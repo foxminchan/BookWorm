@@ -55,7 +55,7 @@
     "@workspace/ui": "workspace:*",
     "@workspace/utils": "workspace:*",
     "@workspace/validations": "workspace:*",
-    "better-auth": "^1.7.28",
+    "better-auth": "^1.7.29",
     "date-fns": "^4.4.0",
     "jotai": "^3.0.2",
     "jotai-tanstack-query": "^0.11.0",

@@ -64,10 +64,18 @@ function handleSignOut() {
   );
 }
 
-function handleSignInSocial() {
+async function handleSignInSocial({ request }: { request: Request }) {
+  const isBackoffice = new URL(request.url).pathname.startsWith("/backoffice");
+
+  if (!isBackoffice) {
+    // Allow auth redirect pages (/login, /register) to render their status UI
+    // before the client navigates to the external Entra ID authorization URL.
+    await new Promise((resolve) => setTimeout(resolve, 800));
+  }
+
   return HttpResponse.json({
     url: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
-    redirect: false,
+    redirect: !isBackoffice,
   });
 }
 
@@ -75,7 +83,7 @@ function handleListAccounts() {
   return HttpResponse.json([
     {
       id: "mock-account-1",
-      providerId: "microsoft",
+      providerId: "microsoft-entra-id",
     },
   ]);
 }
