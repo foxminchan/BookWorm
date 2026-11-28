@@ -51,6 +51,11 @@ export function createMetadata({
       ]
     : undefined;
 
+  let resolvedRobots = robots;
+  if (!resolvedRobots && noIndex) {
+    resolvedRobots = { index: false, follow: false };
+  }
+
   return {
     title: titleTemplate
       ? { default: parsedTitle, template: titleTemplate }
@@ -61,11 +66,7 @@ export function createMetadata({
     ...(baseUrl ? { metadataBase: new URL(baseUrl) } : {}),
     creator: creatorName,
     publisher: publisherName,
-    ...(robots
-      ? { robots }
-      : noIndex
-        ? { robots: { index: false, follow: false } }
-        : {}),
+    ...(resolvedRobots ? { robots: resolvedRobots } : {}),
     formatDetection: {
       email: false,
       address: false,
