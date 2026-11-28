@@ -1,11 +1,13 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { useSearchParams } from "next/navigation";
 
 import { Loader2 } from "lucide-react";
 
+import { Button } from "@workspace/ui/components/button";
+import { MicrosoftIcon } from "@workspace/ui/components/icons";
 import { AUTH } from "@workspace/utils/constants";
 
 import { signIn } from "@/lib/auth-client";
@@ -37,25 +39,62 @@ function RedirectTrigger({
   description,
   errorContext,
 }: RedirectTriggerProps) {
-  useEffect(() => {
-    void signIn
-      .social({
+  const [hasError, setHasError] = useState(false);
+
+  const triggerSignIn = useCallback(() => {
+    setHasError(false);
+    Promise.resolve(
+      signIn.social({
         provider: AUTH.PROVIDER,
         callbackURL,
+      }),
+    )
+      .then((result) => {
+        if (
+          result &&
+          typeof result === "object" &&
+          "error" in result &&
+          result.error
+        ) {
+          console.error(errorContext, result.error);
+          setHasError(true);
+        }
       })
       .catch((error: unknown) => {
         console.error(errorContext, error);
+        setHasError(true);
       });
   }, [callbackURL, errorContext]);
 
+  useEffect(() => {
+    triggerSignIn();
+  }, [triggerSignIn]);
+
   return (
-    <div className="space-y-4 text-center">
-      <Loader2
-        className="text-primary mx-auto size-12 animate-spin"
+    <div
+      className="space-y-4 text-center"
+      role={hasError ? "alert" : "status"}
+      aria-live={hasError ? "assertive" : "polite"}
+    >
+      <div
+        className="flex items-center justify-center gap-3"
         aria-hidden="true"
-      />
+      >
+        <MicrosoftIcon className="size-9" />
+        {!hasError && <Loader2 className="text-primary size-9 animate-spin" />}
+      </div>
       <h1 className="text-2xl font-semibold">{title}</h1>
-      <p className="text-muted-foreground">{description}</p>
+      <p className="text-muted-foreground">
+        {hasError
+          ? "Unable to connect to Microsoft Entra ID. Please try again."
+          : description}
+      </p>
+      {hasError && (
+        <Button type="button" onClick={triggerSignIn} className="gap-2">
+          <MicrosoftIcon className="size-4" aria-hidden="true" />
+          <span>Continue with Microsoft</span>
+        </Button>
+      )}
     </div>
   );
 }

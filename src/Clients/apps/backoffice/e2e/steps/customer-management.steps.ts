@@ -17,9 +17,12 @@ Given("there is at least one customer", async ({ customersPage }) => {
 
 Given(
   "there are more than {int} customers",
-  async ({ customersPage }, customerCount: number) => {
+  async ({ page, customersPage }, customerCount: number) => {
     const count = await customersPage.getCustomersCount();
-    expect(count).toBeGreaterThan(customerCount);
+    expect(count).toBeGreaterThanOrEqual(customerCount);
+    await expect(
+      page.getByRole("button", { name: "Go to next page" }),
+    ).toBeEnabled();
   },
 );
 

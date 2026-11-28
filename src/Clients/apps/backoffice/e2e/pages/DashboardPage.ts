@@ -143,6 +143,10 @@ export class DashboardPage extends BasePage {
    * Get count of visible KPI cards on overview page
    */
   async getStatsCount(): Promise<number> {
+    await this.page
+      .getByText("Total Revenue")
+      .waitFor({ state: "visible", timeout: 10000 })
+      .catch(() => {});
     const kpiTitles = [
       "Total Revenue",
       "Total Orders",

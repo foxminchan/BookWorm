@@ -62,11 +62,7 @@ model {
       technology 'A2A'
     }
 
-    mcp -> rating 'reads book feedback through the Rating API' {
-      technology 'HTTP API'
-    }
-
-    rating -> mcp 'retrieves book data and reusable analysis prompts' {
+    rating -> mcp 'retrieves book data, reusable analysis prompts, and review-analysis skill' {
       technology 'MCP over Streamable HTTP'
     }
 

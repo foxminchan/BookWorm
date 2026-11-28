@@ -49,6 +49,11 @@ export class ReviewsPage extends BasePage {
    * Get reviews count
    */
   async getReviewsCount(): Promise<number> {
+    await this.page
+      .locator("table tbody tr")
+      .first()
+      .waitFor({ state: "visible", timeout: 10000 })
+      .catch(() => {});
     const tableVisible = await this.isVisible(this.reviewsTable);
     if (!tableVisible) {
       return 0;

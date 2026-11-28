@@ -23,7 +23,9 @@ export class AccountPage extends BasePage {
   }
 
   get deliveryAddressSection(): Locator {
-    return this.page.locator('div:has(> div h3:has-text("Delivery Address"))');
+    return this.page
+      .locator('[data-slot="card"]:has(h3:has-text("Delivery Address"))')
+      .first();
   }
 
   get editAddressButton(): Locator {

@@ -52,7 +52,7 @@ MCP Server is a stateless Model Context Protocol (MCP) adapter within the [[doma
 
 ## Contracts & Data Ownership
 
-MCP Server owns no persistent entities or data stores. It translates four read-only catalog tools (`search_catalog`, `get_book`, `list_categories`, `list_authors`) into gRPC queries against [[service|catalog-api]], serves reusable prompt templates for book recommendations and review summarization, and publishes version-controlled Agent Skills (`skill://book-catalog/SKILL.md` and `skill://store-policies/SKILL.md`) via the MCP Skills extension (`ModelContextProtocol.Extensions.Skills`) for [[service|chat-api]].
+MCP Server owns no persistent entities or data stores. It translates four read-only catalog tools (`search_catalog`, `get_book`, `list_categories`, `list_authors`) into gRPC queries against [[service|catalog-api]], serves reusable prompt templates for book recommendations and review summarization, and publishes version-controlled Agent Skills (`skill://book-catalog/SKILL.md`, `skill://store-policies/SKILL.md`, and `skill://review-analysis/SKILL.md`) via the MCP Skills extension (`ModelContextProtocol.Extensions.Skills`) for [[service|chat-api]] and [[service|rating-api]].
 
 :::note
 MCP Server has no upstream dependency on [[service|rating-api]] and exposes no review-fetching tool. [[service|rating-api]] retrieves raw customer feedback in-process while using MCP Server only for book details and review-analysis prompts.

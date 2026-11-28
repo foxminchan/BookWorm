@@ -98,7 +98,7 @@ export default function ShopPageClient() {
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
   return (
-    <main className="container mx-auto grow px-4 py-8">
+    <div className="container mx-auto grow px-4 py-8">
       <h1 className="sr-only">Shop Books - Browse Our Collection</h1>
       <div className="flex flex-col gap-8 md:flex-row">
         <ShopFilters
@@ -139,6 +139,6 @@ export default function ShopPageClient() {
           />
         </section>
       </div>
-    </main>
+    </div>
   );
 }

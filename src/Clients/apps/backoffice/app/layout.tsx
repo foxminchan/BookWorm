@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import { createMetadata } from "@workspace/seo/metadata";
+import { RootShell } from "@workspace/ui/components/root-shell";
 import "@workspace/ui/globals.css";
 
 import { APP_CONFIG } from "@/config/app-config";
@@ -20,21 +21,16 @@ export const viewport: Viewport = {
   ],
 };
 
-export const metadata: Metadata = {
-  ...createMetadata({
-    title: "BookWorm Admin - Dashboard",
-    description: APP_CONFIG.description,
-    appName: APP_CONFIG.name,
-    baseUrl: env.NEXT_PUBLIC_APP_URL || APP_CONFIG.defaultUrl,
-    creatorName: APP_CONFIG.brandName,
-    publisherName: APP_CONFIG.brandName,
-  }),
-  title: {
-    default: "BookWorm Admin - Dashboard",
-    template: "%s | BookWorm Admin",
-  },
-  generator: "Next.js",
-};
+export const metadata: Metadata = createMetadata({
+  title: "BookWorm Admin - Dashboard",
+  titleTemplate: "%s | BookWorm Admin",
+  description: APP_CONFIG.description,
+  appName: APP_CONFIG.name,
+  baseUrl: env.NEXT_PUBLIC_APP_URL || APP_CONFIG.defaultUrl,
+  creatorName: APP_CONFIG.brandName,
+  publisherName: APP_CONFIG.brandName,
+  noIndex: true,
+});
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
@@ -45,14 +41,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geist.variable} ${geistMono.variable}`}
-      suppressHydrationWarning
-    >
-      <body className="font-sans antialiased">
-        <Providers>{children}</Providers>
-      </body>
-    </html>
+    <RootShell fontClassName={`${geist.variable} ${geistMono.variable}`}>
+      <Providers>{children}</Providers>
+    </RootShell>
   );
 }

@@ -5,16 +5,16 @@ import { Button } from "@workspace/ui/components/button";
 
 export function StorefrontNotFound() {
   return (
-    <div className="bg-background flex min-h-screen items-center justify-center px-4">
+    <div className="bg-background flex min-h-dvh items-center justify-center px-4">
       <div className="w-full max-w-2xl space-y-8 text-center">
         <div className="space-y-4">
-          <h1 className="text-muted-foreground/20 font-serif text-9xl font-bold">
+          <h1 className="text-muted-foreground/20 font-serif text-9xl font-bold tabular-nums">
             404
           </h1>
-          <h2 className="text-foreground font-serif text-4xl font-medium md:text-5xl">
+          <h2 className="text-foreground font-serif text-4xl font-medium text-balance md:text-5xl">
             Page Not Found
           </h2>
-          <p className="text-muted-foreground mx-auto max-w-md text-lg leading-relaxed">
+          <p className="text-muted-foreground mx-auto max-w-md text-lg leading-relaxed text-pretty">
             It seems the page you&apos;re looking for has wandered off into the
             stacks. Let&apos;s help you find your way back.
           </p>
@@ -23,7 +23,7 @@ export function StorefrontNotFound() {
           <Button
             render={
               <Link href="/">
-                <Home className="size-5" />
+                <Home className="size-5" aria-hidden="true" />
                 Return Home
               </Link>
             }
@@ -34,7 +34,7 @@ export function StorefrontNotFound() {
           <Button
             render={
               <Link href="/shop">
-                <BookOpen className="size-5" />
+                <BookOpen className="size-5" aria-hidden="true" />
                 Browse Books
               </Link>
             }

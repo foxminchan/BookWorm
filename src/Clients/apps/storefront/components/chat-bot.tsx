@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useImperativeHandle, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -36,6 +36,19 @@ const UnavailableChatUI = ({
   onClose: () => void;
   reason?: UnavailableReason;
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) {
     return null;
   }
@@ -85,11 +98,11 @@ const UnavailableChatUI = ({
         onClick={onClose}
         aria-label="Close chat dialog"
       />
-      <Card className="border-secondary/30 animate-in fade-in slide-in-from-bottom-4 relative z-10 flex h-150 w-96 flex-col overflow-hidden rounded-2xl shadow-2xl duration-300 sm:w-105">
-        <CardHeader className="from-primary via-primary to-primary/90 text-primary-foreground border-primary-foreground/10 flex flex-row items-center justify-between gap-3 border-b bg-linear-to-br p-6">
+      <Card className="border-secondary/30 animate-in fade-in slide-in-from-bottom-4 relative z-10 flex h-150 w-96 flex-col overflow-hidden rounded-2xl shadow-2xl duration-200 motion-reduce:animate-none sm:w-105">
+        <CardHeader className="bg-primary text-primary-foreground border-primary-foreground/10 flex flex-row items-center justify-between gap-3 border-b p-6">
           <div className="flex items-center gap-3">
-            <div className="bg-primary-foreground/20 flex h-10 w-10 items-center justify-center rounded-full">
-              <MessageCircle className="h-5 w-5" aria-hidden="true" />
+            <div className="bg-primary-foreground/20 flex size-10 items-center justify-center rounded-full">
+              <MessageCircle className="size-5" aria-hidden="true" />
             </div>
             <div>
               <h2 id="chat-unavailable-title" className="font-semibold">
@@ -102,29 +115,39 @@ const UnavailableChatUI = ({
             variant="ghost"
             size="icon"
             onClick={onClose}
-            className="hover:bg-primary-foreground/20 h-8 w-8 rounded-full"
+            className="hover:bg-primary-foreground/20 size-8 rounded-full"
             aria-label="Close dialog"
           >
-            <X className="h-5 w-5" aria-hidden="true" />
+            <X className="size-5" aria-hidden="true" />
           </Button>
         </CardHeader>
 
         <CardContent className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-100 dark:bg-orange-950">
+          <div className="flex size-16 items-center justify-center rounded-full bg-orange-100 dark:bg-orange-950">
             {isUnauthenticated ? (
-              <LogIn className="h-8 w-8 text-orange-600 dark:text-orange-400" />
+              <LogIn
+                className="size-8 text-orange-600 dark:text-orange-400"
+                aria-hidden="true"
+              />
             ) : (
-              <AlertCircle className="h-8 w-8 text-orange-600 dark:text-orange-400" />
+              <AlertCircle
+                className="size-8 text-orange-600 dark:text-orange-400"
+                aria-hidden="true"
+              />
             )}
           </div>
           <div className="text-center">
-            <h3 className="mb-2 text-lg font-semibold">{heading}</h3>
-            <p className="text-muted-foreground text-sm">{description}</p>
+            <h3 className="mb-2 text-lg font-semibold text-balance">
+              {heading}
+            </h3>
+            <p className="text-muted-foreground text-sm text-pretty">
+              {description}
+            </p>
             {isUnauthenticated && !isFeatureDisabled && (
               <Button
                 render={
                   <Link href="/login">
-                    <LogIn className="h-4 w-4" aria-hidden="true" />
+                    <LogIn className="size-4" aria-hidden="true" />
                     Sign In
                   </Link>
                 }
@@ -184,7 +207,7 @@ export const ChatBot = forwardRef<ChatBotRef>(function ChatBot(_, ref) {
       <Button
         onClick={() => setIsUnavailableChatOpen(true)}
         size="icon"
-        className="fixed right-6 bottom-6 z-50 hidden h-12 w-12 rounded-full shadow-lg transition-transform hover:scale-110 md:flex"
+        className="fixed right-6 bottom-6 z-50 hidden size-12 rounded-full shadow-lg transition-transform duration-200 hover:scale-110 motion-reduce:transition-none md:flex"
         aria-label={match(unavailableReason)
           .with(
             "disabled",
@@ -202,7 +225,7 @@ export const ChatBot = forwardRef<ChatBotRef>(function ChatBot(_, ref) {
           .with("unavailable", () => "Chat feature is unavailable")
           .exhaustive()}
       >
-        <MessageCircle className="h-6 w-6" aria-hidden="true" />
+        <MessageCircle className="size-6" aria-hidden="true" />
       </Button>
       <UnavailableChatUI
         isOpen={isUnavailableChatOpen}

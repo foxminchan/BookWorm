@@ -26,7 +26,7 @@ When(
   "I fill in the book form with valid data",
   async ({ booksPage, testData, scenarioData }) => {
     const bookData = {
-      name: testData.book.name(),
+      name: `AAA ${testData.book.name()}`,
       price: testData.book.price().toString(),
       description: testData.book.description(),
     };
@@ -53,7 +53,7 @@ When("I click the edit button for the first book", async ({ booksPage }) => {
 When("I update the book name", async ({ page, testData, scenarioData }) => {
   const newName = testData.book.name();
   scenarioData.updatedName = newName;
-  await page.fill('input[name="name"]', newName);
+  await page.fill("#book-name", newName);
 });
 
 When("I click the delete button for the first book", async ({ booksPage }) => {

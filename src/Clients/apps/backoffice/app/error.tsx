@@ -18,13 +18,13 @@ export default function ErrorBoundary({
   }, [error]);
 
   return (
-    <div className="bg-background flex min-h-screen items-center justify-center px-4">
+    <div className="bg-background flex min-h-dvh items-center justify-center px-4">
       <div className="space-y-6 text-center">
         <div className="space-y-2">
-          <h1 className="text-foreground text-3xl font-bold">
+          <h1 className="text-foreground text-3xl font-bold text-balance">
             Something went wrong
           </h1>
-          <p className="text-foreground/60 max-w-md">
+          <p className="text-foreground/60 max-w-md text-pretty">
             An unexpected error occurred. Please try again or return to the
             dashboard.
           </p>

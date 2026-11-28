@@ -109,7 +109,7 @@ Rating API is the system of record within the [[domain|reviews]] domain for indi
 
 ## Contracts & Data Ownership
 
-Rating API owns the [[entity|feedback]] aggregate in [[container|rating-database]] and enforces uniqueness per `(bookId, firstName, lastName)`.
+Rating API owns the [[entity|feedback]] aggregate in [[container|rating-database]] (partitioned by `/bookId` with ETag optimistic concurrency).
 
 :::note
 Read-time summarization via [[agent|rating-agent]] retrieves book metadata and analysis prompts from [[service|mcp-server]], reads raw reviews in-process under a rate cap, and screens inputs and outputs fail-closed through [[service|presidio-api]] without mutating stored feedback.

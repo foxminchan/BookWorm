@@ -55,11 +55,11 @@ Because discovery touches [[container|catalog-vector]], [[container|catalog-cach
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision                                           | Benefits                                                                                              | Costs and limits                                                                    |
-| :------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| **Vector candidate lookup + PostgreSQL hydration** | Guarantees authoritative prices, soft-delete filtering, and live SAS URLs on every search response    | Adds a relational lookup step after vector retrieval                                |
-| **Asynchronous background vector indexing**        | Keeps catalog writes fast and shields [[service\|catalog-api]] from embedding or vector store outages | Creates a brief lag window before new or edited books appear in free-text search    |
-| **Hashed cache keys for list and search pages**    | Reduces repeated embedding and database load on popular queries                                       | Cached pages can reflect brief staleness until tag invalidation or TTL expiry (30m) |
+| Decision                                           | Benefits                                                                                              | Costs and limits                                                                                     |
+| :------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| **Vector candidate lookup + PostgreSQL hydration** | Guarantees authoritative prices, soft-delete filtering, and live SAS URLs on every search response    | Adds a relational lookup step after vector retrieval                                                 |
+| **Asynchronous background vector indexing**        | Keeps catalog writes fast and shields [[service\|catalog-api]] from embedding or vector store outages | Creates a brief lag window before new or edited books appear in free-text search                     |
+| **Hashed cache keys for list and search pages**    | Reduces repeated embedding and database load on popular queries                                       | Cached pages can reflect brief staleness until tag invalidation or TTL expiry (60s list / 5m search) |
 
 **Rejected alternatives:**
 

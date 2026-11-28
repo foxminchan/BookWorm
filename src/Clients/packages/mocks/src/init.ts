@@ -1,10 +1,10 @@
-export async function initMocks(): Promise<void> {
-  if (globalThis.window === undefined) {
+export async function initMocks(serviceWorkerUrl?: string): Promise<void> {
+  if (typeof window === "undefined") {
     return;
   }
 
   if (process.env.NODE_ENV === "development") {
     const { startMocking } = await import("./browser");
-    await startMocking();
+    await startMocking(serviceWorkerUrl);
   }
 }

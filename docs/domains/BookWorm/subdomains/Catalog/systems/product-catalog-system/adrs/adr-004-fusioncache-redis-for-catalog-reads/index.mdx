@@ -41,8 +41,8 @@ However, caching introduces a secondary copy of data that can briefly lag behind
 [[service|catalog-api]] uses a two-layer caching strategy designed strictly as a disposable performance helper:
 
 - **Fast local + shared layers:** Each service instance keeps a small in-memory cache for instant repeat reads, backed by a shared distributed cache in [[container|catalog-cache]] across all instances.
-- **Selective coverage:** Only two high-volume read paths are cached—individual [[entity|book]] lookups by identifier, and the administrative dashboard summary. Other queries go directly to the database.
-- **Clear refresh rules:** Whenever a book is updated, its individual cached entry is immediately cleared so the next lookup reloads fresh details from the database. The dashboard summary refreshes automatically after a short 15-second expiration window.
+- **Selective coverage:** Read-heavy catalog queries are cached with per-entry TTLs—individual [[entity|book]] detail and gRPC summary lookups, paginated book list/search pages, taxonomy lists (categories, authors, publishers), and the administrative dashboard summary.
+- **Clear refresh rules:** Whenever a book is updated, its individual cached entry is immediately cleared so the next lookup reloads fresh details from the database. List pages, search candidate sets, and the dashboard summary refresh automatically on short TTL windows (60 seconds, 5 minutes, and 15 seconds respectively).
 - **Authoritative checkout safety:** Neither cache layer is ever treated as a source of truth; purchase-time price and availability decisions must rely on current authoritative data rather than cached copies.
 
 ## 4. Trade-offs & Lessons Learned
@@ -64,10 +64,14 @@ However, caching introduces a secondary copy of data that can briefly lag behind
 - **Caching implementation ([[service|catalog-api]]):** Registers **FusionCache** with an **L1 in-process memory cache** backed by a **Redis distributed cache** ([[container|catalog-cache]]), using JSON serialization and default expiration from `Caching:Expiration` (overridable per entry).
 - **Selected cached entries:**
 
-| Data                          | Key                    | Source           | Expiration           |
-| ----------------------------- | ---------------------- | ---------------- | -------------------- |
-| [[entity\|book]] lookup by ID | `book:{id}`            | Catalog Database | `Caching:Expiration` |
-| Dashboard summary             | `catalog:dashboard:v1` | Catalog Database | 15 seconds           |
+| Data                          | Key                                            | Source           | Expiration           |
+| ----------------------------- | ---------------------------------------------- | ---------------- | -------------------- |
+| [[entity\|book]] lookup by ID | `book:{id}`                                    | Catalog Database | `Caching:Expiration` |
+| Book gRPC summary by ID       | `book:summary:{id}`                            | Catalog Database | `Caching:Expiration` |
+| Dashboard summary             | `catalog:dashboard:v1`                         | Catalog Database | 15 seconds           |
+| Paginated book list           | `catalog:books:list:v1:{hash}`                 | Catalog Database | 60 seconds           |
+| Vector search candidate IDs   | `catalog:books:search:v1:{hash}:{pageSize}`    | Qdrant           | 5 minutes            |
+| Categories / Authors / Pubs   | `catalog:{categories\|authors\|publishers}:v1` | Catalog Database | `Caching:Expiration` |
 
 - **Invalidation & key versioning:**
   - Book mutations invalidate `book:{id}` so the next lookup reloads from PostgreSQL ([[adr|adr-001-postgresql-system-of-record]]).

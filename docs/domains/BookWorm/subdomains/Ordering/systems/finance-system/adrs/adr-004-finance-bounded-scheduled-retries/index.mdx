@@ -67,17 +67,17 @@ This retrospective ADR documents the timeout behavior actually implemented, incl
 
 ### Implemented Retry Algorithm & Configuration
 
-- **Initial emission:** At saga start, emit [[command|PlaceOrderCommand]] and schedule a local `PlaceOrderTimeout(OrderId, MaxRetryTimeout)` message.
-- **Timeout handling:** On each timeout, increment persisted `TimeoutRetryCount`. While `TimeoutRetryCount` is less than `MaxAttempts`, reissue [[command|PlaceOrderCommand]] and schedule another timeout.
+- **Initial emission:** At orchestration start, emit [[command|PlaceOrderCommand]] and schedule a durable timer via `context.CreateTimer(retryTimeout, timeoutCts.Token)`.
+- **Timeout handling:** On each timer expiration, increment persisted `TimeoutRetryCount`. While `TimeoutRetryCount` is less than `MaxAttempts`, reissue [[command|PlaceOrderCommand]] and schedule another timer.
 - **Checked-in settings:** `MaxAttempts: 3` with a 30-minute delay (1 initial command + 2 reissues; the 3rd timeout exhausts the limit).
-- **Exhaustion behavior:** Mark the saga `Cancelled`, call `MarkCompleted()`, and emit a cancellation notification command ([[command|CancelOrderCommand]]) only when both recipient name and email are nonblank. Do not invoke [[domain|ordering]]'s cancel operation.
+- **Exhaustion behavior:** Transition the orchestration to `Cancelled` (or `Failed` on unrecoverable errors), complete `OrderOrchestrator`, and emit a cancellation notification command ([[command|CancelOrderCommand]]) only when both recipient name and email are nonblank. Do not invoke [[domain|ordering]]'s cancel operation.
 
 ### Contracts & Messaging Notes
 
-| Item                             | Detail                                                                                                                                         |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Scheduled timeout mechanism      | Local Wolverine `TimeoutMessage` (`PlaceOrderTimeout`) — **not** the documented-but-unused `PlaceOrderTimeoutIntegrationEvent` Kafka contract. |
-| Reissued command                 | [[command\|PlaceOrderCommand]] (consumed by both Basket and Notification).                                                                     |
-| Saga persistence                 | Retry count (`TimeoutRetryCount`) and saga state persist across process restarts.                                                              |
-| Basket-success side effect       | Does not cancel outstanding timeouts or complete the saga; later timeouts can still reissue [[command\|PlaceOrderCommand]].                    |
-| Explicit basket-failure behavior | Ends the saga immediately rather than consuming remaining timeout attempts.                                                                    |
+| Item                             | Detail                                                                                                                                               |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scheduled timeout mechanism      | Durable Functions `context.CreateTimer` inside `OrderOrchestrator` — **not** the documented-but-unused `PlaceOrderTimeoutIntegrationEvent` contract. |
+| Reissued command                 | [[command\|PlaceOrderCommand]] (consumed by both Basket and Notification).                                                                           |
+| Saga persistence                 | Retry count (`TimeoutRetryCount`) and saga state persist across process restarts.                                                                    |
+| Basket-success side effect       | Does not cancel outstanding timeouts or complete the saga; later timeouts can still reissue [[command\|PlaceOrderCommand]].                          |
+| Explicit basket-failure behavior | Ends the saga immediately rather than consuming remaining timeout attempts.                                                                          |

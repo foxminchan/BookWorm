@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { createMetadata } from "@workspace/seo/metadata";
 import { Button } from "@workspace/ui/components/button";
+import { RootShell } from "@workspace/ui/components/root-shell";
 import "@workspace/ui/globals.css";
 
 import { JsonLd } from "@/components/json-ld";
@@ -19,21 +20,15 @@ export { STOREFRONT_VIEWPORT as viewport } from "@workspace/storefront-shell/con
 
 const appUrl = env.NEXT_PUBLIC_APP_URL || APP_CONFIG.defaultLocalUrl;
 
-export const metadata: Metadata = {
-  ...createMetadata({
-    title: "BookWorm - Curated Books & Design Inspiration | Online Bookstore",
-    description:
-      "Discover a carefully curated collection of literature, design books, and inspiration for the modern reader. Shop fiction, non-fiction, design, science, and more.",
-    appName: APP_CONFIG.name,
-    baseUrl: appUrl,
-    creatorName: APP_CONFIG.name,
-    publisherName: APP_CONFIG.name,
-  }),
-  title: {
-    default: "BookWorm - Curated Books & Design Inspiration | Online Bookstore",
-    template: "%s | BookWorm",
-  },
-  generator: "Next.js",
+export const metadata: Metadata = createMetadata({
+  title: "BookWorm - Curated Books & Design Inspiration | Online Bookstore",
+  titleTemplate: "%s | BookWorm",
+  description:
+    "Discover a carefully curated collection of literature, design books, and inspiration for the modern reader. Shop fiction, non-fiction, design, science, and more.",
+  appName: APP_CONFIG.name,
+  baseUrl: appUrl,
+  creatorName: APP_CONFIG.name,
+  publisherName: APP_CONFIG.name,
   keywords: [
     "books",
     "online bookstore",
@@ -83,7 +78,7 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
     title: APP_CONFIG.name,
   },
-};
+});
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
@@ -98,24 +93,18 @@ export default function RootLayout({
   const isCopilotEnabled = env.NEXT_PUBLIC_COPILOT_ENABLED;
 
   return (
-    <html
-      lang="en"
-      className={`${geist.variable} ${geistMono.variable}`}
-      suppressHydrationWarning
-    >
-      <body className="font-sans antialiased">
-        <Button
-          render={<Link href="#main-content">Skip to main content</Link>}
-          nativeButton={false}
-          variant="outline"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50"
-        />
-        <div>
-          <Providers isCopilotEnabled={isCopilotEnabled}>{children}</Providers>
-        </div>
-        <JsonLd data={organizationJsonLd} />
-        <JsonLd data={websiteJsonLd} />
-      </body>
-    </html>
+    <RootShell fontClassName={`${geist.variable} ${geistMono.variable}`}>
+      <Button
+        render={<Link href="#main-content">Skip to main content</Link>}
+        nativeButton={false}
+        variant="outline"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50"
+      />
+      <div>
+        <Providers isCopilotEnabled={isCopilotEnabled}>{children}</Providers>
+      </div>
+      <JsonLd data={organizationJsonLd} />
+      <JsonLd data={websiteJsonLd} />
+    </RootShell>
   );
 }

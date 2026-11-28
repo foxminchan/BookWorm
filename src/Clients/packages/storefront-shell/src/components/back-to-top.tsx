@@ -30,13 +30,13 @@ export function BackToTop() {
   return (
     <Button
       onClick={scrollToTop}
-      className="border-primary group fixed right-6 bottom-24 z-40 hidden h-12 w-12 items-center justify-center rounded-full border-2 bg-transparent shadow-xl transition-transform duration-300 hover:scale-110 md:flex"
+      className="border-primary group fixed right-6 bottom-24 z-40 hidden size-12 items-center justify-center rounded-full border-2 bg-transparent shadow-xl transition-transform duration-200 hover:scale-110 motion-reduce:transition-none md:flex"
       aria-label="Scroll to top of page"
       title="Back to top"
       type="button"
     >
       <ArrowUp
-        className="text-primary h-5 w-5 transition-colors duration-300 group-hover:text-white"
+        className="text-primary size-5 transition-colors duration-200 group-hover:text-white motion-reduce:transition-none"
         aria-hidden="true"
       />
       <span className="sr-only">Scroll to top</span>

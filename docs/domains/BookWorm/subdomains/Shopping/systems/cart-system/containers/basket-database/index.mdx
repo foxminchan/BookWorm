@@ -50,7 +50,7 @@ Note: Neither the Aspire Redis configuration nor the generated Azure Redis templ
 ## Consistency, Isolation & Security Guardrails
 
 - **No duplicated catalog metadata:** Titles, descriptions, and prices are never stored in Redis; [[service|basket-api]] enriches items from [[service|catalog-api]] over gRPC at read time.
-- **Full-set replacement & invariants:** Basket updates atomically overwrite the complete item list and enforce a non-empty basket invariant (empty baskets are deleted rather than stored).
+- **Full-set replacement & invariants:** Basket updates atomically overwrite the complete item list and enforce a non-empty basket invariant (empty item lists are rejected with `400 Bad Request`; deletion is explicit via `DELETE` or post-checkout cleanup).
 - **Not a record of accepted orders:** Once checkout completes, [[service|order-api]] persists the immutable purchase in [[container|order-database]], and post-checkout cleanup publishes [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]].
 
 :::warning

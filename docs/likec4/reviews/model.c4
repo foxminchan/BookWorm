@@ -35,6 +35,10 @@ model {
     description 'External PII detection and anonymization system used by Reviews chat middleware.'
   }
 
+  mcp = system 'MCP Tools' {
+    description 'Model Context Protocol server providing book catalog tools, rating prompts, and the review-analysis skill.'
+  }
+
   catalog = system 'Catalog context' {
     description 'Owns book identity and the denormalized rating projection.'
 
@@ -63,8 +67,13 @@ model {
     }
 
     persistence = database 'Rating Database' {
-      technology 'PostgreSQL'
-      description 'Authoritative store for individual feedback records.'
+      technology 'Azure Cosmos DB'
+      description 'Authoritative store for individual feedback records partitioned by /bookId.'
+    }
+
+    cache = database 'Rating Cache' {
+      technology 'Redis + FusionCache'
+      description 'Caches feedback lists and AI summaries, and stores 24h integration event idempotency markers.'
     }
 
     feedbackCreated = container 'Feedback created topic' {
@@ -78,11 +87,15 @@ model {
     }
 
     api -> persistence 'reads and writes'
+    api -> cache 'caches feedback lists and summaries'
     api -> idp.oauthApi 'introspects access tokens' {
       technology 'Entra ID token introspection'
     }
     agent -> persistence 'reads through governed review tool'
-    agent -> catalog.contract 'reads current book context through get_book'
+    agent -> mcp 'loads get_book, prompts, and review-analysis skill' {
+      technology 'MCP Streamable HTTP'
+    }
+    mcp -> catalog.contract 'reads current book context'
     agent -> presidio 'detects and redacts PII through chat middleware'
     api -> feedbackCreated 'publishes FeedbackCreatedIntegrationEvent'
     feedbackCreated -> catalog 'updates rating projection'

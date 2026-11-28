@@ -37,7 +37,7 @@ Service restarts, database interruptions, timeouts, or downstream outages can ca
 1. Every durable job defines an explicit missed-schedule recovery policy and keeps observable firing history. For recurring maintenance jobs, if one or more scheduled times are missed during an outage, the scheduler runs one prompt catch-up execution upon recovery instead of replaying every missed slot.
 2. Jobs that must not overlap are configured so two runs of the same job do not execute concurrently within the scheduler.
 3. Because restarts, timeouts, manual triggers, or downstream retries can still cause work to be requested more than once, receiving systems protect themselves with their own locks, duplicate detection, and durable work tracking.
-4. Per-run batch limits (such as capping email maintenance at 100 records per request) control load per invocation; any remaining eligible items stay queued for subsequent scheduled hourly runs rather than being lost.
+4. Per-run batch limits (such as capping catalog vector batch indexing at 200 books per trigger) control load per invocation; any remaining eligible items stay queued for subsequent scheduled runs rather than being lost.
 5. Retries remain bounded and visible, and a successful trigger handoff is never treated as proof that the downstream business task completed.
 
 ## 4. Trade-offs & Lessons Learned
@@ -59,5 +59,5 @@ Service restarts, database interruptions, timeouts, or downstream outages can ca
   - Current recurring jobs use `FireOnceNow` for misfires (making one execution eligible after a misfire without replaying every missed interval) and disallow concurrent executions.
   - Quartz persists misfire and execution history, but retry limits and idempotency belong to the specific job and target contract.
 - **Target-side duplicate protection & batching**:
-  - **Catalog batch**: Protected by its own database advisory lock and revision-aware queue acknowledgement.
-  - **Notification maintenance**: Handles at most 100 records per request; this batch limit is not a per-email lifetime retry limit, and unsent records remain eligible on later hourly runs.
+  - **Catalog batch (`ProcessVectorBatchJob`, every 5 minutes)**: Protected by its own PostgreSQL advisory lock (`740031001`) and revision-aware queue acknowledgement (`200` books per batch).
+  - **Heartbeat (`HeartbeatJob`, every 30 seconds)**: Lightweight scheduler liveness check with `DisallowConcurrentExecution`.

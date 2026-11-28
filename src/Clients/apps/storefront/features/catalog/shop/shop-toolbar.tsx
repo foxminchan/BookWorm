@@ -55,18 +55,18 @@ export default function ShopToolbar({
                 variant="ghost"
                 size="icon"
                 onClick={onClearSearch}
-                className="hover:bg-secondary-foreground/10 ml-1 h-5 w-5 rounded-full p-0"
+                className="hover:bg-secondary-foreground/10 ml-1 size-5 rounded-full p-0"
                 aria-label="Clear search"
               >
                 <X className="size-3" aria-hidden="true" />
               </Button>
             </Badge>
-            <p className="text-muted-foreground text-sm">
+            <p className="text-muted-foreground text-sm tabular-nums">
               ({totalCount} {totalCount === 1 ? "result" : "results"})
             </p>
           </div>
         ) : (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-sm tabular-nums">
             Showing {(currentPage - 1) * itemsPerPage + 1}–
             {Math.min(currentPage * itemsPerPage, totalCount)} of {totalCount}{" "}
             results

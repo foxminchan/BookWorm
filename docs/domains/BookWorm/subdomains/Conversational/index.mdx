@@ -63,7 +63,7 @@ Conversational agents operate strictly **read-only** across transactional domain
 | **[[system\|identity-provider]]** | Upstream (`Identity Provider` → `Conversational`) | Sync (OIDC / OBO)                       | Customer and agent identity tokens with per-agent claim isolation                   |
 
 :::note
-**Read-Only Boundary & Fail-Closed Privacy:** Conversational has no transactional SQL database, cache, or broker integration. Any recommendation that a customer chooses to add to a basket requires explicit customer confirmation in the storefront UI, preserving [[domain|shopping]]'s ownership of basket mutations.
+**Read-Only Boundary & Fail-Closed Privacy:** Conversational has no transactional SQL database or broker integration. Any recommendation that a customer chooses to add to a basket requires explicit customer confirmation in the storefront UI, preserving [[domain|shopping]]'s ownership of basket mutations.
 :::
 
 ## Ubiquitous Language Highlights

@@ -36,13 +36,13 @@ This retrospective ADR documents the existing delegation boundary with [[system|
 
 - **Focused service responsibilities:** Finance stays dedicated to checkout coordination while [[system|notification-system]] centralizes email branding, rendering, delivery tracking, and mail-provider retries.
 - **No mail-provider bottleneck:** Checkout coordination never stalls waiting on external email servers or delivery confirmations.
-- **Tighter security and isolation:** Finance does not hold mail-server credentials, manage templates, or access Notification's database.
+- **Tighter security and isolation:** Finance does not hold mail-server credentials, manage templates, or couple to Notification's delivery internals.
 
 ## 3. How It Works
 
 1. **Shared placement handoff:** When checkout coordination starts—and whenever a scheduled retry reissues it—Finance publishes a placement request immediately without waiting for basket cleanup first. Basket uses that request to clean up the submitted basket, while Notification independently uses it to prepare a new-order email.
 2. **Recipient check on final status emails:** When an Order reaches a completed or cancelled state, or when Finance exhausts its placement retries, Finance checks that both customer name and email are non-blank before sending a completion or cancellation email request. The initial placement request skips this check because Basket needs it regardless of contact fields.
-3. **Delegated email lifecycle:** [[system|notification-system]] takes full ownership of rendering the email, storing durable delivery records, submitting to the mail provider, and running maintenance retries.
+3. **Delegated email lifecycle:** [[system|notification-system]] takes full ownership of rendering the email (MJML), enforcing Redis idempotency, and submitting to the mail provider with bounded Polly retries.
 4. **No delivery acknowledgment back to Finance:** Finance treats email requests as fire-and-forget handoffs. Workflow completion depends strictly on Basket and Order lifecycle outcomes, not on email acceptance or inbox delivery.
 
 ## 4. Trade-offs & Lessons Learned
@@ -64,14 +64,14 @@ This retrospective ADR documents the existing delegation boundary with [[system|
 
 ### Command & Guard Matrix
 
-| Command                           | Published When                                            | Recipient Guard                                | Consumers & Responsibilities                                                             |
-| --------------------------------- | --------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [[command\|PlaceOrderCommand]]    | Saga start and timeout reissues                           | None (ungated because Basket also consumes it) | Basket performs cleanup; [[system\|notification-system]] sends new-order email.          |
-| [[command\|CompleteOrderCommand]] | Authoritative Order completed event                       | Both `name` and `email` nonblank               | [[system\|notification-system]] renders, persists outbox record, and submits SMTP email. |
-| [[command\|CancelOrderCommand]]   | Authoritative Order cancelled event or timeout exhaustion | Both `name` and `email` nonblank               | [[system\|notification-system]] renders, persists outbox record, and submits SMTP email. |
+| Command                           | Published When                                            | Recipient Guard                                | Consumers & Responsibilities                                                    |
+| --------------------------------- | --------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| [[command\|PlaceOrderCommand]]    | Saga start and timeout reissues                           | None (ungated because Basket also consumes it) | Basket performs cleanup; [[system\|notification-system]] sends new-order email. |
+| [[command\|CompleteOrderCommand]] | Authoritative Order completed event                       | Both `name` and `email` nonblank               | [[system\|notification-system]] renders MJML template and submits SMTP email.   |
+| [[command\|CancelOrderCommand]]   | Authoritative Order cancelled event or timeout exhaustion | Both `name` and `email` nonblank               | [[system\|notification-system]] renders MJML template and submits SMTP email.   |
 
 ### Boundary Details
 
-- **Notification ownership:** [[system|notification-system]] owns template rendering, durable email outbox records, SMTP submission, and maintenance retries.
-- **Zero dependency on Notification internals:** Finance has no dependency on email templates, SMTP credentials, or Notification's database, and receives no application-level delivery acknowledgment.
+- **Notification ownership:** [[system|notification-system]] owns MJML template rendering, Redis idempotency guards, SMTP submission, and Polly resilience retries.
+- **Zero dependency on Notification internals:** Finance has no dependency on email templates, SMTP credentials, or Notification's delivery pipeline, and receives no application-level delivery acknowledgment.
 - **Duplicate processing surface:** Reissuing [[command|PlaceOrderCommand]] repeats both Basket cleanup handling and Notification placement-email handling.

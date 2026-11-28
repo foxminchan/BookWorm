@@ -2,7 +2,7 @@ import { createNextConfig } from "@workspace/app-config/next";
 
 import "./env.mjs";
 
-export default createNextConfig({
+const nextConfig = createNextConfig({
   basePath: "/backoffice",
   optimizePackageImports: [
     "lucide-react",
@@ -11,3 +11,17 @@ export default createNextConfig({
     "@tanstack/react-table",
   ],
 });
+
+nextConfig.headers = async () => [
+  {
+    source: "/mockServiceWorker.js",
+    headers: [
+      {
+        key: "Service-Worker-Allowed",
+        value: "/",
+      },
+    ],
+  },
+];
+
+export default nextConfig;

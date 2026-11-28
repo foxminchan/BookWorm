@@ -24,6 +24,70 @@
     "bookId": "18f918e7-8b9a-4e8c-a1d2-0e3f4a5b6c7d"
   },
   {
+    "id": "11111111-1111-4111-8111-111111111101",
+    "firstName": "David",
+    "lastName": "Kim",
+    "comment": "Thought-provoking and beautifully paced.",
+    "rating": 5,
+    "bookId": "18f918e7-8b9a-4e8c-a1d2-0e3f4a5b6c7d"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111102",
+    "firstName": "Hannah",
+    "lastName": "Lee",
+    "comment": "A timeless classic that resonates today.",
+    "rating": 5,
+    "bookId": "18f918e7-8b9a-4e8c-a1d2-0e3f4a5b6c7d"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111103",
+    "firstName": "Lucas",
+    "lastName": "Brown",
+    "comment": "Compelling narrative and vivid imagery.",
+    "rating": 4,
+    "bookId": "18f918e7-8b9a-4e8c-a1d2-0e3f4a5b6c7d"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111104",
+    "firstName": "Maya",
+    "lastName": "Patel",
+    "comment": "One of the best books I read this year.",
+    "rating": 5,
+    "bookId": "18f918e7-8b9a-4e8c-a1d2-0e3f4a5b6c7d"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111105",
+    "firstName": "Noah",
+    "lastName": "Garcia",
+    "comment": "Great prose, though the ending felt abrupt.",
+    "rating": 3,
+    "bookId": "18f918e7-8b9a-4e8c-a1d2-0e3f4a5b6c7d"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111106",
+    "firstName": "Olivia",
+    "lastName": "Martinez",
+    "comment": "Deeply moving and unforgettable.",
+    "rating": 5,
+    "bookId": "18f918e7-8b9a-4e8c-a1d2-0e3f4a5b6c7d"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111107",
+    "firstName": "Ethan",
+    "lastName": "Wright",
+    "comment": "Highly recommended for book clubs.",
+    "rating": 4,
+    "bookId": "18f918e7-8b9a-4e8c-a1d2-0e3f4a5b6c7d"
+  },
+  {
+    "id": "11111111-1111-4111-8111-111111111108",
+    "firstName": "Chloe",
+    "lastName": "Adams",
+    "comment": "Rich characters and memorable themes.",
+    "rating": 5,
+    "bookId": "18f918e7-8b9a-4e8c-a1d2-0e3f4a5b6c7d"
+  },
+  {
     "id": "d5e4f3a2-b1c0-4d9e-8f7a-6b5c4d3e2f1a",
     "firstName": "Liam",
     "lastName": "Wilson",

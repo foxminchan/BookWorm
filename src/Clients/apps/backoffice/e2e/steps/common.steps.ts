@@ -7,16 +7,26 @@ import { Given, Then, When } from "./fixtures";
  * Common step definitions used across multiple features
  */
 
-// Background steps
-Given("the backoffice application is running", async ({ page }) => {
-  await page.goto(BASE_PATH);
-  await page.waitForLoadState("networkidle");
-});
+async function setupAdminAuthRoutes(
+  page: import("@playwright/test").Page,
+  scenarioData: Record<string, unknown>,
+) {
+  await page.context().addCookies([
+    {
+      name: "mock-auth-state",
+      value: "authenticated",
+      domain: "localhost",
+      path: "/",
+    },
+  ]);
 
-Given("I am logged in as an admin", async ({ page, scenarioData }) => {
-  scenarioData.isAuthenticated = true;
+  page.on("request", (req) => {
+    if (req.url().includes("sign-out")) {
+      scenarioData.isAuthenticated = false;
+    }
+  });
 
-  await page.route("**/backoffice/api/auth/get-session*", async (route) => {
+  await page.route(/\/backoffice\/(api\/auth\/)?get-session/, async (route) => {
     if (scenarioData.isAuthenticated) {
       await route.fulfill({
         status: 200,
@@ -45,7 +55,7 @@ Given("I am logged in as an admin", async ({ page, scenarioData }) => {
     }
   });
 
-  await page.route("**/backoffice/api/auth/sign-out*", async (route) => {
+  await page.route(/\/backoffice\/(api\/auth\/)?sign-out/, async (route) => {
     scenarioData.isAuthenticated = false;
     await route.fulfill({
       status: 200,
@@ -54,23 +64,59 @@ Given("I am logged in as an admin", async ({ page, scenarioData }) => {
     });
   });
 
-  await page.route("**/backoffice/api/auth/sign-in/social*", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        url: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
-        redirect: false,
-      }),
-    });
-  });
+  await page.route(
+    /\/backoffice\/(api\/auth\/)?sign-in\/social/,
+    async (route) => {
+      if (!scenarioData.isAuthenticated) {
+        scenarioData.socialSignInRequested = true;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          url: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+          redirect: false,
+        }),
+      });
+    },
+  );
+}
+
+// Background steps
+Given(
+  "the backoffice application is running",
+  async ({ page, scenarioData }) => {
+    scenarioData.isAuthenticated = true;
+    await setupAdminAuthRoutes(page, scenarioData);
+    await page.goto(BASE_PATH);
+    await page.waitForLoadState("domcontentloaded");
+  },
+);
+
+Given("I am logged in as an admin", async ({ page, scenarioData }) => {
+  scenarioData.isAuthenticated = true;
+  await setupAdminAuthRoutes(page, scenarioData);
 });
 
 Given("I am not logged in", async ({ page, scenarioData }) => {
   scenarioData.isAuthenticated = false;
   await page.context().clearCookies();
+  await page.context().addCookies([
+    {
+      name: "mock-auth-state",
+      value: "unauthenticated",
+      domain: "localhost",
+      path: "/",
+    },
+  ]);
 
-  await page.route("**/backoffice/api/auth/get-session*", async (route) => {
+  page.on("request", (req) => {
+    if (req.url().includes("sign-in/social")) {
+      scenarioData.socialSignInRequested = true;
+    }
+  });
+
+  await page.route(/\/backoffice\/(api\/auth\/)?get-session/, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -78,23 +124,26 @@ Given("I am not logged in", async ({ page, scenarioData }) => {
     });
   });
 
-  await page.route("**/backoffice/api/auth/sign-in/social*", async (route) => {
-    scenarioData.socialSignInRequested = true;
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        url: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
-        redirect: false,
-      }),
-    });
-  });
+  await page.route(
+    /\/backoffice\/(api\/auth\/)?sign-in\/social/,
+    async (route) => {
+      scenarioData.socialSignInRequested = true;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          url: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+          redirect: false,
+        }),
+      });
+    },
+  );
 });
 
 // Navigation steps
 Given("I am on the homepage", async ({ page }) => {
   await page.goto(BASE_PATH);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
 });
 
 Given("I am on the dashboard", async ({ dashboardPage }) => {
@@ -130,17 +179,17 @@ When("I navigate to {string}", async ({ page }, path: string) => {
     resolved = `${BASE_PATH}${normalizedPath}`;
   }
   await page.goto(resolved);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
 });
 
 When("I navigate to the next page", async ({ page }) => {
   await page.getByRole("button", { name: "Go to next page" }).click();
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
 });
 
 When("I navigate to the previous page", async ({ page }) => {
   await page.getByRole("button", { name: "Go to previous page" }).click();
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
 });
 
 When("I navigate to the books page", async ({ booksPage }) => {
@@ -163,7 +212,7 @@ When(
       .locator('nav[aria-label="Main navigation"]')
       .getByRole("link", { name: linkText, exact: true })
       .click();
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
   },
 );
 
@@ -173,7 +222,7 @@ When(
     await page
       .locator(`nav[aria-label="Breadcrumb"] a:has-text("${linkText}")`)
       .click();
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
   },
 );
 
@@ -242,7 +291,7 @@ Then("I should see a confirmation dialog", async ({ page }) => {
 });
 
 Then("the pagination should update", async ({ page }) => {
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
 });
 
 // Data existence checks
@@ -260,9 +309,12 @@ Given("the catalog has at least one book", async ({ booksPage }) => {
 
 Given(
   "the catalog has more than {int} books",
-  async ({ booksPage }, bookCount: number) => {
+  async ({ page, booksPage }, bookCount: number) => {
     await booksPage.navigate();
     const count = await booksPage.getBooksCount();
-    expect(count).toBeGreaterThan(bookCount);
+    expect(count).toBeGreaterThanOrEqual(bookCount);
+    await expect(
+      page.getByRole("button", { name: "Go to next page" }),
+    ).toBeEnabled();
   },
 );

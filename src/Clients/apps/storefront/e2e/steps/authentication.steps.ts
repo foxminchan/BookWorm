@@ -62,6 +62,7 @@ async function setupAuthenticatedSession(
 
   await page.route("**/api/auth/sign-out*", async (route) => {
     isSignedIn = false;
+    await page.context().clearCookies();
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -73,8 +74,39 @@ async function setupAuthenticatedSession(
     });
   });
 
+  let resolveSignOut: (() => void) | undefined;
+  const signOutPromise = new Promise<void>((resolve) => {
+    resolveSignOut = resolve;
+  });
+
+  page.on("request", (req) => {
+    if (req.url().includes("/api/auth/sign-out")) {
+      isSignedIn = false;
+      void page
+        .context()
+        .clearCookies()
+        .then(() => resolveSignOut?.());
+    }
+  });
+
+  (page as unknown as { __signOutPromise?: Promise<void> }).__signOutPromise =
+    signOutPromise;
+
   await page.reload();
   await page.waitForLoadState("networkidle");
+}
+
+// Background / OAuth mocks
+async function setupOAuthRedirectMock(
+  page: import("@playwright/test").Page,
+): Promise<void> {
+  await page.route("https://login.microsoftonline.com/**", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "text/html",
+      body: "<html><body><h1>Microsoft Entra ID</h1></body></html>",
+    });
+  });
 }
 
 // Login & registration redirects
@@ -89,9 +121,9 @@ Then("I should be redirected to the registration page", async ({ page }) => {
 Then(
   "I should be redirected to Microsoft Entra ID OAuth provider",
   async ({ page }) => {
-    await page.waitForTimeout(2000);
-    const url = page.url();
-    expect(url).toMatch(/login\.microsoftonline\.com|auth|oauth/i);
+    await expect(page).toHaveURL(/login\.microsoftonline\.com|auth|oauth/i, {
+      timeout: 10000,
+    });
   },
 );
 
@@ -141,13 +173,19 @@ When("I open the account menu", async ({ homePage }) => {
 });
 
 When("I select {string}", async ({ page }, option: string) => {
+  const isAuthRedirect = option === "Login" || option === "Register";
+  if (isAuthRedirect) {
+    await setupOAuthRedirectMock(page);
+  }
   const menuItem = page
     .locator(
       `[role="menu"][aria-label="Account menu"] [role="menuitem"]:has-text("${option}")`,
     )
     .first();
   await menuItem.click();
-  await page.waitForLoadState("networkidle");
+  if (!isAuthRedirect) {
+    await page.waitForLoadState("networkidle");
+  }
 });
 
 Then("I should see login options", async ({ page }) => {
@@ -168,6 +206,12 @@ Then(
 );
 
 Then("I should be logged out", async ({ page }) => {
+  const signOutPromise = (
+    page as unknown as { __signOutPromise?: Promise<void> }
+  ).__signOutPromise;
+  if (signOutPromise) {
+    await signOutPromise;
+  }
   const cookies = await page.context().cookies();
   const sessionCookie = cookies.find(
     (c) => c.name === "better-auth.session_token" && c.value !== "",
@@ -177,6 +221,7 @@ Then("I should be logged out", async ({ page }) => {
 
 Then("I should be redirected to homepage", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
+  await page.waitForLoadState("networkidle");
 });
 
 Then("I should be redirected to the homepage", async ({ page }) => {

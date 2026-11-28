@@ -27,11 +27,15 @@ Then(
 
 Then(
   "Microsoft Entra ID OAuth sign-in should be triggered",
-  ({ scenarioData }) => {
-    expect(scenarioData.socialSignInRequested).toBeTruthy();
+  async ({ scenarioData }) => {
+    await expect
+      .poll(() => scenarioData.socialSignInRequested, { timeout: 5000 })
+      .toBeTruthy();
   },
 );
 
-Then("my session should be cleared", ({ scenarioData }) => {
-  expect(scenarioData.isAuthenticated).toBeFalsy();
+Then("my session should be cleared", async ({ scenarioData }) => {
+  await expect
+    .poll(() => scenarioData.isAuthenticated, { timeout: 5000 })
+    .toBeFalsy();
 });

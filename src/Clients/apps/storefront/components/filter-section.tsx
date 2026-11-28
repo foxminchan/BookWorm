@@ -68,7 +68,7 @@ export function FilterSection({
             variant="ghost"
             size="icon"
             onClick={() => setIsSearchOpen(!isSearchOpen)}
-            className="text-muted-foreground hover:text-foreground h-8 w-8"
+            className="text-muted-foreground hover:text-foreground size-8"
             aria-label={`Search ${title.toLowerCase()}`}
             aria-expanded={isSearchOpen}
           >

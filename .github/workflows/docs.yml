@@ -143,6 +143,19 @@ jobs:
           search_artifacts: true
           if_no_artifact_found: warn
 
+      - name: ⬇️ Download Allure Results (Backoffice E2E)
+        if: github.event_name != 'pull_request'
+        uses: dawidd6/action-download-artifact@v28
+        with:
+          name: allure-results-fe-bo-e2e
+          path: allure-results-all/fe-bo-e2e/allure-results
+          workflow: frontend-ci.yml
+          workflow_search: true
+          branch: main
+          event: push
+          search_artifacts: true
+          if_no_artifact_found: warn
+
       - name: ⬇️ Download Allure Results (Storefront)
         if: github.event_name != 'pull_request'
         uses: dawidd6/action-download-artifact@v28
@@ -200,6 +213,11 @@ jobs:
           event: push
           search_artifacts: true
           if_no_artifact_found: warn
+
+      - name: 📊 Generate Backoffice Combined Allure Report
+        if: github.event_name != 'pull_request'
+        working-directory: src/Clients
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/generate-backoffice-combined-allure-report.sh"
 
       - name: ⬇️ Download Allure Report (Storefront)
         if: github.event_name != 'pull_request'

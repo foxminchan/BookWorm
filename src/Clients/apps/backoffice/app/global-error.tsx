@@ -8,7 +8,7 @@ export default function GlobalError({
 }>) {
   return (
     <html lang="en">
-      <body className="bg-background text-foreground flex min-h-screen items-center justify-center px-4 font-sans antialiased">
+      <body className="bg-background text-foreground flex min-h-dvh items-center justify-center px-4 font-sans antialiased">
         <div className="w-full max-w-md space-y-6 text-center">
           <h1 className="text-2xl font-bold">Application Error</h1>
           <p className="text-muted-foreground text-sm">

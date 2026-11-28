@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import type { Metadata } from "next";
+import { connection } from "next/server";
 
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 
@@ -147,6 +148,7 @@ export async function generateMetadata({
 }
 
 async function ShopContent({ searchParams }: Readonly<ShopPageProps>) {
+  await connection();
   const params = await searchParams;
   const queryClient = getQueryClient();
 

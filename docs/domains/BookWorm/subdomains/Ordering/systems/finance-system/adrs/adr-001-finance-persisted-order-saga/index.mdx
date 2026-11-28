@@ -37,7 +37,7 @@ At the same time, Finance's role is coordination, not ownership of the purchase 
 When checkout completes, Finance starts a durable coordination workflow tied directly to the Order's unique identifier:
 
 - **Stored coordination context:** Finance keeps only the details needed to coordinate follow-up work—the basket reference, customer recipient details, order total, placement timestamp, current workflow stage, and timeout retry count.
-- **Stage progression:** Explicit handlers track basket cleanup outcomes, Order status updates, and scheduled timeout checks across four stages: **Placed**, **BasketDeletionFailed**, **Completed**, and **Cancelled**.
+- **Stage progression:** Explicit orchestration handlers track basket cleanup outcomes, Order status updates, and scheduled timeout checks across five stages: **Placed**, **BasketDeletionFailed**, **Completed**, **Cancelled**, and **Failed**.
 - **Clear completion rules:** Removing the shopping basket is an intermediate step, not the end of the workflow; after successful basket cleanup, Finance continues waiting until Ordering explicitly reports that the Order is completed or cancelled. Conversely, if basket cleanup fails or retries run out, Finance can close its coordination workflow without changing the Order's status in Ordering.
 
 ## 4. Trade-offs & Lessons Learned
@@ -56,12 +56,12 @@ When checkout completes, Finance starts a durable coordination workflow tied dir
 _Retrospective note: This ADR records the implemented architecture as of `2026-11-03`; it does not assert an original approval date or identify unverified decision makers._
 
 - **Orchestration & persistence:**
-  - Uses Wolverine's `OrderSaga` in [[service|order-orchestration]], started by [[event|UserCheckedOutIntegrationEvent]].
-  - Sets the saga ID to the Order ID and persists basket reference, recipient details, total, placement timestamp, workflow state (`Placed`, `BasketDeletionFailed`, `Completed`, `Cancelled`), and timeout retry count in the Finance PostgreSQL database.
+  - Uses Azure Durable Functions (`OrderOrchestrator` with `[OrchestrationTrigger]`) and `OrderLifecycleDecider` in [[service|order-orchestration]], started by [[event|UserCheckedOutIntegrationEvent]].
+  - Uses the Order ID as the orchestration instance ID and persists basket reference, recipient details, total, placement timestamp, workflow state (`Placed`, `BasketDeletionFailed`, `Completed`, `Cancelled`, `Failed`), and timeout retry count in Azure Durable Task Scheduler (`finance-taskhub`).
 - **Handlers & completion:**
-  - Uses explicit handlers for basket outcomes, Order status events, and the local scheduled timeout.
-  - Terminal handlers call `MarkCompleted()`; basket deletion success alone does not finish the saga.
+  - Uses `WaitForExternalEvent` and `CreateTimer` for basket outcomes, Order status events, and the bounded retry timeout.
+  - Terminal transitions return from `OrderOrchestrator`; basket deletion success alone does not finish the orchestration.
   - Finance does not introduce another Order aggregate or a payment-processing model.
 - **Operational & architectural boundaries:**
-  - PostgreSQL availability and compatible saga mappings are prerequisites for message processing.
-  - Persisted saga state does not make operations across PostgreSQL, Kafka, Basket, Ordering, and Notification atomic, and saga completion does not prove email delivery.
+  - Durable Task Scheduler availability and compatible orchestration state are prerequisites for message processing.
+  - Persisted orchestration state does not make operations across Durable Task Scheduler, Kafka, Basket, Ordering, and Notification atomic, and orchestration completion does not prove email delivery.

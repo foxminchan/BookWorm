@@ -24,7 +24,7 @@ _Conversational Workflow, Governance, and Integration Boundaries_
 
 ## Core Invariants & Design Rules
 
-- **No relational database, cache, or message broker:** [[service|chat-api]] uses **no** PostgreSQL, Redis, or Kafka. All state is split across durable AG-UI session blobs in [[container|chat-session-blob]], ephemeral container-local research scratchpads, and user-scoped Microsoft Foundry preference memory.
+- **No relational database or message broker:** [[service|chat-api]] uses **no** PostgreSQL or Kafka. State is split across durable AG-UI session blobs in [[container|chat-session-blob]], Redis semantic caching in [[container|chat-cache]] for [[agent|qa-agent]], ephemeral container-local research scratchpads, and user-scoped Microsoft Foundry preference memory.
 - **Strict read-only domain boundaries:** [[service|chat-api]] and [[service|mcp-server]] never mutate backend domain state. Catalog access is read-only via [[service|mcp-server]] over gRPC to [[service|catalog-api]]; review summarization is read-only via A2A gRPC to [[agent|rating-agent]] on [[service|rating-api]]; store-policy answers come strictly from static policy skills with zero live access to [[service|basket-api]] or [[service|order-api]].
 - **Client-side basket isolation:** Any user-confirmed basket UI actions (`addToBasket`, `viewBasket`, `showBasketSummary`) execute strictly in the Storefront browser client, never as server-side mutations in [[service|chat-api]].
 - **Layered safety & confidence gating:**
@@ -62,7 +62,7 @@ _Conversational Workflow, Governance, and Integration Boundaries_
 
 ## Safe Change & Verification Checklist
 
-- Preserve read-only boundaries across [[service|chat-api]] and [[service|mcp-server]]; never introduce PostgreSQL, Redis, Kafka, or direct backend write clients.
+- Preserve read-only boundaries across [[service|chat-api]] and [[service|mcp-server]]; never introduce PostgreSQL, Kafka, or direct backend write clients.
 - Update per-agent governance allowlists whenever adding MCP, skill, harness, or Storefront UI tools, keeping `qa-agent` denied from Catalog tools.
 - Keep Presidio PII middleware, Entra ID `customer` authorization (`chatting_read` / `chatting_write`), claims-based session isolation, and Entra Agent Identity token exchange intact.
 - Verify prompt validation, routing thresholds (`0.5` / `0.6`), HITL disambiguation resume, specialist handoff preconditions, and session persistence in Chat unit tests via `mise run test`.

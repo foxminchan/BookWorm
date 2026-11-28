@@ -63,16 +63,24 @@ export function createEntraAuth({
   );
   const entraProxyBase = gatewayUrl ? `${gatewayUrl}/entra` : entraInstance;
 
+  const trustedOrigins = Array.from(
+    new Set(
+      [
+        entraInstance,
+        env.NEXT_PUBLIC_GATEWAY_HTTPS || "",
+        env.NEXT_PUBLIC_GATEWAY_HTTP || "",
+        env.NEXT_PUBLIC_APP_URL || "",
+        ...(isDev ? ["http://localhost:*", "https://localhost:*"] : []),
+      ]
+        .filter((origin): origin is string => Boolean(origin))
+        .map(stripTrailingSlashes),
+    ),
+  );
+
   return betterAuth({
     baseURL: env.NEXT_PUBLIC_APP_URL || defaultBaseUrl,
     secret: env.BETTER_AUTH_SECRET,
-    trustedOrigins: [
-      entraInstance,
-      env.NEXT_PUBLIC_GATEWAY_HTTPS || "",
-      env.NEXT_PUBLIC_GATEWAY_HTTP || "",
-      env.NEXT_PUBLIC_APP_URL || "",
-      ...(isDev ? ["http://localhost:*", "https://localhost:*"] : []),
-    ].filter((origin): origin is string => Boolean(origin)),
+    trustedOrigins,
     emailAndPassword: {
       enabled: false,
     },

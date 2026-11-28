@@ -3,7 +3,7 @@ id: adr-004-in-memory-chat-sessions
 name: "ADR-004: Keep Chat workflow sessions in memory"
 version: 1.0.0
 summary: The Chat workflow uses an in-memory session store and does not treat conversation history as durable business data.
-status: accepted
+status: superseded
 date: 2026-11-04
 owners:
   - ai-capabilities-team
@@ -19,6 +19,10 @@ badges:
     backgroundColor: blue
     textColor: blue
 ---
+
+:::warning
+This ADR is **Superseded**. `chat-api` now persists AG-UI workflow sessions durably in Azure Blob Storage (`chatting-blob` under the `ag-ui/` prefix) as documented in [[container|chat-session-blob]]. It is preserved for historical context only.
+:::
 
 ## 1. Context & Problem
 

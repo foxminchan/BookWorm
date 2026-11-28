@@ -1,5 +1,5 @@
-import { Page, test as base, expect } from "@playwright/test";
-import { createBdd } from "playwright-bdd";
+import { Page, expect } from "@playwright/test";
+import { test as base, createBdd } from "playwright-bdd";
 
 import { testData, urls } from "../fixtures/test-data";
 import {
