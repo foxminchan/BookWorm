@@ -1,5 +1,6 @@
 import type { RequestHandler } from "msw";
 
+import { authHandlers } from "./auth/handlers";
 import { basketHandlers } from "./basket/index";
 import { authorsHandlers } from "./catalog/authors/index";
 import { booksHandlers } from "./catalog/books/index";
@@ -12,6 +13,7 @@ import { feedbacksHandlers } from "./rating/index";
 
 /** All MSW request handlers aggregated from every service domain. */
 export const allHandlers: RequestHandler[] = [
+  ...authHandlers,
   ...authorsHandlers,
   ...categoriesHandlers,
   ...publishersHandlers,

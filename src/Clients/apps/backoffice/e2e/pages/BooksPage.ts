@@ -22,10 +22,10 @@ export class BooksPage extends BasePage {
     '[role="alertdialog"] button:has-text("Cancel")';
 
   // Form selectors (book-form.tsx, book-info-card.tsx, classification-card.tsx)
-  private readonly nameInput = 'input[name="name"]';
-  private readonly descriptionInput = 'textarea[name="description"]';
-  private readonly priceInput = 'input[name="price"]';
-  private readonly authorCheckboxes = 'button[role="checkbox"][id^="author-"]';
+  private readonly nameInput = "#book-name";
+  private readonly descriptionInput = "#book-description";
+  private readonly priceInput = "#book-price";
+  private readonly authorCheckboxes = '[role="checkbox"][id^="author-"]';
   private readonly submitButton = 'button[type="submit"]';
 
   constructor(page: Page) {
@@ -81,6 +81,11 @@ export class BooksPage extends BasePage {
    * Get number of book data rows in table (excludes "No data found" empty state row)
    */
   async getBooksCount(): Promise<number> {
+    await this.page
+      .locator("table tbody tr")
+      .first()
+      .waitFor({ state: "visible", timeout: 10000 })
+      .catch(() => {});
     const emptyCell = this.page.locator(
       'table tbody td:has-text("No data found")',
     );
@@ -103,16 +108,16 @@ export class BooksPage extends BasePage {
     await this.fill(this.priceInput, bookData.price);
 
     // Select first category
-    await this.page.getByLabel("Category").click();
-    await this.page.locator('[role="option"]').first().click();
+    await this.page.locator("#book-category").click();
+    await this.page.getByRole("option").first().click();
 
     // Select first publisher
-    await this.page.getByLabel("Publisher").click();
-    await this.page.locator('[role="option"]').first().click();
+    await this.page.locator("#book-publisher").click();
+    await this.page.getByRole("option").first().click();
 
     // Select first author checkbox
-    const firstAuthor = this.page.locator(this.authorCheckboxes).first();
-    if ((await firstAuthor.getAttribute("data-state")) !== "checked") {
+    const firstAuthor = this.page.getByRole("checkbox").first();
+    if (!(await firstAuthor.isChecked())) {
       await firstAuthor.click();
     }
   }
@@ -161,6 +166,7 @@ export class BooksPage extends BasePage {
    */
   async bookExists(title: string): Promise<boolean> {
     const cell = this.page.locator(`td:has-text("${title}")`).first();
+    await cell.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
     return await cell.isVisible();
   }
 }

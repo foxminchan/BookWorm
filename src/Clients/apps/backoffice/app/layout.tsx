@@ -34,6 +34,10 @@ export const metadata: Metadata = {
     template: "%s | BookWorm Admin",
   },
   generator: "Next.js",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });

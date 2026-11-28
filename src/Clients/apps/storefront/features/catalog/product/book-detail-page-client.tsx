@@ -134,10 +134,10 @@ export default function BookDetailPageClient({
 
   if (isLoading) {
     return (
-      <main className="container mx-auto grow px-4 py-8">
+      <div className="container mx-auto grow px-4 py-8">
         <h1 className="sr-only">Loading Book Details</h1>
         <ProductLoadingSkeleton />
-      </main>
+      </div>
     );
   }
 
@@ -237,7 +237,7 @@ export default function BookDetailPageClient({
       {productJsonLd && <JsonLd data={productJsonLd} />}
       {breadcrumbJsonLd && <JsonLd data={breadcrumbJsonLd} />}
 
-      <main className="container mx-auto grow px-4 py-8">
+      <div className="container mx-auto grow px-4 py-8">
         <Link
           href="/shop"
           className="text-muted-foreground hover:text-primary mb-8 inline-flex items-center text-sm transition-colors"
@@ -312,7 +312,7 @@ export default function BookDetailPageClient({
           }
           onConfirm={handleConfirmRemove}
         />
-      </main>
+      </div>
     </>
   );
 }

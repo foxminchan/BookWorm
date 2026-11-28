@@ -88,7 +88,7 @@ export function BookCard({ book, onClick }: Readonly<BookCardProps>) {
             {discount !== null && (
               <Badge
                 variant="destructive"
-                className="absolute top-2 left-2 z-10 rounded-full px-2 py-1 text-[10px] font-bold tracking-wider uppercase"
+                className="absolute top-2 left-2 z-10 rounded-full bg-red-700 px-2 py-1 text-[10px] font-bold tracking-wider text-white uppercase"
                 aria-label={`On sale: ${discount}% off`}
               >
                 -{discount}% OFF

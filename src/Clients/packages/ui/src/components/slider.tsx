@@ -50,14 +50,27 @@ function Slider({
               "bg-primary absolute select-none data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full",
             )}
           />
-          {Array.from({ length: _values.length }, (_, index) => (
-            <SliderPrimitive.Thumb
-              data-slot="slider-thumb"
-              key={index}
-              index={index}
-              className="border-primary ring-ring/50 block size-4 shrink-0 rounded-full border bg-white shadow-sm transition-[color,box-shadow] select-none hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
-            />
-          ))}
+          {Array.from({ length: _values.length }, (_, index) => {
+            const baseLabel = props["aria-label"];
+            let thumbAriaLabel = baseLabel;
+            if (baseLabel && _values.length > 1) {
+              thumbAriaLabel =
+                index === 0 ? `${baseLabel} minimum` : `${baseLabel} maximum`;
+            }
+
+            return (
+              <SliderPrimitive.Thumb
+                data-slot="slider-thumb"
+                key={index}
+                index={index}
+                aria-label={thumbAriaLabel}
+                aria-labelledby={
+                  thumbAriaLabel ? undefined : props["aria-labelledby"]
+                }
+                className="border-primary ring-ring/50 block size-4 shrink-0 rounded-full border bg-white shadow-sm transition-[color,box-shadow] select-none hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+              />
+            );
+          })}
         </SliderPrimitive.Track>
       </SliderPrimitive.Control>
     </SliderPrimitive.Root>

@@ -17,7 +17,7 @@ export class OrdersPage extends BasePage {
   private readonly confirmCompleteButton =
     '[role="alertdialog"] button:has-text("Complete")';
   private readonly confirmCancelButton =
-    '[role="alertdialog"] button:has-text("Cancel")';
+    '[role="alertdialog"] button >> nth=-1';
 
   constructor(page: Page) {
     super(page);
@@ -52,6 +52,11 @@ export class OrdersPage extends BasePage {
    * Get orders count
    */
   async getOrdersCount(): Promise<number> {
+    await this.page
+      .locator("table tbody tr")
+      .first()
+      .waitFor({ state: "visible", timeout: 10000 })
+      .catch(() => {});
     const emptyCell = this.page.locator(
       'table tbody td:has-text("No data found")',
     );

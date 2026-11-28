@@ -1,6 +1,8 @@
 import type React from "react";
 import { Fragment } from "react";
 
+import Link from "next/link";
+
 import {
   Breadcrumb,
   BreadcrumbLink,
@@ -39,7 +41,9 @@ export function PageHeader({
                 {item.isActive || !item.href ? (
                   <BreadcrumbPage>{item.label}</BreadcrumbPage>
                 ) : (
-                  <BreadcrumbLink href={item.href}>{item.label}</BreadcrumbLink>
+                  <BreadcrumbLink
+                    render={<Link href={item.href}>{item.label}</Link>}
+                  />
                 )}
               </Fragment>
             ))}

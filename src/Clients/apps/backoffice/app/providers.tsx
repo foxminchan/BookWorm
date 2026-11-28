@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
@@ -20,16 +20,30 @@ export function Providers({
 
   const gatewayUrl =
     env.NEXT_PUBLIC_GATEWAY_HTTPS || env.NEXT_PUBLIC_GATEWAY_HTTP;
+  const shouldMock = !gatewayUrl && process.env.NODE_ENV === "development";
+  const [isMocksReady, setIsMocksReady] = useState(!shouldMock);
 
   useEffect(() => {
-    if (!gatewayUrl && process.env.NODE_ENV === "development") {
-      void import("@workspace/mocks/init")
-        .then(({ initMocks }) => initMocks())
-        .catch((error: unknown) => {
-          console.error("Failed to initialize backoffice mocks:", error);
-        });
+    if (!shouldMock) {
+      return;
     }
-  }, [gatewayUrl]);
+
+    let isMounted = true;
+    void import("@workspace/mocks/init")
+      .then(({ initMocks }) => initMocks("/backoffice/mockServiceWorker.js"))
+      .catch((error: unknown) => {
+        console.error("Failed to initialize backoffice mocks:", error);
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsMocksReady(true);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [shouldMock]);
 
   useAccessToken(authClient, useSession);
 
@@ -43,7 +57,7 @@ export function Providers({
         enableColorScheme
         disableTransitionOnChange
       >
-        {children}
+        {isMocksReady ? children : null}
         <Toaster />
       </NextThemesProvider>
     </QueryClientProvider>

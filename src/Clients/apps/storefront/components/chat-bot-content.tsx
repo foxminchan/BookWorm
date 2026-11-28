@@ -224,13 +224,13 @@ const ChatBotContentInner = forwardRef<ChatBotRef>(
             ref={triggerButtonRef}
             onClick={() => dispatch({ type: "OPEN" })}
             size="icon"
-            className="fixed right-6 bottom-6 z-50 hidden h-12 w-12 rounded-full shadow-lg transition-transform hover:scale-110 md:flex"
+            className="fixed right-6 bottom-6 z-50 hidden size-12 rounded-full shadow-lg transition-transform duration-200 hover:scale-110 motion-reduce:transition-none md:flex"
             aria-label="Open BookWorm Literary Guide chat"
             aria-haspopup="dialog"
             data-copilot-chat-trigger
           >
             <svg
-              className="h-6 w-6"
+              className="size-6"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -268,7 +268,7 @@ const ChatBotContentInner = forwardRef<ChatBotRef>(
                 : "You are offline"
             }
           >
-            <WifiOff className="h-3 w-3" aria-hidden="true" />
+            <WifiOff className="size-3" aria-hidden="true" />
             <span>Offline</span>
             {queueSize > 0 && <span>({queueSize} queued)</span>}
           </output>
@@ -281,7 +281,7 @@ const ChatBotContentInner = forwardRef<ChatBotRef>(
             role="alert"
             aria-live="assertive"
           >
-            <Clock className="h-4 w-4" aria-hidden="true" />
+            <Clock className="size-4" aria-hidden="true" />
             <span>{uiState.rateLimitWarning}</span>
           </div>
         )}
@@ -294,7 +294,7 @@ const ChatBotContentInner = forwardRef<ChatBotRef>(
             aria-label="Sending queued messages"
           >
             <div
-              className="h-3 w-3 animate-spin rounded-full border-2 border-blue-600 border-t-transparent"
+              className="size-3 animate-spin rounded-full border-2 border-blue-600 border-t-transparent motion-reduce:animate-none"
               aria-hidden="true"
             />
             <span>Sending queued messages...</span>

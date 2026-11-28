@@ -39,7 +39,7 @@ export function HeaderAccountMenu({ isAccountActive }: HeaderAccountMenuProps) {
         type="button"
         variant="ghost"
         size="icon"
-        className={`h-9 w-9 rounded-full ${
+        className={`size-9 rounded-full ${
           isAccountActive ? "bg-secondary" : ""
         }`}
         onClick={toggle}

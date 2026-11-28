@@ -65,7 +65,7 @@ function NavLinkItem({ item, active, badgeCount, onClick }: NavLinkItemProps) {
         {showBadge && (
           <>
             <Badge
-              className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center p-0 text-[10px]"
+              className="absolute -top-2 -right-2 flex size-5 items-center justify-center p-0 text-[10px] tabular-nums"
               aria-hidden="true"
             >
               {badgeCount}
@@ -102,7 +102,7 @@ export function MobileBottomNav() {
   return (
     <>
       <nav
-        className="bg-background fixed right-0 bottom-0 left-0 z-40 flex h-16 items-center justify-around border-t md:hidden"
+        className="bg-background fixed right-0 bottom-0 left-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Mobile main navigation"
       >
         {navigationItems.map((item) => (
@@ -137,7 +137,7 @@ export function MobileBottomNav() {
             aria-hidden="true"
           />
           <nav
-            className="bg-background fixed right-0 bottom-16 left-0 z-40 border-t md:hidden"
+            className="bg-background fixed right-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 z-40 border-t md:hidden"
             aria-label="Additional navigation menu"
           >
             <div className="flex flex-col gap-2 p-3 text-sm" role="menu">

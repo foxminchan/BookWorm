@@ -56,9 +56,10 @@ function PriceRangeFilter({
         onValueChange={(value) => setPriceRange(value as number[])}
         max={100}
         step={1}
+        aria-label="Price range"
         className="mb-2"
       />
-      <div className="text-muted-foreground flex items-center justify-between text-sm">
+      <div className="text-muted-foreground flex items-center justify-between text-sm tabular-nums">
         <span>{formatPrice(priceRange[0] ?? 0)}</span>
         <span>{formatPrice(priceRange[1] ?? 100)}+</span>
       </div>

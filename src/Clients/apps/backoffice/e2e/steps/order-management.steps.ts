@@ -28,9 +28,12 @@ Given("there is at least one new order", async ({ ordersPage }) => {
 
 Given(
   "there are more than {int} orders",
-  async ({ ordersPage }, orderCount: number) => {
+  async ({ page, ordersPage }, orderCount: number) => {
     const count = await ordersPage.getOrdersCount();
-    expect(count).toBeGreaterThan(orderCount);
+    expect(count).toBeGreaterThanOrEqual(orderCount);
+    await expect(
+      page.getByRole("button", { name: "Go to next page" }),
+    ).toBeEnabled();
   },
 );
 

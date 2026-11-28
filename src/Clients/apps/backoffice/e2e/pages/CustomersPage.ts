@@ -40,6 +40,11 @@ export class CustomersPage extends BasePage {
    * Get customers count
    */
   async getCustomersCount(): Promise<number> {
+    await this.page
+      .locator("table tbody tr")
+      .first()
+      .waitFor({ state: "visible", timeout: 10000 })
+      .catch(() => {});
     const emptyCell = this.page.locator(
       'table tbody td:has-text("No data found")',
     );

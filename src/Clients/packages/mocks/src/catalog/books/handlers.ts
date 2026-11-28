@@ -203,13 +203,12 @@ export const booksHandlers = [
       }
 
       const body = (await request.json().catch(() => ({}))) as ListBooksQuery;
-      const pageIndex = body.pageIndex ?? 0;
+      const pageIndex = Math.max(1, body.pageIndex ?? 1);
       const pageSize = body.pageSize ?? 10;
       const searchTerm = body.search || undefined;
 
-      // Convert 0-indexed to 1-indexed for the store
       const result = booksStore.list({
-        pageIndex: pageIndex + 1,
+        pageIndex,
         pageSize,
         searchTerm,
       });

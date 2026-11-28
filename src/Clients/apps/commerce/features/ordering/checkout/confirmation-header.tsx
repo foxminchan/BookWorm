@@ -11,8 +11,11 @@ export default function ConfirmationHeader({
     <div className="mb-24 space-y-8 text-center">
       <div className="flex justify-center">
         <div className="relative">
-          <div className="from-primary/20 to-primary/5 flex size-24 animate-pulse items-center justify-center rounded-full bg-linear-to-br">
-            <CheckCircle2 className="text-primary animate-in zoom-in size-12 duration-700" />
+          <div className="bg-primary/10 flex size-24 animate-pulse items-center justify-center rounded-full motion-reduce:animate-none">
+            <CheckCircle2
+              className="text-primary animate-in zoom-in size-12 duration-200 motion-reduce:animate-none"
+              aria-hidden="true"
+            />
           </div>
         </div>
       </div>
@@ -30,7 +33,7 @@ export default function ConfirmationHeader({
         <p className="text-muted-foreground mb-2 text-sm tracking-widest uppercase">
           Order Number
         </p>
-        <p className="text-foreground font-serif text-3xl font-medium">
+        <p className="text-foreground font-serif text-3xl font-medium tabular-nums">
           #{orderId.slice(0, 8).toUpperCase()}
         </p>
       </div>

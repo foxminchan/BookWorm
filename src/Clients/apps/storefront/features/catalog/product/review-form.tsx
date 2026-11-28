@@ -112,7 +112,7 @@ export default function ReviewForm({
                           setInput(form, { path: ["rating"], input: star });
                           onChange("rating", star);
                         }}
-                        className="h-8 w-8 p-0 hover:bg-transparent focus-visible:ring-0"
+                        className="size-8 p-0 hover:bg-transparent"
                       >
                         <Star
                           aria-hidden="true"

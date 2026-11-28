@@ -95,7 +95,7 @@ export const booksStore = {
       .map((authorId) => mockAuthors.find((a) => a.id === authorId))
       .filter((author): author is Author => author !== undefined);
 
-    this.books.push({
+    this.books.unshift({
       id: newId,
       name: data.name,
       description: data.description,

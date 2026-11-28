@@ -146,3 +146,64 @@ jobs:
           report-directory: ${{ env.FRONTEND_APPS_DIR }}/commerce/allure-report
           remote-href: https://foxminchan.github.io/BookWorm/reports/commerce
           github-token: ${{ github.token }}
+
+  e2e-backoffice:
+    name: 🎭 E2E (Backoffice)
+    timeout-minutes: 15
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+      id-token: write
+
+    env:
+      FRONTEND_APPS_DIR: src/Clients/apps
+
+    defaults:
+      run:
+        working-directory: src/Clients/apps/backoffice
+
+    steps:
+      - name: 📥 Check out code
+        uses: actions/checkout@v7.0.1
+
+      - name: 🎨 Setup Frontend
+        uses: $/.github/actions/frontend-setup
+
+      - name: 🌐 Install Playwright Chromium
+        run: bun run playwright:install
+
+      - name: 🎭 Run Backoffice E2E Tests (Mocked)
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/run-backoffice-e2e.sh"
+
+      - name: 📊 Generate Allure Report (Backoffice E2E)
+        if: ${{ !cancelled() }}
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/generate-backoffice-e2e-allure-report.sh"
+
+      - name: ⬆️ Upload Allure Results (Backoffice E2E)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: allure-results-fe-bo-e2e
+          path: ${{ env.FRONTEND_APPS_DIR }}/backoffice/allure-results/
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: ignore
+
+      - name: ⬆️ Upload Allure Report (Backoffice E2E)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: allure-report-backoffice-e2e
+          path: ${{ env.FRONTEND_APPS_DIR }}/backoffice/allure-report/
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: ignore
+
+      - name: 📊 Post Allure Summary (Backoffice E2E)
+        if: |
+          ${{ !cancelled() && hashFiles('src/Clients/apps/backoffice/allure-report/index.html') != '' }}
+        uses: allure-framework/allure-action@v0.12.0
+        with:
+          report-directory: ${{ env.FRONTEND_APPS_DIR }}/backoffice/allure-report
+          remote-href: https://foxminchan.github.io/BookWorm/reports/backoffice
+          github-token: ${{ github.token }}

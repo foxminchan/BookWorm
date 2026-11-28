@@ -28,10 +28,13 @@ Given(
 
 Given(
   "I have selected a book with more than {int} reviews",
-  async ({ reviewsPage }, reviewCount: number) => {
+  async ({ page, reviewsPage }, reviewCount: number) => {
     await reviewsPage.selectFirstBook();
     const count = await reviewsPage.getReviewsCount();
-    expect(count).toBeGreaterThan(reviewCount);
+    expect(count).toBeGreaterThanOrEqual(reviewCount);
+    await expect(
+      page.getByRole("button", { name: "Go to next page" }),
+    ).toBeEnabled();
   },
 );
 

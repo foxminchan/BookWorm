@@ -16,7 +16,7 @@ type AuthStatusCardProps = Readonly<{
 
 function AuthStatusCard({ title, description }: AuthStatusCardProps) {
   return (
-    <div className="from-background to-muted/20 flex h-screen items-center justify-center bg-linear-to-br">
+    <div className="bg-background flex h-dvh items-center justify-center">
       <Card
         className="border-muted/50 w-full max-w-md shadow-lg"
         role="status"

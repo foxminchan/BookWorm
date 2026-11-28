@@ -21,7 +21,7 @@ export default function AdminLayout({
         >
           Skip to main content
         </Link>
-        <div className="bg-background flex h-screen">
+        <div className="bg-background flex h-dvh">
           <DashboardNav />
 
           <div className="flex flex-1 flex-col overflow-hidden">
