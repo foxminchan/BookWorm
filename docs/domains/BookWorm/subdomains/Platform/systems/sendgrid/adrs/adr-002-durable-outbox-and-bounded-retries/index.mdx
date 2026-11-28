@@ -3,7 +3,7 @@ id: adr-002-durable-outbox-and-bounded-retries
 name: "ADR-002: Use a durable outbox with bounded provider retries"
 version: 1.0.0
 summary: Notification delivery attempts are driven by durable outbox records and a bounded retry policy so provider outages do not lose work or create unbounded duplicate sends.
-status: accepted
+status: superseded
 date: 2026-10-27
 owners:
   - platform-engineering-team
@@ -21,6 +21,10 @@ badges:
     backgroundColor: green
     textColor: green
 ---
+
+:::warning
+This ADR is **Superseded**. [[service|notification-api]] retired its PostgreSQL email outbox and hourly resend job (see [[adr|adr-002-notification-postgresql-email-outbox]] and [[adr|adr-004-notification-scheduled-maintenance-boundary]]), and now operates statelessly with Redis 24-hour idempotency guards and MailKit Polly resilience retries. It is preserved for historical context only.
+:::
 
 ## 1. Context & Problem
 

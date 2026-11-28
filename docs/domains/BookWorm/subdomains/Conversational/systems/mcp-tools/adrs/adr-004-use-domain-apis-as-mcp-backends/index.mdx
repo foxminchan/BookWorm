@@ -2,7 +2,7 @@
 id: adr-004-use-domain-apis-as-mcp-backends
 name: "ADR-004: Use domain APIs as MCP data sources"
 version: 1.0.0
-summary: MCP data access goes through Catalog and Rating service APIs instead of reading their databases directly.
+summary: MCP catalog data access goes through Catalog service APIs instead of reading the Catalog database directly.
 status: accepted
 date: 2026-11-04
 owners:
@@ -18,10 +18,6 @@ appliesTo:
     id: product-catalog-system
   - type: service
     id: catalog-api
-  - type: system
-    id: rating-system
-  - type: service
-    id: rating-api
 badges:
   - content: Integration
     backgroundColor: orange
@@ -66,8 +62,8 @@ The shared AI integration server acts purely as a live pass-through adapter to t
 ## 5. Technical Reference
 
 - **Decision status**: Accepted (`2026-11-04`)
-- **Affected systems, services & containers**: [[service|mcp-server]], [[service|catalog-api]], [[service|rating-api]], [[container|catalog-database]], [[container|rating-database]], `mcp-tools`, `product-catalog-system`, `rating-system`
-- **Data access path**: [[service|mcp-server]] retrieves Catalog data exclusively through [[service|catalog-api]] and review data exclusively through [[service|rating-api]]. Direct connections to [[container|catalog-database]] and [[container|rating-database]] are prohibited.
+- **Affected systems, services & containers**: [[service|mcp-server]], [[service|catalog-api]], [[container|catalog-database]], `mcp-tools`, `product-catalog-system`
+- **Data access path**: [[service|mcp-server]] retrieves Catalog data exclusively through [[service|catalog-api]] over gRPC (and has no direct connection to [[container|catalog-database]] or [[service|rating-api]]; [[service|rating-api]] consumes [[service|mcp-server]] for book context, prompts, and the `review-analysis` skill while reading raw feedback in-process).
 - **Caching & state**: [[service|mcp-server]] maintains no application data store and does not cache upstream responses.
-- **Failure semantics**: Upstream API failures remain visible to MCP clients and prevent the lookup or resource read from completing; [[service|mcp-server]] must not mask an unavailable API as valid empty data.
-- **Security & discovery**: Infrastructure and authorization policies must permit [[service|mcp-server]] to discover and authenticate to [[service|catalog-api]] and [[service|rating-api]].
+- **Failure semantics**: Upstream API failures remain visible to MCP clients and prevent the lookup from completing; [[service|mcp-server]] must not mask an unavailable API as valid empty data.
+- **Security & discovery**: Infrastructure and authorization policies must permit [[service|mcp-server]] to discover and authenticate to [[service|catalog-api]].

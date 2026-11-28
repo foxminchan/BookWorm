@@ -88,7 +88,7 @@ properties:
 - **Read-only AI summarization:** [[agent|rating-agent]] reads feedback for a book and screens inputs/outputs fail-closed through [[service|presidio-api]] without mutating persisted records.
 
 :::warning
-Because Reviews references [[entity|book]] strictly by `bookId` without synchronous Catalog validation on write, orphaned feedback is resolved asynchronously via [[event|BookUpdatedRatingFailedIntegrationEvent]]. Additionally, reviewer uniqueness per `(bookId, firstName, lastName)` is enforced at the application/conflict layer rather than via a database unique-key policy.
+Because Reviews references [[entity|book]] strictly by `bookId` without synchronous Catalog validation on write, orphaned feedback is resolved asynchronously via [[event|BookUpdatedRatingFailedIntegrationEvent]].
 :::
 
 ## Relationships & Associated Operations

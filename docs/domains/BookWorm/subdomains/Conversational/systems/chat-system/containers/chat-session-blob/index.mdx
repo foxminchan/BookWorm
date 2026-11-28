@@ -23,7 +23,7 @@ styles:
 
 ## Purpose & Ownership Boundary
 
-Chat Session Blob Storage (`chatting-blob`) is the authoritative Azure Blob Storage container owned exclusively by [[service|chat-api]] in the Conversational bounded context. Object storage persists durable AG-UI multi-turn conversation sessions under the `ag-ui/` prefix so chat continuity survives container restarts without introducing a relational database or Redis dependency into [[service|chat-api]].
+Chat Session Blob Storage (`chatting-blob`) is the authoritative Azure Blob Storage container owned exclusively by [[service|chat-api]] in the Conversational bounded context. Object storage persists durable AG-UI multi-turn conversation sessions under the `ag-ui/` prefix so chat continuity survives container restarts without introducing a relational database into [[service|chat-api]].
 
 ## Data Store Profile
 

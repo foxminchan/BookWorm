@@ -41,7 +41,7 @@ model {
   }
 
   administrator -> platform.scheduler 'manages schedules and inspects executions' {
-    technology 'Quartz dashboard and HTTP API'
+    technology 'Quartz dashboard'
   }
 
   finance -> platform.notification 'publishes order commands' {

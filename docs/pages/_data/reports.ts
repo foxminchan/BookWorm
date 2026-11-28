@@ -50,6 +50,18 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 		],
 	},
 	{
+		id: "commerce",
+		name: "Commerce Report",
+		category: "Frontend",
+		badge: "FE",
+		description:
+			"Domain feature integration, UI component, and hook/utility test execution report for the Commerce microfrontend app.",
+		reportUrl: "/reports/commerce/index.html",
+		workflow: "frontend-ci.yml",
+		artifact: "allure-report-commerce",
+		environments: ["Domain Features", "UI Components", "Hooks & Utilities"],
+	},
+	{
 		id: "backoffice",
 		name: "Backoffice Report",
 		category: "Frontend",

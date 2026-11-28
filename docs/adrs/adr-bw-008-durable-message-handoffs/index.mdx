@@ -13,19 +13,19 @@ appliesTo:
 related:
   - id: adr-bw-005-kafka-integration-backbone
   - id: adr-bw-012-operation-aware-resilience
-  - id: adr-002-finance-postgresql-message-persistence
+  - id: adr-bw-020-durable-functions-order-saga
 decisionMakers:
   - platform-engineering-team
 x-scope: "Whole system (Kafka-enabled services)"
 ---
 
-| Field                  | Value                                                                                                                                                   |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Status**             | Proposed                                                                                                                                                |
-| **Date**               | 2026-11-07                                                                                                                                              |
-| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                     |
-| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                    |
-| **Related ADRs**       | [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-012-operation-aware-resilience]], [[adr\|adr-002-finance-postgresql-message-persistence]] |
+| Field                  | Value                                                                                                                                            |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Proposed                                                                                                                                         |
+| **Date**               | 2026-11-07                                                                                                                                       |
+| **Owners**             | [[team\|platform-engineering-team]]                                                                                                              |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                                                             |
+| **Related ADRs**       | [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-012-operation-aware-resilience]], [[adr\|adr-bw-020-durable-functions-order-saga]] |
 
 ## Context & Problem Statement
 
@@ -48,7 +48,7 @@ A service can crash or restart after committing local state but before publishin
 
 ## Decision & Consequences
 
-**Chosen Option:** Persist broker handoffs using each service's native durability mechanism (transactional PostgreSQL outboxes in [[service|catalog-api]], [[service|order-api]], [[service|order-orchestration]], and [[service|scheduler-service]]; idempotency guards and DLQs in Redis/stateless workers). All consumers must treat delivery as at-least-once and handle duplicates idempotently.
+**Chosen Option:** Persist broker handoffs using each service's native durability mechanism (transactional PostgreSQL outboxes in [[service|catalog-api]], [[service|order-api]], and [[service|scheduler-service]]; Cosmos DB outbox in [[service|rating-api]]; Azure Durable Task Scheduler orchestration state in [[service|order-orchestration]]; and Redis idempotency guards and DLQs in Redis/stateless workers). All consumers must treat delivery as at-least-once and handle duplicates idempotently.
 
 - **Positive:** Prevents lost events on crash without burdening stateless services with extra databases.
 - **Negative:** Operators must understand both SQL outbox inspection and Redis/DLQ recovery paths.

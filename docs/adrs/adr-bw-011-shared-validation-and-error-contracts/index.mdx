@@ -49,7 +49,7 @@ Every HTTP API in [[domain|bookworm]] handles invalid payloads, missing resource
 
 **Chosen Option:** Validate requests in a shared pre-handler pipeline and map failures to standardized `ProblemDetails` HTTP responses carrying a correlation trace ID. Detailed exception diagnostics remain strictly in protected OpenTelemetry logs.
 
-- **Positive:** Storefront and Backoffice handle validation, `404`, `409`, `429`, and `500` responses uniformly.
+- **Positive:** Storefront, Commerce, and Backoffice handle validation, `404`, `409`, `429`, and `500` responses uniformly.
 - **Negative:** Every new command or query must include an explicit validator and exception mapping where applicable.
 
 ### Compliance Criteria

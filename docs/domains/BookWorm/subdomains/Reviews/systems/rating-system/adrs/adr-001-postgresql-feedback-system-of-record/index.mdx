@@ -3,7 +3,7 @@ id: adr-001-postgresql-feedback-system-of-record
 name: "ADR-001: Use PostgreSQL as the feedback system of record"
 version: 1.0.0
 summary: Rating Database (PostgreSQL) is the authoritative store for individual customer feedback; no other domain may read or write feedback records directly.
-status: accepted
+status: superseded
 date: 2026-10-25
 owners:
   - catalog-experience-team
@@ -23,6 +23,10 @@ badges:
     backgroundColor: blue
     textColor: blue
 ---
+
+:::warning
+This ADR is **Superseded**. Rating Database now uses **Azure Cosmos DB** (`ratingdb` / `feedbacks` container partitioned by `/bookId`) as documented in [[container|rating-database]] and [[adr|adr-bw-019-polyglot-persistence-strategy]]. It is preserved for historical context only.
+:::
 
 ## 1. Context & Problem
 

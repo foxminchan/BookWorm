@@ -11,7 +11,7 @@ sequenceDiagram
 	Customer ->> Rating: HTTPS POST /rating/api/v1/feedbacks
 	Rating ->> Cosmos: Persist Feedback document (/bookId)
 	Rating ->> Kafka: Publish FeedbackCreatedIntegrationEvent
-	Rating -->> Customer: 201 Created
+	Rating -->> Customer: 200 OK
 	Kafka ->> Catalog: Deliver bookworm.{env}.rating.feedback-create
 	Catalog ->> Postgres: Load Book by BookId
 
