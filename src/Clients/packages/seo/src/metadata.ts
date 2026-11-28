@@ -9,6 +9,7 @@ export type MetadataImage = {
 
 export type MetadataGenerator = Omit<Metadata, "description" | "title"> & {
   title: string;
+  titleTemplate?: string;
   description: string;
   appName?: string;
   baseUrl?: string;
@@ -16,6 +17,7 @@ export type MetadataGenerator = Omit<Metadata, "description" | "title"> & {
   creatorName?: string;
   publisherName?: string;
   appendAppName?: boolean;
+  noIndex?: boolean;
 };
 
 /**
@@ -23,6 +25,7 @@ export type MetadataGenerator = Omit<Metadata, "description" | "title"> & {
  */
 export function createMetadata({
   title,
+  titleTemplate,
   description,
   image,
   appName = "BookWorm",
@@ -30,8 +33,11 @@ export function createMetadata({
   creatorName = "BookWorm",
   publisherName = "BookWorm",
   appendAppName = false,
+  noIndex = false,
   openGraph,
   twitter,
+  robots,
+  generator = "Next.js",
   ...properties
 }: MetadataGenerator): Metadata {
   const parsedTitle =
@@ -46,12 +52,20 @@ export function createMetadata({
     : undefined;
 
   return {
-    title: parsedTitle,
+    title: titleTemplate
+      ? { default: parsedTitle, template: titleTemplate }
+      : parsedTitle,
     description,
     applicationName: appName,
+    generator,
     ...(baseUrl ? { metadataBase: new URL(baseUrl) } : {}),
     creator: creatorName,
     publisher: publisherName,
+    ...(robots
+      ? { robots }
+      : noIndex
+        ? { robots: { index: false, follow: false } }
+        : {}),
     formatDetection: {
       email: false,
       address: false,
