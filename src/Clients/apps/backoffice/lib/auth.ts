@@ -6,6 +6,7 @@ export const auth = createEntraAuth({
   env,
   defaultBaseUrl: "http://localhost:3001/backoffice",
   cookiePrefix: "backoffice-auth",
+  cookiePath: "/backoffice",
   scopes: [
     "catalog_read",
     "catalog_write",

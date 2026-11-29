@@ -38,7 +38,7 @@ Commerce fetches the authenticated customer's basket from [[service|basket-api]]
 </Step>
 <Step title="Confirm and hand off purchase intent">
 
-When the customer confirms checkout, Commerce submits an order creation request with a unique `x-request-id`. [[service|order-api]] reads the basket over gRPC, resolves and locks prices via [[service|catalog-api]], persists the immutable [[entity|order]] in [[container|order-database]] with status `New`, and publishes [[event|UserCheckedOutIntegrationEvent]].
+When the customer confirms checkout, Commerce submits an order creation request with a unique `Request-Id`. [[service|order-api]] reads the basket over gRPC, resolves and locks prices via [[service|catalog-api]], persists the immutable [[entity|order]] in [[container|order-database]] with status `New`, and publishes [[event|UserCheckedOutIntegrationEvent]].
 
 </Step>
 <Step title="Coordinate post-checkout cleanup">

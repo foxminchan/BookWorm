@@ -29,7 +29,7 @@ sidebar:
 | **Protocol / Format**              | HTTP `POST`, `application/json` request and response                                                                                                             |
 | **Gateway Endpoint**               | `POST /basket/api/v1/baskets` (service path `/api/v1/baskets`)                                                                                                   |
 | **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus scopes `basket_read`, `basket_write`                                                                               |
-| **Idempotency / Concurrency**      | Overwrites any existing basket for the authenticated customer; no `x-request-id` header is enforced                                                              |
+| **Idempotency / Concurrency**      | Overwrites any existing basket for the authenticated customer; no `Request-Id` header is enforced                                                                |
 | **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`); stored in Redis with no TTL |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                       |
 

@@ -106,6 +106,7 @@ internal static class Extensions
 
             builder.AddCaching();
             services.AddIntegrationEventIdempotency();
+            services.AddHttpIdempotency();
 
             // Configure FluentValidation
             services.AddValidatorsFromAssemblyContaining<RatingApiMarker>(

@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Logging;
+using BookWorm.Chassis.Utilities.Guards;
 
 namespace BookWorm.Rating.Features.Create;
 
@@ -12,21 +14,28 @@ public sealed record CreateFeedbackCommand(
     int Rating
 ) : ICommand<FeedbackId>;
 
-internal sealed class CreateFeedbackHandler(IFeedbackRepository repository)
-    : ICommandHandler<CreateFeedbackCommand, FeedbackId>
+internal sealed class CreateFeedbackHandler(
+    IFeedbackRepository repository,
+    ClaimsPrincipal? claimsPrincipal = null
+) : ICommandHandler<CreateFeedbackCommand, FeedbackId>
 {
     public async ValueTask<FeedbackId> Handle(
         CreateFeedbackCommand request,
         CancellationToken cancellationToken
     )
     {
+        var userId = Guard.Against.NotAuthenticated(
+            claimsPrincipal?.FindFirstValue(ClaimTypes.NameIdentifier)
+        );
+
         var result = await repository.AddAsync(
             new(
                 request.BookId,
                 request.FirstName,
                 request.LastName,
                 request.Comment,
-                request.Rating
+                request.Rating,
+                userId
             ),
             cancellationToken
         );

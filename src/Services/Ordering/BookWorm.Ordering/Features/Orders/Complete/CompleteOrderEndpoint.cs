@@ -1,6 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
-
-namespace BookWorm.Ordering.Features.Orders.Complete;
+﻿namespace BookWorm.Ordering.Features.Orders.Complete;
 
 internal sealed class CompleteOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderId, ISender>
 {
@@ -9,22 +7,19 @@ internal sealed class CompleteOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, Orde
         app.MapPatch(
                 "/orders/{orderId}/complete",
                 async (
-                    [FromHeader(Name = Http.RequestIdHeader)]
-                    [Description("The idempotency key of the order to be completed")]
-                        string key,
                     [Description("The unique identifier of the order to be completed")]
                         OrderId orderId,
                     ISender sender
                 ) => await HandleAsync(orderId, sender)
             )
             .ProducesPatch<OrderDetailDto>(false)
-            .WithIdempotency()
+            .WithIdempotency("The idempotency key of the order to be completed")
             .WithTags(nameof(Order))
             .WithName(nameof(CompleteOrderEndpoint))
             .WithSummary("Complete Order")
             .WithDescription("Complete an order")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization()
+            .RequireAuthorization(Authorization.Policies.Admin)
             .RequirePerUserRateLimit();
     }
 

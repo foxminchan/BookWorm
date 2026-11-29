@@ -20,7 +20,12 @@ type SocialAuthRedirectProps = Readonly<{
 }>;
 
 function getSafeCallbackUrl(raw: string | null): string {
-  if (raw && raw.startsWith("/") && !raw.startsWith("//")) {
+  if (
+    raw &&
+    raw.startsWith("/") &&
+    !raw.startsWith("//") &&
+    !raw.startsWith("/\\")
+  ) {
     return raw;
   }
   return AUTH.CALLBACK_URL;

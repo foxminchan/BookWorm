@@ -8,6 +8,10 @@ var app = builder.Build();
 
 app.UseDefaultDiagnostics();
 
+app.UseExceptionHandler();
+
+app.UseStatusCodePages();
+
 app.MapDefaultEndpoints();
 
 app.UseForwardedHeaders();

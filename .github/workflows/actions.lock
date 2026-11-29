@@ -12,14 +12,12 @@ workflows:
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-dotnet@v6.1.0'
-        - 'actions/upload-artifact@v7.0.2'
         - 'azure/login@v3.1.0'
         - 'timheuer/setup-aspire@v0.1.0'
     '.github/workflows/backend-ci.yml': []
     '.github/workflows/backend-shared.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
-        - 'actions/github-script@v9.0.0'
         - 'actions/setup-dotnet@v6.1.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'oven-sh/setup-bun@v2.2.0'

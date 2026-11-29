@@ -29,7 +29,7 @@ sidebar:
 | **Protocol / Format**              | HTTP `POST`, `application/json` request and response                                                                                                                                    |
 | **Gateway Endpoint**               | `POST /rating/api/v1/feedbacks` (service path `/api/v1/feedbacks`)                                                                                                                      |
 | **Authentication & Authorization** | None enforced (optional Microsoft Entra ID JWT partitions per-user rate limiting when present)                                                                                          |
-| **Idempotency / Concurrency**      | Not idempotent; Cosmos DB ETag optimistic concurrency on persistence                                                                                                                    |
+| **Idempotency / Concurrency**      | Redis-backed HTTP idempotency via required `Request-Id` header; deterministic per-user-per-book ID when authenticated; Cosmos DB ETag optimistic concurrency                            |
 | **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`); invalidates feedback list and empty summary caches |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                                              |
 
@@ -40,6 +40,7 @@ sidebar:
 | Name            | Type     | Required | Constraints             | Description                                                    |
 | :-------------- | :------- | :------- | :---------------------- | :------------------------------------------------------------- |
 | `Content-Type`  | `string` | Yes      | `application/json`      | JSON request media type                                        |
+| `Request-Id`    | `string` | Yes      | Non-empty string        | Idempotency key for the feedback creation request              |
 | `Authorization` | `string` | No       | `Bearer <access-token>` | Optional Entra ID JWT used to partition per-user rate limiting |
 
 ### Request Body (`application/json`)

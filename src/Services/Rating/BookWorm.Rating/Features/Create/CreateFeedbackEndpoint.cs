@@ -9,11 +9,13 @@ internal sealed class CreateFeedbackEndpoint
                 await HandleAsync(command, sender)
             )
             .ProducesPostWithoutLocation<FeedbackId>()
+            .WithIdempotency("The idempotency key of the feedback to be created")
             .WithTags(nameof(Feedback))
             .WithName(nameof(CreateFeedbackEndpoint))
             .WithSummary("Create Feedback")
             .WithDescription("Create a new feedback")
             .MapToApiVersion(ApiVersions.V1)
+            .RequireAuthorization()
             .RequirePerUserRateLimit();
     }
 

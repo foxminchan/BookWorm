@@ -1,14 +1,28 @@
-﻿using BookWorm.Rating.Domain.Events;
+﻿using System.Security.Cryptography;
+using System.Text;
+using BookWorm.Rating.Domain.Events;
 using BookWorm.Rating.Domain.Exceptions;
 
 namespace BookWorm.Rating.Domain.FeedbackAggregator;
 
 public sealed class Feedback() : AuditableEntity<FeedbackId>, IAggregateRoot
 {
-    public Feedback(Guid bookId, string? firstName, string? lastName, string? comment, int rating)
+    public Feedback(
+        Guid bookId,
+        string? firstName,
+        string? lastName,
+        string? comment,
+        int rating,
+        string? userId = null
+    )
         : this()
     {
-        Id = FeedbackId.From(Guid.CreateVersion7());
+        UserId = string.IsNullOrWhiteSpace(userId) ? null : userId;
+        Id = FeedbackId.From(
+            UserId is not null
+                ? CreateDeterministicFeedbackId(bookId, UserId)
+                : Guid.CreateVersion7()
+        );
         BookId = bookId;
         FirstName = firstName;
         LastName = lastName;
@@ -20,10 +34,18 @@ public sealed class Feedback() : AuditableEntity<FeedbackId>, IAggregateRoot
     }
 
     public Guid BookId { get; }
+    public string? UserId { get; }
     public string? FirstName { get; private set; }
     public string? LastName { get; private set; }
     public string? Comment { get; private set; }
     public int Rating { get; }
+
+    private static Guid CreateDeterministicFeedbackId(Guid bookId, string userId)
+    {
+        Span<byte> hash = stackalloc byte[32];
+        SHA256.HashData(Encoding.UTF8.GetBytes($"{bookId:N}:{userId}"), hash);
+        return new(hash[..16]);
+    }
 
     /// <summary>
     ///     Marks the feedback for removal and raises a domain event to notify that the feedback has been deleted.

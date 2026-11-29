@@ -6,6 +6,8 @@ internal sealed class ListBooksValidator : AbstractValidator<ListBooksQuery>
     {
         RuleFor(x => x.PageIndex).GreaterThan(0);
 
-        RuleFor(x => x.PageSize).GreaterThan(0);
+        RuleFor(x => x.PageSize).GreaterThan(0).LessThanOrEqualTo(Pagination.DefaultQueryLimit);
+
+        RuleFor(x => x.Search).MaximumLength(DataSchemaLength.ExtraLarge);
     }
 }

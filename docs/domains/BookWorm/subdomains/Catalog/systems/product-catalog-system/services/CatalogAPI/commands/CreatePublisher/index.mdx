@@ -29,7 +29,7 @@ sidebar:
 | **Protocol / Format**              | HTTP `POST`, `application/json` request and JSON string response                                                                 |
 | **Gateway Endpoint**               | `POST /catalog/api/v1/publishers` (service path `/api/v1/publishers`)                                                            |
 | **Authentication & Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)     |
-| **Idempotency / Concurrency**      | Not idempotent; duplicate names violate the unique name constraint, and no `x-request-id` header is enforced                     |
+| **Idempotency / Concurrency**      | Not idempotent; duplicate names violate the unique name constraint, and no `Request-Id` header is enforced                       |
 | **Rate Limit / Caching**           | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket; invalidates publisher list cache |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                       |
 

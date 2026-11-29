@@ -1,5 +1,4 @@
 ﻿using BookWorm.Ordering.Features.Buyers.Get;
-using Microsoft.AspNetCore.Mvc;
 
 namespace BookWorm.Ordering.Features.Buyers.Create;
 
@@ -10,17 +9,11 @@ internal sealed class CreateBuyerEndpoint
     {
         app.MapPost(
                 "/buyers",
-                async (
-                    [FromHeader(Name = Http.RequestIdHeader)]
-                    [Description("The idempotency key of the buyer to be created")]
-                        string key,
-                    CreateBuyerCommand command,
-                    ISender sender,
-                    LinkGenerator linker
-                ) => await HandleAsync(command, sender, linker)
+                async (CreateBuyerCommand command, ISender sender, LinkGenerator linker) =>
+                    await HandleAsync(command, sender, linker)
             )
             .ProducesPost<BuyerId>()
-            .WithIdempotency()
+            .WithIdempotency("The idempotency key of the buyer to be created")
             .WithTags(nameof(Buyer))
             .WithName(nameof(CreateBuyerEndpoint))
             .WithSummary("Create Buyer")

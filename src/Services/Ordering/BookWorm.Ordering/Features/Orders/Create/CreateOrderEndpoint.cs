@@ -1,5 +1,4 @@
 ﻿using BookWorm.Ordering.Features.Orders.Get;
-using Microsoft.AspNetCore.Mvc;
 
 namespace BookWorm.Ordering.Features.Orders.Create;
 
@@ -7,18 +6,11 @@ internal sealed class CreateOrderEndpoint : IEndpoint<Created<OrderId>, ISender,
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost(
-                "/orders",
-                async (
-                    [FromHeader(Name = Http.RequestIdHeader)]
-                    [Description("The idempotency key of the order to be created")]
-                        string key,
-                    ISender sender,
-                    LinkGenerator linker
-                ) => await HandleAsync(sender, linker)
+        app.MapPost("/orders", async (ISender sender, LinkGenerator linker) =>
+                await HandleAsync(sender, linker)
             )
             .ProducesPost<OrderId>(false)
-            .WithIdempotency()
+            .WithIdempotency("The idempotency key of the order to be created")
             .WithTags(nameof(Order))
             .WithName(nameof(CreateOrderEndpoint))
             .WithSummary("Create Order")

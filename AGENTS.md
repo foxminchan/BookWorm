@@ -8,6 +8,7 @@ BookWorm is a .NET 11 microservices application built around Aspire, DDD, and ev
 - Do not start the Aspire AppHost unless the user explicitly asks for runtime validation.
 - For routine changes, use the smallest relevant build, test, lint, or type-check command.
 - If AppHost code changes, restart only when validation is requested or the app is already running.
+- After non-trivial code, contract, infrastructure, or workflow changes, check [docs](docs) for documentation drift and follow [.agents/rules/docs-sync.md](.agents/rules/docs-sync.md).
 
 ## Quick start
 

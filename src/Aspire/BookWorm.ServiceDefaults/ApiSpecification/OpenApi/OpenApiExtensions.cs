@@ -48,4 +48,27 @@ public static class OpenApiExtensions
             });
         }
     }
+
+    extension(IEndpointConventionBuilder builder)
+    {
+        /// <summary>
+        ///     Adds an <see cref="IOpenApiOperationTransformer" /> of type <typeparamref name="TTransformer" /> to the endpoint.
+        /// </summary>
+        /// <typeparam name="TTransformer">The <see cref="IOpenApiOperationTransformer" /> type to apply.</typeparam>
+        /// <returns>The <see cref="IEndpointConventionBuilder" /> for chaining.</returns>
+        public IEndpointConventionBuilder AddOpenApiOperationTransformer<TTransformer>()
+            where TTransformer : class, IOpenApiOperationTransformer
+        {
+            builder.AddOpenApiOperationTransformer(
+                (operation, context, cancellationToken) =>
+                {
+                    var transformer = ActivatorUtilities.GetServiceOrCreateInstance<TTransformer>(
+                        context.ApplicationServices
+                    );
+                    return transformer.TransformAsync(operation, context, cancellationToken);
+                }
+            );
+            return builder;
+        }
+    }
 }

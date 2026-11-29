@@ -8,8 +8,8 @@ An authenticated customer submits checkout; **Ordering API** fetches the shopper
 
 ### Payload details
 
-- `x-request-id`: Required UUID idempotency key header (`HttpHeaders.RequestId`).
-- Request body: Empty on the wire (`ordersApiClient.create(basketId)` passes `x-request-id` and invalidates the basket/order queries).
+- `Request-Id`: Required UUID idempotency key header (`HttpHeaders.RequestId`).
+- Request body: Empty on the wire (`ordersApiClient.create(basketId)` passes `Request-Id` and invalidates the basket/order queries).
 
 ### Using this example
 
@@ -30,7 +30,7 @@ public interface IOrderApiClient
 {
     [Post("/api/v1/orders")]
     Task<Guid> CreateOrderAsync(
-        [Header("x-request-id")] Guid requestId,
+        [Header("Request-Id")] Guid requestId,
         CancellationToken cancellationToken = default
     );
 }
@@ -56,7 +56,7 @@ import useCreateOrder from "@workspace/api-hooks/ordering/orders/useCreateOrder"
 
 const basketId = "01960a1b-2c3d-7e4f-8a9b-0c1d2e3f4a01";
 
-// 1. Direct @workspace/api-client (Axios) call (sets x-request-id automatically)
+// 1. Direct @workspace/api-client (Axios) call (sets Request-Id automatically)
 const orderId = await ordersApiClient.create(basketId);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

@@ -1,10 +1,14 @@
 import { NextRequest } from "next/server";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { proxy } from "@/proxy";
 
 describe("commerce auth proxy", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("redirects unauthenticated requests on protected routes to /login with callbackUrl", () => {
     const request = new NextRequest("http://localhost:3002/checkout");
     const response = proxy(request);
@@ -15,7 +19,8 @@ describe("commerce auth proxy", () => {
     );
   });
 
-  it("honors x-forwarded-proto and x-forwarded-host headers when building /login redirect", () => {
+  it("honors allowlisted x-forwarded-proto and x-forwarded-host headers when building /login redirect", () => {
+    vi.stubEnv("NEXT_PUBLIC_GATEWAY_HTTPS", "https://gateway.aca.example.com");
     const request = new NextRequest("http://commerce:3000/account/orders", {
       headers: {
         "x-forwarded-proto": "https",
@@ -27,6 +32,37 @@ describe("commerce auth proxy", () => {
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(
       "https://gateway.aca.example.com/login?callbackUrl=%2Faccount%2Forders",
+    );
+  });
+
+  it("ignores untrusted x-forwarded-host headers when building /login redirect", () => {
+    vi.stubEnv("NEXT_PUBLIC_GATEWAY_HTTPS", "https://gateway.aca.example.com");
+    const request = new NextRequest("http://commerce:3000/account/orders", {
+      headers: {
+        "x-forwarded-proto": "https",
+        "x-forwarded-host": "untrusted.example.com",
+      },
+    });
+    const response = proxy(request);
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "http://commerce:3000/login?callbackUrl=%2Faccount%2Forders",
+    );
+  });
+
+  it("ignores x-forwarded-host headers when no allowed origins are configured", () => {
+    const request = new NextRequest("http://commerce:3000/account/orders", {
+      headers: {
+        "x-forwarded-proto": "https",
+        "x-forwarded-host": "evil.example.com",
+      },
+    });
+    const response = proxy(request);
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "http://commerce:3000/login?callbackUrl=%2Faccount%2Forders",
     );
   });
 

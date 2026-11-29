@@ -69,11 +69,11 @@ internal sealed class InputValidationExecutor(
         await context.SendMessageAsync(result, cancellationToken).ConfigureAwait(false);
     }
 
-    private static bool IsPureToolResultResumeTurn(IReadOnlyList<ChatMessage> messages)
+    private static bool IsPureToolResultResumeTurn(List<ChatMessage> messages)
     {
-        return messages.Count > 0
-            && messages[^1].Role == ChatRole.Tool
-            && messages[^1].Contents.OfType<FunctionResultContent>().Any();
+        return messages.Count == 1
+            && messages[0].Role == ChatRole.Tool
+            && messages[0].Contents.OfType<FunctionResultContent>().Any();
     }
 
     private InputValidationResult ValidateMessages(IReadOnlyList<ChatMessage> messages)
@@ -84,32 +84,53 @@ internal sealed class InputValidationExecutor(
             return new RejectedInput(new(ChatRole.Assistant, emptyOutcome.RejectionReason!));
         }
 
-        var targetIndex = FindLastUserMessageIndex(messages);
-        var targetMessage = messages[targetIndex];
-        var outcome = validationService.Validate(targetMessage.Text);
-
-        if (!outcome.IsAccepted)
-        {
-            return new RejectedInput(new(ChatRole.Assistant, outcome.RejectionReason!));
-        }
-
-        var sanitizedMessage = new ChatMessage(ChatRole.User, outcome.Prompt!.Value);
         List<ChatMessage> updatedMessages = [.. messages];
-        updatedMessages[targetIndex] = sanitizedMessage;
+        ChatMessage? lastValidatedUserMessage = null;
 
-        return new AcceptedInput(sanitizedMessage, updatedMessages);
-    }
-
-    private static int FindLastUserMessageIndex(IReadOnlyList<ChatMessage> messages)
-    {
-        for (var i = messages.Count - 1; i >= 0; i--)
+        for (var i = 0; i < updatedMessages.Count; i++)
         {
-            if (messages[i].Role == ChatRole.User)
+            var current = updatedMessages[i];
+
+            if (current.Role == ChatRole.System)
             {
-                return i;
+                return new RejectedInput(
+                    new(
+                        ChatRole.Assistant,
+                        "I'm sorry, but I can't process that request. Please rephrase your question about books or our bookstore services."
+                    )
+                );
             }
+
+            if (current.Role != ChatRole.User)
+            {
+                continue;
+            }
+
+            var outcome = validationService.Validate(current.Text);
+            if (!outcome.IsAccepted)
+            {
+                return new RejectedInput(new(ChatRole.Assistant, outcome.RejectionReason!));
+            }
+
+            var sanitizedMessage = new ChatMessage(ChatRole.User, outcome.Prompt!.Value);
+            updatedMessages[i] = sanitizedMessage;
+            lastValidatedUserMessage = sanitizedMessage;
         }
 
-        return messages.Count - 1;
+        if (lastValidatedUserMessage is not null)
+        {
+            return new AcceptedInput(lastValidatedUserMessage, updatedMessages);
+        }
+
+        var fallbackOutcome = validationService.Validate(messages[^1].Text);
+        if (!fallbackOutcome.IsAccepted)
+        {
+            return new RejectedInput(new(ChatRole.Assistant, fallbackOutcome.RejectionReason!));
+        }
+
+        lastValidatedUserMessage = new(ChatRole.User, fallbackOutcome.Prompt!.Value);
+        updatedMessages[^1] = lastValidatedUserMessage;
+
+        return new AcceptedInput(lastValidatedUserMessage, updatedMessages);
     }
 }

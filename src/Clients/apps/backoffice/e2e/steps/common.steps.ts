@@ -18,6 +18,12 @@ async function setupAdminAuthRoutes(
       domain: "localhost",
       path: "/",
     },
+    {
+      name: "backoffice-auth.session_token",
+      value: "test-session-token",
+      domain: "localhost",
+      path: "/backoffice",
+    },
   ]);
 
   page.on("request", (req) => {

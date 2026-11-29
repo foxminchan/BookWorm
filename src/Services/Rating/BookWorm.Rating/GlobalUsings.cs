@@ -14,6 +14,7 @@ global using BookWorm.Rating.Infrastructure.Services;
 global using BookWorm.Rating.Infrastructure.Summarizer.Models;
 global using BookWorm.ServiceDefaults;
 global using BookWorm.ServiceDefaults.ApiSpecification.OpenApi;
+global using BookWorm.ServiceDefaults.Idempotency;
 global using BookWorm.ServiceDefaults.Kestrel;
 global using BookWorm.SharedKernel.SeedWork;
 global using FluentValidation;

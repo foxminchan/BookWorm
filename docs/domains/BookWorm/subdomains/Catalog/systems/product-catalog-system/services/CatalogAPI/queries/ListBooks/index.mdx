@@ -42,10 +42,10 @@ Omitting the request body applies all defaults below.
 | Name           | Type               | Required | Constraints                                                                               | Description                                                                                     |
 | :------------- | :----------------- | :------- | :---------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
 | `pageIndex`    | `integer`          | No       | Default `1`; must be `> 0`                                                                | 1-based page number to retrieve                                                                 |
-| `pageSize`     | `integer`          | No       | Default `20`; must be `> 0`                                                               | Maximum number of books per page (also caps vector search candidate count)                      |
+| `pageSize`     | `integer`          | No       | Default `20`; must be `1`–`100`                                                           | Maximum number of books per page (also caps vector search candidate count)                      |
 | `orderBy`      | `string \| null`   | No       | Default `"Name"`; supports `Name`, `Price.OriginalPrice`, `Price.DiscountPrice`, `Status` | Field used to sort results (unknown values fall back to `Name`; ties ordered by ID)             |
 | `isDescending` | `boolean`          | No       | Default `false`                                                                           | Sorts descending when `true` and ascending when `false`                                         |
-| `search`       | `string \| null`   | No       | Trimmed, lowercased for cache key                                                         | Free-text query executed via hybrid vector search; returns empty page if zero vector hits match |
+| `search`       | `string \| null`   | No       | Max `255` characters; trimmed, lowercased for cache key                                   | Free-text query executed via hybrid vector search; returns empty page if zero vector hits match |
 | `minPrice`     | `number \| null`   | No       | Decimal                                                                                   | Inclusive minimum price filter                                                                  |
 | `maxPrice`     | `number \| null`   | No       | Decimal                                                                                   | Inclusive maximum price filter                                                                  |
 | `categoryId`   | `string[] \| null` | No       | Array of UUIDs                                                                            | Restricts results to books matching any supplied category ID                                    |
@@ -71,10 +71,10 @@ Returns a JSON array of book objects (`[]` when no books match). Each item match
 
 ## Error Responses
 
-| Status / Code           | Condition                                                                                   | Client Recovery Action                              |
-| :---------------------- | :------------------------------------------------------------------------------------------ | :-------------------------------------------------- |
-| `400 Bad Request`       | `pageIndex <= 0`, `pageSize <= 0`, malformed UUID in filter arrays, or invalid JSON payload | Fix request body values; do not retry unchanged     |
-| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)                                   | Wait for the `Retry-After` duration before retrying |
+| Status / Code           | Condition                                                                                                                        | Client Recovery Action                              |
+| :---------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------- |
+| `400 Bad Request`       | `pageIndex <= 0`, `pageSize` outside `1`–`100`, `search` > `255` chars, malformed UUID in filter arrays, or invalid JSON payload | Fix request body values; do not retry unchanged     |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)                                                                        | Wait for the `Retry-After` duration before retrying |
 
 ## Related Documentation
 

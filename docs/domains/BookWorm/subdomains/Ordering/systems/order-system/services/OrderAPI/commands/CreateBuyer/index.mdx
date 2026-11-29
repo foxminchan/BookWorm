@@ -29,7 +29,7 @@ sidebar:
 | **Protocol / Format**              | HTTP `POST`, `application/json` request and response                                                                              |
 | **Gateway Endpoint**               | `POST /ordering/api/v1/buyers` (service path `/api/v1/buyers`)                                                                    |
 | **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` or `admin` role plus scopes `ordering_read`, `ordering_write`                                 |
-| **Idempotency / Concurrency**      | Required `x-request-id` header (Redis-backed 3600s TTL; returns `409 Conflict` on duplicate)                                      |
+| **Idempotency / Concurrency**      | Required `Request-Id` header (Redis-backed 3600s TTL; returns `409 Conflict` on duplicate)                                        |
 | **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
 
@@ -37,9 +37,9 @@ sidebar:
 
 ### Request Headers
 
-| Name           | Type     | Required | Constraints               | Description                                                        |
-| :------------- | :------- | :------- | :------------------------ | :----------------------------------------------------------------- |
-| `x-request-id` | `string` | Yes      | Non-empty, non-whitespace | Client-generated idempotency key tracked in Redis for 3600 seconds |
+| Name         | Type     | Required | Constraints               | Description                                                        |
+| :----------- | :------- | :------- | :------------------------ | :----------------------------------------------------------------- |
+| `Request-Id` | `string` | Yes      | Non-empty, non-whitespace | Client-generated idempotency key tracked in Redis for 3600 seconds |
 
 ### Request Body (`application/json`)
 
@@ -61,22 +61,22 @@ sidebar:
 - **Identity derivation:** Extracts the buyer ID from the `NameIdentifier` claim (must be a valid UUID) and the display name from the `name` claim (falling back to `"anonymous"` if absent; stored max length `20` characters).
 - **Transactional persistence:** Persists the [[entity|buyer]] aggregate and address value object inside a database transaction; emits no domain or integration events.
 - **PII redaction:** Address fields (`street`, `city`, `province`) are automatically redacted in structured logs.
-- **Idempotency key lifecycle:** Claims `x-request-id` in Redis for 3600 seconds (`409 Conflict` on replay) and deletes the key if the operation fails with `5xx`.
+- **Idempotency key lifecycle:** Claims `Request-Id` in Redis for 3600 seconds (`409 Conflict` on replay) and deletes the key if the operation fails with `5xx`.
 
 :::warning
-Because the buyer ID is derived directly from the authenticated user's token, a second `CreateBuyer` call for the same user with a new `x-request-id` collides with the existing primary key and fails with `500 Internal Server Error`. Use [[command|UpdateAddress]] to update an existing profile.
+Because the buyer ID is derived directly from the authenticated user's token, a second `CreateBuyer` call for the same user with a new `Request-Id` collides with the existing primary key and fails with `500 Internal Server Error`. Use [[command|UpdateAddress]] to update an existing profile.
 :::
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                                                          | Client Recovery Action                                                        |
-| :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
-| `400 Bad Request`           | Missing `x-request-id` header, empty/whitespace address field, field exceeding `50` characters, or non-UUID `NameIdentifier` claim | Fix headers, payload fields, or token claims; do not retry unchanged          |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                                                 | Acquire a fresh Entra ID access token and retry                               |
-| `403 Forbidden`             | Caller lacks `customer`/`admin` role or `ordering_read`/`ordering_write` scopes                                                    | Request the required Entra ID role and scopes before retrying                 |
-| `409 Conflict`              | Duplicate `x-request-id` for this path within the 3600-second TTL                                                                  | Treat as a duplicate submission and fetch the profile via [[query\|GetBuyer]] |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                                          | Wait for the `Retry-After` interval before retrying                           |
-| `500 Internal Server Error` | Duplicate buyer profile for the authenticated user, display name exceeding `20` characters, or unhandled persistence error         | Inspect service logs and verify whether the buyer profile already exists      |
+| Status / Code               | Condition                                                                                                                        | Client Recovery Action                                                        |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| `400 Bad Request`           | Missing `Request-Id` header, empty/whitespace address field, field exceeding `50` characters, or non-UUID `NameIdentifier` claim | Fix headers, payload fields, or token claims; do not retry unchanged          |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                                               | Acquire a fresh Entra ID access token and retry                               |
+| `403 Forbidden`             | Caller lacks `customer`/`admin` role or `ordering_read`/`ordering_write` scopes                                                  | Request the required Entra ID role and scopes before retrying                 |
+| `409 Conflict`              | Duplicate `Request-Id` for this path within the 3600-second TTL                                                                  | Treat as a duplicate submission and fetch the profile via [[query\|GetBuyer]] |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                                        | Wait for the `Retry-After` interval before retrying                           |
+| `500 Internal Server Error` | Duplicate buyer profile for the authenticated user, display name exceeding `20` characters, or unhandled persistence error       | Inspect service logs and verify whether the buyer profile already exists      |
 
 ## Related Documentation
 

@@ -8,6 +8,7 @@ import {
 } from "@copilotkit/runtime/v2";
 
 import { API_ENDPOINTS } from "@workspace/api-client/endpoints";
+import { resolvePublicOrigin } from "@workspace/storefront-shell/lib/proxy";
 import { AUTH } from "@workspace/utils/constants";
 
 import { BOOKWORM_CATALOG_ID } from "@/a2ui/constants";
@@ -81,7 +82,60 @@ const getRuntime = (accessToken: string) => {
   });
 };
 
+const validateSameOriginRequest = (req: NextRequest): Response | null => {
+  const secFetchSite = req.headers.get("sec-fetch-site");
+
+  if (req.method === "GET" || req.method === "HEAD") {
+    if (secFetchSite === "cross-site") {
+      return jsonResponse(403, {
+        error: "Forbidden",
+        message: "Cross-site requests are not allowed.",
+      });
+    }
+    return null;
+  }
+
+  if (
+    secFetchSite &&
+    secFetchSite !== "same-origin" &&
+    secFetchSite !== "none"
+  ) {
+    return jsonResponse(403, {
+      error: "Forbidden",
+      message: "Cross-origin requests are not allowed.",
+    });
+  }
+
+  const origin = req.headers.get("origin");
+  const expectedOrigins = new Set([
+    req.nextUrl.origin,
+    resolvePublicOrigin(req),
+  ]);
+
+  if (!origin || !expectedOrigins.has(origin)) {
+    return jsonResponse(403, {
+      error: "Forbidden",
+      message: "Invalid or missing request origin.",
+    });
+  }
+
+  const contentType = req.headers.get("content-type")?.toLowerCase() ?? "";
+  if (!contentType.startsWith("application/json")) {
+    return jsonResponse(415, {
+      error: "Unsupported Media Type",
+      message: "Content-Type must be application/json.",
+    });
+  }
+
+  return null;
+};
+
 const handleRequest = async (req: NextRequest) => {
+  const csrfError = validateSameOriginRequest(req);
+  if (csrfError) {
+    return csrfError;
+  }
+
   const accessToken = await getAccessToken(await headers());
 
   if (!accessToken) {

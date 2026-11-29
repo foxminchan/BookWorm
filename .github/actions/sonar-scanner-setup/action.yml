@@ -1,34 +1,24 @@
 name: SonarQube Scanner Setup
-description: Cache and install the SonarQube Cloud scanner for .NET analysis
+description: Install the SonarQube Cloud scanner for .NET analysis
 author: BookWorm Team
 
 branding:
   icon: shield
   color: purple
 
+outputs:
+  scanner-path:
+    description: Path to the installed dotnet-sonarscanner tool directory
+    value: ${{ steps.install-sonar-scanner.outputs.scanner-path }}
+
 runs:
   using: composite
   steps:
-    - name: Cache SonarQube Cloud packages
-      uses: actions/cache@v6.1.0
-      with:
-        path: ~/.sonar/cache
-        key: ${{ runner.os }}-sonar
-        restore-keys: ${{ runner.os }}-sonar
-
-    - name: Cache SonarQube Cloud scanner
-      id: cache-sonar-scanner
-      uses: actions/cache@v6.1.0
-      with:
-        path: ./.sonar/scanner
-        key: ${{ runner.os }}-sonar-scanner
-        restore-keys: ${{ runner.os }}-sonar-scanner
-
     - name: Install SonarCloud scanner
-      if: steps.cache-sonar-scanner.outputs.cache-hit != 'true'
+      id: install-sonar-scanner
       shell: bash
-      env:
-        SCANNER_PATH: ./.sonar/scanner
       run: |
+        SCANNER_PATH="${RUNNER_TEMP}/sonar-scanner"
         mkdir -p "${SCANNER_PATH}"
-        dotnet tool update dotnet-sonarscanner --tool-path "${SCANNER_PATH}"
+        dotnet tool install dotnet-sonarscanner --tool-path "${SCANNER_PATH}"
+        echo "scanner-path=${SCANNER_PATH}" >> "$GITHUB_OUTPUT"

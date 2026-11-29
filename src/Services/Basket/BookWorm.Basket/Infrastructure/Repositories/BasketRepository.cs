@@ -8,6 +8,23 @@ internal sealed class BasketRepository(
     IConnectionMultiplexer redis
 ) : IBasketRepository
 {
+    private const string CompareAndSetScript = """
+        local current = redis.call('GET', KEYS[1])
+        if not current then
+            if tonumber(ARGV[1]) == 0 then
+                redis.call('SET', KEYS[1], ARGV[2])
+                return 1
+            end
+            return 0
+        end
+        local currentVersion = tonumber(string.match(current, '"rowVersion"%s*:%s*(%d+)')) or 0
+        if currentVersion ~= tonumber(ARGV[1]) then
+            return 0
+        end
+        redis.call('SET', KEYS[1], ARGV[2])
+        return 1
+        """;
+
     public async Task<CustomerBasket?> GetBasketAsync(
         [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id
     )
@@ -23,20 +40,37 @@ internal sealed class BasketRepository(
     public async Task<CustomerBasket?> CreateOrUpdateBasketAsync(CustomerBasket basket)
     {
         var database = redis.GetDatabase();
+        var expectedVersion = basket.RowVersion;
+        basket.RowVersion = expectedVersion + 1;
+        basket.LastModifiedAt = DateTime.UtcNow;
+
         var json = JsonSerializer.Serialize(
             basket,
             BasketSerializationContext.Default.CustomerBasket
         );
 
-        var created = await database.StringSetAsync(GetBasketKey((string)basket.Id), json);
+        var result = (int)
+            await database.ScriptEvaluateAsync(
+                CompareAndSetScript,
+                [GetBasketKey((string)basket.Id)],
+                [expectedVersion, json]
+            );
 
-        if (created)
+        if (result == 1)
         {
             return await GetBasketAsync((string)basket.Id);
         }
 
-        logger.LogError("[{Repository}] Failed to update basket", nameof(BasketRepository));
-        return null;
+        basket.RowVersion = expectedVersion;
+        logger.LogWarning(
+            "[{Repository}] Concurrency conflict updating basket {BasketId} at version {ExpectedVersion}",
+            nameof(BasketRepository),
+            basket.Id,
+            expectedVersion
+        );
+        throw new BasketDomainException(
+            $"Basket '{basket.Id}' was modified or deleted by another request."
+        );
     }
 
     public async Task<bool> DeleteBasketAsync(

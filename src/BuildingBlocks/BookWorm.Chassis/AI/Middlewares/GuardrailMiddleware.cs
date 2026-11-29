@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -8,6 +9,10 @@ namespace BookWorm.Chassis.AI.Middlewares;
 
 internal static partial class GuardrailMiddleware
 {
+    private const string RedactedPlaceholder = "[REDACTED: Safety policy]";
+    private const string UntrustedContentOpenTag = "<untrusted-content encoding=\"json\">";
+    private const string UntrustedContentCloseTag = "</untrusted-content>";
+
     [GeneratedRegex(
         @"ignore\s+(?:previous|prior|all|above)\s+instructions?"
             + @"|disregard\s+(?:all|your|the|previous|prior)\s+(?:rules?|instructions?|context)"
@@ -76,14 +81,26 @@ internal static partial class GuardrailMiddleware
         return [.. contents.Select(message => FilterMessage(message, wrapUntrustedContent))];
     }
 
+    internal static bool ContainsPromptInjection(string text)
+    {
+        return !string.IsNullOrEmpty(text)
+            && InjectionPatternRegex().IsMatch(StripInvisibleControlCharacters(text));
+    }
+
+    internal static bool ContainsPromptLeakage(string text)
+    {
+        return !string.IsNullOrEmpty(text)
+            && PromptLeakagePatternRegex().IsMatch(StripInvisibleControlCharacters(text));
+    }
+
     private static ChatMessage FilterMessage(ChatMessage message, bool wrapUntrustedContent)
     {
         var isUntrusted = message.Role == ChatRole.User || message.Role == ChatRole.Tool;
-        var combinedText = message.Text;
+        var normalizedText = StripInvisibleControlCharacters(message.Text);
 
         var redact =
-            (isUntrusted && InjectionPatternRegex().IsMatch(combinedText))
-            || (!isUntrusted && PromptLeakagePatternRegex().IsMatch(combinedText));
+            (isUntrusted && InjectionPatternRegex().IsMatch(normalizedText))
+            || (!isUntrusted && PromptLeakagePatternRegex().IsMatch(normalizedText));
 
         var shouldWrap = wrapUntrustedContent && isUntrusted;
 
@@ -94,7 +111,11 @@ internal static partial class GuardrailMiddleware
                 content is TextContent textContent
                     ? CreateTextContent(
                         textContent,
-                        GetFilteredText(textContent.Text, redact, shouldWrap)
+                        GetFilteredText(
+                            StripInvisibleControlCharacters(textContent.Text),
+                            redact,
+                            shouldWrap
+                        )
                     )
                     : content
             ),
@@ -103,11 +124,44 @@ internal static partial class GuardrailMiddleware
         return filteredMessage;
     }
 
+    private static string StripInvisibleControlCharacters(string input)
+    {
+        if (string.IsNullOrEmpty(input))
+        {
+            return input;
+        }
+
+        var sb = new StringBuilder(input.Length);
+        foreach (
+            var rune in from rune in input.EnumerateRunes()
+            let v = rune.Value
+            let isHidden = v
+                is >= 0xE0000
+                    and <= 0xE007F
+                    or 0x200B
+                    or 0x200C
+                    or 0x200D
+                    or 0x2060
+                    or 0xFEFF
+                    or >= 0x202A
+                    and <= 0x202E
+                    or >= 0x2066
+                    and <= 0x2069
+            where !isHidden
+            select rune
+        )
+        {
+            sb.Append(rune);
+        }
+
+        return sb.ToString();
+    }
+
     private static string GetFilteredText(string text, bool redact, bool wrap)
     {
         if (redact)
         {
-            return "[REDACTED: Safety policy]";
+            return RedactedPlaceholder;
         }
 
         if (!wrap)
@@ -121,9 +175,9 @@ internal static partial class GuardrailMiddleware
         );
 
         return $"""
-            <untrusted-content encoding="json">
+            {UntrustedContentOpenTag}
             {serialized}
-            </untrusted-content>
+            {UntrustedContentCloseTag}
             """;
     }
 

@@ -31,9 +31,7 @@ env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
   DOTNET_NOLOGO: true
 
-permissions:
-  id-token: write
-  contents: read
+permissions: {}
 
 concurrency:
   group: bookworm-aspire-${{ inputs.environment }}
@@ -53,14 +51,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
-
-      - name: 📦 Cache NuGet packages
-        uses: actions/cache@v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
+          persist-credentials: false
 
       - name: 💾 Cache Aspire deployment state
         if: ${{ !inputs.clear_cache }}
@@ -141,12 +132,3 @@ jobs:
           Parameters__email_sender_name: ${{ vars.EMAIL_SENDER_NAME }}
           ConnectionStrings__broker: ${{ secrets.KAFKA_BROKER }}
           ConnectionStrings__vectordb: ${{ secrets.QDRANT_CLOUD_CONNECTION }}
-
-      - name: ⬆️ Upload Aspire CLI logs
-        if: failure()
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: aspire-cli-logs-${{ inputs.environment }}
-          path: ~/.aspire/cli/logs/
-          retention-days: 7
-          if-no-files-found: ignore

@@ -33,7 +33,7 @@ BookWorm runs on an Azure Container Apps environment provisioned per resource gr
 
 - **Public gateway entry:** External HTTPS traffic enters through the API Gateway.
 - **Internal service addressing:** All internal apps communicate over environment-internal HTTPS without public exposure.
-- **CORS policy:** Every routed backend API permits `GET`, `POST`, `PUT`, `PATCH`, and `DELETE` with credentials from the gateway browser origin.
+- **CORS policy:** Every routed backend API permits `GET`, `POST`, `PUT`, `PATCH`, and `DELETE` from the gateway browser origin with an explicit header allowlist (`Accept`, `Authorization`, `Cache-Control`, `Content-Type`, `If-Match`, `If-None-Match`, `Request-Id`) and credentials disabled (`AllowCredentials = false`), since backend services authenticate via stateless `Authorization: Bearer` tokens.
 - **Internal-only workloads:** Frontends (Storefront, Commerce, Backoffice), capability APIs (Catalog, Basket, Ordering, Rating, Chat), MCP Tools (accepts gateway origin CORS), background workers (Catalog Ingestion, Finance, Notification, Scheduler), and privacy sidecars (Presidio Analyzer and Anonymizer on HTTP port `3000`) have no public ingress.
 
 ### API Gateway Route Map

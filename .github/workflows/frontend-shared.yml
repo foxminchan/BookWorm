@@ -38,6 +38,7 @@ jobs:
         with:
           # fetch-depth: 0 ensures the base SHA from pull_request/push events is always available
           fetch-depth: 0
+          persist-credentials: false
 
       - name: ⚡ Set up Turborepo Remote Cache
         uses: vercel/setup-turborepo-remote-cache-action@v1.1.0
@@ -155,7 +156,6 @@ jobs:
       contents: read
       checks: write
       pull-requests: write
-      id-token: write
 
     env:
       FRONTEND_APPS_DIR: src/Clients/apps
@@ -167,6 +167,8 @@ jobs:
     steps:
       - name: 📥 Check out code
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: 🎨 Setup Frontend
         uses: $/.github/actions/frontend-setup

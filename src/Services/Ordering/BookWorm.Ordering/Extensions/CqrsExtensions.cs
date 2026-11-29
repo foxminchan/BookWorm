@@ -1,5 +1,8 @@
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.OpenTelemetry;
+using BookWorm.Ordering.Features.Orders;
+using BookWorm.Ordering.Features.Orders.GetHistory;
+using BookWorm.Ordering.Features.Orders.GetSummary;
 
 namespace BookWorm.Ordering.Extensions;
 
@@ -15,7 +18,15 @@ internal static class CqrsExtensions
                 .ApplyLoggingBehavior()
                 .ApplyActivityBehavior()
                 .ApplyValidationBehavior()
-                .ApplyTransactionBehavior<OrderingDbContext>();
+                .ApplyTransactionBehavior<OrderingDbContext>()
+                .AddScoped<
+                    IPipelineBehavior<GetOrderHistoryQuery, IReadOnlyList<OrderEventHistoryDto>>,
+                    GetOrderHistoryPreProcessor
+                >()
+                .AddScoped<
+                    IPipelineBehavior<GetOrderSummaryQuery, OrderSummaryDto>,
+                    GetOrderSummaryPreProcessor
+                >();
 
             // Configure FluentValidation
             services.AddValidatorsFromAssemblyContaining<OrderingApiMarker>(
@@ -26,7 +37,7 @@ internal static class CqrsExtensions
 
             services.AddEventDispatcher();
             services.AddScoped<IEventMapper, EventMapper>();
-            services.AddScoped<IRequestManager, RequestManager>();
+            services.AddHttpIdempotency();
         }
     }
 }

@@ -29,7 +29,7 @@ sidebar:
 | **Protocol / Format**              | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                                                             |
 | **Gateway Endpoint**               | `DELETE /ordering/api/v1/buyers/{id}` (service path `/api/v1/buyers/{id}`)                                                        |
 | **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` policy (role `admin` plus scopes `ordering_read`, `ordering_write`)                              |
-| **Idempotency / Concurrency**      | Not idempotent across retries; repeat calls return `404 Not Found`; no `x-request-id` header is required                          |
+| **Idempotency / Concurrency**      | Not idempotent across retries; repeat calls return `404 Not Found`; no `Request-Id` header is required                            |
 | **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
 
@@ -37,7 +37,7 @@ sidebar:
 
 ### Path Parameters
 
-Accepts no request body and requires no `x-request-id` header.
+Accepts no request body and requires no `Request-Id` header.
 
 | Name | Type              | Required | Constraints                | Description                                      |
 | :--- | :---------------- | :------- | :------------------------- | :----------------------------------------------- |

@@ -2,7 +2,6 @@ using Asp.Versioning.Builder;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace BookWorm.Chassis.Endpoints;
 
@@ -63,10 +62,9 @@ public static class RegisterEndpointExtensions
                 )
                 .WithApiVersionSet(apiVersionSet);
 
-            if (app.Environment.IsDevelopment())
-            {
-                builder.DisableAntiforgery();
-            }
+            // All Minimal API endpoints authenticate via stateless Authorization: Bearer tokens
+            // rather than cookies, so antiforgery token validation is not applicable.
+            builder.DisableAntiforgery();
 
             foreach (var endpoint in endpoints)
             {

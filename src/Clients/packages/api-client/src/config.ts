@@ -23,7 +23,7 @@ export const getBaseURL = (): string => {
 
 const defaultConfig: AxiosRequestConfig = {
   baseURL: getBaseURL(),
-  withCredentials: true,
+  withCredentials: false,
   timeout: 30000,
   headers: {
     [HttpHeaders.Accept]: "application/json",

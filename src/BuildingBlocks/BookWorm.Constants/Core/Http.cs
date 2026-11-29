@@ -2,8 +2,6 @@
 
 public static class Http
 {
-    public const string RequestIdHeader = "x-request-id";
-
     public static class Endpoints
     {
         public const string HealthEndpointPath = "/health";

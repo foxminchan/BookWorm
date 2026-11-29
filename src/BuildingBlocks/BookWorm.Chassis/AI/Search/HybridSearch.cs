@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using BookWorm.Constants.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.VectorData;
 
@@ -39,10 +40,12 @@ internal sealed class HybridSearch(
             AdditionalProperty = r => r.Content,
         };
 
+        var effectiveMaxResults = Math.Clamp(maxResults, 1, Pagination.DefaultQueryLimit);
+
         var nearest = vectorCollection.HybridSearchAsync(
             vector,
             keywords,
-            maxResults,
+            effectiveMaxResults,
             options,
             cancellationToken
         );

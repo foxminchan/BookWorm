@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Security.Claims;
 using BookWorm.Rating.Domain.FeedbackAggregator;
 using BookWorm.Rating.Features.Create;
 using BookWorm.SharedKernel.SeedWork;
@@ -14,7 +15,10 @@ public sealed class CreateFeedbackCommandTests
     public CreateFeedbackCommandTests()
     {
         _repositoryMock = new();
-        _handler = new(_repositoryMock.Object);
+        var claimsPrincipal = new ClaimsPrincipal(
+            new ClaimsIdentity([new(ClaimTypes.NameIdentifier, Guid.CreateVersion7().ToString())])
+        );
+        _handler = new(_repositoryMock.Object, claimsPrincipal);
         _faker = new();
 
         _repositoryMock
@@ -147,6 +151,53 @@ public sealed class CreateFeedbackCommandTests
         _repositoryMock.Verify(
             r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenAuthenticatedUser_WhenHandlingCreateFeedback_ThenShouldSetUserIdAndDeterministicFeedbackId()
+    {
+        // Arrange
+        var command = _faker.Generate();
+        var userId = Guid.CreateVersion7().ToString();
+        var claimsPrincipal = new ClaimsPrincipal(
+            new ClaimsIdentity([new(ClaimTypes.NameIdentifier, userId)])
+        );
+        var handler = new CreateFeedbackHandler(_repositoryMock.Object, claimsPrincipal);
+        List<Feedback> captured = [];
+
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<Feedback>(), It.IsAny<CancellationToken>()))
+            .Callback<Feedback, CancellationToken>((f, _) => captured.Add(f))
+            .ReturnsAsync((Feedback f, CancellationToken _) => f);
+
+        // Act
+        var firstId = await handler.Handle(command, CancellationToken.None);
+        var secondId = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        firstId.ShouldBe(secondId);
+        captured.Count.ShouldBe(2);
+        captured[0].UserId.ShouldBe(userId);
+        captured[1].UserId.ShouldBe(userId);
+    }
+
+    [Test]
+    public async Task GivenUnauthenticatedUser_WhenHandlingCreateFeedback_ThenShouldThrowUnauthorizedAccessException()
+    {
+        // Arrange
+        var command = _faker.Generate();
+        var handler = new CreateFeedbackHandler(_repositoryMock.Object);
+
+        // Act
+        var act = async () => await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        var exception = await act.ShouldThrowAsync<UnauthorizedAccessException>();
+        exception.Message.ShouldBe("User is not authenticated.");
+        _repositoryMock.Verify(
+            r => r.AddAsync(It.IsAny<Feedback>(), It.IsAny<CancellationToken>()),
+            Times.Never
         );
     }
 }

@@ -17,7 +17,7 @@ internal sealed class SummarizeFeedbackEndpoint : IEndpoint<Ok<SummarizeResult>,
             .WithSummary("Summarize Feedback")
             .WithDescription("Summarize the feedback for a book by its ID")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization()
+            .RequireAuthorization(Authorization.Policies.Read)
             .RequirePerUserRateLimit();
     }
 

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
 
@@ -39,7 +40,7 @@ public sealed partial class PromptValidationService(IPromptSafetyEvaluator? safe
     {
         ArgumentNullException.ThrowIfNull(rawContent);
 
-        var trimmed = rawContent.Trim();
+        var trimmed = StripInvisibleControlCharacters(rawContent.Trim());
 
         if (trimmed.Length < UserPrompt.MinLength)
         {
@@ -51,18 +52,49 @@ public sealed partial class PromptValidationService(IPromptSafetyEvaluator? safe
             return PromptValidationOutcome.Rejected(SuspiciousPatternRejectionMessage);
         }
 
-        if (safetyEvaluator is not null)
+        if (safetyEvaluator is null)
         {
-            var safetyResult = safetyEvaluator.Evaluate(trimmed);
+            return PromptValidationOutcome.Accepted(UserPrompt.Create(trimmed));
+        }
 
-            if (!safetyResult.IsSafe)
-            {
-                return PromptValidationOutcome.Rejected(
-                    safetyResult.ViolationReason ?? SuspiciousPatternRejectionMessage
-                );
-            }
+        var safetyResult = safetyEvaluator.Evaluate(trimmed);
+
+        if (!safetyResult.IsSafe)
+        {
+            return PromptValidationOutcome.Rejected(
+                safetyResult.ViolationReason ?? SuspiciousPatternRejectionMessage
+            );
         }
 
         return PromptValidationOutcome.Accepted(UserPrompt.Create(trimmed));
+    }
+
+    private static string StripInvisibleControlCharacters(string input)
+    {
+        var sb = new StringBuilder(input.Length);
+
+        foreach (
+            var rune in from rune in input.EnumerateRunes()
+            let v = rune.Value
+            let isHidden = v
+                is >= 0xE0000
+                    and <= 0xE007F
+                    or 0x200B
+                    or 0x200C
+                    or 0x200D
+                    or 0x2060
+                    or 0xFEFF
+                    or >= 0x202A
+                    and <= 0x202E
+                    or >= 0x2066
+                    and <= 0x2069
+            where !isHidden
+            select rune
+        )
+        {
+            sb.Append(rune);
+        }
+
+        return sb.ToString();
     }
 }

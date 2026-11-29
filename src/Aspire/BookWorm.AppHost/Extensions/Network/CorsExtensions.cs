@@ -1,13 +1,24 @@
 using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.Yarp;
 using BookWorm.AppHost.Extensions.Proxy;
+using Microsoft.Net.Http.Headers;
 
 namespace BookWorm.AppHost.Extensions.Network;
 
 internal static class CorsExtensions
 {
     private const string CorsSection = "Cors";
-    private const string AnyHeader = "*";
+
+    private static readonly string[] _allowedHeaders =
+    [
+        HeaderNames.Accept,
+        HeaderNames.Authorization,
+        HeaderNames.CacheControl,
+        HeaderNames.ContentType,
+        HeaderNames.IfMatch,
+        HeaderNames.IfNoneMatch,
+        HeaderNames.RequestId,
+    ];
 
     private static readonly string[] _allowedMethods =
     [
@@ -41,8 +52,12 @@ internal static class CorsExtensions
                     $"{CorsSection}__Origins__0",
                     gateway.GetBrowserEndpoint().PrimaryBrowserOrigin
                 )
-                .WithEnvironment($"{CorsSection}__Headers__0", AnyHeader)
-                .WithEnvironment($"{CorsSection}__AllowCredentials", bool.TrueString);
+                .WithEnvironment($"{CorsSection}__AllowCredentials", bool.FalseString);
+
+            for (var i = 0; i < _allowedHeaders.Length; i++)
+            {
+                builder.WithEnvironment($"{CorsSection}__Headers__{i}", _allowedHeaders[i]);
+            }
 
             for (var i = 0; i < _allowedMethods.Length; i++)
             {

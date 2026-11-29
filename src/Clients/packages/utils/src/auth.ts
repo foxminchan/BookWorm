@@ -19,6 +19,7 @@ export interface CreateEntraAuthOptions {
   defaultBaseUrl: string;
   scopes: readonly string[];
   cookiePrefix?: string;
+  cookiePath?: string;
 }
 
 function stripTrailingSlashes(value: string): string {
@@ -35,6 +36,7 @@ export function createEntraAuth({
   defaultBaseUrl,
   scopes,
   cookiePrefix,
+  cookiePath,
 }: CreateEntraAuthOptions) {
   const isDev = process.env.NODE_ENV === "development";
   const entraInstance = stripTrailingSlashes(
@@ -66,7 +68,6 @@ export function createEntraAuth({
   const trustedOrigins = Array.from(
     new Set(
       [
-        entraInstance,
         env.NEXT_PUBLIC_GATEWAY_HTTPS || "",
         env.NEXT_PUBLIC_GATEWAY_HTTP || "",
         env.NEXT_PUBLIC_APP_URL || "",
@@ -89,6 +90,13 @@ export function createEntraAuth({
     },
     advanced: {
       ...(cookiePrefix ? { cookiePrefix } : {}),
+      useSecureCookies: !isDev,
+      defaultCookieAttributes: {
+        httpOnly: true,
+        sameSite: "Lax",
+        secure: !isDev,
+        ...(cookiePath ? { path: cookiePath } : {}),
+      },
       ipAddress: {
         ipAddressHeaders: ["x-forwarded-for", "x-real-ip"],
       },

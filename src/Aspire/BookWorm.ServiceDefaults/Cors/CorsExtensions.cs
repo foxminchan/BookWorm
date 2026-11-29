@@ -35,8 +35,7 @@ public static class CorsExtensions
                             .SetIsOriginAllowed(Network.IsLocalhostOrigin)
                             .AllowAnyHeader()
                             .AllowAnyMethod()
-                            .WithExposedHeaders(_defaultExposedHeaders)
-                            .AllowCredentials();
+                            .WithExposedHeaders(_defaultExposedHeaders);
                     });
                 });
             }
@@ -50,6 +49,16 @@ public static class CorsExtensions
                     ?? throw new InvalidOperationException(
                         $"Failed to bind CORS settings from configuration section: {CorsSettings.ConfigurationSection}"
                     );
+
+                if (
+                    corsSettings.AllowCredentials
+                    && corsSettings.Origins.Contains("*", StringComparer.Ordinal)
+                )
+                {
+                    throw new InvalidOperationException(
+                        "CORS configuration cannot combine wildcard origin '*' with AllowCredentials=true."
+                    );
+                }
 
                 services.AddCors(options =>
                 {

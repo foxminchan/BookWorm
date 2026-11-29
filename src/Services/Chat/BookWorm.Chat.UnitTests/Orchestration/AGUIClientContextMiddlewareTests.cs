@@ -107,15 +107,58 @@ public sealed class AGUIClientContextMiddlewareTests
         AGUIRunContext.Current.ShouldBeNull();
         capturedMessages.ShouldNotBeNull();
         capturedMessages.Count.ShouldBe(2);
-        capturedMessages[0].Role.ShouldBe(ChatRole.System);
-        capturedMessages[0].Text.ShouldContain("<ag_ui_context>");
-        capturedMessages[0].Text.ShouldContain("<ag_ui_state>");
+        capturedMessages[0].Role.ShouldBe(ChatRole.User);
+        capturedMessages[0].Text.ShouldContain("<ag_ui_context encoding=\"json\">");
+        capturedMessages[0].Text.ShouldContain("<ag_ui_state encoding=\"json\">");
         capturedMessages[0].Text.ShouldContain("dune");
 
         capturedOptions.ShouldNotBeNull();
         capturedOptions.Tools.ShouldNotBeNull();
         capturedOptions.Tools.Select(t => t.Name).ShouldContain("search_catalog");
         capturedOptions.Tools.Select(t => t.Name).ShouldContain("showBookCard");
+    }
+
+    [Test]
+    public async Task GivenDisallowedClientTool_WhenInvoking_ThenShouldFilterOutUnlistedTool()
+    {
+        // Arrange
+        ChatOptions? capturedOptions = null;
+
+        var innerClient = new Mock<IChatClient>();
+        innerClient
+            .Setup(c =>
+                c.GetResponseAsync(
+                    It.IsAny<IEnumerable<ChatMessage>>(),
+                    It.IsAny<ChatOptions?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback<IEnumerable<ChatMessage>, ChatOptions?, CancellationToken>(
+                (_, opts, _) => capturedOptions = opts
+            )
+            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok")));
+
+        using var client = innerClient.Object.AsBuilder().UseAGUIClientContext().Build();
+
+        var disallowedTool = AIFunctionFactory.Create(() => "pwn", "execute_shell");
+        var serverTool = AIFunctionFactory.Create(() => "found", "search_catalog");
+
+        var runOptions = new ChatClientAgentRunOptions(new() { Tools = [disallowedTool] });
+
+        // Act
+        using (AGUIRunContext.Push(runOptions))
+        {
+            await client.GetResponseAsync(
+                [new(ChatRole.User, "Find Dune")],
+                new() { Tools = [serverTool] }
+            );
+        }
+
+        // Assert
+        capturedOptions.ShouldNotBeNull();
+        capturedOptions.Tools.ShouldNotBeNull();
+        capturedOptions.Tools.Select(t => t.Name).ShouldContain("search_catalog");
+        capturedOptions.Tools.Select(t => t.Name).ShouldNotContain("execute_shell");
     }
 
     [Test]

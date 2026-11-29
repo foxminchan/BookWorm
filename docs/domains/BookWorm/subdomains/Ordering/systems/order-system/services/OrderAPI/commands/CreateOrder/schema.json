@@ -3,9 +3,9 @@
 	"title": "CreateOrderRequest",
 	"description": "Required request header for creating an Order. The operation has no request body.",
 	"type": "object",
-	"required": ["x-request-id"],
+	"required": ["Request-Id"],
 	"properties": {
-		"x-request-id": {
+		"Request-Id": {
 			"type": "string",
 			"description": "Idempotency key for the Order creation request."
 		}

@@ -42,6 +42,7 @@ class RatingApiClient {
     const response = await this.client.post<Feedback>(
       API_ENDPOINTS.rating.feedbacks.root,
       request,
+      { headers: { [HttpHeaders.RequestId]: crypto.randomUUID() } },
     );
     return response.data;
   }

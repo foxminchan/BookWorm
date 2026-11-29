@@ -8,12 +8,15 @@ internal sealed partial class CorsSettings : IValidateOptions<CorsSettings>
     public const string ConfigurationSection = "Cors";
 
     [Required]
+    [MinLength(1)]
     public IList<string> Origins { get; } = [];
 
     [Required]
+    [MinLength(1)]
     public IList<string> Headers { get; } = [];
 
     [Required]
+    [MinLength(1)]
     public IList<string> Methods { get; } = [];
 
     public IList<string> ExposedHeaders { get; } = [];

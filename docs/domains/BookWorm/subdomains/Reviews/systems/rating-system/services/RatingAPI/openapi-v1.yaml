@@ -107,6 +107,13 @@ paths:
       summary: Create Feedback
       description: Create a new feedback
       operationId: CreateFeedbackEndpoint
+      parameters:
+        - name: Request-Id
+          in: header
+          description: The idempotency key of the feedback to be created
+          required: true
+          schema:
+            type: string
       requestBody:
         content:
           application/json:

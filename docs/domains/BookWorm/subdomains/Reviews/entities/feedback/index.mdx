@@ -18,7 +18,11 @@ properties:
   - name: id
     type: UUID
     required: true
-    description: Globally unique UUIDv7 identifier generated when the feedback is created.
+    description: Deterministic SHA-256-derived UUID from `(bookId, userId)` when authenticated, or UUIDv7 when anonymous.
+  - name: userId
+    type: string
+    required: false
+    description: Authenticated reviewer identifier from the `NameIdentifier` claim, when present.
   - name: bookId
     type: UUID
     required: true

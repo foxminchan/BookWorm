@@ -110,7 +110,6 @@ const dashboardApiClient = {
                 ? { [HttpHeaders.Authorization]: `Bearer ${token}` }
                 : {}),
             },
-            credentials: "include",
             cache: "no-store",
             signal,
           },

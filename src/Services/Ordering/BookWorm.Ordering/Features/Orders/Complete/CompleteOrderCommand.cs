@@ -1,7 +1,6 @@
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Utilities.Guards;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate.Specifications;
-using BookWorm.Ordering.Extensions;
 
 namespace BookWorm.Ordering.Features.Orders.Complete;
 
@@ -18,12 +17,13 @@ internal sealed class CompleteOrderHandler(
         CancellationToken cancellationToken
     )
     {
-        var spec = claimsPrincipal.HasRole(Authorization.Roles.Admin)
-            ? new OrderFilterSpec(request.OrderId, Status.New)
-            : new OrderFilterSpec(
-                request.OrderId,
-                (Guid)claimsPrincipal[ClaimTypes.NameIdentifier].ToBuyerId()
-            );
+        Guard.Against.NotInRole(
+            claimsPrincipal,
+            Authorization.Roles.Admin,
+            "Only administrators can complete orders."
+        );
+
+        var spec = new OrderFilterSpec(request.OrderId, Status.New);
 
         var order = await repository.FirstOrDefaultAsync(spec, cancellationToken);
 

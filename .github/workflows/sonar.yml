@@ -104,6 +104,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: ☕ Set up JDK
         uses: actions/setup-java@v6.3.0
@@ -133,17 +134,19 @@ jobs:
           path: ${{ github.workspace }}/src/Clients/apps
 
       - name: 🔍 Setup SonarQube Scanner
+        id: sonar-scanner
         uses: $/.github/actions/sonar-scanner-setup
 
       - name: 🔍 Sonarqube Begin
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SCANNER_PATH: ${{ steps.sonar-scanner.outputs.scanner-path }}
         run: >
-          .sonar/scanner/dotnet-sonarscanner begin
+          "${SCANNER_PATH}/dotnet-sonarscanner" begin
           /k:"foxminchan_BookWorm"
           /o:"foxminchan"
           /d:sonar.token="$SONAR_TOKEN"
-          /s:$GITHUB_WORKSPACE/SonarQube.Analysis.xml
+          /s:"$GITHUB_WORKSPACE/SonarQube.Analysis.xml"
 
       - name: 🔨 Build
         run: dotnet build --configuration Release --no-incremental
@@ -184,8 +187,9 @@ jobs:
       - name: 🔍 Sonarqube End
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SCANNER_PATH: ${{ steps.sonar-scanner.outputs.scanner-path }}
         run: >
-          .sonar/scanner/dotnet-sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+          "${SCANNER_PATH}/dotnet-sonarscanner" end /d:sonar.token="$SONAR_TOKEN"
 
       - name: 🎨 Setup Frontend (for Allure CLI)
         if: ${{ !cancelled() }}

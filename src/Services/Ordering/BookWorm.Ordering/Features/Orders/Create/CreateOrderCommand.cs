@@ -27,35 +27,6 @@ internal sealed class CreateOrderHandler(
     {
         var userId = claimsPrincipal[ClaimTypes.NameIdentifier].ToBuyerId();
 
-        var basketItems = await basketService.GetBasket(cancellationToken);
-
-        var response = await bookService.GetBooksByIdsAsync(
-            basketItems.Items.Select(item => item.Id),
-            cancellationToken
-        );
-
-        var booksById = response?.Books.ToDictionary(b => b.Id) ?? [];
-
-        List<OrderItem> orderItems =
-        [
-            .. basketItems.Items.Select(item =>
-            {
-                booksById.TryGetValue(item.Id, out var book);
-
-                Guard.Against.NotFound(book, item.Id);
-
-                decimal? bookPrice = book.PriceSale ?? book.Price;
-
-                return new OrderItem(
-                    Guid.Parse(book.Id),
-                    item.Quantity,
-                    Convert.ToDecimal(bookPrice, CultureInfo.InvariantCulture)
-                );
-            }),
-        ];
-
-        var order = new Order(userId, null, orderItems);
-
         var userIdStr = userId.ToString();
         var lockName = $"order-create:{userIdStr}";
 
@@ -68,14 +39,41 @@ internal sealed class CreateOrderHandler(
             TimeSpan.FromMinutes(1),
             logger,
             cancellationToken
-        );
+        ) ?? throw new InvalidOperationException("Other process is already creating an order");
 
         try
         {
-            if (locker is null)
-            {
-                throw new InvalidOperationException("Other process is already creating an order");
-            }
+            var basketItems = await basketService.GetBasket(cancellationToken);
+
+            Guard.Against.EmptyBasket(basketItems.Items);
+
+            var response = await bookService.GetBooksByIdsAsync(
+                basketItems.Items.Select(item => item.Id),
+                cancellationToken
+            );
+
+            var booksById = response?.Books.ToDictionary(b => b.Id) ?? [];
+
+            List<OrderItem> orderItems =
+            [
+                .. basketItems.Items.Select(item =>
+                {
+                    booksById.TryGetValue(item.Id, out var book);
+
+                    Guard.Against.NotFound(book, item.Id);
+                    Guard.Against.OutOfStock(book);
+
+                    decimal? bookPrice = book.PriceSale ?? book.Price;
+
+                    return new OrderItem(
+                        Guid.Parse(book.Id),
+                        item.Quantity,
+                        Convert.ToDecimal(bookPrice, CultureInfo.InvariantCulture)
+                    );
+                }),
+            ];
+
+            var order = new Order(userId, null, orderItems);
 
             var result = await repository.AddAsync(order, cancellationToken);
             await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);

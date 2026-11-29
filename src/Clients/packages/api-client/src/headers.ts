@@ -10,6 +10,6 @@ export const HttpHeaders = {
   Link: "Link",
   Location: "Location",
   PaginationCount: "Pagination-Count",
-  RequestId: "x-request-id",
+  RequestId: "Request-Id",
   RetryAfter: "Retry-After",
 } as const;

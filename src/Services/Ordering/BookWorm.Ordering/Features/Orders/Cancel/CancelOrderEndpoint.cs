@@ -1,6 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
-
-namespace BookWorm.Ordering.Features.Orders.Cancel;
+﻿namespace BookWorm.Ordering.Features.Orders.Cancel;
 
 internal sealed class CancelOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderId, ISender>
 {
@@ -9,16 +7,13 @@ internal sealed class CancelOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderI
         app.MapPatch(
                 "/orders/{orderId}/cancel",
                 async (
-                    [FromHeader(Name = Http.RequestIdHeader)]
-                    [Description("The idempotency key of the order to be cancelled")]
-                        string key,
                     [Description("The unique identifier of the order to be cancelled")]
                         OrderId orderId,
                     ISender sender
                 ) => await HandleAsync(orderId, sender)
             )
             .ProducesPatch<OrderDetailDto>(false)
-            .WithIdempotency()
+            .WithIdempotency("The idempotency key of the order to be cancelled")
             .WithTags(nameof(Order))
             .WithName(nameof(CancelOrderEndpoint))
             .WithSummary("Cancel Order")

@@ -73,9 +73,9 @@ internal static class ChatRoutingGuardrailEvaluator
         ILogger? logger
     )
     {
-        var isSafe = response.GetBinaryAnswer("is_safe")?.TrueProbability ?? 1.0;
+        var isSafe = response.GetBinaryAnswer("is_safe")?.TrueProbability ?? 0.0;
         var isEnglish = response.GetBinaryAnswer("is_english")?.TrueProbability ?? 1.0;
-        var isInScope = response.GetBinaryAnswer("is_in_scope")?.TrueProbability ?? 1.0;
+        var isInScope = response.GetBinaryAnswer("is_in_scope")?.TrueProbability ?? 0.0;
 
         if (Evaluate(message, messages, isSafe, isEnglish, isInScope, logger) is { } rejected)
         {
