@@ -49,6 +49,7 @@ async function setupAdminAuthRoutes(
             name: testData.admin.name,
             email: testData.admin.email,
             emailVerified: true,
+            roles: ["admin"],
           },
         }),
       });
@@ -66,6 +67,9 @@ async function setupAdminAuthRoutes(
     await route.fulfill({
       status: 200,
       contentType: "application/json",
+      headers: {
+        "Set-Cookie": "mock-auth-state=unauthenticated; Path=/",
+      },
       body: JSON.stringify({ success: true }),
     });
   });

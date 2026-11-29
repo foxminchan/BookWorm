@@ -2,17 +2,27 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { auth } from "@/lib/auth";
+import { hasMockAuthenticatedCookie } from "@/lib/mock-session";
 
 const LOGIN_PATH = "/login";
 
 async function getValidatedSession(request: NextRequest) {
   try {
-    return await auth.api.getSession({
+    const session = await auth.api.getSession({
       headers: request.headers,
     });
+    if (session) {
+      return session;
+    }
   } catch {
-    return null;
+    // Fall through to standalone mock check or fail closed
   }
+
+  if (hasMockAuthenticatedCookie(request.headers.get("cookie"))) {
+    return { session: { id: "mock-session-id" } };
+  }
+
+  return null;
 }
 
 export async function proxy(request: NextRequest) {

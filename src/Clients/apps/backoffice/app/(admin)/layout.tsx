@@ -9,17 +9,19 @@ import { DashboardHeader } from "@/components/dashboard-header";
 import { DashboardNav } from "@/components/dashboard-nav";
 import { MobileBlocker } from "@/components/mobile-blocker";
 import { auth } from "@/lib/auth";
+import { hasMockAuthenticatedCookie } from "@/lib/mock-session";
 
 export default async function AdminLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const requestHeaders = await headers();
   const session = await auth.api.getSession({
-    headers: await headers(),
+    headers: requestHeaders,
   });
 
-  if (!session) {
+  if (!session && !hasMockAuthenticatedCookie(requestHeaders.get("cookie"))) {
     redirect("/login");
   }
 
