@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import dynamic from "next/dynamic";
 
@@ -57,17 +57,34 @@ function ProvidersContent({
   const hasGateway = Boolean(
     gatewayUrl || process.env.NODE_ENV === "production",
   );
+  const shouldMock = !gatewayUrl && process.env.NODE_ENV === "development";
+  const [isMocksReady, setIsMocksReady] = useState(!shouldMock);
 
   useEffect(() => {
-    if (!gatewayUrl && process.env.NODE_ENV === "development") {
-      void import("@workspace/mocks/init")
-        .then(({ initMocks }) => initMocks())
-        .catch((error: unknown) => {
-          console.error("Failed to initialize storefront mocks:", error);
-        });
-    }
     setIsCopilotEnabled(isCopilotEnabled);
-  }, [isCopilotEnabled, setIsCopilotEnabled, gatewayUrl]);
+  }, [isCopilotEnabled, setIsCopilotEnabled]);
+
+  useEffect(() => {
+    if (!shouldMock) {
+      return;
+    }
+
+    let isMounted = true;
+    void import("@workspace/mocks/init")
+      .then(({ initMocks }) => initMocks())
+      .catch((error: unknown) => {
+        console.error("Failed to initialize storefront mocks:", error);
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsMocksReady(true);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [shouldMock]);
 
   useEffect(() => {
     setIsAuthenticated(!!session?.user);
@@ -89,16 +106,18 @@ function ProvidersContent({
         enableColorScheme
       >
         <PrefetchCrossZoneLinksProvider>
-          {shouldShowCopilot ? (
-            <CopilotKitProvider
-              runtimeUrl={COPILOT_RUNTIME_URL}
-              generativeUI={{ ui: bookwormCatalog }}
-            >
+          {isMocksReady ? (
+            shouldShowCopilot ? (
+              <CopilotKitProvider
+                runtimeUrl={COPILOT_RUNTIME_URL}
+                generativeUI={{ ui: bookwormCatalog }}
+              >
+                <div className="pb-16 md:pb-0">{children}</div>
+              </CopilotKitProvider>
+            ) : (
               <div className="pb-16 md:pb-0">{children}</div>
-            </CopilotKitProvider>
-          ) : (
-            <div className="pb-16 md:pb-0">{children}</div>
-          )}
+            )
+          ) : null}
           <BackToTop />
         </PrefetchCrossZoneLinksProvider>
       </NextThemesProvider>
