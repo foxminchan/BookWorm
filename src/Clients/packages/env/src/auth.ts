@@ -2,10 +2,18 @@ import { createEnv } from "@t3-oss/env-nextjs";
 import * as v from "valibot";
 
 /** Validates authentication and Microsoft Entra ID environment variables. */
-export const authKeys = () =>
-  createEnv({
+export const authKeys = () => {
+  const isNextBuild =
+    process.env.NEXT_PHASE === "phase-production-build" ||
+    process.argv.includes("build");
+  const isProductionRuntime =
+    process.env.NODE_ENV === "production" && !isNextBuild;
+
+  return createEnv({
     server: {
-      BETTER_AUTH_SECRET: v.optional(v.string()),
+      BETTER_AUTH_SECRET: isProductionRuntime
+        ? v.pipe(v.string(), v.minLength(32))
+        : v.optional(v.pipe(v.string(), v.minLength(32))),
       ENTRA_INSTANCE: v.optional(v.pipe(v.string(), v.url())),
       ENTRA_TENANT_ID: v.optional(v.pipe(v.string(), v.minLength(1))),
       ENTRA_CLIENT_ID: v.optional(v.pipe(v.string(), v.minLength(1))),
@@ -23,3 +31,4 @@ export const authKeys = () =>
     skipValidation: !!process.env.SKIP_ENV_VALIDATION,
     emptyStringAsUndefined: true,
   });
+};

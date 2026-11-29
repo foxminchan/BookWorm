@@ -88,33 +88,16 @@ jobs:
           EMAIL_SENDER_ADDRESS: ${{ vars.EMAIL_SENDER_ADDRESS }}
           KAFKA_BROKER: ${{ secrets.KAFKA_BROKER }}
           QDRANT_CLOUD_CONNECTION: ${{ secrets.QDRANT_CLOUD_CONNECTION }}
-        run: |
-          test -n "$AZURE_RESOURCE_GROUP" || { echo "AZURE_RESOURCE_GROUP is required for this GitHub Environment."; exit 1; }
-          missing=()
-          for name in EMAIL_SMTP_ENDPOINT EMAIL_SMTP_USERNAME EMAIL_SMTP_PASSWORD EMAIL_SENDER_ADDRESS KAFKA_BROKER QDRANT_CLOUD_CONNECTION; do
-            if [[ -z "${!name}" ]]; then
-              missing+=("$name")
-            fi
-          done
-          if (( ${#missing[@]} > 0 )); then
-            printf '::error::Missing required GitHub Environment variables or secrets: %s\n' "${missing[*]}"
-            exit 1
-          fi
+        run: bash .github/workflows/scripts/validate-apphost-env.sh
 
       - name: 🚀 Deploy with Aspire
-        run: |
-          CLEAR_CACHE_FLAG=""
-          if [[ "${{ inputs.clear_cache }}" == "true" ]]; then
-            CLEAR_CACHE_FLAG="--clear-cache"
-          fi
-          aspire deploy \
-            --environment "${{ inputs.environment }}" \
-            --pipeline-log-level "${{ inputs.pipeline_log_level }}" \
-            --include-exception-details \
-            --non-interactive \
-            --nologo \
-            $CLEAR_CACHE_FLAG
+        shell: bash
+        run: bash .github/workflows/scripts/deploy-apphost.sh
         env:
+          ASPIRE_ENVIRONMENT: ${{ inputs.environment }}
+          PIPELINE_LOG_LEVEL: ${{ inputs.pipeline_log_level }}
+          CLEAR_CACHE: ${{ inputs.clear_cache }}
+          RUNNER_DEBUG: ${{ runner.debug }}
           DOTNET_GENERATE_ASPNET_CERTIFICATE: false
           DOTNET_ADD_GLOBAL_TOOLS_TO_PATH: false
           DOTNET_MULTILEVEL_LOOKUP: 0

@@ -106,10 +106,44 @@ internal sealed class BookService(
             return new();
         }
 
-        List<Guid> bookIds = [with(request.BookIds.Count)];
-        HashSet<Guid> seenIds = [with(request.BookIds.Count)];
+        var bookIds = ParseUniqueBookIds(request.BookIds);
 
-        foreach (var rawId in request.BookIds)
+        Dictionary<Guid, BookSummary> summaries = new(bookIds.Count);
+        List<Guid> missingIds = [];
+
+        foreach (var bookId in bookIds)
+        {
+            var cached = await cache.TryGetAsync<BookSummary>(
+                CatalogCacheKeys.BookSummary(bookId),
+                token: context.CancellationToken
+            );
+
+            if (cached is { HasValue: true, Value: not null })
+            {
+                summaries[bookId] = cached.Value;
+            }
+            else
+            {
+                missingIds.Add(bookId);
+            }
+        }
+
+        if (missingIds.Count > 0)
+        {
+            await PopulateMissingSummariesAsync(missingIds, summaries, context.CancellationToken);
+        }
+
+        var ordered = bookIds.Where(summaries.ContainsKey).Select(id => summaries[id]).ToArray();
+
+        return MapToBookResponse(ordered);
+    }
+
+    private static List<Guid> ParseUniqueBookIds(IReadOnlyList<string> rawIds)
+    {
+        List<Guid> bookIds = [with(rawIds.Count)];
+        HashSet<Guid> seenIds = [with(rawIds.Count)];
+
+        foreach (var rawId in rawIds)
         {
             if (!Guid.TryParse(rawId, out var parsedId))
             {
@@ -124,48 +158,30 @@ internal sealed class BookService(
             }
         }
 
-        Dictionary<Guid, BookSummary> summaries = new(bookIds.Count);
-        List<Guid> missingIds = [];
+        return bookIds;
+    }
 
-        foreach (var bookId in bookIds)
+    private async Task PopulateMissingSummariesAsync(
+        List<Guid> missingIds,
+        Dictionary<Guid, BookSummary> summaries,
+        CancellationToken cancellationToken
+    )
+    {
+        var fetched = await repository.ListSummariesAsync(
+            new BookFilterSpec([.. missingIds]),
+            cancellationToken
+        );
+
+        foreach (var summary in fetched)
         {
-            var cached = await cache.TryGetAsync<BookSummary>(
-                CatalogCacheKeys.BookSummary(bookId),
-                token: context.CancellationToken
+            summaries[(Guid)summary.Id] = summary;
+            await cache.SetAsync(
+                CatalogCacheKeys.BookSummary(summary.Id),
+                summary,
+                tags: [CatalogCacheKeys.BookTag],
+                token: cancellationToken
             );
-
-            if (cached.HasValue && cached.Value is not null)
-            {
-                summaries[bookId] = cached.Value;
-            }
-            else
-            {
-                missingIds.Add(bookId);
-            }
         }
-
-        if (missingIds.Count > 0)
-        {
-            var fetched = await repository.ListSummariesAsync(
-                new BookFilterSpec([.. missingIds]),
-                context.CancellationToken
-            );
-
-            foreach (var summary in fetched)
-            {
-                summaries[(Guid)summary.Id] = summary;
-                await cache.SetAsync(
-                    CatalogCacheKeys.BookSummary(summary.Id),
-                    summary,
-                    tags: [CatalogCacheKeys.BookTag],
-                    token: context.CancellationToken
-                );
-            }
-        }
-
-        var ordered = bookIds.Where(summaries.ContainsKey).Select(id => summaries[id]).ToArray();
-
-        return MapToBookResponse(ordered);
     }
 
     [AllowAnonymous]

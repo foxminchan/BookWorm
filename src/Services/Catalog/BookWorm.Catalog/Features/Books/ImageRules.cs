@@ -52,7 +52,7 @@ internal static class ImageRules
         }
     }
 
-    private static bool HasValidMagicBytes(IFormFile file)
+    internal static bool HasValidMagicBytes(IFormFile file)
     {
         using var stream = file.OpenReadStream();
         Span<byte> header = stackalloc byte[12];

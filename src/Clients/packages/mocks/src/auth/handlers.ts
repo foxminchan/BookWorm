@@ -5,6 +5,7 @@ const MOCK_ADMIN_USER = {
   name: "Admin User",
   email: "admin@bookworm.com",
   emailVerified: true,
+  roles: ["admin"],
 };
 
 const MOCK_CUSTOMER_USER = {
@@ -12,6 +13,7 @@ const MOCK_CUSTOMER_USER = {
   name: "Test User",
   email: "test@example.com",
   emailVerified: true,
+  roles: ["customer"],
 };
 
 function createSessionPayload(user: typeof MOCK_ADMIN_USER) {

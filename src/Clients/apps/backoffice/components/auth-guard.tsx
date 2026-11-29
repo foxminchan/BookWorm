@@ -64,11 +64,50 @@ function AuthStatusCard({
   );
 }
 
+const ALLOWED_BACKOFFICE_ROLES = new Set([
+  "admin",
+  "business",
+  "business_user",
+]);
+
+function normalizeRoles(value: unknown): string[] {
+  if (typeof value === "string") {
+    return [value.trim().toLowerCase()];
+  }
+  if (Array.isArray(value)) {
+    return value
+      .filter((item): item is string => typeof item === "string")
+      .map((item) => item.trim().toLowerCase());
+  }
+  return [];
+}
+
+/** Checks whether the authenticated user holds an allowed backoffice role. */
+export function hasBackofficeRole(user: unknown): boolean {
+  if (!user || typeof user !== "object") {
+    return false;
+  }
+
+  const record = user as Record<string, unknown>;
+  const roles = [
+    ...normalizeRoles(record.roles),
+    ...normalizeRoles(record.role),
+  ];
+
+  return roles.some((role) => ALLOWED_BACKOFFICE_ROLES.has(role));
+}
+
 export function AuthGuard({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const { isAuthenticated, isLoading, error: sessionError } = useUserContext();
+  const {
+    user,
+    isAuthenticated,
+    isLoading,
+    error: sessionError,
+  } = useUserContext();
   const [authError, setAuthError] = useState<string | null>(null);
+  const isAuthorized = isAuthenticated && hasBackofficeRole(user);
 
   const triggerSignIn = useCallback(() => {
     setAuthError(null);
@@ -126,6 +165,17 @@ export function AuthGuard({
         showProviderIcon
         errorMessage={errorMessage}
         onRetry={triggerSignIn}
+      />
+    );
+  }
+
+  if (!isAuthorized) {
+    return (
+      <AuthStatusCard
+        title="Access Denied"
+        description="You do not have permission to access the backoffice."
+        showProviderIcon
+        errorMessage="Access denied. An administrator or business role is required."
       />
     );
   }

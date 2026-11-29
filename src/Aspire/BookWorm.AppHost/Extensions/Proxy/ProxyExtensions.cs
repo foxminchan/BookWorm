@@ -5,7 +5,7 @@ namespace BookWorm.AppHost.Extensions.Proxy;
 
 internal static class ProxyExtensions
 {
-    internal static readonly (string Pattern, string[] Methods)[] EntraProxyRoutes =
+    private static readonly (string Pattern, string[] Methods)[] _entraProxyRoutes =
     [
         ("/entra/{tenantId:guid}/v2.0/.well-known/openid-configuration", [HttpMethod.Get.Method]),
         ("/entra/{tenantId:guid}/oauth2/v2.0/token", [HttpMethod.Post.Method]),
@@ -63,7 +63,7 @@ internal static class ProxyExtensions
 
                 if (entraExternal is not null)
                 {
-                    foreach (var (pattern, methods) in EntraProxyRoutes)
+                    foreach (var (pattern, methods) in _entraProxyRoutes)
                     {
                         var entraRoute = yarpBuilder
                             .AddRoute(pattern, entraExternal)

@@ -25,7 +25,7 @@ internal sealed class BasketRepository(
         return 1
         """;
 
-    internal static readonly TimeSpan BasketTtl = TimeSpan.FromDays(30);
+    private static readonly TimeSpan _basketTtl = TimeSpan.FromDays(30);
 
     public async Task<CustomerBasket?> GetBasketAsync(
         [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id
@@ -55,7 +55,7 @@ internal sealed class BasketRepository(
             await database.ScriptEvaluateAsync(
                 CompareAndSetScript,
                 [GetBasketKey((string)basket.Id)],
-                [expectedVersion, json, (long)BasketTtl.TotalSeconds]
+                [expectedVersion, json, (long)_basketTtl.TotalSeconds]
             );
 
         if (result == 1)

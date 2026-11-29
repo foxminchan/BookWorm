@@ -2,7 +2,6 @@ namespace BookWorm.Constants.Aspire;
 
 public static class Components
 {
-    public const string K6 = "k6";
     public const string Redis = "redis";
     public const string Broker = "broker";
     public const string MailPit = "mailpit";

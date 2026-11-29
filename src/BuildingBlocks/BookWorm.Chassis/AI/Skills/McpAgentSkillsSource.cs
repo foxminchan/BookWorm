@@ -7,10 +7,6 @@ using ModelContextProtocol.Extensions.Skills;
 
 namespace BookWorm.Chassis.AI.Skills;
 
-/// <summary>
-///     An <see cref="AgentSkillsSource" /> that discovers and loads Agent Skills from an MCP server
-///     implementing the MCP Skills extension (SEP-2640).
-/// </summary>
 public sealed class McpAgentSkillsSource : AgentSkillsSource
 {
     private readonly ILogger<McpAgentSkillsSource>? _logger;

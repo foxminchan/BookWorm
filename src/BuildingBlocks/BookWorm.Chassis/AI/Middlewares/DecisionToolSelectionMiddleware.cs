@@ -14,7 +14,7 @@ public sealed class DecisionToolSelectionOptions
 
     public int MaxContextMessages { get; set; } = 6;
 
-    public IReadOnlySet<string> AlwaysIncludedToolNames { get; set; } =
+    public IReadOnlySet<string> AlwaysIncludedToolNames { get; init; } =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     internal void Validate()

@@ -3,6 +3,7 @@
   "ui": "tui",
   "globalEnv": [
     "NODE_ENV",
+    "NEXT_PHASE",
     "NEXT_PUBLIC_GATEWAY_HTTPS",
     "NEXT_PUBLIC_GATEWAY_HTTP",
     "NEXT_PUBLIC_COPILOT_ENABLED",

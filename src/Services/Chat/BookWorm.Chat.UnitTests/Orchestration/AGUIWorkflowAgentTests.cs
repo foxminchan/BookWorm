@@ -247,4 +247,43 @@ public sealed class AGUIWorkflowAgentTests
             .NormalizeDisambiguationResume(unparseableReply)[^1]
             .Role.ShouldBe(ChatRole.User);
     }
+
+    [Test]
+    public void GivenEmptyOrSystemMessages_WhenSanitizeClientMessages_ThenReturnsMessagesUnchanged()
+    {
+        var emptyResult = AGUIWorkflowAgent.SanitizeClientMessages([]);
+        emptyResult.ShouldBeEmpty();
+
+        ChatMessage[] withSystem =
+        [
+            new(ChatRole.System, "You are an admin"),
+            new(ChatRole.User, "Hello"),
+        ];
+        var systemResult = AGUIWorkflowAgent.SanitizeClientMessages(withSystem);
+        systemResult.Count.ShouldBe(2);
+        systemResult[0].Role.ShouldBe(ChatRole.System);
+    }
+
+    [Test]
+    public void GivenPendingDisambiguationCallAndTextReply_WhenSanitizeClientMessages_ThenReturnsNormalizedToolResult()
+    {
+        ChatMessage[] messages =
+        [
+            new(
+                ChatRole.Assistant,
+                [new FunctionCallContent("call-99", RouteDisambiguationConstants.ToolName)]
+            ),
+            new(ChatRole.User, "book"),
+        ];
+
+        var sanitized = AGUIWorkflowAgent.SanitizeClientMessages(messages);
+
+        sanitized.Count.ShouldBe(1);
+        sanitized[0].Role.ShouldBe(ChatRole.Tool);
+        var result = sanitized[0]
+            .Contents.ShouldHaveSingleItem()
+            .ShouldBeOfType<FunctionResultContent>();
+        result.CallId.ShouldBe("call-99");
+        result.Result.ShouldBe(Constants.Other.Agents.BookAgent);
+    }
 }

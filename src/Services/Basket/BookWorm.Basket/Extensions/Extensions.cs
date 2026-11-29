@@ -94,7 +94,7 @@ internal static class Extensions
 
     extension(IServiceCollection services)
     {
-        internal void AddAuthorizationPolicies()
+        private void AddAuthorizationPolicies()
         {
             services
                 .AddAuthorizationBuilder()

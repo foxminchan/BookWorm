@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AuthGuard } from "@/components/auth-guard";
+import { AuthGuard, hasBackofficeRole } from "@/components/auth-guard";
 
 // Mock useUserContext hook
 const mockUseUserContext = vi.hoisted(() => vi.fn());
@@ -69,8 +69,9 @@ describe("AuthGuard", () => {
     });
   });
 
-  it("should render children when authenticated", () => {
+  it("should render children when authenticated with an admin role", () => {
     mockUseUserContext.mockReturnValue({
+      user: { id: "admin-1", roles: ["admin"] },
       isAuthenticated: true,
       isLoading: false,
     });
@@ -83,6 +84,44 @@ describe("AuthGuard", () => {
 
     expect(screen.getByText("Protected Content")).toBeInTheDocument();
     expect(screen.queryByText("Loading Dashboard")).not.toBeInTheDocument();
+  });
+
+  it("should render children when authenticated with a business role", () => {
+    mockUseUserContext.mockReturnValue({
+      user: { id: "biz-1", roles: ["business_user"] },
+      isAuthenticated: true,
+      isLoading: false,
+    });
+
+    render(
+      <AuthGuard>
+        <div>Protected Content</div>
+      </AuthGuard>,
+    );
+
+    expect(screen.getByText("Protected Content")).toBeInTheDocument();
+  });
+
+  it("should deny access when authenticated without an admin or business role", async () => {
+    mockUseUserContext.mockReturnValue({
+      user: { id: "cust-1", roles: ["customer"] },
+      isAuthenticated: true,
+      isLoading: false,
+    });
+
+    const { signIn } = await import("@/lib/auth-client");
+
+    render(
+      <AuthGuard>
+        <div>Protected Content</div>
+      </AuthGuard>,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Access denied. An administrator or business role is required.",
+    );
+    expect(screen.queryByText("Protected Content")).not.toBeInTheDocument();
+    expect(signIn.social).not.toHaveBeenCalled();
   });
 
   it("should have proper accessibility attributes in loading state", () => {
@@ -122,6 +161,7 @@ describe("AuthGuard", () => {
 
   it("should not call signIn when already authenticated", async () => {
     mockUseUserContext.mockReturnValue({
+      user: { id: "admin-1", roles: ["admin"] },
       isAuthenticated: true,
       isLoading: false,
     });
@@ -188,5 +228,21 @@ describe("AuthGuard", () => {
       "Unable to verify your session. Please sign in again.",
     );
     expect(signIn.social).not.toHaveBeenCalled();
+  });
+});
+
+describe("hasBackofficeRole", () => {
+  it("accepts admin, business, and business_user roles case-insensitively", () => {
+    expect(hasBackofficeRole({ roles: ["Admin"] })).toBe(true);
+    expect(hasBackofficeRole({ roles: ["business"] })).toBe(true);
+    expect(hasBackofficeRole({ role: "business_user" })).toBe(true);
+  });
+
+  it("rejects missing, empty, or customer-only roles", () => {
+    expect(hasBackofficeRole(null)).toBe(false);
+    expect(hasBackofficeRole({})).toBe(false);
+    expect(hasBackofficeRole({ roles: [] })).toBe(false);
+    expect(hasBackofficeRole({ roles: ["customer"] })).toBe(false);
+    expect(hasBackofficeRole({ role: "customer" })).toBe(false);
   });
 });

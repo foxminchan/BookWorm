@@ -41,9 +41,7 @@ internal static class WorkflowRegistration
                         ratingAgent,
                         validationService,
                         decisionClient,
-                        routerLogger,
-                        key,
-                        presidioService
+                        new(routerLogger, key, presidioService)
                     );
                 })
                 .AddAsAIAgent()
@@ -60,11 +58,11 @@ internal static class WorkflowRegistration
         AIAgent ratingAgent,
         PromptValidationService validationService,
         IDecisionClient decisionClient,
-        ILogger<ChatRoutingDecisionService>? routerLogger = null,
-        string name = Workflows.Chat,
-        IPresidioService? presidioService = null
+        ChatWorkflowOptions? options = null
     )
     {
+        options ??= new();
+
         // Build specialized sub-workflows so domain agents retain inter-agent handoffs
         // without requiring an LLM-based router agent at the entry point.
         const string ratingHandoffReason =
@@ -111,7 +109,11 @@ internal static class WorkflowRegistration
 
         // Create custom executors and human in the loop disambiguation port
         InputValidationExecutor inputValidator = new(validationService, true);
-        DecisionRouterExecutor decisionRouter = new(decisionClient, routerLogger, presidioService);
+        DecisionRouterExecutor decisionRouter = new(
+            decisionClient,
+            options.RouterLogger,
+            options.PresidioService
+        );
         RouteDisambiguationPrepExecutor disambiguationPrep = new();
         var disambiguationPort = RequestPort.Create<
             RouteDisambiguationRequest,
@@ -187,7 +189,7 @@ internal static class WorkflowRegistration
             .AddEdge(ratingWorkflowExecutor, responseFormatter)
             // Set terminal output nodes
             .WithOutputFrom(responseFormatter, rejectedExtractor, decisionRejectedExtractor)
-            .WithName(name)
+            .WithName(options.Name)
             .WithDescription(
                 "Workflow with input validation, Microsoft-Decision-1 routing, specialized-agent handoffs, and response formatting"
             )
@@ -218,3 +220,9 @@ internal static class WorkflowRegistration
         }
     }
 }
+
+internal sealed record ChatWorkflowOptions(
+    ILogger<ChatRoutingDecisionService>? RouterLogger = null,
+    string Name = Workflows.Chat,
+    IPresidioService? PresidioService = null
+);

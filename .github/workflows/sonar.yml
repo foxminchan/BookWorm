@@ -64,6 +64,8 @@ jobs:
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: 🎨 Setup Frontend
         uses: $/.github/actions/frontend-setup

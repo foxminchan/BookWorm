@@ -1,4 +1,5 @@
 ﻿using System.Net.Mime;
+using BookWorm.Catalog.Features.Books;
 using BookWorm.Catalog.Features.Books.Create;
 using BookWorm.Constants.Core;
 using FluentValidation.TestHelper;
@@ -279,6 +280,24 @@ public sealed class CreateBookValidatorTests
 
         // Assert
         result.ShouldHaveValidationErrorFor(x => x.Image);
+    }
+
+    [Test]
+    public void GivenUnsupportedContentType_WhenCheckingMagicBytes_ThenShouldReturnFalse()
+    {
+        // Arrange
+        var mockFile = CreateMockFile(
+            10,
+            MediaTypeNames.Image.Gif,
+            "image.gif",
+            [0x47, 0x49, 0x46]
+        );
+
+        // Act
+        var isValid = ImageRules.HasValidMagicBytes(mockFile.Object);
+
+        // Assert
+        isValid.ShouldBeFalse();
     }
 
     private static CreateBookCommand CreateValidCommand(

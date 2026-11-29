@@ -1,18 +1,26 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { getSessionCookie } from "better-auth/cookies";
+import { auth } from "@/lib/auth";
 
 const LOGIN_PATH = "/login";
 
-export function proxy(request: NextRequest) {
+async function getValidatedSession(request: NextRequest) {
+  try {
+    return await auth.api.getSession({
+      headers: request.headers,
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  const sessionToken = getSessionCookie(request, {
-    cookiePrefix: "backoffice-auth",
-  });
+  const session = await getValidatedSession(request);
 
   if (path === LOGIN_PATH) {
-    if (sessionToken) {
+    if (session) {
       const homeUrl = request.nextUrl.clone();
       homeUrl.pathname = "/";
       homeUrl.search = "";
@@ -22,7 +30,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (!sessionToken) {
+  if (!session) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = LOGIN_PATH;
     loginUrl.search = "";

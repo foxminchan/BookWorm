@@ -8,7 +8,7 @@ namespace BookWorm.AppHost.Extensions.Infrastructure;
 
 internal static partial class AzureExtensions
 {
-    internal static IReadOnlyList<string> ResolveBlobCorsOrigins(IConfiguration configuration)
+    private static IReadOnlyList<string> ResolveBlobCorsOrigins(IConfiguration configuration)
     {
         var configuredOrigins = configuration
             .GetSection("Storage:Cors:AllowedOrigins")
@@ -178,17 +178,19 @@ internal static partial class AzureExtensions
             var explorerName = $"{builder.Resource.Parent.Name}-explorer";
 
             if (
-                !builder.ApplicationBuilder.Resources.Any(r =>
+                builder.ApplicationBuilder.Resources.Any(r =>
                     string.Equals(r.Name, explorerName, StringComparison.OrdinalIgnoreCase)
                 )
             )
             {
-                var storageContainerResource = builder.ApplicationBuilder.CreateResourceBuilder(
-                    builder.Resource.Parent
-                );
-
-                storageContainerResource.WithAzureStorageExplorer();
+                return builder;
             }
+
+            var storageContainerResource = builder.ApplicationBuilder.CreateResourceBuilder(
+                builder.Resource.Parent
+            );
+
+            storageContainerResource.WithAzureStorageExplorer();
 
             return builder;
         }
