@@ -21,73 +21,85 @@ public static class CorsExtensions
         ///     In development, allows any request from localhost.
         ///     In non-development environments, applies the strongly-typed <see cref="CorsSettings" /> configuration.
         /// </summary>
-        public void AddDefaultCors()
+        public IHostApplicationBuilder AddDefaultCors()
         {
-            var services = builder.Services;
+            return builder.Environment.IsDevelopment()
+                ? builder.AddDevelopmentCors()
+                : builder.AddSpecificCors();
+        }
 
-            if (builder.Environment.IsDevelopment())
+        private IHostApplicationBuilder AddDevelopmentCors()
+        {
+            builder.Services.AddCors(options =>
             {
-                services.AddCors(options =>
+                options.AddPolicy(CorsConstants.AllowAllCorsPolicy, policyBuilder =>
                 {
-                    options.AddPolicy(CorsConstants.AllowAllCorsPolicy, policyBuilder =>
-                    {
-                        policyBuilder
-                            .SetIsOriginAllowed(Network.IsLocalhostOrigin)
-                            .AllowAnyHeader()
-                            .AllowAnyMethod()
-                            .WithExposedHeaders(_defaultExposedHeaders);
-                    });
+                    policyBuilder
+                        .SetIsOriginAllowed(Network.IsLocalhostOrigin)
+                        .AllowAnyHeader()
+                        .AllowAnyMethod()
+                        .WithExposedHeaders(_defaultExposedHeaders);
                 });
-            }
-            else
+            });
+
+            return builder;
+        }
+
+        private IHostApplicationBuilder AddSpecificCors()
+        {
+            builder.Configure<CorsSettings>(CorsSettings.ConfigurationSection);
+
+            var corsSettings = builder
+                .Configuration.GetRequiredSection(CorsSettings.ConfigurationSection)
+                .Get<CorsSettings>()
+                ?? throw new InvalidOperationException(
+                    $"Failed to bind CORS settings from configuration section: {CorsSettings.ConfigurationSection}"
+                );
+
+            if (
+                corsSettings.AllowCredentials
+                && corsSettings.Origins.Contains("*", StringComparer.Ordinal)
+            )
             {
-                builder.Configure<CorsSettings>(CorsSettings.ConfigurationSection);
-
-                var corsSettings = builder
-                    .Configuration.GetRequiredSection(CorsSettings.ConfigurationSection)
-                    .Get<CorsSettings>()
-                    ?? throw new InvalidOperationException(
-                        $"Failed to bind CORS settings from configuration section: {CorsSettings.ConfigurationSection}"
-                    );
-
-                if (
-                    corsSettings.AllowCredentials
-                    && corsSettings.Origins.Contains("*", StringComparer.Ordinal)
-                )
-                {
-                    throw new InvalidOperationException(
-                        "CORS configuration cannot combine wildcard origin '*' with AllowCredentials=true."
-                    );
-                }
-
-                services.AddCors(options =>
-                {
-                    options.AddPolicy(CorsConstants.AllowSpecificCorsPolicy, policyBuilder =>
-                    {
-                        policyBuilder
-                            .WithOrigins([.. corsSettings.Origins])
-                            .WithHeaders([.. corsSettings.Headers])
-                            .WithMethods([.. corsSettings.Methods])
-                            .WithExposedHeaders(
-                                corsSettings.ExposedHeaders.Count > 0
-                                    ? [.. corsSettings.ExposedHeaders]
-                                    : _defaultExposedHeaders
-                            );
-
-                        if (corsSettings.MaxAge is not null)
-                        {
-                            policyBuilder.SetPreflightMaxAge(
-                                TimeSpan.FromSeconds(corsSettings.MaxAge.Value)
-                            );
-                        }
-
-                        if (corsSettings.AllowCredentials)
-                        {
-                            policyBuilder.AllowCredentials();
-                        }
-                    });
-                });
+                throw new InvalidOperationException(
+                    "CORS configuration cannot combine wildcard origin '*' with AllowCredentials=true."
+                );
             }
+
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy(CorsConstants.AllowSpecificCorsPolicy, policyBuilder =>
+                    ConfigureSpecificCorsPolicy(policyBuilder, corsSettings)
+                );
+            });
+
+            return builder;
+        }
+    }
+
+    private static void ConfigureSpecificCorsPolicy(
+        Microsoft.AspNetCore.Cors.Infrastructure.CorsPolicyBuilder policyBuilder,
+        CorsSettings corsSettings
+    )
+    {
+        policyBuilder
+            .WithOrigins([.. corsSettings.Origins])
+            .WithHeaders([.. corsSettings.Headers])
+            .WithMethods([.. corsSettings.Methods])
+            .WithExposedHeaders(
+                corsSettings.ExposedHeaders.Count > 0
+                    ? [.. corsSettings.ExposedHeaders]
+                    : _defaultExposedHeaders
+            );
+
+        if (corsSettings.MaxAge is not null)
+        {
+            policyBuilder.SetPreflightMaxAge(TimeSpan.FromSeconds(corsSettings.MaxAge.Value));
+        }
+
+        if (corsSettings.AllowCredentials)
+        {
+            policyBuilder.AllowCredentials();
         }
     }
 

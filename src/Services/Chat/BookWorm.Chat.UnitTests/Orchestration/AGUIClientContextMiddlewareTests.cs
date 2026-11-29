@@ -197,6 +197,46 @@ public sealed class AGUIClientContextMiddlewareTests
     }
 
     [Test]
+    public async Task GivenAGUIContextWithoutState_WhenInvoking_ThenShouldInjectOnlyContextPrompt()
+    {
+        // Arrange
+        List<ChatMessage>? capturedMessages = null;
+
+        var innerClient = new Mock<IChatClient>();
+        innerClient
+            .Setup(c =>
+                c.GetResponseAsync(
+                    It.IsAny<IEnumerable<ChatMessage>>(),
+                    It.IsAny<ChatOptions?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback<IEnumerable<ChatMessage>, ChatOptions?, CancellationToken>(
+                (msgs, _, _) => capturedMessages = [.. msgs]
+            )
+            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok")));
+
+        using var client = innerClient.Object.AsBuilder().UseAGUIClientContext().Build();
+
+        var contextElement = JsonElement.Parse("""{"itemCount":2}""");
+        var runOptions = new ChatClientAgentRunOptions(
+            new() { AdditionalProperties = new() { ["ag_ui_context"] = contextElement } }
+        );
+
+        // Act
+        using (AGUIRunContext.Push(runOptions))
+        {
+            await client.GetResponseAsync([new(ChatRole.User, "Hello")], new());
+        }
+
+        // Assert
+        capturedMessages.ShouldNotBeNull();
+        capturedMessages.Count.ShouldBe(2);
+        capturedMessages[0].Text.ShouldContain("<ag_ui_context encoding=\"json\">");
+        capturedMessages[0].Text.ShouldNotContain("<ag_ui_state");
+    }
+
+    [Test]
     public void GivenPushWithNonChatClientAgentRunOptions_WhenInvoked_ThenShouldReturnScopeWithoutModifyingState()
     {
         // Act & Assert - options is null

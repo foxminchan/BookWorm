@@ -44,12 +44,12 @@ internal static partial class RatingOutputGuardrailMiddleware
 
     private static void SanitizeMessages(IList<ChatMessage> messages)
     {
-        foreach (var message in messages)
+        foreach (var contents in messages.Select(message => message.Contents))
         {
-            for (var i = 0; i < message.Contents.Count; i++)
+            for (var i = 0; i < contents.Count; i++)
             {
                 if (
-                    message.Contents[i] is not TextContent textContent
+                    contents[i] is not TextContent textContent
                     || !UnsafeOutputPatternRegex().IsMatch(textContent.Text)
                 )
                 {
@@ -57,7 +57,7 @@ internal static partial class RatingOutputGuardrailMiddleware
                 }
 
                 var sanitized = UnsafeOutputPatternRegex().Replace(textContent.Text, "[REDACTED]");
-                message.Contents[i] = new TextContent(sanitized)
+                contents[i] = new TextContent(sanitized)
                 {
                     Annotations = textContent.Annotations,
                     AdditionalProperties = textContent.AdditionalProperties,
