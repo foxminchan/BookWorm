@@ -32,6 +32,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: 💅 Format
         uses: $/.github/actions/format
@@ -50,6 +51,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: 💅 Style
         uses: $/.github/actions/style
@@ -68,6 +70,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: 🧪 Analyzers
         uses: $/.github/actions/analyzers
@@ -91,6 +94,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: 🔨 Build
         uses: $/.github/actions/build
@@ -115,6 +119,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: 🧪 Test
         uses: $/.github/actions/test

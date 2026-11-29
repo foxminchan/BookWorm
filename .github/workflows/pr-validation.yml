@@ -103,10 +103,11 @@ jobs:
       contents: write
       id-token: write
     steps:
-      - name: 📥 Checkout PR head
+      - name: 📥 Checkout code
         uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
 
       - name: 📦 Submit dependency snapshot
         uses: advanced-security/component-detection-dependency-submission-action@v0.2.0
@@ -125,6 +126,8 @@ jobs:
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: 🔍 Dependency Review
         uses: actions/dependency-review-action@v5.0.1
