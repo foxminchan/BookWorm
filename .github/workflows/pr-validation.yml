@@ -44,6 +44,11 @@ jobs:
       backend: ${{ steps.detect.outputs.backend }}
       frontend: ${{ steps.detect.outputs.frontend }}
     steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
       - name: 🔍 Detect changed paths
         id: detect
         env:
@@ -132,8 +137,14 @@ jobs:
       - dependency-submission
       - dependency-review
     if: ${{ !cancelled() }}
-    permissions: {}
+    permissions:
+      contents: read
     steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
       - name: ✅ Check results
         env:
           BACKEND: ${{ needs.backend.result }}
