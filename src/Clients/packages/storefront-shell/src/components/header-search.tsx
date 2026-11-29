@@ -95,11 +95,6 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
         size="icon"
         className="size-9 rounded-full"
         onClick={open}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && isOpen) {
-            close();
-          }
-        }}
         aria-label="Search books"
         aria-expanded={isOpen}
         aria-haspopup="true"

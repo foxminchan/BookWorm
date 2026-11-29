@@ -56,12 +56,10 @@ export const copilotHandlers: RequestHandler[] = [
       return passthrough();
     }
 
-    let body: { method?: string } | null = null;
-    try {
-      body = (await request.clone().json()) as { method?: string };
-    } catch {
-      body = null;
-    }
+    const body = (await request
+      .clone()
+      .json()
+      .catch(() => null)) as { method?: string } | null;
 
     if (body?.method === "info") {
       return HttpResponse.json(COPILOT_INFO_RESPONSE);

@@ -362,16 +362,17 @@ public sealed class CreateOrderCommandTests
         // Arrange
         var lockHandle = new object();
         using var cts = new CancellationTokenSource();
+        var token = cts.Token;
 
         SetupLockAcquisition(lockHandle);
 
         _basketServiceMock
             .Setup(x => x.GetBasket(It.IsAny<CancellationToken>()))
-            .Callback(() => cts.Cancel())
-            .ThrowsAsync(new OperationCanceledException(cts.Token));
+            .Callback(cts.Cancel)
+            .ThrowsAsync(new OperationCanceledException(token));
 
         // Act
-        var act = async () => await _handler.Handle(_command, cts.Token);
+        var act = async () => await _handler.Handle(_command, token);
 
         // Assert
         await act.ShouldThrowAsync<OperationCanceledException>();

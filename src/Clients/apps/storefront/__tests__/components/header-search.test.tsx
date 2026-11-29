@@ -87,13 +87,13 @@ describe("HeaderSearch", () => {
     expect(screen.getByPlaceholderText("Search books...")).toBeInTheDocument();
   });
 
-  it("calls toggle when search button is clicked", async () => {
-    const { toggle } = setupDelayedToggle();
+  it("calls open when search button is clicked", async () => {
+    const { open } = setupDelayedToggle();
     renderWithProviders(<HeaderSearch />);
 
     await user.click(screen.getByRole("button", { name: /search books/i }));
 
-    expect(toggle).toHaveBeenCalled();
+    expect(open).toHaveBeenCalled();
   });
 
   it("has correct aria attributes on search button when open", () => {

@@ -13,7 +13,7 @@ public sealed class InputValidationExecutorTests
     public async Task GivenMissingGovernanceKernel_WhenHandlingValidMessage_ThenShouldFailClosed()
     {
         // Arrange
-        var failClosedSut = new InputValidationExecutor(null);
+        var failClosedSut = new InputValidationExecutor();
         var message = new ChatMessage(ChatRole.User, "Can you recommend a good book?");
 
         // Act

@@ -266,7 +266,7 @@ public sealed class CreateBookValidatorTests
     public void GivenTruncatedWebpHeader_WhenValidating_ThenShouldHaveValidationError()
     {
         // Arrange - RIFF header without WEBP signature
-        var riffNotWebp = "RIFF\x00\x00\x00\x00WAVE"u8.ToArray();
+        var riffNotWebp = "RIFF\0\0\0\0\x57\x41\x56\x45"u8.ToArray();
         var mockFile = CreateMockFile(
             riffNotWebp.Length,
             MediaTypeNames.Image.Webp,
@@ -286,12 +286,7 @@ public sealed class CreateBookValidatorTests
     public void GivenUnsupportedContentType_WhenCheckingMagicBytes_ThenShouldReturnFalse()
     {
         // Arrange
-        var mockFile = CreateMockFile(
-            10,
-            MediaTypeNames.Image.Gif,
-            "image.gif",
-            [0x47, 0x49, 0x46]
-        );
+        var mockFile = CreateMockFile(10, MediaTypeNames.Image.Gif, "image.gif", [.. "GIF"u8]);
 
         // Act
         var isValid = ImageRules.HasValidMagicBytes(mockFile.Object);
@@ -346,7 +341,7 @@ public sealed class CreateBookValidatorTests
         {
             MediaTypeNames.Image.Jpeg => [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10],
             MediaTypeNames.Image.Png => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A],
-            MediaTypeNames.Image.Webp => "RIFF\x24\x00\x00\x00WEBP"u8.ToArray(),
+            MediaTypeNames.Image.Webp => [.. "RIFF\x24"u8 + "\0\0\0\x57\x45\x42\x50"u8],
             _ => [],
         };
     }
