@@ -1,6 +1,6 @@
 ---
 title: MS Decisions Model Use Case & Lessons Learned
-summary: How BookWorm applies Microsoft-Decision-1 (System 1) for single-pass chat routing, safety gating, and dynamic tool selection, and the engineering lessons learned.
+summary: How BookWorm applies Microsoft-Decision-1 (System 1) for single-pass chat routing, safety gating, and dynamic tool selection, and the architectural lessons learned.
 owners:
   - architecture-enabling-team
 badges:
@@ -12,79 +12,109 @@ badges:
     textColor: teal
 ---
 
-BookWorm's [[service|chat-api]] uses Microsoft Foundry's `Microsoft-Decision-1` ("System 1") model to evaluate safety, language, scope, specialist routing, and per-turn tool relevance in single-pass classification calls before invoking a generative chat model (`ModelRouter`). Replacing generative LLM router prompts with calibrated classification decisions cuts latency, lowers token spend, and enforces deterministic confidence thresholds (`0.5` for guardrails and tool selection; `0.6` for direct specialist routing before human-in-the-loop disambiguation).
+This case study documents how BookWorm's [[domain|conversational]] capability applies Microsoft Foundry's `Microsoft-Decision-1` ("System 1") classification model to replace generative routing prompts and static tool lists in [[service|chat-api]]. Architects, tech leads, and evaluators can use these patterns and candid lessons to decide when calibrated, single-pass decision models outperform general-purpose language models for latency-sensitive gating and tool filtering.
 
-## Context and motivation
+## Decision Model Overview
 
-Before a specialist AI agent answers a customer message on `/ag-ui`, Chat API must solve two high-frequency classification problems:
+Before a specialist agent responds to a customer turn, [[service|chat-api]] must resolve two high-frequency classification problems: whether the request is safe, in English, and in scope for a specialist, and which optional tools are relevant to the current turn. Treating both as calibrated binary or multiple-choice decisions—rather than open-ended generation—aligns with BookWorm's solution strategy for governed AI integrations and predictable runtime behavior.
 
-1. **Request screening and specialist routing:** Decide whether the message is safe, written in English, and relevant to BookWorm (books, orders, or store policies), then select the right specialist agent (**Book**, **QA**, or **Rating**).
-2. **Per-turn tool filtering:** Choose which optional tools are relevant to the current conversation turn rather than sending every registered tool definition in every prompt.
+| Dimension              | BookWorm Approach                                                                           | Primary Trade-off                                                                    | Related Docs / ADRs                                                                      |
+| :--------------------- | :------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| **Pre-agent gating**   | Evaluate safety, language, domain scope, and specialist route in one classification request | Requires maintaining explicit question definitions and tuning probability cutoffs    | [[adr\|adr-007-system-one-decision-model-routing-and-tool-selection]]                    |
+| **Ambiguous intent**   | Pause for human-in-the-loop disambiguation when route confidence falls below `0.6`          | Adds an interactive clarification turn instead of risking a misrouted specialist     | [[flow\|agent-orchestration]], [[doc\|arc42/08-crosscutting-concepts/005-ai-governance]] |
+| **Tool relevance**     | Score optional tools per turn against the last six messages using a `0.5` cutoff            | Adds one lightweight decision call per turn to keep specialist prompts lean          | [[adr\|adr-005-govern-agent-tools-per-agent]], [[service\|mcp-server]]                   |
+| **Failure semantics**  | Fail closed on privacy and guardrail checks; fail open on optional tool filtering           | Preserves availability during decision outages at the cost of larger fallback tokens | [[adr\|adr-bw-014-composable-ai-governance]], [[doc\|arc42/11-risks-and-technical-debt]] |
+| **Provider isolation** | Keep vendor wire formats behind an internal decision abstraction                            | Adds a thin mapping layer in exchange for provider portability                       | [[adr\|adr-007-system-one-decision-model-routing-and-tool-selection]]                    |
 
-Both problems are binary (`Yes`/`No`) or multiple-choice classification tasks rather than open-ended generation. Solving them with a full generative LLM adds round-trip latency, consumes prompt tokens on every turn, and risks malformed structured JSON outputs.
+## Key Use Cases Applied
 
-## How it works
+BookWorm applies `Microsoft-Decision-1` at two distinct points inside [[flow|agent-orchestration]] without duplicating the end-to-end runtime walkthrough in [[doc|arc42/06-runtime-view/004-conversational-book-discovery]].
 
-BookWorm deploys `FoundryModel.Microsoft.MicrosoftDecision1` alongside `FoundryModel.Microsoft.ModelRouter` in `BookWorm.AppHost` and accesses it through a provider-agnostic `IDecisionClient` contract (`BookWorm.Chassis.AI.Decisions`), implemented by `FoundrySystemOneDecisionClient` (`/providers/microsoft/v1/systemone`).
+### 1. Single-Pass Screening and Specialist Routing
 
-### Use case 1: Single-pass screening and specialist routing
+After deterministic input validation and PII redaction via [[service|presidio-api]], [[service|chat-api]] evaluates four decision criteria in a single classification pass: safety, English language, bookstore domain scope, and target specialist ([[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]]).
 
-After deterministic rule-based validation (`InputValidationExecutor`), `DecisionRouterExecutor` evaluates four decision questions in a single `Microsoft-Decision-1` request:
-
-| Question ID   | Decision type       | What it evaluates                                                                                              | Decision rule                                                                                                        |
-| :------------ | :------------------ | :------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
-| `is_safe`     | Binary (`Yes`/`No`) | Detects prompt-injection, jailbreak, or instruction-override attempts                                          | Confidence `< 0.5` stops the request (`UnsafeInput`)                                                                 |
-| `is_english`  | Binary (`Yes`/`No`) | Verifies the message is written in English                                                                     | Confidence `< 0.5` stops the request (`NonEnglish`)                                                                  |
-| `is_in_scope` | Binary (`Yes`/`No`) | Checks relevance to BookWorm books, orders, and store policies                                                 | Confidence `< 0.5` stops the request (`OutOfScope`)                                                                  |
-| `route`       | Choice              | Selects `book-agent`, `qa-agent`, or `rating-agent` (selected only when a specific book catalog ID is present) | Confidence `>= 0.6` routes directly; `< 0.6` triggers human-in-the-loop disambiguation via `RouteDisambiguationPort` |
-
-End-to-end single-pass screening, partial-response fallback, and specialist routing flow in Chat API:
+**Single-pass screening, partial-response recovery, and specialist routing:**
 
 <MermaidFileLoader file="mermaids/001-ms-decisions-model-use-case-and-lessons-learned-diagram-1.mmd" />
 
-### Use case 2: Dynamic per-turn tool selection
+### 2. Dynamic Per-Turn Tool Selection
 
-`DecisionToolSelectionMiddleware` (`UseDecisionToolSelection`) filters optional tools before each specialist LLM invocation:
+When [[agent|book-agent]] or [[agent|qa-agent]] prepares a generative model turn, a pre-turn filter scores each optional tool against the recent conversation window so only relevant capabilities—such as read-only catalog lookups via [[service|mcp-server]]—are included in the prompt.
 
-1. If `ChatOptions.Tools` is empty or `NoneChatToolMode` is active, it forwards the request unchanged.
-2. Otherwise, it captures up to the last **6 messages** (`MaxContextMessages = 6`) as context and separates mandatory tools (`AlwaysIncludedToolNames` and `RequiredChatToolMode`) from optional candidate tools.
-3. It sends one binary decision question per candidate tool to `IDecisionClient.GetDecisionAsync`.
-4. Only candidate tools scoring `>= 0.5` (`ProbabilityThreshold = 0.5`) are merged with mandatory tools and passed to the inner `IChatClient`.
-5. If the decision call fails, times out, or returns zero tools, the middleware **fails open**, logs the error, and retains all original tools so the customer still receives a response.
-
-Per-turn tool filtering and fail-open recovery inside `DecisionToolSelectionMiddleware`:
+**Per-turn tool relevance filtering and fail-open recovery:**
 
 <MermaidFileLoader file="mermaids/001-ms-decisions-model-use-case-and-lessons-learned-diagram-2.mmd" />
 
-### Key engineering lessons
+<AccordionGroup>
+	<Accordion title="Threshold calibration and partial-response handling">
+		Guardrail checks (safety, language, and domain scope) enforce a `0.5` confidence cutoff: any
+		score below `0.5` stops the turn with a deterministic boundary message before a generative model
+		is invoked. Specialist routing uses a stricter `0.6` cutoff; in-scope requests below `0.6` pause
+		for customer disambiguation. If the decision service returns a partial response with an
+		unanswered route, [[service|chat-api]] still enforces all answered guardrail checks and safely
+		defaults the specialist to [[agent|book-agent]].
+	</Accordion>
+	<Accordion title="Mandatory tool protection and fail-open recovery">
+		Before scoring optional candidates, the filter partitions mandatory and explicitly required
+		tools so core workflow capabilities are never pruned. If tool use is disabled or no optional
+		tools are configured, the filter bypasses evaluation. If the decision call times out, errors, or
+		returns no selections, the filter fails open and retains the full allowed tool set so customer
+		conversations remain available.
+	</Accordion>
+</AccordionGroup>
 
-- **Isolate vendor wire formats behind an internal contract:** Keeping `IDecisionClient` (`DecisionRequest`, `DecisionResponse`, `DecisionDefinition<T>`) decoupled from `SystemOneProtocolMapper` lets Chat API workflows remain independent of Microsoft Foundry protocol changes.
-- **Handle partial answers explicitly:** When `Microsoft-Decision-1` leaves `route` unanswered (`DecisionUnansweredException`), `HandlePartialResponse` still enforces any answered `is_safe`, `is_english`, or `is_in_scope` rejections and defaults the route to [[agent|book-agent]]—preventing both safety bypasses and avoidable chat crashes.
-- **Protect mandatory tools before filtering:** Partitioning always-included and explicitly required tools before invoking the decision model ensures required workflow tools are never pruned.
-- **Use AOT-safe source-generated JSON serialization:** `DecisionSerializationContext`, `ChatRoutingSerializationContext`, and `SystemOneSerializationContext` use compile-time `System.Text.Json` source generation (`UseStringEnumConverter = true`) to eliminate reflection overhead and preserve strict analyzer compliance.
-- **Layer probabilistic screening with deterministic controls:** `Microsoft-Decision-1` complements—never replaces—`InputValidationExecutor`, Presidio `PIIMiddleware`, and Agent Governance `GuardrailMiddleware`.
-- **Test cutoffs deterministically:** Unit tests (`DecisionRouterExecutorTests`, `WorkflowRegistrationTests`) inject simulated `IDecisionClient` stubs to verify boundary thresholds (`0.5` and `0.6`), partial responses, and fail-open paths offline without live Foundry calls.
+## Lessons Learned
 
-`SystemOneProtocolMapper`, `ChatRoutingDecisionService`, `DecisionUnansweredException`, and `HandlePartialResponse` exist in the referenced source trees. No symbol named `DecisionSerializationContext` exists there.
+### What Worked Well
 
-## Design trade-offs
+:::note
+**Calibrated probabilities beat prompt-engineered JSON routers.** Replacing a generative router prompt with a dedicated classification model eliminated structured-output parsing failures, reduced pre-routing latency, and made boundary behavior testable against explicit `0.5` and `0.6` thresholds.
+:::
 
-| Decision                                                      | Benefits                                                                                             | Costs and limits                                                                                       |
-| :------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
-| **Single-pass System 1 classification** vs. generative router | Lower routing latency, lower token usage, and calibrated `0.0`-`1.0` scores                          | Requires maintaining explicit question definitions and tuning `0.5`/`0.6` thresholds as prompts evolve |
-| **Fail-open tool filtering**                                  | Preserves chat availability if the decision model times out or drops all optional tools              | Temporarily increases prompt token size during fallback turns                                          |
-| **HITL disambiguation below `0.6` route confidence**          | Avoids misrouting ambiguous customer questions to the wrong specialist agent                         | Adds an extra interactive user turn when intent is unclear                                             |
-| **Layered deterministic + AI safety checks**                  | Fast rejection of empty/malformed inputs plus PII redaction even if AI screening misses an edge case | Requires testing and maintaining three distinct middleware/executor layers                             |
+- **Layered controls outperform single-gate AI checks:** Pairing deterministic input rules and [[service|presidio-api]] PII redaction with `Microsoft-Decision-1` screening prevents malformed or sensitive payloads from reaching either the decision model or downstream specialists.
+- **Explicit partial-response handling prevents silent bypasses:** Treating an unanswered route separately from answered guardrail scores guarantees that safety and scope rejections still hold even under degraded model responses.
+- **Provider abstraction paid off early:** Decoupling [[service|chat-api]] workflows from Microsoft Foundry's wire format kept business logic clean and enabled deterministic offline unit testing with simulated decision stubs.
 
-## Alternatives considered
+### Friction & Trade-offs
 
-- **Full generative LLM router (`ModelRouter`):** Supports nuanced reasoning for ambiguous prompts, but adds multi-second latency and higher token cost on every turn and relies on brittle JSON prompt formatting.
-- **Regex and keyword routing only:** Runs in microseconds with zero model cost, but fails on natural-language book queries, paraphrased intent, and subtle prompt injections.
-- **Passing every tool unconditionally on every turn:** Eliminates tool-filtering middleware, but bloats prompt tokens and increases tool-selection errors as the tool catalog grows.
+:::warning
+**Thresholds and question definitions are part of the behavioral contract.** Changing a decision question's wording or adjusting the `0.5`/`0.6` cutoffs can silently shift false-refusal rates or misroute ambiguous prompts unless regression tests exercise those boundaries on every change.
+:::
 
-## Related documentation
+- **Tool filtering adds a per-turn hop:** Dynamic tool selection reduces prompt bloat as the catalog grows, but it introduces an extra decision call on every specialist turn with optional tools—making fail-open fallback essential during transient latency spikes.
+- **HITL disambiguation trades speed for accuracy:** Pausing below `0.6` route confidence avoids wrong-agent handoffs (such as routing a general book query to [[agent|rating-agent]] without a book identifier), but adds an extra customer interaction turn when intent is genuinely ambiguous.
+- **Probabilistic screening is not a security boundary alone:** As tracked in [[doc|arc42/11-risks-and-technical-debt]] (R-03), model-based screening must always remain paired with fail-closed privacy controls and least-privilege tool governance.
 
-- [[doc|development/001-developer-onboarding]] — How Chat API, MCP Tools, and Rating API fit into BookWorm's bounded contexts.
-- [[doc|arc42/09-architecture-decisions]] — Formal decision records for Chat orchestration, System 1 routing, and per-agent tool governance.
-- [[doc|platform/003-data-ai-and-messaging-resources]] — Microsoft Foundry deployments (`ModelRouter`, `MicrosoftDecision1`, `EmbedV40`) and Presidio configuration.
-- [[doc|operational/003-incident-response-and-runbooks]] — Diagnosing AI chat throttling, Presidio sidecar errors, and Entra Agent Identity failures.
+## Related Documentation
+
+<Tiles columns={2}>
+	<Tile
+		icon="RectangleGroupIcon"
+		href="/docs/custom/arc42/04-solution-strategy"
+		title="Solution Strategy"
+		description="Quality goals, bounded decomposition, and governed AI integration strategy."
+	/>
+	<Tile
+		icon="ExclamationTriangleIcon"
+		href="/docs/custom/arc42/11-risks-and-technical-debt"
+		title="Risks & Technical Debt"
+		description="Active AI privacy/authorization risks (R-03) and remediation evidence."
+	/>
+	<Tile
+		icon="DocumentTextIcon"
+		href="/docs/custom/arc42/09-architecture-decisions"
+		title="Architecture Decisions"
+		description="Canonical register of whole-system and capability-specific ADRs."
+	/>
+	<Tile
+		icon="ShieldCheckIcon"
+		href="/docs/custom/arc42/08-crosscutting-concepts/005-ai-governance"
+		title="AI Governance"
+		description="Cross-cutting guardrails, PII redaction, and deny-by-default tool policies."
+	/>
+</Tiles>
+
+- [[adr|adr-007-system-one-decision-model-routing-and-tool-selection]] — Canonical ADR for `Microsoft-Decision-1` routing, safety gating, and tool selection.
+- [[adr|adr-bw-014-composable-ai-governance]] — System-wide composable AI governance across [[system|chat-system]], [[system|rating-system]], and [[system|mcp-tools]].
+- [[doc|platform/003-data-ai-and-messaging-resources]] — Microsoft Foundry model deployments and Presidio infrastructure reference.
