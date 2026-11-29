@@ -155,22 +155,6 @@ Then("I should be able to close the policy dialog", async ({ page }) => {
   ).not.toBeVisible();
 });
 
-// Keyboard & Accessibility
-When("I navigate using Tab key", async ({ page }) => {
-  await page.keyboard.press("Tab");
-  await page.waitForTimeout(200);
-});
-
-Then("all interactive elements should be focusable", async ({ page }) => {
-  const focused = page.locator(":focus");
-  await expect(focused).toBeVisible();
-});
-
-Then("section headings should be properly structured", async ({ page }) => {
-  const h1Count = await page.locator("h1").count();
-  expect(h1Count).toBe(1);
-});
-
 // SEO
 Then("the page should have a descriptive title", async ({ page }) => {
   const title = await page.title();

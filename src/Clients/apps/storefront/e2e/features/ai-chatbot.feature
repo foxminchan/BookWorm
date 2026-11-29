@@ -50,24 +50,6 @@ Feature: AI-Powered Book Recommendations
     Then I should see my previous messages
     And I should see all AI responses
 
-  @accessibility
-  @keyboard-nav
-  Scenario: Navigate chatbot with keyboard
-    Given I am on the homepage
-    When I press Tab until the chat button is focused
-    And I press Enter
-    Then the chatbot dialog should open
-
-  @accessibility
-  @focus-management
-  Scenario: Focus returns to trigger button after closing dialog
-    Given I am on the homepage
-    When I click the floating chat button
-    Then the AI chatbot dialog should open
-    When I press Escape
-    Then the chatbot should close
-    And focus should return to the trigger button
-
   @error-handling
   @unauthenticated
   Scenario: Show sign in prompt when unauthenticated

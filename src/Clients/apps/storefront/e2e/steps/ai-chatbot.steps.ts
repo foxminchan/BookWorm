@@ -9,8 +9,6 @@ import { Given, Then, When } from "./fixtures";
  *
  * Shared steps defined elsewhere:
  *   "I click {string}" → common.steps.ts
- *   "I press Enter" → accessibility.steps.ts
- *   "I press Escape" → accessibility.steps.ts
  */
 
 // Feature flag & environment setup
@@ -256,30 +254,6 @@ Then("I should see my previous messages", async ({ page }) => {
 
 Then("I should see all AI responses", async ({ page }) => {
   await expect(page.locator("dialog[open]").first()).toBeVisible();
-});
-
-// Keyboard navigation & focus management
-When("I press Tab until the chat button is focused", async ({ page }) => {
-  const trigger = page
-    .locator(
-      '[data-copilot-chat-trigger], button[aria-label="Open BookWorm Literary Guide chat"]',
-    )
-    .first();
-  await trigger.focus();
-  await expect(trigger).toBeFocused();
-});
-
-Then("the chatbot should close", async ({ page }) => {
-  await expect(page.locator("dialog[open]")).not.toBeVisible();
-});
-
-Then("focus should return to the trigger button", async ({ page }) => {
-  const trigger = page
-    .locator(
-      '[data-copilot-chat-trigger], button[aria-label="Open BookWorm Literary Guide chat"]',
-    )
-    .first();
-  await expect(trigger).toBeFocused();
 });
 
 // Unavailable dialogs

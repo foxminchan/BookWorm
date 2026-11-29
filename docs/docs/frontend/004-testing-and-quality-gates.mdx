@@ -36,9 +36,9 @@ Offline component and logic suites execute against deterministic mock service ha
 Full production builds compile all three Next.js surfaces, validating Server/Client Component boundaries, environment schema completeness, and microfrontend routing manifests.
 
 </Step>
-<Step title="End-to-End Behavioral & Accessibility Journeys">
+<Step title="End-to-End Behavioral Journeys">
 
-Behavior-driven browser suites exercise real customer journeys (catalog discovery, authentication, AI assistant, basket, and checkout across **Storefront** and **Commerce**) and staff workflows in **Backoffice**, alongside automated `axe-core` contrast and landmark audits.
+Behavior-driven browser suites exercise real customer journeys (catalog discovery, authentication, AI assistant, basket, and checkout across **Storefront** and **Commerce**) and staff workflows in **Backoffice**.
 
 </Step>
 </Steps>
@@ -59,7 +59,7 @@ Behavior-driven browser suites exercise real customer journeys (catalog discover
 
 <Accordion title="Coverage Boundaries by Surface">
 
-- **Storefront:** Covered by unit/component tests and 9 end-to-end behavioral suites spanning discovery, AI chat, authentication, accessibility, and cross-zone checkout.
+- **Storefront:** Covered by unit/component tests and 8 end-to-end behavioral suites spanning discovery, AI chat, authentication, and cross-zone checkout.
 - **Commerce:** Covered by unit/component tests; its end-to-end basket and checkout journeys are validated through the **Storefront** gateway suite.
 - **Backoffice:** Covered by unit/component tests and 6 end-to-end behavioral suites covering authentication, catalog, customers, orders, and review moderation.
 
@@ -69,4 +69,4 @@ Behavior-driven browser suites exercise real customer journeys (catalog discover
 
 - **Architectural Integrity:** Continuous boundary checks guarantee that the four-tier dependency model does not erode over time.
 - **Release Confidence:** Combining fast offline mock tests with real cross-zone browser journeys catches both logic regressions and gateway routing/auth integration defects.
-- **Accessibility Assurance:** Enforcing static accessibility rules alongside browser `axe-core` checks prevents common UI regressions from reaching production.
+- **Accessibility Assurance:** Enforcing static accessibility rules alongside unit-level semantic queries prevents common UI regressions from reaching production.

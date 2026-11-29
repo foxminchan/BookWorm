@@ -26,7 +26,7 @@ description: Frontend conventions for BookWorm's Bun, Turbo, and Next.js workspa
 
 - Follow the existing Next.js 16 App Router patterns and route structure.
 - Keep server and client boundaries explicit; do not mix server-only logic into browser components.
-- Prefer idiomatic React 19 patterns and keep components accessible by default (`eslint-plugin-jsx-a11y`, `@axe-core/playwright`).
+- Prefer idiomatic React 19 patterns and keep components accessible by default (`eslint-plugin-jsx-a11y`).
 - Reuse shared UI primitives from `@workspace/ui` (Tailwind CSS v4) instead of re-implementing common patterns.
 - Guard against heavy client-side rendering when a server-side or cached pattern is already used elsewhere in the app.
 

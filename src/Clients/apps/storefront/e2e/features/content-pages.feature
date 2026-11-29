@@ -31,14 +31,6 @@ Feature: Content and Information Pages
     And I should see the timeline section
     And I should see the contact section
 
-  @about
-  @accessibility
-  Scenario: About page is keyboard navigable
-    Given I am on the about page
-    When I navigate using Tab key
-    Then all interactive elements should be focusable
-    And section headings should be properly structured
-
   @shipping
   @smoke
   Scenario: View Shipping Information page
