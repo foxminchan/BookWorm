@@ -170,6 +170,19 @@ jobs:
           search_artifacts: true
           if_no_artifact_found: warn
 
+      - name: ⬇️ Download Allure Results (Storefront E2E)
+        if: github.event_name != 'pull_request'
+        uses: dawidd6/action-download-artifact@v28
+        with:
+          name: allure-results-fe-sf-e2e
+          path: allure-results-all/fe-sf-e2e/allure-results
+          workflow: frontend-ci.yml
+          workflow_search: true
+          branch: main
+          event: push
+          search_artifacts: true
+          if_no_artifact_found: warn
+
       - name: 💾 Cache Clients Bun dependencies
         if: github.event_name != 'pull_request'
         uses: actions/cache@v6.1.0
@@ -232,6 +245,11 @@ jobs:
           event: push
           search_artifacts: true
           if_no_artifact_found: warn
+
+      - name: 📊 Generate Storefront Combined Allure Report
+        if: github.event_name != 'pull_request'
+        working-directory: src/Clients
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/generate-storefront-combined-allure-report.sh"
 
       - name: ⬇️ Download Allure Report (Commerce)
         if: github.event_name != 'pull_request'

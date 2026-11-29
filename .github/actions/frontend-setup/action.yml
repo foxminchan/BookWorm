@@ -20,6 +20,14 @@ inputs:
     description: Working directory for bun install
     required: false
     default: src/Clients
+  install-playwright:
+    description: Whether to cache and install Playwright Chromium
+    required: false
+    default: "false"
+  playwright-working-directory:
+    description: Working directory containing the Playwright binary
+    required: false
+    default: src/Clients/apps/backoffice
 
 runs:
   using: composite
@@ -41,3 +49,23 @@ runs:
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: bun install --frozen-lockfile --ignore-scripts
+
+    - name: Cache Playwright browsers
+      if: inputs.install-playwright == 'true'
+      id: playwright-cache
+      uses: actions/cache@v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ runner.os }}-playwright-${{ hashFiles(inputs.bun-lock-path) }}
+
+    - name: Install Playwright Chromium
+      if: inputs.install-playwright == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: ${{ inputs.playwright-working-directory }}
+      run: bun run playwright:install
+
+    - name: Install Playwright OS dependencies
+      if: inputs.install-playwright == 'true' && steps.playwright-cache.outputs.cache-hit == 'true'
+      shell: bash
+      working-directory: ${{ inputs.playwright-working-directory }}
+      run: ./node_modules/.bin/playwright install-deps chromium
