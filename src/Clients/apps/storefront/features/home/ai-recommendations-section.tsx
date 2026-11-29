@@ -57,7 +57,6 @@ export default function AiRecommendationsSection({
               variant="outline"
               className="border-primary/20 hover:bg-primary/5 rounded-full bg-transparent px-8"
               onClick={() => chatBotRef.current?.openChat()}
-              aria-label="Try AI book recommendations"
             >
               Try AI Recommendations
             </Button>

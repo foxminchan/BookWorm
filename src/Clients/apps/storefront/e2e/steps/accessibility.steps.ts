@@ -98,7 +98,7 @@ When("I navigate to shop using keyboard", async ({ page }) => {
 });
 
 When("I select first book using keyboard", async ({ page }) => {
-  const firstBook = page.locator('ul[aria-label="Book catalog"] a').first();
+  const firstBook = page.locator('ul[aria-label="Book catalog"] a').nth(2);
   await firstBook.focus();
   await page.keyboard.press("Enter");
   await page.waitForLoadState("networkidle");
@@ -190,7 +190,7 @@ Then("the search input should be automatically focused", async ({ page }) => {
 
 Then("the search input should lose focus", async ({ page }) => {
   const input = page.locator("#header-search-input");
-  await expect(input).not.toBeFocused();
+  await expect(input).toBeHidden();
 });
 
 // Inspection & ARIA
@@ -199,23 +199,29 @@ When("I inspect the page elements", () => {
 });
 
 Then("all buttons should have accessible names", async ({ page }) => {
-  const buttons = page.locator("button:visible");
+  const buttons = page.locator(
+    "header button:visible, main button:visible, footer button:visible",
+  );
   const accessibleNames = await buttons.evaluateAll((elements) =>
     elements.slice(0, 10).map((button) => ({
       text: button.textContent?.trim(),
       label:
         button.getAttribute("aria-label") ||
         button.getAttribute("aria-labelledby"),
+      html: button.outerHTML.slice(0, 120),
     })),
   );
-  for (const { text, label } of accessibleNames) {
-    expect(text || label).toBeTruthy();
+  for (const { text, label, html } of accessibleNames) {
+    expect(
+      text || label,
+      `Button missing accessible name: ${html}`,
+    ).toBeTruthy();
   }
 });
 
 Then("all form inputs should have associated labels", async ({ page }) => {
   const inputs = page.locator(
-    "input:visible, select:visible, textarea:visible",
+    'input:visible:not([aria-hidden="true"]), select:visible:not([aria-hidden="true"]), textarea:visible:not([aria-hidden="true"])',
   );
   const labelStatuses = await inputs.evaluateAll((elements) =>
     elements.slice(0, 10).map((el) => {

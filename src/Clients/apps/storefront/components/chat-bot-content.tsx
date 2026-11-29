@@ -142,6 +142,10 @@ const ChatBotContentInner = forwardRef<ChatBotRef>(
       if (!uiState.isOpen) return;
 
       const handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === "Escape") {
+          dispatch({ type: "RESET" });
+          return;
+        }
         if (e.key === "Tab") {
           const dialog = document.querySelector('[role="dialog"]');
           if (!dialog) return;

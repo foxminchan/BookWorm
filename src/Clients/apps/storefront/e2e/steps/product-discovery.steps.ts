@@ -109,13 +109,12 @@ Then(
 );
 
 Given("I have applied category and price filters", async ({ shopPage }) => {
-  await shopPage.selectCategoryFilter("Fiction");
-  await shopPage.setPriceRange(20, 50);
+  await shopPage.selectCategoryFilter("Dystopian");
+  await shopPage.search("xyznonexistent");
 });
 
-Then("all filters should be reset", ({ page }) => {
-  const url = page.url();
-  expect(url).not.toContain("category=");
+Then("all filters should be reset", async ({ page }) => {
+  await expect(page).not.toHaveURL(/category=/);
 });
 
 Then("I should see all available books", async ({ shopPage }) => {

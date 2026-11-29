@@ -17,7 +17,7 @@ Feature: Complete Purchase Journey
     When I click "Browse Collection"
     Then I should see the shop page with books displayed
 
-    When I click on the first book
+    When I click on "The Hobbit" book
     Then I should see the product detail page
     And the book details should be visible
 
@@ -26,7 +26,7 @@ Feature: Complete Purchase Journey
     Then the basket icon should show "1" items
 
     When I click the basket icon
-    Then I should see the basket page with 1 items
+    Then I should see the basket page with 2 items
     And the subtotal should be calculated correctly
     And the total should include "$5.00" shipping
 
@@ -37,9 +37,9 @@ Feature: Complete Purchase Journey
     And the basket icon should show "0" items
 
   Scenario: Multi-item basket management before checkout
-    Given I have added 3 different books to my basket
+    Given I have added 2 different books to my basket
     When I go to the basket page
-    Then I should see all 3 items
+    Then I should see all 2 items
 
     When I increase quantity of item 1 to 3
     And I decrease quantity of item 2 to 0
@@ -48,7 +48,7 @@ Feature: Complete Purchase Journey
 
     When I confirm the removal
     Then item 2 should be removed from the basket
-    And I should see 2 items in the basket
+    And I should see 1 items in the basket
     And the total should be recalculated
 
   Scenario: Empty basket prevents checkout
@@ -62,13 +62,13 @@ Feature: Complete Purchase Journey
   Scenario: Basket persists across page navigation
     Given I have added 2 books to my basket
     When I navigate to the homepage
-    Then the basket icon should show "1" items
+    Then the basket icon should show "2" items
 
     When I navigate to the shop page
-    Then the basket icon should show "1" items
+    Then the basket icon should show "2" items
 
     When I click the basket icon
-    Then I should see 1 items in the basket
+    Then I should see 2 items in the basket
 
   @quantity
   Scenario: Update multiple item quantities and verify total

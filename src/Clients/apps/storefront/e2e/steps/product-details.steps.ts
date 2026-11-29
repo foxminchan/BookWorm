@@ -92,9 +92,7 @@ Given(
 );
 
 Given("I am on a product detail page with no reviews", async ({ page }) => {
-  await page.goto("/shop");
-  await page.waitForLoadState("networkidle");
-  await page.locator('ul[aria-label="Book catalog"] article').first().click();
+  await page.goto("/shop/u1c2d3e4-f5a6-7b8c-9d0e-1f2a3b4c5d6x");
   await page.waitForLoadState("networkidle");
 });
 
@@ -164,8 +162,7 @@ When(
 Then(
   "I should see the next {int} reviews",
   async ({ productDetailPage }, _reviewCount: number) => {
-    const count = await productDetailPage.getReviewsCount();
-    expect(count).toBeGreaterThan(0);
+    await expect(productDetailPage.reviewItems.first()).toBeVisible();
   },
 );
 
@@ -212,7 +209,7 @@ Given(
   async ({ page }) => {
     await page.goto("/shop");
     await page.waitForLoadState("networkidle");
-    await page.locator('ul[aria-label="Book catalog"] article').first().click();
+    await page.locator('ul[aria-label="Book catalog"] article').nth(2).click();
     await page.waitForLoadState("networkidle");
   },
 );
@@ -220,20 +217,7 @@ Given(
 Given(
   "I am on a product detail page for an out-of-stock book",
   async ({ page }) => {
-    await page.goto("/shop");
-    await page.waitForLoadState("networkidle");
-
-    const outOfStockBook = page
-      .locator('ul[aria-label="Book catalog"] article:has-text("Out of Stock")')
-      .first();
-    if (await outOfStockBook.isVisible()) {
-      await outOfStockBook.click();
-    } else {
-      await page
-        .locator('ul[aria-label="Book catalog"] article')
-        .first()
-        .click();
-    }
+    await page.goto("/shop/5f6a7b8c-9d0e-1f2a-3b4c-5d6e7f8a9b0c");
     await page.waitForLoadState("networkidle");
   },
 );

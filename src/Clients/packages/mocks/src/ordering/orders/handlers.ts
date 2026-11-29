@@ -9,6 +9,7 @@ import type {
 } from "@workspace/types/ordering/orders";
 import { buildPaginationLinks } from "@workspace/utils/link";
 
+import { MOCK_USER_ID, basketStore } from "../../basket/data";
 import {
   createCorsHeaders,
   createPreflightResponse,
@@ -129,6 +130,12 @@ export const ordersHandlers = [
   }),
 
   http.get(mockUrl(API_ENDPOINTS.ordering.orders.root), ({ request }) => {
+    if ((globalThis as { __e2eEmptyOrders?: boolean }).__e2eEmptyOrders) {
+      const headers = new Headers();
+      headers.set(HttpHeaders.PaginationCount, "0");
+      return HttpResponse.json([], { status: 200, headers });
+    }
+
     const url = new URL(request.url);
     const pageIndex = Number.parseInt(url.searchParams.get("pageIndex") || "1");
     const pageSize = Number.parseInt(url.searchParams.get("pageSize") || "10");
@@ -176,6 +183,7 @@ export const ordersHandlers = [
     const order = ordersStoreManager.create([
       { id: "mock-item", quantity: 1, price: 29.99, name: "Mock Book" },
     ]);
+    basketStore.delete(MOCK_USER_ID);
 
     const headers = new Headers();
     headers.set(

@@ -30,9 +30,7 @@ export class ProductDetailPage extends BasePage {
   }
 
   get salePrice(): Locator {
-    return this.page
-      .locator("main span.text-primary.text-3xl.font-bold")
-      .first();
+    return this.page.locator('[itemprop="price"]').first();
   }
 
   get category(): Locator {
@@ -78,9 +76,7 @@ export class ProductDetailPage extends BasePage {
   }
 
   get reviewsSection(): Locator {
-    return this.page
-      .locator('section:has(h2:has-text("Customer Feedback"))')
-      .first();
+    return this.page.locator('section[aria-label="Customer Reviews"]').first();
   }
 
   get writeReviewButton(): Locator {
@@ -98,15 +94,15 @@ export class ProductDetailPage extends BasePage {
   }
 
   get reviewFirstNameInput(): Locator {
-    return this.reviewForm.locator('input[name="firstName"]');
+    return this.reviewForm.locator("#review-first-name");
   }
 
   get reviewLastNameInput(): Locator {
-    return this.reviewForm.locator('input[name="lastName"]');
+    return this.reviewForm.locator("#review-last-name");
   }
 
   get reviewCommentInput(): Locator {
-    return this.reviewForm.locator('textarea[name="comment"]');
+    return this.reviewForm.locator("#review-comment");
   }
 
   get submitReviewButton(): Locator {
@@ -153,10 +149,8 @@ export class ProductDetailPage extends BasePage {
   }
 
   async getSalePrice(): Promise<string | null> {
-    if (await this.salePrice.isVisible()) {
-      return await this.salePrice.textContent();
-    }
-    return null;
+    await this.salePrice.waitFor({ state: "visible" });
+    return await this.salePrice.textContent();
   }
 
   async getQuantity(): Promise<number> {
@@ -189,7 +183,15 @@ export class ProductDetailPage extends BasePage {
   }
 
   async addToBasket(): Promise<void> {
-    await this.addToBasketButton.click();
+    await this.addToBasketButton
+      .or(this.increaseQuantityButton)
+      .first()
+      .waitFor({ state: "visible" });
+    if (await this.addToBasketButton.isVisible()) {
+      await this.addToBasketButton.click();
+    } else {
+      await this.increaseQuantityButton.click();
+    }
     await this.page.waitForTimeout(1000);
   }
 

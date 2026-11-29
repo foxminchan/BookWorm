@@ -167,10 +167,33 @@ export const ChatBot = forwardRef<ChatBotRef>(function ChatBot(_, ref) {
   const isCopilotEnabled = useAtomValue(isCopilotEnabledAtom);
   const { data: session } = useSession();
   const isAuthenticated = !!session?.user;
+  const [gatewayAvailableOverride, setGatewayAvailableOverride] = useState<
+    boolean | undefined
+  >(undefined);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") {
+      return;
+    }
+    try {
+      const raw = globalThis.localStorage.getItem("feature-flags");
+      if (raw) {
+        const parsed = JSON.parse(raw) as { gatewayAvailable?: boolean };
+        if (typeof parsed.gatewayAvailable === "boolean") {
+          setGatewayAvailableOverride(parsed.gatewayAvailable);
+        }
+      }
+    } catch {
+      // Ignore invalid localStorage feature-flags
+    }
+  }, []);
+
   const hasGateway = Boolean(
     env.NEXT_PUBLIC_GATEWAY_HTTPS ||
     env.NEXT_PUBLIC_GATEWAY_HTTP ||
-    process.env.NODE_ENV === "production",
+    process.env.NODE_ENV === "production" ||
+    (process.env.NODE_ENV === "development" &&
+      gatewayAvailableOverride !== false),
   );
   const [isUnavailableChatOpen, setIsUnavailableChatOpen] = useState(false);
 
@@ -187,7 +210,7 @@ export const ChatBot = forwardRef<ChatBotRef>(function ChatBot(_, ref) {
     openChat: () => {
       if (canShowChat) {
         const chatButton = document.querySelector(
-          "[data-copilot-chat-trigger]",
+          '[data-copilot-chat-trigger], button[aria-label="Open BookWorm Literary Guide chat"]',
         );
         if (chatButton instanceof HTMLElement) {
           chatButton.click();

@@ -138,8 +138,7 @@ export class OrdersPage extends BasePage {
   }
 
   async assertNotEmpty(): Promise<void> {
-    const count = await this.getOrdersCount();
-    expect(count).toBeGreaterThan(0);
+    await expect(this.orderCards.first()).toBeVisible();
   }
 
   async assertOrderExists(orderId: string): Promise<void> {

@@ -55,7 +55,7 @@ function navigateToShopSearch(
 
 export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
   const router = useRouter();
-  const { isOpen, close, toggle, handleMouseEnter, handleMouseLeave } =
+  const { isOpen, open, close, handleMouseEnter, handleMouseLeave } =
     useDelayedToggle({ closeDelay: 150 });
   const searchInputRef = useRef<HTMLInputElement>(null);
   const form = useForm({
@@ -83,13 +83,18 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
       role="search"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && isOpen) {
+          close();
+        }
+      }}
     >
       <Button
         type="button"
         variant="ghost"
         size="icon"
         className="size-9 rounded-full"
-        onClick={toggle}
+        onClick={open}
         onKeyDown={(e) => {
           if (e.key === "Escape" && isOpen) {
             close();

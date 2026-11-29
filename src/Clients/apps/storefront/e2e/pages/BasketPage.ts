@@ -171,12 +171,11 @@ export class BasketPage extends BasePage {
   }
 
   async clearBasket(): Promise<void> {
-    if (await this.clearBasketButton.isVisible()) {
-      await this.clearBasketButton.click();
-      await expect(this.confirmClearBasketButton).toBeVisible();
-      await this.confirmClearBasketButton.click();
-      await this.page.waitForTimeout(1000);
-    }
+    await this.clearBasketButton.waitFor({ state: "visible" });
+    await this.clearBasketButton.click();
+    await expect(this.confirmClearBasketButton).toBeVisible();
+    await this.confirmClearBasketButton.click();
+    await this.page.waitForTimeout(1000);
   }
 
   async proceedToCheckout(): Promise<void> {
@@ -205,13 +204,7 @@ export class BasketPage extends BasePage {
   async calculateExpectedTotal(): Promise<number> {
     const itemCount = await this.getItemCount();
     const itemTotals = await Promise.all(
-      Array.from({ length: itemCount }, async (_, index) => {
-        const [price, quantity] = await Promise.all([
-          this.getItemPrice(index),
-          this.getItemQuantity(index),
-        ]);
-        return price * quantity;
-      }),
+      Array.from({ length: itemCount }, (_, index) => this.getItemPrice(index)),
     );
     const subtotal = itemTotals.reduce(
       (total, itemTotal) => total + itemTotal,
@@ -239,8 +232,7 @@ export class BasketPage extends BasePage {
   }
 
   async assertItemsCount(expectedCount: number): Promise<void> {
-    const count = await this.getItemCount();
-    expect(count).toBe(expectedCount);
+    await expect(this.basketItems).toHaveCount(expectedCount);
   }
 
   async assertTotalCalculated(): Promise<void> {

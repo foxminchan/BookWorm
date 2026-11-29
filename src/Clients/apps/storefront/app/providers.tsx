@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PrefetchCrossZoneLinksProvider } from "@vercel/microfrontends/next/client";
-import { Provider as JotaiProvider, useSetAtom } from "jotai";
+import { Provider as JotaiProvider, useAtom, useSetAtom } from "jotai";
 import { queryClientAtom } from "jotai-tanstack-query";
 import { useHydrateAtoms } from "jotai/utils";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
@@ -49,19 +49,44 @@ function ProvidersContent({
   isCopilotEnabled: boolean;
   queryClient: QueryClient;
 }>) {
-  const setIsCopilotEnabled = useSetAtom(isCopilotEnabledAtom);
+  const [copilotEnabled, setIsCopilotEnabled] = useAtom(isCopilotEnabledAtom);
   const setIsAuthenticated = useSetAtom(isAuthenticatedAtom);
   const { data: session } = useSession();
   const gatewayUrl =
     env.NEXT_PUBLIC_GATEWAY_HTTPS || env.NEXT_PUBLIC_GATEWAY_HTTP;
+  const [devFlags, setDevFlags] = useState<{
+    copilotEnabled?: boolean;
+    gatewayAvailable?: boolean;
+  } | null>(null);
   const hasGateway = Boolean(
-    gatewayUrl || process.env.NODE_ENV === "production",
+    gatewayUrl ||
+    process.env.NODE_ENV === "production" ||
+    (process.env.NODE_ENV === "development" &&
+      devFlags?.gatewayAvailable !== false),
   );
   const shouldMock = !gatewayUrl && process.env.NODE_ENV === "development";
   const [isMocksReady, setIsMocksReady] = useState(!shouldMock);
 
   useEffect(() => {
-    setIsCopilotEnabled(isCopilotEnabled);
+    let resolvedCopilotEnabled = isCopilotEnabled;
+    if (process.env.NODE_ENV === "development") {
+      try {
+        const raw = globalThis.localStorage.getItem("feature-flags");
+        if (raw) {
+          const parsed = JSON.parse(raw) as {
+            copilotEnabled?: boolean;
+            gatewayAvailable?: boolean;
+          };
+          setDevFlags(parsed);
+          if (typeof parsed.copilotEnabled === "boolean") {
+            resolvedCopilotEnabled = parsed.copilotEnabled;
+          }
+        }
+      } catch {
+        // Ignore invalid localStorage feature-flags
+      }
+    }
+    setIsCopilotEnabled(resolvedCopilotEnabled);
   }, [isCopilotEnabled, setIsCopilotEnabled]);
 
   useEffect(() => {
@@ -93,7 +118,7 @@ function ProvidersContent({
   useAccessToken(authClient, useSession);
 
   // The chat agent (AG-UI) requires an authenticated user
-  const shouldShowCopilot = !!isCopilotEnabled && hasGateway && !!session?.user;
+  const shouldShowCopilot = !!copilotEnabled && hasGateway && !!session?.user;
 
   useWebMCPTools(!shouldShowCopilot);
 

@@ -15,12 +15,23 @@ import { Given, Then, When } from "./fixtures";
 
 // Feature flag & environment setup
 Given("AI features are enabled", async ({ page }) => {
+  await page.addInitScript(() => {
+    (
+      globalThis as { __e2eCopilotMock?: { status?: number } }
+    ).__e2eCopilotMock = {};
+  });
+
   await page.evaluate(() => {
+    (
+      globalThis as { __e2eCopilotMock?: { status?: number } }
+    ).__e2eCopilotMock = {};
     localStorage.setItem(
       "feature-flags",
       JSON.stringify({ copilotEnabled: true }),
     );
   });
+  await page.reload();
+  await page.waitForLoadState("networkidle");
 });
 
 Given("AI features are disabled", async ({ page }) => {
@@ -30,9 +41,17 @@ Given("AI features are disabled", async ({ page }) => {
       JSON.stringify({ copilotEnabled: false }),
     );
   });
+  await page.reload();
+  await page.waitForLoadState("networkidle");
 });
 
 Given("the API gateway is not configured", async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "feature-flags",
+      JSON.stringify({ copilotEnabled: true, gatewayAvailable: false }),
+    );
+  });
   await page.route("**/api/copilotkit**", (route) =>
     route.fulfill({
       status: 500,
@@ -43,6 +62,8 @@ Given("the API gateway is not configured", async ({ page }) => {
       }),
     }),
   );
+  await page.reload();
+  await page.waitForLoadState("networkidle");
 });
 
 Given("I am on any page", async ({ page }) => {
@@ -52,6 +73,14 @@ Given("I am on any page", async ({ page }) => {
 
 // Opening chatbot
 When("I click {string} button", async ({ page }, buttonText: string) => {
+  if (buttonText === "Try AI Recommendations") {
+    await page
+      .locator(
+        '[data-copilot-chat-trigger], button[aria-label="Open BookWorm Literary Guide chat"]',
+      )
+      .first()
+      .waitFor({ state: "visible" });
+  }
   await page.locator(`button:has-text("${buttonText}")`).first().click();
   await page.waitForTimeout(500);
 });
@@ -270,32 +299,28 @@ Then("I can close the unavailable dialog", async ({ page }) => {
 
 // Error handling & rate limiting
 Given("the AI service is unavailable", async ({ page }) => {
-  await page.route("**/api/copilotkit**", (route) =>
-    route.fulfill({
-      status: 503,
-      contentType: "application/json",
-      body: JSON.stringify({ error: "Service Unavailable" }),
-    }),
-  );
+  await page.evaluate(() => {
+    (
+      globalThis as { __e2eCopilotMock?: { status?: number } }
+    ).__e2eCopilotMock = { status: 503 };
+  });
 });
 
 Then("I should see an error notification", async ({ page }) => {
   const errorLocator = page
     .locator(
-      '[role="alert"], :has-text("Something went wrong"), :has-text("error")',
+      'dialog[open] [role="alert"], [aria-label*="agent run failed"], dialog[open] :has-text("Something went wrong")',
     )
     .first();
   await expect(errorLocator).toBeVisible();
 });
 
 Given("I have reached the rate limit", async ({ page }) => {
-  await page.route("**/api/copilotkit**", (route) =>
-    route.fulfill({
-      status: 429,
-      contentType: "application/json",
-      body: JSON.stringify({ error: "Rate limit exceeded" }),
-    }),
-  );
+  await page.evaluate(() => {
+    (
+      globalThis as { __e2eCopilotMock?: { status?: number } }
+    ).__e2eCopilotMock = { status: 429 };
+  });
 });
 
 When("I send another message", async ({ page }) => {

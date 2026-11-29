@@ -19,11 +19,19 @@ export class AboutPage extends BasePage {
   }
 
   get missionSection(): Locator {
-    return this.page.locator('main section:has-text("Mission")').first();
+    return this.page
+      .locator(
+        'main section:has-text("Mission"), main section:has-text("Curated for Readers")',
+      )
+      .first();
   }
 
   get valuesSection(): Locator {
-    return this.page.locator('main section:has-text("Values")').first();
+    return this.page
+      .locator(
+        'main section:has-text("Values"), main section:has-text("What we stand for")',
+      )
+      .first();
   }
 
   get timelineSection(): Locator {

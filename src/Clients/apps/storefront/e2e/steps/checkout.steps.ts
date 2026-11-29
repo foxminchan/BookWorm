@@ -52,6 +52,9 @@ When(
 // Basket page steps — Given conditions
 Given("my basket is empty", async ({ basketPage }) => {
   await basketPage.navigate();
+  await basketPage.clearBasketButton
+    .or(basketPage.emptyState)
+    .waitFor({ state: "visible" });
   const itemCount = await basketPage.getItemCount();
   if (itemCount > 0) {
     await basketPage.clearBasket();
@@ -96,8 +99,7 @@ Then(
   "I should see the basket page with {int} items",
   async ({ basketPage }, itemCount: number) => {
     await basketPage.assertUrlContains("/basket");
-    const actualCount = await basketPage.getItemCount();
-    expect(actualCount).toBe(itemCount);
+    await expect(basketPage.basketItems).toHaveCount(itemCount);
   },
 );
 

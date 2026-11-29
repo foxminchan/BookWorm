@@ -95,7 +95,7 @@ export default function RootLayout({
   return (
     <RootShell fontClassName={`${geist.variable} ${geistMono.variable}`}>
       <Button
-        render={<Link href="#main-content">Skip to main content</Link>}
+        render={<a href="#main-content">Skip to main content</a>}
         nativeButton={false}
         variant="outline"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50"

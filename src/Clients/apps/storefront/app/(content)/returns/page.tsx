@@ -7,13 +7,13 @@ import TimelineSection from "@/features/content/returns/timeline-section";
 
 export default function ReturnsPage() {
   return (
-    <main className="grow">
+    <div className="grow">
       <HeroSection />
       <PolicyOverview />
       <EligibilitySection />
       <TimelineSection />
       <FaqSection />
       <CtaSection />
-    </main>
+    </div>
   );
 }

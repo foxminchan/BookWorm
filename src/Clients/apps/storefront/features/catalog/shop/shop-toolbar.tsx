@@ -40,9 +40,9 @@ export default function ShopToolbar({
       aria-labelledby="shop-title"
     >
       <div>
-        <h1 id="shop-title" className="font-serif text-3xl font-medium">
+        <h2 id="shop-title" className="font-serif text-3xl font-medium">
           Shop All Books
-        </h1>
+        </h2>
         {searchQuery ? (
           <div className="mt-2 flex items-center gap-2">
             <p className="text-muted-foreground text-sm">Search results for</p>

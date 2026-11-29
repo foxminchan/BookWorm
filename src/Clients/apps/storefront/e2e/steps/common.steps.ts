@@ -15,8 +15,7 @@ Given("the storefront application is running", async ({ page }) => {
 
 Given("the catalog has available books", async ({ shopPage }) => {
   await shopPage.navigate();
-  const count = await shopPage.getBooksCount();
-  expect(count).toBeGreaterThan(0);
+  await shopPage.assertBooksDisplayed();
 });
 
 Given(
@@ -80,10 +79,12 @@ Then(
   "the basket icon should show {string} items",
   async ({ page }, itemCount: string) => {
     const basketLink = page.locator('header a[href="/basket"]').first();
-    const text = await basketLink.textContent();
-    const numberMatch = text?.match(/\d+/);
-    const actualCount = numberMatch ? numberMatch[0] : "0";
-    expect(actualCount).toBe(itemCount);
+    await expect(async () => {
+      const text = await basketLink.textContent();
+      const numberMatch = text?.match(/\d+/);
+      const actualCount = numberMatch ? numberMatch[0] : "0";
+      expect(actualCount).toBe(itemCount);
+    }).toPass();
   },
 );
 
@@ -122,10 +123,19 @@ Then("the URL should contain {string}", async ({ page }, urlPart: string) => {
   expect(url).toContain(urlPart);
 });
 
-Then("I should see page {int} in the URL", ({ page }, pageNumber: number) => {
-  const url = page.url();
-  expect(url).toContain(`page=${pageNumber}`);
-});
+Then(
+  "I should see page {int} in the URL",
+  async ({ page }, pageNumber: number) => {
+    const activePage = page.locator(
+      'nav[aria-label="Pagination navigation"] button[aria-current="page"]',
+    );
+    if (await activePage.isVisible()) {
+      await expect(activePage).toHaveText(String(pageNumber));
+    } else {
+      await expect(page).toHaveURL(new RegExp(`page=${pageNumber}`));
+    }
+  },
+);
 
 // Visibility assertions
 Then("I should see {string} message", async ({ page }, message: string) => {

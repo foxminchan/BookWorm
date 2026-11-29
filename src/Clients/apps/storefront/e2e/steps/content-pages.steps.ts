@@ -137,20 +137,22 @@ Then("I should see the time window for returns", async ({ returnsPage }) => {
 
 // Policy dialogs
 Then("a privacy policy dialog should open", async ({ page }) => {
-  const dialog = page.locator('[role="dialog"]');
+  const dialog = page.locator('[role="dialog"][data-slot="dialog-content"]');
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(/Privacy/i);
 });
 
 Then("a terms of service dialog should open", async ({ page }) => {
-  const dialog = page.locator('[role="dialog"]');
+  const dialog = page.locator('[role="dialog"][data-slot="dialog-content"]');
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(/Terms/i);
 });
 
 Then("I should be able to close the policy dialog", async ({ page }) => {
   await page.keyboard.press("Escape");
-  await expect(page.locator('[role="dialog"]')).not.toBeVisible();
+  await expect(
+    page.locator('[role="dialog"][data-slot="dialog-content"]'),
+  ).not.toBeVisible();
 });
 
 // Keyboard & Accessibility

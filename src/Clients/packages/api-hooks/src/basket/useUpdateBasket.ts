@@ -24,7 +24,13 @@ export default function useUpdateBasket(
     {
       mutationFn: ({ request }) => basketApiClient.update(request),
       onSuccess: (data) => {
-        queryClient.setQueryData(basketKeys.detail(), data);
+        if (data) {
+          queryClient.setQueryData(basketKeys.detail(), data);
+        } else {
+          queryClient.invalidateQueries({
+            queryKey: basketKeys.detail(),
+          });
+        }
       },
     },
     options,

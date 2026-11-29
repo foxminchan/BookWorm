@@ -22,7 +22,7 @@ Feature: AI-Powered Book Recommendations
   @smoke
   @chat
   Scenario: Open AI chatbot from floating button
-    Given I am on any page
+    Given I am on the homepage
     When I click the floating chat button with label "Open BookWorm Literary Guide chat"
     Then the AI chatbot dialog should open with title "BookWorm Literary Guide"
     And the chatbot should be ready to receive messages

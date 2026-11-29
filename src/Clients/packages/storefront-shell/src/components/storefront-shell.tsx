@@ -25,7 +25,7 @@ export function StorefrontShell({
       >
         <Header hardNavigateSearch={hardNavigateSearch} />
       </Suspense>
-      <main className="flex-1" id="main-content">
+      <main className="flex-1" id="main-content" tabIndex={-1}>
         {children}
       </main>
       <Footer />

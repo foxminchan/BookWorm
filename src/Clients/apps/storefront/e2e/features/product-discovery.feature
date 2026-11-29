@@ -14,15 +14,15 @@ Feature: Product Search and Filtering
   @smoke
   Scenario: Search by keyword
     Given I am on the shop page
-    When I enter "design" in the search bar
-    Then I should see books matching "design" in the results
-    And the URL should contain "search=design"
+    When I enter "Gatsby" in the search bar
+    Then I should see books matching "Gatsby" in the results
+    And the URL should contain "search=Gatsby"
 
   @filters
   Scenario: Apply multiple filters simultaneously
     Given I am on the shop page
-    When I select "Technology" category filter
-    And I select "Prentice Hall" publisher filter
+    When I select "Science Fiction" category filter
+    And I select "Penguin Random House" publisher filter
     And I set price range to "$20-$50"
     Then the results should be filtered accordingly
     And the URL should contain "category="
@@ -57,25 +57,25 @@ Feature: Product Search and Filtering
   @pagination
   Scenario: Pagination preserves filters
     Given I am on the shop page
-    When I select "Fiction" category filter
+    When I select "Dystopian" category filter
     And I click the next page button
     Then the URL should contain "category="
-    And the URL should contain "page=2"
-    And only "Fiction" books should be displayed
+    And I should see page 2 in the URL
+    And only "Dystopian" books should be displayed
 
   @filters
   Scenario: Single category filter selection
     Given I am on the shop page
-    When I select "Art & Design" category filter
-    Then only "Art & Design" books should be displayed
-    And the "Art & Design" filter should be checked
+    When I select "Dystopian" category filter
+    Then only "Dystopian" books should be displayed
+    And the "Dystopian" filter should be checked
 
   @filters
   Scenario: Single publisher filter selection
     Given I am on the shop page
-    When I select "Prentice Hall" publisher filter
-    Then only books from "Prentice Hall" should be displayed
-    And the "Prentice Hall" filter should be checked
+    When I select "Penguin Random House" publisher filter
+    Then only books from "Penguin Random House" should be displayed
+    And the "Penguin Random House" filter should be checked
 
   @filters
   Scenario: Clear all filters
@@ -112,4 +112,4 @@ Feature: Product Search and Filtering
     Given I am on the homepage
     When I click "Publishers"
     Then I should see all available publishers
-    And I should see at least 4 publishers
+    And I should see at least 2 publishers

@@ -28,7 +28,9 @@ export class ShopPage extends BasePage {
   }
 
   get searchInput(): Locator {
-    return this.page.locator("#header-search-input, #mobile-search-input");
+    return this.page.locator(
+      "#header-search-input:visible, #mobile-search-input:visible",
+    );
   }
 
   get sortDropdown(): Locator {
@@ -44,7 +46,7 @@ export class ShopPage extends BasePage {
   }
 
   get priceRangeSlider(): Locator {
-    return this.filterSection.locator('[role="slider"]');
+    return this.filterSection.getByRole("slider");
   }
 
   get clearFiltersButton(): Locator {
@@ -84,6 +86,7 @@ export class ShopPage extends BasePage {
     }
     await this.searchInput.first().fill(query);
     await this.searchInput.first().press("Enter");
+    await expect(this.page).toHaveURL(/search=/);
     await this.waitForPageLoad();
   }
 
@@ -98,6 +101,7 @@ export class ShopPage extends BasePage {
       .getByRole("checkbox", { name: categoryName })
       .first();
     await checkbox.click();
+    await expect(this.page).toHaveURL(/category=/);
     await this.waitForPageLoad();
   }
 
@@ -106,10 +110,12 @@ export class ShopPage extends BasePage {
       .getByRole("checkbox", { name: publisherName })
       .first();
     await checkbox.click();
+    await expect(this.page).toHaveURL(/publisher=/);
     await this.waitForPageLoad();
   }
 
   async setPriceRange(min: number, max: number): Promise<void> {
+    await this.priceRangeSlider.first().waitFor({ state: "visible" });
     const sliders = await this.priceRangeSlider.all();
 
     if (sliders.length < 2) {
@@ -155,6 +161,7 @@ export class ShopPage extends BasePage {
   }
 
   async clickBook(index: number = 0): Promise<void> {
+    await this.bookCards.first().waitFor({ state: "visible" });
     const cards = await this.bookCards.all();
     if (cards.length > index) {
       await cards[index]!.click();
@@ -174,6 +181,9 @@ export class ShopPage extends BasePage {
 
   async goToNextPage(): Promise<void> {
     await this.nextPageButton.click();
+    await expect(
+      this.pagination.locator('button[aria-current="page"]'),
+    ).toHaveText("2");
     await this.waitForPageLoad();
   }
 
@@ -187,6 +197,9 @@ export class ShopPage extends BasePage {
       `button[aria-label*="page ${pageNumber} of"]`,
     );
     await pageButton.click();
+    await expect(
+      this.pagination.locator('button[aria-current="page"]'),
+    ).toHaveText(String(pageNumber));
     await this.waitForPageLoad();
   }
 
@@ -218,8 +231,7 @@ export class ShopPage extends BasePage {
 
   // Assertions
   async assertBooksDisplayed(): Promise<void> {
-    const count = await this.getBooksCount();
-    expect(count).toBeGreaterThan(0);
+    await expect(this.bookCards.first()).toBeVisible();
   }
 
   async assertEmptyState(): Promise<void> {

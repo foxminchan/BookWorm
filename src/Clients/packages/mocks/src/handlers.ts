@@ -6,6 +6,7 @@ import { authorsHandlers } from "./catalog/authors/index";
 import { booksHandlers } from "./catalog/books/index";
 import { categoriesHandlers } from "./catalog/categories/index";
 import { publishersHandlers } from "./catalog/publishers/index";
+import { copilotHandlers } from "./chatting/handlers";
 import { buyersHandlers } from "./ordering/buyers/index";
 import { dashboardHandlers } from "./ordering/dashboard";
 import { ordersHandlers } from "./ordering/orders/index";
@@ -23,4 +24,5 @@ export const allHandlers: RequestHandler[] = [
   ...dashboardHandlers,
   ...ordersHandlers,
   ...feedbacksHandlers,
+  ...copilotHandlers,
 ];
