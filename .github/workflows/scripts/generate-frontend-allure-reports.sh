@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/allure-helpers.sh
+source "${SCRIPT_DIR}/lib/allure-helpers.sh"
+
 apps=(backoffice storefront commerce)
 
 for app in "${apps[@]}"; do
   if [[ -d "apps/${app}" ]]; then
-    mkdir -p "apps/${app}/.allure"
-    curl -sfL --proto '=https' --tlsv1.2 "https://foxminchan.github.io/BookWorm/reports/${app}/history.jsonl" -o "apps/${app}/.allure/history.jsonl" || rm -f "apps/${app}/.allure/history.jsonl"
+    fetch_allure_history "$app" "apps/${app}/.allure/history.jsonl"
   fi
 done
 
 ./node_modules/.bin/turbo run allure:generate --affected --continue
 
 for app in "${apps[@]}"; do
-  if [[ -d "apps/${app}/allure-report" && -f "apps/${app}/.allure/history.jsonl" ]]; then
-    cp "apps/${app}/.allure/history.jsonl" "apps/${app}/allure-report/history.jsonl"
-  fi
+  publish_allure_history "apps/${app}/.allure/history.jsonl" "apps/${app}/allure-report"
 done

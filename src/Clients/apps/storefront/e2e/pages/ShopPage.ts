@@ -215,7 +215,9 @@ export class ShopPage extends BasePage {
   async getBookPrices(): Promise<number[]> {
     const cards = await this.bookCards.all();
     const priceTexts = await Promise.all(
-      cards.map((card) => card.locator("span.font-bold").first().textContent()),
+      cards.map((card) =>
+        card.locator("span.font-bold", { hasText: "$" }).first().textContent(),
+      ),
     );
     return priceTexts.map((priceText) => {
       const cleaned = priceText?.replaceAll(/[$,]/g, "") || "0";

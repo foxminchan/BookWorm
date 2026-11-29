@@ -38,6 +38,7 @@ When("I press {string} key", async ({ page }, key: string) => {
 Then(
   String.raw`headings should follow logical order \(h1, h2, h3\)`,
   async ({ page }) => {
+    await page.locator("h1").first().waitFor({ state: "visible" });
     const headings = await page.evaluate(() => {
       const allHeadings = document.querySelectorAll("h1, h2, h3, h4, h5, h6");
       return Array.from(allHeadings).map((h) =>
@@ -203,13 +204,21 @@ Then("all buttons should have accessible names", async ({ page }) => {
     "header button:visible, main button:visible, footer button:visible",
   );
   const accessibleNames = await buttons.evaluateAll((elements) =>
-    elements.slice(0, 10).map((button) => ({
-      text: button.textContent?.trim(),
-      label:
-        button.getAttribute("aria-label") ||
-        button.getAttribute("aria-labelledby"),
-      html: button.outerHTML.slice(0, 120),
-    })),
+    elements.slice(0, 10).map((button) => {
+      const associatedLabel = button.id
+        ? document
+            .querySelector(`label[for="${CSS.escape(button.id)}"]`)
+            ?.textContent?.trim()
+        : undefined;
+      return {
+        text: button.textContent?.trim(),
+        label:
+          button.getAttribute("aria-label") ||
+          button.getAttribute("aria-labelledby") ||
+          associatedLabel,
+        html: button.outerHTML.slice(0, 120),
+      };
+    }),
   );
   for (const { text, label, html } of accessibleNames) {
     expect(

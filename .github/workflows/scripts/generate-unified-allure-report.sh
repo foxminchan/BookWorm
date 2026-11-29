@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/allure-helpers.sh
+source "${SCRIPT_DIR}/lib/allure-helpers.sh"
+
 shopt -s nullglob
-result_dirs=(../../allure-results-all/*/allure-results)
-if [[ ${#result_dirs[@]} -gt 0 ]]; then
-  mkdir -p .allure
-  curl -sfL --proto '=https' --tlsv1.2 "https://foxminchan.github.io/BookWorm/reports/history.jsonl" -o .allure/history.jsonl || rm -f .allure/history.jsonl
-  ./node_modules/.bin/allure generate "${result_dirs[@]}" --clean --config ./allurerc.mjs --output ../../docs/dist/reports
-  if [[ -f .allure/history.jsonl ]]; then
-    cp .allure/history.jsonl ../../docs/dist/reports/history.jsonl
-  fi
+collect_nonempty_dirs ../../allure-results-all/*/allure-results
+if [[ ${#NONEMPTY_DIRS[@]} -gt 0 ]]; then
+  history_file=".allure/history.jsonl"
+  output_dir="../../docs/dist/reports"
+  fetch_allure_history "" "$history_file"
+  ./node_modules/.bin/allure generate "${NONEMPTY_DIRS[@]}" --clean --config ./allurerc.mjs --output "$output_dir"
+  publish_allure_history "$history_file" "$output_dir"
 else
   echo "No Allure results found to merge."
 fi

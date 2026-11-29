@@ -185,8 +185,7 @@ Then("the page should have meta description", async ({ page }) => {
 });
 
 Then("the page should have proper heading hierarchy", async ({ page }) => {
-  const h1Count = await page.locator("h1").count();
-  expect(h1Count).toBe(1);
+  await expect(page.locator("h1")).toHaveCount(1);
 });
 
 // Mobile

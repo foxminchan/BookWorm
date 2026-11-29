@@ -177,11 +177,11 @@ jobs:
           playwright-working-directory: src/Clients/apps/backoffice
 
       - name: 🎭 Run Backoffice E2E Tests (Mocked)
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/run-backoffice-e2e.sh"
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/run-e2e.sh" backoffice
 
       - name: 📊 Generate Allure Report (Backoffice E2E)
         if: ${{ !cancelled() }}
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/generate-backoffice-e2e-allure-report.sh"
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/generate-e2e-allure-report.sh" backoffice
 
       - name: ⬆️ Upload Allure Results (Backoffice E2E)
         if: ${{ !cancelled() }}
@@ -239,11 +239,11 @@ jobs:
           playwright-working-directory: src/Clients/apps/storefront
 
       - name: 🎭 Run Storefront E2E Tests (Mocked)
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/run-storefront-e2e.sh"
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/run-e2e.sh" storefront
 
       - name: 📊 Generate Allure Report (Storefront E2E)
         if: ${{ !cancelled() }}
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/generate-storefront-e2e-allure-report.sh"
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/generate-e2e-allure-report.sh" storefront
 
       - name: ⬆️ Upload Allure Results (Storefront E2E)
         if: ${{ !cancelled() }}

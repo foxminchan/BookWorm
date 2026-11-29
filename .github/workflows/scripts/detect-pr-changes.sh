@@ -13,6 +13,9 @@ while IFS= read -r file; do
     src/*|tests/*|Directory.*|global.json|Versions.props|.config/*|BookWorm.slnx|aspire.config.json) backend=true ;;
     *) echo "Ignoring unmatched path: $file" ;;
   esac
+  if [[ "$backend" == "true" && "$frontend" == "true" ]]; then
+    break
+  fi
 done <<< "$changed"
 
 {
