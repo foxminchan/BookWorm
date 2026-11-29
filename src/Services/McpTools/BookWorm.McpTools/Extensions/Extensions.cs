@@ -63,7 +63,7 @@ internal static class Extensions
                     o.PolicyPaths.Add(
                         Path.Combine(AppContext.BaseDirectory, "Policies", "mcp-tools.yaml")
                     );
-                    o.RequireAuthenticatedAgentId = false;
+                    o.RequireAuthenticatedAgentId = true;
                     o.DefaultAgentId = $"did:mesh:bookworm:{ServerInfoOptions.Name}";
                     o.ServerName = ServerInfoOptions.Name;
                 })

@@ -40,7 +40,7 @@ Rating Database (`ratingdb`) is the authoritative Azure Cosmos DB system of reco
 
 | Container             | Owned Entity         | Partition / Primary Key                                        | Purpose & Concurrency                                                                                                                                                              |
 | :-------------------- | :------------------- | :------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `feedbacks`           | [[entity\|feedback]] | Partition key: `/bookId` (`uuid`); Document key: `id` (`uuid`) | Stores `bookId`, `firstName` (max 50), `lastName` (max 50), optional `comment` (max 1,000), `rating` (`0`–`5`), `createdAt`, `lastModifiedAt`; optimistic concurrency via `_etag`. |
+| `feedbacks`           | [[entity\|feedback]] | Partition key: `/bookId` (`uuid`); Document key: `id` (`uuid`) | Stores `bookId`, `firstName` (max 50), `lastName` (max 50), optional `comment` (max 1,000), `rating` (`0`-`5`), `createdAt`, `lastModifiedAt`; optimistic concurrency via `_etag`. |
 | Wolverine persistence | —                    | Envelope ID                                                    | Durable integration message state in `ratingdb` for [[event\|FeedbackCreatedIntegrationEvent]] and [[event\|FeedbackDeletedIntegrationEvent]].                                     |
 
 ## Consistency, Isolation & Security Guardrails
@@ -48,7 +48,7 @@ Rating Database (`ratingdb`) is the authoritative Azure Cosmos DB system of reco
 - **ETag optimistic concurrency & conflicts:** Concurrent modifications raise ETag concurrency failures, and duplicate/conflict responses (`409 Conflict`) are surfaced cleanly at the API boundary. Note that the provisioned `feedbacks` container declares `/bookId` as its partition key without a Cosmos unique-key policy.
 - **Governed read-only agent access:** [[agent|rating-agent]] reads reviews through its governed review-lookup tool (`default_action: deny`, rate-limited at `30/minute`). Generated AI summaries and classifications are never written back to `ratingdb`.
 - **Eventual consistency with Catalog:** [[service|catalog-api]] never queries Cosmos DB directly; it consumes [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]] to update derived `average_rating` and `total_reviews` projections in [[container|catalog-database]].
-- **PII & validation:** Reviewer `firstName` and `lastName` are annotated for PII redaction in command logs, and rating bounds (`0`–`5`) are enforced at the [[service|rating-api]] boundary.
+- **PII & validation:** Reviewer `firstName` and `lastName` are annotated for PII redaction in command logs, and rating bounds (`0`-`5`) are enforced at the [[service|rating-api]] boundary.
 
 :::warning
 **Database-per-Service Isolation:** Only [[service|rating-api]] may write to `ratingdb`, and [[agent|rating-agent]] is restricted to governed read-only queries. Never run PostgreSQL DDL scripts against Rating in live environments (the attached `schema.sql` is a legacy/reference relational DDL only; the active store is Azure Cosmos DB).

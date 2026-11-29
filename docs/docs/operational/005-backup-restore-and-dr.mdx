@@ -97,7 +97,7 @@ az storage blob undelete \
 
 <Step title="Rebuild the Qdrant Cloud vector index from authoritative Catalog data">
 
-Because the vector index is derived from the Catalog database, trigger a batch re-index through **Quartz Dashboard** (`https://quartz-dashboard.<DOMAIN>/quartz`) and monitor **Catalog Ingestion** logs until all catalog records are re-embedded:
+Because the vector index is derived from the Catalog database, trigger a batch re-index through **Quartz Dashboard** (internal ingress `quartz-dashboard`, `/quartz`) and monitor **Catalog Ingestion** logs until all catalog records are re-embedded:
 
 ```bash
 az containerapp logs show --name catalog-ingestion --resource-group "<RESOURCE_GROUP>" --type console --follow

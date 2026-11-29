@@ -19,7 +19,7 @@ internal sealed class CompleteOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, Orde
             .WithSummary("Complete Order")
             .WithDescription("Complete an order")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization(Authorization.Policies.Admin)
+            .RequireAuthorization(Authorization.Policies.AdminWrite)
             .RequirePerUserRateLimit();
     }
 

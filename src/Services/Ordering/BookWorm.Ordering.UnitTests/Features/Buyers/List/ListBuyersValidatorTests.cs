@@ -64,6 +64,24 @@ public sealed class ListBuyersValidatorTests
     }
 
     [Test]
+    [Arguments(101)]
+    [Arguments(int.MaxValue)]
+    public void GivenPageSizeExceedingLimit_WhenValidatingListBuyersQuery_ThenShouldHaveValidationError(
+        int pageSize
+    )
+    {
+        // Arrange
+        var query = new ListBuyersQuery(1, pageSize);
+
+        // Act
+        var result = _validator.TestValidate(query);
+
+        // Assert
+        result.IsValid.ShouldBeFalse();
+        result.ShouldHaveValidationErrorFor(x => x.PageSize);
+    }
+
+    [Test]
     public void GivenInvalidPageIndexAndPageSize_WhenValidatingListBuyersQuery_ThenShouldHavePageIndexValidationError()
     {
         // Arrange

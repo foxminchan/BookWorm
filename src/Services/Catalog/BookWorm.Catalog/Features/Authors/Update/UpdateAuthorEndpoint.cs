@@ -13,7 +13,7 @@ internal sealed class UpdateAuthorEndpoint : IEndpoint<NoContent, UpdateAuthorCo
             .WithSummary("Update Author")
             .WithDescription("Update an author if it exists")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization(Authorization.Policies.BusinessUser)
+            .RequireAuthorization(Authorization.Policies.BusinessUserWrite)
             .RequirePerUserRateLimit();
     }
 

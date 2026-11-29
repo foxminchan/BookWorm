@@ -1,6 +1,7 @@
 using System.Text.Json;
 using BookWorm.Chassis.AI.Decisions.Abstractions;
 using BookWorm.Chassis.AI.Decisions.Abstractions.Answers;
+using BookWorm.Chassis.AI.Presidio;
 using BookWorm.Chat.Infrastructure.Decisions;
 using BookWorm.Chat.Orchestration;
 using BookWorm.Chat.Orchestration.Executors.Routing;
@@ -295,6 +296,64 @@ public sealed class DecisionRouterExecutorTests
         stateText.ShouldContain("Summarize its reviews");
         stateText.ShouldContain("Recent conversation context:");
         stateText.ShouldContain("01957d40-1234-7abc-8000-000000000001");
+    }
+
+    [Test]
+    public async Task GivenPresidioService_WhenHandlingMessageWithPii_ThenShouldAnonymizeBeforeCallingDecisionClient()
+    {
+        // Arrange
+        DecisionRequest? capturedRequest = null;
+        var presidioMock = new Mock<IPresidioService>();
+        presidioMock
+            .Setup(p => p.AnonymizeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                (string text, CancellationToken _) => text.Replace("john@example.com", "<Pii>")
+            );
+
+        _decisionClient
+            .Setup(c =>
+                c.GetDecisionAsync(
+                    It.IsAny<DecisionRequest>(),
+                    It.IsAny<DecisionOptions?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback<DecisionRequest, DecisionOptions?, CancellationToken>(
+                (req, _, _) => capturedRequest = req
+            )
+            .ReturnsAsync(
+                new DecisionResponse([
+                    new BinaryDecisionAnswer("is_safe", 0.99),
+                    new BinaryDecisionAnswer("is_english", 0.99),
+                    new BinaryDecisionAnswer("is_in_scope", 0.95),
+                    new ChoiceDecisionAnswer(
+                        "route",
+                        Constants.Other.Agents.QAAgent,
+                        [new(Constants.Other.Agents.QAAgent, 0.95)]
+                    ),
+                ])
+            );
+
+        var sut = new DecisionRouterExecutor(
+            _decisionClient.Object,
+            presidioService: presidioMock.Object
+        );
+        var message = new ChatMessage(ChatRole.User, "Check my order status for john@example.com");
+
+        // Act
+        var decision = await sut.HandleAsync(message);
+
+        // Assert
+        decision.Target.ShouldBe(RouteTarget.QA);
+        capturedRequest.ShouldNotBeNull();
+        var stateText = capturedRequest.State.GetValueOrDefault().GetString();
+        stateText.ShouldNotBeNull();
+        stateText.ShouldContain("<Pii>");
+        stateText.ShouldNotContain("john@example.com");
+        presidioMock.Verify(
+            p => p.AnonymizeAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     private void SetupDecision(

@@ -1,11 +1,13 @@
 using BookWorm.Chassis.AI.Decisions.Abstractions;
 using BookWorm.Chassis.AI.Decisions.Interoperability;
+using BookWorm.Chassis.AI.Presidio;
 
 namespace BookWorm.Chat.Infrastructure.Decisions;
 
 internal sealed class ChatRoutingDecisionService(
     IDecisionClient decisionClient,
-    ILogger<ChatRoutingDecisionService>? logger = null
+    ILogger<ChatRoutingDecisionService>? logger = null,
+    IPresidioService? presidioService = null
 )
 {
     internal const double RouteConfidenceThreshold = 0.6;
@@ -67,6 +69,13 @@ internal sealed class ChatRoutingDecisionService(
 
         var latestUserMessage = DecisionInputBuilder.GetLatestUserMessage(messages);
         var decisionInput = DecisionInputBuilder.Build(messages, latestUserMessage);
+
+        if (presidioService is not null && !string.IsNullOrWhiteSpace(decisionInput))
+        {
+            decisionInput = await presidioService
+                .AnonymizeAsync(decisionInput, cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         try
         {

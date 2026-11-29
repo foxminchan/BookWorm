@@ -17,7 +17,7 @@ internal sealed class DeleteOrderEndpoint : IEndpoint<NoContent, OrderId, ISende
             .WithSummary("Delete Order")
             .WithDescription("Delete an order if it exists")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization(Authorization.Policies.Admin)
+            .RequireAuthorization(Authorization.Policies.AdminWrite)
             .RequirePerUserRateLimit();
     }
 

@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Hosting;
+﻿using BookWorm.Constants.Core;
+using Microsoft.Extensions.Hosting;
 
 namespace BookWorm.Chassis.Utilities.Configurations;
 
@@ -19,12 +20,20 @@ public static class LaunchProfileExtensions
         }
 
         /// <summary>
-        ///     Gets the URL scheme for the current launch profile.
+        ///     Gets the URL scheme for internal service-to-service calls.
         /// </summary>
-        /// <returns><see cref="Uri.UriSchemeHttps" /> for HTTPS launch profiles; otherwise, <see cref="Uri.UriSchemeHttp" />.</returns>
+        /// <returns>
+        ///     <see cref="Uri.UriSchemeHttps" /> outside Development or for HTTPS launch profiles; otherwise,
+        ///     <see cref="Http.Schemes.HttpOrHttps" />.
+        /// </returns>
         public string GetScheme()
         {
-            return builder.IsHttpsLaunchProfile() ? Uri.UriSchemeHttps : Uri.UriSchemeHttp;
+            if (!builder.Environment.IsDevelopment() || builder.IsHttpsLaunchProfile())
+            {
+                return Uri.UriSchemeHttps;
+            }
+
+            return Http.Schemes.HttpOrHttps;
         }
     }
 }

@@ -8,7 +8,7 @@ internal sealed class UpdateBookPreProcessor(IBlobService blobService)
         CancellationToken cancellationToken
     )
     {
-        if (request.Image is not null)
+        if (!request.IsRemoveImage && request.Image is not null)
         {
             var urn = await blobService.UploadFileAsync(request.Image, cancellationToken);
             request.ImageUrn = urn;

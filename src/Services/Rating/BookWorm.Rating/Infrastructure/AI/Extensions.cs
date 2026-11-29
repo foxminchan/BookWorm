@@ -39,12 +39,18 @@ internal static class Extensions
             builder
                 .AddAIAgent(Agents.RatingAgent, (sp, key) =>
                 {
+                    var compactionClient = sp.GetRequiredService<IChatClient>()
+                        .AsBuilder()
+                        .UsePIIMiddleware(sp)
+                        .Build(sp);
+
                     var compactionProvider = RatingCompactionPipelineFactory.Create(
-                        sp.GetRequiredService<IChatClient>()
+                        compactionClient
                     );
 
                     var chatClient = sp.GetRequiredService<IChatClient>()
                         .AsBuilder()
+                        .UseFunctionInvocation()
                         .UsePIIMiddleware(sp)
                         .UseGuardrailMiddleware()
                         .Use(

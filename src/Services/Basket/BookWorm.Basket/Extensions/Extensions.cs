@@ -28,18 +28,7 @@ internal static class Extensions
 
             builder.AddDefaultAuthentication();
 
-            services
-                .AddAuthorizationBuilder()
-                .SetDefaultPolicy(
-                    new AuthorizationPolicyBuilder()
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope(
-                            $"{Services.Basket}_{Authorization.Actions.Read}",
-                            $"{Services.Basket}_{Authorization.Actions.Write}"
-                        )
-                        .Build()
-                );
+            services.AddAuthorizationPolicies();
 
             // Add exception handlers
             services.AddValidationExceptionHandler();
@@ -100,6 +89,36 @@ internal static class Extensions
                 // expose an OrderId to the same partition.
                 opts.MessagePartitioning.ByPropertyNamed("OrderId")
             );
+        }
+    }
+
+    extension(IServiceCollection services)
+    {
+        internal void AddAuthorizationPolicies()
+        {
+            services
+                .AddAuthorizationBuilder()
+                .AddPolicy(Authorization.Policies.Read, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Customer)
+                        .RequireScope($"{Services.Basket}_{Authorization.Actions.Read}");
+                })
+                .AddPolicy(Authorization.Policies.Write, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Customer)
+                        .RequireScope($"{Services.Basket}_{Authorization.Actions.Write}");
+                })
+                .SetDefaultPolicy(
+                    new AuthorizationPolicyBuilder()
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Customer)
+                        .RequireScope($"{Services.Basket}_{Authorization.Actions.Write}")
+                        .Build()
+                );
         }
     }
 }

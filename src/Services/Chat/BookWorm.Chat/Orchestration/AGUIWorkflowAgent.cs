@@ -13,8 +13,8 @@ internal sealed class AGUIWorkflowAgent(AIAgent innerAgent) : DelegatingAIAgent(
     )
     {
         using var _ = AGUIRunContext.Push(options);
-        var normalizedMessages = NormalizeDisambiguationResume(messages);
-        return await base.RunCoreAsync(normalizedMessages, session, options, cancellationToken)
+        var sanitizedMessages = SanitizeClientMessages(messages);
+        return await base.RunCoreAsync(sanitizedMessages, session, options, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -26,11 +26,11 @@ internal sealed class AGUIWorkflowAgent(AIAgent innerAgent) : DelegatingAIAgent(
     )
     {
         using var _ = AGUIRunContext.Push(options);
-        var normalizedMessages = NormalizeDisambiguationResume(messages);
+        var sanitizedMessages = SanitizeClientMessages(messages);
 
         await foreach (
             var update in base.RunCoreStreamingAsync(
-                    normalizedMessages,
+                    sanitizedMessages,
                     session,
                     options,
                     cancellationToken
@@ -40,6 +40,40 @@ internal sealed class AGUIWorkflowAgent(AIAgent innerAgent) : DelegatingAIAgent(
         {
             yield return update;
         }
+    }
+
+    /// <summary>
+    ///     Strips untrusted client-supplied conversation history (<see cref="ChatRole.Assistant" />
+    ///     and prior <see cref="ChatRole.Tool" /> turns) so only the new <see cref="ChatRole.User" />
+    ///     message or a pure <see cref="FunctionResultContent" /> resume turn is forwarded to the
+    ///     workflow. Prior turns are reconstructed server-side from <c>AzureBlobSessionStore</c>, and
+    ///     <see cref="ChatRole.System" /> messages are preserved so <c>InputValidationExecutor</c>
+    ///     explicitly rejects them.
+    /// </summary>
+    internal static IReadOnlyList<ChatMessage> SanitizeClientMessages(
+        IEnumerable<ChatMessage> messages
+    )
+    {
+        List<ChatMessage> list = [.. messages];
+        if (list.Count == 0 || list.Any(static m => m.Role == ChatRole.System))
+        {
+            return list;
+        }
+
+        if (TryNormalizeDisambiguationResume(list, out var disambiguationResume))
+        {
+            return [disambiguationResume];
+        }
+
+        var lastMessage = list[^1];
+
+        if (lastMessage.Role != ChatRole.Tool)
+        {
+            return [lastMessage];
+        }
+
+        List<AIContent> functionResults = [.. lastMessage.Contents.OfType<FunctionResultContent>()];
+        return functionResults.Count > 0 ? [new(ChatRole.Tool, functionResults)] : [lastMessage];
     }
 
     /// <summary>
@@ -53,15 +87,27 @@ internal sealed class AGUIWorkflowAgent(AIAgent innerAgent) : DelegatingAIAgent(
     )
     {
         List<ChatMessage> list = [.. messages];
+        return TryNormalizeDisambiguationResume(list, out var resumeMessage)
+            ? [resumeMessage]
+            : list;
+    }
+
+    private static bool TryNormalizeDisambiguationResume(
+        List<ChatMessage> list,
+        out ChatMessage resumeMessage
+    )
+    {
+        resumeMessage = null!;
+
         if (list.Count < 2)
         {
-            return list;
+            return false;
         }
 
         var lastMessage = list[^1];
         if (lastMessage.Role != ChatRole.User || string.IsNullOrWhiteSpace(lastMessage.Text))
         {
-            return list;
+            return false;
         }
 
         var pendingCall = FindUnansweredDisambiguationCall(list);
@@ -73,15 +119,15 @@ internal sealed class AGUIWorkflowAgent(AIAgent innerAgent) : DelegatingAIAgent(
             )
         )
         {
-            return list;
+            return false;
         }
 
         var toolResult = new FunctionResultContent(
             pendingCall.CallId,
             RouteDisambiguationConstants.ToAgentId(selectedTarget)
         );
-        list[^1] = new(ChatRole.Tool, [toolResult]);
-        return list;
+        resumeMessage = new(ChatRole.Tool, [toolResult]);
+        return true;
     }
 
     private static FunctionCallContent? FindUnansweredDisambiguationCall(List<ChatMessage> messages)

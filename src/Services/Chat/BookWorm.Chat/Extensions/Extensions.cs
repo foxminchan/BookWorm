@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BookWorm.Chassis.Security.Extensions;
+using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.Chat.Agents.BookSearch;
 using BookWorm.Chat.Agents.CustomerSupport;
 using BookWorm.Chat.Agents.Rating;
@@ -22,38 +23,7 @@ internal static class Extensions
 
             builder.AddDefaultAuthentication();
 
-            services
-                .AddAuthorizationBuilder()
-                .AddPolicy(Authorization.Policies.Admin, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Admin)
-                        .RequireScope(
-                            $"{Services.Chatting}_{Authorization.Actions.Read}",
-                            $"{Services.Chatting}_{Authorization.Actions.Write}"
-                        );
-                })
-                .AddPolicy(Authorization.Policies.Customer, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope(
-                            $"{Services.Chatting}_{Authorization.Actions.Read}",
-                            $"{Services.Chatting}_{Authorization.Actions.Write}"
-                        );
-                })
-                .SetDefaultPolicy(
-                    new AuthorizationPolicyBuilder()
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope(
-                            $"{Services.Chatting}_{Authorization.Actions.Read}",
-                            $"{Services.Chatting}_{Authorization.Actions.Write}"
-                        )
-                        .Build()
-                );
+            services.AddAuthorizationPolicies();
 
             // Configure Blob Storage client for chat session storage
             builder.AddAzureBlobContainerClient(
@@ -88,7 +58,7 @@ internal static class Extensions
             services.AddAgentDiscoveryClient(
                 HttpUtilities
                     .AsUrlBuilder()
-                    .WithScheme(Http.Schemes.HttpOrHttps)
+                    .WithScheme(builder.GetScheme())
                     .WithHost(Services.Rating)
                     .Build()
             );
@@ -100,6 +70,50 @@ internal static class Extensions
 
             // Compose the multi-agent workflow
             builder.AddChatWorkflow();
+        }
+    }
+
+    extension(IServiceCollection services)
+    {
+        internal void AddAuthorizationPolicies()
+        {
+            services
+                .AddAuthorizationBuilder()
+                .AddPolicy(Authorization.Policies.AdminRead, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Admin)
+                        .RequireScope($"{Services.Chatting}_{Authorization.Actions.Read}");
+                })
+                .AddPolicy(Authorization.Policies.AdminWrite, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Admin)
+                        .RequireScope($"{Services.Chatting}_{Authorization.Actions.Write}");
+                })
+                .AddPolicy(Authorization.Policies.CustomerRead, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Customer)
+                        .RequireScope($"{Services.Chatting}_{Authorization.Actions.Read}");
+                })
+                .AddPolicy(Authorization.Policies.CustomerWrite, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Customer)
+                        .RequireScope($"{Services.Chatting}_{Authorization.Actions.Write}");
+                })
+                .SetDefaultPolicy(
+                    new AuthorizationPolicyBuilder()
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Customer)
+                        .RequireScope($"{Services.Chatting}_{Authorization.Actions.Write}")
+                        .Build()
+                );
         }
     }
 }

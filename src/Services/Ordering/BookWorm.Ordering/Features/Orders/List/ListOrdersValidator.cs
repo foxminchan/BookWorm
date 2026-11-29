@@ -6,7 +6,7 @@ internal sealed class ListOrdersValidator : AbstractValidator<ListOrdersQuery>
     {
         RuleFor(x => x.PageIndex).GreaterThan(0);
 
-        RuleFor(x => x.PageSize).GreaterThan(0);
+        RuleFor(x => x.PageSize).GreaterThan(0).LessThanOrEqualTo(Pagination.DefaultQueryLimit);
 
         RuleFor(x => x.Status).IsInEnum();
     }

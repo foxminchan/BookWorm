@@ -220,6 +220,67 @@ public sealed class CreateBookValidatorTests
         result.ShouldNotHaveAnyValidationErrors();
     }
 
+    [Test]
+    [Arguments(MediaTypeNames.Image.Jpeg, "fake.jpg")]
+    [Arguments(MediaTypeNames.Image.Png, "fake.png")]
+    [Arguments(MediaTypeNames.Image.Webp, "fake.webp")]
+    public void GivenSpoofedImageMagicBytes_WhenValidating_ThenShouldHaveValidationError(
+        string contentType,
+        string fileName
+    )
+    {
+        // Arrange - HTML payload masquerading as an image
+        var spoofedBytes = "<html><script>alert(1)</script></html>"u8.ToArray();
+        var mockFile = CreateMockFile(spoofedBytes.Length, contentType, fileName, spoofedBytes);
+        var command = CreateValidCommand(image: mockFile.Object);
+
+        // Act
+        var result = _validator.TestValidate(command);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(x => x.Image);
+    }
+
+    [Test]
+    public void GivenMismatchedImageMagicBytes_WhenValidating_ThenShouldHaveValidationError()
+    {
+        // Arrange - PNG header sent with JPEG content type and extension
+        byte[] pngHeader = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D];
+        var mockFile = CreateMockFile(
+            pngHeader.Length,
+            MediaTypeNames.Image.Jpeg,
+            "mismatch.jpg",
+            pngHeader
+        );
+        var command = CreateValidCommand(image: mockFile.Object);
+
+        // Act
+        var result = _validator.TestValidate(command);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(x => x.Image);
+    }
+
+    [Test]
+    public void GivenTruncatedWebpHeader_WhenValidating_ThenShouldHaveValidationError()
+    {
+        // Arrange - RIFF header without WEBP signature
+        var riffNotWebp = "RIFF\x00\x00\x00\x00WAVE"u8.ToArray();
+        var mockFile = CreateMockFile(
+            riffNotWebp.Length,
+            MediaTypeNames.Image.Webp,
+            "audio.webp",
+            riffNotWebp
+        );
+        var command = CreateValidCommand(image: mockFile.Object);
+
+        // Act
+        var result = _validator.TestValidate(command);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(x => x.Image);
+    }
+
     private static CreateBookCommand CreateValidCommand(
         string name = "Test Book",
         string description = "Test Description",
@@ -247,14 +308,27 @@ public sealed class CreateBookValidatorTests
     private static Mock<IFormFile> CreateMockFile(
         long length,
         string contentType,
-        string fileName = "test.jpg"
+        string fileName = "test.jpg",
+        byte[]? content = null
     )
     {
+        var bytes = content ?? GetValidHeader(contentType);
         var mockFile = new Mock<IFormFile>();
         mockFile.Setup(f => f.Length).Returns(length);
         mockFile.Setup(f => f.ContentType).Returns(contentType);
-        mockFile.Setup(f => f.OpenReadStream()).Returns(new MemoryStream());
+        mockFile.Setup(f => f.OpenReadStream()).Returns(() => new MemoryStream(bytes));
         mockFile.Setup(f => f.FileName).Returns(fileName);
         return mockFile;
+    }
+
+    private static byte[] GetValidHeader(string contentType)
+    {
+        return contentType switch
+        {
+            MediaTypeNames.Image.Jpeg => [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10],
+            MediaTypeNames.Image.Png => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A],
+            MediaTypeNames.Image.Webp => "RIFF\x24\x00\x00\x00WEBP"u8.ToArray(),
+            _ => [],
+        };
     }
 }

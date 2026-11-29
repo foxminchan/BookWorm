@@ -1,4 +1,5 @@
-﻿using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
+﻿using System.Reflection;
+using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.Features.Books.Create;
 using Mediator;
 using Microsoft.AspNetCore.Http;
@@ -9,10 +10,10 @@ namespace BookWorm.Catalog.UnitTests.Features.Books.Create;
 
 public sealed class CreateBookEndpointTests
 {
-    private readonly CreateBookCommand _command;
     private readonly CreateBookEndpoint _endpoint;
     private readonly BookId _expectedId;
     private readonly LinkGenerator _linkGenerator;
+    private readonly CreateBookRequest _request;
     private readonly Mock<ISender> _senderMock;
 
     public CreateBookEndpointTests()
@@ -25,8 +26,8 @@ public sealed class CreateBookEndpointTests
         // Create a mock IFormFile for the image
         var imageMock = new Mock<IFormFile>();
 
-        // Create a valid command with test data
-        _command = new()
+        // Create a valid request with test data
+        _request = new()
         {
             Name = "Test Book",
             Description = "Test Description",
@@ -39,22 +40,39 @@ public sealed class CreateBookEndpointTests
     }
 
     [Test]
-    public async Task GivenValidCommand_WhenHandlingCreateBook_ThenShouldCallSenderWithCommand()
+    public async Task GivenValidRequest_WhenHandlingCreateBook_ThenShouldCallSenderWithMappedCommandAndNullImageName()
     {
         // Arrange
+        CreateBookCommand? sentCommand = null;
         _senderMock
             .Setup(s => s.Send(It.IsAny<CreateBookCommand>(), It.IsAny<CancellationToken>()))
+            .Callback<ICommand<BookId>, CancellationToken>(
+                (cmd, _) => sentCommand = cmd as CreateBookCommand
+            )
             .ReturnsAsync(_expectedId);
 
         // Act
-        await _endpoint.HandleAsync(_command, _senderMock.Object, _linkGenerator);
+        await _endpoint.HandleAsync(_request, _senderMock.Object, _linkGenerator);
 
         // Assert
-        _senderMock.Verify(s => s.Send(_command, It.IsAny<CancellationToken>()), Times.Once);
+        _senderMock.Verify(
+            s => s.Send(It.IsAny<CreateBookCommand>(), It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        sentCommand.ShouldNotBeNull();
+        sentCommand.Name.ShouldBe(_request.Name);
+        sentCommand.Description.ShouldBe(_request.Description);
+        sentCommand.Image.ShouldBe(_request.Image);
+        sentCommand.Price.ShouldBe(_request.Price);
+        sentCommand.PriceSale.ShouldBe(_request.PriceSale);
+        sentCommand.CategoryId.ShouldBe(_request.CategoryId);
+        sentCommand.PublisherId.ShouldBe(_request.PublisherId);
+        sentCommand.AuthorIds.ShouldBe(_request.AuthorIds);
+        sentCommand.ImageName.ShouldBeNull();
     }
 
     [Test]
-    public async Task GivenValidCommand_WhenHandlingCreateBook_ThenShouldReturnCreatedWithExpectedId()
+    public async Task GivenValidRequest_WhenHandlingCreateBook_ThenShouldReturnCreatedWithExpectedId()
     {
         // Arrange
         _senderMock
@@ -62,7 +80,7 @@ public sealed class CreateBookEndpointTests
             .ReturnsAsync(_expectedId);
 
         // Act
-        var result = await _endpoint.HandleAsync(_command, _senderMock.Object, _linkGenerator);
+        var result = await _endpoint.HandleAsync(_request, _senderMock.Object, _linkGenerator);
 
         // Assert
         result.ShouldBeOfType<Created<BookId>>();
@@ -80,10 +98,23 @@ public sealed class CreateBookEndpointTests
 
         // Act
         var act = async () =>
-            await _endpoint.HandleAsync(_command, _senderMock.Object, _linkGenerator);
+            await _endpoint.HandleAsync(_request, _senderMock.Object, _linkGenerator);
 
         // Assert
         var exception = await act.ShouldThrowAsync<InvalidOperationException>();
         exception.Message.ShouldBe(expectedException.Message);
+    }
+
+    [Test]
+    public async Task GivenCreateBookRequest_WhenInspectingBindableProperties_ThenShouldNotExposeImageName()
+    {
+        // Act
+        var imageNameProperty = typeof(CreateBookRequest).GetProperty(
+            nameof(CreateBookCommand.ImageName),
+            BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase
+        );
+
+        // Assert
+        await Assert.That(imageNameProperty).IsNull();
     }
 }

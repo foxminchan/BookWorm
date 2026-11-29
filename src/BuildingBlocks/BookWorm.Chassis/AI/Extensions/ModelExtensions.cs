@@ -2,7 +2,6 @@ using Azure.AI.Projects;
 using BookWorm.Chassis.AI.Decisions.Abstractions;
 using BookWorm.Chassis.AI.Middlewares;
 using BookWorm.Constants.Aspire;
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -40,7 +39,8 @@ public static class ModelExtensions
         /// </summary>
         /// <remarks>
         ///     Adds an Azure AI Project OpenAI client with chat and embedding support.
-        ///     Configures the chat client to use function invocation and model logging.
+        ///     Configures the chat client to use model logging. Function invocation is registered
+        ///     at the agent builder level so PII and guardrail middlewares run inside the tool-call loop.
         /// </remarks>
         /// <returns>The <see cref="IHostApplicationBuilder" /> instance for chaining.</returns>
         /// <example>
@@ -52,10 +52,7 @@ public static class ModelExtensions
         {
             var clientBuilder = builder.AddAzureProjectOpenAIClient(Components.Foundry.Project);
 
-            clientBuilder
-                .AddChatClient(Components.Foundry.Chat)
-                .UseFunctionInvocation()
-                .UseModelLogging();
+            clientBuilder.AddChatClient(Components.Foundry.Chat).UseModelLogging();
 
             clientBuilder.AddEmbeddingGenerator(Components.Foundry.Embedding);
 

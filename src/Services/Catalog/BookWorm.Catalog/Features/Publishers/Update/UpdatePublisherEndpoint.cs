@@ -14,7 +14,7 @@ internal sealed class UpdatePublisherEndpoint
             .WithSummary("Update Publisher")
             .WithDescription("Updates publisher if it exists")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization(Authorization.Policies.BusinessUser)
+            .RequireAuthorization(Authorization.Policies.BusinessUserWrite)
             .RequirePerUserRateLimit();
     }
 

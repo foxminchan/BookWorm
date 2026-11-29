@@ -16,6 +16,12 @@ public sealed class CustomerContact(string? fullName, string? email) : ValueObje
         return new(FullName, email);
     }
 
+    public CustomerContact WithFallback(CustomerContact fallback)
+    {
+        ArgumentNullException.ThrowIfNull(fallback);
+        return new(FullName ?? fallback.FullName, Email ?? fallback.Email);
+    }
+
     protected override IEnumerable<object?> GetEqualityComponents()
     {
         yield return FullName;

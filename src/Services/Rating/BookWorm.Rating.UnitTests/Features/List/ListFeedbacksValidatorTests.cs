@@ -50,6 +50,23 @@ public sealed class ListFeedbacksValidatorTests
     }
 
     [Test]
+    [Arguments(101)]
+    [Arguments(int.MaxValue)]
+    public void GivenPageSizeExceedingLimit_WhenValidating_ThenShouldHaveValidationError(
+        int pageSize
+    )
+    {
+        // Arrange
+        var query = new ListFeedbacksQuery(Guid.CreateVersion7(), 1, pageSize);
+
+        // Act
+        var result = _validator.TestValidate(query);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(q => q.PageSize);
+    }
+
+    [Test]
     public void GivenNullOrderBy_WhenValidating_ThenShouldUseDefaultValue()
     {
         // Arrange

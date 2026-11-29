@@ -71,6 +71,21 @@ public sealed class ListOrdersValidatorTests
     }
 
     [Test]
+    [Arguments(101)]
+    [Arguments(int.MaxValue)]
+    public void GivenPageSizeExceedingLimit_WhenValidating_ThenShouldHaveError(int pageSize)
+    {
+        // Arrange
+        var query = new ListOrdersQuery(1, pageSize);
+
+        // Act
+        var result = _validator.TestValidate(query);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(x => x.PageSize);
+    }
+
+    [Test]
     public void GivenInvalidStatusValue_WhenValidating_ThenShouldHaveError()
     {
         // Arrange

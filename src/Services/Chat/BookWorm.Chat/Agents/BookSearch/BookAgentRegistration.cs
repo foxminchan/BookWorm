@@ -31,18 +31,22 @@ internal static class BookAgentRegistration
 
             builder.AddAIAgent(Constants.Other.Agents.BookAgent, (sp, key) =>
             {
-                var compactionProvider = CompactionPipelineFactory.CreateFull(
-                    sp.GetRequiredService<IChatClient>()
-                );
+                var compactionClient = sp.GetRequiredService<IChatClient>()
+                    .AsBuilder()
+                    .UsePIIMiddleware(sp)
+                    .Build(sp);
+
+                var compactionProvider = CompactionPipelineFactory.CreateFull(compactionClient);
 
                 var chatClient = sp.GetRequiredService<IChatClient>()
                     .AsBuilder()
                     .UseAGUIClientContext()
+                    .UseFunctionInvocation()
+                    .UsePIIMiddleware(sp)
                     .UseDecisionToolSelection(
                         sp,
                         HarnessProviderFactory.CreateBookAgentToolSelectionOptions()
                     )
-                    .UsePIIMiddleware(sp)
                     .UseGuardrailMiddleware()
                     .UseAIContextProviders(compactionProvider)
                     .Build(sp);

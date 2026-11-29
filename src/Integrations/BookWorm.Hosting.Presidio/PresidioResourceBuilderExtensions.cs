@@ -84,12 +84,13 @@ internal static class PresidioContainerBuilderExtensions
             .WithImage(image)
             .WithImageRegistry(registry)
             .WithImageTag(tag)
-            .WithIconName(iconName);
+            .WithIconName(iconName)
+            .WithHttpsEndpoint(port, 3000, httpsEndpointName)
+            .WithHttpHealthCheck("/health", endpointName: httpsEndpointName);
 
         if (builder.ApplicationBuilder.ExecutionContext.IsRunMode)
         {
-            return builder
-                .WithHttpsEndpoint(port, 3000, httpsEndpointName)
+            builder
                 .WithHttpsDeveloperCertificate()
                 .WithHttpsCertificateConfiguration(ctx =>
                 {
@@ -97,14 +98,9 @@ internal static class PresidioContainerBuilderExtensions
                         $"--certfile={ctx.CertificatePath} --keyfile={ctx.KeyPath}"
                     );
                     return Task.CompletedTask;
-                })
-                .WithHttpHealthCheck("/health", endpointName: httpsEndpointName);
+                });
         }
 
-        const string httpEndpointName = "http";
-
-        return builder
-            .WithHttpEndpoint(port, 3000, httpEndpointName)
-            .WithHttpHealthCheck("/health", endpointName: httpEndpointName);
+        return builder;
     }
 }

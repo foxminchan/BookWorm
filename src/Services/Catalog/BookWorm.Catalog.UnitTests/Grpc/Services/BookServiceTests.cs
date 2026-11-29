@@ -683,4 +683,59 @@ public sealed class BookServiceTests : IDisposable
             Times.Never
         );
     }
+
+    [Test]
+    public async Task GivenInvalidBookId_WhenGetBookCalled_ThenShouldThrowInvalidArgumentRpcException()
+    {
+        // Act & Assert
+        var ex = await Should.ThrowAsync<RpcException>(() =>
+            _bookService.GetBook(new() { BookId = "not-a-guid" }, new TestServerCallContext())
+        );
+
+        ex.StatusCode.ShouldBe(StatusCode.InvalidArgument);
+    }
+
+    [Test]
+    public async Task GivenInvalidBookId_WhenGetBooksCalled_ThenShouldThrowInvalidArgumentRpcException()
+    {
+        // Arrange
+        var request = new GetBooksRequest
+        {
+            BookIds = { Guid.CreateVersion7().ToString(), "not-a-guid" },
+        };
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<RpcException>(() =>
+            _bookService.GetBooks(request, new TestServerCallContext())
+        );
+
+        ex.StatusCode.ShouldBe(StatusCode.InvalidArgument);
+        _bookRepositoryMock.Verify(
+            repo =>
+                repo.ListSummariesAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GivenBatchExceedingMaxLimit_WhenGetBooksCalled_ThenShouldThrowInvalidArgumentRpcException()
+    {
+        // Arrange
+        var request = new GetBooksRequest
+        {
+            BookIds = { Enumerable.Range(0, 101).Select(_ => Guid.CreateVersion7().ToString()) },
+        };
+
+        // Act & Assert
+        var ex = await Should.ThrowAsync<RpcException>(() =>
+            _bookService.GetBooks(request, new TestServerCallContext())
+        );
+
+        ex.StatusCode.ShouldBe(StatusCode.InvalidArgument);
+        _bookRepositoryMock.Verify(
+            repo =>
+                repo.ListSummariesAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
 }

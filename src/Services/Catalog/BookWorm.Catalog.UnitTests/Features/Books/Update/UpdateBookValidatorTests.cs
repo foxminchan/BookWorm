@@ -366,13 +366,51 @@ public sealed class UpdateBookValidatorTests
         result.ShouldHaveValidationErrorFor(x => x.Image);
     }
 
-    private static Mock<IFormFile> CreateMockFile(long length, string contentType, string fileName)
+    [Test]
+    public void GivenSpoofedImageMagicBytes_WhenValidating_ThenShouldHaveValidationError()
     {
+        // Arrange
+        var spoofedBytes = "<svg onload=alert(1)></svg>"u8.ToArray();
+        var mockFile = CreateMockFile(
+            spoofedBytes.Length,
+            MediaTypeNames.Image.Png,
+            "spoofed.png",
+            spoofedBytes
+        );
+
+        var command = new UpdateBookCommand
+        {
+            Id = _validId,
+            Name = ValidName,
+            Description = ValidDescription,
+            Image = mockFile.Object,
+            Price = ValidPrice,
+            PriceSale = ValidPriceSale,
+            CategoryId = _validCategoryId,
+            PublisherId = _validPublisherId,
+            AuthorIds = _validAuthorIds,
+        };
+
+        // Act
+        var result = _validator.TestValidate(command);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(x => x.Image);
+    }
+
+    private static Mock<IFormFile> CreateMockFile(
+        long length,
+        string contentType,
+        string fileName,
+        byte[]? content = null
+    )
+    {
+        var bytes = content ?? [];
         var mockFile = new Mock<IFormFile>();
         mockFile.Setup(f => f.Length).Returns(length);
         mockFile.Setup(f => f.ContentType).Returns(contentType);
         mockFile.Setup(f => f.FileName).Returns(fileName);
-        mockFile.Setup(f => f.OpenReadStream()).Returns(new MemoryStream());
+        mockFile.Setup(f => f.OpenReadStream()).Returns(() => new MemoryStream(bytes));
         return mockFile;
     }
 }

@@ -40,7 +40,7 @@ public sealed class Feedback() : AuditableEntity<FeedbackId>, IAggregateRoot
     public string? Comment { get; private set; }
     public int Rating { get; }
 
-    private static Guid CreateDeterministicFeedbackId(Guid bookId, string userId)
+    internal static Guid CreateDeterministicFeedbackId(Guid bookId, string userId)
     {
         Span<byte> hash = stackalloc byte[32];
         SHA256.HashData(Encoding.UTF8.GetBytes($"{bookId:N}:{userId}"), hash);

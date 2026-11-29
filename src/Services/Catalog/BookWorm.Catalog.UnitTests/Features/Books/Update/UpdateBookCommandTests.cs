@@ -135,6 +135,103 @@ public sealed class UpdateBookCommandTests
 
         // Assert
         book.Image.ShouldBeNull();
+        command.ImageUrn.ShouldBe("existing-image.jpg");
+    }
+
+    [Test]
+    public async Task GivenIsRemoveImageTrueAndArbitraryImageUrn_WhenHandling_ThenShouldOverwriteImageUrnWithExistingDatabaseImage()
+    {
+        // Arrange
+        var book = new BookFaker().Generate(1)[0];
+        book.Update(
+            book.Name!,
+            book.Description,
+            book.Price?.OriginalPrice ?? 0,
+            book.Price?.DiscountPrice,
+            "db-owned-image.jpg",
+            CategoryId.From((Guid)(CategoryId)book.CategoryId!),
+            PublisherId.From((Guid)(PublisherId)book.PublisherId!),
+            [.. book.BookAuthors.Select(x => x.AuthorId)]
+        );
+
+        var repository = new Mock<IBookRepository>();
+        repository
+            .Setup(x => x.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(book);
+        repository
+            .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var command = new UpdateBookCommand
+        {
+            Id = (Guid)book.Id,
+            Name = book.Name!,
+            Description = book.Description!,
+            Price = book.Price?.OriginalPrice ?? 0,
+            PriceSale = book.Price?.DiscountPrice,
+            CategoryId = (Guid)(CategoryId)book.CategoryId!,
+            PublisherId = (Guid)(PublisherId)book.PublisherId!,
+            AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
+            IsRemoveImage = true,
+            ImageUrn = "attacker-target-blob.jpg",
+        };
+
+        var handler = new UpdateBookHandler(repository.Object);
+
+        // Act
+        await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        book.Image.ShouldBeNull();
+        command.ImageUrn.ShouldBe("db-owned-image.jpg");
+    }
+
+    [Test]
+    public async Task GivenIsRemoveImageTrueWhenBookHasNoImage_WhenHandling_ThenShouldClearImageUrn()
+    {
+        // Arrange
+        var book = new BookFaker().Generate(1)[0];
+        book.Update(
+            book.Name!,
+            book.Description,
+            book.Price?.OriginalPrice ?? 0,
+            book.Price?.DiscountPrice,
+            null,
+            CategoryId.From((Guid)(CategoryId)book.CategoryId!),
+            PublisherId.From((Guid)(PublisherId)book.PublisherId!),
+            [.. book.BookAuthors.Select(x => x.AuthorId)]
+        );
+
+        var repository = new Mock<IBookRepository>();
+        repository
+            .Setup(x => x.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(book);
+        repository
+            .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var command = new UpdateBookCommand
+        {
+            Id = (Guid)book.Id,
+            Name = book.Name!,
+            Description = book.Description!,
+            Price = book.Price?.OriginalPrice ?? 0,
+            PriceSale = book.Price?.DiscountPrice,
+            CategoryId = (Guid)(CategoryId)book.CategoryId!,
+            PublisherId = (Guid)(PublisherId)book.PublisherId!,
+            AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
+            IsRemoveImage = true,
+            ImageUrn = "attacker-target-blob.jpg",
+        };
+
+        var handler = new UpdateBookHandler(repository.Object);
+
+        // Act
+        await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        book.Image.ShouldBeNull();
+        command.ImageUrn.ShouldBeNull();
     }
 
     [Test]

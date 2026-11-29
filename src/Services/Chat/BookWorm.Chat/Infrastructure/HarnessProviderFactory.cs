@@ -10,6 +10,12 @@ internal static class HarnessProviderFactory
     private const string FoundryMemoryStoreNameConfigKey = "Chat:Harness:FoundryMemory:StoreName";
     private const string DefaultFoundryMemoryStoreName = "bookworm-book-agent-session-memories";
 
+    private const long DefaultFileMemoryMaxTotalBytes = 10 * 1024 * 1024;
+    private const long DefaultFileMemoryMaxFileBytes = 64 * 1024;
+    private const int DefaultFileMemoryMaxFileCount = 200;
+    private const int DefaultFileMemoryMaxSessionDirectories = 100;
+    private static readonly TimeSpan _defaultFileMemorySessionTtl = TimeSpan.FromHours(24);
+
     private static readonly string[] _sharedSkillAndHandoffTools =
     [
         "load_skill",
@@ -61,15 +67,36 @@ internal static class HarnessProviderFactory
         return (new(), new());
     }
 
-    public static FileMemoryProvider CreateFileMemoryProvider(string rootFolder)
+    public static FileMemoryProvider CreateFileMemoryProvider(
+        string rootFolder,
+        long maxTotalBytes = DefaultFileMemoryMaxTotalBytes,
+        long maxFileBytes = DefaultFileMemoryMaxFileBytes,
+        int maxFileCount = DefaultFileMemoryMaxFileCount,
+        int maxSessionDirectories = DefaultFileMemoryMaxSessionDirectories,
+        TimeSpan? sessionTtl = null,
+        TimeProvider? timeProvider = null
+    )
     {
+        var store = new BoundedAgentFileStore(
+            rootFolder,
+            maxTotalBytes,
+            maxFileBytes,
+            maxFileCount,
+            maxSessionDirectories,
+            sessionTtl ?? _defaultFileMemorySessionTtl,
+            timeProvider
+        );
+
         return new(
-            new FileSystemAgentFileStore(rootFolder),
+            store,
             _ =>
-                new()
+            {
+                store.CleanupExpiredSessions();
+                return new()
                 {
                     WorkingFolder = $"{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.CreateVersion7()}",
-                },
+                };
+            },
             new()
             {
                 Instructions = """

@@ -1,12 +1,15 @@
 using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
+using BookWorm.Ordering.Features.Orders.Create;
+using Microsoft.Extensions.Caching.Distributed;
 using Wolverine.Attributes;
 
 namespace BookWorm.Ordering.IntegrationEvents.EventHandlers;
 
 internal sealed class DeleteBasketFailedCommandHandler(
     IOrderRepository repository,
-    IIntegrationEventIdempotencyGuard? idempotencyGuard = null
+    IIntegrationEventIdempotencyGuard? idempotencyGuard = null,
+    IDistributedCache? distributedCache = null
 )
 {
     [WolverineHandler]
@@ -19,14 +22,20 @@ internal sealed class DeleteBasketFailedCommandHandler(
             {
                 var order = await repository.GetByIdAsync(message.OrderId, ct);
 
-                if (order is null)
+                if (order is not null)
                 {
-                    return;
+                    order.Delete();
+
+                    await repository.UnitOfWork.SaveEntitiesAsync(ct);
                 }
 
-                order.Delete();
-
-                await repository.UnitOfWork.SaveEntitiesAsync(ct);
+                if (distributedCache is not null)
+                {
+                    await distributedCache.RemoveAsync(
+                        CreateOrderHandler.PendingCheckoutKey(message.BasketId.ToString()),
+                        CancellationToken.None
+                    );
+                }
             },
             cancellationToken: cancellationToken
         );

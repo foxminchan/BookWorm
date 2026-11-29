@@ -152,7 +152,7 @@ Expected datastore bindings:
 - **Azure Storage:** `Storage Blob Data Contributor` for **Catalog Service** and **Chat Service**; `Storage Blob Data Owner` for **Catalog Ingestion** and **Finance Orchestrator**.
 - **Microsoft Foundry:** `Cognitive Services User` for **Catalog Service**, **Catalog Ingestion**, **Chat Service**, and **Rating Service**.
 
-3. Wait 5–10 minutes for Entra ID RBAC propagation, then restart the failing revision.
+3. Wait 5-10 minutes for Entra ID RBAC propagation, then restart the failing revision.
 
 </Accordion>
 
@@ -176,7 +176,7 @@ az containerapp show --name finance --resource-group "<RESOURCE_GROUP>" \
 
 **Symptoms:** Newly created or updated books do not appear in semantic search.
 
-1. Sign in to **Quartz Dashboard** (`https://quartz-dashboard.<DOMAIN>/quartz`) and verify the 5-minute vector batch job is executing without misfires.
+1. Sign in to **Quartz Dashboard** (internal ingress `quartz-dashboard`, `/quartz`) and verify the 5-minute vector batch job is executing without misfires.
 2. Tail **Catalog Ingestion** logs:
 
 ```bash

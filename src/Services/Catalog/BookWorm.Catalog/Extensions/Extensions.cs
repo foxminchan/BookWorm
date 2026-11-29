@@ -29,34 +29,7 @@ internal static class Extensions
 
             builder.AddDefaultAuthentication();
 
-            services
-                .AddAuthorizationBuilder()
-                .AddPolicy(Authorization.Policies.Admin, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Admin)
-                        .RequireScope(
-                            $"{Services.Catalog}_{Authorization.Actions.Read}",
-                            $"{Services.Catalog}_{Authorization.Actions.Write}"
-                        );
-                })
-                .AddPolicy(Authorization.Policies.BusinessUser, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.BusinessUser, Authorization.Roles.Admin)
-                        .RequireScope(
-                            $"{Services.Catalog}_{Authorization.Actions.Read}",
-                            $"{Services.Catalog}_{Authorization.Actions.Write}"
-                        );
-                })
-                .SetDefaultPolicy(
-                    new AuthorizationPolicyBuilder()
-                        .RequireAuthenticatedUser()
-                        .RequireScope($"{Services.Catalog}_{Authorization.Actions.Read}")
-                        .Build()
-                );
+            services.AddAuthorizationPolicies();
 
             // Add exception handlers
             services.AddValidationExceptionHandler();
@@ -71,9 +44,9 @@ internal static class Extensions
                 .ApplyActivityBehavior()
                 .ApplyValidationBehavior()
                 .ApplyTransactionBehavior<CatalogDbContext>()
-                .AddScoped<CreateBookPreProcessor>()
-                .AddScoped<UpdateBookPreProcessor>()
-                .AddScoped<UpdateBookPostProcessor>();
+                .AddScoped<IPipelineBehavior<CreateBookCommand, BookId>, CreateBookPreProcessor>()
+                .AddScoped<IPipelineBehavior<UpdateBookCommand, Unit>, UpdateBookPreProcessor>()
+                .AddScoped<IPipelineBehavior<UpdateBookCommand, Unit>, UpdateBookPostProcessor>();
 
             builder.AddRateLimiting();
 
@@ -126,6 +99,49 @@ internal static class Extensions
                 // rating updates for the same book land on a single partition.
                 opts.MessagePartitioning.ByPropertyNamed("BookId", "FeedbackId");
             });
+        }
+    }
+
+    extension(IServiceCollection services)
+    {
+        internal void AddAuthorizationPolicies()
+        {
+            services
+                .AddAuthorizationBuilder()
+                .AddPolicy(Authorization.Policies.AdminRead, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Admin)
+                        .RequireScope($"{Services.Catalog}_{Authorization.Actions.Read}");
+                })
+                .AddPolicy(Authorization.Policies.AdminWrite, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Admin)
+                        .RequireScope($"{Services.Catalog}_{Authorization.Actions.Write}");
+                })
+                .AddPolicy(Authorization.Policies.BusinessUserRead, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.BusinessUser, Authorization.Roles.Admin)
+                        .RequireScope($"{Services.Catalog}_{Authorization.Actions.Read}");
+                })
+                .AddPolicy(Authorization.Policies.BusinessUserWrite, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.BusinessUser, Authorization.Roles.Admin)
+                        .RequireScope($"{Services.Catalog}_{Authorization.Actions.Write}");
+                })
+                .SetDefaultPolicy(
+                    new AuthorizationPolicyBuilder()
+                        .RequireAuthenticatedUser()
+                        .RequireScope($"{Services.Catalog}_{Authorization.Actions.Read}")
+                        .Build()
+                );
         }
     }
 }

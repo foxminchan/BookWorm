@@ -33,7 +33,7 @@ rules:
 
   # ── Rate limiting (priority 30) ─────────────────────────────────
   - name: rate-limit-all
-    condition: "tool_name == 'http_request'"
+    condition: "tool_name == 'search_catalog' or tool_name == 'get_book' or tool_name == 'list_categories' or tool_name == 'list_authors'"
     action: rate_limit
     limit: "100/minute"
 

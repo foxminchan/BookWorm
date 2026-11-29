@@ -36,9 +36,9 @@ var apiVersionSet = app.NewApiVersionSet()
 
 app.MapEndpoints(apiVersionSet, "feedbacks");
 
-app.MapAgentDiscovery("/agents");
+app.MapAgentDiscovery("/agents").RequirePerUserRateLimit();
 
-app.MapGrpcA2A().RequireAuthorization(Authorization.Policies.Read);
+app.MapGrpcA2A().RequireAuthorization(Authorization.Policies.Read).RequirePerUserRateLimit();
 
 app.MapDefaultEndpoints();
 

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using BookWorm.Constants.Core;
 using BookWorm.Rating.Features;
 using BookWorm.Rating.Features.List;
 using BookWorm.Rating.Tools;
@@ -82,15 +83,22 @@ public sealed class ReviewToolTests
         var deserializedResult = DeserializeFeedbackList(result);
         deserializedResult.ShouldNotBeNull();
         deserializedResult.Count.ShouldBe(2);
-        deserializedResult.ShouldContain(x => x.FirstName == "John");
-        deserializedResult.ShouldContain(x => x.FirstName == "Jane");
+        deserializedResult.ShouldContain(x => x.Comment == "Great book!" && x.Rating == 5);
+        deserializedResult.ShouldContain(x => x.Comment == "Good read" && x.Rating == 4);
+        deserializedResult.ShouldAllBe(x => x.FirstName == null && x.LastName == null);
+        result.ShouldNotContain("John");
+        result.ShouldNotContain("Doe");
+        result.ShouldNotContain("Jane");
+        result.ShouldNotContain("Smith");
 
         // Verify correct query was sent
         _senderMock.Verify(
             x =>
                 x.Send(
                     It.Is<ListFeedbacksQuery>(q =>
-                        q.BookId == _validBookId && q.PageIndex == 1 && q.PageSize == int.MaxValue
+                        q.BookId == _validBookId
+                        && q.PageIndex == 1
+                        && q.PageSize == Pagination.DefaultQueryLimit
                     ),
                     It.IsAny<CancellationToken>()
                 ),
@@ -209,11 +217,12 @@ public sealed class ReviewToolTests
         deserializedResult.ShouldNotBeNull();
         deserializedResult.Count.ShouldBe(5);
 
-        // Verify all reviews are serialized correctly
+        // Verify all reviews are serialized correctly without reviewer PII
         for (var i = 1; i <= 5; i++)
         {
-            deserializedResult.ShouldContain(x => x.FirstName == $"FirstName{i}");
-            deserializedResult.ShouldContain(x => x.Rating == i);
+            deserializedResult.ShouldContain(x => x.Comment == $"Comment {i}" && x.Rating == i);
+            result.ShouldNotContain($"FirstName{i}");
+            result.ShouldNotContain($"LastName{i}");
         }
     }
 
@@ -244,10 +253,11 @@ public sealed class ReviewToolTests
         deserializedResult.ShouldNotBeNull();
         deserializedResult.Count.ShouldBe(3);
 
-        // Verify null values are handled correctly
+        // Verify null values are handled correctly and reviewer names are stripped
         deserializedResult.ShouldContain(x => x.Comment == null);
-        deserializedResult.ShouldContain(x => x.FirstName == null);
-        deserializedResult.ShouldContain(x => x.FirstName == string.Empty);
+        deserializedResult.ShouldContain(x => x.Comment == "Great book!");
+        deserializedResult.ShouldContain(x => x.Comment == string.Empty);
+        deserializedResult.ShouldAllBe(x => x.FirstName == null && x.LastName == null);
     }
 
     [Test]
@@ -270,7 +280,7 @@ public sealed class ReviewToolTests
                     It.Is<ListFeedbacksQuery>(q =>
                         q.BookId == _validBookId
                         && q.PageIndex == 1
-                        && q.PageSize == int.MaxValue
+                        && q.PageSize == Pagination.DefaultQueryLimit
                         && q.OrderBy == "Rating"
                         && !q.IsDescending
                     ),
@@ -311,14 +321,14 @@ public sealed class ReviewToolTests
         result.ShouldNotContain("totalItems");
         result.ShouldNotContain("totalPages");
 
-        // Verify it contains the actual feedback data
-        result.ShouldContain("John");
-        result.ShouldContain("Doe");
+        // Verify it contains the actual feedback data without reviewer PII
+        result.ShouldNotContain("John");
+        result.ShouldNotContain("Doe");
         result.ShouldContain("Great book!");
     }
 
     [Test]
-    public async Task GivenValidBookIdWithExistingReviews_WhenGetCustomerReviews_ThenShouldReturnValidJsonWithCorrectPropertyCasing()
+    public async Task GivenValidBookIdWithExistingReviews_WhenGetCustomerReviews_ThenShouldReturnValidJsonWithCorrectPropertyCasingWithoutReviewerPii()
     {
         // Arrange
         List<FeedbackDto> feedbackDtos =
@@ -338,21 +348,18 @@ public sealed class ReviewToolTests
         // Assert
         result.ShouldNotBeNullOrWhiteSpace();
 
-        // Verify JSON uses camelCase property names as expected by the serialization context
-        result.ShouldContain("\"firstName\":");
-        result.ShouldContain("\"lastName\":");
+        // Verify JSON uses camelCase property names and excludes reviewer PII
+        result.ShouldNotContain("\"firstName\":");
+        result.ShouldNotContain("\"lastName\":");
         result.ShouldContain("\"comment\":");
         result.ShouldContain("\"rating\":");
         result.ShouldContain("\"bookId\":");
 
-        // Verify JSON doesn't use PascalCase - removed to avoid case-insensitive matching issues
-        // Instead, we'll rely on the positive assertions above and deserialization test below
-
         // Verify deserialization works correctly
         var deserializedResult = DeserializeFeedbackList(result);
         deserializedResult.Count.ShouldBe(1);
-        deserializedResult[0].FirstName.ShouldBe("John");
-        deserializedResult[0].LastName.ShouldBe("Doe");
+        deserializedResult[0].FirstName.ShouldBeNull();
+        deserializedResult[0].LastName.ShouldBeNull();
         deserializedResult[0].Comment.ShouldBe("Great book!");
         deserializedResult[0].Rating.ShouldBe(5);
     }
@@ -389,8 +396,8 @@ public sealed class ReviewToolTests
 
         var feedback = deserializedResult[0];
         feedback.Id.ShouldBe(feedbackId);
-        feedback.FirstName.ShouldBe("John");
-        feedback.LastName.ShouldBe("Doe");
+        feedback.FirstName.ShouldBeNull();
+        feedback.LastName.ShouldBeNull();
         feedback.Comment.ShouldBe("Great book!");
         feedback.Rating.ShouldBe(5);
         feedback.BookId.ShouldBe(_validBookId);
@@ -400,8 +407,8 @@ public sealed class ReviewToolTests
         var rawDeserialized = JsonSerializer.Deserialize<List<FeedbackDto>>(result);
         rawDeserialized.ShouldNotBeNull();
         // With camelCase JSON and default deserializer, the properties should be null/default
-        rawDeserialized[0].FirstName.ShouldBeNull();
-        rawDeserialized[0].LastName.ShouldBeNull();
+        rawDeserialized[0].Comment.ShouldBeNull();
+        rawDeserialized[0].Rating.ShouldBe(0);
     }
 
     [Test]

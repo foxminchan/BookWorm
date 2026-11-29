@@ -17,7 +17,7 @@ internal sealed class ListOrdersEndpoint
             .WithSummary("List Orders")
             .WithDescription("List orders with pagination and filtering")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization()
+            .RequireAuthorization(Authorization.Policies.Read)
             .RequirePerUserRateLimit();
     }
 

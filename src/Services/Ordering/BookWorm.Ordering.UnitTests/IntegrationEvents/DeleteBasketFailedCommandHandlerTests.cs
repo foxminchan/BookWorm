@@ -3,7 +3,9 @@ using BookWorm.Chassis.Repository;
 using BookWorm.Contracts;
 using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
+using BookWorm.Ordering.Features.Orders.Create;
 using BookWorm.Ordering.IntegrationEvents.EventHandlers;
+using Microsoft.Extensions.Caching.Distributed;
 
 namespace BookWorm.Ordering.UnitTests.IntegrationEvents;
 
@@ -106,6 +108,35 @@ public sealed class DeleteBasketFailedCommandHandlerTests
         _unitOfWorkMock.Verify(
             x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GivenCacheConfigured_WhenHandling_ThenShouldClearPendingCheckoutMarker()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var command = new DeleteBasketFailedCommand(basketId, "user@test.com", orderId, 99.99m);
+        var cacheMock = new Mock<IDistributedCache>();
+
+        _repositoryMock
+            .Setup(x => x.GetByIdAsync(orderId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Order?)null);
+
+        var handler = new DeleteBasketFailedCommandHandler(
+            _repositoryMock.Object,
+            distributedCache: cacheMock.Object
+        );
+
+        await handler.Handle(command, CancellationToken.None);
+
+        cacheMock.Verify(
+            x =>
+                x.RemoveAsync(
+                    CreateOrderHandler.PendingCheckoutKey(basketId.ToString()),
+                    CancellationToken.None
+                ),
+            Times.Once
         );
     }
 }

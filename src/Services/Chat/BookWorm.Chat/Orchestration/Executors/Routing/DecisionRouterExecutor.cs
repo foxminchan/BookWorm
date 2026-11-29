@@ -1,4 +1,5 @@
 using BookWorm.Chassis.AI.Decisions.Abstractions;
+using BookWorm.Chassis.AI.Presidio;
 using BookWorm.Chat.Infrastructure.Decisions;
 using BookWorm.Chat.Orchestration.Executors.Validation;
 
@@ -9,9 +10,10 @@ internal sealed class DecisionRouterExecutor(ChatRoutingDecisionService routingS
 {
     public DecisionRouterExecutor(
         IDecisionClient decisionClient,
-        ILogger<ChatRoutingDecisionService>? logger = null
+        ILogger<ChatRoutingDecisionService>? logger = null,
+        IPresidioService? presidioService = null
     )
-        : this(new(decisionClient, logger)) { }
+        : this(new(decisionClient, logger, presidioService)) { }
 
     public override ValueTask<RoutingDecision> HandleAsync(
         AcceptedInput message,

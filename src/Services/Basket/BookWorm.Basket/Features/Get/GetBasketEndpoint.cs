@@ -13,7 +13,7 @@ internal sealed class GetBasketEndpoint : IEndpoint<Ok<CustomerBasketDto>, ISend
             .WithSummary("Get Basket")
             .WithDescription("Get a basket by user")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization()
+            .RequireAuthorization(Authorization.Policies.Read)
             .RequirePerUserRateLimit();
     }
 

@@ -1,4 +1,5 @@
 using BookWorm.Chassis.Utilities.Configurations;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Net.Http.Headers;
 
@@ -78,7 +79,7 @@ public static class CorsExtensions
     }
 
     private static void ConfigureSpecificCorsPolicy(
-        Microsoft.AspNetCore.Cors.Infrastructure.CorsPolicyBuilder policyBuilder,
+        CorsPolicyBuilder policyBuilder,
         CorsSettings corsSettings
     )
     {

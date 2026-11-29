@@ -12,7 +12,7 @@ internal sealed class BasketRepository(
         local current = redis.call('GET', KEYS[1])
         if not current then
             if tonumber(ARGV[1]) == 0 then
-                redis.call('SET', KEYS[1], ARGV[2])
+                redis.call('SET', KEYS[1], ARGV[2], 'EX', tonumber(ARGV[3]))
                 return 1
             end
             return 0
@@ -21,9 +21,11 @@ internal sealed class BasketRepository(
         if currentVersion ~= tonumber(ARGV[1]) then
             return 0
         end
-        redis.call('SET', KEYS[1], ARGV[2])
+        redis.call('SET', KEYS[1], ARGV[2], 'EX', tonumber(ARGV[3]))
         return 1
         """;
+
+    internal static readonly TimeSpan BasketTtl = TimeSpan.FromDays(30);
 
     public async Task<CustomerBasket?> GetBasketAsync(
         [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id
@@ -53,7 +55,7 @@ internal sealed class BasketRepository(
             await database.ScriptEvaluateAsync(
                 CompareAndSetScript,
                 [GetBasketKey((string)basket.Id)],
-                [expectedVersion, json]
+                [expectedVersion, json, (long)BasketTtl.TotalSeconds]
             );
 
         if (result == 1)

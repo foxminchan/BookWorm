@@ -1,5 +1,7 @@
-﻿using BookWorm.Catalog.Features.Books.Create;
+﻿using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
+using BookWorm.Catalog.Features.Books.Create;
 using BookWorm.Catalog.Infrastructure.Blob;
+using Mediator;
 using Microsoft.AspNetCore.Http;
 
 namespace BookWorm.Catalog.UnitTests.Features.Books.Create;
@@ -32,7 +34,11 @@ public sealed class CreateBookPreProcessorTests
         var handler = new CreateBookPreProcessor(mockBlobService.Object);
 
         // Act
-        await handler.Handle(command, (_, _) => new(Guid.Empty), CancellationToken.None);
+        await handler.Handle(
+            command,
+            (_, _) => new(BookId.From(Guid.CreateVersion7())),
+            CancellationToken.None
+        );
 
         // Assert
         command.ImageName.ShouldBe(imageName);
@@ -61,7 +67,11 @@ public sealed class CreateBookPreProcessorTests
         var handler = new CreateBookPreProcessor(mockBlobService.Object);
 
         // Act
-        await handler.Handle(command, (_, _) => new(Guid.Empty), CancellationToken.None);
+        await handler.Handle(
+            command,
+            (_, _) => new(BookId.From(Guid.CreateVersion7())),
+            CancellationToken.None
+        );
 
         // Assert
         command.ImageName.ShouldBeNull();
@@ -69,5 +79,17 @@ public sealed class CreateBookPreProcessorTests
             s => s.UploadFileAsync(It.IsAny<IFormFile>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
+    }
+
+    [Test]
+    public async Task GivenCreateBookPreProcessor_WhenInspectingInterfaces_ThenShouldImplementPipelineBehaviorForBookId()
+    {
+        await Assert
+            .That(
+                typeof(IPipelineBehavior<CreateBookCommand, BookId>).IsAssignableFrom(
+                    typeof(CreateBookPreProcessor)
+                )
+            )
+            .IsTrue();
     }
 }

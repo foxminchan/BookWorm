@@ -11,7 +11,7 @@ internal sealed partial class BasketService(
     ILogger<BasketService> logger
 ) : BasketGrpcService.BasketGrpcServiceBase
 {
-    [Authorize]
+    [Authorize(Policy = Authorization.Policies.Read)]
     [EnableRateLimiting("PerUserRateLimit")]
     public override async Task<GetBasketResponse> GetBasket(
         Empty request,

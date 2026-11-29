@@ -105,12 +105,12 @@ internal sealed partial class MjmlTemplateRenderer : IRenderer
             return string.Empty;
         }
 
-        if (cachedProperty.Format is { } formatAttribute && value is IFormattable formattable)
-        {
-            return formattable.ToString(formatAttribute.Format, formatAttribute.FormatProvider);
-        }
+        var formatted =
+            cachedProperty.Format is { } formatAttribute && value is IFormattable formattable
+                ? formattable.ToString(formatAttribute.Format, formatAttribute.FormatProvider)
+                : value.ToString();
 
-        return value.ToString() ?? string.Empty;
+        return string.IsNullOrEmpty(formatted) ? string.Empty : WebUtility.HtmlEncode(formatted);
     }
 
     [GeneratedRegex(@"\{\{(\w+)\}\}")]

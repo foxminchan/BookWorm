@@ -1,3 +1,4 @@
+using BookWorm.Constants.Core;
 using Grpc.Core;
 
 namespace BookWorm.McpTools.Tools;
@@ -17,6 +18,11 @@ public sealed class CatalogTools(IBookService bookService)
         if (string.IsNullOrWhiteSpace(description))
         {
             return "Please provide a non-empty description to search the catalog.";
+        }
+
+        if (description.Length > DataSchemaLength.SuperLarge)
+        {
+            return $"Description must not exceed {DataSchemaLength.SuperLarge} characters.";
         }
 
         try

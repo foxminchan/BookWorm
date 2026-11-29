@@ -17,7 +17,7 @@ internal sealed class DeleteBookEndpoint : IEndpoint<NoContent, BookId, ISender>
             .WithSummary("Delete Book")
             .WithDescription("Delete a book if it exists")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization(Authorization.Policies.BusinessUser)
+            .RequireAuthorization(Authorization.Policies.BusinessUserWrite)
             .RequirePerUserRateLimit();
     }
 

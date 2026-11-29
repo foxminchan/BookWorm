@@ -17,7 +17,7 @@ internal sealed class ListBuyersEndpoint
             .WithSummary("List Buyers")
             .WithDescription("List all buyers with pagination options")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization(Authorization.Policies.Admin)
+            .RequireAuthorization(Authorization.Policies.AdminRead)
             .RequirePerUserRateLimit();
     }
 

@@ -19,7 +19,7 @@ internal sealed class CancelOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderI
             .WithSummary("Cancel Order")
             .WithDescription("Cancel an order")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization()
+            .RequireAuthorization(Authorization.Policies.Write)
             .RequirePerUserRateLimit();
     }
 

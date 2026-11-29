@@ -195,7 +195,6 @@ builder
 
 var quartzDashboard = builder
     .AddQuartzDashboard(Components.QuartzDashboard)
-    .WithExternalHttpEndpoints()
     .WithEntraId(entraId)
     .InGroup(ResourceGroups.Tooling, ResourceDisplayOrder.Tooling);
 
@@ -284,7 +283,7 @@ if (builder.ExecutionContext.IsRunMode)
 }
 else
 {
-    storage.ProvisionAsService(builder.Environment);
+    storage.ProvisionAsService(builder.Environment, gatewayBuilder.Resource);
     containerAppEnvironment.AssignComputeResources();
 }
 

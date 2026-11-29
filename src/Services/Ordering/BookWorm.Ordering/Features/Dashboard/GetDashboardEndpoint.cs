@@ -17,7 +17,7 @@ internal sealed class GetDashboardEndpoint : IEndpoint<Ok<DashboardDto>, ISender
                 "Get store-wide totals, seven UTC daily buckets, categories, and the five newest orders"
             )
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization(Authorization.Policies.Admin)
+            .RequireAuthorization(Authorization.Policies.AdminRead)
             .RequireAuthorization(policy =>
                 policy.RequireScope($"{Services.Catalog}_{Authorization.Actions.Read}")
             )

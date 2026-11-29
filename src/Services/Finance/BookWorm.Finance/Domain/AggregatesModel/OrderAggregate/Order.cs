@@ -129,7 +129,7 @@ public sealed class Order : Entity, IAggregateRoot
         ));
 
         BasketId = basketId;
-        Customer = customer;
+        Customer = Customer.WithFallback(customer);
         TotalMoney = totalMoney;
     }
 
@@ -150,7 +150,7 @@ public sealed class Order : Entity, IAggregateRoot
         ));
 
         BasketId = basketId;
-        Customer = customer;
+        Customer = Customer.WithFallback(customer);
         TotalMoney = totalMoney;
     }
 

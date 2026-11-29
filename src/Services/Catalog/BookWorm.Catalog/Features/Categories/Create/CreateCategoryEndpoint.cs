@@ -14,7 +14,7 @@ internal sealed class CreateCategoryEndpoint
             .WithSummary("Create Category")
             .WithDescription("Create a new category in the catalog system")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization(Authorization.Policies.BusinessUser)
+            .RequireAuthorization(Authorization.Policies.BusinessUserWrite)
             .RequirePerUserRateLimit();
     }
 

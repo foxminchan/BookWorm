@@ -61,7 +61,7 @@ sidebar:
 
 ## Behavior & Side Effects
 
-- **Azure Cosmos DB persistence:** Persists the [[entity|feedback]] document to Cosmos DB (`ratingdb`/`feedbacks`, partitioned by `/bookId`).
+- **Azure Cosmos DB persistence:** Persists the [[entity|feedback]] document to Cosmos DB (`ratingdb`/`feedbacks`, partitioned by `/bookId`), deriving reviewer `firstName` and `lastName` from verified JWT claims when present and rejecting duplicate reviews for the same `(bookId, userId)`.
 - **Kafka integration event:** Publishes [[event|FeedbackCreatedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.rating.feedback-create]] so [[service|catalog-api]] updates the book's derived rating summary.
 - **Compensating rollback:** If [[service|catalog-api]] cannot find the target book and emits [[event|BookUpdatedRatingFailedIntegrationEvent]], [[service|rating-api]] deletes the orphaned feedback record and invalidates caches.
 - **Cache invalidation:** Clears cached feedback list entries tagged for `bookId` and clears any cached AI summary whose `reviewCount` is `0`.

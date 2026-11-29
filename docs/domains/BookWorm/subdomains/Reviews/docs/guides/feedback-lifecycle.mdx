@@ -34,7 +34,7 @@ The visual below traces the normal creation and deletion projection path from [[
 <Steps>
 <Step title="Create feedback">
 
-A caller submits a `bookId`, reviewer name, integer rating (`0`–`5`), and optional comment to `POST /api/v1/feedbacks`. [[service|rating-api]] persists the [[entity|feedback]] document in [[container|rating-database]], returns `200 OK`, and publishes [[event|FeedbackCreatedIntegrationEvent]] to <ResourceLink id="bookworm.{env}.rating.feedback-create" type="channel">`bookworm.{env}.rating.feedback-create`</ResourceLink>.
+A caller submits a `bookId`, reviewer name, integer rating (`0`-`5`), and optional comment to `POST /api/v1/feedbacks`. [[service|rating-api]] persists the [[entity|feedback]] document in [[container|rating-database]], returns `200 OK`, and publishes [[event|FeedbackCreatedIntegrationEvent]] to <ResourceLink id="bookworm.{env}.rating.feedback-create" type="channel">`bookworm.{env}.rating.feedback-create`</ResourceLink>.
 
 :::note
 Returning `200 OK` confirms review persistence in [[container|rating-database]]—not that [[service|catalog-api]] has finished updating its summary.

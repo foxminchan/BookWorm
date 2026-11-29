@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BookWorm.Chassis.AI.Middlewares;
 using BookWorm.Rating.Infrastructure.Summarizer.Providers;
 using BookWorm.Rating.Infrastructure.Summarizer.Workflows.Runners;
 
@@ -30,14 +31,31 @@ internal sealed class MapExecutor(
 
         foreach (var batch in message.WorkerBatches[workerIndex])
         {
+            var sanitizedReviews = Array.ConvertAll(batch.Reviews, static review =>
+                review with
+                {
+                    FirstName = GuardrailSanitizer.SanitizeUntrustedText(review.FirstName),
+                    LastName = GuardrailSanitizer.SanitizeUntrustedText(review.LastName),
+                    Comment = GuardrailSanitizer.SanitizeUntrustedText(review.Comment),
+                }
+            );
+
             var reviewData = JsonSerializer.Serialize(
-                batch.Reviews,
+                sanitizedReviews,
                 RatingSummarizerSerializationContext.Default.FeedbackReviewArray
             );
-            var prompt = await promptProvider.GetSummaryPromptAsync(reviewData, cancellationToken);
+            var instructionPrompt = await promptProvider.GetSummaryPromptAsync(
+                string.Empty,
+                cancellationToken
+            );
+            ChatMessage[] messages =
+            [
+                new(ChatRole.System, instructionPrompt.Text),
+                new(ChatRole.User, reviewData),
+            ];
             var summary = await structuredResponseRunner.RunAsync(
                 RatingSummarizerSerializationContext.Default.RatingSummaryOutput,
-                prompt,
+                messages,
                 cancellationToken
             );
 

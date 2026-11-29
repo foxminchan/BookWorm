@@ -191,7 +191,7 @@ az group delete --name "<RESOURCE_GROUP>" --yes --no-wait
 | :-------------------------------------------------------------- | :---------------------------------------------------------------- | :------------------------------------------------------------------------ |
 | Missing parameter error for `broker`, `vectordb`, or email      | Required environment variable is unset                            | Export all variables in Step 1 and re-run `aspire deploy`                 |
 | `AuthorizationFailed` during provisioning                       | Deploying identity lacks `User Access Administrator` or `Owner`   | Assign `Contributor` + `User Access Administrator` on `<SUBSCRIPTION_ID>` |
-| `403` or PostgreSQL token login errors right after first deploy | Newly assigned Entra ID RBAC roles take 5–10 minutes to propagate | Wait 10 minutes and restart the failing revision                          |
+| `403` or PostgreSQL token login errors right after first deploy | Newly assigned Entra ID RBAC roles take 5-10 minutes to propagate | Wait 10 minutes and restart the failing revision                          |
 | Unexpected resource drift                                       | Cached Aspire deployment state is stale                           | Re-run `aspire deploy` with `--clear-cache`                               |
 
 </Accordion>

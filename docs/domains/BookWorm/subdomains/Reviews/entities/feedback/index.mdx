@@ -86,7 +86,7 @@ properties:
 
 ## Domain Invariants & Lifecycle
 
-- **Bounded rating score:** Ratings outside `0`–`5` (inclusive) are rejected by the domain model.
+- **Bounded rating score:** Ratings outside `0`-`5` (inclusive) are rejected by the domain model.
 - **Asynchronous rating projection:** Creating or deleting feedback emits integration events so [[service|catalog-api]] can update [[entity|book]] `averageRating` and `totalReviews` eventually.
 - **Compensating deletion:** If [[service|catalog-api]] rejects a rating delta because the target book does not exist or was soft-deleted, [[service|rating-api]] performs an idempotent compensating delete on the orphaned feedback.
 - **Read-only AI summarization:** [[agent|rating-agent]] reads feedback for a book and screens inputs/outputs fail-closed through [[service|presidio-api]] without mutating persisted records.

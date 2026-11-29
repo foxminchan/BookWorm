@@ -93,20 +93,50 @@ internal static class PIIMiddleware
 
             foreach (var content in message.Contents)
             {
-                if (content is TextContent textContent)
+                switch (content)
                 {
-                    var anonymizedText = await presidioService.AnonymizeAsync(
-                        textContent.Text,
-                        cancellationToken
-                    );
+                    case TextContent textContent:
+                    {
+                        var anonymizedText = await presidioService.AnonymizeAsync(
+                            textContent.Text,
+                            cancellationToken
+                        );
 
-                    contents.Add(
-                        GuardrailMiddleware.CreateTextContent(textContent, anonymizedText)
-                    );
-                }
-                else
-                {
-                    contents.Add(content);
+                        contents.Add(
+                            GuardrailMiddleware.CreateTextContent(textContent, anonymizedText)
+                        );
+                        break;
+                    }
+                    case FunctionResultContent functionResult:
+                    {
+                        var rawText = GuardrailMiddleware.ExtractFunctionResultText(
+                            functionResult.Result
+                        );
+
+                        if (!string.IsNullOrWhiteSpace(rawText))
+                        {
+                            var anonymizedResult = await presidioService.AnonymizeAsync(
+                                rawText,
+                                cancellationToken
+                            );
+
+                            contents.Add(
+                                GuardrailMiddleware.CreateFunctionResultContent(
+                                    functionResult,
+                                    anonymizedResult
+                                )
+                            );
+                        }
+                        else
+                        {
+                            contents.Add(functionResult);
+                        }
+
+                        break;
+                    }
+                    default:
+                        contents.Add(content);
+                        break;
                 }
             }
 

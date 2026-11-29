@@ -6,9 +6,19 @@ namespace BookWorm.Rating.Infrastructure.Summarizer.Workflows.Runners;
 
 internal sealed class StructuredRatingResponseRunner(AIAgent ratingAgent)
 {
-    public async Task<T> RunAsync<T>(
+    public Task<T> RunAsync<T>(
         JsonTypeInfo<T> jsonTypeInfo,
         ChatMessage message,
+        CancellationToken cancellationToken
+    )
+        where T : class
+    {
+        return RunAsync(jsonTypeInfo, [message], cancellationToken);
+    }
+
+    public async Task<T> RunAsync<T>(
+        JsonTypeInfo<T> jsonTypeInfo,
+        IReadOnlyList<ChatMessage> messages,
         CancellationToken cancellationToken
     )
         where T : class
@@ -19,7 +29,7 @@ internal sealed class StructuredRatingResponseRunner(AIAgent ratingAgent)
         {
             var session = await ratingAgent.CreateSessionAsync(cancellationToken);
             var response = await ratingAgent.RunAsync(
-                [message],
+                messages,
                 session,
                 new ChatClientAgentRunOptions
                 {

@@ -17,7 +17,7 @@ internal sealed class GetOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderId, 
             .WithSummary("Get Order")
             .WithDescription("Get an order if it exists")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization()
+            .RequireAuthorization(Authorization.Policies.Read)
             .RequirePerUserRateLimit();
     }
 

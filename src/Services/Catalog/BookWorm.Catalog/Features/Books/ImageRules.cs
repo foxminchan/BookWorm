@@ -21,6 +21,9 @@ internal static class ImageRules
             ),
         }.ToFrozenDictionary();
 
+    private static ReadOnlySpan<byte> PngSignature =>
+        [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
     extension<T>(IRuleBuilderInitial<T, IFormFile?> ruleBuilder)
     {
         public void ApplyImageRules()
@@ -43,7 +46,29 @@ internal static class ImageRules
                     return _allowedTypes.TryGetValue(x.ContentType, out var extensions)
                         && extensions.Contains(ext);
                 })
-                .WithMessage("The file extension does not match its content type.");
+                .WithMessage("The file extension does not match its content type.")
+                .Must(x => HasValidMagicBytes(x!))
+                .WithMessage("The file content does not match a supported image format.");
         }
+    }
+
+    private static bool HasValidMagicBytes(IFormFile file)
+    {
+        using var stream = file.OpenReadStream();
+        Span<byte> header = stackalloc byte[12];
+        var bytesRead = stream.ReadAtLeast(header, header.Length, false);
+
+        return file.ContentType switch
+        {
+            MediaTypeNames.Image.Jpeg => bytesRead >= 3
+                && header[0] == 0xFF
+                && header[1] == 0xD8
+                && header[2] == 0xFF,
+            MediaTypeNames.Image.Png => bytesRead >= 8 && header[..8].SequenceEqual(PngSignature),
+            MediaTypeNames.Image.Webp => bytesRead >= 12
+                && header[..4].SequenceEqual("RIFF"u8)
+                && header[8..12].SequenceEqual("WEBP"u8),
+            _ => false,
+        };
     }
 }

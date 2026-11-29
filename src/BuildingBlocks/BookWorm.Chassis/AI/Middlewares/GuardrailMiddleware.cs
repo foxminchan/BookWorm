@@ -81,18 +81,6 @@ internal static partial class GuardrailMiddleware
         return [.. contents.Select(message => FilterMessage(message, wrapUntrustedContent))];
     }
 
-    internal static bool ContainsPromptInjection(string text)
-    {
-        return !string.IsNullOrEmpty(text)
-            && InjectionPatternRegex().IsMatch(StripInvisibleControlCharacters(text));
-    }
-
-    internal static bool ContainsPromptLeakage(string text)
-    {
-        return !string.IsNullOrEmpty(text)
-            && PromptLeakagePatternRegex().IsMatch(StripInvisibleControlCharacters(text));
-    }
-
     private static ChatMessage FilterMessage(ChatMessage message, bool wrapUntrustedContent)
     {
         var isUntrusted = message.Role == ChatRole.User || message.Role == ChatRole.Tool;
@@ -108,20 +96,79 @@ internal static partial class GuardrailMiddleware
         filteredMessage.Contents =
         [
             .. message.Contents.Select(content =>
-                content is TextContent textContent
-                    ? CreateTextContent(
-                        textContent,
-                        GetFilteredText(
-                            StripInvisibleControlCharacters(textContent.Text),
-                            redact,
-                            shouldWrap
-                        )
-                    )
-                    : content
+                FilterContent(content, redact, shouldWrap, wrapUntrustedContent)
             ),
         ];
 
         return filteredMessage;
+    }
+
+    private static AIContent FilterContent(
+        AIContent content,
+        bool redactMessage,
+        bool shouldWrapText,
+        bool wrapUntrustedContent
+    )
+    {
+        if (content is TextContent textContent)
+        {
+            return CreateTextContent(
+                textContent,
+                GetFilteredText(
+                    StripInvisibleControlCharacters(textContent.Text),
+                    redactMessage,
+                    shouldWrapText
+                )
+            );
+        }
+
+        if (content is not FunctionResultContent functionResult)
+        {
+            return content;
+        }
+
+        var rawText = ExtractFunctionResultText(functionResult.Result);
+        if (string.IsNullOrEmpty(rawText))
+        {
+            return functionResult;
+        }
+
+        var normalizedResult = StripInvisibleControlCharacters(rawText);
+        var redactResult = redactMessage || InjectionPatternRegex().IsMatch(normalizedResult);
+
+        return CreateFunctionResultContent(
+            functionResult,
+            GetFilteredText(normalizedResult, redactResult, wrapUntrustedContent)
+        );
+    }
+
+    internal static string? ExtractFunctionResultText(object? result)
+    {
+        return result switch
+        {
+            null => null,
+            string text => text,
+            JsonElement element => element.ValueKind switch
+            {
+                JsonValueKind.Null or JsonValueKind.Undefined => null,
+                JsonValueKind.String => element.GetString(),
+                _ => element.GetRawText(),
+            },
+            _ => result.ToString(),
+        };
+    }
+
+    internal static FunctionResultContent CreateFunctionResultContent(
+        FunctionResultContent original,
+        object? result
+    )
+    {
+        return new(original.CallId, result)
+        {
+            Exception = original.Exception,
+            Annotations = original.Annotations,
+            AdditionalProperties = original.AdditionalProperties,
+        };
     }
 
     private static string StripInvisibleControlCharacters(string input)
@@ -181,6 +228,17 @@ internal static partial class GuardrailMiddleware
             """;
     }
 
+    internal static string SanitizeUntrustedText(string input)
+    {
+        if (string.IsNullOrEmpty(input))
+        {
+            return input;
+        }
+
+        var normalized = StripInvisibleControlCharacters(input);
+        return InjectionPatternRegex().IsMatch(normalized) ? RedactedPlaceholder : normalized;
+    }
+
     internal static TextContent CreateTextContent(TextContent original, string text)
     {
         return new(text)
@@ -189,6 +247,14 @@ internal static partial class GuardrailMiddleware
             AdditionalProperties = original.AdditionalProperties,
             RawRepresentation = original.RawRepresentation,
         };
+    }
+}
+
+public static class GuardrailSanitizer
+{
+    public static string? SanitizeUntrustedText(string? text)
+    {
+        return text is null ? null : GuardrailMiddleware.SanitizeUntrustedText(text);
     }
 }
 

@@ -14,7 +14,7 @@ internal sealed class CreatePublisherEndpoint
             .WithSummary("Create Publisher")
             .WithDescription("Creates a new publisher")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization(Authorization.Policies.BusinessUser)
+            .RequireAuthorization(Authorization.Policies.BusinessUserWrite)
             .RequirePerUserRateLimit();
     }
 

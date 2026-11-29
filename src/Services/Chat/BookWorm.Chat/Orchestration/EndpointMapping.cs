@@ -9,7 +9,7 @@ internal static class EndpointMapping
     {
         public void MapAgentsDiscovery()
         {
-            app.MapAgentDiscovery("/agents");
+            app.MapAgentDiscovery("/agents").RequirePerUserRateLimit();
 
             app.MapAGUIServer("/ag-ui", ctx =>
                 {
@@ -20,7 +20,7 @@ internal static class EndpointMapping
                 })
                 .WithSummary("Interactive AI Agent")
                 .WithTags(nameof(Chat))
-                .RequireAuthorization(Authorization.Policies.Customer)
+                .RequireAuthorization(Authorization.Policies.CustomerWrite)
                 .RequirePerUserRateLimit();
         }
     }

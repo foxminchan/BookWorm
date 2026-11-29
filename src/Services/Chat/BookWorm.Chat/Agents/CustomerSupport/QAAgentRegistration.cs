@@ -17,11 +17,12 @@ internal static class QAAgentRegistration
                 var chatClient = sp.GetRequiredService<IChatClient>()
                     .AsBuilder()
                     .UseAGUIClientContext()
+                    .UseFunctionInvocation()
+                    .UsePIIMiddleware(sp)
                     .UseDecisionToolSelection(
                         sp,
                         HarnessProviderFactory.CreateQAAgentToolSelectionOptions()
                     )
-                    .UsePIIMiddleware(sp)
                     .UseGuardrailMiddleware()
                     .UseAIContextProviders(compactionProvider)
                     .Build(sp);

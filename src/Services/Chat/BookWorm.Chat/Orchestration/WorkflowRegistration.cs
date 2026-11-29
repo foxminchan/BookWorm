@@ -1,5 +1,6 @@
 using Azure.Storage.Blobs;
 using BookWorm.Chassis.AI.Decisions.Abstractions;
+using BookWorm.Chassis.AI.Presidio;
 using BookWorm.Chat.Domain.Services;
 using BookWorm.Chat.Infrastructure.Decisions;
 using BookWorm.Chat.Orchestration.Executors.Disambiguation;
@@ -31,6 +32,7 @@ internal static class WorkflowRegistration
 
                     var validationService = sp.GetRequiredService<PromptValidationService>();
                     var decisionClient = sp.GetRequiredService<IDecisionClient>();
+                    var presidioService = sp.GetRequiredService<IPresidioService>();
                     var routerLogger = sp.GetService<ILogger<ChatRoutingDecisionService>>();
 
                     return BuildChatWorkflow(
@@ -40,7 +42,8 @@ internal static class WorkflowRegistration
                         validationService,
                         decisionClient,
                         routerLogger,
-                        key
+                        key,
+                        presidioService
                     );
                 })
                 .AddAsAIAgent()
@@ -58,7 +61,8 @@ internal static class WorkflowRegistration
         PromptValidationService validationService,
         IDecisionClient decisionClient,
         ILogger<ChatRoutingDecisionService>? routerLogger = null,
-        string name = Workflows.Chat
+        string name = Workflows.Chat,
+        IPresidioService? presidioService = null
     )
     {
         // Build specialized sub-workflows so domain agents retain inter-agent handoffs
@@ -107,7 +111,7 @@ internal static class WorkflowRegistration
 
         // Create custom executors and human in the loop disambiguation port
         InputValidationExecutor inputValidator = new(validationService, true);
-        DecisionRouterExecutor decisionRouter = new(decisionClient, routerLogger);
+        DecisionRouterExecutor decisionRouter = new(decisionClient, routerLogger, presidioService);
         RouteDisambiguationPrepExecutor disambiguationPrep = new();
         var disambiguationPort = RequestPort.Create<
             RouteDisambiguationRequest,

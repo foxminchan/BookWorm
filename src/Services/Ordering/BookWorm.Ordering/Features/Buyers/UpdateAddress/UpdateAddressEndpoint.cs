@@ -13,7 +13,7 @@ internal sealed class UpdateAddressEndpoint : IEndpoint<Ok<BuyerDto>, UpdateAddr
             .WithSummary("Update Buyer Address")
             .WithDescription("Update the current buyer's address")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization(Authorization.Policies.Customer)
+            .RequireAuthorization(Authorization.Policies.CustomerWrite)
             .RequirePerUserRateLimit();
     }
 

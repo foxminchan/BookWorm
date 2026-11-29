@@ -30,7 +30,7 @@ internal sealed class GetOrderSummaryEndpoint
                 "Reconstructs the order summary from its event stream (optionally at a specific version) and returns its stream version as an ETag"
             )
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization(Authorization.Policies.Admin)
+            .RequireAuthorization(Authorization.Policies.AdminRead)
             .RequirePerUserRateLimit();
     }
 

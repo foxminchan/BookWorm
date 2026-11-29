@@ -18,7 +18,7 @@ internal sealed class GetOrderHistoryEndpoint
             .WithSummary("Get Order Event History")
             .WithDescription("Get the chronological event stream history for an order")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization()
+            .RequireAuthorization(Authorization.Policies.Read)
             .RequirePerUserRateLimit();
     }
 

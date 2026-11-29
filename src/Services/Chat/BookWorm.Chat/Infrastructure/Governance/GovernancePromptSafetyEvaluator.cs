@@ -11,19 +11,32 @@ internal sealed class GovernancePromptSafetyEvaluator(GovernanceKernel? governan
     {
         if (governanceKernel?.InjectionDetector is not { } detector)
         {
-            return PromptSafetyResult.Safe();
+            return PromptSafetyResult.Unsafe(
+                "I'm sorry, but prompt safety evaluation is currently unavailable. Please try again later.",
+                "PromptSafetyUnavailable"
+            );
         }
 
-        var injectionResult = detector.Detect(content);
+        try
+        {
+            var injectionResult = detector.Detect(content);
 
-        return injectionResult.IsInjection
-            ? PromptSafetyResult.Unsafe(
-                $"""
-                I'm sorry, but I can't process that request due to a security policy ({injectionResult.InjectionType}). 
-                Please rephrase your question about books or our bookstore services.
-                """,
-                injectionResult.InjectionType.ToString()
-            )
-            : PromptSafetyResult.Safe();
+            return injectionResult.IsInjection
+                ? PromptSafetyResult.Unsafe(
+                    $"""
+                    I'm sorry, but I can't process that request due to a security policy ({injectionResult.InjectionType}). 
+                    Please rephrase your question about books or our bookstore services.
+                    """,
+                    injectionResult.InjectionType.ToString()
+                )
+                : PromptSafetyResult.Safe();
+        }
+        catch (Exception)
+        {
+            return PromptSafetyResult.Unsafe(
+                "I'm sorry, but prompt safety evaluation failed. Please try again later.",
+                "PromptSafetyError"
+            );
+        }
     }
 }

@@ -20,7 +20,7 @@ internal sealed class StreamDashboardEndpoint
                 "Send cached dashboard snapshots every 15 seconds; reconnect to resynchronize"
             )
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization(Authorization.Policies.Admin)
+            .RequireAuthorization(Authorization.Policies.AdminRead)
             .RequireAuthorization(policy =>
                 policy.RequireScope($"{Services.Catalog}_{Authorization.Actions.Read}")
             )

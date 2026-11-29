@@ -11,7 +11,7 @@ internal sealed class DeleteBasketEndpoint : IEndpoint<NoContent, ISender>
             .WithSummary("Delete Basket")
             .WithDescription("Delete a basket by its unique identifier")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization()
+            .RequireAuthorization(Authorization.Policies.Write)
             .RequirePerUserRateLimit();
     }
 

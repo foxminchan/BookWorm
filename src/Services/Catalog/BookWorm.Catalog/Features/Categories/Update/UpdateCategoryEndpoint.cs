@@ -13,7 +13,7 @@ internal sealed class UpdateCategoryEndpoint : IEndpoint<NoContent, UpdateCatego
             .WithSummary("Update Category")
             .WithDescription("Update a category if it exists")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization(Authorization.Policies.BusinessUser)
+            .RequireAuthorization(Authorization.Policies.BusinessUserWrite)
             .RequirePerUserRateLimit();
     }
 

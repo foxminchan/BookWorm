@@ -28,7 +28,7 @@ sidebar:
 | **Owner Service**                  | [[service\|rating-api]]                                                                                                                                                              |
 | **Protocol / Format**              | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                                                                                                                |
 | **Gateway Endpoint**               | `DELETE /rating/api/v1/feedbacks/{id}` (service path `/api/v1/feedbacks/{id}`)                                                                                                       |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` policy (role `admin` and scopes `rating_read`, `rating_write`)                                                                                      |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin_write` policy (role `admin` and scope `rating_write`)                                                                                                |
 | **Idempotency / Concurrency**      | Not idempotent across retries; repeat calls return `404 Not Found`; Cosmos DB ETag optimistic concurrency                                                                            |
 | **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`); invalidates feedback list and AI summary caches |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                                           |
@@ -59,15 +59,15 @@ OpenAPI metadata declares `404 Not Found` as `application/problem+json`, whereas
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                   | Client Recovery Action                                               |
-| :-------------------------- | :-------------------------------------------------------------------------- | :------------------------------------------------------------------- |
-| `400 Bad Request`           | `id` path segment is not a valid UUID                                       | Provide a valid feedback UUID in the path and retry                  |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                          | Acquire a valid Entra ID access token and retry                      |
-| `403 Forbidden`             | Valid token missing the `admin` role or `rating_read`/`rating_write` scopes | Authenticate as a store administrator with the required scopes       |
-| `404 Not Found`             | No feedback record exists with the specified `id`                           | Refresh the moderation list; do not retry unchanged                  |
-| `409 Conflict`              | Cosmos DB ETag concurrency conflict                                         | Re-fetch the feedback state and retry if still present               |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                   | Wait for the `Retry-After` interval before retrying                  |
-| `500 Internal Server Error` | Unexpected Cosmos DB, Kafka, or server failure (`traceId` included)         | Retry with exponential backoff; inspect service logs using `traceId` |
+| Status / Code               | Condition                                                           | Client Recovery Action                                               |
+| :-------------------------- | :------------------------------------------------------------------ | :------------------------------------------------------------------- |
+| `400 Bad Request`           | `id` path segment is not a valid UUID                               | Provide a valid feedback UUID in the path and retry                  |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                  | Acquire a valid Entra ID access token and retry                      |
+| `403 Forbidden`             | Valid token missing the `admin` role or `rating_write` scope        | Authenticate as a store administrator with the required scope        |
+| `404 Not Found`             | No feedback record exists with the specified `id`                   | Refresh the moderation list; do not retry unchanged                  |
+| `409 Conflict`              | Cosmos DB ETag concurrency conflict                                 | Re-fetch the feedback state and retry if still present               |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)           | Wait for the `Retry-After` interval before retrying                  |
+| `500 Internal Server Error` | Unexpected Cosmos DB, Kafka, or server failure (`traceId` included) | Retry with exponential backoff; inspect service logs using `traceId` |
 
 ## Related Documentation
 

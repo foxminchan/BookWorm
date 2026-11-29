@@ -166,6 +166,44 @@ public sealed class OrderAggregateTests
     }
 
     [Test]
+    public void GivenPlacedOrder_WhenCompletedOrCancelledWithDifferentContact_ThenShouldPreserveOriginalCustomer()
+    {
+        var completedOrder = CreatePlacedOrder();
+        completedOrder.Complete(
+            completedOrder.BasketId,
+            new("Admin User", "admin@bookworm.com"),
+            Money.Of(99.99m)
+        );
+
+        completedOrder.Customer.FullName.ShouldBe("John Doe");
+        completedOrder.Customer.Email.ShouldBe("john@example.com");
+
+        var cancelledOrder = CreatePlacedOrder();
+        cancelledOrder.Cancel(cancelledOrder.BasketId, new(null, null), Money.Of(99.99m));
+
+        cancelledOrder.Customer.FullName.ShouldBe("John Doe");
+        cancelledOrder.Customer.Email.ShouldBe("john@example.com");
+    }
+
+    [Test]
+    public void GivenPlacedOrderWithoutCustomerContact_WhenCompletedWithContact_ThenShouldUseFallbackContact()
+    {
+        var order = Order.Place(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            new(null, null),
+            Money.Of(99.99m),
+            3,
+            _fixedUtcNow
+        );
+
+        order.Complete(order.BasketId, new("Jane Doe", "jane@example.com"), Money.Of(99.99m));
+
+        order.Customer.FullName.ShouldBe("Jane Doe");
+        order.Customer.Email.ShouldBe("jane@example.com");
+    }
+
+    [Test]
     public void GivenValueObjects_WhenComparingEqualValues_ThenShouldHaveValueEquality()
     {
         Money.Of(10m).ShouldBe(Money.Of(10m));

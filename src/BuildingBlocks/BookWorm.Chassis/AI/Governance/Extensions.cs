@@ -34,10 +34,28 @@ public static class Extensions
 
                 var policyPaths = options
                     .PolicyPaths.Concat(paths)
-                    .Select(p => Path.Combine(AppContext.BaseDirectory, p))
-                    .Where(File.Exists)
-                    .Distinct()
+                    .Select(p =>
+                        Path.IsPathRooted(p) ? p : Path.Combine(AppContext.BaseDirectory, p)
+                    )
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
+
+                if (policyPaths.Count == 0)
+                {
+                    throw new InvalidOperationException(
+                        "At least one agent governance policy file path must be configured."
+                    );
+                }
+
+                var missingPaths = policyPaths.Where(p => !File.Exists(p)).ToList();
+
+                if (missingPaths.Count > 0)
+                {
+                    throw new FileNotFoundException(
+                        $"Configured agent governance policy file(s) not found: {string.Join(", ", missingPaths)}",
+                        missingPaths[0]
+                    );
+                }
 
                 return new GovernanceKernel(
                     new()

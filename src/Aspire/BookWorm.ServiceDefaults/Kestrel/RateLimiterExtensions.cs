@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Net;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using BookWorm.Chassis.Utilities.Configurations;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.RateLimiting;
+using IPNetwork = System.Net.IPNetwork;
 
 namespace BookWorm.ServiceDefaults.Kestrel;
 
@@ -42,13 +44,49 @@ public static class RateLimiterExtensions
         {
             var services = builder.Services;
 
-            services.Configure<ForwardedHeadersOptions>(options =>
-            {
-                options.ForwardedHeaders =
-                    ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-                options.KnownIPNetworks.Clear();
-                options.KnownProxies.Clear();
-            });
+            builder.Configure<ForwardedHeadersSettings>(
+                ForwardedHeadersSettings.ConfigurationSection
+            );
+
+            services
+                .AddOptions<ForwardedHeadersOptions>()
+                .Configure(
+                    (
+                        ForwardedHeadersOptions options,
+                        IOptions<ForwardedHeadersSettings> forwardedHeadersSettings
+                    ) =>
+                    {
+                        var settings = forwardedHeadersSettings.Value;
+
+                        options.ForwardedHeaders =
+                            ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                        options.ForwardLimit = settings.ForwardLimit;
+
+                        foreach (var proxy in settings.KnownProxies)
+                        {
+                            if (!IPAddress.TryParse(proxy, out var ipAddress))
+                            {
+                                throw new InvalidOperationException(
+                                    $"Invalid IP address '{proxy}' configured in '{ForwardedHeadersSettings.ConfigurationSection}:{nameof(ForwardedHeadersSettings.KnownProxies)}'."
+                                );
+                            }
+
+                            options.KnownProxies.Add(ipAddress);
+                        }
+
+                        foreach (var network in settings.KnownIPNetworks)
+                        {
+                            if (!IPNetwork.TryParse(network, out var ipNetwork))
+                            {
+                                throw new InvalidOperationException(
+                                    $"Invalid CIDR network '{network}' configured in '{ForwardedHeadersSettings.ConfigurationSection}:{nameof(ForwardedHeadersSettings.KnownIPNetworks)}'."
+                                );
+                            }
+
+                            options.KnownIPNetworks.Add(ipNetwork);
+                        }
+                    }
+                );
 
             // Registers ASP.NET Core rate limiting services.
             services.AddRateLimiter();

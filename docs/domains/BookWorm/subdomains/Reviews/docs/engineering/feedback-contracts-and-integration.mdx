@@ -45,11 +45,12 @@ _Feedback Persistence, Catalog Projection, and Summarization Boundaries_
 
 <AccordionGroup>
 	<Accordion title="Authorization & A2A gRPC boundaries">
-		`POST /api/v1/feedbacks` and `GET /api/v1/feedbacks` are rate-limited (`PerUserRateLimit`).
-		`DELETE /api/v1/feedbacks/{id}` requires the `admin` policy (`admin` role +
-		`rating_read`/`rating_write` scopes). `GET /api/v1/feedbacks/{id}/summarize` requires an
-		authenticated caller, while Agent-to-Agent (A2A) gRPC calls from [[service|chat-api]] require
-		the `read` policy (`rating_read` scope) via Entra Agent Identity token exchange.
+		`POST /api/v1/feedbacks` requires the default write policy (`customer` or `admin` role +
+		`rating_write` scope) and is rate-limited (`PerUserRateLimit`), alongside `GET
+		/api/v1/feedbacks`. `DELETE /api/v1/feedbacks/{id}` requires the `admin_write` policy (`admin`
+		role + `rating_write` scope). `GET /api/v1/feedbacks/{id}/summarize` and Agent-to-Agent (A2A)
+		gRPC calls from [[service|chat-api]] require the `read` policy (`rating_read` scope) via Entra
+		Agent Identity token exchange.
 	</Accordion>
 	<Accordion title="Why summarization is non-authoritative">
 		[[query|SummarizeFeedback]] synthesizes themes, sentiment, and confidence from current reviews
@@ -63,7 +64,7 @@ _Feedback Persistence, Catalog Projection, and Summarization Boundaries_
 - Preserve the `/bookId` partition key and ETag optimistic concurrency configuration on [[container|rating-database]] (`feedbacks` container).
 - Verify [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]] emit only post-commit, and that compensation revert never emits [[event|FeedbackDeletedIntegrationEvent]].
 - Confirm `BookId` cache-tag invalidation in [[container|rating-cache]] on create, delete, and compensation paths.
-- Keep `0`–`5` rating validation, PII log redaction, and `admin` / `read` authorization policies intact.
+- Keep `0`-`5` rating validation, PII log redaction, and `admin` / `read` authorization policies intact.
 - Run `mise run format`, `mise run build`, and `mise run test` to verify Rating unit tests and Pact contracts (`Rating-Catalog`, `Catalog-Rating`).
 
 ## Related Resources

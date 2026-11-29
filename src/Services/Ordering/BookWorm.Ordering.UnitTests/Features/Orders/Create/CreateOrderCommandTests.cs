@@ -9,6 +9,7 @@ using BookWorm.Ordering.Features.Orders.Create;
 using BookWorm.Ordering.Grpc.Services.Basket;
 using BookWorm.Ordering.Grpc.Services.Book;
 using BookWorm.SharedKernel.SeedWork;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 using ZiggyCreatures.Caching.Fusion.Locking.Distributed;
 
@@ -20,6 +21,7 @@ public sealed class CreateOrderCommandTests
     private readonly Mock<IBookService> _bookServiceMock;
     private readonly Mock<ClaimsPrincipal> _claimsPrincipalMock;
     private readonly CreateOrderCommand _command;
+    private readonly Mock<IDistributedCache> _distributedCacheMock;
     private readonly Mock<IFusionCacheDistributedLocker> _distributedLockerMock;
     private readonly CreateOrderHandler _handler;
     private readonly Mock<IOrderRepository> _repositoryMock;
@@ -30,6 +32,7 @@ public sealed class CreateOrderCommandTests
         _userId = Guid.CreateVersion7().ToString();
         _repositoryMock = new();
         _claimsPrincipalMock = new();
+        _distributedCacheMock = new();
         _distributedLockerMock = new();
         _basketServiceMock = new();
         _bookServiceMock = new();
@@ -45,7 +48,8 @@ public sealed class CreateOrderCommandTests
             _distributedLockerMock.Object,
             Mock.Of<ILogger<CreateOrderHandler>>(),
             _basketServiceMock.Object,
-            _bookServiceMock.Object
+            _bookServiceMock.Object,
+            _distributedCacheMock.Object
         );
 
         _command = new();
@@ -283,6 +287,252 @@ public sealed class CreateOrderCommandTests
             x => x.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
+    }
+
+    [Test]
+    public async Task GivenNullBookPrice_WhenCreatingOrder_ThenShouldThrowOrderingDomainException()
+    {
+        // Arrange
+        var lockHandle = new object();
+        var bookId = Guid.CreateVersion7().ToString();
+
+        SetupLockAcquisition(lockHandle);
+        SetupSingleItemBasketAndBook(
+            bookId,
+            new()
+            {
+                Id = bookId,
+                Name = "Unpriced Book",
+                Price = null,
+                PriceSale = null,
+                Status = BookStatus.InStock,
+            }
+        );
+
+        // Act
+        var act = async () => await _handler.Handle(_command, CancellationToken.None);
+
+        // Assert
+        var exception = await act.ShouldThrowAsync<OrderingDomainException>();
+        exception.Message.ShouldBe($"Book '{bookId}' has an invalid price.");
+        _repositoryMock.Verify(
+            x => x.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(-5.50)]
+    public async Task GivenNonPositiveBookPrice_WhenCreatingOrder_ThenShouldThrowOrderingDomainException(
+        double invalidPrice
+    )
+    {
+        // Arrange
+        var lockHandle = new object();
+        var bookId = Guid.CreateVersion7().ToString();
+
+        SetupLockAcquisition(lockHandle);
+        SetupSingleItemBasketAndBook(
+            bookId,
+            new()
+            {
+                Id = bookId,
+                Name = "Zero Price Book",
+                Price = (decimal)invalidPrice,
+                Status = BookStatus.InStock,
+            }
+        );
+
+        // Act
+        var act = async () => await _handler.Handle(_command, CancellationToken.None);
+
+        // Assert
+        var exception = await act.ShouldThrowAsync<OrderingDomainException>();
+        exception.Message.ShouldBe($"Book '{bookId}' has an invalid price.");
+        _repositoryMock.Verify(
+            x => x.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GivenCancelledRequestToken_WhenReleasingLockInFinally_ThenShouldUseCancellationTokenNone()
+    {
+        // Arrange
+        var lockHandle = new object();
+        using var cts = new CancellationTokenSource();
+
+        SetupLockAcquisition(lockHandle);
+
+        _basketServiceMock
+            .Setup(x => x.GetBasket(It.IsAny<CancellationToken>()))
+            .Callback(() => cts.Cancel())
+            .ThrowsAsync(new OperationCanceledException(cts.Token));
+
+        // Act
+        var act = async () => await _handler.Handle(_command, cts.Token);
+
+        // Assert
+        await act.ShouldThrowAsync<OperationCanceledException>();
+        _distributedLockerMock.Verify(
+            x =>
+                x.ReleaseLockAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    lockHandle,
+                    It.IsAny<ILogger>(),
+                    CancellationToken.None
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenPendingCheckoutMarkerExists_WhenCreatingOrder_ThenShouldThrowInvalidOperationExceptionAndReleaseLock()
+    {
+        // Arrange
+        var lockHandle = new object();
+        var expectedKey = CreateOrderHandler.PendingCheckoutKey(_userId);
+
+        SetupLockAcquisition(lockHandle);
+
+        _distributedCacheMock
+            .Setup(x => x.GetAsync(expectedKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Guid.CreateVersion7().ToByteArray());
+
+        // Act
+        var act = async () => await _handler.Handle(_command, CancellationToken.None);
+
+        // Assert
+        var exception = await act.ShouldThrowAsync<InvalidOperationException>();
+        exception.Message.ShouldBe("A previous checkout is still being processed.");
+        _basketServiceMock.Verify(x => x.GetBasket(It.IsAny<CancellationToken>()), Times.Never);
+        _repositoryMock.Verify(
+            x => x.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _distributedLockerMock.Verify(
+            x =>
+                x.ReleaseLockAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    lockHandle,
+                    It.IsAny<ILogger>(),
+                    CancellationToken.None
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenValidCommand_WhenCreatingOrder_ThenShouldSetPendingCheckoutMarkerBeforeReleasingLock()
+    {
+        // Arrange
+        var expectedOrder = new Order(
+            _userId.ToBuyerId(),
+            null,
+            [new(Guid.CreateVersion7(), 2, 10.99m)]
+        );
+        typeof(Entity<OrderId>)
+            .GetProperty(
+                nameof(Entity<>.Id),
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly
+            )!
+            .SetValue(expectedOrder, OrderId.From(Guid.CreateVersion7()));
+        var lockHandle = new object();
+        var expectedKey = CreateOrderHandler.PendingCheckoutKey(_userId);
+        List<string> callOrder = [];
+
+        SetupLockAcquisition(lockHandle);
+
+        _repositoryMock
+            .Setup(x => x.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(expectedOrder);
+
+        _repositoryMock
+            .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        _distributedCacheMock
+            .Setup(x =>
+                x.SetAsync(
+                    expectedKey,
+                    It.IsAny<byte[]>(),
+                    It.IsAny<DistributedCacheEntryOptions>(),
+                    CancellationToken.None
+                )
+            )
+            .Callback(() => callOrder.Add("set-pending"))
+            .Returns(Task.CompletedTask);
+
+        _distributedLockerMock
+            .Setup(x =>
+                x.ReleaseLockAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    lockHandle,
+                    It.IsAny<ILogger>(),
+                    CancellationToken.None
+                )
+            )
+            .Callback(() => callOrder.Add("release-lock"))
+            .Returns(ValueTask.CompletedTask);
+
+        // Act
+        await _handler.Handle(_command, CancellationToken.None);
+
+        // Assert
+        callOrder.ShouldBe(["set-pending", "release-lock"]);
+    }
+
+    private void SetupLockAcquisition(object lockHandle)
+    {
+        _distributedLockerMock
+            .Setup(x =>
+                x.AcquireLockAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<TimeSpan>(),
+                    It.IsAny<ILogger>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(lockHandle);
+    }
+
+    private void SetupSingleItemBasketAndBook(string bookId, GetBookResponse book)
+    {
+        _basketServiceMock
+            .Setup(x => x.GetBasket(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new GetBasketResponse
+                {
+                    Id = Guid.CreateVersion7().ToString(),
+                    Items =
+                    {
+                        new Item { Id = bookId, Quantity = 1 },
+                    },
+                }
+            );
+
+        _bookServiceMock
+            .Setup(x =>
+                x.GetBooksByIdsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(new GetBooksResponse { Books = { book } });
     }
 
     private void SetupDefaultBasketAndBookServices()

@@ -1,4 +1,5 @@
-﻿using BookWorm.AppHost.Extensions.Proxy;
+﻿using Aspire.Hosting.ApplicationModel.Docker;
+using BookWorm.AppHost.Extensions.Proxy;
 
 namespace BookWorm.AppHost.Extensions.Frontend;
 
@@ -10,6 +11,10 @@ internal sealed class FrontendAppBuilder(
 {
     private const string AppUrlEnvironmentVariable = "NEXT_PUBLIC_APP_URL";
     private const string BuildStage = "build";
+
+    private const string BunBaseImage = "oven/bun:1.4.5";
+
+    private const string RuntimeUser = "bun";
 
     private string _healthCheckPath = "/";
     private bool _includeCopilot;
@@ -99,39 +104,56 @@ internal sealed class FrontendAppBuilder(
             workspace.WorkingDirectory,
             context =>
             {
-                var buildStage = context
-                    .Builder.From("oven/bun:1-alpine", BuildStage)
-                    .WorkDir("/app")
-                    .Copy(".", ".");
-
-                if (_includeCopilot)
-                {
-                    buildStage.Env("NEXT_PUBLIC_COPILOT_ENABLED", "true");
-                }
-
-                buildStage
-                    .Run("bun install --frozen-lockfile")
-                    .Run($"bunx turbo build --filter={turboFilter}");
-
-                context
-                    .Builder.From("oven/bun:1-alpine", "runtime")
-                    .WorkDir("/app")
-                    .CopyFrom(BuildStage, $"/app/apps/{name}/.next/standalone", ".")
-                    .CopyFrom(
-                        BuildStage,
-                        $"/app/apps/{name}/.next/static",
-                        $"./apps/{name}/.next/static"
-                    )
-                    .CopyFrom(BuildStage, $"/app/apps/{name}/public", $"./apps/{name}/public")
-                    .Env("NODE_ENV", "production")
-                    .Env("NEXT_TELEMETRY_DISABLED", "1")
-                    .Env("HOSTNAME", "0.0.0.0")
-                    .Expose(3000)
-                    .Entrypoint(["bun", $"apps/{name}/server.js"]);
-
+                ConfigureDockerfile(context.Builder, name, turboFilter, _includeCopilot);
                 return Task.CompletedTask;
             },
             "runtime"
         );
+    }
+
+    private static void ConfigureDockerfile(
+        DockerfileBuilder builder,
+        string appName,
+        string appTurboFilter,
+        bool includeCopilot
+    )
+    {
+        var buildStage = builder.From(BunBaseImage, BuildStage).WorkDir("/app").Copy(".", ".");
+
+        if (includeCopilot)
+        {
+            buildStage.Env("NEXT_PUBLIC_COPILOT_ENABLED", "true");
+        }
+
+        buildStage
+            .Run("bun install --frozen-lockfile")
+            .Run($"bunx turbo build --filter={appTurboFilter}")
+            .Run($"rm -f /app/apps/{appName}/public/mockServiceWorker.js");
+
+        const string ownership = $"{RuntimeUser}:{RuntimeUser}";
+
+        builder
+            .From(BunBaseImage, "runtime")
+            .WorkDir("/app")
+            .Run($"chown {ownership} /app")
+            .CopyFrom(BuildStage, $"/app/apps/{appName}/.next/standalone", ".", ownership)
+            .CopyFrom(
+                BuildStage,
+                $"/app/apps/{appName}/.next/static",
+                $"./apps/{appName}/.next/static",
+                ownership
+            )
+            .CopyFrom(
+                BuildStage,
+                $"/app/apps/{appName}/public",
+                $"./apps/{appName}/public",
+                ownership
+            )
+            .Env("NODE_ENV", "production")
+            .Env("NEXT_TELEMETRY_DISABLED", "1")
+            .Env("HOSTNAME", "0.0.0.0")
+            .User(RuntimeUser)
+            .Expose(3000)
+            .Entrypoint(["bun", $"apps/{appName}/server.js"]);
     }
 }

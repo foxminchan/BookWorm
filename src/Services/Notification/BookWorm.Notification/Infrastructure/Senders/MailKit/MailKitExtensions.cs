@@ -59,7 +59,8 @@ internal static class MailKitExtensions
 
             // Register factory as singleton to manage SMTP connection state
             services.AddSingleton(sp => new MailKitClientFactory(
-                sp.GetRequiredService<MailKitSettings>()
+                sp.GetRequiredService<MailKitSettings>(),
+                sp.GetRequiredService<IHostEnvironment>()
             ));
 
             // Register the email sender

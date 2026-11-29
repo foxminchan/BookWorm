@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using BookWorm.Chassis.Caching;
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.EventBus.Idempotency;
@@ -9,6 +10,7 @@ using BookWorm.Rating.Infrastructure.AI;
 using BookWorm.Rating.Infrastructure.Summarizer;
 using BookWorm.ServiceDefaults.ApiSpecification.OpenApi.Transformers;
 using BookWorm.ServiceDefaults.Cors;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Identity.Web;
 using Wolverine.CosmosDb;
@@ -29,24 +31,14 @@ internal static class Extensions
 
             builder.AddDefaultAuthentication();
 
-            services
-                .AddAuthorizationBuilder()
-                .AddPolicy(Authorization.Policies.Admin, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Admin)
-                        .RequireScope(
-                            $"{Services.Rating}_{Authorization.Actions.Read}",
-                            $"{Services.Rating}_{Authorization.Actions.Write}"
-                        );
-                })
-                .AddPolicy(Authorization.Policies.Read, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireScope($"{Services.Rating}_{Authorization.Actions.Read}");
-                });
+            services.AddAuthorizationPolicies();
+
+            // Configure ClaimsPrincipal
+            services.AddHttpContextAccessor();
+            services.AddTransient(s =>
+                s.GetRequiredService<IHttpContextAccessor>().HttpContext?.User
+                ?? new ClaimsPrincipal()
+            );
 
             // Add exception handlers
             services.AddValidationExceptionHandler();
@@ -143,6 +135,49 @@ internal static class Extensions
 
             builder.AddAgents();
             builder.AddSummarizer();
+        }
+    }
+
+    extension(IServiceCollection services)
+    {
+        internal void AddAuthorizationPolicies()
+        {
+            services
+                .AddAuthorizationBuilder()
+                .AddPolicy(Authorization.Policies.AdminRead, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Admin)
+                        .RequireScope($"{Services.Rating}_{Authorization.Actions.Read}");
+                })
+                .AddPolicy(Authorization.Policies.AdminWrite, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Admin)
+                        .RequireScope($"{Services.Rating}_{Authorization.Actions.Write}");
+                })
+                .AddPolicy(Authorization.Policies.Read, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireScope($"{Services.Rating}_{Authorization.Actions.Read}");
+                })
+                .AddPolicy(Authorization.Policies.Write, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Customer, Authorization.Roles.Admin)
+                        .RequireScope($"{Services.Rating}_{Authorization.Actions.Write}");
+                })
+                .SetDefaultPolicy(
+                    new AuthorizationPolicyBuilder()
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Customer, Authorization.Roles.Admin)
+                        .RequireScope($"{Services.Rating}_{Authorization.Actions.Write}")
+                        .Build()
+                );
         }
     }
 }

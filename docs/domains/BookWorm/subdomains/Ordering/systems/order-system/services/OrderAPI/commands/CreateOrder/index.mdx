@@ -52,13 +52,13 @@ Accepts no request body; basket items and unit prices are resolved server-side.
 
 ## Behavior & Side Effects
 
-- **Server-side basket and price resolution:** Fetches the buyer's basket via [[query|GetBasketGrpc]] (10s deadline) and resolves authoritative book pricing (`priceSale ?? price`) via [[query|GetBooksGrpc]] (10s deadline). Missing catalog books return `404 Not Found`.
-- **Distributed per-buyer lock:** Acquires a 1-minute Redis distributed lock (`order-create:{userId}`) to prevent concurrent checkouts by the same buyer (`409 Conflict` if already held).
+- **Server-side basket and price resolution:** Fetches the buyer's basket via [[query|GetBasketGrpc]] (10s deadline) and resolves authoritative book pricing (`priceSale ?? price`) via [[query|GetBooksGrpc]] (10s deadline). Missing catalog books return `404 Not Found`; empty baskets, out-of-stock books, and null or non-positive book prices are rejected with a domain error.
+- **Distributed per-buyer lock & pending-checkout guard:** Acquires a 1-minute Redis distributed lock (`order-create:{userId}`) to prevent concurrent checkouts by the same buyer (`409 Conflict` if already held), releases the lock with `CancellationToken.None`, and records a short-lived `order-checkout-pending:{userId}` marker until asynchronous basket deletion completes or fails to prevent double-checkout TOCTOU races.
 - **Persistence and event pipeline:** Saves the [[entity|order]] in `New` status, appends the placement event to the event store, and publishes [[event|UserCheckedOutIntegrationEvent]] via transactional outbox to [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]] (partitioned by `OrderId`) to start [[service|order-orchestration]].
 - **Idempotency key lifecycle:** Claims `Request-Id` in Redis for 3600 seconds (`409 Conflict` on replay) and deletes the key if the operation fails with `5xx`.
 
 :::note
-[[query|GetBasketGrpc]] returns an empty response when no basket exists rather than `NotFound`, and `CreateOrder` does not reject an empty item list—an empty basket proceeds to persistence and returns `201 Created` if saved.
+[[query|GetBasketGrpc]] returns an empty response when no basket exists rather than `NotFound`, and `CreateOrder` rejects empty baskets before persisting an order.
 :::
 
 ## Error Responses

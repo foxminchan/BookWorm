@@ -34,6 +34,43 @@ public sealed class CatalogToolsTests
     }
 
     [Test]
+    public async Task GivenDescriptionExceedingMaxLength_WhenSearchCatalog_ThenShouldReturnValidationMessage()
+    {
+        // Arrange
+        var oversizedDescription = new string('a', 501);
+
+        // Act
+        var result = await _sut.SearchCatalogAsync(oversizedDescription);
+
+        // Assert
+        result.ShouldBe("Description must not exceed 500 characters.");
+        _bookService.Verify(
+            x => x.ListBooksAsync(It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GivenDescriptionAtMaxLength_WhenSearchCatalog_ThenShouldCallBookService()
+    {
+        // Arrange
+        var maxLengthDescription = new string('a', 500);
+        _bookService
+            .Setup(x => x.ListBooksAsync(maxLengthDescription, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        // Act
+        var result = await _sut.SearchCatalogAsync(maxLengthDescription);
+
+        // Assert
+        result.ShouldContain("couldn't find any books");
+        _bookService.Verify(
+            x => x.ListBooksAsync(maxLengthDescription, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+    }
+
+    [Test]
     public async Task GivenServiceThrowsRpcException_WhenSearchCatalog_ThenShouldReturnErrorMessage()
     {
         // Arrange

@@ -37,6 +37,9 @@ internal sealed class InputValidationExecutor(
         true
     )
 {
+    private const string UntrustedRoleRejectionMessage =
+        "I'm sorry, but I can't process that request. Please rephrase your question about books or our bookstore services.";
+
     public InputValidationExecutor(GovernanceKernel? governanceKernel = null)
         : this(new PromptValidationService(new GovernancePromptSafetyEvaluator(governanceKernel)))
     { }
@@ -84,23 +87,16 @@ internal sealed class InputValidationExecutor(
             return new RejectedInput(new(ChatRole.Assistant, emptyOutcome.RejectionReason!));
         }
 
-        List<ChatMessage> updatedMessages = [.. messages];
-        ChatMessage? lastValidatedUserMessage = null;
+        List<ChatMessage> validatedUserMessages = [];
 
-        for (var i = 0; i < updatedMessages.Count; i++)
+        foreach (var current in messages)
         {
-            var current = updatedMessages[i];
-
             if (current.Role == ChatRole.System)
             {
-                return new RejectedInput(
-                    new(
-                        ChatRole.Assistant,
-                        "I'm sorry, but I can't process that request. Please rephrase your question about books or our bookstore services."
-                    )
-                );
+                return new RejectedInput(new(ChatRole.Assistant, UntrustedRoleRejectionMessage));
             }
 
+            // Never forward untrusted client-supplied Assistant or Tool messages downstream.
             if (current.Role != ChatRole.User)
             {
                 continue;
@@ -112,25 +108,14 @@ internal sealed class InputValidationExecutor(
                 return new RejectedInput(new(ChatRole.Assistant, outcome.RejectionReason!));
             }
 
-            var sanitizedMessage = new ChatMessage(ChatRole.User, outcome.Prompt!.Value);
-            updatedMessages[i] = sanitizedMessage;
-            lastValidatedUserMessage = sanitizedMessage;
+            validatedUserMessages.Add(new(ChatRole.User, outcome.Prompt!.Value));
         }
 
-        if (lastValidatedUserMessage is not null)
+        if (validatedUserMessages.Count == 0)
         {
-            return new AcceptedInput(lastValidatedUserMessage, updatedMessages);
+            return new RejectedInput(new(ChatRole.Assistant, UntrustedRoleRejectionMessage));
         }
 
-        var fallbackOutcome = validationService.Validate(messages[^1].Text);
-        if (!fallbackOutcome.IsAccepted)
-        {
-            return new RejectedInput(new(ChatRole.Assistant, fallbackOutcome.RejectionReason!));
-        }
-
-        lastValidatedUserMessage = new(ChatRole.User, fallbackOutcome.Prompt!.Value);
-        updatedMessages[^1] = lastValidatedUserMessage;
-
-        return new AcceptedInput(lastValidatedUserMessage, updatedMessages);
+        return new AcceptedInput(validatedUserMessages[^1], validatedUserMessages);
     }
 }

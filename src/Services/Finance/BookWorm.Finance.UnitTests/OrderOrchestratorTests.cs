@@ -45,8 +45,8 @@ public sealed class OrderOrchestratorTests
 
         result.OrderId.ShouldBe(orderId);
         result.BasketId.ShouldBe(basketId);
-        result.FullName.ShouldBe("Jane Doe");
-        result.Email.ShouldBe("jane@example.com");
+        result.FullName.ShouldBe("John Doe");
+        result.Email.ShouldBe("john@example.com");
         result.TotalMoney.ShouldBe(75.25m);
         result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Completed);
         result.TimeoutRetryCount.ShouldBe(0);
@@ -59,6 +59,10 @@ public sealed class OrderOrchestratorTests
                 nameof(PublishDeleteBasketCompleteActivity),
                 nameof(PublishCompleteOrderActivity),
             ]);
+
+        var completeCmd = harness.CalledActivities[2].Input.ShouldBeOfType<CompleteOrderCommand>();
+        completeCmd.FullName.ShouldBe("John Doe");
+        completeCmd.Email.ShouldBe("john@example.com");
     }
 
     [Test]
@@ -127,13 +131,17 @@ public sealed class OrderOrchestratorTests
         var result = await runTask;
 
         result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Cancelled);
-        result.FullName.ShouldBe("Bob Doe");
-        result.Email.ShouldBe("bob@example.com");
+        result.FullName.ShouldBe("John Doe");
+        result.Email.ShouldBe("john@example.com");
         result.TotalMoney.ShouldBe(180.00m);
 
         harness
             .CalledActivities.Select(a => a.Name)
             .ShouldBe([nameof(PublishPlaceOrderActivity), nameof(PublishCancelOrderActivity)]);
+
+        var cancelCmd = harness.CalledActivities[1].Input.ShouldBeOfType<CancelOrderCommand>();
+        cancelCmd.FullName.ShouldBe("John Doe");
+        cancelCmd.Email.ShouldBe("john@example.com");
     }
 
     [Test]

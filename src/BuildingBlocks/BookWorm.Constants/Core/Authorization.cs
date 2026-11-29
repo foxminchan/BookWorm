@@ -11,10 +11,14 @@ public static class Authorization
 
     public static class Policies
     {
-        public const string Admin = Roles.Admin;
-        public const string BusinessUser = Roles.BusinessUser;
-        public const string Customer = Roles.Customer;
+        public const string AdminRead = $"{Roles.Admin}_{Actions.Read}";
+        public const string AdminWrite = $"{Roles.Admin}_{Actions.Write}";
+        public const string BusinessUserRead = $"{Roles.BusinessUser}_{Actions.Read}";
+        public const string BusinessUserWrite = $"{Roles.BusinessUser}_{Actions.Write}";
+        public const string CustomerRead = $"{Roles.Customer}_{Actions.Read}";
+        public const string CustomerWrite = $"{Roles.Customer}_{Actions.Write}";
         public const string Read = Actions.Read;
+        public const string Write = Actions.Write;
     }
 
     public static class Actions

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using BookWorm.Chat.Orchestration;
 using Microsoft.Agents.AI;
@@ -251,5 +252,80 @@ public sealed class AGUIClientContextMiddlewareTests
         {
             AGUIRunContext.Current.ShouldBeNull();
         }
+    }
+
+    [Test]
+    public async Task GivenOversizedAGUIContextAndState_WhenInvoking_ThenShouldTruncatePayloadsToConfiguredCap()
+    {
+        // Arrange
+        List<ChatMessage>? capturedMessages = null;
+
+        var innerClient = new Mock<IChatClient>();
+        innerClient
+            .Setup(c =>
+                c.GetResponseAsync(
+                    It.IsAny<IEnumerable<ChatMessage>>(),
+                    It.IsAny<ChatOptions?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback<IEnumerable<ChatMessage>, ChatOptions?, CancellationToken>(
+                (msgs, _, _) => capturedMessages = [.. msgs]
+            )
+            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok")));
+
+        using var client = innerClient.Object.AsBuilder().UseAGUIClientContext().Build();
+
+        // Multi-byte UTF-8 payloads well above the 4 KB cap
+        var largeContext = JsonElement.Parse($$"""{"payload":"{{new string('é', 5000)}}"}""");
+        var largeState = JsonElement.Parse($$"""{"payload":"{{new string('x', 10000)}}"}""");
+
+        var runOptions = new ChatClientAgentRunOptions(
+            new()
+            {
+                AdditionalProperties = new()
+                {
+                    ["ag_ui_context"] = largeContext,
+                    ["ag_ui_state"] = largeState,
+                },
+            }
+        );
+
+        // Act
+        using (AGUIRunContext.Push(runOptions))
+        {
+            await client.GetResponseAsync([new(ChatRole.User, "Hello")], new());
+        }
+
+        // Assert
+        capturedMessages.ShouldNotBeNull();
+        capturedMessages.Count.ShouldBe(2);
+
+        var promptText = capturedMessages[0].Text;
+        promptText.ShouldContain("... [truncated]");
+
+        var contextStart =
+            promptText.IndexOf("<ag_ui_context encoding=\"json\">", StringComparison.Ordinal)
+            + "<ag_ui_context encoding=\"json\">".Length;
+        var contextEnd = promptText.IndexOf("</ag_ui_context>", StringComparison.Ordinal);
+        var deserializedContext = JsonSerializer.Deserialize<string>(
+            promptText[contextStart..contextEnd]
+        );
+        deserializedContext.ShouldNotBeNull();
+        Encoding
+            .UTF8.GetByteCount(deserializedContext)
+            .ShouldBeLessThanOrEqualTo(AGUIClientContextMiddleware.MaxContextBytes);
+
+        var stateStart =
+            promptText.IndexOf("<ag_ui_state encoding=\"json\">", StringComparison.Ordinal)
+            + "<ag_ui_state encoding=\"json\">".Length;
+        var stateEnd = promptText.IndexOf("</ag_ui_state>", StringComparison.Ordinal);
+        var deserializedState = JsonSerializer.Deserialize<string>(
+            promptText[stateStart..stateEnd]
+        );
+        deserializedState.ShouldNotBeNull();
+        Encoding
+            .UTF8.GetByteCount(deserializedState)
+            .ShouldBeLessThanOrEqualTo(AGUIClientContextMiddleware.MaxStateBytes);
     }
 }

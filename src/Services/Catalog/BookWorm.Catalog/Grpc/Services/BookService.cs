@@ -19,7 +19,7 @@ internal sealed class BookService(
     IFusionCache cache
 ) : BookGrpcService.BookGrpcServiceBase
 {
-    [Authorize(Policy = Authorization.Policies.Admin)]
+    [Authorize(Policy = Authorization.Policies.AdminRead)]
     public override async Task<GetDashboardResponse> GetDashboard(
         GetDashboardRequest request,
         ServerCallContext context
@@ -55,7 +55,13 @@ internal sealed class BookService(
             );
         }
 
-        var bookId = Guid.Parse(request.BookId);
+        if (!Guid.TryParse(request.BookId, out var bookId))
+        {
+            throw new RpcException(
+                new(StatusCode.InvalidArgument, $"Invalid book id '{request.BookId}'.")
+            );
+        }
+
         var book = await cache.GetOrSetAsync(
             CatalogCacheKeys.BookSummary(bookId),
             async ct =>
@@ -85,14 +91,40 @@ internal sealed class BookService(
             );
         }
 
-        var bookIds = request.BookIds.Select(Guid.Parse).Distinct().ToArray();
+        if (request.BookIds.Count > Pagination.DefaultQueryLimit)
+        {
+            throw new RpcException(
+                new(
+                    StatusCode.InvalidArgument,
+                    $"Cannot request more than {Pagination.DefaultQueryLimit} book ids in a single batch."
+                )
+            );
+        }
 
-        if (bookIds.Length == 0)
+        if (request.BookIds.Count == 0)
         {
             return new();
         }
 
-        Dictionary<Guid, BookSummary> summaries = new(bookIds.Length);
+        List<Guid> bookIds = [with(request.BookIds.Count)];
+        HashSet<Guid> seenIds = [with(request.BookIds.Count)];
+
+        foreach (var rawId in request.BookIds)
+        {
+            if (!Guid.TryParse(rawId, out var parsedId))
+            {
+                throw new RpcException(
+                    new(StatusCode.InvalidArgument, $"Invalid book id '{rawId}'.")
+                );
+            }
+
+            if (seenIds.Add(parsedId))
+            {
+                bookIds.Add(parsedId);
+            }
+        }
+
+        Dictionary<Guid, BookSummary> summaries = new(bookIds.Count);
         List<Guid> missingIds = [];
 
         foreach (var bookId in bookIds)

@@ -21,9 +21,11 @@ internal sealed class AgentAuthenticationMessageHandler(
     {
         var exchangeOptions = optionsMonitor.Get(serviceKey);
 
-        if (exchangeOptions.Scopes.Length <= 0)
+        if (exchangeOptions.Scopes is not { Length: > 0 })
         {
-            return await base.SendAsync(request, cancellationToken);
+            throw new InvalidOperationException(
+                $"No OAuth scopes are configured for agent token exchange service '{serviceKey}'."
+            );
         }
 
         var provider = (

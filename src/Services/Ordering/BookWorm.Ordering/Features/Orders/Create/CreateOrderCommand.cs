@@ -1,7 +1,7 @@
-using System.Globalization;
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Utilities.Guards;
 using BookWorm.Ordering.Extensions;
+using Microsoft.Extensions.Caching.Distributed;
 using ZiggyCreatures.Caching.Fusion.Locking.Distributed;
 
 namespace BookWorm.Ordering.Features.Orders.Create;
@@ -15,7 +15,8 @@ internal sealed class CreateOrderHandler(
     IFusionCacheDistributedLocker distributedLocker,
     ILogger<CreateOrderHandler> logger,
     IBasketService basketService,
-    IBookService bookService
+    IBookService bookService,
+    IDistributedCache distributedCache
 ) : ICommandHandler<CreateOrderCommand, OrderId>
 {
     private const string CacheName = "ordering";
@@ -29,6 +30,7 @@ internal sealed class CreateOrderHandler(
 
         var userIdStr = userId.ToString();
         var lockName = $"order-create:{userIdStr}";
+        var pendingCheckoutKey = PendingCheckoutKey(userIdStr);
 
         var locker = await distributedLocker.AcquireLockAsync(
             CacheName,
@@ -43,6 +45,18 @@ internal sealed class CreateOrderHandler(
 
         try
         {
+            var pendingCheckout = await distributedCache.GetAsync(
+                pendingCheckoutKey,
+                cancellationToken
+            );
+
+            if (pendingCheckout is { Length: > 0 })
+            {
+                throw new InvalidOperationException(
+                    "A previous checkout is still being processed."
+                );
+            }
+
             var basketItems = await basketService.GetBasket(cancellationToken);
 
             Guard.Against.EmptyBasket(basketItems.Items);
@@ -63,13 +77,12 @@ internal sealed class CreateOrderHandler(
                     Guard.Against.NotFound(book, item.Id);
                     Guard.Against.OutOfStock(book);
 
-                    decimal? bookPrice = book.PriceSale ?? book.Price;
-
-                    return new OrderItem(
-                        Guid.Parse(book.Id),
-                        item.Quantity,
-                        Convert.ToDecimal(bookPrice, CultureInfo.InvariantCulture)
+                    var bookPrice = Guard.Against.InvalidBookPrice(
+                        book.PriceSale ?? book.Price,
+                        book.Id
                     );
+
+                    return new OrderItem(Guid.Parse(book.Id), item.Quantity, bookPrice);
                 }),
             ];
 
@@ -77,6 +90,14 @@ internal sealed class CreateOrderHandler(
 
             var result = await repository.AddAsync(order, cancellationToken);
             await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+
+            await distributedCache.SetAsync(
+                pendingCheckoutKey,
+                result.Id.Value.ToByteArray(),
+                new() { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1) },
+                CancellationToken.None
+            );
+
             return result.Id;
         }
         finally
@@ -89,8 +110,13 @@ internal sealed class CreateOrderHandler(
                 lockName,
                 locker,
                 logger,
-                cancellationToken
+                CancellationToken.None
             );
         }
+    }
+
+    internal static string PendingCheckoutKey(string userId)
+    {
+        return $"order-checkout-pending:{userId}";
     }
 }

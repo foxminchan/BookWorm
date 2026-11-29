@@ -40,17 +40,17 @@ BookWorm runs on an Azure Container Apps environment provisioned per resource gr
 
 Backend routes match in registration order; the Storefront catch-all route carries the lowest routing priority.
 
-| Route pattern                                                | Destination              | Routing behavior                                                |
-| :----------------------------------------------------------- | :----------------------- | :-------------------------------------------------------------- |
-| `/chatting/{**remainder}`                                    | [[service\|chat-api]]    | Strips `/chatting` prefix; preserves host and forwarded headers |
-| `/rating/{**remainder}`                                      | [[service\|rating-api]]  | Strips `/rating` prefix; preserves host and forwarded headers   |
-| `/ordering/{**remainder}`                                    | [[service\|order-api]]   | Strips `/ordering` prefix; preserves host and forwarded headers |
-| `/basket/{**remainder}`                                      | [[service\|basket-api]]  | Strips `/basket` prefix; preserves host and forwarded headers   |
-| `/catalog/{**remainder}`                                     | [[service\|catalog-api]] | Strips `/catalog` prefix; preserves host and forwarded headers  |
-| `/entra/{**remainder}`                                       | [[service\|oauth-api]]   | Strips `/entra` prefix; forwards to external identity provider  |
-| `/backoffice/{**remainder}`                                  | Backoffice               | Routes staff administration microfrontend                       |
-| `/basket`, `/checkout/*`, `/account/*`, `/commerce-assets/*` | Commerce                 | Routes customer checkout and account microfrontend              |
-| `/{**remainder}`                                             | Storefront               | Catch-all storefront microfrontend (lowest priority)            |
+| Route pattern                                                                                                                                            | Destination              | Routing behavior                                                                                                                               |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/chatting/{**remainder}`                                                                                                                                | [[service\|chat-api]]    | Strips `/chatting` prefix; preserves host and forwarded headers                                                                                |
+| `/rating/{**remainder}`                                                                                                                                  | [[service\|rating-api]]  | Strips `/rating` prefix; preserves host and forwarded headers                                                                                  |
+| `/ordering/{**remainder}`                                                                                                                                | [[service\|order-api]]   | Strips `/ordering` prefix; preserves host and forwarded headers                                                                                |
+| `/basket/{**remainder}`                                                                                                                                  | [[service\|basket-api]]  | Strips `/basket` prefix; preserves host and forwarded headers                                                                                  |
+| `/catalog/{**remainder}`                                                                                                                                 | [[service\|catalog-api]] | Strips `/catalog` prefix; preserves host and forwarded headers                                                                                 |
+| `/entra/{tenantId:guid}/v2.0/.well-known/openid-configuration`, `/entra/{tenantId:guid}/oauth2/v2.0/token`, `/entra/{tenantId:guid}/discovery/v2.0/keys` | [[service\|oauth-api]]   | Strips `/entra` prefix; forwards only GUID-scoped OIDC discovery (`GET`), token (`POST`), and JWKS (`GET`) paths to external identity provider |
+| `/backoffice/{**remainder}`                                                                                                                              | Backoffice               | Routes staff administration microfrontend                                                                                                      |
+| `/basket`, `/checkout/*`, `/account/*`, `/commerce-assets/*`                                                                                             | Commerce                 | Routes customer checkout and account microfrontend                                                                                             |
+| `/{**remainder}`                                                                                                                                         | Storefront               | Catch-all storefront microfrontend (lowest priority)                                                                                           |
 
 <AccordionGroup>
 	<Accordion title="Deployment Targeting & External Parameters">

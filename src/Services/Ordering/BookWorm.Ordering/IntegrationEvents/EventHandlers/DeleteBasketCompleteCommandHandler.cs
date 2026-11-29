@@ -1,18 +1,35 @@
 using BookWorm.Contracts;
+using BookWorm.Ordering.Features.Orders.Create;
+using Microsoft.Extensions.Caching.Distributed;
 using Wolverine.Attributes;
 
 namespace BookWorm.Ordering.IntegrationEvents.EventHandlers;
 
 internal sealed partial class DeleteBasketCompleteCommandHandler(
-    ILogger<DeleteBasketCompleteCommandHandler> logger
+    ILogger<DeleteBasketCompleteCommandHandler> logger,
+    IOrderRepository? repository = null,
+    IDistributedCache? distributedCache = null
 )
 {
     [WolverineHandler]
-    public Task Handle(DeleteBasketCompleteCommand message, CancellationToken cancellationToken)
+    public async Task Handle(
+        DeleteBasketCompleteCommand message,
+        CancellationToken cancellationToken
+    )
     {
         LogBasketDeletionCompleted(logger, message.OrderId, message.TotalMoney);
 
-        return Task.CompletedTask;
+        if (repository is not null && distributedCache is not null)
+        {
+            var order = await repository.GetByIdAsync(message.OrderId, cancellationToken);
+            if (order is not null)
+            {
+                await distributedCache.RemoveAsync(
+                    CreateOrderHandler.PendingCheckoutKey(order.BuyerId.ToString()),
+                    CancellationToken.None
+                );
+            }
+        }
     }
 
     [LoggerMessage(

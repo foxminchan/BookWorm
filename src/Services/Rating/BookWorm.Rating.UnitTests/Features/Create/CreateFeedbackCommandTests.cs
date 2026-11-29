@@ -1,8 +1,10 @@
 using System.Reflection;
 using System.Security.Claims;
+using BookWorm.Rating.Domain.Exceptions;
 using BookWorm.Rating.Domain.FeedbackAggregator;
 using BookWorm.Rating.Features.Create;
 using BookWorm.SharedKernel.SeedWork;
+using Microsoft.Identity.Web;
 
 namespace BookWorm.Rating.UnitTests.Features.Create;
 
@@ -187,7 +189,7 @@ public sealed class CreateFeedbackCommandTests
     {
         // Arrange
         var command = _faker.Generate();
-        var handler = new CreateFeedbackHandler(_repositoryMock.Object);
+        var handler = new CreateFeedbackHandler(_repositoryMock.Object, new());
 
         // Act
         var act = async () => await handler.Handle(command, CancellationToken.None);
@@ -197,6 +199,123 @@ public sealed class CreateFeedbackCommandTests
         exception.Message.ShouldBe("User is not authenticated.");
         _repositoryMock.Verify(
             r => r.AddAsync(It.IsAny<Feedback>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GivenVerifiedGivenAndSurnameClaims_WhenHandlingCreateFeedback_ThenShouldOverrideClientSuppliedName()
+    {
+        // Arrange
+        var command = new CreateFeedbackCommand(
+            Guid.CreateVersion7(),
+            "SpoofedFirst",
+            "SpoofedLast",
+            "Great book!",
+            5
+        );
+        var userId = Guid.CreateVersion7().ToString();
+        var claimsPrincipal = new ClaimsPrincipal(
+            new ClaimsIdentity(
+                [
+                    new(ClaimTypes.NameIdentifier, userId),
+                    new(ClaimTypes.GivenName, "Alice"),
+                    new(ClaimTypes.Surname, "Smith"),
+                ],
+                "TestAuth"
+            )
+        );
+        var handler = new CreateFeedbackHandler(_repositoryMock.Object, claimsPrincipal);
+        Feedback? captured = null;
+
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<Feedback>(), It.IsAny<CancellationToken>()))
+            .Callback<Feedback, CancellationToken>((f, _) => captured = f)
+            .ReturnsAsync((Feedback f, CancellationToken _) => f);
+
+        // Act
+        await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        captured.ShouldNotBeNull();
+        captured.FirstName.ShouldBe("Alice");
+        captured.LastName.ShouldBe("Smith");
+        captured.UserId.ShouldBe(userId);
+    }
+
+    [Test]
+    public async Task GivenVerifiedFullNameClaim_WhenHandlingCreateFeedback_ThenShouldSplitAndOverrideClientSuppliedName()
+    {
+        // Arrange
+        var command = new CreateFeedbackCommand(
+            Guid.CreateVersion7(),
+            "SpoofedFirst",
+            "SpoofedLast",
+            "Informative read.",
+            4
+        );
+        var userId = Guid.CreateVersion7().ToString();
+        var claimsPrincipal = new ClaimsPrincipal(
+            new ClaimsIdentity(
+                [new(ClaimTypes.NameIdentifier, userId), new(ClaimConstants.Name, "Bob Jones")],
+                "TestAuth"
+            )
+        );
+        var handler = new CreateFeedbackHandler(_repositoryMock.Object, claimsPrincipal);
+        Feedback? captured = null;
+
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<Feedback>(), It.IsAny<CancellationToken>()))
+            .Callback<Feedback, CancellationToken>((f, _) => captured = f)
+            .ReturnsAsync((Feedback f, CancellationToken _) => f);
+
+        // Act
+        await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        captured.ShouldNotBeNull();
+        captured.FirstName.ShouldBe("Bob");
+        captured.LastName.ShouldBe("Jones");
+    }
+
+    [Test]
+    public async Task GivenExistingFeedbackForUserAndBook_WhenHandlingCreateFeedback_ThenShouldThrowRatingDomainException()
+    {
+        // Arrange
+        var command = _faker.Generate();
+        var userId = Guid.CreateVersion7().ToString();
+        var claimsPrincipal = new ClaimsPrincipal(
+            new ClaimsIdentity([new(ClaimTypes.NameIdentifier, userId)], "TestAuth")
+        );
+        var existingFeedback = new Feedback(
+            command.BookId,
+            "Existing",
+            "Reviewer",
+            "Already reviewed",
+            5,
+            userId
+        );
+
+        _repositoryMock
+            .Setup(r => r.GetByIdAsync((Guid)existingFeedback.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingFeedback);
+
+        var handler = new CreateFeedbackHandler(_repositoryMock.Object, claimsPrincipal);
+
+        // Act
+        var act = async () => await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        var exception = await act.ShouldThrowAsync<RatingDomainException>();
+        exception.Message.ShouldBe(
+            $"User has already submitted feedback for book '{command.BookId}'."
+        );
+        _repositoryMock.Verify(
+            r => r.AddAsync(It.IsAny<Feedback>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _repositoryMock.Verify(
+            r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Never
         );
     }

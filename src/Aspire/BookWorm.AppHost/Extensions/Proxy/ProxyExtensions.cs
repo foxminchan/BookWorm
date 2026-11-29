@@ -5,6 +5,13 @@ namespace BookWorm.AppHost.Extensions.Proxy;
 
 internal static class ProxyExtensions
 {
+    internal static readonly (string Pattern, string[] Methods)[] EntraProxyRoutes =
+    [
+        ("/entra/{tenantId:guid}/v2.0/.well-known/openid-configuration", [HttpMethod.Get.Method]),
+        ("/entra/{tenantId:guid}/oauth2/v2.0/token", [HttpMethod.Post.Method]),
+        ("/entra/{tenantId:guid}/discovery/v2.0/keys", [HttpMethod.Get.Method]),
+    ];
+
     extension(IResourceBuilder<YarpResource> builder)
     {
         public EndpointReference GetBrowserEndpoint()
@@ -47,22 +54,26 @@ internal static class ProxyExtensions
                         .WithTransformPathPrefix("/")
                         .WithTransformUseOriginalHostHeader()
                         .WithTransformPathRemovePrefix($"/{service.Name}")
-                        .WithTransformXForwarded()
-                        .WithTransformResponseHeader(
-                            "X-Powered-By",
-                            $"{nameof(BookWorm)} {nameof(Services.Gateway)}"
-                        );
+                        .WithTransformXForwarded();
+
+                    ApplySecurityHeaders(routeBuilder);
                 }
 
                 var nextOrder = services.Count;
 
                 if (entraExternal is not null)
                 {
-                    yarpBuilder
-                        .AddRoute("/entra/{**remainder}", entraExternal)
-                        .WithOrder(nextOrder++)
-                        .WithTransformPathRemovePrefix("/entra")
-                        .WithTransformUseOriginalHostHeader(false);
+                    foreach (var (pattern, methods) in EntraProxyRoutes)
+                    {
+                        var entraRoute = yarpBuilder
+                            .AddRoute(pattern, entraExternal)
+                            .WithMatchMethods(methods)
+                            .WithOrder(nextOrder++)
+                            .WithTransformPathRemovePrefix("/entra")
+                            .WithTransformUseOriginalHostHeader(false);
+
+                        ApplySecurityHeaders(entraRoute);
+                    }
                 }
 
                 var serviceNames = services
@@ -84,6 +95,8 @@ internal static class ProxyExtensions
                         .WithOrder(order)
                         .WithTransformUseOriginalHostHeader()
                         .WithTransformXForwarded();
+
+                    ApplySecurityHeaders(routeBuilder);
 
                     if (!string.IsNullOrWhiteSpace(frontend.ZoneName))
                     {
@@ -142,5 +155,24 @@ internal static class ProxyExtensions
         }
 
         return nextOrder++;
+    }
+
+    internal static void ApplySecurityHeaders(YarpRoute routeBuilder)
+    {
+        routeBuilder
+            .WithTransformResponseHeaderRemove("X-Powered-By")
+            .WithTransformResponseHeaderRemove("Server")
+            .WithTransformResponseHeader("X-Content-Type-Options", "nosniff", false)
+            .WithTransformResponseHeader(
+                "Referrer-Policy",
+                "strict-origin-when-cross-origin",
+                false
+            )
+            .WithTransformResponseHeader("X-Frame-Options", "DENY", false)
+            .WithTransformResponseHeader(
+                "Strict-Transport-Security",
+                "max-age=63072000; includeSubDomains; preload",
+                false
+            );
     }
 }

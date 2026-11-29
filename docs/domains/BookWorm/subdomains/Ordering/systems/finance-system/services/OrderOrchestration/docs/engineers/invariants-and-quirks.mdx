@@ -10,7 +10,7 @@ Engineering invariants and known contract quirks for [[service|order-orchestrati
 
 - **Deterministic instance keying:** Consumes [[event|UserCheckedOutIntegrationEvent]] and starts a Durable Functions orchestration keyed by `OrderId` so duplicate event deliveries do not spawn parallel sagas.
 - **LIFO compensation:** Dispatches [[command|PlaceOrderCommand]] to [[service|basket-api]] and [[service|notification-api]]. If [[service|basket-api]] emits [[event|BasketDeletedFailedIntegrationEvent]], the saga issues [[command|DeleteBasketFailedCommand]] to [[service|order-api]] to compensate; otherwise [[event|BasketDeletedCompleteIntegrationEvent]] advances the workflow via [[command|DeleteBasketCompleteCommand]].
-- **Order lifecycle notifications:** Consumes [[event|OrderStatusChangedToCompleteIntegrationEvent]] and [[event|OrderStatusChangedToCancelIntegrationEvent]] to dispatch [[command|CompleteOrderCommand]] and [[command|CancelOrderCommand]] respectively.
+- **Order lifecycle notifications:** Consumes [[event|OrderStatusChangedToCompleteIntegrationEvent]] and [[event|OrderStatusChangedToCancelIntegrationEvent]] to dispatch [[command|CompleteOrderCommand]] and [[command|CancelOrderCommand]] respectively, preserving the original customer's `fullName` and `email` from order placement rather than overwriting them with an administrator's contact details.
 - **Nullable contact tolerance:** Customer `email` and `fullName` may be `null` on checkout events; the saga still executes basket cleanup and delegates email-skipping to [[service|notification-api]].
 
 ## Runtime & Dead-Letter Behavior

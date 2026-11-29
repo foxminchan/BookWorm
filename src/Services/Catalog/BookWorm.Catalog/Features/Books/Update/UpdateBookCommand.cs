@@ -44,7 +44,8 @@ internal sealed class UpdateBookHandler(IBookRepository repository)
             );
         }
 
-        var imageName = request.IsRemoveImage ? null : request.ImageUrn ?? book.Image;
+        var existingImage = book.Image;
+        var imageName = request.IsRemoveImage ? null : request.ImageUrn ?? existingImage;
 
         book.Update(
             request.Name,
@@ -58,6 +59,11 @@ internal sealed class UpdateBookHandler(IBookRepository repository)
         );
 
         await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+
+        if (request.IsRemoveImage)
+        {
+            request.ImageUrn = existingImage;
+        }
 
         return Unit.Value;
     }

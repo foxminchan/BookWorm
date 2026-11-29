@@ -131,7 +131,7 @@ az monitor log-analytics query --workspace "${WORKSPACE_ID}" \
 <Accordion title="Alert: PostgreSQL or Redis Saturation">
 
 1. Verify `cpu_percent` and `storage_percent` on `<POSTGRES_SERVER>` and `usedmemorypercentage` on `<REDIS_NAME>` using Step 4.
-2. Check for runaway batch jobs in **Quartz Dashboard** (`https://quartz-dashboard.<DOMAIN>/quartz`) or stuck sagas in **Finance Orchestrator**.
+2. Check for runaway batch jobs in **Quartz Dashboard** (internal ingress `quartz-dashboard`, `/quartz`) or stuck sagas in **Finance Orchestrator**.
 3. Scale compute/storage SKUs temporarily or pause non-critical batch ingestion until saturation subsides.
 
 </Accordion>
