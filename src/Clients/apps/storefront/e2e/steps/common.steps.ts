@@ -118,9 +118,7 @@ When("I click {string}", async ({ page }, buttonText: string) => {
 
 // URL assertions
 Then("the URL should contain {string}", async ({ page }, urlPart: string) => {
-  await page.waitForTimeout(500);
-  const url = page.url();
-  expect(url).toContain(urlPart);
+  await expect(page).toHaveURL((url) => url.href.includes(urlPart));
 });
 
 Then(

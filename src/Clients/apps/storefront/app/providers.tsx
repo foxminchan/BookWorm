@@ -122,6 +122,18 @@ function ProvidersContent({
 
   useWebMCPTools(!shouldShowCopilot);
 
+  const mainContent = <div className="pb-16 md:pb-0">{children}</div>;
+  const renderedContent = shouldShowCopilot ? (
+    <CopilotKitProvider
+      runtimeUrl={COPILOT_RUNTIME_URL}
+      generativeUI={{ ui: bookwormCatalog }}
+    >
+      {mainContent}
+    </CopilotKitProvider>
+  ) : (
+    mainContent
+  );
+
   return (
     <QueryClientProvider client={queryClient}>
       <NextThemesProvider
@@ -131,18 +143,7 @@ function ProvidersContent({
         enableColorScheme
       >
         <PrefetchCrossZoneLinksProvider>
-          {isMocksReady ? (
-            shouldShowCopilot ? (
-              <CopilotKitProvider
-                runtimeUrl={COPILOT_RUNTIME_URL}
-                generativeUI={{ ui: bookwormCatalog }}
-              >
-                <div className="pb-16 md:pb-0">{children}</div>
-              </CopilotKitProvider>
-            ) : (
-              <div className="pb-16 md:pb-0">{children}</div>
-            )
-          ) : null}
+          {isMocksReady ? renderedContent : null}
           <BackToTop />
         </PrefetchCrossZoneLinksProvider>
       </NextThemesProvider>

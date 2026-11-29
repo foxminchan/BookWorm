@@ -57,6 +57,7 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
   const router = useRouter();
   const { isOpen, open, close, handleMouseEnter, handleMouseLeave } =
     useDelayedToggle({ closeDelay: 150 });
+  const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const form = useForm({
     schema: searchFormSchema,
@@ -69,6 +70,24 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    const node = containerRef.current;
+    if (!node) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen) {
+        close();
+      }
+    };
+    node.addEventListener("mouseenter", handleMouseEnter);
+    node.addEventListener("mouseleave", handleMouseLeave);
+    node.addEventListener("keydown", handleKeyDown);
+    return () => {
+      node.removeEventListener("mouseenter", handleMouseEnter);
+      node.removeEventListener("mouseleave", handleMouseLeave);
+      node.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [handleMouseEnter, handleMouseLeave, isOpen, close]);
+
   const handleSearch = (data: SearchFormValues) => {
     if (data.search.trim()) {
       navigateToShopSearch(data.search, router, hardNavigate);
@@ -78,17 +97,7 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
   };
 
   return (
-    <div
-      className="relative"
-      role="search"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && isOpen) {
-          close();
-        }
-      }}
-    >
+    <div ref={containerRef} className="relative" role="search">
       <Button
         type="button"
         variant="ghost"
