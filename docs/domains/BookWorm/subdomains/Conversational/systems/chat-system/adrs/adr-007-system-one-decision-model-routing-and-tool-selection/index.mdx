@@ -68,26 +68,24 @@ For the book and Q&A specialists, a pre-turn filter reviews the recent conversat
 
 ## 5. Technical Reference
 
-### 1. Decision abstractions and Foundry System 1 client (`BookWorm.Chassis.AI.Decisions`)
+### 1. Decision abstractions and Foundry System 1 client (`ElBruno.AI.Decisions.Foundry`)
 
-- **Core abstractions:** `IDecisionClient`, `DecisionRequest`, `DecisionResponse`, `DecisionOptions`, and `DecisionQuestion` (`BinaryDecisionQuestion`, `ChoiceDecisionQuestion`, `ScoreDecisionQuestion`).
-- **Typed binding & serialization:** `DecisionDefinition<T>`, `DecisionClientTypedExtensions`, and source-generated JSON deserialization via `DecisionSerializationContext`.
-- **Provider implementation:** `FoundrySystemOneDecisionClient` and `SystemOneProtocolMapper` over `AIProjectClient.Pipeline` targeting Microsoft Foundry's `Microsoft-Decision-1` System 1 endpoint (`/providers/microsoft/v1/systemone`), evaluating `Binary` (`noul`), `Choice`, and `Score` questions with calibrated probabilities in a single pass.
-- **Observability:** OpenTelemetry tracing via `BookWorm.Chassis.AI.Decisions` / `decision.systemone`.
+- **Core abstractions (`ElBruno.AI.Decisions`):** `IDecisionClient` (`ChooseAsync`, `ScoreAsync`, `AssessAsync`), `ChoiceDecision`, `ScoreDecision`, `AssessmentDecision`, and `DecisionException`.
+- **Provider implementation (`ElBruno.AI.Decisions.Foundry`):** `FoundryDecisionClient` registered in `ModelExtensions.WithDecisionModels()` using the `AIProjectClient` endpoint, `DefaultAzureCredential`, and `IHttpClientFactory`, targeting Microsoft Foundry's `Microsoft-Decision-1` System 1 endpoint (`/providers/microsoft/v1/systemone`).
 
-### 2. Single-pass routing and safety gating (`ChatRoutingDecisionService` & `DecisionRouterExecutor`)
+### 2. Routing and safety gating (`ChatRoutingDecisionService` & `DecisionRouterExecutor`)
 
 - **Retired components:** Legacy generative `router-agent` (`RouterAgentRegistration` and `router-agent.yaml`) removed.
-- **Evaluated questions (`RoutingDefinition` / `ChatRoutingResult`):**
-  - `is_safe` (`BinaryProbability`): prompt-injection, jailbreak, or instruction-override check.
-  - `is_english` (`BinaryProbability`): English language check.
-  - `is_in_scope` (`BinaryProbability`): BookWorm bookstore domain scope check.
-  - `route` (`Choice`): selects `book-agent`, `qa-agent`, or `rating-agent` (only when a specific book catalog ID is already present).
-- **Threshold, HITL disambiguation & error handling:** Rejects requests below `ProbabilityThreshold` (`0.5`) for `is_safe`, `is_english`, or `is_in_scope` with deterministic boundary messages (`UnsafeInput`, `NonEnglish`, `OutOfScope`). When an in-scope request's `route` confidence is below `RouteConfidenceThreshold` (`0.6`), `RoutingDecision.NeedsDisambiguation` routes to `RouteDisambiguationPrepExecutor` and pauses at `RequestPort` (`RouteDisambiguationPort`, emitting `disambiguateRoute` via `IExternalRequestEnvelope`). Storefront renders the selector via `useRouteDisambiguation`, `AGUIWorkflowAgent` normalizes plain-text replies to `FunctionResultContent`, and `RouteDisambiguationResolutionExecutor` resumes routing to the chosen specialist. Handles `DecisionUnansweredException` via `HandlePartialResponse`, enforcing answered guardrail checks and defaulting safely to `Book` when `route` is unanswered.
+- **Evaluated questions:**
+  - `IsSafeProposition` (`AssessAsync`): prompt-injection, jailbreak, or instruction-override check.
+  - `IsEnglishProposition` (`AssessAsync`): English language check.
+  - `IsInScopeProposition` (`AssessAsync`): BookWorm bookstore domain scope check.
+  - `RouteInstructions` (`ChooseAsync`): selects `book-agent`, `qa-agent`, or `rating-agent` (only when a specific book catalog ID is already present).
+- **Threshold, HITL disambiguation & error handling:** Rejects requests below `ProbabilityThreshold` (`0.5`) for safety, English, or scope checks with deterministic boundary messages (`UnsafeInput`, `NonEnglish`, `OutOfScope`). When an in-scope request's `route` confidence is below `RouteConfidenceThreshold` (`0.6`), `RoutingDecision.NeedsDisambiguation` routes to `RouteDisambiguationPrepExecutor` and pauses at `RequestPort` (`RouteDisambiguationPort`, emitting `disambiguateRoute` via `IExternalRequestEnvelope`). Storefront renders the selector via `useRouteDisambiguation`, `AGUIWorkflowAgent` normalizes plain-text replies to `FunctionResultContent`, and `RouteDisambiguationResolutionExecutor` resumes routing to the chosen specialist. Defaults safely to `Book` if `ChooseAsync` throws `DecisionException`.
 
 ### 3. Dynamic per-turn tool selection (`DecisionToolSelectionMiddleware`)
 
 - **Registration:** `.UseDecisionToolSelection(sp)` on [[agent|book-agent]] and [[agent|qa-agent]] chat-client pipelines.
-- **Filtering behavior:** Evaluates candidate `AITool` definitions as `BinaryDecisionQuestion`s against the recent conversation window (`MaxContextMessages`, default `6`) and retains tools meeting `ProbabilityThreshold` (`0.5`).
+- **Filtering behavior:** Evaluates candidate `AITool` definitions via parallel `IDecisionClient.AssessAsync` calls against the recent conversation window (`MaxContextMessages`, default `6`) and retains tools meeting `ProbabilityThreshold` (`0.5`).
 - **Safety & bypass rules:** Always preserves `AlwaysIncludedToolNames` and `RequiredChatToolMode` tools; skips evaluation when `Tools` is empty or `ToolMode` is `NoneChatToolMode`; fails open (retains all tools) if the decision call fails or returns no selection.
 - **Operational & test obligations:** Requires a `Microsoft-Decision-1` deployment in Foundry; covered by `DecisionRouterExecutorTests` and `WorkflowRegistrationTests`.

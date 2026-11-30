@@ -59,14 +59,14 @@ Catalog Blob Storage (`catalog-blob`) is the authoritative object store owned ex
 
 <AccordionGroup>
 	<Accordion title="Hosting, redundancy, and failure recovery">
-		- **Local vs. Cloud:** Local development uses a persistent Azurite emulator with Azure Storage
-		Explorer; cloud environments use Azure Storage Account with TLS 1.2 minimum (`StandardLrs` in
-		Dev, `StandardZrs` in Staging, `StandardGzrs` in Production). - **Expired SAS (`403`):**
-		Re-fetch the book from [[service|catalog-api]] to mint a fresh 1-hour SAS URL. -
-		**Cross-environment URN mismatch:** Never copy `books.image` URNs across environments without
-		migrating the corresponding blobs and updating the storage account segment.
-	</Accordion>
-</AccordionGroup>
+
+- **Local vs. Cloud:** Local development uses a persistent Azurite emulator with Azure Storage Explorer; cloud environments use Azure Storage Account with TLS 1.2 minimum (`StandardLrs` in Dev, `StandardZrs` in Staging, `StandardGzrs` in Production).
+- **Expired SAS (`403`):** Re-fetch the book from [[service|catalog-api]] to mint a fresh 1-hour SAS URL.
+- **Cross-environment URN mismatch:** Never copy `books.image` URNs across environments without migrating the corresponding blobs and updating the storage account segment.
+
+      </Accordion>
+
+  </AccordionGroup>
 
 ## Architecture Visualizations
 

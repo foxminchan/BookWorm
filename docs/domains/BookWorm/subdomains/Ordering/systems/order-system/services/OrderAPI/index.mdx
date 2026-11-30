@@ -159,11 +159,10 @@ State-changing Order operations require an `x-request-id` idempotency header. Du
 <MessageTable format="all" limit={20} showChannels={true} />
 
 <Accordion title="Event Sourcing & Downstream Coordination">
-	- **Order event stream:** Domain events append to an event stream in [[container|order-database]]
-	to support chronological order history and time-travel summary views. - **Lifecycle separation:**
-	Completing or cancelling an Order is permitted only from `New` status; receiving
-	[[command|DeleteBasketCompleteCommand]] never auto-completes an Order, and
-	[[command|DeleteBasketFailedCommand]] soft-deletes the Order without changing its business status.
+
+- **Order event stream:** Domain events append to an event stream in [[container|order-database]] to support chronological order history and time-travel summary views.
+- **Lifecycle separation:** Completing or cancelling an Order is permitted only from `New` status; receiving [[command|DeleteBasketCompleteCommand]] never auto-completes an Order, and [[command|DeleteBasketFailedCommand]] soft-deletes the Order without changing its business status.
+
 </Accordion>
 
 ## Architecture Visualizations & Specifications

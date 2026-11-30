@@ -1,5 +1,3 @@
-using BookWorm.Chassis.AI.Decisions.Abstractions;
-
 namespace BookWorm.Chat.Infrastructure.Decisions;
 
 internal static class ChatRoutingGuardrailEvaluator
@@ -64,45 +62,5 @@ internal static class ChatRoutingGuardrailEvaluator
             1.0 - isInScopeProbability,
             messages
         );
-    }
-
-    internal static RoutingDecision HandlePartialResponse(
-        ChatMessage message,
-        IReadOnlyList<ChatMessage> messages,
-        DecisionResponse response,
-        ILogger? logger
-    )
-    {
-        var isSafe = response.GetBinaryAnswer("is_safe")?.TrueProbability ?? 1.0;
-        var isEnglish = response.GetBinaryAnswer("is_english")?.TrueProbability ?? 1.0;
-        var isInScope = response.GetBinaryAnswer("is_in_scope")?.TrueProbability ?? 1.0;
-
-        if (Evaluate(message, messages, isSafe, isEnglish, isInScope, logger) is { } rejected)
-        {
-            return rejected;
-        }
-
-        var routeChoice = response.GetChoiceAnswer("route");
-        var target = routeChoice?.SelectedCandidateId switch
-        {
-            Constants.Other.Agents.QAAgent => RouteTarget.QA,
-            Constants.Other.Agents.RatingAgent => RouteTarget.Rating,
-            _ => RouteTarget.Book,
-        };
-
-        var confidence = routeChoice
-            ?.Probabilities.FirstOrDefault(p =>
-                string.Equals(p.Id, routeChoice.SelectedCandidateId, StringComparison.Ordinal)
-            )
-            ?.Value
-            ?? 1.0;
-
-        logger?.LogInformation(
-            "Decision router selected {Target} with partial response (confidence={Confidence:F3})",
-            target,
-            confidence
-        );
-
-        return new(target, message, Confidence: confidence, Messages: messages);
     }
 }

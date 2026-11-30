@@ -62,7 +62,7 @@ export function renderWithProviders(
 /**
  * Mock session object for testing authenticated components
  */
-export const mockSession = {
+const mockSession = {
   user: {
     id: "test-admin-id",
     email: "admin@bookworm.com",
@@ -74,33 +74,6 @@ export const mockSession = {
     expiresAt: new Date(Date.now() + 3600000).toISOString(),
   },
 } as const;
-
-type MockAuthClient = {
-  useSession: () => {
-    data: typeof mockSession;
-    isPending: boolean;
-    error: null;
-  };
-  signIn: {
-    email: ReturnType<typeof vi.fn>;
-  };
-  signOut: ReturnType<typeof vi.fn>;
-};
-
-/**
- * Mock auth client for testing
- */
-export const mockAuthClient: MockAuthClient = {
-  useSession: () => ({
-    data: mockSession,
-    isPending: false,
-    error: null,
-  }),
-  signIn: {
-    email: vi.fn(),
-  },
-  signOut: vi.fn(),
-};
 
 // Re-export everything from React Testing Library
 export * from "@testing-library/react";

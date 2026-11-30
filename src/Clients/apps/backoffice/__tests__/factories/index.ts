@@ -74,19 +74,6 @@ export function createMockOrder(overrides = {}) {
   };
 }
 
-export function createMockReview(overrides = {}) {
-  return {
-    id: faker.string.uuid(),
-    bookId: faker.string.uuid(),
-    rating: faker.number.int({ min: 1, max: 5 }),
-    title: faker.lorem.sentence(),
-    comment: faker.lorem.paragraph(),
-    author: faker.person.fullName(),
-    createdAt: faker.date.past(),
-    ...overrides,
-  };
-}
-
 export function createMockOrderItem(overrides = {}) {
   return {
     id: faker.string.uuid(),

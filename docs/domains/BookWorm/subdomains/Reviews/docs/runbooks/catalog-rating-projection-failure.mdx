@@ -12,7 +12,7 @@ badges:
 
 ## Trigger / Symptom & Blast Radius
 
-[[service|catalog-api]] publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] on <ResourceLink id="bookworm.{env}.catalog.book-update-rating-failed" type="channel">`bookworm.{env}.catalog.book-update-rating-failed`</ResourceLink>, or a created [[entity|feedback]] record in [[service|rating-api]] fails to project onto a [[entity|book]] in [[service|catalog-api]]. Blast radius is limited to orphaned review cleanup for a missing book; never communicate this compensation to customers as a manual deletion.
+[[service|catalog-api]] publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]], or a created [[entity|feedback]] record in [[service|rating-api]] fails to project onto a [[entity|book]] in [[service|catalog-api]]. Blast radius is limited to orphaned review cleanup for a missing book; never communicate this compensation to customers as a manual deletion.
 
 <Admonition type="danger">
 	Never delete feedback records by `bookId` alone. Compensation targets only the exact `FeedbackId`
@@ -43,7 +43,7 @@ If the Catalog check returns **`200 OK`**, **stop immediately**. Do not delete t
 </Step>
 <Step title="Inspect Kafka consumer lag and dead-letter queues">
 
-Check lag and DLQ depth across <ResourceLink id="bookworm.{env}.rating.feedback-create" type="channel">`bookworm.{env}.rating.feedback-create`</ResourceLink>, <ResourceLink id="bookworm.{env}.catalog.book-update-rating-failed" type="channel">`bookworm.{env}.catalog.book-update-rating-failed`</ResourceLink>, <ResourceLink id="bookworm.{env}.catalog.dead-letter-queue" type="channel">`bookworm.{env}.catalog.dead-letter-queue`</ResourceLink>, and <ResourceLink id="bookworm.{env}.rating.dead-letter-queue" type="channel">`bookworm.{env}.rating.dead-letter-queue`</ResourceLink>. Stream [[service|rating-api]] logs for Cosmos DB or Redis errors:
+Check lag and DLQ depth across [[channel|bookworm.&#123;env&#125;.rating.feedback-create]], [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]], [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]], and [[channel|bookworm.&#123;env&#125;.rating.dead-letter-queue]]. Stream [[service|rating-api]] logs for Cosmos DB or Redis errors:
 
 ```bash
 az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --tail 150
@@ -52,7 +52,7 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 </Step>
 <Step title="Run recovery through the standard compensation handler">
 
-Restore any unhealthy dependency ([[container|rating-database]], Redis, or Kafka) and replay recoverable messages from <ResourceLink id="bookworm.{env}.rating.dead-letter-queue" type="channel">`bookworm.{env}.rating.dead-letter-queue`</ResourceLink>. The compensation handler deletes the orphaned document and invalidates [[container|rating-cache]] without emitting [[event|FeedbackDeletedIntegrationEvent]].
+Restore any unhealthy dependency ([[container|rating-database]], Redis, or Kafka) and replay recoverable messages from [[channel|bookworm.&#123;env&#125;.rating.dead-letter-queue]]. The compensation handler deletes the orphaned document and invalidates [[container|rating-cache]] without emitting [[event|FeedbackDeletedIntegrationEvent]].
 
 </Step>
 </Steps>

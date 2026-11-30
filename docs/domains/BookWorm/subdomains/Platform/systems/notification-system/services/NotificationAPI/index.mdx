@@ -71,10 +71,10 @@ SMTP acceptance from the mail provider confirms only submission—not inbox arri
 <MessageTable format="all" limit={10} showChannels={true} />
 
 <Accordion title="Privacy & Retry Semantics">
-	- **PII minimization:** Email credentials reside in runtime secrets, recipient metadata is
-	redacted in structured logs, and rendered HTML bodies are never logged. - **Dead-letter routing:**
-	Transient SMTP failures trigger client retries followed by Kafka listener backoff; exhausted
-	messages route to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
+
+- **PII minimization:** Email credentials reside in runtime secrets, recipient metadata is redacted in structured logs, and rendered HTML bodies are never logged.
+- **Dead-letter routing:** Transient SMTP failures trigger client retries followed by Kafka listener backoff; exhausted messages route to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
+
 </Accordion>
 
 ## Architecture Visualizations & Specifications

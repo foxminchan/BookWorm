@@ -24,6 +24,3 @@ export const updatePublisherSchema = v.object({
     ),
   ),
 });
-
-export type CreatePublisherInput = v.InferOutput<typeof createPublisherSchema>;
-export type UpdatePublisherInput = v.InferOutput<typeof updatePublisherSchema>;

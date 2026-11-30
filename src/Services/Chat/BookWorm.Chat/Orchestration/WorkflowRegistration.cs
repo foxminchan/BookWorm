@@ -1,5 +1,4 @@
 using Azure.Storage.Blobs;
-using BookWorm.Chassis.AI.Decisions.Abstractions;
 using BookWorm.Chat.Domain.Services;
 using BookWorm.Chat.Infrastructure.Decisions;
 using BookWorm.Chat.Orchestration.Executors.Disambiguation;
@@ -7,6 +6,7 @@ using BookWorm.Chat.Orchestration.Executors.Formatting;
 using BookWorm.Chat.Orchestration.Executors.Routing;
 using BookWorm.Chat.Orchestration.Executors.Validation;
 using BookWorm.Constants.Other;
+using ElBruno.AI.Decisions;
 
 namespace BookWorm.Chat.Orchestration;
 

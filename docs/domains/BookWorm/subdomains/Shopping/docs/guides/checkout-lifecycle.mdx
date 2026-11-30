@@ -43,16 +43,16 @@ When the customer confirms checkout, Commerce submits an order creation request 
 </Step>
 <Step title="Coordinate post-checkout cleanup">
 
-[[service|order-orchestration]] consumes [[event|UserCheckedOutIntegrationEvent]] and publishes [[command|PlaceOrderCommand]] to <ResourceLink id="bookworm.{env}.finance.place-order" type="channel">`bookworm.{env}.finance.place-order`</ResourceLink>.
+[[service|order-orchestration]] consumes [[event|UserCheckedOutIntegrationEvent]] and publishes [[command|PlaceOrderCommand]] to [[channel|bookworm.&#123;env&#125;.finance.place-order]].
 
 </Step>
 <Step title="Emit an explicit cleanup outcome">
 
 [[service|basket-api]] acquires a 24-hour idempotency guard keyed by `OrderId` and deletes the customer's basket from [[container|basket-database]]:
 
-**Cleanup succeeds (or already processed):** Emits [[event|BasketDeletedCompleteIntegrationEvent]] on <ResourceLink id="bookworm.{env}.basket.delete-complete" type="channel">`bookworm.{env}.basket.delete-complete`</ResourceLink>.
+**Cleanup succeeds (or already processed):** Emits [[event|BasketDeletedCompleteIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.basket.delete-complete]].
 
-**Cleanup fails (key absent or not deleted):** Emits [[event|BasketDeletedFailedIntegrationEvent]] on <ResourceLink id="bookworm.{env}.basket.delete-failed" type="channel">`bookworm.{env}.basket.delete-failed`</ResourceLink>.
+**Cleanup fails (key absent or not deleted):** Emits [[event|BasketDeletedFailedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.basket.delete-failed]].
 
 :::warning
 Neither cleanup event proves payment settlement, order completion, or fulfillment; they report basket cleanup status only.
@@ -70,11 +70,7 @@ Neither cleanup event proves payment settlement, order completion, or fulfillmen
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision                                            | Benefits                                                                      | Costs and limits                                                                        |
-| :-------------------------------------------------- | :---------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
-| **gRPC snapshot read + asynchronous Kafka cleanup** | Keeps Shopping and Ordering storage decoupled and keeps checkout latency low  | Introduces a brief window after `201 Created` where cleanup is still in flight          |
-| **Live Catalog enrichment on basket read**          | Customers always see current prices before checkout without catalog-sync jobs | Basket reads depend on [[service\|catalog-api]] gRPC availability                       |
-| **Explicit success and failure cleanup events**     | Enables deterministic Finance/Ordering reactions                              | Requires disciplined incident triage so cleanup errors are not misread as cancellations |
+| Decision | Benefits | Costs and limits | | :-------------------------------------------------- | :---------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- | | **gRPC snapshot read + asynchronous Kafka cleanup** | Keeps Shopping and Ordering storage decoupled and keeps checkout latency low | Introduces a brief window after `201 Created` where cleanup is still in flight | | **Live Catalog enrichment on basket read** | Customers always see current prices before checkout without catalog-sync jobs | Basket reads depend on [[service\|catalog-api]] gRPC availability | | **Explicit success and failure cleanup events** | Enables deterministic Finance/Ordering reactions | Requires disciplined incident triage so cleanup errors are not misread as cancellations |
 
 **Rejected alternatives:**
 

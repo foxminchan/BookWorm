@@ -60,10 +60,10 @@ A completed job firing in the Scheduler System confirms only that the trigger wa
 - **No direct domain table access:** The scheduler never reads or writes domain tables in Catalog or Notification; all coordination happens over explicit messaging or service contracts.
 
 <Accordion title="Reliability & Secret Hygiene Notes">
-	- **Misfire & concurrency safety:** Durable trigger state survives restarts, misfires follow
-	explicit recovery policies rather than silent skips, and non-concurrent job execution prevents
-	overlapping runs. - **Secret isolation:** Outbound credentials reside in runtime secret
-	configuration and must never appear in schedule metadata or routine logs.
+
+- **Misfire & concurrency safety:** Durable trigger state survives restarts, misfires follow explicit recovery policies rather than silent skips, and non-concurrent job execution prevents overlapping runs.
+- **Secret isolation:** Outbound credentials reside in runtime secret configuration and must never appear in schedule metadata or routine logs.
+
 </Accordion>
 
 ## System Visualizations

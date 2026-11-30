@@ -48,4 +48,3 @@ export const updateBookSchema = v.object({
 });
 
 export type CreateBookInput = v.InferOutput<typeof createBookSchema>;
-export type UpdateBookInput = v.InferOutput<typeof updateBookSchema>;

@@ -247,11 +247,11 @@ This flow is triggered when an authenticated customer sends a conversational mes
 
 ## Failure, Retry & Compensation Behavior
 
-| Failure Point                              | System Behavior                                                                                       | Compensation / Recovery                                                |
-| :----------------------------------------- | :---------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
-| **Prompt injection or empty input**        | Input screening rejects the turn before routing                                                       | Returns a safe boundary prompt without consuming specialist LLM tokens |
-| **Low-confidence in-scope route**          | Workflow pauses and asks the customer to pick a specialist                                            | Resumes immediately with the customer's chosen specialist              |
-| **Account or live-order mutation request** | <ResourceLink id="qa-agent" type="agent">qa-agent</ResourceLink> enforces a strict read-only boundary | Directs the customer to Commerce or human support                      |
+| Failure Point                              | System Behavior                                            | Compensation / Recovery                                                |
+| :----------------------------------------- | :--------------------------------------------------------- | :--------------------------------------------------------------------- |
+| **Prompt injection or empty input**        | Input screening rejects the turn before routing            | Returns a safe boundary prompt without consuming specialist LLM tokens |
+| **Low-confidence in-scope route**          | Workflow pauses and asks the customer to pick a specialist | Resumes immediately with the customer's chosen specialist              |
+| **Account or live-order mutation request** | [[agent\|qa-agent]] enforces a strict read-only boundary   | Directs the customer to Commerce or human support                      |
 
 :::warning
 **Read-only conversational boundary:** None of the conversational agents can edit baskets, place orders, cancel orders, or submit reviews. Always route customer traffic through [[service|chat-api]] so input screening, PII redaction, and response formatting are enforced.

@@ -52,13 +52,10 @@ MCP Tools is completely stateless and owns no databases, caches, or messaging ch
 - **No public gateway exposure:** The service is internal-only and not exposed as a public storefront API.
 
 <Accordion title="Capability Selection & Governance Notes">
-	- **Selective client loading:** [[system|chat-system]] loads only the catalog search, book detail,
-	category, and author tools for [[agent|book-agent]] and its researchers, and loads scoped Agent
-	Skills (`book-catalog` for [[agent|book-agent]], `store-policies` for [[agent|qa-agent]]) over
-	MCP; [[system|rating-system]] uses the book detail tool alongside review-summarization and
-	quality-analysis prompts and the `review-analysis` skill while reading raw reviews in-process. -
-	**Fail-explicitly:** Upstream catalog errors or missing records return explicit error or not-found
-	responses without mutating state.
+
+- **Selective client loading:** [[system|chat-system]] loads only the catalog search, book detail, category, and author tools for [[agent|book-agent]] and its researchers, and loads scoped Agent Skills (`book-catalog` for [[agent|book-agent]], `store-policies` for [[agent|qa-agent]]) over MCP; [[system|rating-system]] uses the book detail tool alongside review-summarization and quality-analysis prompts and the `review-analysis` skill while reading raw reviews in-process.
+- **Fail-explicitly:** Upstream catalog errors or missing records return explicit error or not-found responses without mutating state.
+
 </Accordion>
 
 ## System Visualizations

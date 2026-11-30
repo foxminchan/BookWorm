@@ -66,39 +66,45 @@ PostgreSQL assigns each service principal as a Flexible Server administrator. Re
 
 <AccordionGroup>
 	<Accordion title="OAuth2 Redirect URIs & Quartz OIDC">
-		| Client | Callback path |
-		| :----- | :------------ |
-		| **Storefront** | `/api/auth/oauth2/callback/microsoft-entra-id` (via Gateway) |
-		| **Backoffice** | `/backoffice/api/auth/oauth2/callback/microsoft-entra-id` (via Gateway) |
-		| **Commerce** | — (shares Storefront session) |
-		| **Quartz Dashboard** | `/signin-oidc` (via Quartz Dashboard host) |
 
-    	In local run mode, the gateway's local HTTP endpoint is also registered as a redirect URI. Quartz Dashboard uses OpenID Connect against the tenant v2.0 authority and restricts access to the `admin` role.
+| Client               | Callback path                                                           |
+| :------------------- | :---------------------------------------------------------------------- |
+| **Storefront**       | `/api/auth/oauth2/callback/microsoft-entra-id` (via Gateway)            |
+| **Backoffice**       | `/backoffice/api/auth/oauth2/callback/microsoft-entra-id` (via Gateway) |
+| **Commerce**         | — (shares Storefront session)                                           |
+| **Quartz Dashboard** | `/signin-oidc` (via Quartz Dashboard host)                              |
+
+In local run mode, the gateway's local HTTP endpoint is also registered as a redirect URI. Quartz Dashboard uses OpenID Connect against the tenant v2.0 authority and restricts access to the `admin` role.
+
     </Accordion>
     <Accordion title="Entra Agent Identities & Azure Role GUIDs">
-    	Each Federated Identity Credential (FIC) trusts the parent Entra ID service principal (`api://AzureADTokenExchange` audience) and is scoped to the deployment environment.
 
-    	| Identity | Purpose | Assigned workload |
-    	| :------- | :------ | :---------------- |
-    	| **BookWorm Agent Identity Blueprint** | Parent agent identity blueprint | Platform-wide |
-    	| **BookWorm Chat Agent** | OBO token exchange for conversational discovery | [[service\|chat-api]] |
-    	| **BookWorm Rating Agent** | OBO token exchange for review intelligence | [[service\|rating-api]] |
+Each Federated Identity Credential (FIC) trusts the parent Entra ID service principal (`api://AzureADTokenExchange` audience) and is scoped to the deployment environment.
 
-    	| Azure built-in role | Role definition GUID | Assigned to |
-    	| :------------------ | :------------------- | :---------- |
-    	| AcrPull | `7f951dda-4ed3-4680-a7ca-43fe172d538d` | Environment identity |
-    	| Cognitive Services User | `a97b65f3-24c7-4388-baec-2e87135dc908` | [[service\|catalog-api]], [[service\|catalog-ingestion]], [[service\|chat-api]], [[service\|rating-api]] |
-    	| Storage Blob Data Owner | `b7e6dc6d-f1e8-4753-8033-0f276bb0955b` | [[service\|catalog-ingestion]], [[service\|order-orchestration]] |
-    	| Storage Blob Data Contributor | `ba92f5b4-2d11-453d-a403-e96b0029c9fe` | [[service\|catalog-api]], [[service\|chat-api]] |
+| Identity                              | Purpose                                         | Assigned workload       |
+| :------------------------------------ | :---------------------------------------------- | :---------------------- |
+| **BookWorm Agent Identity Blueprint** | Parent agent identity blueprint                 | Platform-wide           |
+| **BookWorm Chat Agent**               | OBO token exchange for conversational discovery | [[service\|chat-api]]   |
+| **BookWorm Rating Agent**             | OBO token exchange for review intelligence      | [[service\|rating-api]] |
+
+| Azure built-in role           | Role definition GUID                   | Assigned to                                                                                              |
+| :---------------------------- | :------------------------------------- | :------------------------------------------------------------------------------------------------------- |
+| AcrPull                       | `7f951dda-4ed3-4680-a7ca-43fe172d538d` | Environment identity                                                                                     |
+| Cognitive Services User       | `a97b65f3-24c7-4388-baec-2e87135dc908` | [[service\|catalog-api]], [[service\|catalog-ingestion]], [[service\|chat-api]], [[service\|rating-api]] |
+| Storage Blob Data Owner       | `b7e6dc6d-f1e8-4753-8033-0f276bb0955b` | [[service\|catalog-ingestion]], [[service\|order-orchestration]]                                         |
+| Storage Blob Data Contributor | `ba92f5b4-2d11-453d-a403-e96b0029c9fe` | [[service\|catalog-api]], [[service\|chat-api]]                                                          |
+
     </Accordion>
     <Accordion title="Non-Entra Secrets Inventory">
-    	| Secret | Consumers | Origin |
-    	| :----- | :-------- | :----- |
-    	| **HMAC signing key** | [[service\|basket-api]], [[service\|order-api]], [[service\|notification-api]] | Generated (min length 32, alphanumeric) |
-    	| **Better Auth secret** | Storefront, Backoffice | Generated (min length 32, alphanumeric) |
-    	| **Kafka credentials** | Kafka consumers and producers | External |
-    	| **Qdrant Cloud credentials** | [[service\|catalog-api]], [[service\|catalog-ingestion]] | External |
-    	| **SMTP password** | [[service\|notification-api]] | External ([[service\|sendgrid-api]]) |
+
+| Secret                       | Consumers                                                                      | Origin                                  |
+| :--------------------------- | :----------------------------------------------------------------------------- | :-------------------------------------- |
+| **HMAC signing key**         | [[service\|basket-api]], [[service\|order-api]], [[service\|notification-api]] | Generated (min length 32, alphanumeric) |
+| **Better Auth secret**       | Storefront, Backoffice                                                         | Generated (min length 32, alphanumeric) |
+| **Kafka credentials**        | Kafka consumers and producers                                                  | External                                |
+| **Qdrant Cloud credentials** | [[service\|catalog-api]], [[service\|catalog-ingestion]]                       | External                                |
+| **SMTP password**            | [[service\|notification-api]]                                                  | External ([[service\|sendgrid-api]])    |
+
     </Accordion>
 
 </AccordionGroup>

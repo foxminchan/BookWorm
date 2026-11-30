@@ -212,11 +212,11 @@ This workflow begins when a catalog administrator creates, updates, or soft-dele
 
 ## Failure, Retry & Compensation Behavior
 
-| Failure Point                               | System Behavior                                                                                                        | Compensation / Recovery                                                                                                                                        |
-| :------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Advisory lock already held**              | Worker exits cleanly without touching <ResourceLink id="catalog-vector" type="container">catalog-vector</ResourceLink> | Pending rows remain intact for the next five-minute trigger                                                                                                    |
-| **Incomplete AI embedding response**        | Batch aborts before any vector writes                                                                                  | Advisory lock is released; entire batch is retried on the next scheduled run                                                                                   |
-| **Vector store or acknowledgement failure** | Error propagates and lock is released                                                                                  | Unacknowledged rows survive in <ResourceLink id="catalog-database" type="container">catalog-database</ResourceLink>; vector writes are idempotent by book UUID |
+| Failure Point                               | System Behavior                                                     | Compensation / Recovery                                                                                   |
+| :------------------------------------------ | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------- |
+| **Advisory lock already held**              | Worker exits cleanly without touching [[container\|catalog-vector]] | Pending rows remain intact for the next five-minute trigger                                               |
+| **Incomplete AI embedding response**        | Batch aborts before any vector writes                               | Advisory lock is released; entire batch is retried on the next scheduled run                              |
+| **Vector store or acknowledgement failure** | Error propagates and lock is released                               | Unacknowledged rows survive in [[container\|catalog-database]]; vector writes are idempotent by book UUID |
 
 :::note
 **Eventual consistency window:** Semantic search results lag behind catalog writes by up to five minutes (plus additional cycles if the queue exceeds 200 books). Authoritative book details and prices are always hydrated from [[container|catalog-database]] at query time.

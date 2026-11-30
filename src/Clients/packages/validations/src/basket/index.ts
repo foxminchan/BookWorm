@@ -22,6 +22,3 @@ export const updateBasketSchema = v.object({
     v.minLength(1, "At least one item is required"),
   ),
 });
-
-export type CreateBasketInput = v.InferOutput<typeof createBasketSchema>;
-export type UpdateBasketInput = v.InferOutput<typeof updateBasketSchema>;

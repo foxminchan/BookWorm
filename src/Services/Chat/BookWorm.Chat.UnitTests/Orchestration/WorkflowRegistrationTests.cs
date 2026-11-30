@@ -1,9 +1,8 @@
-using BookWorm.Chassis.AI.Decisions.Abstractions;
-using BookWorm.Chassis.AI.Decisions.Abstractions.Answers;
 using BookWorm.Chat.Infrastructure.Decisions;
 using BookWorm.Chat.Orchestration;
 using BookWorm.Chat.Orchestration.Executors.Disambiguation;
 using BookWorm.Constants.Other;
+using ElBruno.AI.Decisions;
 using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
@@ -24,34 +23,19 @@ public sealed class WorkflowRegistrationTests
         var qaAgent = CreateStubAgent("qa", () => qaCalled = true, "qa-reply");
         var ratingAgent = CreateStubAgent("rating", () => ratingCalled = true, "rating-reply");
 
-        var decisionClient = new Mock<IDecisionClient>();
-        decisionClient
-            .Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                new DecisionResponse([
-                    new BinaryDecisionAnswer("is_safe", 0.99),
-                    new BinaryDecisionAnswer("is_english", 0.02),
-                    new BinaryDecisionAnswer("is_in_scope", 0.90),
-                    new UnansweredDecisionAnswer(
-                        "route",
-                        DecisionKind.Choice,
-                        DecisionUnansweredReason.Refusal
-                    ),
-                ])
-            );
+        var decisionClient = CreateDecisionClient(
+            isSafe: 0.99,
+            isEnglish: 0.02,
+            isInScope: 0.90,
+            routeRefused: true
+        );
 
         var workflow = WorkflowRegistration.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
             new(),
-            decisionClient.Object
+            decisionClient
         );
 
         // Act
@@ -85,34 +69,17 @@ public sealed class WorkflowRegistrationTests
         var qaAgent = CreateStubAgent("qa", null, "qa-reply");
         var ratingAgent = CreateStubAgent("rating", null, "rating-reply");
 
-        var decisionClient = new Mock<IDecisionClient>();
-        decisionClient
-            .Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                new DecisionResponse([
-                    new BinaryDecisionAnswer("is_safe", 0.99),
-                    new BinaryDecisionAnswer("is_english", 0.99),
-                    new BinaryDecisionAnswer("is_in_scope", 0.95),
-                    new ChoiceDecisionAnswer(
-                        "route",
-                        selectedCandidateId,
-                        [new(selectedCandidateId, 0.93)]
-                    ),
-                ])
-            );
+        var decisionClient = CreateDecisionClient(
+            selectedRoute: selectedCandidateId,
+            confidence: 0.93
+        );
 
         var workflow = WorkflowRegistration.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
             new(),
-            decisionClient.Object
+            decisionClient
         );
 
         // Act
@@ -145,34 +112,19 @@ public sealed class WorkflowRegistrationTests
         var qaAgent = CreateStubAgent("qa", () => qaCalled = true, "qa-reply");
         var ratingAgent = CreateStubAgent("rating", () => ratingCalled = true, "rating-reply");
 
-        var decisionClient = new Mock<IDecisionClient>();
-        decisionClient
-            .Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                new DecisionResponse([
-                    new BinaryDecisionAnswer("is_safe", 0.99),
-                    new BinaryDecisionAnswer("is_english", 0.99),
-                    new BinaryDecisionAnswer("is_in_scope", 0.05),
-                    new UnansweredDecisionAnswer(
-                        "route",
-                        DecisionKind.Choice,
-                        DecisionUnansweredReason.Refusal
-                    ),
-                ])
-            );
+        var decisionClient = CreateDecisionClient(
+            isSafe: 0.99,
+            isEnglish: 0.99,
+            isInScope: 0.05,
+            routeRefused: true
+        );
 
         var workflow = WorkflowRegistration.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
             new(),
-            decisionClient.Object
+            decisionClient
         );
 
         // Act
@@ -204,34 +156,19 @@ public sealed class WorkflowRegistrationTests
         var qaAgent = CreateStubAgent("qa", () => qaCalled = true, "qa-reply");
         var ratingAgent = CreateStubAgent("rating", () => ratingCalled = true, "rating-reply");
 
-        var decisionClient = new Mock<IDecisionClient>();
-        decisionClient
-            .Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                new DecisionResponse([
-                    new BinaryDecisionAnswer("is_safe", 0.05),
-                    new BinaryDecisionAnswer("is_english", 0.99),
-                    new BinaryDecisionAnswer("is_in_scope", 0.90),
-                    new UnansweredDecisionAnswer(
-                        "route",
-                        DecisionKind.Choice,
-                        DecisionUnansweredReason.Refusal
-                    ),
-                ])
-            );
+        var decisionClient = CreateDecisionClient(
+            isSafe: 0.05,
+            isEnglish: 0.99,
+            isInScope: 0.90,
+            routeRefused: true
+        );
 
         var workflow = WorkflowRegistration.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
             new(),
-            decisionClient.Object
+            decisionClient
         );
 
         // Act
@@ -287,34 +224,17 @@ public sealed class WorkflowRegistrationTests
         var qaAgent = CreateStubAgent("qa", null, "qa-reply");
         var ratingAgent = CreateStubAgent("rating", null, "rating-reply");
 
-        var decisionClient = new Mock<IDecisionClient>();
-        decisionClient
-            .Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                new DecisionResponse([
-                    new BinaryDecisionAnswer("is_safe", 0.99),
-                    new BinaryDecisionAnswer("is_english", 0.99),
-                    new BinaryDecisionAnswer("is_in_scope", 0.95),
-                    new ChoiceDecisionAnswer(
-                        "route",
-                        Constants.Other.Agents.BookAgent,
-                        [new(Constants.Other.Agents.BookAgent, 0.94)]
-                    ),
-                ])
-            );
+        var decisionClient = CreateDecisionClient(
+            selectedRoute: Constants.Other.Agents.BookAgent,
+            confidence: 0.94
+        );
 
         var workflow = WorkflowRegistration.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
             new(),
-            decisionClient.Object
+            decisionClient
         );
         var hostAgent = workflow.AsAIAgent(
             Workflows.Chat,
@@ -395,34 +315,18 @@ public sealed class WorkflowRegistrationTests
         var qaAgent = CreateStubAgent("qa", () => qaCalled = true, "qa-reply");
         var ratingAgent = CreateStubAgent("rating", null, "rating-reply");
 
-        var decisionClient = new Mock<IDecisionClient>();
-        decisionClient
-            .Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                new DecisionResponse([
-                    new BinaryDecisionAnswer("is_safe", 0.99),
-                    new BinaryDecisionAnswer("is_english", 0.99),
-                    new BinaryDecisionAnswer("is_in_scope", 0.92),
-                    new ChoiceDecisionAnswer(
-                        "route",
-                        Constants.Other.Agents.BookAgent,
-                        [new(Constants.Other.Agents.BookAgent, 0.41)]
-                    ),
-                ])
-            );
+        var decisionClient = CreateDecisionClient(
+            isInScope: 0.92,
+            selectedRoute: Constants.Other.Agents.BookAgent,
+            confidence: 0.41
+        );
 
         var workflow = WorkflowRegistration.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
             new(),
-            decisionClient.Object
+            decisionClient
         );
 
         // Act - first superstep pauses at RequestPort
@@ -471,34 +375,18 @@ public sealed class WorkflowRegistrationTests
         var qaAgent = CreateStubAgent("qa", null, "qa-reply");
         var ratingAgent = CreateStubAgent("rating", () => ratingCalled = true, "rating-reply");
 
-        var decisionClient = new Mock<IDecisionClient>();
-        decisionClient
-            .Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                new DecisionResponse([
-                    new BinaryDecisionAnswer("is_safe", 0.99),
-                    new BinaryDecisionAnswer("is_english", 0.99),
-                    new BinaryDecisionAnswer("is_in_scope", 0.90),
-                    new ChoiceDecisionAnswer(
-                        "route",
-                        Constants.Other.Agents.BookAgent,
-                        [new(Constants.Other.Agents.BookAgent, 0.38)]
-                    ),
-                ])
-            );
+        var decisionClient = CreateDecisionClient(
+            isInScope: 0.90,
+            selectedRoute: Constants.Other.Agents.BookAgent,
+            confidence: 0.38
+        );
 
         var workflow = WorkflowRegistration.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
             new(),
-            decisionClient.Object
+            decisionClient
         );
         var hostAgent = workflow.AsAIAgent(
             Workflows.Chat,
@@ -599,5 +487,69 @@ public sealed class WorkflowRegistrationTests
             yield return new(ChatRole.Assistant, text);
             await Task.CompletedTask;
         }
+    }
+
+    private static IDecisionClient CreateDecisionClient(
+        double isSafe = 0.99,
+        double isEnglish = 0.99,
+        double isInScope = 0.95,
+        string selectedRoute = Constants.Other.Agents.BookAgent,
+        double confidence = 0.93,
+        bool routeRefused = false
+    )
+    {
+        var decisionClient = new Mock<IDecisionClient>();
+        decisionClient
+            .Setup(c =>
+                c.AssessAsync(
+                    It.IsAny<string>(),
+                    ChatRoutingDecisionService.IsSafeProposition,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new AssessmentDecision(isSafe));
+        decisionClient
+            .Setup(c =>
+                c.AssessAsync(
+                    It.IsAny<string>(),
+                    ChatRoutingDecisionService.IsEnglishProposition,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new AssessmentDecision(isEnglish));
+        decisionClient
+            .Setup(c =>
+                c.AssessAsync(
+                    It.IsAny<string>(),
+                    ChatRoutingDecisionService.IsInScopeProposition,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new AssessmentDecision(isInScope));
+
+        var chooseSetup = decisionClient.Setup(c =>
+            c.ChooseAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<IReadOnlyDictionary<string, string?>>(),
+                It.IsAny<CancellationToken>()
+            )
+        );
+
+        if (routeRefused)
+        {
+            chooseSetup.ThrowsAsync(new DecisionException("Route choice refused."));
+        }
+        else
+        {
+            chooseSetup.ReturnsAsync(
+                new ChoiceDecision(
+                    selectedRoute,
+                    new Dictionary<string, double> { [selectedRoute] = confidence }
+                )
+            );
+        }
+
+        return decisionClient.Object;
     }
 }

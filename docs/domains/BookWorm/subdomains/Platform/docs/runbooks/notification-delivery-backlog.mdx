@@ -12,7 +12,7 @@ badges:
 
 ## Trigger / Symptom & Blast Radius
 
-Order emails are delayed, Kafka consumer lag grows on Finance order command topics, messages accumulate in <ResourceLink id="bookworm.{env}.notification.dead-letter-queue" type="channel">`bookworm.{env}.notification.dead-letter-queue`</ResourceLink>, or [[service|notification-api]] logs SMTP or Redis failures. Blast radius is transactional email delivery only; commercial order state in [[service|order-api]] is unaffected.
+Order emails are delayed, Kafka consumer lag grows on Finance order command topics, messages accumulate in [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], or [[service|notification-api]] logs SMTP or Redis failures. Blast radius is transactional email delivery only; commercial order state in [[service|order-api]] is unaffected.
 
 <Admonition type="danger">
 	Never flush BookWorm's shared Redis instance during an outage, and never copy recipient email
@@ -33,7 +33,7 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 <Steps>
 <Step title="Measure Kafka lag and DLQ depth">
 
-Inspect consumer lag for the `notification` consumer group across <ResourceLink id="bookworm.{env}.finance.place-order" type="channel">`bookworm.{env}.finance.place-order`</ResourceLink>, <ResourceLink id="bookworm.{env}.finance.complete-order" type="channel">`bookworm.{env}.finance.complete-order`</ResourceLink>, and <ResourceLink id="bookworm.{env}.finance.cancel-order" type="channel">`bookworm.{env}.finance.cancel-order`</ResourceLink>, plus depth on <ResourceLink id="bookworm.{env}.notification.dead-letter-queue" type="channel">`bookworm.{env}.notification.dead-letter-queue`</ResourceLink>. Record only lag counts, timestamps, and order/message IDs.
+Inspect consumer lag for the `notification` consumer group across [[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.finance.complete-order]], and [[channel|bookworm.&#123;env&#125;.finance.cancel-order]], plus depth on [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Record only lag counts, timestamps, and order/message IDs.
 
 </Step>
 <Step title="Diagnose SMTP, resilience, or template faults">
@@ -51,14 +51,14 @@ Check [[service|notification-api]] logs for:
 </Step>
 <Step title="Restore dependencies and replay DLQ messages">
 
-Fix the failing dependency (SMTP credentials/egress, Redis connectivity, or Kafka broker). Active lag drains automatically. For messages in <ResourceLink id="bookworm.{env}.notification.dead-letter-queue" type="channel">`bookworm.{env}.notification.dead-letter-queue`</ResourceLink>, verify provider delivery logs first to minimize duplicates after ambiguous SMTP timeouts, then replay recoverable messages to their original Finance topic.
+Fix the failing dependency (SMTP credentials/egress, Redis connectivity, or Kafka broker). Active lag drains automatically. For messages in [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], verify provider delivery logs first to minimize duplicates after ambiguous SMTP timeouts, then replay recoverable messages to their original Finance topic.
 
 </Step>
 </Steps>
 
 ## Verification
 
-Confirm consumer lag on all three Finance command topics trends to `0`, no new messages enter <ResourceLink id="bookworm.{env}.notification.dead-letter-queue" type="channel">`bookworm.{env}.notification.dead-letter-queue`</ResourceLink>, and container logs show successful SMTP handoffs:
+Confirm consumer lag on all three Finance command topics trends to `0`, no new messages enter [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], and container logs show successful SMTP handoffs:
 
 ```bash
 az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --tail 50

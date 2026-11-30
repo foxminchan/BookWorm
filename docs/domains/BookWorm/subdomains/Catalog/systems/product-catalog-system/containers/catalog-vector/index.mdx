@@ -60,13 +60,13 @@ Commercial fields—prices, stock status, cover image URNs, and rating summaries
 
 <AccordionGroup>
 	<Accordion title="Hosting, environment parity, and lag triage">
-		- **Local vs. Cloud:** Local development runs a persistent Qdrant container managed by Aspire;
-		cloud environments connect to an external Qdrant Cloud cluster via environment connection
-		strings. - **Triaging stale search results:** Inspect three signals together: pending row count
-		and oldest `updated_at` in `catalogdb.pending_vector_updates`, scheduled job history in
-		[[container|scheduler-database]], and Qdrant/Microsoft Foundry traces in OpenTelemetry.
-	</Accordion>
-</AccordionGroup>
+
+- **Local vs. Cloud:** Local development runs a persistent Qdrant container managed by Aspire; cloud environments connect to an external Qdrant Cloud cluster via environment connection strings.
+- **Triaging stale search results:** Inspect three signals together: pending row count and oldest `updated_at` in `catalogdb.pending_vector_updates`, scheduled job history in [[container|scheduler-database]], and Qdrant/Microsoft Foundry traces in OpenTelemetry.
+
+      </Accordion>
+
+  </AccordionGroup>
 
 ## Architecture Visualizations
 

@@ -63,14 +63,14 @@ Catalog Cache is the non-authoritative, read-through caching tier owned by [[ser
 
 <AccordionGroup>
 	<Accordion title="Hosting, scaling, and environment parity">
-		- **Local vs. Cloud:** Local development runs a persistent single-container Redis instance with
-		RedisInsight; cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with
-		HA in Staging, `BalancedB5` with HA in Production). - **Disposable state:** Every entry in
-		Catalog Cache is fully rebuildable from [[container|catalog-database]] on cache miss. -
-		**Observability:** Monitor FusionCache OpenTelemetry hit/miss metrics and Redis latency when
-		diagnosing elevated PostgreSQL read load.
-	</Accordion>
-</AccordionGroup>
+
+- **Local vs. Cloud:** Local development runs a persistent single-container Redis instance with RedisInsight; cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with HA in Staging, `BalancedB5` with HA in Production).
+- **Disposable state:** Every entry in Catalog Cache is fully rebuildable from [[container|catalog-database]] on cache miss.
+- **Observability:** Monitor FusionCache OpenTelemetry hit/miss metrics and Redis latency when diagnosing elevated PostgreSQL read load.
+
+      </Accordion>
+
+  </AccordionGroup>
 
 ## Architecture Visualizations
 

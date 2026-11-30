@@ -61,22 +61,10 @@ public static class SubAgentFactory
                 );
             }
 
-            tools[index] = CreateTool(agent, toolName);
+            tools[index] = agent.CreateTool(toolName);
         }
 
         return tools;
-    }
-
-    private static AIFunction CreateTool(AIAgent agent, string name)
-    {
-        return AIFunctionFactory.Create(InvokeAsync, name, agent.Description);
-
-        async Task<string> InvokeAsync(string query, CancellationToken cancellationToken)
-        {
-            var response = await agent.RunAsync(query, cancellationToken: cancellationToken);
-
-            return response.Text;
-        }
     }
 
     private static string SanitizeName(string name)
@@ -89,5 +77,20 @@ public static class SubAgentFactory
                 span[i] = char.IsAsciiLetterOrDigit(character) ? character : '_';
             }
         });
+    }
+
+    extension(AIAgent agent)
+    {
+        private AIFunction CreateTool(string name)
+        {
+            return AIFunctionFactory.Create(InvokeAsync, name, agent.Description);
+
+            async Task<string> InvokeAsync(string query, CancellationToken cancellationToken)
+            {
+                var response = await agent.RunAsync(query, cancellationToken: cancellationToken);
+
+                return response.Text;
+            }
+        }
     }
 }

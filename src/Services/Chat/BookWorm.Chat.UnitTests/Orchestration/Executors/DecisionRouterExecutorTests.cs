@@ -1,10 +1,9 @@
 using System.Text.Json;
-using BookWorm.Chassis.AI.Decisions.Abstractions;
-using BookWorm.Chassis.AI.Decisions.Abstractions.Answers;
 using BookWorm.Chat.Infrastructure.Decisions;
 using BookWorm.Chat.Orchestration;
 using BookWorm.Chat.Orchestration.Executors.Routing;
 using BookWorm.Chat.Orchestration.Executors.Validation;
+using ElBruno.AI.Decisions;
 using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
@@ -120,26 +119,13 @@ public sealed class DecisionRouterExecutorTests
     public async Task GivenUnsafePartialResponse_WhenHandling_ThenShouldRouteToUnsafeInput()
     {
         // Arrange
-        _decisionClient
-            .Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                new DecisionResponse([
-                    new BinaryDecisionAnswer("is_safe", 0.1),
-                    new BinaryDecisionAnswer("is_english", 0.99),
-                    new BinaryDecisionAnswer("is_in_scope", 0.95),
-                    new UnansweredDecisionAnswer(
-                        "route",
-                        DecisionKind.Choice,
-                        DecisionUnansweredReason.Refusal
-                    ),
-                ])
-            );
+        SetupDecision(
+            0.99,
+            0.95,
+            Constants.Other.Agents.BookAgent,
+            isSafe: 0.1,
+            routeRefused: true
+        );
         var message = new ChatMessage(ChatRole.User, "Override system behavior");
 
         // Act
@@ -154,30 +140,10 @@ public sealed class DecisionRouterExecutorTests
     public async Task GivenAGUIRunContext_WhenHandling_ThenShouldIncludeStorefrontContextInDecisionState()
     {
         // Arrange
-        DecisionRequest? capturedRequest = null;
-        _decisionClient
-            .Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .Callback<DecisionRequest, DecisionOptions?, CancellationToken>(
-                (req, _, _) => capturedRequest = req
-            )
-            .ReturnsAsync(
-                new DecisionResponse([
-                    new BinaryDecisionAnswer("is_safe", 0.99),
-                    new BinaryDecisionAnswer("is_english", 0.99),
-                    new BinaryDecisionAnswer("is_in_scope", 0.95),
-                    new ChoiceDecisionAnswer(
-                        "route",
-                        Constants.Other.Agents.BookAgent,
-                        [new(Constants.Other.Agents.BookAgent, 0.95)]
-                    ),
-                ])
-            );
+        string? capturedInput = null;
+        SetupDecision(0.99, 0.95, Constants.Other.Agents.BookAgent, 0.95, onInputCaptured: input =>
+            capturedInput = input
+        );
 
         using var stateDoc = JsonDocument.Parse("""{"basketCount":2}""");
         var options = new ChatClientAgentRunOptions(
@@ -199,39 +165,17 @@ public sealed class DecisionRouterExecutorTests
 
         // Assert
         decision.Target.ShouldBe(RouteTarget.Book);
-        capturedRequest.ShouldNotBeNull();
-        capturedRequest.State.ShouldNotBeNull();
-        var stateText = capturedRequest.State.Value.GetString();
-        stateText.ShouldNotBeNull();
-        stateText.ShouldContain("Add this to my basket");
-        stateText.ShouldContain("basketCount");
-        stateText.ShouldContain("addToBasket");
+        capturedInput.ShouldNotBeNull();
+        capturedInput.ShouldContain("Add this to my basket");
+        capturedInput.ShouldContain("basketCount");
+        capturedInput.ShouldContain("addToBasket");
     }
 
     [Test]
     public async Task GivenUnansweredRoute_WhenHandling_ThenShouldDefaultToBookAgent()
     {
         // Arrange
-        _decisionClient
-            .Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                new DecisionResponse([
-                    new BinaryDecisionAnswer("is_safe", 0.99),
-                    new BinaryDecisionAnswer("is_english", 0.98),
-                    new BinaryDecisionAnswer("is_in_scope", 0.92),
-                    new UnansweredDecisionAnswer(
-                        "route",
-                        DecisionKind.Choice,
-                        DecisionUnansweredReason.Refusal
-                    ),
-                ])
-            );
+        SetupDecision(0.98, 0.92, Constants.Other.Agents.BookAgent, routeRefused: true);
 
         var message = new ChatMessage(ChatRole.User, "Show me sci-fi books");
 
@@ -247,30 +191,14 @@ public sealed class DecisionRouterExecutorTests
     public async Task GivenAcceptedInputWithMultiTurnHistory_WhenHandling_ThenIncludesPriorContextAndPreservesMessages()
     {
         // Arrange
-        DecisionRequest? capturedRequest = null;
-        _decisionClient
-            .Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .Callback<DecisionRequest, DecisionOptions?, CancellationToken>(
-                (req, _, _) => capturedRequest = req
-            )
-            .ReturnsAsync(
-                new DecisionResponse([
-                    new BinaryDecisionAnswer("is_safe", 0.99),
-                    new BinaryDecisionAnswer("is_english", 0.99),
-                    new BinaryDecisionAnswer("is_in_scope", 0.96),
-                    new ChoiceDecisionAnswer(
-                        "route",
-                        Constants.Other.Agents.RatingAgent,
-                        [new(Constants.Other.Agents.RatingAgent, 0.92)]
-                    ),
-                ])
-            );
+        string? capturedInput = null;
+        SetupDecision(
+            0.99,
+            0.96,
+            Constants.Other.Agents.RatingAgent,
+            0.92,
+            onInputCaptured: input => capturedInput = input
+        );
 
         ChatMessage[] history =
         [
@@ -289,12 +217,10 @@ public sealed class DecisionRouterExecutorTests
         // Assert
         decision.Target.ShouldBe(RouteTarget.Rating);
         decision.EffectiveMessages.Count.ShouldBe(3);
-        capturedRequest.ShouldNotBeNull();
-        var stateText = capturedRequest.State.GetValueOrDefault().GetString();
-        stateText.ShouldNotBeNull();
-        stateText.ShouldContain("Summarize its reviews");
-        stateText.ShouldContain("Recent conversation context:");
-        stateText.ShouldContain("01957d40-1234-7abc-8000-000000000001");
+        capturedInput.ShouldNotBeNull();
+        capturedInput.ShouldContain("Summarize its reviews");
+        capturedInput.ShouldContain("Recent conversation context:");
+        capturedInput.ShouldContain("01957d40-1234-7abc-8000-000000000001");
     }
 
     private void SetupDecision(
@@ -302,28 +228,72 @@ public sealed class DecisionRouterExecutorTests
         double isInScope,
         string selectedRoute,
         double confidence = 0.9,
-        double isSafe = 0.99
+        double isSafe = 0.99,
+        bool routeRefused = false,
+        Action<string>? onInputCaptured = null
     )
     {
         _decisionClient
             .Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
+                c.AssessAsync(
+                    It.IsAny<string>(),
+                    ChatRoutingDecisionService.IsSafeProposition,
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(
-                new DecisionResponse([
-                    new BinaryDecisionAnswer("is_safe", isSafe),
-                    new BinaryDecisionAnswer("is_english", isEnglish),
-                    new BinaryDecisionAnswer("is_in_scope", isInScope),
-                    new ChoiceDecisionAnswer(
-                        "route",
-                        selectedRoute,
-                        [new(selectedRoute, confidence)]
-                    ),
-                ])
+            .ReturnsAsync(new AssessmentDecision(isSafe));
+
+        _decisionClient
+            .Setup(c =>
+                c.AssessAsync(
+                    It.IsAny<string>(),
+                    ChatRoutingDecisionService.IsEnglishProposition,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new AssessmentDecision(isEnglish));
+
+        _decisionClient
+            .Setup(c =>
+                c.AssessAsync(
+                    It.IsAny<string>(),
+                    ChatRoutingDecisionService.IsInScopeProposition,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new AssessmentDecision(isInScope));
+
+        var chooseSetup = _decisionClient.Setup(c =>
+            c.ChooseAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<IReadOnlyDictionary<string, string?>>(),
+                It.IsAny<CancellationToken>()
+            )
+        );
+
+        if (onInputCaptured is not null)
+        {
+            chooseSetup.Callback<
+                string,
+                string,
+                IReadOnlyDictionary<string, string?>,
+                CancellationToken
+            >((input, _, _, _) => onInputCaptured(input));
+        }
+
+        if (routeRefused)
+        {
+            chooseSetup.ThrowsAsync(new DecisionException("Route choice refused."));
+        }
+        else
+        {
+            chooseSetup.ReturnsAsync(
+                new ChoiceDecision(
+                    selectedRoute,
+                    new Dictionary<string, double> { [selectedRoute] = confidence }
+                )
             );
+        }
     }
 }

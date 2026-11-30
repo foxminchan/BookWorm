@@ -34,7 +34,7 @@ The visual below traces the normal creation and deletion projection path from [[
 <Steps>
 <Step title="Create feedback">
 
-A caller submits a `bookId`, reviewer name, integer rating (`0`–`5`), and optional comment to `POST /api/v1/feedbacks`. [[service|rating-api]] persists the [[entity|feedback]] document in [[container|rating-database]], returns `200 OK`, and publishes [[event|FeedbackCreatedIntegrationEvent]] to <ResourceLink id="bookworm.{env}.rating.feedback-create" type="channel">`bookworm.{env}.rating.feedback-create`</ResourceLink>.
+A caller submits a `bookId`, reviewer name, integer rating (`0`–`5`), and optional comment to `POST /api/v1/feedbacks`. [[service|rating-api]] persists the [[entity|feedback]] document in [[container|rating-database]], returns `200 OK`, and publishes [[event|FeedbackCreatedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.rating.feedback-create]].
 
 :::note
 Returning `200 OK` confirms review persistence in [[container|rating-database]]—not that [[service|catalog-api]] has finished updating its summary.
@@ -48,12 +48,12 @@ Paginated reviews for a book are cached for 10 minutes in [[container|rating-cac
 </Step>
 <Step title="Delete feedback (moderation)">
 
-Authorized administrators remove a review via `DELETE /api/v1/feedbacks/{id}` (missing IDs return `404 Not Found`). Deleting an existing record removes the document from [[container|rating-database]] and publishes [[event|FeedbackDeletedIntegrationEvent]] to <ResourceLink id="bookworm.{env}.rating.feedback-delete" type="channel">`bookworm.{env}.rating.feedback-delete`</ResourceLink> so Catalog decrements its projection asynchronously.
+Authorized administrators remove a review via `DELETE /api/v1/feedbacks/{id}` (missing IDs return `404 Not Found`). Deleting an existing record removes the document from [[container|rating-database]] and publishes [[event|FeedbackDeletedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]] so Catalog decrements its projection asynchronously.
 
 </Step>
 <Step title="Asynchronous projection and compensation">
 
-[[service|catalog-api]] consumes create and delete events with a 24-hour idempotency guard so at-least-once retries cannot double-count ratings. If a [[event|FeedbackCreatedIntegrationEvent]] arrives for a `bookId` that does not exist in [[container|catalog-database]], Catalog publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] to <ResourceLink id="bookworm.{env}.catalog.book-update-rating-failed" type="channel">`bookworm.{env}.catalog.book-update-rating-failed`</ResourceLink>. [[service|rating-api]]'s compensation handler invalidates [[container|rating-cache]] and deletes the orphaned document without emitting a delete event.
+[[service|catalog-api]] consumes create and delete events with a 24-hour idempotency guard so at-least-once retries cannot double-count ratings. If a [[event|FeedbackCreatedIntegrationEvent]] arrives for a `bookId` that does not exist in [[container|catalog-database]], Catalog publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]. [[service|rating-api]]'s compensation handler invalidates [[container|rating-cache]] and deletes the orphaned document without emitting a delete event.
 
 </Step>
 </Steps>
@@ -61,12 +61,7 @@ Authorized administrators remove a review via `DELETE /api/v1/feedbacks/{id}` (m
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision                                                 | Benefits                                                                                | Costs and limits                                                                         |
-| :------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
-| **Cosmos DB for Reviews vs. PostgreSQL for Catalog**     | Partitioning by `/bookId` gives fast per-book queries and isolates write scaling        | Two database technologies to operate; cross-domain consistency is eventual               |
-| **Post-commit Kafka projection with compensation**       | Keeps review submissions fast and resilient even if Catalog is temporarily unavailable  | Rating summaries briefly lag behind Reviews; invalid submissions clean up asynchronously |
-| **Idempotent consumers**                                 | Tolerates at-least-once Kafka redelivery without skewing Catalog totals                 | Requires healthy Redis alongside Kafka consumers                                         |
-| **Read-only AI summarization ([[agent\|rating-agent]])** | Provides governed, PII-filtered insights without risking corruption of customer ratings | Summary generation incurs live LLM and MCP lookup latency                                |
+| Decision | Benefits | Costs and limits | | :------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- | | **Cosmos DB for Reviews vs. PostgreSQL for Catalog** | Partitioning by `/bookId` gives fast per-book queries and isolates write scaling | Two database technologies to operate; cross-domain consistency is eventual | | **Post-commit Kafka projection with compensation** | Keeps review submissions fast and resilient even if Catalog is temporarily unavailable | Rating summaries briefly lag behind Reviews; invalid submissions clean up asynchronously | | **Idempotent consumers** | Tolerates at-least-once Kafka redelivery without skewing Catalog totals | Requires healthy Redis alongside Kafka consumers | | **Read-only AI summarization ([[agent\|rating-agent]])** | Provides governed, PII-filtered insights without risking corruption of customer ratings | Summary generation incurs live LLM and MCP lookup latency |
 
 **Rejected alternatives:**
 

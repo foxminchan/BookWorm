@@ -32,11 +32,4 @@ const addressSchema = v.object({
 export const createBuyerSchema = addressSchema;
 export const updateAddressSchema = addressSchema;
 
-export const listBuyersSchema = v.object({
-  pageIndex: v.optional(v.pipe(v.number(), v.integer(), v.gtValue(0)), 1),
-  pageSize: v.optional(v.pipe(v.number(), v.integer(), v.gtValue(0)), 10),
-});
-
-export type CreateBuyerInput = v.InferOutput<typeof createBuyerSchema>;
 export type UpdateAddressInput = v.InferOutput<typeof updateAddressSchema>;
-export type ListBuyersInput = v.InferOutput<typeof listBuyersSchema>;

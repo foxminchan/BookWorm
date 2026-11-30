@@ -67,23 +67,9 @@ var buyer = await orderApiClient.CreateBuyerAsync(
 
 ```typescript api-client.ts
 import buyersApiClient from "@workspace/api-client/ordering/buyers";
-import useCreateBuyer from "@workspace/api-hooks/ordering/buyers/useCreateBuyer";
 
-// 1. Direct @workspace/api-client (Axios) call (sets x-request-id automatically)
+// Direct @workspace/api-client (Axios) call (sets x-request-id automatically)
 const buyer = await buyersApiClient.create({
-	street: "42 Nguyen Hue Blvd",
-	city: "Ho Chi Minh City",
-	province: "Ho Chi Minh",
-});
-
-// 2. React / TanStack Query hook (@workspace/api-hooks)
-const { mutate: createBuyer, isPending } = useCreateBuyer({
-	onSuccess: (created) => {
-		console.log(`Created buyer ${created.id}`);
-	},
-});
-
-createBuyer({
 	street: "42 Nguyen Hue Blvd",
 	city: "Ho Chi Minh City",
 	province: "Ho Chi Minh",

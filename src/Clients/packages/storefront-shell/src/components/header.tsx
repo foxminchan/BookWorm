@@ -23,12 +23,12 @@ function formatItemCount(count: number): string {
   return ` (${count} item${suffix})`;
 }
 
-export type BasketLinkProps = {
+type BasketLinkProps = {
   readonly totalItems: number;
   readonly isBasketActive: boolean;
 };
 
-export function BasketLink({ totalItems, isBasketActive }: BasketLinkProps) {
+function BasketLink({ totalItems, isBasketActive }: BasketLinkProps) {
   const suffix = totalItems > 1 ? "s" : "";
   const itemSummary = totalItems > 0 ? `, ${totalItems} item${suffix}` : "";
 

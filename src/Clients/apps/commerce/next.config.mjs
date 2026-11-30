@@ -8,7 +8,7 @@ import "./env.mjs";
 
 const nextConfig = createNextConfig({
   cacheComponents: false,
-  optimizePackageImports: ["lucide-react", "date-fns", "ts-pattern"],
+  optimizePackageImports: ["lucide-react", "date-fns"],
 });
 
 export default withMicrofrontends(nextConfig, {

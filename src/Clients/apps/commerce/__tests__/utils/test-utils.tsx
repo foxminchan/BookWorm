@@ -24,13 +24,6 @@ const utils = createTestUtils({
   vi,
 });
 
-export const {
-  createTestQueryClient,
-  createWrapper,
-  mockSession,
-  mockAuthClient,
-} = utils;
-
 export function renderWithProviders(
   ui: ReactElement,
   options?: Omit<RenderOptions, "wrapper">,

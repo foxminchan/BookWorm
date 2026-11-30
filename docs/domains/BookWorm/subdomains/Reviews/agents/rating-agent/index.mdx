@@ -104,12 +104,7 @@ Deterministic service logic evaluates review count, average rating, and dominant
 
 <Accordion title="Deterministic Classification Rules & Fallback Behavior">
 
-| Classification | Condition                                                                                              |
-| :------------- | :----------------------------------------------------------------------------------------------------- |
-| **No Data**    | Fewer than `3` reviews, or non-finite / out-of-range average rating                                    |
-| **Bad**        | Average rating `< 3.5`, or a dominant negative pattern is detected                                     |
-| **Top Rated**  | (`averageRating >= 4.5` and `reviewCount >= 50`) or (`averageRating >= 4.0` and `reviewCount >= 200`)  |
-| **Good**       | Remaining books with `reviewCount >= 3` and `averageRating >= 3.5` without a dominant negative pattern |
+| Classification | Condition | | :------------- | :----------------------------------------------------------------------------------------------------- | | **No Data** | Fewer than `3` reviews, or non-finite / out-of-range average rating | | **Bad** | Average rating `< 3.5`, or a dominant negative pattern is detected | | **Top Rated** | (`averageRating >= 4.5` and `reviewCount >= 50`) or (`averageRating >= 4.0` and `reviewCount >= 200`) | | **Good** | Remaining books with `reviewCount >= 3` and `averageRating >= 3.5` without a dominant negative pattern |
 
 - **Low-Confidence Refinement:** If parsed assessment confidence is below threshold, the workflow loops reduction up to its configured maximum iterations before deterministic classification.
 

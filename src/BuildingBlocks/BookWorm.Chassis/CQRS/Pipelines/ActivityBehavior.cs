@@ -29,7 +29,7 @@ internal sealed class ActivityBehavior<TMessage, TResponse>(
         var metadata = ActivityBehaviorMetadata.GetOrAdd(typeof(TMessage));
 
         logger.LogInformation(
-            "Handling {behavior} request={RequestData} and response={ResponseData}",
+            "Handling {Behavior} request={RequestData} and response={ResponseData}",
             Behavior,
             metadata.MessageType,
             typeof(TResponse).Name

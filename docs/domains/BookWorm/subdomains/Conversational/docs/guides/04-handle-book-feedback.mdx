@@ -44,11 +44,7 @@ The visual below contrasts the two read-only Conversational paths against the se
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision                                                                     | Benefits                                                                                             | Costs and limits                                                                  |
-| :--------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| **Keep chat feedback non-persistent and read-only**                          | Prevents accidental review publication and preserves auditability in Reviews                         | Customers wishing to publish an opinion must submit a formal review in Storefront |
-| **Handle emotional sentiment inline in [[agent\|book-agent]]**               | Avoids the latency and operational cost of a dedicated sentiment agent                               | Sentiment inference is scoped to the conversational turn rather than persisted    |
-| **Require a resolved single book ID before [[agent\|rating-agent]] handoff** | Keeps [[agent\|rating-agent]] focused strictly on review analysis without duplicating catalog search | Title-only review questions take an extra catalog-resolution step before handoff  |
+| Decision | Benefits | Costs and limits | | :--------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- | | **Keep chat feedback non-persistent and read-only** | Prevents accidental review publication and preserves auditability in Reviews | Customers wishing to publish an opinion must submit a formal review in Storefront | | **Handle emotional sentiment inline in [[agent\|book-agent]]** | Avoids the latency and operational cost of a dedicated sentiment agent | Sentiment inference is scoped to the conversational turn rather than persisted | | **Require a resolved single book ID before [[agent\|rating-agent]] handoff** | Keeps [[agent\|rating-agent]] focused strictly on review analysis without duplicating catalog search | Title-only review questions take an extra catalog-resolution step before handoff |
 
 **Rejected alternatives:**
 

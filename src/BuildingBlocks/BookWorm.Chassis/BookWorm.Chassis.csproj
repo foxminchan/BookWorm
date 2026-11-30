@@ -25,10 +25,10 @@
     <PackageReference Include="ZiggyCreatures.FusionCache.Locking.Distributed.Redis" />
     <PackageReference Include="ZiggyCreatures.FusionCache.Serialization.SystemTextJson" />
     <PackageReference Include="CommunityToolkit.VectorData.Qdrant" />
-    <PackageReference Include="CommunityToolkit.VectorData.Redis" />
   </ItemGroup>
   <ItemGroup Label="AI">
     <PackageReference Include="A2A.Grpc.AspNetCore" />
+    <PackageReference Include="ElBruno.AI.Decisions.Foundry" />
     <PackageReference Include="Aspire.Azure.AI.Projects" />
     <PackageReference Include="Aspire.Azure.AI.Extensions.OpenAI" />
     <PackageReference Include="Microsoft.Agents.AI.A2A" />

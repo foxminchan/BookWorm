@@ -90,30 +90,36 @@ Primary / foreign key: `(sched_name, trigger_name, trigger_group)` -> `qrtz_trig
 
 <AccordionGroup>
 	<Accordion title="Trigger Subtypes, Calendars & Pause Tables (Unused by Default)">
-		Because BookWorm defines cron triggers only, `qrtz_simple_triggers`, `qrtz_simprop_triggers`, `qrtz_blob_triggers`, and `qrtz_calendars` remain empty unless ad-hoc triggers or calendars are added at runtime.
 
-    	| Table | Primary Key | Purpose |
-    	| :---- | :---------- | :------ |
-    	| `qrtz_simple_triggers` | `(sched_name, trigger_name, trigger_group)` | Fixed-interval repeat schedules (`repeat_count`, `repeat_interval`, `times_triggered`) |
-    	| `qrtz_simprop_triggers` | `(sched_name, trigger_name, trigger_group)` | Calendar-interval and daily-time-interval property slots (`str_prop_*`, `int_prop_*`, `long_prop_*`, `dec_prop_*`, `bool_prop_*`, `time_zone_id`) |
-    	| `qrtz_blob_triggers` | `(sched_name, trigger_name, trigger_group)` | Binary-serialized custom triggers (`blob_data`) |
-    	| `qrtz_calendars` | `(sched_name, calendar_name)` | Serialized exclusion/inclusion `calendar` definitions |
-    	| `qrtz_paused_trigger_grps` | `(sched_name, trigger_group)` | Cluster-wide paused trigger groups with `pause_reason`, `paused_by`, `paused_at` |
-    	| `qrtz_paused_job_grps` | `(sched_name, job_group)` | Cluster-wide paused job groups with `pause_reason`, `paused_by`, `paused_at` |
+Because BookWorm defines cron triggers only, `qrtz_simple_triggers`, `qrtz_simprop_triggers`, `qrtz_blob_triggers`, and `qrtz_calendars` remain empty unless ad-hoc triggers or calendars are added at runtime.
+
+| Table                      | Primary Key                                 | Purpose                                                                                                                                           |
+| :------------------------- | :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `qrtz_simple_triggers`     | `(sched_name, trigger_name, trigger_group)` | Fixed-interval repeat schedules (`repeat_count`, `repeat_interval`, `times_triggered`)                                                            |
+| `qrtz_simprop_triggers`    | `(sched_name, trigger_name, trigger_group)` | Calendar-interval and daily-time-interval property slots (`str_prop_*`, `int_prop_*`, `long_prop_*`, `dec_prop_*`, `bool_prop_*`, `time_zone_id`) |
+| `qrtz_blob_triggers`       | `(sched_name, trigger_name, trigger_group)` | Binary-serialized custom triggers (`blob_data`)                                                                                                   |
+| `qrtz_calendars`           | `(sched_name, calendar_name)`               | Serialized exclusion/inclusion `calendar` definitions                                                                                             |
+| `qrtz_paused_trigger_grps` | `(sched_name, trigger_group)`               | Cluster-wide paused trigger groups with `pause_reason`, `paused_by`, `paused_at`                                                                  |
+| `qrtz_paused_job_grps`     | `(sched_name, job_group)`                   | Cluster-wide paused job groups with `pause_reason`, `paused_by`, `paused_at`                                                                      |
+
     </Accordion>
     <Accordion title="Runtime Locking & Cluster State Tables">
-    	| Table | Primary Key | Key Columns |
-    	| :---- | :---------- | :---------- |
-    	| `qrtz_fired_triggers` | `(sched_name, entry_id)` | `trigger_name`, `trigger_group`, `instance_name`, `fired_time`, `sched_time`, `priority`, `state` (`ACQUIRED`, `EXECUTING`, `BLOCKED`), `job_name`, `job_group`, `is_nonconcurrent`, `requests_recovery`, `progress`, `progress_message`, `interrupt_requested_time` |
-    	| `qrtz_scheduler_state` | `(sched_name, instance_name)` | `last_checkin_time`, `checkin_interval`, `quartz_version` (`4.8.1`) |
-    	| `qrtz_locks` | `(sched_name, lock_name)` | Row-level coordination locks (`TRIGGER_ACCESS`, `STATE_ACCESS`) |
+
+| Table                  | Primary Key                   | Key Columns                                                                                                                                                                                                                                                          |
+| :--------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `qrtz_fired_triggers`  | `(sched_name, entry_id)`      | `trigger_name`, `trigger_group`, `instance_name`, `fired_time`, `sched_time`, `priority`, `state` (`ACQUIRED`, `EXECUTING`, `BLOCKED`), `job_name`, `job_group`, `is_nonconcurrent`, `requests_recovery`, `progress`, `progress_message`, `interrupt_requested_time` |
+| `qrtz_scheduler_state` | `(sched_name, instance_name)` | `last_checkin_time`, `checkin_interval`, `quartz_version` (`4.8.1`)                                                                                                                                                                                                  |
+| `qrtz_locks`           | `(sched_name, lock_name)`     | Row-level coordination locks (`TRIGGER_ACCESS`, `STATE_ACCESS`)                                                                                                                                                                                                      |
+
     </Accordion>
     <Accordion title="Execution, Misfire & Job Status History Tables">
-    	| Table | Primary Key | Key Columns |
-    	| :---- | :---------- | :---------- |
-    	| `qrtz_execution_history` | `(sched_name, entry_id)` | `instance_name`, `job_name`, `job_group`, `trigger_name`, `trigger_group`, `fired_time`, `run_time`, `succeeded`, `error_message`, `retry_attempt`, `retry_scheduled`, `execution_log`, `result`, `summary`, `metrics`, `manual`, `fire_instance_id`, `job_input`, `job_input_too_large` |
-    	| `qrtz_misfire_history` | `(sched_name, entry_id)` | `instance_name`, `trigger_name`, `trigger_group`, `job_name`, `job_group`, `misfire_time`, `sched_time`, `reason` |
-    	| `qrtz_job_status` | `(sched_name, job_group, job_name)` | `first_fired_time`, `last_fired_time`, `last_result`, `last_run_time`, `last_instance_name`, `last_entry_id`, `last_summary`, `last_success_time`, `last_failure_time`, `last_failure_message`, `consecutive_failures`, `run_count` |
+
+| Table                    | Primary Key                         | Key Columns                                                                                                                                                                                                                                                                              |
+| :----------------------- | :---------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `qrtz_execution_history` | `(sched_name, entry_id)`            | `instance_name`, `job_name`, `job_group`, `trigger_name`, `trigger_group`, `fired_time`, `run_time`, `succeeded`, `error_message`, `retry_attempt`, `retry_scheduled`, `execution_log`, `result`, `summary`, `metrics`, `manual`, `fire_instance_id`, `job_input`, `job_input_too_large` |
+| `qrtz_misfire_history`   | `(sched_name, entry_id)`            | `instance_name`, `trigger_name`, `trigger_group`, `job_name`, `job_group`, `misfire_time`, `sched_time`, `reason`                                                                                                                                                                        |
+| `qrtz_job_status`        | `(sched_name, job_group, job_name)` | `first_fired_time`, `last_fired_time`, `last_result`, `last_run_time`, `last_instance_name`, `last_entry_id`, `last_summary`, `last_success_time`, `last_failure_time`, `last_failure_message`, `consecutive_failures`, `run_count`                                                      |
+
     </Accordion>
 
 </AccordionGroup>

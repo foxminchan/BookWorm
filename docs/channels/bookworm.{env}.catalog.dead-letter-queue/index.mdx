@@ -61,12 +61,10 @@ Follow the operational triage procedures in [[doc|operational/003-incident-respo
 :::
 
 <Accordion title="Retention & Correlation Notes">
-	- **Preserved metadata:** Records retain the original CloudEvents envelope, `bookId` Kafka
-	partition key, and failure diagnostic context. - **Business compensation vs. DLQ:** When a newly
-	rated book does not exist in Catalog, [[service|catalog-api]] emits
-	[[event|BookUpdatedRatingFailedIntegrationEvent]] to
-	[[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]] instead of sending the
-	event here.
+
+- **Preserved metadata:** Records retain the original CloudEvents envelope, `bookId` Kafka partition key, and failure diagnostic context.
+- **Business compensation vs. DLQ:** When a newly rated book does not exist in Catalog, [[service|catalog-api]] emits [[event|BookUpdatedRatingFailedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]] instead of sending the event here.
+
 </Accordion>
 
 ## Channel Details & Visualization

@@ -1,12 +1,13 @@
 using Azure.AI.Projects;
-using BookWorm.Chassis.AI.Decisions.Abstractions;
+using Azure.Core;
+using Azure.Identity;
 using BookWorm.Chassis.AI.Middlewares;
 using BookWorm.Constants.Aspire;
+using ElBruno.AI.Decisions;
+using ElBruno.AI.Decisions.Foundry;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using FoundrySystemOneDecisionClient = BookWorm.Chassis.AI.Decisions.Foundry.FoundrySystemOneDecisionClient;
 
 namespace BookWorm.Chassis.AI.Extensions;
 
@@ -74,11 +75,27 @@ public static class ModelExtensions
         /// </example>
         public IHostApplicationBuilder WithDecisionModels()
         {
-            builder.Services.AddSingleton<IDecisionClient>(sp => new FoundrySystemOneDecisionClient(
-                sp.GetRequiredService<AIProjectClient>(),
-                Components.Foundry.Decision,
-                sp.GetService<ILogger<FoundrySystemOneDecisionClient>>()
-            ));
+            builder
+                .Services.AddHttpClient(FoundryServiceCollectionExtensions.HttpClientName)
+                .ConfigurePrimaryHttpMessageHandler(() =>
+                    new SocketsHttpHandler { AllowAutoRedirect = false }
+                );
+
+            builder.Services.AddSingleton<IDecisionClient>(sp =>
+            {
+                var projectClient = sp.GetRequiredService<AIProjectClient>();
+                var endpoint = projectClient.ProjectOpenAIClient.Endpoint;
+                var httpClient = sp.GetRequiredService<IHttpClientFactory>()
+                    .CreateClient(FoundryServiceCollectionExtensions.HttpClientName);
+                var credential = sp.GetService<TokenCredential>() ?? new DefaultAzureCredential();
+
+                return new FoundryDecisionClient(
+                    httpClient,
+                    endpoint,
+                    Components.Foundry.Decision,
+                    credential
+                );
+            });
 
             return builder;
         }
@@ -116,7 +133,6 @@ public static class ModelExtensions
                         .AddSource(
                             "Microsoft.Agents.AI.Runtime.Abstractions.InMemoryActorStateStorage"
                         )
-                        .AddSource(FoundrySystemOneDecisionClient.ActivitySourceName)
                 )
                 .WithMetrics(x => x.AddMeter("*Microsoft.Agents.AI").AddMeter("agent_governance"));
         }

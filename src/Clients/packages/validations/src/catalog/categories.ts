@@ -24,6 +24,3 @@ export const updateCategorySchema = v.object({
     ),
   ),
 });
-
-export type CreateCategoryInput = v.InferOutput<typeof createCategorySchema>;
-export type UpdateCategoryInput = v.InferOutput<typeof updateCategorySchema>;

@@ -60,10 +60,10 @@ The Cart System owns transient, customer-scoped shopping [[entity|basket]] state
 - **Post-checkout cleanup:** Consumes [[command|PlaceOrderCommand]] from [[system|finance-system]] over Kafka and publishes [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]] so Finance and Ordering can track cleanup outcomes.
 
 <Accordion title="Enrichment & Cleanup Notes">
-	- **Read-time enrichment:** Distinct book IDs are batched into a single Catalog lookup; missing
-	catalog items remain in the basket response without inventing metadata. - **Explicit cleanup
-	outcomes:** Reporting deletion success or failure explicitly prevents stale baskets from being
-	reused after checkout.
+
+- **Read-time enrichment:** Distinct book IDs are batched into a single Catalog lookup; missing catalog items remain in the basket response without inventing metadata.
+- **Explicit cleanup outcomes:** Reporting deletion success or failure explicitly prevents stale baskets from being reused after checkout.
+
 </Accordion>
 
 ## System Visualizations

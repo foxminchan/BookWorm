@@ -70,12 +70,7 @@ Returning `201 Created` confirms only that [[service|order-api]] accepted and pe
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision                                                    | Benefits                                                                        | Costs and limits                                                                |
-| :---------------------------------------------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
-| **Price snapshot at checkout**                              | Protects customers and financial records from retroactive catalog price edits   | Catalog corrections require explicit customer reconciliation                    |
-| **Asynchronous post-checkout handoff**                      | Keeps order creation latency low and isolates checkout from Basket/SMTP outages | `201 Created` does not confirm basket deletion or email delivery                |
-| **Irreversible terminal states (`Completed`, `Cancelled`)** | Produces a clean, auditable financial and event-sourced history                 | Correcting an accidental transition requires creating a new order               |
-| **Pre-execution idempotency marker**                        | Blocks duplicate submissions atomically without storing full HTTP payloads      | Client timeouts after persistence leave a 1-hour marker without a cached replay |
+| Decision | Benefits | Costs and limits | | :---------------------------------------------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ | | **Price snapshot at checkout** | Protects customers and financial records from retroactive catalog price edits | Catalog corrections require explicit customer reconciliation | | **Asynchronous post-checkout handoff** | Keeps order creation latency low and isolates checkout from Basket/SMTP outages | `201 Created` does not confirm basket deletion or email delivery | | **Irreversible terminal states (`Completed`, `Cancelled`)** | Produces a clean, auditable financial and event-sourced history | Correcting an accidental transition requires creating a new order | | **Pre-execution idempotency marker** | Blocks duplicate submissions atomically without storing full HTTP payloads | Client timeouts after persistence leave a 1-hour marker without a cached replay |
 
 **Rejected alternatives:**
 

@@ -171,11 +171,10 @@ When [[service|catalog-api]] consumes [[event|FeedbackCreatedIntegrationEvent]] 
 <MessageTable format="all" limit={20} showChannels={true} />
 
 <Accordion title="Sync & Async Integration Boundaries">
-	- **Internal gRPC consumers:** [[service|basket-api]], [[service|order-api]], and
-	[[service|mcp-server]] query book pricing, details, categories, authors, and dashboard counts over
-	gRPC. - **Kafka feedback projections:** Consumes [[event|FeedbackCreatedIntegrationEvent]] and
-	[[event|FeedbackDeletedIntegrationEvent]] from [[service|rating-api]] to maintain derived average
-	rating and review count projections.
+
+- **Internal gRPC consumers:** [[service|basket-api]], [[service|order-api]], and [[service|mcp-server]] query book pricing, details, categories, authors, and dashboard counts over gRPC.
+- **Kafka feedback projections:** Consumes [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]] from [[service|rating-api]] to maintain derived average rating and review count projections.
+
 </Accordion>
 
 ## Architecture Visualizations & Specifications

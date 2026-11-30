@@ -13,12 +13,3 @@ export const startServer = () => {
   isServerStarted = true;
   server.listen({ onUnhandledFrame: "warn" });
 };
-
-export const stopServer = () => {
-  isServerStarted = false;
-  server.close();
-};
-
-export const resetServer = () => {
-  server.resetHandlers();
-};

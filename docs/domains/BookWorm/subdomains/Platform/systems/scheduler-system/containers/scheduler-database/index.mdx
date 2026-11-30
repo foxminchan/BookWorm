@@ -62,16 +62,14 @@ Scheduler Database (`schedulerdb`) is the authoritative PostgreSQL database owne
 
 <AccordionGroup>
 	<Accordion title="Hosting, backup retention, and environment parity">
-		- **Local vs. Cloud:** Local development runs a persistent PostgreSQL container alongside
-		`catalogdb` and `orderingdb` (with explicit start in the Aspire dashboard); cloud environments
-		run Azure Database for PostgreSQL Flexible Server. - **Scaling & HA:** Development uses
-		`Standard_B1ms` (single zone, 7-day backup, 32 GB); Staging uses `Standard_D2ds_v5`
-		(zone-redundant HA, PgBouncer, 14-day backup, 128 GB); Production uses `Standard_D4ds_v5`
-		(zone-redundant HA, PgBouncer, 35-day backup, 256 GB). - **Long-term audit:** Export longer-term
-		execution metrics to OpenTelemetry observability, as `qrtz_execution_history` is capped at `30
-		days` / `100,000` rows.
-	</Accordion>
-</AccordionGroup>
+
+- **Local vs. Cloud:** Local development runs a persistent PostgreSQL container alongside `catalogdb` and `orderingdb` (with explicit start in the Aspire dashboard); cloud environments run Azure Database for PostgreSQL Flexible Server.
+- **Scaling & HA:** Development uses `Standard_B1ms` (single zone, 7-day backup, 32 GB); Staging uses `Standard_D2ds_v5` (zone-redundant HA, PgBouncer, 14-day backup, 128 GB); Production uses `Standard_D4ds_v5` (zone-redundant HA, PgBouncer, 35-day backup, 256 GB).
+- **Long-term audit:** Export longer-term execution metrics to OpenTelemetry observability, as `qrtz_execution_history` is capped at `30 days` / `100,000` rows.
+
+      </Accordion>
+
+  </AccordionGroup>
 
 ## Architecture Visualizations & Schema
 

@@ -26,7 +26,7 @@ const bookCardSharedEntries = {
   ),
 };
 
-export const a2uiBookCardSchema = v.object({
+const a2uiBookCardSchema = v.object({
   bookId: v.pipe(
     v.optional(v.string()),
     v.description("Unique identifier for the book"),
@@ -36,14 +36,14 @@ export const a2uiBookCardSchema = v.object({
 
 export type A2UIBookCardProps = v.InferOutput<typeof a2uiBookCardSchema>;
 
-export const bookCardSchema = v.object({
+const bookCardSchema = v.object({
   id: v.pipe(v.string(), v.description("Unique identifier for the book")),
   ...bookCardSharedEntries,
 });
 
 export type BookCardProps = v.InferOutput<typeof bookCardSchema>;
 
-export const bookListSchema = v.object({
+const bookListSchema = v.object({
   query: v.pipe(
     v.optional(v.string()),
     v.description("Search query that produced these results"),
@@ -66,7 +66,7 @@ export const bookListSchema = v.object({
 
 export type BookListProps = v.InferOutput<typeof bookListSchema>;
 
-export const basketSummarySchema = v.object({
+const basketSummarySchema = v.object({
   itemCount: v.pipe(
     v.number(),
     v.description("Total number of distinct items in basket"),

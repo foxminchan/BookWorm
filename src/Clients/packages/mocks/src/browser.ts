@@ -2,7 +2,7 @@ import { setupWorker } from "msw/browser";
 
 import { allHandlers } from "./handlers";
 
-export const worker = setupWorker(...allHandlers);
+const worker = setupWorker(...allHandlers);
 
 let startPromise: ReturnType<typeof worker.start> | undefined;
 

@@ -45,22 +45,27 @@ User-assigned Managed Identities are provisioned for [[service|catalog-api]], [[
 
 <AccordionGroup>
 	<Accordion title="Local Development Ports & Runtime Notes">
-		| Workload | Local Dev Ports | Runtime Notes | | :------- | :-------------- | :------------ | |
-		**API Gateway** | Dynamic (Aspire-assigned) | YARP reverse proxy | | **Storefront** | `3000` |
-		Next.js standalone container | | **Commerce** | `3001` | Next.js standalone container | |
-		**Backoffice** | Dynamic | Next.js standalone container | | [[service\|catalog-api]] | HTTP
-		`5100`, HTTPS `7187` | .NET 11 Minimal API + gRPC | | [[service\|catalog-ingestion]] | Functions
-		`7071` | Azure Functions Kafka trigger | | [[service\|basket-api]] | HTTP `5052`, HTTPS `7155` |
-		.NET 11 Minimal API + gRPC | | [[service\|order-api]] | HTTP `5244`, HTTPS `7203` | .NET 11
-		Minimal API + Marten | | [[service\|order-orchestration]] | Functions `7072` | Connected to
-		Durable Task Scheduler | | [[service\|chat-api]] | HTTP `5026`, HTTPS `7132` | .NET 11 +
-		Microsoft Agent Framework (AG-UI) | | [[service\|rating-api]] | HTTP `5278`, HTTPS `7003` | .NET
-		11 + Microsoft Agent Framework (A2A gRPC) | | [[service\|mcp-server]] | HTTP `5243`, HTTPS
-		`7193` | .NET 11 MCP server at `/mcp` | | [[service\|notification-api]] | HTTP `5259`, HTTPS
-		`7036` | .NET 11 worker (MailKit + Mjml.Net) | | [[service\|scheduler-service]] | HTTP `5062`,
-		HTTPS `7062` | Runs vector batch (5m) and heartbeat (30s) jobs | | [[service\|presidio-api]] |
-		Dynamic HTTPS (dev) / HTTP `3000` (prod) | Uses developer cert in local run mode |
-	</Accordion>
+
+| Workload                         | Local Dev Ports                          | Runtime Notes                                   |
+| :------------------------------- | :--------------------------------------- | :---------------------------------------------- |
+| **API Gateway**                  | Dynamic (Aspire-assigned)                | YARP reverse proxy                              |
+| **Storefront**                   | `3000`                                   | Next.js standalone container                    |
+| **Commerce**                     | `3001`                                   | Next.js standalone container                    |
+| **Backoffice**                   | Dynamic                                  | Next.js standalone container                    |
+| [[service\|catalog-api]]         | HTTP `5100`, HTTPS `7187`                | .NET 11 Minimal API + gRPC                      |
+| [[service\|catalog-ingestion]]   | Functions `7071`                         | Azure Functions Kafka trigger                   |
+| [[service\|basket-api]]          | HTTP `5052`, HTTPS `7155`                | .NET 11 Minimal API + gRPC                      |
+| [[service\|order-api]]           | HTTP `5244`, HTTPS `7203`                | .NET 11 Minimal API + Marten                    |
+| [[service\|order-orchestration]] | Functions `7072`                         | Connected to Durable Task Scheduler             |
+| [[service\|chat-api]]            | HTTP `5026`, HTTPS `7132`                | .NET 11 + Microsoft Agent Framework (AG-UI)     |
+| [[service\|rating-api]]          | HTTP `5278`, HTTPS `7003`                | .NET 11 + Microsoft Agent Framework (A2A gRPC)  |
+| [[service\|mcp-server]]          | HTTP `5243`, HTTPS `7193`                | .NET 11 MCP server at `/mcp`                    |
+| [[service\|notification-api]]    | HTTP `5259`, HTTPS `7036`                | .NET 11 worker (MailKit + Mjml.Net)             |
+| [[service\|scheduler-service]]   | HTTP `5062`, HTTPS `7062`                | Runs vector batch (5m) and heartbeat (30s) jobs |
+| [[service\|presidio-api]]        | Dynamic HTTPS (dev) / HTTP `3000` (prod) | Uses developer cert in local run mode           |
+
+    </Accordion>
+
 </AccordionGroup>
 
 ## Guardrails & Constraints

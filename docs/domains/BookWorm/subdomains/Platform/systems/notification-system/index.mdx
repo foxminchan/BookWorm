@@ -48,10 +48,10 @@ Mail-provider acceptance confirms only SMTP submission—not recipient inbox arr
 - **Credential boundary:** Mail-provider credentials reside strictly in runtime secret configuration and are never logged alongside recipient addresses or message bodies.
 
 <Accordion title="Delivery Guarantees & Retry Behavior">
-	- **At-least-once handoff:** Message-ID deduplication guards against duplicate Kafka deliveries
-	within 24 hours, while Finance timeout retries that emit new message IDs may trigger an additional
-	email. - **Resilience:** Transient SMTP failures trigger bounded client retries before Kafka
-	listener cooldowns and dead-letter routing.
+
+- **At-least-once handoff:** Message-ID deduplication guards against duplicate Kafka deliveries within 24 hours, while Finance timeout retries that emit new message IDs may trigger an additional email.
+- **Resilience:** Transient SMTP failures trigger bounded client retries before Kafka listener cooldowns and dead-letter routing.
+
 </Accordion>
 
 ## System Visualizations

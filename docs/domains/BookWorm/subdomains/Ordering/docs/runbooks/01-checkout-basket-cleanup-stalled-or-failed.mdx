@@ -36,14 +36,14 @@ az containerapp show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --q
 
 Inspect OpenTelemetry traces and logs for `<ORDER_ID>` across [[service|order-api]] and [[service|order-orchestration]]:
 
-Confirm [[event|UserCheckedOutIntegrationEvent]] was published to <ResourceLink id="bookworm.{env}.ordering.user-checked-out" type="channel">`bookworm.{env}.ordering.user-checked-out`</ResourceLink>.
+Confirm [[event|UserCheckedOutIntegrationEvent]] was published to [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]].
 
 Inspect the Durable Task orchestration custom status (`OrderId`, `Status`, `BasketDeleted`, `TimeoutRetryCount`, `FailureReason`).
 
 </Step>
 <Step title="Inspect Kafka lag and dead-letter queues">
 
-Check consumer lag and DLQ depth across <ResourceLink id="bookworm.{env}.finance.place-order" type="channel">`bookworm.{env}.finance.place-order`</ResourceLink>, <ResourceLink id="bookworm.{env}.basket.delete-complete" type="channel">`bookworm.{env}.basket.delete-complete`</ResourceLink>, <ResourceLink id="bookworm.{env}.basket.delete-failed" type="channel">`bookworm.{env}.basket.delete-failed`</ResourceLink>, and per-service DLQs (<ResourceLink id="bookworm.{env}.basket.dead-letter-queue" type="channel">`bookworm.{env}.basket.dead-letter-queue`</ResourceLink>, <ResourceLink id="bookworm.{env}.ordering.dead-letter-queue" type="channel">`bookworm.{env}.ordering.dead-letter-queue`</ResourceLink>, <ResourceLink id="bookworm.{env}.notification.dead-letter-queue" type="channel">`bookworm.{env}.notification.dead-letter-queue`</ResourceLink>).
+Check consumer lag and DLQ depth across [[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.basket.delete-complete]], [[channel|bookworm.&#123;env&#125;.basket.delete-failed]], and per-service DLQs ([[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]], [[channel|bookworm.&#123;env&#125;.ordering.dead-letter-queue]], [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]]).
 
 </Step>
 <Step title="Interpret orchestration outcome and recover dependencies">

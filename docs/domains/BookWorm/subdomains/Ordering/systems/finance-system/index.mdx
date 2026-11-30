@@ -53,10 +53,10 @@ Despite its name, the Finance System does **not** process payments or own Order 
 - **Notification integration:** Dispatches [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], and [[command|CancelOrderCommand]] to [[system|notification-system]] for customer email rendering and SMTP delivery.
 
 <Accordion title="Saga Lifecycle & Retry Trade-offs">
-	- **Bounded retries:** Durable timers retry basket cleanup up to 3 attempts on a 30-minute
-	interval before marking the orchestration instance cancelled. - **Shared placement command:**
-	Because both [[system|cart-system]] and [[system|notification-system]] consume
-	[[command|PlaceOrderCommand]], timeout retries can trigger duplicate placement email attempts.
+
+- **Bounded retries:** Durable timers retry basket cleanup up to 3 attempts on a 30-minute interval before marking the orchestration instance cancelled.
+- **Shared placement command:** Because both [[system|cart-system]] and [[system|notification-system]] consume [[command|PlaceOrderCommand]], timeout retries can trigger duplicate placement email attempts.
+
 </Accordion>
 
 ## System Visualizations

@@ -49,10 +49,10 @@ Although SendGrid's platform exposes a REST v3 HTTP API, BookWorm does **not** i
 <NodeGraph />
 
 <Accordion title="Credential Rotation & Operational Boundaries">
-	- **Least-privilege API keys:** Provision SendGrid keys scoped strictly to mail-send permissions,
-	store them in the deployment secret store, and rotate or revoke keys immediately if exposed. -
-	**Submission vs. business truth:** SMTP acceptance confirms only provider handoff, not recipient
-	inbox delivery or order status.
+
+- **Least-privilege API keys:** Provision SendGrid keys scoped strictly to mail-send permissions, store them in the deployment secret store, and rotate or revoke keys immediately if exposed.
+- **Submission vs. business truth:** SMTP acceptance confirms only provider handoff, not recipient inbox delivery or order status.
+
 </Accordion>
 
 ## Related Documentation

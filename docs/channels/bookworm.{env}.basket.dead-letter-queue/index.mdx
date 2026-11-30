@@ -62,10 +62,10 @@ Follow the operational triage procedures in [[doc|operational/003-incident-respo
 :::
 
 <Accordion title="Retention, Correlation & Consumer Isolation">
-	- **Preserved metadata:** Records retain the original CloudEvents envelope, `orderId` Kafka
-	partition key, and failure diagnostic headers (error reason, timestamp, and attempt count). -
-	**Cross-consumer isolation:** [[service|notification-api]] failures on the same upstream topic
-	route separately to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
+
+- **Preserved metadata:** Records retain the original CloudEvents envelope, `orderId` Kafka partition key, and failure diagnostic headers (error reason, timestamp, and attempt count).
+- **Cross-consumer isolation:** [[service|notification-api]] failures on the same upstream topic route separately to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
+
 </Accordion>
 
 ## Channel Details & Visualization

@@ -24,6 +24,3 @@ export const updateAuthorSchema = v.object({
     ),
   ),
 });
-
-export type CreateAuthorInput = v.InferOutput<typeof createAuthorSchema>;
-export type UpdateAuthorInput = v.InferOutput<typeof updateAuthorSchema>;

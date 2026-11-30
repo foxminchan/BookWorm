@@ -54,25 +54,29 @@ Backend routes match in registration order; the Storefront catch-all route carri
 
 <AccordionGroup>
 	<Accordion title="Deployment Targeting & External Parameters">
-		Resource names use deterministic per-resource-group tokens. Deploy each environment (`Development`, `Staging`, `Production`) to a dedicated resource group to keep resource names isolated.
 
-    	| Parameter | Purpose | Default / notes |
-    	| :-------- | :------ | :-------------- |
-    	| **Subscription & Tenant** | Target Azure subscription and Microsoft Entra ID tenant | Required |
-    	| **Region & Resource Group** | Target Azure region and environment resource group | Defaults to `southeastasia` in CI/CD |
-    	| **Kafka Broker Connection** | External Kafka cluster connection | Required in Azure deployments |
-    	| **Vector Database Connection** | External Qdrant Cloud connection | Required in Azure deployments |
-    	| **SMTP Endpoint & Port** | External email relay endpoint | Defaults to SendGrid on port `587` |
-    	| **SMTP Credentials & Sender** | Relay username, password, sender address, and display name | Password and sender address required |
+Resource names use deterministic per-resource-group tokens. Deploy each environment (`Development`, `Staging`, `Production`) to a dedicated resource group to keep resource names isolated.
+
+| Parameter                      | Purpose                                                    | Default / notes                      |
+| :----------------------------- | :--------------------------------------------------------- | :----------------------------------- |
+| **Subscription & Tenant**      | Target Azure subscription and Microsoft Entra ID tenant    | Required                             |
+| **Region & Resource Group**    | Target Azure region and environment resource group         | Defaults to `southeastasia` in CI/CD |
+| **Kafka Broker Connection**    | External Kafka cluster connection                          | Required in Azure deployments        |
+| **Vector Database Connection** | External Qdrant Cloud connection                           | Required in Azure deployments        |
+| **SMTP Endpoint & Port**       | External email relay endpoint                              | Defaults to SendGrid on port `587`   |
+| **SMTP Credentials & Sender**  | Relay username, password, sender address, and display name | Password and sender address required |
+
     </Accordion>
     <Accordion title="Local Run Mode vs. Azure Publish Mode">
-    	| Concern | Local Run Mode | Azure Publish Mode |
-    	| :------ | :------------- | :----------------- |
-    	| **Data stores** | Local containers and emulators (PostgreSQL, Redis, Cosmos DB, Azurite, Durable Task Scheduler) | Azure-managed services |
-    	| **Kafka and Qdrant** | Local containers with Kafka UI | External managed providers |
-    	| **Email** | Mailpit container (SMTP port `587`) | SendGrid SMTP relay |
-    	| **Developer tooling** | Scalar API explorer and MCP inspector | Not provisioned |
-    	| **Entra Agent Identities** | Not provisioned | Provisioned via Microsoft Graph |
+
+| Concern                    | Local Run Mode                                                                                 | Azure Publish Mode              |
+| :------------------------- | :--------------------------------------------------------------------------------------------- | :------------------------------ |
+| **Data stores**            | Local containers and emulators (PostgreSQL, Redis, Cosmos DB, Azurite, Durable Task Scheduler) | Azure-managed services          |
+| **Kafka and Qdrant**       | Local containers with Kafka UI                                                                 | External managed providers      |
+| **Email**                  | Mailpit container (SMTP port `587`)                                                            | SendGrid SMTP relay             |
+| **Developer tooling**      | Scalar API explorer and MCP inspector                                                          | Not provisioned                 |
+| **Entra Agent Identities** | Not provisioned                                                                                | Provisioned via Microsoft Graph |
+
     </Accordion>
 
 </AccordionGroup>

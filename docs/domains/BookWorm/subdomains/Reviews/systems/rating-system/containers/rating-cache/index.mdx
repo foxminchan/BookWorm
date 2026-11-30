@@ -61,13 +61,13 @@ Rating Cache is the non-authoritative FusionCache L1 + Redis L2 caching tier own
 
 <AccordionGroup>
 	<Accordion title="Hosting, scaling, and environment parity">
-		- **Local vs. Cloud:** Local development runs a persistent single-container Redis instance with
-		RedisInsight; cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with
-		HA in Staging, `BalancedB5` with HA in Production). - **Disposable state:** Every cached summary
-		and review list is fully rebuildable from [[container|rating-database]] and
-		[[agent|rating-agent]] on cache miss.
-	</Accordion>
-</AccordionGroup>
+
+- **Local vs. Cloud:** Local development runs a persistent single-container Redis instance with RedisInsight; cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with HA in Staging, `BalancedB5` with HA in Production).
+- **Disposable state:** Every cached summary and review list is fully rebuildable from [[container|rating-database]] and [[agent|rating-agent]] on cache miss.
+
+      </Accordion>
+
+  </AccordionGroup>
 
 ## Architecture Visualizations
 

@@ -59,9 +59,7 @@ export function getHeaderValue(
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-export function extractETag(
-  headers: AxiosResponse["headers"],
-): string | undefined {
+function extractETag(headers: AxiosResponse["headers"]): string | undefined {
   return getHeaderValue(headers, HttpHeaders.ETag);
 }
 
@@ -69,7 +67,7 @@ export function extractETag(
  * Parses an HTTP `Retry-After` header (delay-seconds or HTTP-date) into
  * milliseconds, clamped to {@link MAX_RETRY_AFTER_MS}.
  */
-export function parseRetryAfterMs(
+function parseRetryAfterMs(
   headers: AxiosResponse["headers"],
   now = Date.now(),
 ): number | undefined {

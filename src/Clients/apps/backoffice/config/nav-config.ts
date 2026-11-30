@@ -10,7 +10,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 
-export type BackofficeNavItem = {
+type BackofficeNavItem = {
   readonly href: string;
   readonly icon: LucideIcon;
   readonly label: string;

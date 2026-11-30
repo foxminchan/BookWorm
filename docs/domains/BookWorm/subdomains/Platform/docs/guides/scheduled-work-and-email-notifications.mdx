@@ -42,7 +42,7 @@ Both jobs use `FireOnceNow` misfire handling so a missed run triggers one immedi
 
 ### Stateless email delivery in Notification
 
-[[service|notification-api]] consumes Finance's Kafka order commands (<ResourceLink id="bookworm.{env}.finance.place-order" type="channel">`bookworm.{env}.finance.place-order`</ResourceLink>, <ResourceLink id="bookworm.{env}.finance.complete-order" type="channel">`bookworm.{env}.finance.complete-order`</ResourceLink>, and <ResourceLink id="bookworm.{env}.finance.cancel-order" type="channel">`bookworm.{env}.finance.cancel-order`</ResourceLink>), partitioned by `OrderId`:
+[[service|notification-api]] consumes Finance's Kafka order commands ([[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.finance.complete-order]], and [[channel|bookworm.&#123;env&#125;.finance.cancel-order]]), partitioned by `OrderId`:
 
 <Steps>
 <Step title="Idempotency and blank-email check">
@@ -57,7 +57,7 @@ The worker renders the MJML order email template into HTML and delivers it over 
 </Step>
 <Step title="Dead-letter queue fallback">
 
-If transient SMTP failures exhaust both resilience and broker retries, failed messages route to <ResourceLink id="bookworm.{env}.notification.dead-letter-queue" type="channel">`bookworm.{env}.notification.dead-letter-queue`</ResourceLink> for operator investigation and replay.
+If transient SMTP failures exhaust both resilience and broker retries, failed messages route to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]] for operator investigation and replay.
 
 :::note
 SMTP acceptance proves only that the relay server accepted the message; it never proves inbox delivery or commercial order status.
@@ -69,12 +69,7 @@ SMTP acceptance proves only that the relay server accepted the message; it never
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision                                                       | Benefits                                                                                | Costs and limits                                                                                      |
-| :------------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| **Stateless Notification worker (Kafka + Redis + DLQ)**        | Removes a database, migrations, and hourly resend jobs; uses native Kafka durability    | Replaying failed emails requires Kafka DLQ tooling rather than SQL queries                            |
-| **At-least-once Kafka delivery with message ID deduplication** | Prevents lost order emails during transient network or SMTP outages                     | Ambiguous SMTP timeouts or reissued commands can still produce duplicate emails                       |
-| **Kafka event trigger from Scheduler to Catalog Ingestion**    | Eliminates synchronous HTTP coupling and token management between Scheduler and Catalog | Operators must inspect both Scheduler history and [[container\|catalog-database]] to confirm indexing |
-| **`FireOnceNow` misfire instruction**                          | Prevents catch-up storms after Scheduler downtime                                       | Intermediate missed windows are skipped                                                               |
+| Decision | Benefits | Costs and limits | | :------------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | | **Stateless Notification worker (Kafka + Redis + DLQ)** | Removes a database, migrations, and hourly resend jobs; uses native Kafka durability | Replaying failed emails requires Kafka DLQ tooling rather than SQL queries | | **At-least-once Kafka delivery with message ID deduplication** | Prevents lost order emails during transient network or SMTP outages | Ambiguous SMTP timeouts or reissued commands can still produce duplicate emails | | **Kafka event trigger from Scheduler to Catalog Ingestion** | Eliminates synchronous HTTP coupling and token management between Scheduler and Catalog | Operators must inspect both Scheduler history and [[container\|catalog-database]] to confirm indexing | | **`FireOnceNow` misfire instruction** | Prevents catch-up storms after Scheduler downtime | Intermediate missed windows are skipped |
 
 **Rejected alternatives:**
 

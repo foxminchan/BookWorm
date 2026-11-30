@@ -34,6 +34,3 @@ export const listFeedbacksSchema = v.object({
   orderBy: v.optional(v.string(), "rating"),
   isDescending: v.optional(v.boolean(), false),
 });
-
-export type CreateFeedbackInput = v.InferOutput<typeof createFeedbackSchema>;
-export type ListFeedbacksInput = v.InferOutput<typeof listFeedbacksSchema>;

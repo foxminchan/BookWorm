@@ -79,10 +79,10 @@ The Product Catalog System delivers product catalog management, hybrid keyword-a
 - **Scheduled indexing:** [[system|scheduler-system]] dispatches periodic batch-processing triggers over Kafka to [[service|catalog-ingestion]].
 
 <Accordion title="Operational & Consistency Notes">
-	- **Eventual search consistency:** Catalog writes commit immediately to
-	[[container|catalog-database]] and enqueue work for [[service|catalog-ingestion]], keeping
-	authoring responsive while search index updates catch up asynchronously. - **Monitoring:** Track
-	the pending vector-update queue depth and ingestion execution health to detect indexing lag early.
+
+- **Eventual search consistency:** Catalog writes commit immediately to [[container|catalog-database]] and enqueue work for [[service|catalog-ingestion]], keeping authoring responsive while search index updates catch up asynchronously.
+- **Monitoring:** Track the pending vector-update queue depth and ingestion execution health to detect indexing lag early.
+
 </Accordion>
 
 ## System Visualizations

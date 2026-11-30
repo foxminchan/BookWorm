@@ -27,7 +27,7 @@ export function getCachedETag(
   return etagStores.get(queryClient)?.get(hashKey(queryKey));
 }
 
-export function setCachedETag(
+function setCachedETag(
   queryClient: QueryClient,
   queryKey: QueryKey,
   etag: string | undefined,

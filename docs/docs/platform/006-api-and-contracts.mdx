@@ -84,30 +84,36 @@ Topics follow `bookworm.{env}.{owner}.{topic}` (exception: `scheduler.process-ve
 
 <AccordionGroup>
 	<Accordion title="Dead-Letter Queues, AI Agents, Data Containers & Domain Entities">
-		#### Dead-Letter Queues
-		- [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]] (`bookworm.{env}.basket.dead-letter-queue`)
-		- [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] (`bookworm.{env}.catalog.dead-letter-queue`)
-		- [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]] (`bookworm.{env}.notification.dead-letter-queue`)
-		- [[channel|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] (`bookworm.{env}.ordering.dead-letter-queue`)
-		- [[channel|bookworm.&#123;env&#125;.rating.dead-letter-queue]] (`bookworm.{env}.rating.dead-letter-queue`)
 
-    	#### AI Agents (5)
-    	- **Conversational:** [[agent|book-agent]], [[agent|book-catalog-researcher]], [[agent|book-recommendation-researcher]], [[agent|qa-agent]]
-    	- **Reviews:** [[agent|rating-agent]]
+#### Dead-Letter Queues
 
-    	#### Data Containers (11)
-    	- **Catalog:** [[container|catalog-database]] (PostgreSQL), [[container|catalog-cache]] (Redis), [[container|catalog-vector]] (Qdrant), [[container|catalog-blob]] (Azure Blob)
-    	- **Shopping:** [[container|basket-database]] (Redis)
-    	- **Ordering:** [[container|order-database]] (PostgreSQL + Marten), [[container|order-cache]] (Redis)
-    	- **Reviews:** [[container|rating-database]] (Azure Cosmos DB), [[container|rating-cache]] (Redis)
-    	- **Conversational:** [[container|chat-session-blob]] (Azure Blob)
-    	- **Platform:** [[container|scheduler-database]] (PostgreSQL — see also [[doc|platform/005-quartz-schema]])
+- [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]] (`bookworm.{env}.basket.dead-letter-queue`)
+- [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] (`bookworm.{env}.catalog.dead-letter-queue`)
+- [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]] (`bookworm.{env}.notification.dead-letter-queue`)
+- [[channel|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] (`bookworm.{env}.ordering.dead-letter-queue`)
+- [[channel|bookworm.&#123;env&#125;.rating.dead-letter-queue]] (`bookworm.{env}.rating.dead-letter-queue`)
 
-    	#### Domain Entities (10)
-    	- **Catalog:** [[entity|book]], [[entity|author]], [[entity|category]], [[entity|publisher]]
-    	- **Shopping:** [[entity|basket]], [[entity|basket-item]]
-    	- **Ordering:** [[entity|order]], [[entity|order-item]], [[entity|buyer]]
-    	- **Reviews:** [[entity|feedback]]
+#### AI Agents (5)
+
+- **Conversational:** [[agent|book-agent]], [[agent|book-catalog-researcher]], [[agent|book-recommendation-researcher]], [[agent|qa-agent]]
+- **Reviews:** [[agent|rating-agent]]
+
+#### Data Containers (11)
+
+- **Catalog:** [[container|catalog-database]] (PostgreSQL), [[container|catalog-cache]] (Redis), [[container|catalog-vector]] (Qdrant), [[container|catalog-blob]] (Azure Blob)
+- **Shopping:** [[container|basket-database]] (Redis)
+- **Ordering:** [[container|order-database]] (PostgreSQL + Marten), [[container|order-cache]] (Redis)
+- **Reviews:** [[container|rating-database]] (Azure Cosmos DB), [[container|rating-cache]] (Redis)
+- **Conversational:** [[container|chat-session-blob]] (Azure Blob)
+- **Platform:** [[container|scheduler-database]] (PostgreSQL — see also [[doc|platform/005-quartz-schema]])
+
+#### Domain Entities (10)
+
+- **Catalog:** [[entity|book]], [[entity|author]], [[entity|category]], [[entity|publisher]]
+- **Shopping:** [[entity|basket]], [[entity|basket-item]]
+- **Ordering:** [[entity|order]], [[entity|order-item]], [[entity|buyer]]
+- **Reviews:** [[entity|feedback]]
+
     </Accordion>
 
 </AccordionGroup>

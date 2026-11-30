@@ -11,7 +11,7 @@ badges:
 
 ## Trigger / Symptom & Blast Radius
 
-[[service|basket-api]] publishes [[event|BasketDeletedFailedIntegrationEvent]] on <ResourceLink id="bookworm.{env}.basket.delete-failed" type="channel">`bookworm.{env}.basket.delete-failed`</ResourceLink>, [[command|PlaceOrderCommand]] messages land in <ResourceLink id="bookworm.{env}.basket.dead-letter-queue" type="channel">`bookworm.{env}.basket.dead-letter-queue`</ResourceLink>, or a customer's [[entity|basket]] remains in [[container|basket-database]] after checkout. Blast radius is post-checkout basket state; always verify the downstream [[entity|order]] in [[service|order-api]] before deleting any basket.
+[[service|basket-api]] publishes [[event|BasketDeletedFailedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.basket.delete-failed]], [[command|PlaceOrderCommand]] messages land in [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]], or a customer's [[entity|basket]] remains in [[container|basket-database]] after checkout. Blast radius is post-checkout basket state; always verify the downstream [[entity|order]] in [[service|order-api]] before deleting any basket.
 
 <Admonition type="danger">
 	Never delete a customer's basket until you confirm the downstream order was accepted in
@@ -32,7 +32,7 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 <Steps>
 <Step title="Distinguish the two failure modes">
 
-Inspect [[service|basket-api]] logs, [[container|basket-database]] key `basket:<CUSTOMER_ID>`, and Kafka topics (<ResourceLink id="bookworm.{env}.finance.place-order" type="channel">`bookworm.{env}.finance.place-order`</ResourceLink>, <ResourceLink id="bookworm.{env}.basket.delete-failed" type="channel">`bookworm.{env}.basket.delete-failed`</ResourceLink>, <ResourceLink id="bookworm.{env}.basket.dead-letter-queue" type="channel">`bookworm.{env}.basket.dead-letter-queue`</ResourceLink>):
+Inspect [[service|basket-api]] logs, [[container|basket-database]] key `basket:<CUSTOMER_ID>`, and Kafka topics ([[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.basket.delete-failed]], [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]]):
 
 **Mode A (Key already absent):** Redis was reachable, but the basket key was already gone. Finance reacts by sending [[command|DeleteBasketFailedCommand]] to [[service|order-api]], which soft-deletes the order (`404 Not Found`).
 
@@ -41,7 +41,7 @@ Inspect [[service|basket-api]] logs, [[container|basket-database]] key `basket:<
 </Step>
 <Step title="Execute the matching recovery path">
 
-**Mode B (Order accepted and `New`, basket still in Redis):** Restore Redis / [[service|basket-api]] health, then replay [[command|PlaceOrderCommand]] from <ResourceLink id="bookworm.{env}.basket.dead-letter-queue" type="channel">`bookworm.{env}.basket.dead-letter-queue`</ResourceLink> to <ResourceLink id="bookworm.{env}.finance.place-order" type="channel">`bookworm.{env}.finance.place-order`</ResourceLink> so [[event|BasketDeletedCompleteIntegrationEvent]] is emitted cleanly.
+**Mode B (Order accepted and `New`, basket still in Redis):** Restore Redis / [[service|basket-api]] health, then replay [[command|PlaceOrderCommand]] from [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]] to [[channel|bookworm.&#123;env&#125;.finance.place-order]] so [[event|BasketDeletedCompleteIntegrationEvent]] is emitted cleanly.
 
 **Mode A (Order soft-deleted `404`) or ambiguous outcome:** Stop without modifying Redis or issuing manual order transitions, and escalate with `<ORDER_ID>`, `<CUSTOMER_ID>`, and event timestamps.
 
@@ -50,7 +50,7 @@ Inspect [[service|basket-api]] logs, [[container|basket-database]] key `basket:<
 
 ## Verification
 
-Confirm the basket is absent for the customer and [[event|BasketDeletedCompleteIntegrationEvent]] was emitted on <ResourceLink id="bookworm.{env}.basket.delete-complete" type="channel">`bookworm.{env}.basket.delete-complete`</ResourceLink>:
+Confirm the basket is absent for the customer and [[event|BasketDeletedCompleteIntegrationEvent]] was emitted on [[channel|bookworm.&#123;env&#125;.basket.delete-complete]]:
 
 ```bash
 curl -sS -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer <CUSTOMER_TOKEN>" "https://<GATEWAY_HOST>/basket/api/v1/baskets"

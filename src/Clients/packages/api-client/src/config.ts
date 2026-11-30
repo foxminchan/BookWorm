@@ -12,7 +12,7 @@ const getBrowserOrigin = (): string | undefined => {
   return origin && origin !== "null" ? origin : undefined;
 };
 
-export const getBaseURL = (): string => {
+const getBaseURL = (): string => {
   return (
     process.env.NEXT_PUBLIC_GATEWAY_HTTPS ||
     process.env.NEXT_PUBLIC_GATEWAY_HTTP ||

@@ -52,11 +52,7 @@ The visual below shows how [[service|order-api]], [[service|order-orchestration]
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision                                               | Benefits                                                                                    | Costs and limits                                                                        |
-| :----------------------------------------------------- | :------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------- |
-| **Independent Durable Functions orchestration**        | Isolates long-running timers, retries, and compensations from [[container\|order-database]] | Finance orchestration status can diverge from Ordering `Status` after retry exhaustion  |
-| **Soft deletion on explicit basket-cleanup failure**   | Removes broken checkouts from active listings without recording a false cancellation        | Operators must inspect both Ordering visibility and Finance status for the full picture |
-| **Bounded retry window (`3` attempts, `30m` timeout)** | Prevents orphaned orchestrations from running indefinitely                                  | Transient outages longer than the retry window require operational investigation        |
+| Decision | Benefits | Costs and limits | | :----------------------------------------------------- | :------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------- | | **Independent Durable Functions orchestration** | Isolates long-running timers, retries, and compensations from [[container\|order-database]] | Finance orchestration status can diverge from Ordering `Status` after retry exhaustion | | **Soft deletion on explicit basket-cleanup failure** | Removes broken checkouts from active listings without recording a false cancellation | Operators must inspect both Ordering visibility and Finance status for the full picture | | **Bounded retry window (`3` attempts, `30m` timeout)** | Prevents orphaned orchestrations from running indefinitely | Transient outages longer than the retry window require operational investigation |
 
 **Rejected alternatives:**
 

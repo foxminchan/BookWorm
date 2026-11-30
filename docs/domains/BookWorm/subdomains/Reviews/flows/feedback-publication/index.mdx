@@ -128,10 +128,7 @@ This flow starts when a customer submits [[command|CreateFeedback]] for a book t
 		[[service|rating-api]] validates the rating score, reviewer details, and comment, commits the
 		[[entity|feedback]] document to [[container|rating-database]], and publishes
 		[[event|FeedbackCreatedIntegrationEvent]] to{" "}
-		<ResourceLink id="bookworm.{env}.rating.feedback-create" type="channel">
-			`bookworm.{env}.rating.feedback-create`
-		</ResourceLink>
-		.
+		[[channel|bookworm.&#123;env&#125;.rating.feedback-create]] .
 	</Step>
 	<Step title="Update derived rating summary in Catalog">
 		[[service|catalog-api]] consumes [[event|FeedbackCreatedIntegrationEvent]] behind a 24-hour
@@ -142,24 +139,22 @@ This flow starts when a customer submits [[command|CreateFeedback]] for a book t
 	<Step title="Compensate on missing book reference">
 		If [[service|catalog-api]] finds no active book for the referenced ID, it emits
 		[[event|BookUpdatedRatingFailedIntegrationEvent]] on{" "}
-		<ResourceLink id="bookworm.{env}.catalog.book-update-rating-failed" type="channel">
-			`bookworm.{env}.catalog.book-update-rating-failed`
-		</ResourceLink>
-		. [[service|rating-api]] consumes this compensating event and deletes the orphaned
-		[[entity|feedback]] record from [[container|rating-database]].
+		[[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]] . [[service|rating-api]]
+		consumes this compensating event and deletes the orphaned [[entity|feedback]] record from
+		[[container|rating-database]].
 	</Step>
 </Steps>
 
 ## Failure, Retry & Compensation Behavior
 
-| Failure Point                        | System Behavior                                                                                                                                                                                               | Compensation / Recovery                                                                                                                                                                                                                                      |
-| :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Duplicate event delivery**         | Redis idempotency guard deduplicates by event ID for 24 hours                                                                                                                                                 | Prevents double-counting ratings during Kafka redeliveries or transient retries                                                                                                                                                                              |
-| **Referenced book does not exist**   | <ResourceLink id="catalog-api" type="service">catalog-api</ResourceLink> emits <ResourceLink id="BookUpdatedRatingFailedIntegrationEvent" type="event">BookUpdatedRatingFailedIntegrationEvent</ResourceLink> | <ResourceLink id="rating-api" type="service">rating-api</ResourceLink> deletes the orphaned <ResourceLink id="feedback" type="entity">feedback</ResourceLink> record from <ResourceLink id="rating-database" type="container">rating-database</ResourceLink> |
-| **Transient Catalog database error** | Worker retries with exponential backoff                                                                                                                                                                       | Exhausted failures route to <ResourceLink id="bookworm.{env}.catalog.dead-letter-queue" type="channel">`bookworm.{env}.catalog.dead-letter-queue`</ResourceLink> for replay                                                                                  |
+| Failure Point                        | System Behavior                                                                   | Compensation / Recovery                                                                                      |
+| :----------------------------------- | :-------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
+| **Duplicate event delivery**         | Redis idempotency guard deduplicates by event ID for 24 hours                     | Prevents double-counting ratings during Kafka redeliveries or transient retries                              |
+| **Referenced book does not exist**   | [[service\|catalog-api]] emits [[event\|BookUpdatedRatingFailedIntegrationEvent]] | [[service\|rating-api]] deletes the orphaned [[entity\|feedback]] record from [[container\|rating-database]] |
+| **Transient Catalog database error** | Worker retries with exponential backoff                                           | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] for replay       |
 
 :::note
-**Feedback deletion follows a separate one-way contract:** When a review is deleted, [[service|rating-api]] publishes [[event|FeedbackDeletedIntegrationEvent]] on <ResourceLink id="bookworm.{env}.rating.feedback-delete" type="channel">`bookworm.{env}.rating.feedback-delete`</ResourceLink>, and [[service|catalog-api]] decrements the derived rating summary (treating a missing book as a safe no-op).
+**Feedback deletion follows a separate one-way contract:** When a review is deleted, [[service|rating-api]] publishes [[event|FeedbackDeletedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]], and [[service|catalog-api]] decrements the derived rating summary (treating a missing book as a safe no-op).
 :::
 
 ## Participating Resources
@@ -167,5 +162,5 @@ This flow starts when a customer submits [[command|CreateFeedback]] for a book t
 - **Domains & Systems:** [[domain|reviews]], [[domain|catalog]], [[system|rating-system]], [[system|product-catalog-system]]
 - **Services:** [[service|rating-api]], [[service|catalog-api]]
 - **Messages:** [[command|CreateFeedback]], [[event|FeedbackCreatedIntegrationEvent]], [[event|BookUpdatedRatingFailedIntegrationEvent]], [[event|FeedbackDeletedIntegrationEvent]]
-- **Channels & Stores:** <ResourceLink id="bookworm.{env}.rating.feedback-create" type="channel">`bookworm.{env}.rating.feedback-create`</ResourceLink>, <ResourceLink id="bookworm.{env}.catalog.book-update-rating-failed" type="channel">`bookworm.{env}.catalog.book-update-rating-failed`</ResourceLink>, <ResourceLink id="bookworm.{env}.rating.feedback-delete" type="channel">`bookworm.{env}.rating.feedback-delete`</ResourceLink>, <ResourceLink id="bookworm.{env}.catalog.dead-letter-queue" type="channel">`bookworm.{env}.catalog.dead-letter-queue`</ResourceLink>, [[container|rating-database]], [[container|catalog-database]]
+- **Channels & Stores:** [[channel|bookworm.&#123;env&#125;.rating.feedback-create]], [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]], [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]], [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]], [[container|rating-database]], [[container|catalog-database]]
 - **Related Views:** [[diagram|rating-summarizer-workflow]]

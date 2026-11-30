@@ -12,7 +12,7 @@ badges:
 
 ## Trigger / Symptom & Blast Radius
 
-A book's `average_rating` or `total_reviews` in [[service|catalog-api]] disagrees with [[service|rating-api]], or [[event|BookUpdatedRatingFailedIntegrationEvent]] appears on <ResourceLink id="bookworm.{env}.catalog.book-update-rating-failed" type="channel">`bookworm.{env}.catalog.book-update-rating-failed`</ResourceLink>. [[service|rating-api]] owns authoritative [[entity|feedback]] documents in [[container|rating-database]], while [[service|catalog-api]] maintains only a derived summary in [[container|catalog-database]].
+A book's `average_rating` or `total_reviews` in [[service|catalog-api]] disagrees with [[service|rating-api]], or [[event|BookUpdatedRatingFailedIntegrationEvent]] appears on [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]. [[service|rating-api]] owns authoritative [[entity|feedback]] documents in [[container|rating-database]], while [[service|catalog-api]] maintains only a derived summary in [[container|catalog-database]].
 
 <Admonition type="danger">
 	Never invent or hand-edit `average_rating` or `total_reviews` in [[container|catalog-database]]
@@ -37,12 +37,12 @@ SELECT COUNT(1) AS total_reviews, AVG(c.rating) AS average_rating FROM c WHERE c
 <Steps>
 <Step title="Check for missing-book compensation events">
 
-Inspect <ResourceLink id="bookworm.{env}.catalog.book-update-rating-failed" type="channel">`bookworm.{env}.catalog.book-update-rating-failed`</ResourceLink> for [[event|BookUpdatedRatingFailedIntegrationEvent]]. If present, [[service|catalog-api]] could not find `<BOOK_ID>` and emitted the compensation event so [[service|rating-api]] deletes the orphaned feedback document.
+Inspect [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]] for [[event|BookUpdatedRatingFailedIntegrationEvent]]. If present, [[service|catalog-api]] could not find `<BOOK_ID>` and emitted the compensation event so [[service|rating-api]] deletes the orphaned feedback document.
 
 </Step>
 <Step title="Inspect Kafka consumer lag and dead-letter queues">
 
-Check consumer lag and [[service|catalog-api]] logs across <ResourceLink id="bookworm.{env}.rating.feedback-create" type="channel">`bookworm.{env}.rating.feedback-create`</ResourceLink>, <ResourceLink id="bookworm.{env}.rating.feedback-delete" type="channel">`bookworm.{env}.rating.feedback-delete`</ResourceLink>, and <ResourceLink id="bookworm.{env}.catalog.dead-letter-queue" type="channel">`bookworm.{env}.catalog.dead-letter-queue`</ResourceLink>:
+Check consumer lag and [[service|catalog-api]] logs across [[channel|bookworm.&#123;env&#125;.rating.feedback-create]], [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]], and [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]:
 
 ```bash
 az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --tail 150
@@ -51,7 +51,7 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 </Step>
 <Step title="Recover without double-counting">
 
-**Unprocessed DLQ messages:** Fix the underlying database or handler fault first, then replay only unapplied messages from <ResourceLink id="bookworm.{env}.catalog.dead-letter-queue" type="channel">`bookworm.{env}.catalog.dead-letter-queue`</ResourceLink>.
+**Unprocessed DLQ messages:** Fix the underlying database or handler fault first, then replay only unapplied messages from [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]].
 
 **Confirmed multi-event delta drift:** Execute an approved reconciliation setting `average_rating` and `total_reviews` directly from the authoritative [[container|rating-database]] aggregate, then evict `book:<BOOK_ID>` from [[container|catalog-cache]].
 

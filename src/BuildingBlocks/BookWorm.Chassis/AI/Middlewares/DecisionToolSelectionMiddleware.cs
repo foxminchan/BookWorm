@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text;
-using BookWorm.Chassis.AI.Decisions.Abstractions;
-using BookWorm.Chassis.AI.Decisions.Abstractions.Questions;
+using ElBruno.AI.Decisions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -14,7 +13,7 @@ public sealed class DecisionToolSelectionOptions
 
     public int MaxContextMessages { get; set; } = 6;
 
-    public IReadOnlySet<string> AlwaysIncludedToolNames { get; set; } =
+    public IReadOnlySet<string> AlwaysIncludedToolNames { get; init; } =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     internal void Validate()
@@ -114,34 +113,29 @@ internal static partial class DecisionToolSelectionMiddleware
                 return options;
             }
 
-            var (alwaysIncluded, candidates, questions) = PartitionTools(
+            var (alwaysIncluded, candidates) = PartitionTools(
                 options.Tools,
                 (options.ToolMode as RequiredChatToolMode)?.RequiredFunctionName
             );
 
-            if (questions.Count == 0)
+            if (candidates.Count == 0)
             {
                 return options;
             }
 
-            var response = await TryGetDecisionResponseAsync(
+            var assessments = await AssessCandidatesAsync(
                     state,
-                    questions,
+                    candidates,
                     options.Tools.Count,
                     cancellationToken
                 )
                 .ConfigureAwait(false);
 
-            if (response is null)
-            {
-                return options;
-            }
-
             var selectedTools = ResolveSelectedTools(
                 options.Tools,
                 alwaysIncluded,
                 candidates,
-                response
+                assessments
             );
 
             if (logger is not null)
@@ -161,43 +155,28 @@ internal static partial class DecisionToolSelectionMiddleware
 
         private (
             HashSet<AITool> AlwaysIncluded,
-            List<(AITool Tool, string QuestionId)> Candidates,
-            List<BinaryDecisionQuestion> Questions
+            List<(AITool Tool, string Proposition)> Candidates
         ) PartitionTools(IList<AITool> tools, string? requiredToolName)
         {
             HashSet<AITool> alwaysIncluded = [];
-            List<(AITool Tool, string QuestionId)> candidates = [];
-            List<BinaryDecisionQuestion> questions = [];
-            HashSet<string> seenQuestionIds = [with(StringComparer.Ordinal)];
+            List<(AITool Tool, string Proposition)> candidates = [];
 
-            for (var i = 0; i < tools.Count; i++)
+            foreach (var tool in tools)
             {
-                var tool = tools[i];
                 if (IsAlwaysIncludedTool(tool, requiredToolName))
                 {
                     alwaysIncluded.Add(tool);
                     continue;
                 }
 
-                var questionId = seenQuestionIds.Add(tool.Name) ? tool.Name : $"{tool.Name}_{i}";
-                seenQuestionIds.Add(questionId);
+                var proposition = string.IsNullOrWhiteSpace(tool.Description)
+                    ? $"The '{tool.Name}' tool should be available to handle this request."
+                    : $"The '{tool.Name}' tool should be available to handle this request. Tool description: {tool.Description}";
 
-                var instructions = string.IsNullOrWhiteSpace(tool.Description)
-                    ? $"Should the '{tool.Name}' tool be available to handle this request?"
-                    : $"Should the '{tool.Name}' tool be available to handle this request? Tool description: {tool.Description}";
-
-                candidates.Add((tool, questionId));
-                questions.Add(
-                    new(
-                        questionId,
-                        instructions,
-                        "Yes, this tool is relevant and may be needed to answer or act on the request.",
-                        "No, this tool is not relevant to the request."
-                    )
-                );
+                candidates.Add((tool, proposition));
             }
 
-            return (alwaysIncluded, candidates, questions);
+            return (alwaysIncluded, candidates);
         }
 
         private bool IsAlwaysIncludedTool(AITool tool, string? requiredToolName)
@@ -213,49 +192,58 @@ internal static partial class DecisionToolSelectionMiddleware
                 );
         }
 
-        private async ValueTask<DecisionResponse?> TryGetDecisionResponseAsync(
+        private async ValueTask<double?[]> AssessCandidatesAsync(
             string state,
-            List<BinaryDecisionQuestion> questions,
+            List<(AITool Tool, string Proposition)> candidates,
             int totalToolCount,
             CancellationToken cancellationToken
         )
         {
-            try
+            Exception? firstError = null;
+            var tasks = candidates.Select(async candidate =>
             {
-                return await decisionClient
-                    .GetDecisionAsync(state, questions, cancellationToken: cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            catch (Exception ex)
-                when (ex is not OperationCanceledException
-                    || !cancellationToken.IsCancellationRequested
-                )
-            {
-                if (logger is not null)
+                try
                 {
-                    LogSelectionFailed(logger, ex, totalToolCount);
+                    var decision = await decisionClient
+                        .AssessAsync(state, candidate.Proposition, cancellationToken)
+                        .ConfigureAwait(false);
+                    return (double?)decision.Probability;
                 }
+                catch (Exception ex)
+                    when (ex is not OperationCanceledException
+                        || !cancellationToken.IsCancellationRequested
+                    )
+                {
+                    Interlocked.CompareExchange(ref firstError, ex, null);
+                    return null;
+                }
+            });
 
-                return null;
+            var results = await Task.WhenAll(tasks).ConfigureAwait(false);
+
+            if (firstError is not null && logger is not null)
+            {
+                LogSelectionFailed(logger, firstError, totalToolCount);
             }
+
+            return results;
         }
 
         private List<AITool> ResolveSelectedTools(
             IList<AITool> allTools,
             HashSet<AITool> alwaysIncluded,
-            List<(AITool Tool, string QuestionId)> candidates,
-            DecisionResponse response
+            List<(AITool Tool, string Proposition)> candidates,
+            double?[] probabilities
         )
         {
             HashSet<AITool> selectedByDecision =
             [
                 .. candidates
-                    .Where(c =>
-                    {
-                        var answer = response.GetBinaryAnswer(c.QuestionId);
-                        return answer is null
-                            || answer.TrueProbability >= selectionOptions.ProbabilityThreshold;
-                    })
+                    .Where(
+                        (_, index) =>
+                            probabilities[index] is not { } probability
+                            || probability >= selectionOptions.ProbabilityThreshold
+                    )
                     .Select(static c => c.Tool),
             ];
 
@@ -354,28 +342,6 @@ public static class DecisionToolSelectionMiddlewareExtensions
             var logger = sp.GetService<ILoggerFactory>()
                 ?.CreateLogger("BookWorm.Chassis.AI.Middlewares.DecisionToolSelection");
 
-            return DecisionToolSelectionMiddleware.UseDecisionToolSelection(
-                builder,
-                decisionClient,
-                options,
-                logger
-            );
-        }
-
-        /// <summary>
-        ///     Adds decision-based tool selection middleware to the chat client pipeline
-        ///     using the specified <see cref="IDecisionClient" />.
-        /// </summary>
-        /// <param name="decisionClient">The decision client used to evaluate tool relevance.</param>
-        /// <param name="options">Optional configuration for tool selection thresholds and context.</param>
-        /// <param name="logger">Optional logger for diagnostics.</param>
-        /// <returns>The <see cref="ChatClientBuilder" /> so that additional calls can be chained.</returns>
-        public ChatClientBuilder UseDecisionToolSelection(
-            IDecisionClient decisionClient,
-            DecisionToolSelectionOptions? options = null,
-            ILogger? logger = null
-        )
-        {
             return DecisionToolSelectionMiddleware.UseDecisionToolSelection(
                 builder,
                 decisionClient,

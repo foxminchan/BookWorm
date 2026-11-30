@@ -55,46 +55,50 @@ Each BookWorm bounded context owns its authoritative persistence, isolated behin
 
 <AccordionGroup>
 	<Accordion title="Azure-Managed Store SKUs by Environment">
-		#### PostgreSQL Flexible Server
 
-    	| Property | `Development` | `Staging` | `Production` |
-    	| :------- | :------------ | :-------- | :----------- |
-    	| SKU / tier | `Standard_B1ms` (Burstable) | `Standard_D2ds_v5` (General Purpose) | `Standard_D4ds_v5` (General Purpose) |
-    	| High availability | Disabled | Zone-redundant (zones 1 & 2) | Zone-redundant (zones 1 & 2) |
-    	| Backup retention | 7 days | 14 days | 35 days |
-    	| Geo-redundant backup | Disabled | Disabled | Enabled |
-    	| Storage | 32 GB, auto-grow off | 128 GB, auto-grow on | 256 GB, auto-grow on |
-    	| PgBouncer | Disabled | Enabled | Enabled |
+#### PostgreSQL Flexible Server
 
-    	#### Azure Managed Redis
+| Property             | `Development`               | `Staging`                            | `Production`                         |
+| :------------------- | :-------------------------- | :----------------------------------- | :----------------------------------- |
+| SKU / tier           | `Standard_B1ms` (Burstable) | `Standard_D2ds_v5` (General Purpose) | `Standard_D4ds_v5` (General Purpose) |
+| High availability    | Disabled                    | Zone-redundant (zones 1 & 2)         | Zone-redundant (zones 1 & 2)         |
+| Backup retention     | 7 days                      | 14 days                              | 35 days                              |
+| Geo-redundant backup | Disabled                    | Disabled                             | Enabled                              |
+| Storage              | 32 GB, auto-grow off        | 128 GB, auto-grow on                 | 256 GB, auto-grow on                 |
+| PgBouncer            | Disabled                    | Enabled                              | Enabled                              |
 
-    	| Property | `Development` | `Staging` | `Production` |
-    	| :------- | :------------ | :-------- | :----------- |
-    	| SKU | `BalancedB0` | `BalancedB1` | `BalancedB5` |
-    	| High availability | Disabled | Enabled | Enabled |
+#### Azure Managed Redis
 
-    	#### Azure Cosmos DB
+| Property          | `Development` | `Staging`    | `Production` |
+| :---------------- | :------------ | :----------- | :----------- |
+| SKU               | `BalancedB0`  | `BalancedB1` | `BalancedB5` |
+| High availability | Disabled      | Enabled      | Enabled      |
 
-    	| Property | `Development` | `Staging` | `Production` |
-    	| :------- | :------------ | :-------- | :----------- |
-    	| Capacity mode | Serverless | Serverless | Provisioned throughput |
-    	| Local (key) auth | Enabled | Disabled | Disabled |
+#### Azure Cosmos DB
 
-    	#### Azure Storage (publish mode only)
+| Property         | `Development` | `Staging`  | `Production`           |
+| :--------------- | :------------ | :--------- | :--------------------- |
+| Capacity mode    | Serverless    | Serverless | Provisioned throughput |
+| Local (key) auth | Enabled       | Disabled   | Disabled               |
 
-    	| Property | `Development` | `Staging` | `Production` |
-    	| :------- | :------------ | :-------- | :----------- |
-    	| SKU | `Standard_LRS` | `Standard_ZRS` | `Standard_GZRS` |
-    	| Access tier / TLS | Hot / TLS 1.2+ | Hot / TLS 1.2+ | Hot / TLS 1.2+ |
+#### Azure Storage (publish mode only)
+
+| Property          | `Development`  | `Staging`      | `Production`    |
+| :---------------- | :------------- | :------------- | :-------------- |
+| SKU               | `Standard_LRS` | `Standard_ZRS` | `Standard_GZRS` |
+| Access tier / TLS | Hot / TLS 1.2+ | Hot / TLS 1.2+ | Hot / TLS 1.2+  |
+
     </Accordion>
     <Accordion title="Microsoft Foundry Model Deployments">
-    	Foundry provisions SKU `S0` with an `Agents` capability host and links Application Insights. All deployments use `GlobalStandard` capacity `1`.
 
-    	| Deployment | Model | Version | Purpose |
-    	| :--------- | :---- | :------ | :------ |
-    	| `chat` | `model-router` | `2025-11-18` | Chat completions and agent reasoning |
-    	| `decision` | `Microsoft-Decision-1` | `1` | Chat workflow routing decisions |
-    	| `embedding` | `embed-v-4-0` | `6` | Catalog vector embeddings |
+Foundry provisions SKU `S0` with an `Agents` capability host and links Application Insights. All deployments use `GlobalStandard` capacity `1`.
+
+| Deployment  | Model                  | Version      | Purpose                              |
+| :---------- | :--------------------- | :----------- | :----------------------------------- |
+| `chat`      | `model-router`         | `2025-11-18` | Chat completions and agent reasoning |
+| `decision`  | `Microsoft-Decision-1` | `1`          | Chat workflow routing decisions      |
+| `embedding` | `embed-v-4-0`          | `6`          | Catalog vector embeddings            |
+
     </Accordion>
 
 </AccordionGroup>

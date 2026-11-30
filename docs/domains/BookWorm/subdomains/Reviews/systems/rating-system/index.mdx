@@ -76,10 +76,10 @@ Rating System synchronizes rating deltas to [[system|product-catalog-system]] ov
 - **Conversational & tooling integrations:** [[system|chat-system]] invokes [[agent|rating-agent]] over authenticated A2A gRPC; [[agent|rating-agent]] retrieves book context and analysis prompts from [[system|mcp-tools]] and screens inputs/outputs fail-closed through [[system|data-privacy]].
 
 <Accordion title="Consistency & Summarization Notes">
-	- **Eventual projection consistency:** Catalog's average rating and review count update
-	asynchronously, trading brief projection lag for decoupled availability. - **Read-time
-	summarization:** Summaries are computed on demand without mutating stored feedback or persisting
-	generated classifications.
+
+- **Eventual projection consistency:** Catalog's average rating and review count update asynchronously, trading brief projection lag for decoupled availability.
+- **Read-time summarization:** Summaries are computed on demand without mutating stored feedback or persisting generated classifications.
+
 </Accordion>
 
 ## System Visualizations

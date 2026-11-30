@@ -1,8 +1,1 @@
-export {
-  APP_CONFIG,
-  COPILOT_RUNTIME_URL,
-  DEFAULT_SHIPPING_COST,
-  ORDERS_PER_PAGE,
-  REVIEWS_PER_PAGE,
-  SHOP_ITEMS_PER_PAGE,
-} from "@/config/app-config";
+export { COPILOT_RUNTIME_URL } from "@/config/app-config";

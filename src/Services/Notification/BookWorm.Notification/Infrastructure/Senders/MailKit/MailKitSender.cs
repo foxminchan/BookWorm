@@ -1,9 +1,8 @@
-using BookWorm.Chassis.Logging;
 using Polly.Registry;
 
 namespace BookWorm.Notification.Infrastructure.Senders.MailKit;
 
-internal sealed partial class MailKitSender(
+internal sealed class MailKitSender(
     MailKitClientFactory factory,
     ILogger<MailKitSender> logger,
     MailKitSettings settings,
@@ -36,8 +35,8 @@ internal sealed partial class MailKitSender(
                 cancellationToken
             );
 
-            LogEmailSent(
-                logger,
+            logger.LogInformation(
+                "Email sent to {Recipients} with subject {Subject} (status {StatusCode}: {Response})",
                 string.Join(", ", result.AcceptedRecipients.Select(r => r.Address)),
                 mailMessage.Subject,
                 (int)result.StatusCode,
@@ -56,18 +55,4 @@ internal sealed partial class MailKitSender(
             );
         }
     }
-
-    [LoggerMessage(
-        EventId = 0,
-        EventName = nameof(LogEmailSent),
-        Level = LogLevel.Information,
-        Message = "Email sent to {Recipients} with subject {Subject} (status {StatusCode}: {Response})"
-    )]
-    private static partial void LogEmailSent(
-        ILogger logger,
-        [PIIData] string recipients,
-        string? subject,
-        int statusCode,
-        string response
-    );
 }

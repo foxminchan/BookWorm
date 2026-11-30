@@ -72,10 +72,10 @@ At checkout, the Order System snapshots book quantities and active prices onto [
 - **Post-checkout coordination:** Publishes [[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], and [[event|OrderStatusChangedToCancelIntegrationEvent]] to [[system|finance-system]] over Kafka, and consumes basket-cleanup outcomes back from Finance.
 
 <Accordion title="Concurrency & Idempotency Notes">
-	- **Buyer write locks & idempotency:** Distributed locks and short-lived idempotency markers in
-	[[container|order-cache]] prevent duplicate checkouts and concurrent buyer mutations. -
-	**Event-sourced audit trail:** Order domain events append to an event stream in
-	[[container|order-database]] to support order history and summary views.
+
+- **Buyer write locks & idempotency:** Distributed locks and short-lived idempotency markers in [[container|order-cache]] prevent duplicate checkouts and concurrent buyer mutations.
+- **Event-sourced audit trail:** Order domain events append to an event stream in [[container|order-database]] to support order history and summary views.
+
 </Accordion>
 
 ## System Visualizations
