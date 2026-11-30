@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-mkdir -p docs/dist/reports/tunit
-shopt -s globstar nullglob
-files=(docs/dist/reports/tunit/**/*.html)
-{
-  echo "["
-  for i in "${!files[@]}"; do
-    rel="${files[$i]#docs/dist/reports/tunit/}"
-    name=$(basename "$rel" .html)
-    comma=","
-    if [[ "$i" -eq $((${#files[@]} - 1)) ]]; then comma=""; fi
-    printf '  {"name": "%s", "path": "/reports/tunit/%s"}%s\n' "$name" "$rel" "$comma"
-  done
-  echo "]"
-} > docs/dist/reports/tunit/manifest.json
+tunit_dir="docs/dist/reports/tunit"
+mkdir -p "$tunit_dir"
+
+find "$tunit_dir" -type f -name '*.html' \
+  | sed "s|^${tunit_dir}/||" \
+  | LC_ALL=C sort \
+  | jq -R -s '
+      split("\n")
+      | map(select(length > 0))
+      | map({
+          name: (split("/") | last | sub("\\.html$"; "")),
+          path: ("/reports/tunit/" + .)
+        })
+    ' > "${tunit_dir}/manifest.json"

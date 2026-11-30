@@ -8,7 +8,10 @@ on:
     paths:
       - .github/workflows/frontend-ci.yml
       - .github/workflows/frontend-shared.yml
+      - .github/workflows/scripts/generate-backoffice-e2e-allure-report.sh
       - .github/workflows/scripts/generate-frontend-allure-reports.sh
+      - .github/workflows/scripts/lib/**
+      - .github/workflows/scripts/run-backoffice-e2e.sh
       - src/Clients/**
       - "!**.md"
   workflow_dispatch:

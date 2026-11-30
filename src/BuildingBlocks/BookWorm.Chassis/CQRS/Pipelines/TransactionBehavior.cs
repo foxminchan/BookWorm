@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.CQRS.Pipelines;
 
-internal sealed partial class TransactionBehavior<TMessage, TResponse>(
+internal sealed class TransactionBehavior<TMessage, TResponse>(
     DbContext dbContext,
     ILogger<TransactionBehavior<TMessage, TResponse>> logger
 ) : IPipelineBehavior<TMessage, TResponse>
@@ -38,7 +38,12 @@ internal sealed partial class TransactionBehavior<TMessage, TResponse>(
                     ct
                 );
 
-                LogTransactionBegin(logger, Behavior, transaction.TransactionId, _messageName);
+                logger.LogInformation(
+                    "[{Behavior}] Begin transaction {TransactionId} for {Request}",
+                    Behavior,
+                    transaction.TransactionId,
+                    _messageName
+                );
 
                 try
                 {
@@ -46,8 +51,8 @@ internal sealed partial class TransactionBehavior<TMessage, TResponse>(
 
                     await transaction.CommitAsync(ct);
 
-                    LogTransactionCommitted(
-                        logger,
+                    logger.LogInformation(
+                        "[{Behavior}] Committed transaction {TransactionId} for {Request}",
                         Behavior,
                         transaction.TransactionId,
                         _messageName
@@ -64,26 +69,4 @@ internal sealed partial class TransactionBehavior<TMessage, TResponse>(
             cancellationToken
         );
     }
-
-    [LoggerMessage(
-        Level = LogLevel.Information,
-        Message = "[{Behavior}] Begin transaction {TransactionId} for {Request}"
-    )]
-    private static partial void LogTransactionBegin(
-        ILogger logger,
-        string behavior,
-        Guid transactionId,
-        string request
-    );
-
-    [LoggerMessage(
-        Level = LogLevel.Information,
-        Message = "[{Behavior}] Committed transaction {TransactionId} for {Request}"
-    )]
-    private static partial void LogTransactionCommitted(
-        ILogger logger,
-        string behavior,
-        Guid transactionId,
-        string request
-    );
 }

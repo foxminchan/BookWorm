@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.CQRS.Pipelines;
 
-internal sealed partial class ActivityBehavior<TMessage, TResponse>(
+internal sealed class ActivityBehavior<TMessage, TResponse>(
     IActivityScope activityScope,
     CommandHandlerMetrics commandMetrics,
     QueryHandlerMetrics queryMetrics,
@@ -28,7 +28,12 @@ internal sealed partial class ActivityBehavior<TMessage, TResponse>(
     {
         var metadata = ActivityBehaviorMetadata.GetOrAdd(typeof(TMessage));
 
-        LogHandlingRequest(logger, Behavior, metadata.MessageType, typeof(TResponse).Name);
+        logger.LogInformation(
+            "Handling {behavior} request={RequestData} and response={ResponseData}",
+            Behavior,
+            metadata.MessageType,
+            typeof(TResponse).Name
+        );
 
         if (metadata.IgnoreOTel)
         {
@@ -60,17 +65,6 @@ internal sealed partial class ActivityBehavior<TMessage, TResponse>(
             }
         }
     }
-
-    [LoggerMessage(
-        Level = LogLevel.Information,
-        Message = "[{Behavior}] handle request={RequestData} and response={ResponseData}"
-    )]
-    private static partial void LogHandlingRequest(
-        ILogger logger,
-        string behavior,
-        string requestData,
-        string responseData
-    );
 }
 
 file static class ActivityBehaviorMetadata

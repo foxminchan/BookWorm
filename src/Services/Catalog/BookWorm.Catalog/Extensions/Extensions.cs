@@ -71,9 +71,9 @@ internal static class Extensions
                 .ApplyActivityBehavior()
                 .ApplyValidationBehavior()
                 .ApplyTransactionBehavior<CatalogDbContext>()
-                .AddScoped<CreateBookPreProcessor>()
-                .AddScoped<UpdateBookPreProcessor>()
-                .AddScoped<UpdateBookPostProcessor>();
+                .AddScoped<IPipelineBehavior<CreateBookCommand, Guid>, CreateBookPreProcessor>()
+                .AddScoped<IPipelineBehavior<UpdateBookCommand, Unit>, UpdateBookPreProcessor>()
+                .AddScoped<IPipelineBehavior<UpdateBookCommand, Unit>, UpdateBookPostProcessor>();
 
             builder.AddRateLimiting();
 

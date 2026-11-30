@@ -1,30 +1,40 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-bun run dev -- --port 3001 > /tmp/backoffice-dev.log 2>&1 &
-DEV_PID=$!
+port="${BACKOFFICE_PORT:-3001}"
+url="${BACKOFFICE_URL:-http://localhost:${port}/backoffice}"
+max_wait="${BACKOFFICE_WAIT_SECONDS:-60}"
+log_file="$(mktemp "${RUNNER_TEMP:-/tmp}/backoffice-dev.XXXXXX.log")"
+
+bun run dev -- --port "$port" > "$log_file" 2>&1 &
+dev_pid=$!
+
 cleanup() {
-  kill "$DEV_PID" 2>/dev/null || true
+  kill "$dev_pid" 2>/dev/null || true
+  wait "$dev_pid" 2>/dev/null || true
+  rm -f "$log_file"
 }
 trap cleanup EXIT
 
-echo "Waiting for Backoffice standalone dev server on http://localhost:3001/backoffice..."
-for i in $(seq 1 60); do
-  if curl -sf http://localhost:3001/backoffice >/dev/null; then
+echo "Waiting for Backoffice standalone dev server on ${url}..."
+ready=false
+for i in $(seq 1 "$max_wait"); do
+  if curl -sf "$url" >/dev/null; then
     echo "Backoffice server ready after ${i}s"
+    ready=true
     break
   fi
-  if ! kill -0 "$DEV_PID" 2>/dev/null; then
-    echo "Backoffice dev server exited unexpectedly:"
-    cat /tmp/backoffice-dev.log
+  if ! kill -0 "$dev_pid" 2>/dev/null; then
+    echo "::error::Backoffice dev server exited unexpectedly:"
+    cat "$log_file"
     exit 1
   fi
   sleep 1
 done
 
-if ! curl -sf http://localhost:3001/backoffice >/dev/null; then
-  echo "Timed out waiting for Backoffice dev server:"
-  cat /tmp/backoffice-dev.log
+if [[ "$ready" != "true" ]]; then
+  echo "::error::Timed out waiting for Backoffice dev server after ${max_wait}s:"
+  cat "$log_file"
   exit 1
 fi
 

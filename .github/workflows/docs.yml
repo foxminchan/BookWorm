@@ -7,16 +7,20 @@ on:
       - main
     paths:
       - .github/workflows/docs.yml
+      - .github/workflows/scripts/generate-backoffice-combined-allure-report.sh
       - .github/workflows/scripts/generate-tunit-manifest.sh
       - .github/workflows/scripts/generate-unified-allure-report.sh
+      - .github/workflows/scripts/lib/**
       - docs/**
   pull_request:
     branches:
       - main
     paths:
       - .github/workflows/docs.yml
+      - .github/workflows/scripts/generate-backoffice-combined-allure-report.sh
       - .github/workflows/scripts/generate-tunit-manifest.sh
       - .github/workflows/scripts/generate-unified-allure-report.sh
+      - .github/workflows/scripts/lib/**
       - docs/**
   workflow_run:
     workflows:
@@ -102,7 +106,9 @@ jobs:
           if-no-files-found: ignore
 
       - name: 🔨 Build documentation
-        run: bun run build
+        run: |
+          bun run build
+          rm -f license.jwt
         working-directory: docs
 
       - name: ⬇️ Download Allure Results (Backend Unit)

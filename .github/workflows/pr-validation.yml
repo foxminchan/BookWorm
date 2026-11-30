@@ -44,28 +44,19 @@ jobs:
       backend: ${{ steps.detect.outputs.backend }}
       frontend: ${{ steps.detect.outputs.frontend }}
     steps:
+      - name: 📥 Checkout scripts
+        uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: .github/workflows/scripts
+          persist-credentials: false
+
       - name: 🔍 Detect changed paths
         id: detect
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          CHANGED=$(gh api repos/$REPOSITORY/pulls/$PR_NUMBER/files --paginate --jq '.[].filename')
-          backend=false
-          frontend=false
-
-          while IFS= read -r file; do
-            case "$file" in
-              src/Clients/*) frontend=true ;;
-              .github/workflows/*|.github/actions/*) backend=true; frontend=true ;;
-              src/*|tests/*|Directory.*|global.json|Versions.props|.config/*|BookWorm.slnx|aspire.config.json) backend=true ;;
-              *) echo "Ignoring unmatched path: $file" ;;
-            esac
-          done <<< "$CHANGED"
-
-          echo "backend=$backend" >> "$GITHUB_OUTPUT"
-          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+        run: bash .github/workflows/scripts/detect-pr-changes.sh
 
   backend:
     name: ⚙️ Backend CI
@@ -101,7 +92,6 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
-      id-token: write
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v7.0.1

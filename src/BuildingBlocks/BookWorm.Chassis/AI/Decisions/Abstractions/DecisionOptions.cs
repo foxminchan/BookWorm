@@ -23,22 +23,6 @@ public sealed class DecisionOptions
     }
 }
 
-public sealed class DecisionClientMetadata(
-    string? providerName = null,
-    Uri? providerUri = null,
-    string? defaultModelId = null,
-    IReadOnlyList<DecisionKind>? supportedKinds = null
-)
-{
-    public string? ProviderName { get; } = providerName;
-
-    public Uri? ProviderUri { get; } = providerUri;
-
-    public string? DefaultModelId { get; } = defaultModelId;
-
-    public IReadOnlyList<DecisionKind>? SupportedKinds { get; } = supportedKinds;
-}
-
 public sealed class DecisionClientException(
     string? message,
     Exception? innerException,

@@ -109,9 +109,9 @@ public static class ETagExtensions
 
                 if (
                     supportsResponseETag
-                    && !endpointBuilder
+                    && endpointBuilder
                         .Metadata.OfType<IProducesResponseTypeMetadata>()
-                        .Any(m => m.StatusCode == StatusCodes.Status304NotModified)
+                        .All(m => m.StatusCode != StatusCodes.Status304NotModified)
                 )
                 {
                     endpointBuilder.Metadata.Add(
@@ -124,9 +124,9 @@ public static class ETagExtensions
 
                 if (
                     supportsIfMatch
-                    && !endpointBuilder
+                    && endpointBuilder
                         .Metadata.OfType<IProducesResponseTypeMetadata>()
-                        .Any(m => m.StatusCode == StatusCodes.Status412PreconditionFailed)
+                        .All(m => m.StatusCode != StatusCodes.Status412PreconditionFailed)
                 )
                 {
                     endpointBuilder.Metadata.Add(

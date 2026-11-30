@@ -80,15 +80,7 @@ jobs:
       - name: 📦 Generate source archive
         env:
           VERSION: ${{ github.event.release.tag_name || github.ref_name }}
-        run: |
-          set -euo pipefail
-
-          archive="BookWorm-${VERSION}.tar.gz"
-          git archive \
-            --format=tar.gz \
-            --prefix="BookWorm-${VERSION}/" \
-            HEAD \
-            > "$archive"
+        run: bash .github/workflows/scripts/generate-source-archive.sh
 
       - name: 🔐 Generate subject for provenance
         id: hash

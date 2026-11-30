@@ -1,4 +1,5 @@
 using BookWorm.Basket.Configurations;
+using BookWorm.Basket.Features;
 using BookWorm.Basket.Features.Get;
 using BookWorm.Chassis.Caching;
 using BookWorm.Chassis.CQRS;
@@ -53,7 +54,10 @@ internal static class Extensions
                 .ApplyLoggingBehavior()
                 .ApplyActivityBehavior()
                 .ApplyValidationBehavior()
-                .AddScoped<GetBasketPostProcessor>();
+                .AddScoped<
+                    IPipelineBehavior<GetBasketQuery, CustomerBasketDto>,
+                    GetBasketPostProcessor
+                >();
 
             builder.AddRateLimiting();
 

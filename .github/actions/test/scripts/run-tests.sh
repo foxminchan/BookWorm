@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+TEST_SESSION_TIMEOUT="${TEST_SESSION_TIMEOUT:-15m}"
+NO_BUILD="${NO_BUILD:-false}"
+GITHUB_WORKSPACE="${GITHUB_WORKSPACE:-$(pwd)}"
+
 if [[ "$TEST_SESSION_TIMEOUT" =~ ^([0-9]+)(s|m|h)$ ]]; then
   session_timeout_value=${BASH_REMATCH[1]}
   session_timeout_unit=${BASH_REMATCH[2]}
@@ -28,7 +32,7 @@ test_args=(
   --coverage-settings coverage.settings
   --results-directory ./test-results
   --github-reporter-style full
-  -p:SolutionDir="$GITHUB_WORKSPACE/"
+  -p:SolutionDir="${GITHUB_WORKSPACE}/"
 )
 if [[ "$NO_BUILD" == "true" ]]; then
   test_args+=(--no-build)
@@ -47,6 +51,19 @@ run_test() {
   dotnet test "$project" "${test_args[@]}" --timeout "${remaining}s" "$@"
 }
 
+run_contract_tests() {
+  local category="$1"
+  shift
+  local project project_name
+  for project in "$@"; do
+    project_name=$(basename "$project" .csproj)
+    run_test "$project" \
+      --treenode-filter "/*/*/*/*[Category=${category}]" \
+      --allure-results-directory ./allure-results/contract/allure-results \
+      --report-html-filename "./test-results/${project_name}.${category}.html"
+  done
+}
+
 mapfile -d '' unit_projects < <(
   find src tests -type f \
     \( -name '*UnitTests.csproj' -o -name '*ArchTests.csproj' -o -name '*IntegrationTests.csproj' \) \
@@ -54,7 +71,9 @@ mapfile -d '' unit_projects < <(
 )
 for project in "${unit_projects[@]}"; do
   project_name=$(basename "$project" .csproj)
-  run_test "$project" --allure-results-directory ./allure-results/unit/allure-results --report-html-filename "./test-results/${project_name}.html"
+  run_test "$project" \
+    --allure-results-directory ./allure-results/unit/allure-results \
+    --report-html-filename "./test-results/${project_name}.html"
 done
 
 consumer_projects=(
@@ -65,10 +84,7 @@ consumer_projects=(
   src/Services/Ordering/BookWorm.Ordering.ContractTests/BookWorm.Ordering.ContractTests.csproj
   src/Services/Rating/BookWorm.Rating.ContractTests/BookWorm.Rating.ContractTests.csproj
 )
-for project in "${consumer_projects[@]}"; do
-  project_name=$(basename "$project" .csproj)
-  run_test "$project" --treenode-filter '/*/*/*/*[Category=PactConsumer]' --allure-results-directory ./allure-results/contract/allure-results --report-html-filename "./test-results/${project_name}.PactConsumer.html"
-done
+run_contract_tests "PactConsumer" "${consumer_projects[@]}"
 
 provider_projects=(
   src/Services/Basket/BookWorm.Basket.ContractTests/BookWorm.Basket.ContractTests.csproj
@@ -78,7 +94,4 @@ provider_projects=(
   src/Services/Rating/BookWorm.Rating.ContractTests/BookWorm.Rating.ContractTests.csproj
   src/Services/Scheduler/BookWorm.Scheduler.ContractTests/BookWorm.Scheduler.ContractTests.csproj
 )
-for project in "${provider_projects[@]}"; do
-  project_name=$(basename "$project" .csproj)
-  run_test "$project" --treenode-filter '/*/*/*/*[Category=PactProvider]' --allure-results-directory ./allure-results/contract/allure-results --report-html-filename "./test-results/${project_name}.PactProvider.html"
-done
+run_contract_tests "PactProvider" "${provider_projects[@]}"

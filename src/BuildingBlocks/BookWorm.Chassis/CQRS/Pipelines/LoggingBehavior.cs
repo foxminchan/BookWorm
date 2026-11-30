@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.CQRS.Pipelines;
 
-internal sealed partial class LoggingBehavior<TMessage, TResponse>(
+internal sealed class LoggingBehavior<TMessage, TResponse>(
     ILogger<LoggingBehavior<TMessage, TResponse>> logger
 ) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
@@ -31,17 +31,30 @@ internal sealed partial class LoggingBehavior<TMessage, TResponse>(
     {
         if (logger.IsEnabled(LogLevel.Information))
         {
-            LogHandlingRequest(logger, Behavior, _messageName, _responseName);
+            logger.LogInformation(
+                "[{Behavior}] Handle request={Request} and response={Response}",
+                Behavior,
+                _messageName,
+                _responseName
+            );
 
             foreach (var (propName, isSensitive) in _properties)
             {
                 if (isSensitive)
                 {
-                    LogPropertyRedacted(logger, Behavior, propName);
+                    logger.LogInformation(
+                        "[{Behavior}] Property {Property} : [REDACTED]",
+                        Behavior,
+                        propName
+                    );
                     continue;
                 }
 
-                LogPropertyCaptured(logger, Behavior, propName);
+                logger.LogInformation(
+                    "[{Behavior}] Property {Property} captured",
+                    Behavior,
+                    propName
+                );
             }
         }
 
@@ -53,73 +66,24 @@ internal sealed partial class LoggingBehavior<TMessage, TResponse>(
 
         if (timeTaken.TotalSeconds >= SlowRequestThresholdSeconds)
         {
-            LogSlowRequest(logger, Behavior, _messageName, timeTaken.TotalSeconds);
+            logger.LogWarning(
+                "[{Behavior}] The request {Request} took {TimeTaken} seconds.",
+                Behavior,
+                _messageName,
+                timeTaken.TotalSeconds
+            );
         }
         else
         {
-            LogRequestHandled(
-                logger,
+            logger.LogInformation(
+                "[{Behavior}] The request handled {RequestName} with {Response} in {ElapsedMilliseconds} ms",
                 Behavior,
                 _messageName,
-                _responseName, // Log type name only to prevent PII exposure via response DTOs
+                _responseName,
                 timeTaken.TotalMilliseconds
             );
         }
 
         return response;
     }
-
-    [LoggerMessage(
-        Level = LogLevel.Information,
-        Message = "[{Behavior}] Handle request={Request} and response={Response}"
-    )]
-    private static partial void LogHandlingRequest(
-        ILogger logger,
-        string behavior,
-        string request,
-        string response
-    );
-
-    [LoggerMessage(
-        Level = LogLevel.Information,
-        Message = "[{Behavior}] Property {Property} : [REDACTED]"
-    )]
-    private static partial void LogPropertyRedacted(
-        ILogger logger,
-        string behavior,
-        string property
-    );
-
-    [LoggerMessage(
-        Level = LogLevel.Information,
-        Message = "[{Behavior}] Property {Property} captured"
-    )]
-    private static partial void LogPropertyCaptured(
-        ILogger logger,
-        string behavior,
-        string property
-    );
-
-    [LoggerMessage(
-        Level = LogLevel.Warning,
-        Message = "[{Behavior}] The request {Request} took {TimeTaken} seconds."
-    )]
-    private static partial void LogSlowRequest(
-        ILogger logger,
-        string behavior,
-        string request,
-        double timeTaken
-    );
-
-    [LoggerMessage(
-        Level = LogLevel.Information,
-        Message = "[{Behavior}] The request handled {RequestName} with {Response} in {ElapsedMilliseconds} ms"
-    )]
-    private static partial void LogRequestHandled(
-        ILogger logger,
-        string behavior,
-        string requestName,
-        string response,
-        double elapsedMilliseconds
-    );
 }

@@ -100,11 +100,7 @@ internal sealed class EventDispatchInterceptor(IDomainEventDispatcher dispatcher
         }
 
         var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
-        var builder = ImmutableList.CreateBuilder<IHasDomainEvents>();
 
-        builder.AddRange(pending.Where(seen.Add));
-        builder.AddRange(current.Where(seen.Add));
-
-        return builder.ToImmutable();
+        return [.. pending.Where(seen.Add), .. current.Where(seen.Add)];
     }
 }

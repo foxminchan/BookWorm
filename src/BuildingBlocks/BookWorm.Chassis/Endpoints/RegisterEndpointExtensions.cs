@@ -2,7 +2,6 @@ using Asp.Versioning.Builder;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace BookWorm.Chassis.Endpoints;
 
@@ -63,10 +62,7 @@ public static class RegisterEndpointExtensions
                 )
                 .WithApiVersionSet(apiVersionSet);
 
-            if (app.Environment.IsDevelopment())
-            {
-                builder.DisableAntiforgery();
-            }
+            builder.DisableAntiforgery();
 
             foreach (var endpoint in endpoints)
             {

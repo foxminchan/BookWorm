@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.CQRS.Pipelines;
 
-internal sealed partial class ValidationBehavior<TMessage, TResponse>(
+internal sealed class ValidationBehavior<TMessage, TResponse>(
     IActivityScope activityScope,
     IEnumerable<IValidator<TMessage>> validators,
     ILogger<ValidationBehavior<TMessage, TResponse>> logger
@@ -21,7 +21,12 @@ internal sealed partial class ValidationBehavior<TMessage, TResponse>(
 
     protected override async ValueTask Handle(TMessage message, CancellationToken cancellationToken)
     {
-        LogHandlingRequest(logger, Behavior, _messageType, _responseType);
+        logger.LogInformation(
+            "[{Behavior}] handle request={RequestData} and response={ResponseData}",
+            Behavior,
+            _messageType,
+            _responseType
+        );
 
         var resolvedValidators = validators as IValidator<TMessage>[] ?? [.. validators];
 
@@ -62,15 +67,4 @@ internal sealed partial class ValidationBehavior<TMessage, TResponse>(
             cancellationToken
         );
     }
-
-    [LoggerMessage(
-        Level = LogLevel.Information,
-        Message = "[{Behavior}] handle request={RequestData} and response={ResponseData}"
-    )]
-    private static partial void LogHandlingRequest(
-        ILogger logger,
-        string behavior,
-        string requestData,
-        string responseData
-    );
 }
