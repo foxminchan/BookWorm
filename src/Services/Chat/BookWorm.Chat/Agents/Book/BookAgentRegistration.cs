@@ -2,7 +2,7 @@ using Azure.AI.Projects;
 using BookWorm.Chat.Orchestration;
 using Microsoft.Agents.AI.Foundry;
 
-namespace BookWorm.Chat.Agents.BookSearch;
+namespace BookWorm.Chat.Agents.Book;
 
 internal static class BookAgentRegistration
 {
@@ -43,6 +43,7 @@ internal static class BookAgentRegistration
                         HarnessProviderFactory.CreateBookAgentToolSelectionOptions()
                     )
                     .UsePIIMiddleware(sp)
+                    .UseFunctionInvocation()
                     .UseGuardrailMiddleware()
                     .UseAIContextProviders(compactionProvider)
                     .Build(sp);

@@ -76,7 +76,7 @@ PostgreSQL assigns each service principal as a Flexible Server administrator. Re
 
 In local run mode, the gateway's local HTTP endpoint is also registered as a redirect URI. Quartz Dashboard uses OpenID Connect against the tenant v2.0 authority and restricts access to the `admin` role.
 
-    </Accordion>
+</Accordion>
     <Accordion title="Entra Agent Identities & Azure Role GUIDs">
 
 Each Federated Identity Credential (FIC) trusts the parent Entra ID service principal (`api://AzureADTokenExchange` audience) and is scoped to the deployment environment.
@@ -94,7 +94,7 @@ Each Federated Identity Credential (FIC) trusts the parent Entra ID service prin
 | Storage Blob Data Owner       | `b7e6dc6d-f1e8-4753-8033-0f276bb0955b` | [[service\|catalog-ingestion]], [[service\|order-orchestration]]                                         |
 | Storage Blob Data Contributor | `ba92f5b4-2d11-453d-a403-e96b0029c9fe` | [[service\|catalog-api]], [[service\|chat-api]]                                                          |
 
-    </Accordion>
+</Accordion>
     <Accordion title="Non-Entra Secrets Inventory">
 
 | Secret                       | Consumers                                                                      | Origin                                  |
@@ -105,8 +105,7 @@ Each Federated Identity Credential (FIC) trusts the parent Entra ID service prin
 | **Qdrant Cloud credentials** | [[service\|catalog-api]], [[service\|catalog-ingestion]]                       | External                                |
 | **SMTP password**            | [[service\|notification-api]]                                                  | External ([[service\|sendgrid-api]])    |
 
-    </Accordion>
-
+</Accordion>
 </AccordionGroup>
 
 ## Guardrails & Constraints

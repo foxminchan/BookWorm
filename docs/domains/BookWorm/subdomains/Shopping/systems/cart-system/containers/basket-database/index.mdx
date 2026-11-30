@@ -60,14 +60,13 @@ Note: Neither the Aspire Redis configuration nor the generated Azure Redis templ
 ## Operational & Resilience Notes
 
 <AccordionGroup>
-	<Accordion title="Hosting, scaling, and environment parity">
+<Accordion title="Hosting, scaling, and environment parity">
 
 - **Local vs. Cloud:** Local development runs a persistent single-container Redis instance with RedisInsight; cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with HA in Staging, `BalancedB5` with HA in Production).
 - **Failure impact:** If a post-checkout delete fails, [[service|basket-api]] emits [[event|BasketDeletedFailedIntegrationEvent]] so [[service|order-orchestration]] can trigger compensation.
 
-      </Accordion>
-
-  </AccordionGroup>
+</Accordion>
+</AccordionGroup>
 
 ## Architecture Visualizations
 

@@ -66,15 +66,14 @@ All identifiers use `snake_case`, primary keys default to time-ordered `uuidv7()
 ## Operational & Resilience Notes
 
 <AccordionGroup>
-	<Accordion title="Hosting, backup retention, and environment parity">
+<Accordion title="Hosting, backup retention, and environment parity">
 
 - **Local vs. Cloud:** Local development runs a single persistent PostgreSQL container with automatic dev seeding; cloud environments run Azure Database for PostgreSQL Flexible Server on the shared `postgres` instance alongside `orderingdb` and `schedulerdb`.
 - **Scaling & HA:** Development uses `Standard_B1ms` (single zone, 7-day backup, 32 GB); Staging uses `Standard_D2ds_v5` (zone-redundant HA, PgBouncer, 14-day backup, 128 GB); Production uses `Standard_D4ds_v5` (zone-redundant HA, PgBouncer, 35-day backup, 256 GB).
 - **Upgrades & monitoring:** Apply schema changes exclusively through versioned migrations (never by replaying static SQL snapshots), and monitor `pending_vector_updates` row count and oldest `updated_at` to detect ingestion lag.
 
-      </Accordion>
-
-  </AccordionGroup>
+</Accordion>
+</AccordionGroup>
 
 ## Architecture Visualizations & Schema
 

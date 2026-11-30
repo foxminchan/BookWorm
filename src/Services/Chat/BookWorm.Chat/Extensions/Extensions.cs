@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using BookWorm.Chassis.Security.Extensions;
-using BookWorm.Chat.Agents.BookSearch;
-using BookWorm.Chat.Agents.CustomerSupport;
+using BookWorm.Chat.Agents.Book;
+using BookWorm.Chat.Agents.QA;
 using BookWorm.Chat.Agents.Rating;
 using BookWorm.Chat.Orchestration;
 using BookWorm.ServiceDefaults.Cors;

@@ -62,15 +62,14 @@ Order Database (`orderingdb`) is the authoritative PostgreSQL system of record o
 ## Operational & Resilience Notes
 
 <AccordionGroup>
-	<Accordion title="Hosting, backup retention, and environment parity">
+<Accordion title="Hosting, backup retention, and environment parity">
 
 - **Local vs. Cloud:** Local development runs a persistent PostgreSQL container alongside `catalogdb` and `schedulerdb`; cloud environments run Azure Database for PostgreSQL Flexible Server.
 - **Scaling & HA:** Development uses `Standard_B1ms` (single zone, 7-day backup, 32 GB); Staging uses `Standard_D2ds_v5` (zone-redundant HA, PgBouncer, 14-day backup, 128 GB); Production uses `Standard_D4ds_v5` (zone-redundant HA, PgBouncer, 35-day backup, 256 GB).
 - **Active messaging schema:** Treat the `wolverine` schema as the sole authoritative messaging store; ignore any retired messaging tables from historical migrations.
 
-      </Accordion>
-
-  </AccordionGroup>
+</Accordion>
+</AccordionGroup>
 
 ## Architecture Visualizations
 

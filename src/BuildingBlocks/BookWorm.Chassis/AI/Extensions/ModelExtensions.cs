@@ -5,7 +5,6 @@ using BookWorm.Chassis.AI.Middlewares;
 using BookWorm.Constants.Aspire;
 using ElBruno.AI.Decisions;
 using ElBruno.AI.Decisions.Foundry;
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -53,10 +52,7 @@ public static class ModelExtensions
         {
             var clientBuilder = builder.AddAzureProjectOpenAIClient(Components.Foundry.Project);
 
-            clientBuilder
-                .AddChatClient(Components.Foundry.Chat)
-                .UseFunctionInvocation()
-                .UseModelLogging();
+            clientBuilder.AddChatClient(Components.Foundry.Chat).UseModelLogging();
 
             clientBuilder.AddEmbeddingGenerator(Components.Foundry.Embedding);
 

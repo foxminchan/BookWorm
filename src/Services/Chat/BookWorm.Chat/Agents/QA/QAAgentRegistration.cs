@@ -1,6 +1,6 @@
 using BookWorm.Chat.Orchestration;
 
-namespace BookWorm.Chat.Agents.CustomerSupport;
+namespace BookWorm.Chat.Agents.QA;
 
 internal static class QAAgentRegistration
 {
@@ -22,6 +22,7 @@ internal static class QAAgentRegistration
                         HarnessProviderFactory.CreateQAAgentToolSelectionOptions()
                     )
                     .UsePIIMiddleware(sp)
+                    .UseFunctionInvocation()
                     .UseGuardrailMiddleware()
                     .UseAIContextProviders(compactionProvider)
                     .Build(sp);

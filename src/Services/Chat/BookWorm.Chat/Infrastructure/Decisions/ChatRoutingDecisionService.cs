@@ -26,7 +26,7 @@ internal sealed class ChatRoutingDecisionService(
     internal const string IsInScopeProposition =
         "Is the user request related to BookWorm (books, reading, catalog, book reviews or ratings, bookstore policies, accounts, orders, or billing)?";
 
-    internal const string RouteInstructions =
+    private const string RouteInstructions =
         "Which BookWorm specialist should handle this request?";
 
     private static readonly IReadOnlyDictionary<string, string?> _routeOptions = new Dictionary<
@@ -107,14 +107,15 @@ internal sealed class ChatRoutingDecisionService(
         }
 
         var choiceDecision = await choiceTask.ConfigureAwait(false);
-        var target = choiceDecision is not null
-            ? MapRouteTarget(choiceDecision.Choice)
-            : RouteTarget.Book;
-        var confidence = choiceDecision is not null
-            ? choiceDecision.Probabilities.TryGetValue(choiceDecision.Choice, out var p)
+        var target = RouteTarget.Book;
+        var confidence = 1.0;
+        if (choiceDecision is not null)
+        {
+            target = MapRouteTarget(choiceDecision.Choice);
+            confidence = choiceDecision.Probabilities.TryGetValue(choiceDecision.Choice, out var p)
                 ? p
-                : choiceDecision.Confidence
-            : 1.0;
+                : choiceDecision.Confidence;
+        }
 
         var decision = new RoutingDecision(
             target,

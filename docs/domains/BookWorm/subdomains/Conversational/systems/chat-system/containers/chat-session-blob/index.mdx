@@ -59,14 +59,13 @@ Conversational state is intentionally split by concern: AG-UI workflow sessions 
 ## Operational & Resilience Notes
 
 <AccordionGroup>
-	<Accordion title="Hosting, redundancy, and environment parity">
+<Accordion title="Hosting, redundancy, and environment parity">
 
 - **Local vs. Cloud:** Local development uses a persistent Azurite emulator with Azure Storage Explorer; cloud environments use Azure Storage Account with TLS 1.2 minimum (`StandardLrs` in Dev, `StandardZrs` in Staging, `StandardGzrs` in Production).
 - **Retention governance:** Because no automatic blob lifecycle policy is declared in repository infrastructure templates, coordinate any GDPR/retention purge policies directly at the Azure Storage Account level.
 
-      </Accordion>
-
-  </AccordionGroup>
+</Accordion>
+</AccordionGroup>
 
 ## Architecture Visualizations
 

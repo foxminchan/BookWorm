@@ -1,5 +1,4 @@
-﻿global using A2A;
-global using BookWorm.Chassis.AI.Agents;
+﻿global using BookWorm.Chassis.AI.Agents;
 global using BookWorm.Chassis.AI.Extensions;
 global using BookWorm.Chassis.AI.Governance;
 global using BookWorm.Chassis.AI.Middlewares;

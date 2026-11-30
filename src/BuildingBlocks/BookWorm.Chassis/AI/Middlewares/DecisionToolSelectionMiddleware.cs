@@ -199,7 +199,6 @@ internal static partial class DecisionToolSelectionMiddleware
             CancellationToken cancellationToken
         )
         {
-            Exception? firstError = null;
             var tasks = candidates.Select(async candidate =>
             {
                 try
@@ -207,26 +206,28 @@ internal static partial class DecisionToolSelectionMiddleware
                     var decision = await decisionClient
                         .AssessAsync(state, candidate.Proposition, cancellationToken)
                         .ConfigureAwait(false);
-                    return (double?)decision.Probability;
+                    return (decision.Probability, Error: null);
                 }
                 catch (Exception ex)
                     when (ex is not OperationCanceledException
                         || !cancellationToken.IsCancellationRequested
                     )
                 {
-                    Interlocked.CompareExchange(ref firstError, ex, null);
-                    return null;
+                    return (Probability: (double?)null, Error: (Exception?)ex);
                 }
             });
 
-            var results = await Task.WhenAll(tasks).ConfigureAwait(false);
+            var outcomes = await Task.WhenAll(tasks).ConfigureAwait(false);
+            var firstError = outcomes
+                .Select(static o => o.Error)
+                .FirstOrDefault(static e => e is not null);
 
             if (firstError is not null && logger is not null)
             {
                 LogSelectionFailed(logger, firstError, totalToolCount);
             }
 
-            return results;
+            return [.. outcomes.Select(static o => o.Probability)];
         }
 
         private List<AITool> ResolveSelectedTools(

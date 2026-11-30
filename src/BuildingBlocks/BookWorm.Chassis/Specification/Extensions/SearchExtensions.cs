@@ -21,10 +21,8 @@ internal static class SearchExtension
 
     private static MemberExpression StringAsExpression(string value)
     {
-        return Expression.Property(
-            Expression.Constant(new StringVar(value)),
-            typeof(StringVar).GetProperty(nameof(StringVar.Format))!
-        );
+        Expression<Func<string>> expr = () => value;
+        return (MemberExpression)expr.Body;
     }
 
     extension<T>(IQueryable<T> source)
@@ -87,6 +85,4 @@ internal static class SearchExtension
                 : source.Where(Expression.Lambda<Func<T, bool>>(combinedExpr, mainParam));
         }
     }
-
-    private sealed record StringVar(string Format);
 }

@@ -64,14 +64,13 @@ Order Cache and Distributed Locks is the non-authoritative Redis coordination an
 ## Operational & Resilience Notes
 
 <AccordionGroup>
-	<Accordion title="Hosting, scaling, and environment parity">
+<Accordion title="Hosting, scaling, and environment parity">
 
 - **Local vs. Cloud:** Local development runs a persistent single-container Redis instance with RedisInsight; cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with HA in Staging, `BalancedB5` with HA in Production).
 - **Availability impact:** While non-authoritative for durable order history, Redis availability directly governs concurrent checkout serialization and duplicate-request protection across Ordering replicas.
 
-      </Accordion>
-
-  </AccordionGroup>
+</Accordion>
+</AccordionGroup>
 
 ## Architecture Visualizations
 

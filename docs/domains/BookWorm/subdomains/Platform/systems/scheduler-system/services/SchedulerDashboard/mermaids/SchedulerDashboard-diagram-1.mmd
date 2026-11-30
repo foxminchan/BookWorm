@@ -1,7 +1,7 @@
 %%{init: {'theme': 'base', 'themeVariables': {'background': '#f5f5f5', 'primaryColor': '#ffffff', 'primaryTextColor': '#2d3142', 'primaryBorderColor': '#2d3142', 'secondaryColor': '#ececec', 'secondaryBorderColor': '#4f5d75', 'tertiaryColor': '#fdf2ee', 'tertiaryBorderColor': '#bf4520', 'lineColor': '#4f5d75', 'textColor': '#2d3142', 'clusterBkg': '#f8f9fa', 'clusterBorder': '#bfc0c0', 'fontFamily': 'Geist, system-ui, sans-serif'}}}%%
 flowchart LR
 	admin["Store Administrator\n(Browser)"] --> |"HTTPS OIDC (admin): /quartz"| dash["Quartz Dashboard\n(Container UI)"]
-	dash <-->|"Dashboard Agent\n(BookWorm.Scheduler.Jobs.*)"| sched["Scheduler\n(.NET 11 + Quartz.NET 4.8.1)"]
+	dash <-->|"Dashboard Agent\n(BookWorm.Scheduler.Jobs.*)"| sched["Scheduler\n(.NET 11 + Quartz.NET 4.9.0)"]
 	sched --> |"SQL: Quartz tables + Wolverine outbox"| db["Scheduler Database\n(PostgreSQL schedulerdb)"]
 	sched --> |"Kafka: scheduler.process-vector-batch"| kafka["Kafka Broker\n(Unprefixed topic)"]
 	kafka -->|"KafkaTrigger"| ingest["Catalog Ingestion\n(Azure Functions)"]
