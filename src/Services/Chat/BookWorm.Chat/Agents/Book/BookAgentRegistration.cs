@@ -87,6 +87,7 @@ internal static class BookAgentRegistration
                     {
                         McpClient = mcpClient,
                         IncludeDeclaredMcpTools = true,
+                        AllowMcpSkills = true,
                         SkillNames = new HashSet<string>(
                             ["book-catalog"],
                             StringComparer.OrdinalIgnoreCase

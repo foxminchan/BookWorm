@@ -8,6 +8,7 @@ public sealed class GovernedAgentOptions
 {
     public McpClient? McpClient { get; init; }
     public bool IncludeDeclaredMcpTools { get; init; }
+    public bool AllowMcpSkills { get; init; }
     public IReadOnlySet<string>? SkillNames { get; init; }
     public IEnumerable<AITool>? AdditionalTools { get; init; }
     public IEnumerable<AIContextProvider>? AdditionalContextProviders { get; init; }

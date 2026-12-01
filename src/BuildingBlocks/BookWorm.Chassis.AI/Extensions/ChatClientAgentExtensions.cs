@@ -101,6 +101,13 @@ public static class ChatClientAgentExtensions
 
                 if (agentOptions.SkillNames is { Count: > 0 } skillNames)
                 {
+                    if (!agentOptions.AllowMcpSkills)
+                    {
+                        throw new InvalidOperationException(
+                            $"Loading MCP SkillNames into AIContextProviders requires explicit MCP trust opt-in (AllowMcpSkills=true) for agent '{agentName}'."
+                        );
+                    }
+
                     var mcpClient = agentOptions.McpClient
                         ?? throw new InvalidOperationException(
                             $"McpClient is required when SkillNames are configured for agent '{agentName}'."

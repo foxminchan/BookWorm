@@ -71,6 +71,7 @@ internal static class Extensions
                         {
                             McpClient = sp.GetRequiredService<McpClient>(),
                             IncludeDeclaredMcpTools = true,
+                            AllowMcpSkills = true,
                             SkillNames = new HashSet<string>(
                                 ["review-analysis"],
                                 StringComparer.OrdinalIgnoreCase

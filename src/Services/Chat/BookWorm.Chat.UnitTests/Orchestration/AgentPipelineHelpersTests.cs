@@ -210,14 +210,14 @@ public sealed class AgentPipelineHelpersTests
     }
 
     [Test]
-    public void GivenSkillNamesWithoutClient_WhenCreatingGovernedAgent_ThenShouldThrow()
+    public void GivenSkillNamesWithoutAllowMcpSkills_WhenCreatingGovernedAgent_ThenShouldThrow()
     {
         // Arrange
         var services = new ServiceCollection().BuildServiceProvider();
         var chatClient = new Mock<IChatClient>().Object;
 
         // Act & Assert
-        Should.Throw<InvalidOperationException>(() =>
+        var exception = Should.Throw<InvalidOperationException>(() =>
             chatClient.CreateGovernedAgent(
                 services,
                 "Agents/QA/qa-agent.yaml",
@@ -231,6 +231,33 @@ public sealed class AgentPipelineHelpersTests
                 }
             )
         );
+        exception.Message.ShouldContain("AllowMcpSkills=true");
+    }
+
+    [Test]
+    public void GivenSkillNamesWithoutClient_WhenCreatingGovernedAgent_ThenShouldThrow()
+    {
+        // Arrange
+        var services = new ServiceCollection().BuildServiceProvider();
+        var chatClient = new Mock<IChatClient>().Object;
+
+        // Act & Assert
+        var exception = Should.Throw<InvalidOperationException>(() =>
+            chatClient.CreateGovernedAgent(
+                services,
+                "Agents/QA/qa-agent.yaml",
+                Constants.Other.Agents.QAAgent,
+                new()
+                {
+                    AllowMcpSkills = true,
+                    SkillNames = new HashSet<string>(
+                        ["store-policies"],
+                        StringComparer.OrdinalIgnoreCase
+                    ),
+                }
+            )
+        );
+        exception.Message.ShouldContain("McpClient is required");
     }
 
     [Test]
