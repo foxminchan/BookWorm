@@ -217,7 +217,7 @@ jobs:
       - name: 📊 Post Allure Summary (Backend)
         if: |
           ${{ !cancelled() && hashFiles('allure-report-backend/index.html') != '' }}
-        uses: allure-framework/allure-action@v0.12.0
+        uses: allure-framework/allure-action@v0.13.0
         with:
           report-directory: allure-report-backend
           remote-href: https://foxminchan.github.io/BookWorm/reports/backend

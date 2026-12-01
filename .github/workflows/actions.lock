@@ -50,7 +50,7 @@ workflows:
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
-        - 'allure-framework/allure-action@v0.12.0'
+        - 'allure-framework/allure-action@v0.13.0'
         - 'oven-sh/setup-bun@v2.2.0'
         - 'vercel/setup-turborepo-remote-cache-action@v1.1.0'
     '.github/workflows/issue-triage.lock.yml':
@@ -83,7 +83,7 @@ workflows:
         - 'actions/setup-dotnet@v6.1.0'
         - 'actions/setup-java@v6.3.0'
         - 'actions/upload-artifact@v7.0.2'
-        - 'allure-framework/allure-action@v0.12.0'
+        - 'allure-framework/allure-action@v0.13.0'
         - 'oven-sh/setup-bun@v2.2.0'
     '.github/workflows/supply-chain-security.yml':
         - 'actions/checkout@v7.0.1'
@@ -195,9 +195,9 @@ dependencies:
         commit: 'sha1-a02aeda7a175ad4dd38a13c4d3ff2df9da8f2cf0'
         owner_id: 71494179
         repo_id: 604441937
-    'allure-framework/allure-action@v0.12.0':
-        ref: 'v0.12.0'
-        commit: 'sha1-4729c7af3b9b1bf9305d8ace73db4028822fe78b'
+    'allure-framework/allure-action@v0.13.0':
+        ref: 'v0.13.0'
+        commit: 'sha1-af095ddc06c6b9767d2989c43a4c5b18769f21c3'
         owner_id: 5879127
         repo_id: 1000209172
     'aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514':
