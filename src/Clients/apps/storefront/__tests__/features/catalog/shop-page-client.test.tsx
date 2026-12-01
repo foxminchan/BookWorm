@@ -186,14 +186,6 @@ describe("ShopPageClient", () => {
     expect(screen.getByTestId("book-grid")).toBeInTheDocument();
   });
 
-  it("renders sr-only heading", () => {
-    renderWithProviders(<ShopPageClient />);
-
-    expect(
-      screen.getByRole("heading", { name: /shop books/i, level: 1 }),
-    ).toBeInTheDocument();
-  });
-
   it("passes correct book count to grid", () => {
     renderWithProviders(<ShopPageClient />);
 

@@ -7,13 +7,13 @@ import ShippingOptions from "@/features/content/shipping/shipping-options";
 
 export default function ShippingPage() {
   return (
-    <main className="grow">
+    <div className="grow">
       <HeroSection />
       <FreeShippingBanner />
       <ShippingOptions />
       <DeliveryInformation />
       <DamagedPackages />
       <FaqSection />
-    </main>
+    </div>
   );
 }

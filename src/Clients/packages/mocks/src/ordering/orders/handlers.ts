@@ -9,6 +9,7 @@ import type {
 } from "@workspace/types/ordering/orders";
 import { buildPaginationLinks } from "@workspace/utils/link";
 
+import { MOCK_USER_ID, basketStore } from "../../basket/data";
 import {
   createCorsHeaders,
   createPreflightResponse,
@@ -176,6 +177,7 @@ export const ordersHandlers = [
     const order = ordersStoreManager.create([
       { id: "mock-item", quantity: 1, price: 29.99, name: "Mock Book" },
     ]);
+    basketStore.delete(MOCK_USER_ID);
 
     const headers = new Headers();
     headers.set(

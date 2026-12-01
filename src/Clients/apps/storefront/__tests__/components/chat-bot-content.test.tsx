@@ -175,7 +175,7 @@ describe("ChatBotContent", () => {
     expect(document.activeElement).toBe(lastBtn);
 
     // Non-Tab key should not change focus
-    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.keyDown(document, { key: "ArrowDown" });
     expect(document.activeElement).toBe(lastBtn);
   });
 

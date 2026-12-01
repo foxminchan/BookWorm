@@ -83,6 +83,11 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
       role="search"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && isOpen) {
+          close();
+        }
+      }}
     >
       <Button
         type="button"
@@ -90,11 +95,6 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
         size="icon"
         className="size-9 rounded-full"
         onClick={toggle}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && isOpen) {
-            close();
-          }
-        }}
         aria-label="Search books"
         aria-expanded={isOpen}
         aria-haspopup="true"

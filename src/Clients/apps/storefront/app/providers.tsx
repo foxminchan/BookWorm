@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PrefetchCrossZoneLinksProvider } from "@vercel/microfrontends/next/client";
-import { Provider as JotaiProvider, useSetAtom } from "jotai";
+import { Provider as JotaiProvider, useAtomValue, useSetAtom } from "jotai";
 import { queryClientAtom } from "jotai-tanstack-query";
 import { useHydrateAtoms } from "jotai/utils";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
@@ -50,24 +50,58 @@ function ProvidersContent({
   queryClient: QueryClient;
 }>) {
   const setIsCopilotEnabled = useSetAtom(isCopilotEnabledAtom);
+  const isCopilotAtomValue = useAtomValue(isCopilotEnabledAtom);
   const setIsAuthenticated = useSetAtom(isAuthenticatedAtom);
   const { data: session } = useSession();
+  const [hasFeatureGatewayOverride, setHasFeatureGatewayOverride] =
+    React.useState(false);
   const gatewayUrl =
     env.NEXT_PUBLIC_GATEWAY_HTTPS || env.NEXT_PUBLIC_GATEWAY_HTTP;
   const hasGateway = Boolean(
-    gatewayUrl || process.env.NODE_ENV === "production",
+    gatewayUrl ||
+    process.env.NODE_ENV === "production" ||
+    hasFeatureGatewayOverride,
   );
 
   useEffect(() => {
     if (!gatewayUrl && process.env.NODE_ENV === "development") {
       void import("@workspace/mocks/init")
         .then(({ initMocks }) => initMocks())
+        .then(async () => {
+          await queryClient.invalidateQueries();
+          await queryClient.refetchQueries(
+            { type: "active" },
+            { cancelRefetch: true },
+          );
+        })
         .catch((error: unknown) => {
           console.error("Failed to initialize storefront mocks:", error);
         });
     }
-    setIsCopilotEnabled(isCopilotEnabled);
-  }, [isCopilotEnabled, setIsCopilotEnabled, gatewayUrl]);
+  }, [gatewayUrl, queryClient]);
+
+  useEffect(() => {
+    let effectiveCopilotEnabled = isCopilotEnabled;
+    let gatewayOverride = false;
+    try {
+      const storedFlags = localStorage.getItem("feature-flags");
+      if (storedFlags) {
+        const parsed = JSON.parse(storedFlags) as {
+          copilotEnabled?: boolean;
+          gatewayAvailable?: boolean;
+        };
+        if (typeof parsed.copilotEnabled === "boolean") {
+          effectiveCopilotEnabled = parsed.copilotEnabled;
+          gatewayOverride =
+            parsed.copilotEnabled && parsed.gatewayAvailable !== false;
+        }
+      }
+    } catch {
+      // Ignore invalid localStorage feature-flags
+    }
+    setHasFeatureGatewayOverride(gatewayOverride);
+    setIsCopilotEnabled(effectiveCopilotEnabled);
+  }, [isCopilotEnabled, setIsCopilotEnabled, gatewayUrl, queryClient]);
 
   useEffect(() => {
     setIsAuthenticated(!!session?.user);
@@ -76,7 +110,8 @@ function ProvidersContent({
   useAccessToken(authClient, useSession);
 
   // The chat agent (AG-UI) requires an authenticated user
-  const shouldShowCopilot = !!isCopilotEnabled && hasGateway && !!session?.user;
+  const shouldShowCopilot =
+    !!isCopilotAtomValue && hasGateway && !!session?.user;
 
   useWebMCPTools(!shouldShowCopilot);
 

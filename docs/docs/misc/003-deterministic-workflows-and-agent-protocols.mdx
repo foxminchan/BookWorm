@@ -17,7 +17,7 @@ This document explains how BookWorm constrains non-deterministic language models
 
 ## Workflow & Protocol Overview
 
-BookWorm never relies on an unconstrained language model to route requests or cross service boundaries. Instead, [[service|chat-api]] executes a typed three-layer workflow graph (`[[flow|agent-orchestration]]`) and invokes [[agent|rating-agent]] inside [[service|rating-api]] over gRPC A2A.
+BookWorm never relies on an unconstrained language model to route requests or cross service boundaries. Instead, [[service|chat-api]] executes a typed three-layer workflow graph ([[flow|agent-orchestration]]) and invokes [[agent|rating-agent]] inside [[service|rating-api]] over gRPC A2A.
 
 | Dimension                 | BookWorm Approach                                                         | Primary Trade-off                                                       | Related Docs / ADRs                                                   |
 | :------------------------ | :------------------------------------------------------------------------ | :---------------------------------------------------------------------- | :-------------------------------------------------------------------- |

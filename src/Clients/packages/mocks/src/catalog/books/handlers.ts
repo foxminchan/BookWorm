@@ -211,6 +211,13 @@ export const booksHandlers = [
         pageIndex,
         pageSize,
         searchTerm,
+        categoryId: body.categoryId ?? undefined,
+        publisherId: body.publisherId ?? undefined,
+        authorId: body.authorId ?? undefined,
+        minPrice: body.minPrice ?? undefined,
+        maxPrice: body.maxPrice ?? undefined,
+        orderBy: body.orderBy ?? undefined,
+        isDescending: body.isDescending ?? undefined,
       });
 
       const links = buildPaginationLinks(

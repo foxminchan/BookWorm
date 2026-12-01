@@ -79,7 +79,7 @@ export default function OrdersPageClient() {
     isLoading,
     error,
   } = useOrders({
-    pageIndex: currentPage - 1,
+    pageIndex: currentPage,
     pageSize: ORDERS_PER_PAGE,
     status: selectedStatus === "All" ? undefined : selectedStatus,
   });

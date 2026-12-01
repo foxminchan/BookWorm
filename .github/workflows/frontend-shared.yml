@@ -148,8 +148,41 @@ jobs:
           remote-href: https://foxminchan.github.io/BookWorm/reports/commerce
           github-token: ${{ github.token }}
 
+  install-chromium:
+    name: 🌐 Install Playwright Chromium
+    timeout-minutes: 10
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+
+    defaults:
+      run:
+        working-directory: src/Clients/apps/backoffice
+
+    steps:
+      - name: 📥 Check out code
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: 🎨 Setup Frontend
+        uses: $/.github/actions/frontend-setup
+
+      - name: 📦 Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-${{ hashFiles('src/Clients/bun.lock') }}
+
+      - name: 🌐 Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: bun x playwright install chromium
+
   e2e-backoffice:
     name: 🎭 E2E (Backoffice)
+    needs: install-chromium
     timeout-minutes: 15
     runs-on: ubuntu-26.04
     permissions:
@@ -174,7 +207,19 @@ jobs:
       - name: 🎨 Setup Frontend
         uses: $/.github/actions/frontend-setup
 
+      - name: 📦 Restore Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-${{ hashFiles('src/Clients/bun.lock') }}
+
+      - name: 🌐 Install Playwright Chromium Dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: bun x playwright install-deps chromium
+
       - name: 🌐 Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: bun run playwright:install
 
       - name: 🎭 Run Backoffice E2E Tests (Mocked)
@@ -209,4 +254,80 @@ jobs:
         with:
           report-directory: ${{ env.FRONTEND_APPS_DIR }}/backoffice/allure-report
           remote-href: https://foxminchan.github.io/BookWorm/reports/backoffice
+          github-token: ${{ github.token }}
+
+  e2e-storefront:
+    name: 🎭 E2E (Storefront)
+    needs: install-chromium
+    timeout-minutes: 20
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+      id-token: write
+
+    env:
+      FRONTEND_APPS_DIR: src/Clients/apps
+
+    defaults:
+      run:
+        working-directory: src/Clients/apps/storefront
+
+    steps:
+      - name: 📥 Check out code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🎨 Setup Frontend
+        uses: $/.github/actions/frontend-setup
+
+      - name: 📦 Restore Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-${{ hashFiles('src/Clients/bun.lock') }}
+
+      - name: 🌐 Install Playwright Chromium Dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: bun x playwright install-deps chromium
+
+      - name: 🌐 Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: bun run playwright:install
+
+      - name: 🎭 Run Storefront E2E Tests (Mocked)
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/run-storefront-e2e.sh"
+
+      - name: 📊 Generate Allure Report (Storefront E2E)
+        if: ${{ !cancelled() }}
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/generate-storefront-e2e-allure-report.sh"
+
+      - name: ⬆️ Upload Allure Results (Storefront E2E)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: allure-results-fe-sf-e2e
+          path: ${{ env.FRONTEND_APPS_DIR }}/storefront/allure-results/
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: ignore
+
+      - name: ⬆️ Upload Allure Report (Storefront E2E)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: allure-report-storefront-e2e
+          path: ${{ env.FRONTEND_APPS_DIR }}/storefront/allure-report/
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: ignore
+
+      - name: 📊 Post Allure Summary (Storefront E2E)
+        if: |
+          ${{ !cancelled() && hashFiles('src/Clients/apps/storefront/allure-report/index.html') != '' }}
+        uses: allure-framework/allure-action@v0.13.0
+        with:
+          report-directory: ${{ env.FRONTEND_APPS_DIR }}/storefront/allure-report
+          remote-href: https://foxminchan.github.io/BookWorm/reports/storefront
           github-token: ${{ github.token }}

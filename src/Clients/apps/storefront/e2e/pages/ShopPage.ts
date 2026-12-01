@@ -44,7 +44,7 @@ export class ShopPage extends BasePage {
   }
 
   get priceRangeSlider(): Locator {
-    return this.filterSection.locator('[role="slider"]');
+    return this.filterSection.getByRole("slider");
   }
 
   get clearFiltersButton(): Locator {
@@ -80,7 +80,11 @@ export class ShopPage extends BasePage {
 
   async search(query: string): Promise<void> {
     if (!(await this.searchInput.first().isVisible())) {
-      await this.searchButton.click();
+      await this.searchButton.hover();
+      if (!(await this.searchInput.first().isVisible())) {
+        await this.searchButton.click();
+      }
+      await this.searchInput.first().waitFor({ state: "visible" });
     }
     await this.searchInput.first().fill(query);
     await this.searchInput.first().press("Enter");
@@ -97,6 +101,14 @@ export class ShopPage extends BasePage {
     const checkbox = this.filterSection
       .getByRole("checkbox", { name: categoryName })
       .first();
+    if (!(await checkbox.isVisible())) {
+      const showMore = this.filterSection
+        .locator('button:has-text("Show More")')
+        .first();
+      if (await showMore.isVisible()) {
+        await showMore.click();
+      }
+    }
     await checkbox.click();
     await this.waitForPageLoad();
   }
@@ -110,6 +122,7 @@ export class ShopPage extends BasePage {
   }
 
   async setPriceRange(min: number, max: number): Promise<void> {
+    await this.priceRangeSlider.first().waitFor({ state: "attached" });
     const sliders = await this.priceRangeSlider.all();
 
     if (sliders.length < 2) {
@@ -155,10 +168,12 @@ export class ShopPage extends BasePage {
   }
 
   async clickBook(index: number = 0): Promise<void> {
+    await this.bookCards.first().waitFor({ state: "visible" });
     const cards = await this.bookCards.all();
     if (cards.length > index) {
       await cards[index]!.click();
-      await this.waitForPageLoad();
+      await expect(this.page).toHaveURL(/\/shop\/.+/);
+      await expect(this.page.locator("main h1").first()).toBeVisible();
     } else {
       throw new Error(
         `Book card at index ${index} not found. Total cards: ${cards.length}.`,
@@ -167,9 +182,18 @@ export class ShopPage extends BasePage {
   }
 
   async clickBookByTitle(title: string): Promise<void> {
-    const book = this.bookCards.filter({ hasText: title }).first();
+    await this.bookCards.first().waitFor({ state: "visible" });
+    let book = this.bookCards.filter({ hasText: title }).first();
+    if (!(await book.isVisible())) {
+      await this.page.goto(`/shop?search=${encodeURIComponent(title)}`);
+      await this.page.waitForLoadState("networkidle");
+      await this.bookCards.first().waitFor({ state: "visible" });
+      book = this.bookCards.filter({ hasText: title }).first();
+    }
+    await book.scrollIntoViewIfNeeded();
     await book.click();
-    await this.waitForPageLoad();
+    await expect(this.page).toHaveURL(/\/shop\/.+/);
+    await expect(this.page.locator("main h1").first()).toBeVisible();
   }
 
   async goToNextPage(): Promise<void> {
@@ -202,7 +226,9 @@ export class ShopPage extends BasePage {
   async getBookPrices(): Promise<number[]> {
     const cards = await this.bookCards.all();
     const priceTexts = await Promise.all(
-      cards.map((card) => card.locator("span.font-bold").first().textContent()),
+      cards.map((card) =>
+        card.locator("div.pt-1 span.font-bold").first().textContent(),
+      ),
     );
     return priceTexts.map((priceText) => {
       const cleaned = priceText?.replaceAll(/[$,]/g, "") || "0";
@@ -218,8 +244,7 @@ export class ShopPage extends BasePage {
 
   // Assertions
   async assertBooksDisplayed(): Promise<void> {
-    const count = await this.getBooksCount();
-    expect(count).toBeGreaterThan(0);
+    await expect(this.bookCards.first()).toBeVisible();
   }
 
   async assertEmptyState(): Promise<void> {

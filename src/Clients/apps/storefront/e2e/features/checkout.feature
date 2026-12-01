@@ -13,7 +13,8 @@ Feature: Complete Purchase Journey
 
   @smoke
   Scenario: Successful order placement from empty state to confirmation
-    Given I am on the homepage
+    Given my basket is empty
+    And I am on the homepage
     When I click "Browse Collection"
     Then I should see the shop page with books displayed
 

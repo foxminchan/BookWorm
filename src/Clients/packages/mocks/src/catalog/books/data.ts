@@ -34,6 +34,13 @@ export const booksStore = {
     pageIndex?: number;
     pageSize?: number;
     searchTerm?: string;
+    categoryId?: string;
+    publisherId?: string;
+    authorId?: string;
+    minPrice?: number;
+    maxPrice?: number;
+    orderBy?: string;
+    isDescending?: boolean;
   }): {
     items: Book[];
     pageIndex: number;
@@ -52,6 +59,53 @@ export const booksStore = {
           book.name?.toLowerCase().includes(term) ||
           book.description?.toLowerCase().includes(term),
       );
+    }
+
+    if (query?.categoryId) {
+      filtered = filtered.filter(
+        (book) => book.category?.id === query.categoryId,
+      );
+    }
+
+    if (query?.publisherId) {
+      filtered = filtered.filter(
+        (book) => book.publisher?.id === query.publisherId,
+      );
+    }
+
+    if (query?.authorId) {
+      filtered = filtered.filter((book) =>
+        book.authors?.some((a) => a.id === query.authorId),
+      );
+    }
+
+    if (query?.minPrice !== undefined) {
+      const min = query.minPrice;
+      filtered = filtered.filter(
+        (book) => (book.priceSale ?? book.price) >= min,
+      );
+    }
+
+    if (query?.maxPrice !== undefined) {
+      const max = query.maxPrice;
+      filtered = filtered.filter(
+        (book) => (book.priceSale ?? book.price) <= max,
+      );
+    }
+
+    if (query?.orderBy) {
+      const dir = query.isDescending ? -1 : 1;
+      filtered.sort((a, b) => {
+        switch (query.orderBy) {
+          case "price":
+            return ((a.priceSale ?? a.price) - (b.priceSale ?? b.price)) * dir;
+          case "averageRating":
+            return ((a.averageRating ?? 0) - (b.averageRating ?? 0)) * dir;
+          case "name":
+          default:
+            return (a.name ?? "").localeCompare(b.name ?? "") * dir;
+        }
+      });
     }
 
     const pageIndex = query?.pageIndex ?? 1;
