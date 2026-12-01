@@ -1,15 +1,138 @@
 using BookWorm.Chassis.AI.Agents;
 using BookWorm.Chassis.AI.Governance;
+using BookWorm.Chassis.AI.Middlewares;
 using Microsoft.Agents.AI;
+using Microsoft.Agents.AI.Compaction;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Client;
 
 namespace BookWorm.Chassis.AI.Extensions;
 
 public static class ChatClientAgentExtensions
 {
+    extension(ChatClientBuilder builder)
+    {
+        /// <summary>
+        ///     Applies the standard BookWorm agent chat-client middleware stack in canonical order:
+        ///     PII redaction, function invocation, input/output guardrails, optional inner middleware,
+        ///     and context compaction.
+        /// </summary>
+        /// <param name="services">The DI service provider used to resolve middleware dependencies.</param>
+        /// <param name="compactionProvider">The compaction provider applied inside the function-invocation loop.</param>
+        /// <param name="configureInner">
+        ///     Optional hook to insert agent-specific middleware between the shared guardrail middleware
+        ///     and the compaction provider.
+        /// </param>
+        /// <returns>The configured <see cref="ChatClientBuilder" /> for fluent chaining.</returns>
+        public ChatClientBuilder UseAgentPipeline(
+            IServiceProvider services,
+            CompactionProvider compactionProvider,
+            Action<ChatClientBuilder>? configureInner = null
+        )
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+            ArgumentNullException.ThrowIfNull(services);
+            ArgumentNullException.ThrowIfNull(compactionProvider);
+
+            builder.UsePIIMiddleware(services).UseFunctionInvocation().UseGuardrailMiddleware();
+
+            configureInner?.Invoke(builder);
+
+            return builder.UseAIContextProviders(compactionProvider);
+        }
+    }
+
     extension(IChatClient chatClient)
     {
+        /// <summary>
+        ///     Initializes a governed <see cref="AIAgent" /> from a YAML definition with optional MCP tools,
+        ///     filtered MCP skills, additional tools, and context providers.
+        /// </summary>
+        /// <param name="services">The service provider used to resolve governance and logging services.</param>
+        /// <param name="definitionFile">The definition path relative to the application output directory.</param>
+        /// <param name="agentName">The expected agent name in the definition.</param>
+        /// <param name="agentOptions">Optional configuration for tools, skills, context providers, and concurrency.</param>
+        /// <returns>The initialized, governance-wrapped <see cref="AIAgent" />.</returns>
+        public AIAgent CreateGovernedAgent(
+            IServiceProvider services,
+            string definitionFile,
+            string agentName,
+            GovernedAgentOptions? agentOptions = null
+        )
+        {
+            ArgumentNullException.ThrowIfNull(chatClient);
+            ArgumentNullException.ThrowIfNull(services);
+            ArgumentException.ThrowIfNullOrWhiteSpace(definitionFile);
+            ArgumentException.ThrowIfNullOrWhiteSpace(agentName);
+
+            var (options, toolNames) = AgentDefinitionLoader.Load(definitionFile, agentName);
+
+            if (agentOptions is not null)
+            {
+                List<AITool> tools = [];
+
+                if (agentOptions.IncludeDeclaredMcpTools)
+                {
+                    var mcpClient = agentOptions.McpClient
+                        ?? throw new InvalidOperationException(
+                            $"McpClient is required when IncludeDeclaredMcpTools is enabled for agent '{agentName}'."
+                        );
+
+                    tools.AddRange(mcpClient.GetAgentTools(toolNames));
+                }
+
+                if (agentOptions.AdditionalTools is { } additionalTools)
+                {
+                    tools.AddRange(additionalTools);
+                }
+
+                if (tools.Count > 0)
+                {
+                    options.ChatOptions?.Tools = tools;
+                }
+
+                List<AIContextProvider> contextProviders = [];
+
+                if (agentOptions.SkillNames is { Count: > 0 } skillNames)
+                {
+                    var mcpClient = agentOptions.McpClient
+                        ?? throw new InvalidOperationException(
+                            $"McpClient is required when SkillNames are configured for agent '{agentName}'."
+                        );
+
+                    contextProviders.Add(
+                        mcpClient.CreateSkillsProvider(
+                            skillNames,
+                            services.GetService<ILoggerFactory>()
+                        )
+                    );
+                }
+
+                if (agentOptions.AdditionalContextProviders is { } additionalContextProviders)
+                {
+                    contextProviders.AddRange(additionalContextProviders);
+                }
+
+                if (contextProviders.Count > 0)
+                {
+                    options.AIContextProviders = contextProviders;
+                }
+
+                options.AllowConcurrentInvocation = agentOptions.AllowConcurrentInvocation;
+            }
+
+            AIAgent agent = new ChatClientAgent(chatClient, options);
+
+            if (agentOptions?.ConfigureAgent is { } configureAgent)
+            {
+                agent = configureAgent(agent);
+            }
+
+            return agent.WithBookWormGovernance(services, agentName);
+        }
+
         /// <summary>
         ///     Initializes a governed subagent from a YAML definition and its declared MCP tools.
         /// </summary>
@@ -25,19 +148,19 @@ public static class ChatClientAgentExtensions
             string agentName
         )
         {
-            ArgumentNullException.ThrowIfNull(chatClient);
-            ArgumentNullException.ThrowIfNull(services);
             ArgumentNullException.ThrowIfNull(mcpClient);
-            ArgumentException.ThrowIfNullOrWhiteSpace(definitionFile);
-            ArgumentException.ThrowIfNullOrWhiteSpace(agentName);
 
-            var (options, toolNames) = AgentDefinitionLoader.Load(definitionFile, agentName);
-            options.ChatOptions?.Tools = mcpClient.GetAgentTools(toolNames);
-            options.AllowConcurrentInvocation = true;
-
-            var agent = new ChatClientAgent(chatClient, options);
-
-            return agent.WithBookWormGovernance(services, agentName);
+            return chatClient.CreateGovernedAgent(
+                services,
+                definitionFile,
+                agentName,
+                new()
+                {
+                    McpClient = mcpClient,
+                    IncludeDeclaredMcpTools = true,
+                    AllowConcurrentInvocation = true,
+                }
+            );
         }
     }
 }

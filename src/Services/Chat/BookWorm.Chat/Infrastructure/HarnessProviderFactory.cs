@@ -9,6 +9,8 @@ internal static class HarnessProviderFactory
 {
     private const string FoundryMemoryStoreNameConfigKey = "Chat:Harness:FoundryMemory:StoreName";
     private const string DefaultFoundryMemoryStoreName = "bookworm-book-agent-session-memories";
+    private const string LoopMaxIterationsConfigKey = "Chat:Harness:Loop:MaxIterations";
+    private const int DefaultLoopMaxIterations = 5;
 
     private static readonly string[] _sharedSkillAndHandoffTools =
     [
@@ -59,6 +61,33 @@ internal static class HarnessProviderFactory
     public static (TodoProvider Todo, AgentModeProvider Mode) CreatePlanningProviders()
     {
         return (new(), new());
+    }
+
+    public static AIAgent WrapWithTodoLoop(
+        AIAgent innerAgent,
+        IConfiguration configuration,
+        ILoggerFactory? loggerFactory = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(innerAgent);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var maxIterations = configuration.GetValue(
+            LoopMaxIterationsConfigKey,
+            DefaultLoopMaxIterations
+        );
+
+        if (maxIterations <= 0)
+        {
+            maxIterations = DefaultLoopMaxIterations;
+        }
+
+        return new LoopAgent(
+            innerAgent,
+            [new BookAgentTodoLoopEvaluator()],
+            new() { MaxIterations = maxIterations, ExcludeOnBehalfOfMessages = true },
+            loggerFactory
+        );
     }
 
     public static FileMemoryProvider CreateFileMemoryProvider(string rootFolder)

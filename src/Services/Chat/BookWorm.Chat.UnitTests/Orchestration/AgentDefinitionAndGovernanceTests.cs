@@ -7,13 +7,10 @@ namespace BookWorm.Chat.UnitTests.Orchestration;
 public sealed class AgentDefinitionAndGovernanceTests
 {
     [Test]
-    [Arguments("Agents/BookSearch/book-agent.yaml", Constants.Other.Agents.BookAgent)]
-    [Arguments("Agents/CustomerSupport/qa-agent.yaml", Constants.Other.Agents.QAAgent)]
-    [Arguments("Agents/BookSearch/catalog-researcher.yaml", "book-catalog-researcher")]
-    [Arguments(
-        "Agents/BookSearch/recommendation-researcher.yaml",
-        "book-recommendation-researcher"
-    )]
+    [Arguments("Agents/Book/book-agent.yaml", Constants.Other.Agents.BookAgent)]
+    [Arguments("Agents/QA/qa-agent.yaml", Constants.Other.Agents.QAAgent)]
+    [Arguments("Agents/Book/catalog-researcher.yaml", "book-catalog-researcher")]
+    [Arguments("Agents/Book/recommendation-researcher.yaml", "book-recommendation-researcher")]
     public void GivenYamlAgentDefinition_WhenLoading_ThenMatchesExpectedRegistrationKey(
         string definitionFile,
         string expectedName

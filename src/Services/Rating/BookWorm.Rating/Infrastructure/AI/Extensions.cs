@@ -1,12 +1,10 @@
-﻿using A2A;
-using BookWorm.Chassis.AI.Agents;
+using A2A;
+using BookWorm.Chassis.AI.Compaction;
 using BookWorm.Chassis.AI.Extensions;
 using BookWorm.Chassis.AI.Governance;
-using BookWorm.Chassis.AI.Middlewares;
 using BookWorm.Chassis.AI.Presidio;
 using BookWorm.Constants.Other;
 using BookWorm.Rating.Tools;
-using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Hosting;
 using ModelContextProtocol.Client;
 
@@ -15,6 +13,15 @@ namespace BookWorm.Rating.Infrastructure.AI;
 internal static class Extensions
 {
     private const string DefinitionFile = "Agents/rating-agent.yaml";
+
+    private static readonly CompactionPipelineOptions _ratingCompactionOptions =
+        CompactionPipelineOptions.Full with
+        {
+            ToolResultMessageThreshold = 20,
+            SummarizationTokenThreshold = 3_000,
+            SlidingWindowTurnThreshold = 12,
+            TruncationTokenBudget = 24_000,
+        };
 
     extension(IHostApplicationBuilder builder)
     {
@@ -39,39 +46,40 @@ internal static class Extensions
             builder
                 .AddAIAgent(Agents.RatingAgent, (sp, key) =>
                 {
-                    var compactionProvider = RatingCompactionPipelineFactory.Create(
-                        sp.GetRequiredService<IChatClient>()
+                    var baseChatClient = sp.GetRequiredService<IChatClient>();
+                    var compactionProvider = CompactionPipelineFactory.CreateFull(
+                        baseChatClient,
+                        _ratingCompactionOptions
                     );
 
-                    var chatClient = sp.GetRequiredService<IChatClient>()
+                    var chatClient = baseChatClient
                         .AsBuilder()
-                        .UsePIIMiddleware(sp)
-                        .UseFunctionInvocation()
-                        .UseGuardrailMiddleware()
-                        .Use(
-                            RatingOutputGuardrailMiddleware.InvokeAsync,
-                            RatingOutputGuardrailMiddleware.InvokeStreamingAsync
+                        .UseAgentPipeline(sp, compactionProvider, inner =>
+                            inner.Use(
+                                RatingOutputGuardrailMiddleware.InvokeAsync,
+                                RatingOutputGuardrailMiddleware.InvokeStreamingAsync
+                            )
                         )
-                        .UseAIContextProviders(compactionProvider)
                         .Build(sp);
 
                     var reviewPlugin = sp.GetRequiredService<ReviewTool>();
-                    var mcpClient = sp.GetRequiredService<McpClient>();
-                    var skillsProvider = mcpClient.CreateSkillsProvider(
-                        new HashSet<string>(["review-analysis"], StringComparer.OrdinalIgnoreCase),
-                        sp.GetService<ILoggerFactory>()
+
+                    return chatClient.CreateGovernedAgent(
+                        sp,
+                        DefinitionFile,
+                        key,
+                        new()
+                        {
+                            McpClient = sp.GetRequiredService<McpClient>(),
+                            IncludeDeclaredMcpTools = true,
+                            SkillNames = new HashSet<string>(
+                                ["review-analysis"],
+                                StringComparer.OrdinalIgnoreCase
+                            ),
+                            AdditionalTools = reviewPlugin.AsAITools(),
+                            AllowConcurrentInvocation = true,
+                        }
                     );
-
-                    var (options, toolNames) = AgentDefinitionLoader.Load(DefinitionFile, key);
-                    var mcpTools = mcpClient.GetAgentTools(toolNames);
-
-                    options.AllowConcurrentInvocation = true;
-                    options.ChatOptions?.Tools = [.. reviewPlugin.AsAITools(), .. mcpTools];
-                    options.AIContextProviders = [skillsProvider];
-
-                    var agent = new ChatClientAgent(chatClient, options);
-
-                    return agent.WithBookWormGovernance(sp, key);
                 })
                 .AddA2AServer();
         }
