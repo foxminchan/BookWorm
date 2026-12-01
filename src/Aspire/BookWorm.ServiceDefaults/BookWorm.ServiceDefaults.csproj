@@ -8,8 +8,6 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup Label="HTTP Communication">
-    <PackageReference Include="Grpc.AspNetCore.HealthChecks" />
-    <PackageReference Include="Grpc.AspNetCore.Server.ClientFactory" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
     <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
   </ItemGroup>

@@ -3,6 +3,7 @@ using BookWorm.Catalog;
 using BookWorm.Chassis;
 using BookWorm.Chassis.AI.Agents;
 using BookWorm.Chassis.EventBus;
+using BookWorm.Chassis.Http;
 using BookWorm.Chassis.Repository;
 using BookWorm.Chassis.Security.TokenExchange;
 using BookWorm.Chat;
@@ -37,6 +38,9 @@ public closed class BaseTest
     protected static readonly Assembly ChassisDataAssembly = typeof(IUnitOfWork).Assembly;
 
     protected static readonly Assembly ChassisEventBusAssembly = typeof(IntegrationEvent).Assembly;
+
+    protected static readonly Assembly ChassisHttpAssembly =
+        typeof(ServiceReferenceExtensions).Assembly;
 
     protected static readonly Assembly ChassisSecurityAssembly = typeof(AgentIdentityOptions).Assembly;
     protected static readonly Assembly ConstantsAssembly = typeof(IConstantsMarker).Assembly;

@@ -1,13 +1,26 @@
 using Grpc.Core;
 using Grpc.Health.V1;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Http.Resilience;
 using Polly.Timeout;
 
-namespace BookWorm.ServiceDefaults.Kestrel;
+namespace BookWorm.Chassis.Http;
 
 public static class ServiceReferenceExtensions
 {
     private static readonly string _healthCheckName = nameof(Health).ToLowerInvariant();
+
+    private static SocketsHttpHandler CreateSocketsHttpHandler()
+    {
+        return new()
+        {
+            PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan,
+            KeepAlivePingDelay = TimeSpan.FromSeconds(60),
+            KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
+            EnableMultipleHttp2Connections = true,
+        };
+    }
 
     private static void AddGrpcHealthChecks(
         IServiceCollection services,
@@ -18,15 +31,7 @@ public static class ServiceReferenceExtensions
     {
         services
             .AddGrpcClient<Health.HealthClient>(o => o.Address = uri)
-            .ConfigurePrimaryHttpMessageHandler(() =>
-                new SocketsHttpHandler
-                {
-                    PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan,
-                    KeepAlivePingDelay = TimeSpan.FromSeconds(60),
-                    KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
-                    EnableMultipleHttp2Connections = true,
-                }
-            )
+            .ConfigurePrimaryHttpMessageHandler(CreateSocketsHttpHandler)
             .AddStandardResilienceHandler()
             .UseBudgetedRetries();
         services.AddHealthChecks().AddCheck<GrpcServiceHealthCheck>(healthCheckName, failureStatus);
@@ -77,15 +82,7 @@ public static class ServiceReferenceExtensions
 
             builder
                 .EnableCallContextPropagation(o => o.SuppressContextNotFoundErrors = true)
-                .ConfigurePrimaryHttpMessageHandler(() =>
-                    new SocketsHttpHandler
-                    {
-                        PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan,
-                        KeepAlivePingDelay = TimeSpan.FromSeconds(60),
-                        KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
-                        EnableMultipleHttp2Connections = true,
-                    }
-                );
+                .ConfigurePrimaryHttpMessageHandler(CreateSocketsHttpHandler);
 
             builder
                 .AddStandardResilienceHandler(options =>

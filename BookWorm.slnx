@@ -20,6 +20,7 @@
     <Project Path="src/BuildingBlocks/BookWorm.Chassis.AI/BookWorm.Chassis.AI.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.Chassis.Data/BookWorm.Chassis.Data.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.Chassis.EventBus/BookWorm.Chassis.EventBus.csproj" />
+    <Project Path="src/BuildingBlocks/BookWorm.Chassis.Http/BookWorm.Chassis.Http.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.Chassis.Security/BookWorm.Chassis.Security.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.Constants/BookWorm.Constants.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.SharedKernel/BookWorm.SharedKernel.csproj" />
