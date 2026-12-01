@@ -2,6 +2,7 @@ using BookWorm.Basket;
 using BookWorm.Catalog;
 using BookWorm.Chassis;
 using BookWorm.Chassis.AI.Agents;
+using BookWorm.Chassis.Endpoints;
 using BookWorm.Chassis.EventBus;
 using BookWorm.Chassis.Http;
 using BookWorm.Chassis.Repository;
@@ -37,12 +38,15 @@ public closed class BaseTest
     protected static readonly Assembly ChassisAIAssembly = typeof(A2AClientFactory).Assembly;
     protected static readonly Assembly ChassisDataAssembly = typeof(IUnitOfWork).Assembly;
 
+    protected static readonly Assembly ChassisEndpointsAssembly = typeof(IEndpoint).Assembly;
+
     protected static readonly Assembly ChassisEventBusAssembly = typeof(IntegrationEvent).Assembly;
 
     protected static readonly Assembly ChassisHttpAssembly =
         typeof(ServiceReferenceExtensions).Assembly;
 
-    protected static readonly Assembly ChassisSecurityAssembly = typeof(AgentIdentityOptions).Assembly;
+    protected static readonly Assembly ChassisSecurityAssembly =
+        typeof(AgentIdentityOptions).Assembly;
     protected static readonly Assembly ConstantsAssembly = typeof(IConstantsMarker).Assembly;
     protected static readonly Assembly SharedKernelAssembly = typeof(ISharedKernelMarker).Assembly;
 }

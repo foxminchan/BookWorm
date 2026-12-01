@@ -1,9 +1,9 @@
-using BookWorm.Chassis.Endpoints;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Net.Http.Headers;
 using Microsoft.OpenApi;
 
-namespace BookWorm.ServiceDefaults.ApiSpecification.OpenApi.Transformers;
+namespace BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 
 internal sealed class ETagOperationTransformer : IOpenApiOperationTransformer
 {

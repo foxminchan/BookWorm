@@ -1,8 +1,9 @@
+using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.Configuration;
 using Microsoft.OpenApi;
 
-namespace BookWorm.ServiceDefaults.ApiSpecification.OpenApi.Transformers;
+namespace BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 
 internal sealed class SecuritySchemeDefinitionsTransformer(IConfiguration configuration)
     : IOpenApiDocumentTransformer
