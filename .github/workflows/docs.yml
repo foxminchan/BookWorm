@@ -7,10 +7,10 @@ on:
       - main
     paths:
       - .github/workflows/docs.yml
-      - .github/workflows/scripts/generate-backoffice-combined-allure-report.sh
-      - .github/workflows/scripts/generate-storefront-combined-allure-report.sh
-      - .github/workflows/scripts/generate-tunit-manifest.sh
-      - .github/workflows/scripts/generate-unified-allure-report.sh
+      - .github/workflows/scripts/reports/generate-backoffice-combined-allure-report.sh
+      - .github/workflows/scripts/reports/generate-storefront-combined-allure-report.sh
+      - .github/workflows/scripts/reports/generate-tunit-manifest.sh
+      - .github/workflows/scripts/reports/generate-unified-allure-report.sh
       - .github/workflows/scripts/lib/**
       - docs/**
   pull_request:
@@ -18,10 +18,10 @@ on:
       - main
     paths:
       - .github/workflows/docs.yml
-      - .github/workflows/scripts/generate-backoffice-combined-allure-report.sh
-      - .github/workflows/scripts/generate-storefront-combined-allure-report.sh
-      - .github/workflows/scripts/generate-tunit-manifest.sh
-      - .github/workflows/scripts/generate-unified-allure-report.sh
+      - .github/workflows/scripts/reports/generate-backoffice-combined-allure-report.sh
+      - .github/workflows/scripts/reports/generate-storefront-combined-allure-report.sh
+      - .github/workflows/scripts/reports/generate-tunit-manifest.sh
+      - .github/workflows/scripts/reports/generate-unified-allure-report.sh
       - .github/workflows/scripts/lib/**
       - docs/**
   workflow_run:
@@ -208,7 +208,7 @@ jobs:
       - name: 📊 Generate Unified Allure Report
         if: github.event_name != 'pull_request'
         working-directory: src/Clients
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/generate-unified-allure-report.sh"
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-unified-allure-report.sh"
 
       - name: ⬇️ Download Allure Report (Backend)
         if: github.event_name != 'pull_request'
@@ -239,7 +239,7 @@ jobs:
       - name: 📊 Generate Backoffice Combined Allure Report
         if: github.event_name != 'pull_request'
         working-directory: src/Clients
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/generate-backoffice-combined-allure-report.sh"
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-backoffice-combined-allure-report.sh"
 
       - name: ⬇️ Download Allure Report (Storefront)
         if: github.event_name != 'pull_request'
@@ -257,7 +257,7 @@ jobs:
       - name: 📊 Generate Storefront Combined Allure Report
         if: github.event_name != 'pull_request'
         working-directory: src/Clients
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/generate-storefront-combined-allure-report.sh"
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-storefront-combined-allure-report.sh"
 
       - name: ⬇️ Download Allure Report (Commerce)
         if: github.event_name != 'pull_request'
@@ -287,7 +287,7 @@ jobs:
 
       - name: 📝 Generate TUnit Reports Manifest
         if: github.event_name != 'pull_request'
-        run: bash .github/workflows/scripts/generate-tunit-manifest.sh
+        run: bash .github/workflows/scripts/reports/generate-tunit-manifest.sh
 
       - name: ⬆️ Upload artifact
         if: github.event_name != 'pull_request'

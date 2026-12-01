@@ -56,7 +56,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: bash .github/workflows/scripts/detect-pr-changes.sh
+        run: bash .github/workflows/scripts/ci/detect-pr-changes.sh
 
   backend:
     name: ⚙️ Backend CI

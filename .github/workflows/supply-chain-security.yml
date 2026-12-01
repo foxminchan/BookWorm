@@ -80,7 +80,7 @@ jobs:
       - name: 📦 Generate source archive
         env:
           VERSION: ${{ github.event.release.tag_name || github.ref_name }}
-        run: bash .github/workflows/scripts/generate-source-archive.sh
+        run: bash .github/workflows/scripts/release/generate-source-archive.sh
 
       - name: 🔐 Generate subject for provenance
         id: hash

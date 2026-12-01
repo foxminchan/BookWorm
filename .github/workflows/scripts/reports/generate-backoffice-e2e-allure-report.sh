@@ -2,13 +2,13 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=lib/allure.sh
-source "${SCRIPT_DIR}/lib/allure.sh"
+# shellcheck source=../lib/allure.sh
+source "${SCRIPT_DIR}/../lib/allure.sh"
 
 if compgen -G "allure-results/*" >/dev/null; then
-  fetch_allure_history "storefront/history.jsonl" ".allure/history.jsonl"
+  fetch_allure_history "backoffice/history.jsonl" ".allure/history.jsonl"
   bun run allure:generate
   preserve_allure_history ".allure/history.jsonl" "allure-report"
 else
-  echo "No Storefront E2E Allure results found to generate report."
+  echo "No Backoffice E2E Allure results found to generate report."
 fi

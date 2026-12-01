@@ -39,12 +39,12 @@ jobs:
           persist-credentials: false
 
       - name: ✅ Validate version format
-        run: bash .github/workflows/scripts/validate-release-version.sh
+        run: bash .github/workflows/scripts/release/validate-release-version.sh
 
       - name: 📦 Generate source archive
         env:
           GENERATE_SHA256: "true"
-        run: bash .github/workflows/scripts/generate-source-archive.sh
+        run: bash .github/workflows/scripts/release/generate-source-archive.sh
 
       - name: 📝 Attest build provenance
         uses: actions/attest-build-provenance@v4.2.2
@@ -54,4 +54,4 @@ jobs:
       - name: 🎉 Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/workflows/scripts/create-github-release.sh
+        run: bash .github/workflows/scripts/release/create-github-release.sh
