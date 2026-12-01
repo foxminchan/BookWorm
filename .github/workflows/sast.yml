@@ -104,7 +104,7 @@ jobs:
           persist-credentials: false
 
       - name: 📦 Submit dependency snapshot
-        uses: advanced-security/component-detection-dependency-submission-action@v0.2.0
+        uses: advanced-security/component-detection-dependency-submission-action@v0.2.1
         with:
           detectorsCategories: NuGet,Npm
 

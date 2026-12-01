@@ -63,7 +63,7 @@ workflows:
     '.github/workflows/pr-validation.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/dependency-review-action@v5.0.1'
-        - 'advanced-security/component-detection-dependency-submission-action@v0.2.0'
+        - 'advanced-security/component-detection-dependency-submission-action@v0.2.1'
     '.github/workflows/release.yml':
         - 'actions/attest-build-provenance@v4.2.2'
         - 'actions/checkout@v7.0.1'
@@ -73,7 +73,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-dotnet@v6.1.0'
         - 'actions/upload-artifact@v7.0.2'
-        - 'advanced-security/component-detection-dependency-submission-action@v0.2.0'
+        - 'advanced-security/component-detection-dependency-submission-action@v0.2.1'
         - 'aquasecurity/trivy-action@v0.36.0'
         - 'github/codeql-action@v4.39.4'
     '.github/workflows/sonar.yml':
@@ -190,9 +190,9 @@ dependencies:
         repo_id: 496012378
         uses:
             - 'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
-    'advanced-security/component-detection-dependency-submission-action@v0.2.0':
-        ref: 'v0.2.0'
-        commit: 'sha1-a02aeda7a175ad4dd38a13c4d3ff2df9da8f2cf0'
+    'advanced-security/component-detection-dependency-submission-action@v0.2.1':
+        ref: 'v0.2.1'
+        commit: 'sha1-9887d3a4295305f4e7b03a1cfdb2099d44cadf52'
         owner_id: 71494179
         repo_id: 604441937
     'allure-framework/allure-action@v0.12.0':
