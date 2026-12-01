@@ -79,6 +79,14 @@ public static class CompactionPipelineFactory
     {
         ArgumentNullException.ThrowIfNull(summarizerClient);
 
+        if (options is not null && options.SummarizationTokenThreshold is null)
+        {
+            throw new ArgumentException(
+                "SummarizationTokenThreshold must be specified for CreateFull. Use CreateLight or Create for pipelines without summarization.",
+                nameof(options)
+            );
+        }
+
         return Create(options ?? CompactionPipelineOptions.Full, summarizerClient);
     }
 

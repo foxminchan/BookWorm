@@ -8,7 +8,6 @@
   </ItemGroup>
   <ItemGroup Label="Core Dependencies">
     <PackageReference Include="Asp.Versioning.Grpc" />
-    <PackageReference Include="Grpc.AspNetCore.HealthChecks" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" />
     <PackageReference Include="Mediator.SourceGenerator" PrivateAssets="all" />
     <PackageReference Include="Grpc.Tools" PrivateAssets="All" />
@@ -32,6 +31,7 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\BookWorm.Chassis.Data\BookWorm.Chassis.Data.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\BookWorm.Chassis.Endpoints\BookWorm.Chassis.Endpoints.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\BookWorm.Chassis.EventBus\BookWorm.Chassis.EventBus.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\BookWorm.Chassis.Http\BookWorm.Chassis.Http.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\BookWorm.Chassis.Security\BookWorm.Chassis.Security.csproj" />
   </ItemGroup>
   <ItemGroup>

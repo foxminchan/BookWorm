@@ -47,6 +47,7 @@ public closed class BaseTest
 
     protected static readonly Assembly ChassisSecurityAssembly =
         typeof(AgentIdentityOptions).Assembly;
+
     protected static readonly Assembly ConstantsAssembly = typeof(IConstantsMarker).Assembly;
     protected static readonly Assembly SharedKernelAssembly = typeof(ISharedKernelMarker).Assembly;
 }

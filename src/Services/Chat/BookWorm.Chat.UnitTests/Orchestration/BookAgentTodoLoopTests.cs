@@ -18,7 +18,7 @@ public sealed class BookAgentTodoLoopTests
             (_, _) =>
             {
                 callCount++;
-                return new ChatResponse(new ChatMessage(ChatRole.Assistant, "Here is my plan."));
+                return new(new ChatMessage(ChatRole.Assistant, "Here is my plan."));
             }
         );
 
@@ -70,9 +70,7 @@ public sealed class BookAgentTodoLoopTests
 
             if (callCount != 2)
             {
-                return new ChatResponse(
-                    new ChatMessage(ChatRole.Assistant, $"Step {callCount} done.")
-                );
+                return new(new ChatMessage(ChatRole.Assistant, $"Step {callCount} done."));
             }
 
             var items = await todoProvider.GetAllTodosAsync(session, ct);
@@ -81,7 +79,7 @@ public sealed class BookAgentTodoLoopTests
                 item.IsComplete = true;
             }
 
-            return new ChatResponse(new ChatMessage(ChatRole.Assistant, $"Step {callCount} done."));
+            return new(new ChatMessage(ChatRole.Assistant, $"Step {callCount} done."));
         });
 
         await modeProvider.SetModeAsync(session, "execute");
@@ -107,7 +105,7 @@ public sealed class BookAgentTodoLoopTests
             (_, _) =>
             {
                 callCount++;
-                return new ChatResponse(
+                return new(
                     new ChatMessage(
                         ChatRole.Assistant,
                         [
@@ -158,7 +156,7 @@ public sealed class BookAgentTodoLoopTests
             (_, _) =>
             {
                 callCount++;
-                return new ChatResponse(new ChatMessage(ChatRole.Assistant, $"Pass {callCount}"));
+                return new(new ChatMessage(ChatRole.Assistant, $"Pass {callCount}"));
             }
         );
 
@@ -183,6 +181,119 @@ public sealed class BookAgentTodoLoopTests
         callCount.ShouldBe(2);
     }
 
+    [Test]
+    [Arguments(0)]
+    [Arguments(-3)]
+    public async Task GivenNonPositiveMaxIterations_WhenWrappingWithTodoLoop_ThenShouldFallbackToDefaultMaxIterations(
+        int configuredMaxIterations
+    )
+    {
+        // Arrange
+        var (todoProvider, modeProvider) = HarnessProviderFactory.CreatePlanningProviders();
+        var callCount = 0;
+
+        var chatClientMock = CreateChatClientMock(
+            (_, _) =>
+            {
+                callCount++;
+                return new(new ChatMessage(ChatRole.Assistant, $"Pass {callCount}"));
+            }
+        );
+
+        var innerAgent = new ChatClientAgent(
+            chatClientMock.Object,
+            new ChatClientAgentOptions
+            {
+                Name = Constants.Other.Agents.BookAgent,
+                AIContextProviders = [todoProvider, modeProvider],
+            }
+        );
+
+        var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(
+            innerAgent,
+            BuildConfiguration(configuredMaxIterations)
+        );
+        var session = await loopAgent.CreateSessionAsync();
+        await modeProvider.SetModeAsync(session, "execute");
+        await AddTodoAsync(todoProvider, innerAgent, session, "Remaining task");
+
+        // Act
+        _ = await loopAgent.RunAsync("Execute plan", session);
+
+        // Assert
+        callCount.ShouldBe(5);
+    }
+
+    [Test]
+    public async Task GivenExecuteModeWithUnansweredHandoffCall_WhenStreamingWrappedAgent_ThenShouldStopImmediately()
+    {
+        // Arrange
+        var (todoProvider, modeProvider) = HarnessProviderFactory.CreatePlanningProviders();
+        var callCount = 0;
+
+        var chatClientMock = new Mock<IChatClient>();
+        chatClientMock
+            .Setup(x =>
+                x.GetStreamingResponseAsync(
+                    It.IsAny<IEnumerable<ChatMessage>>(),
+                    It.IsAny<ChatOptions?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                (IEnumerable<ChatMessage> _, ChatOptions? _, CancellationToken _) =>
+                {
+                    callCount++;
+                    return StreamHandoffUpdateAsync();
+                }
+            );
+
+        var innerAgent = new ChatClientAgent(
+            chatClientMock.Object,
+            new ChatClientAgentOptions
+            {
+                Name = Constants.Other.Agents.BookAgent,
+                AIContextProviders = [todoProvider, modeProvider],
+                UseProvidedChatClientAsIs = true,
+            }
+        );
+
+        var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(innerAgent, BuildConfiguration(5));
+        var session = await loopAgent.CreateSessionAsync();
+        await modeProvider.SetModeAsync(session, "execute");
+        await AddTodoAsync(todoProvider, innerAgent, session, "Check reviews for Dune");
+
+        // Act
+        List<AgentResponseUpdate> updates = [];
+        await foreach (
+            var update in loopAgent.RunStreamingAsync("Summarize reviews for Dune", session)
+        )
+        {
+            updates.Add(update);
+        }
+
+        // Assert
+        callCount.ShouldBe(1);
+        updates
+            .SelectMany(u => u.Contents)
+            .OfType<FunctionCallContent>()
+            .ShouldContain(c => c.Name == $"handoff_to_{Constants.Other.Agents.RatingAgent}");
+    }
+
+    private static async IAsyncEnumerable<ChatResponseUpdate> StreamHandoffUpdateAsync()
+    {
+        await Task.CompletedTask;
+        yield return new(
+            ChatRole.Assistant,
+            [
+                new FunctionCallContent(
+                    "call-handoff-stream-1",
+                    $"handoff_to_{Constants.Other.Agents.RatingAgent}"
+                ),
+            ]
+        );
+    }
+
     private static async Task AddTodoAsync(
         TodoProvider todoProvider,
         AIAgent agent,
@@ -194,7 +305,7 @@ public sealed class BookAgentTodoLoopTests
         var context = await todoProvider.InvokingAsync(new(agent, session, new()));
 #pragma warning restore MAAI001
         var addTool = context.Tools!.OfType<AIFunction>().Single(t => t.Name == "todos_add");
-        await addTool.InvokeAsync(new AIFunctionArguments { ["todos"] = new[] { new { title } } });
+        await addTool.InvokeAsync(new() { ["todos"] = new[] { new { title } } });
     }
 
     private static Mock<IChatClient> CreateChatClientMock(

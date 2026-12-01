@@ -3,7 +3,10 @@ using AgentGovernance.Policy;
 using BookWorm.Chassis.AI.Compaction;
 using BookWorm.Chassis.AI.Extensions;
 using BookWorm.Chassis.AI.Presidio;
+using BookWorm.Chat.Infrastructure;
+using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BookWorm.Chat.UnitTests.Orchestration;
@@ -31,6 +34,19 @@ public sealed class AgentPipelineHelpersTests
 
         // Assert
         provider.ShouldNotBeNull();
+    }
+
+    [Test]
+    public void GivenCreateFullWithNullSummarizationThreshold_WhenCreatingCompactionPipeline_ThenShouldThrow()
+    {
+        // Arrange
+        var chatClient = new Mock<IChatClient>().Object;
+        var options = new CompactionPipelineOptions { SummarizationTokenThreshold = null };
+
+        // Act & Assert
+        Should.Throw<ArgumentException>(() =>
+            CompactionPipelineFactory.CreateFull(chatClient, options)
+        );
     }
 
     [Test]
@@ -98,7 +114,7 @@ public sealed class AgentPipelineHelpersTests
                 {
                     var text = messages.Last().Text;
                     events.Add($"model:{text}");
-                    return new ChatResponse(new ChatMessage(ChatRole.Assistant, "All good."));
+                    return new(new ChatMessage(ChatRole.Assistant, "All good."));
                 }
             );
 
@@ -118,13 +134,9 @@ public sealed class AgentPipelineHelpersTests
             )
             .Build(services);
 
-        var agent = new Microsoft.Agents.AI.ChatClientAgent(
+        var agent = new ChatClientAgent(
             client,
-            new Microsoft.Agents.AI.ChatClientAgentOptions
-            {
-                Name = "test-agent",
-                UseProvidedChatClientAsIs = true,
-            }
+            new ChatClientAgentOptions { Name = "test-agent", UseProvidedChatClientAsIs = true }
         );
 
         // Act
@@ -219,5 +231,102 @@ public sealed class AgentPipelineHelpersTests
                 }
             )
         );
+    }
+
+    [Test]
+    public void GivenConfigureAgentReturningNull_WhenCreatingGovernedAgent_ThenShouldThrow()
+    {
+        // Arrange
+        var services = new ServiceCollection().BuildServiceProvider();
+        var chatClient = new Mock<IChatClient>().Object;
+
+        // Act & Assert
+        Should.Throw<InvalidOperationException>(() =>
+            chatClient.CreateGovernedAgent(
+                services,
+                "Agents/QA/qa-agent.yaml",
+                Constants.Other.Agents.QAAgent,
+                new() { ConfigureAgent = _ => null! }
+            )
+        );
+    }
+
+    [Test]
+    public async Task GivenGovernedAgentWrappedWithTodoLoop_WhenInvokingDeniedTool_ThenShouldBlockToolExecution()
+    {
+        // Arrange
+        using var kernel = new GovernanceKernel(
+            new()
+            {
+                PolicyPaths =
+                [
+                    Path.Combine(
+                        AppContext.BaseDirectory,
+                        "AI",
+                        "Governance",
+                        "Policies",
+                        "default.yaml"
+                    ),
+                    Path.Combine(AppContext.BaseDirectory, "Policies", "chat-agents.yaml"),
+                ],
+                ConflictStrategy = ConflictResolutionStrategy.DenyOverrides,
+            }
+        );
+
+        var services = new ServiceCollection().AddSingleton(kernel).BuildServiceProvider();
+        var toolExecuted = false;
+        var deniedTool = AIFunctionFactory.Create(
+            () =>
+            {
+                toolExecuted = true;
+                return "executed";
+            },
+            "execute_shell"
+        );
+
+        var callCount = 0;
+        var innerClientMock = new Mock<IChatClient>();
+        innerClientMock
+            .Setup(x =>
+                x.GetResponseAsync(
+                    It.IsAny<IEnumerable<ChatMessage>>(),
+                    It.IsAny<ChatOptions?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(() =>
+            {
+                callCount++;
+                return callCount == 1
+                    ? new(
+                        new ChatMessage(
+                            ChatRole.Assistant,
+                            [new FunctionCallContent("call-1", "execute_shell")]
+                        )
+                    )
+                    : new ChatResponse(new ChatMessage(ChatRole.Assistant, "Blocked."));
+            });
+
+        var chatClient = innerClientMock.Object.AsBuilder().UseFunctionInvocation().Build(services);
+        var configuration = new ConfigurationBuilder().Build();
+
+        var agent = chatClient.CreateGovernedAgent(
+            services,
+            "Agents/QA/qa-agent.yaml",
+            Constants.Other.Agents.QAAgent,
+            new()
+            {
+                AdditionalTools = [deniedTool],
+                ConfigureAgent = inner =>
+                    HarnessProviderFactory.WrapWithTodoLoop(inner, configuration),
+            }
+        );
+
+        // Act
+        var response = await agent.RunAsync("Hello");
+
+        // Assert
+        toolExecuted.ShouldBeFalse();
+        response.Text.ShouldContain("Blocked by governance policy");
     }
 }

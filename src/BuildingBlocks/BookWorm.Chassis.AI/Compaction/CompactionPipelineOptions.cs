@@ -6,6 +6,7 @@ public sealed record CompactionPipelineOptions
     public int? SummarizationTokenThreshold { get; init; }
     public int SlidingWindowTurnThreshold { get; init; } = 20;
     public int TruncationTokenBudget { get; init; } = 32_000;
+
     public static CompactionPipelineOptions Full { get; } =
         new()
         {
@@ -14,6 +15,7 @@ public sealed record CompactionPipelineOptions
             SlidingWindowTurnThreshold = 20,
             TruncationTokenBudget = 32_000,
         };
+
     public static CompactionPipelineOptions Light { get; } =
         new() { SlidingWindowTurnThreshold = 15, TruncationTokenBudget = 16_000 };
 }

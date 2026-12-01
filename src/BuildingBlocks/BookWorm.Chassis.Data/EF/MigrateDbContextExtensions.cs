@@ -49,6 +49,10 @@ public static class MigrateDbContextExtensions
 
                 activity?.SetStatus(ActivityStatusCode.Ok);
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 logger.LogError(
@@ -98,6 +102,10 @@ public static class MigrateDbContextExtensions
             await seeder(context, services, cancellationToken);
 
             activity?.SetStatus(ActivityStatusCode.Ok);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {

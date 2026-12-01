@@ -54,6 +54,7 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
     [Arguments(nameof(Chassis))]
     [Arguments("Chassis.AI")]
     [Arguments("Chassis.Data")]
+    [Arguments("Chassis.Endpoints")]
     [Arguments("Chassis.EventBus")]
     [Arguments("Chassis.Http")]
     [Arguments("Chassis.Security")]
@@ -160,7 +161,6 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
     }
 
     [Test]
-    [Arguments(nameof(Catalog))]
     [Arguments(nameof(Chat))]
     [Arguments(nameof(Finance))]
     [Arguments(nameof(Notification))]
@@ -177,6 +177,25 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
             .NotDependOnAnyTypesThat()
             .Are(ChassisHttpServiceTypes)
             .Because($"{serviceName} does not use BookWorm.Chassis.Http.")
+            .Check(Architecture);
+    }
+
+    [Test]
+    [Arguments(nameof(Finance))]
+    [Arguments(nameof(McpTools))]
+    [Arguments(nameof(Notification))]
+    [Arguments(nameof(Scheduler))]
+    public void GivenNonEndpointsService_WhenCheckingDependencies_ThenShouldNotDependOnChassisEndpoints(
+        string serviceName
+    )
+    {
+        Types()
+            .That()
+            .Are(GetServiceTypes(serviceName))
+            .Should()
+            .NotDependOnAnyTypesThat()
+            .Are(ChassisEndpointsServiceTypes)
+            .Because($"{serviceName} does not use BookWorm.Chassis.Endpoints.")
             .Check(Architecture);
     }
 }

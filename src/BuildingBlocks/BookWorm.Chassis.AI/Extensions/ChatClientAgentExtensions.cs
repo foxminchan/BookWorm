@@ -90,7 +90,11 @@ public static class ChatClientAgentExtensions
 
                 if (tools.Count > 0)
                 {
-                    options.ChatOptions?.Tools = tools;
+                    (options.ChatOptions ??= new()).Tools = tools;
+                }
+                else if (!agentOptions.IncludeDeclaredMcpTools && options.ChatOptions is not null)
+                {
+                    options.ChatOptions.Tools = [];
                 }
 
                 List<AIContextProvider> contextProviders = [];
@@ -127,7 +131,10 @@ public static class ChatClientAgentExtensions
 
             if (agentOptions?.ConfigureAgent is { } configureAgent)
             {
-                agent = configureAgent(agent);
+                agent = configureAgent(agent)
+                    ?? throw new InvalidOperationException(
+                        $"ConfigureAgent returned null for agent '{agentName}'."
+                    );
             }
 
             return agent.WithBookWormGovernance(services, agentName);
