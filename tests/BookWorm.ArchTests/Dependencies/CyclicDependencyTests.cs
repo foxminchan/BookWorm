@@ -53,6 +53,7 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
     [Test]
     [Arguments(nameof(Chassis))]
     [Arguments("Chassis.AI")]
+    [Arguments("Chassis.Data")]
     [Arguments("Chassis.EventBus")]
     [Arguments("Chassis.Security")]
     [Arguments(nameof(Constants))]
@@ -133,6 +134,27 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
             .NotDependOnAnyTypesThat()
             .Are(ChassisEventBusServiceTypes)
             .Because($"{serviceName} does not use BookWorm.Chassis.EventBus.")
+            .Check(Architecture);
+    }
+
+    [Test]
+    [Arguments(nameof(Basket))]
+    [Arguments(nameof(Chat))]
+    [Arguments(nameof(Finance))]
+    [Arguments(nameof(McpTools))]
+    [Arguments(nameof(Notification))]
+    [Arguments(nameof(Scheduler))]
+    public void GivenNonDataService_WhenCheckingDependencies_ThenShouldNotDependOnChassisData(
+        string serviceName
+    )
+    {
+        Types()
+            .That()
+            .Are(GetServiceTypes(serviceName))
+            .Should()
+            .NotDependOnAnyTypesThat()
+            .Are(ChassisDataServiceTypes)
+            .Because($"{serviceName} does not use BookWorm.Chassis.Data.")
             .Check(Architecture);
     }
 }

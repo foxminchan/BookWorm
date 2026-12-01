@@ -27,6 +27,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\Aspire\BookWorm.ServiceDefaults\BookWorm.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\BookWorm.Chassis.Data\BookWorm.Chassis.Data.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\BookWorm.Chassis.EventBus\BookWorm.Chassis.EventBus.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\BookWorm.Chassis.Security\BookWorm.Chassis.Security.csproj" />
   </ItemGroup>

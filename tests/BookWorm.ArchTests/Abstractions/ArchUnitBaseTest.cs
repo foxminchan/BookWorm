@@ -19,6 +19,7 @@ public closed class ArchUnitBaseTest : BaseTest
             McpToolsAssembly,
             ChassisAssembly,
             ChassisAIAssembly,
+            ChassisDataAssembly,
             ChassisEventBusAssembly,
             ChassisSecurityAssembly,
             ConstantsAssembly,
@@ -114,6 +115,14 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As("Chassis.AI");
 
+    protected static readonly IObjectProvider<IType> ChassisDataServiceTypes = ArchRuleDefinition
+        .Types()
+        .That()
+        .ResideInAssembly(ChassisDataAssembly)
+        .And()
+        .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
+        .As("Chassis.Data");
+
     protected static readonly IObjectProvider<IType> ChassisEventBusServiceTypes = ArchRuleDefinition
         .Types()
         .That()
@@ -161,6 +170,7 @@ public closed class ArchUnitBaseTest : BaseTest
             nameof(McpTools) => McpToolsServiceTypes,
             nameof(Chassis) => ChassisServiceTypes,
             "Chassis.AI" => ChassisAIServiceTypes,
+            "Chassis.Data" => ChassisDataServiceTypes,
             "Chassis.EventBus" => ChassisEventBusServiceTypes,
             "Chassis.Security" => ChassisSecurityServiceTypes,
             nameof(Constants) => ConstantsServiceTypes,

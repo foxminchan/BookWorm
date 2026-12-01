@@ -11,7 +11,6 @@
     <PackageReference Include="Grpc.AspNetCore.Server.ClientFactory" />
   </ItemGroup>
   <ItemGroup Label="Data">
-    <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="Aspire.Azure.Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />
     <PackageReference Include="ZiggyCreatures.FusionCache.OpenTelemetry" />
