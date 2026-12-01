@@ -71,67 +71,9 @@ public static class ChatClientAgentExtensions
 
             if (agentOptions is not null)
             {
-                List<AITool> tools = [];
-
-                if (agentOptions.IncludeDeclaredMcpTools)
-                {
-                    var mcpClient = agentOptions.McpClient
-                        ?? throw new InvalidOperationException(
-                            $"McpClient is required when IncludeDeclaredMcpTools is enabled for agent '{agentName}'."
-                        );
-
-                    tools.AddRange(mcpClient.GetAgentTools(toolNames));
-                }
-
-                if (agentOptions.AdditionalTools is { } additionalTools)
-                {
-                    tools.AddRange(additionalTools);
-                }
-
-                if (tools.Count > 0)
-                {
-                    (options.ChatOptions ??= new()).Tools = tools;
-                }
-                else if (!agentOptions.IncludeDeclaredMcpTools && options.ChatOptions is not null)
-                {
-                    options.ChatOptions.Tools = [];
-                }
-
-                List<AIContextProvider> contextProviders = [];
-
-                if (agentOptions.SkillNames is { Count: > 0 } skillNames)
-                {
-                    if (!agentOptions.AllowMcpSkills)
-                    {
-                        throw new InvalidOperationException(
-                            $"Loading MCP SkillNames into AIContextProviders requires explicit MCP trust opt-in (AllowMcpSkills=true) for agent '{agentName}'."
-                        );
-                    }
-
-                    var mcpClient = agentOptions.McpClient
-                        ?? throw new InvalidOperationException(
-                            $"McpClient is required when SkillNames are configured for agent '{agentName}'."
-                        );
-
-                    contextProviders.Add(
-                        mcpClient.CreateSkillsProvider(
-                            skillNames,
-                            services.GetService<ILoggerFactory>()
-                        )
-                    );
-                }
-
-                if (agentOptions.AdditionalContextProviders is { } additionalContextProviders)
-                {
-                    contextProviders.AddRange(additionalContextProviders);
-                }
-
-                if (contextProviders.Count > 0)
-                {
-                    options.AIContextProviders = contextProviders;
-                }
-
-                options.AllowConcurrentInvocation = agentOptions.AllowConcurrentInvocation;
+                options
+                    .ConfigureTools(agentOptions, toolNames, agentName)
+                    .ConfigureContextProviders(agentOptions, services, agentName);
             }
 
             AIAgent agent = new ChatClientAgent(chatClient, options);
@@ -175,6 +117,87 @@ public static class ChatClientAgentExtensions
                     AllowConcurrentInvocation = true,
                 }
             );
+        }
+    }
+
+    extension(ChatClientAgentOptions options)
+    {
+        private ChatClientAgentOptions ConfigureTools(
+            GovernedAgentOptions agentOptions,
+            IReadOnlySet<string> toolNames,
+            string agentName
+        )
+        {
+            List<AITool> tools = [];
+
+            if (agentOptions.IncludeDeclaredMcpTools)
+            {
+                var mcpClient = agentOptions.McpClient
+                    ?? throw new InvalidOperationException(
+                        $"McpClient is required when IncludeDeclaredMcpTools is enabled for agent '{agentName}'."
+                    );
+
+                tools.AddRange(mcpClient.GetAgentTools(toolNames));
+            }
+
+            if (agentOptions.AdditionalTools is { } additionalTools)
+            {
+                tools.AddRange(additionalTools);
+            }
+
+            if (tools.Count > 0)
+            {
+                (options.ChatOptions ??= new()).Tools = tools;
+            }
+            else if (!agentOptions.IncludeDeclaredMcpTools && options.ChatOptions is not null)
+            {
+                options.ChatOptions.Tools = [];
+            }
+
+            options.AllowConcurrentInvocation = agentOptions.AllowConcurrentInvocation;
+
+            return options;
+        }
+
+        private void ConfigureContextProviders(
+            GovernedAgentOptions agentOptions,
+            IServiceProvider services,
+            string agentName
+        )
+        {
+            List<AIContextProvider> contextProviders = [];
+
+            if (agentOptions.SkillNames is { Count: > 0 } skillNames)
+            {
+                if (!agentOptions.AllowMcpSkills)
+                {
+                    throw new InvalidOperationException(
+                        $"Loading MCP SkillNames into AIContextProviders requires explicit MCP trust opt-in (AllowMcpSkills=true) for agent '{agentName}'."
+                    );
+                }
+
+                var mcpClient = agentOptions.McpClient
+                    ?? throw new InvalidOperationException(
+                        $"McpClient is required when SkillNames are configured for agent '{agentName}'."
+                    );
+
+                contextProviders.Add(
+                    mcpClient.CreateSkillsProvider(
+                        skillNames,
+                        services.GetService<ILoggerFactory>()
+                    )
+                );
+            }
+
+            if (agentOptions.AdditionalContextProviders is { } additionalContextProviders)
+            {
+                contextProviders.AddRange(additionalContextProviders);
+            }
+
+            if (contextProviders.Count > 0)
+            {
+                options.AIContextProviders = contextProviders;
+            }
         }
     }
 }
