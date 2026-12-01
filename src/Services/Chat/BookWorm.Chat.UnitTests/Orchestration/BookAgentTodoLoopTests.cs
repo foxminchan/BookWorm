@@ -50,27 +50,7 @@ public sealed class BookAgentTodoLoopTests
         // Arrange
         var (todoProvider, modeProvider) = HarnessProviderFactory.CreatePlanningProviders();
         var callCount = 0;
-        AgentSession? activeSession = null;
-
-        var chatClientMock = CreateChatClientMock(
-            async (_, ct) =>
-            {
-                callCount++;
-
-                if (callCount == 2 && activeSession is not null)
-                {
-                    var items = await todoProvider.GetAllTodosAsync(activeSession, ct);
-                    foreach (var item in items)
-                    {
-                        item.IsComplete = true;
-                    }
-                }
-
-                return new ChatResponse(
-                    new ChatMessage(ChatRole.Assistant, $"Step {callCount} done.")
-                );
-            }
-        );
+        var chatClientMock = new Mock<IChatClient>();
 
         var innerAgent = new ChatClientAgent(
             chatClientMock.Object,
@@ -82,12 +62,33 @@ public sealed class BookAgentTodoLoopTests
         );
 
         var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(innerAgent, BuildConfiguration(5));
-        activeSession = await loopAgent.CreateSessionAsync();
-        await modeProvider.SetModeAsync(activeSession, "execute");
-        await AddTodoAsync(todoProvider, innerAgent, activeSession, "Compare top 3 sci-fi novels");
+        var session = await loopAgent.CreateSessionAsync();
+
+        SetupChatClientMock(chatClientMock, async (_, ct) =>
+        {
+            callCount++;
+
+            if (callCount != 2)
+            {
+                return new ChatResponse(
+                    new ChatMessage(ChatRole.Assistant, $"Step {callCount} done.")
+                );
+            }
+
+            var items = await todoProvider.GetAllTodosAsync(session, ct);
+            foreach (var item in items)
+            {
+                item.IsComplete = true;
+            }
+
+            return new ChatResponse(new ChatMessage(ChatRole.Assistant, $"Step {callCount} done."));
+        });
+
+        await modeProvider.SetModeAsync(session, "execute");
+        await AddTodoAsync(todoProvider, innerAgent, session, "Compare top 3 sci-fi novels");
 
         // Act
-        var response = await loopAgent.RunAsync("Proceed with the plan", activeSession);
+        var response = await loopAgent.RunAsync("Proceed with the plan", session);
 
         // Assert
         response.Text.ShouldContain("Step 2 done.");
@@ -200,14 +201,16 @@ public sealed class BookAgentTodoLoopTests
         Func<IEnumerable<ChatMessage>, CancellationToken, ChatResponse> handler
     )
     {
-        return CreateChatClientMock((messages, ct) => Task.FromResult(handler(messages, ct)));
+        var mock = new Mock<IChatClient>();
+        SetupChatClientMock(mock, (messages, ct) => Task.FromResult(handler(messages, ct)));
+        return mock;
     }
 
-    private static Mock<IChatClient> CreateChatClientMock(
+    private static void SetupChatClientMock(
+        Mock<IChatClient> mock,
         Func<IEnumerable<ChatMessage>, CancellationToken, Task<ChatResponse>> handler
     )
     {
-        var mock = new Mock<IChatClient>();
         mock.Setup(x =>
                 x.GetResponseAsync(
                     It.IsAny<IEnumerable<ChatMessage>>(),
@@ -219,7 +222,6 @@ public sealed class BookAgentTodoLoopTests
                 (IEnumerable<ChatMessage> messages, ChatOptions? _, CancellationToken ct) =>
                     handler(messages, ct)
             );
-        return mock;
     }
 
     private static IConfiguration BuildConfiguration(int maxIterations)

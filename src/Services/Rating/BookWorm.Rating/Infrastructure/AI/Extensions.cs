@@ -14,14 +14,13 @@ internal static class Extensions
 {
     private const string DefinitionFile = "Agents/rating-agent.yaml";
 
-    private static readonly CompactionPipelineOptions _ratingCompactionOptions =
-        CompactionPipelineOptions.Full with
-        {
-            ToolResultMessageThreshold = 20,
-            SummarizationTokenThreshold = 3_000,
-            SlidingWindowTurnThreshold = 12,
-            TruncationTokenBudget = 24_000,
-        };
+    private static readonly CompactionPipelineOptions _ratingCompactionOptions = new()
+    {
+        ToolResultMessageThreshold = 20,
+        SummarizationTokenThreshold = 3_000,
+        SlidingWindowTurnThreshold = 12,
+        TruncationTokenBudget = 24_000,
+    };
 
     extension(IHostApplicationBuilder builder)
     {
