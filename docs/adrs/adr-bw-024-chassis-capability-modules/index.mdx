@@ -1,0 +1,62 @@
+---
+id: adr-bw-024-chassis-capability-modules
+name: "ADR-BW-024: Split BookWorm.Chassis into capability-based modules"
+version: 1.0.0
+summary: Decompose the monolithic BookWorm.Chassis building block into capability-scoped projects to minimize transitive dependencies and enforce service boundaries.
+status: accepted
+date: 2026-12-01
+owners:
+  - platform-engineering-team
+appliesTo:
+  - type: domain
+    id: bookworm
+related:
+  - id: adr-bw-003-aspire-shared-service-defaults
+  - id: adr-bw-004-explicit-http-and-grpc-contracts
+  - id: adr-bw-016-layered-architecture-verification
+decisionMakers:
+  - platform-engineering-team
+x-scope: "Shared building blocks"
+---
+
+| Field                  | Value                                                                                                                                                           |
+| :--------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                                                                        |
+| **Date**               | 2026-12-01                                                                                                                                                      |
+| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                             |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                            |
+| **Related ADRs**       | [[adr\|adr-bw-003-aspire-shared-service-defaults]], [[adr\|adr-bw-004-explicit-http-and-grpc-contracts]], [[adr\|adr-bw-016-layered-architecture-verification]] |
+
+## Context & Problem Statement
+
+`BookWorm.Chassis` grew into a single monolithic building-block assembly (~9.9k LOC across 14 folders) referenced by `BookWorm.ServiceDefaults`. Because every backend service references `ServiceDefaults`, all services transitively inherited every infrastructure package in `BookWorm.Chassis` (Wolverine/Kafka/Marten, EF Core/Npgsql, Microsoft.Identity.Web, A2A/MCP/Agent Governance/Qdrant, Refit, gRPC client factories) even when using only a small subset.
+
+## Decision Drivers
+
+- **Reduced transitive surface:** Services should reference only the infrastructure packages they actually use.
+- **Compiler & ArchTest enforcement:** Module boundaries should be enforced at compile time via project references and verified by `BookWorm.ArchTests`.
+- **Zero breaking API changes:** Existing `BookWorm.Chassis.*` namespaces and public APIs remain unchanged.
+
+## Options Considered
+
+| Option                                                                          | Pros                                                                                                                               | Cons                                                                                              |
+| :------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| **Split `BookWorm.Chassis` into capability-based `BookWorm.Chassis.*` modules** | Preserves namespaces and `BookWorm.*.Extensions` ArchTest conventions; minimal consumer code churn; compiler-enforced dependencies | Slightly more `.csproj` files to maintain in `BookWorm.slnx`                                      |
+| **Keep monolithic `BookWorm.Chassis`**                                          | Single project reference                                                                                                           | Every service inherits all AI, Security, EventBus, and Data packages transitively                 |
+| **Flat assembly names (`BookWorm.EventBus`, etc.)**                             | Shorter names                                                                                                                      | Breaks `BookWorm.*.Extensions` ArchTest wildcard conventions and requires broad namespace renames |
+
+## Decision & Consequences
+
+**Chosen Option:** Split `BookWorm.Chassis` into capability-aligned modules retaining the `BookWorm.Chassis.*` assembly and root namespace prefix:
+
+- **`BookWorm.Chassis` (Core):** `Exceptions`, `Utilities`, `Logging`, `Endpoints`, `OpenTelemetry`, `CQRS`, `Caching` (referenced by `BookWorm.ServiceDefaults` only).
+- **`BookWorm.Chassis.Security`:** `Extensions`, `TokenExchange` (`Microsoft.Identity.Web`, `Microsoft.Identity.Web.AgentIdentities`), depends on Core.
+- **`BookWorm.Chassis.AI`:** `Agents`, `Extensions`, `Governance`, `Ingestion`, `Middlewares`, `Presidio`, `Search`, `Skills` (plus scoped experimental `NoWarn`s), depends on Core and Security.
+- **`BookWorm.Chassis.EventBus`:** `Dispatcher`, `Idempotency`, `Kafka`, `Reflection`, `Wolverine`, depends on Core.
+- **`BookWorm.Chassis.Data`:** `EF`, `Mapper`, `Repository`, `Specification`, depends on Core.
+- **`BookWorm.Chassis.Http`:** `ServiceReferenceExtensions` (`AddGrpcServiceReference<T>` and `GrpcServiceHealthCheck`, moved out of `BookWorm.ServiceDefaults`, updating [[adr|adr-bw-003-aspire-shared-service-defaults]]), depends on Core.
+
+### Consequences
+
+- **Positive:** `BookWorm.ServiceDefaults` references only Core (`BookWorm.Chassis`) and drops `Grpc.AspNetCore.HealthChecks` and `Grpc.AspNetCore.Server.ClientFactory`; each service opts in only to the `BookWorm.Chassis.*` modules it uses, enforced by `CyclicDependencyTests` in `BookWorm.ArchTests`.
+- **Negative:** Services that use gRPC client references (`Basket`, `McpTools`, `Ordering`) now add `using BookWorm.Chassis.Http;` alongside an explicit project reference to `BookWorm.Chassis.Http`.

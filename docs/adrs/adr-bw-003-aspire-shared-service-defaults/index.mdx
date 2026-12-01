@@ -14,18 +14,19 @@ related:
   - id: adr-bw-002-dotnet-platform-foundation
   - id: adr-bw-013-opentelemetry-observability
   - id: adr-bw-015-explicit-environment-configuration
+  - id: adr-bw-024-chassis-capability-modules
 decisionMakers:
   - platform-engineering-team
 x-scope: "Whole system"
 ---
 
-| Field                  | Value                                                                                                                                                   |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Status**             | Proposed                                                                                                                                                |
-| **Date**               | 2026-11-07                                                                                                                                              |
-| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                     |
-| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                    |
-| **Related ADRs**       | [[adr\|adr-bw-002-dotnet-platform-foundation]], [[adr\|adr-bw-013-opentelemetry-observability]], [[adr\|adr-bw-015-explicit-environment-configuration]] |
+| Field                  | Value                                                                                                                                                                                                   |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Status**             | Proposed                                                                                                                                                                                                |
+| **Date**               | 2026-11-07                                                                                                                                                                                              |
+| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                                                                     |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                                                                    |
+| **Related ADRs**       | [[adr\|adr-bw-002-dotnet-platform-foundation]], [[adr\|adr-bw-013-opentelemetry-observability]], [[adr\|adr-bw-015-explicit-environment-configuration]], [[adr\|adr-bw-024-chassis-capability-modules]] |
 
 ## Context & Problem Statement
 
@@ -48,7 +49,7 @@ BookWorm's services and microfrontends require consistent service discovery, hea
 
 ## Decision & Consequences
 
-**Chosen Option:** Reuse Aspire orchestration and shared technical service defaults for discovery, OpenTelemetry, health checks, resilience, and rate limiting. Each service retains ownership of its domain behavior and may override technical defaults where justified.
+**Chosen Option:** Reuse Aspire orchestration and shared technical service defaults for discovery, OpenTelemetry, health checks, resilience, and rate limiting. Each service retains ownership of its domain behavior and may override technical defaults where justified. (Note: `AddGrpcServiceReference<T>` and its gRPC health check were subsequently moved from `BookWorm.ServiceDefaults` to `BookWorm.Chassis.Http` in [[adr|adr-bw-024-chassis-capability-modules]].)
 
 - **Positive:** New services inherit production-grade observability and resilience defaults immediately.
 - **Negative:** Changes to shared defaults require cross-service regression testing.
