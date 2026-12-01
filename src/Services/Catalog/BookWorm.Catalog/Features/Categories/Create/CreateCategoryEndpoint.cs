@@ -5,8 +5,13 @@ internal sealed class CreateCategoryEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("/categories", async (CreateCategoryCommand command, ISender sender) =>
-                await HandleAsync(command, sender)
+        app.MapPost(
+                "/categories",
+                async (
+                    CreateCategoryCommand command,
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(command, sender, cancellationToken)
             )
             .ProducesPostWithoutLocation<CategoryId>()
             .WithTags(nameof(Category))

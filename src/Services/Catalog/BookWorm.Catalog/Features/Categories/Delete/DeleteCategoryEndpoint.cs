@@ -9,8 +9,9 @@ internal sealed class DeleteCategoryEndpoint : IEndpoint<NoContent, CategoryId, 
                 async (
                     [Description("The unique identifier of the category to be deleted")]
                         CategoryId id,
-                    ISender sender
-                ) => await HandleAsync(id, sender)
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesDelete()
             .WithTags(nameof(Category))

@@ -10,64 +10,77 @@ internal sealed class CatalogDbContextSeed(
     ILogger<CatalogDbContextSeed> logger
 ) : IDbSeeder<CatalogDbContext>
 {
-    public async Task SeedAsync(CatalogDbContext context)
+    public async Task SeedAsync(
+        CatalogDbContext context,
+        CancellationToken cancellationToken = default
+    )
     {
-        await context.Database.OpenConnectionAsync();
-        await ((NpgsqlConnection)context.Database.GetDbConnection()).ReloadTypesAsync();
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        await ((NpgsqlConnection)context.Database.GetDbConnection()).ReloadTypesAsync(
+            cancellationToken
+        );
 
-        if (!await context.Categories.AnyAsync())
+        if (!await context.Categories.AnyAsync(cancellationToken))
         {
             logger.LogInformation("Seeding categories");
             context.Categories.AddRange(
                 (
                     await LoadSetupDataAsync(
                         "categories.json",
-                        CatalogSeedSerializationContext.Default.ListCategorySeed
+                        CatalogSeedSerializationContext.Default.ListCategorySeed,
+                        cancellationToken
                     )
                 ).Select(static seed => new Category(seed.Name))
             );
-            await context.SaveChangesAsync();
+            await context.SaveChangesAsync(cancellationToken);
         }
 
-        if (!await context.Authors.AnyAsync())
+        if (!await context.Authors.AnyAsync(cancellationToken))
         {
             logger.LogInformation("Seeding authors");
             context.Authors.AddRange(
                 (
                     await LoadSetupDataAsync(
                         "authors.json",
-                        CatalogSeedSerializationContext.Default.ListAuthorSeed
+                        CatalogSeedSerializationContext.Default.ListAuthorSeed,
+                        cancellationToken
                     )
                 ).Select(static seed => new Author(seed.Name))
             );
-            await context.SaveChangesAsync();
+            await context.SaveChangesAsync(cancellationToken);
         }
 
-        if (!await context.Publishers.AnyAsync())
+        if (!await context.Publishers.AnyAsync(cancellationToken))
         {
             logger.LogInformation("Seeding publishers");
             context.Publishers.AddRange(
                 (
                     await LoadSetupDataAsync(
                         "publishers.json",
-                        CatalogSeedSerializationContext.Default.ListPublisherSeed
+                        CatalogSeedSerializationContext.Default.ListPublisherSeed,
+                        cancellationToken
                     )
                 ).Select(static seed => new Publisher(seed.Name))
             );
-            await context.SaveChangesAsync();
+            await context.SaveChangesAsync(cancellationToken);
         }
 
-        if (!await context.Books.AnyAsync())
+        if (!await context.Books.AnyAsync(cancellationToken))
         {
             logger.LogInformation("Seeding books");
-            var authorIds = await context.Authors.Select(a => a.Id).ToListAsync();
-            var publisherIds = await context.Publishers.Select(p => p.Id).ToListAsync();
-            var categoryIds = await context.Categories.Select(c => c.Id).ToListAsync();
+            var authorIds = await context.Authors.Select(a => a.Id).ToListAsync(cancellationToken);
+            var publisherIds = await context
+                .Publishers.Select(p => p.Id)
+                .ToListAsync(cancellationToken);
+            var categoryIds = await context
+                .Categories.Select(c => c.Id)
+                .ToListAsync(cancellationToken);
 
             var random = Random.Shared;
             var bookSeeds = await LoadSetupDataAsync(
                 "books.json",
-                CatalogSeedSerializationContext.Default.ListBookSeed
+                CatalogSeedSerializationContext.Default.ListBookSeed,
+                cancellationToken
             );
             List<Book> books = [with(bookSeeds.Count)];
 
@@ -101,12 +114,13 @@ internal sealed class CatalogDbContextSeed(
 
                 var agent = new ChatClientAgent(chatClient, instructions);
                 var options = new ChatClientAgentRunOptions(new() { Temperature = 0.6f });
-                var thread = await agent.CreateSessionAsync();
+                var thread = await agent.CreateSessionAsync(cancellationToken);
 
                 var response = await agent.RunAsync(
                     $"Generate a book description for the title: '{book.Name}'",
                     thread,
-                    options
+                    options,
+                    cancellationToken
                 );
 
                 var assistantMessage = response.Messages.LastOrDefault(static message =>
@@ -142,18 +156,19 @@ internal sealed class CatalogDbContextSeed(
             }
 
             context.Books.AddRange(books);
-            await context.SaveChangesAsync();
+            await context.SaveChangesAsync(cancellationToken);
         }
     }
 
     private static async Task<List<T>> LoadSetupDataAsync<T>(
         string fileName,
-        JsonTypeInfo<List<T>> typeInfo
+        JsonTypeInfo<List<T>> typeInfo,
+        CancellationToken cancellationToken
     )
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Setup", fileName);
         await using var stream = File.OpenRead(path);
-        return await JsonSerializer.DeserializeAsync(stream, typeInfo)
+        return await JsonSerializer.DeserializeAsync(stream, typeInfo, cancellationToken)
             ?? throw new InvalidOperationException($"Setup data file '{fileName}' is empty.");
     }
 }

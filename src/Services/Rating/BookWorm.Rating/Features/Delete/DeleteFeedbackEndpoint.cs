@@ -9,8 +9,9 @@ internal sealed class DeleteFeedbackEndpoint : IEndpoint<NoContent, FeedbackId, 
                 async (
                     [Description("The unique identifier of the feedback to be deleted")]
                         FeedbackId id,
-                    ISender sender
-                ) => await HandleAsync(id, sender)
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesDelete()
             .WithTags(nameof(Feedback))

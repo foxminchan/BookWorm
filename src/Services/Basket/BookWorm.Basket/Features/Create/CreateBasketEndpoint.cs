@@ -9,8 +9,12 @@ internal sealed class CreateBasketEndpoint
     {
         app.MapPost(
                 string.Empty,
-                async (CreateBasketCommand command, ISender sender, LinkGenerator linker) =>
-                    await HandleAsync(command, sender, linker)
+                async (
+                    CreateBasketCommand command,
+                    ISender sender,
+                    LinkGenerator linker,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(command, sender, linker, cancellationToken)
             )
             .ProducesPost<CustomerId>()
             .WithTags(nameof(Basket))

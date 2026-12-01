@@ -4,7 +4,9 @@ internal sealed class DeleteBasketEndpoint : IEndpoint<NoContent, ISender>
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapDelete(string.Empty, async (ISender sender) => await HandleAsync(sender))
+        app.MapDelete(string.Empty, async (ISender sender, CancellationToken cancellationToken) =>
+                await HandleAsync(sender, cancellationToken)
+            )
             .ProducesDelete()
             .WithTags(nameof(Basket))
             .WithName(nameof(DeleteBasketEndpoint))

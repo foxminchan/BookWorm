@@ -8,8 +8,9 @@ internal sealed class DeleteBuyerEndpoint : IEndpoint<NoContent, BuyerId, ISende
                 "/buyers/{id}",
                 async (
                     [Description("The unique identifier of the buyer to be deleted")] BuyerId id,
-                    ISender sender
-                ) => await HandleAsync(id, sender)
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesDelete()
             .WithTags(nameof(Buyer))

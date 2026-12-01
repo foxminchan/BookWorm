@@ -8,8 +8,9 @@ internal sealed class GetBookEndpoint : IEndpoint<Ok<BookDto>, BookId, ISender>
                 "/books/{id}",
                 async (
                     [Description("The unique identifier of the book to be retrieved")] BookId id,
-                    ISender sender
-                ) => await HandleAsync(id, sender)
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesGet<BookDto>(hasNotFound: true)
             .WithETag()

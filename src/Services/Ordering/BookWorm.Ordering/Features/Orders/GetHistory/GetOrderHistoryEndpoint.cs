@@ -9,8 +9,9 @@ internal sealed class GetOrderHistoryEndpoint
                 "/orders/{id}/history",
                 async (
                     [Description("The unique identifier of the order")] OrderId id,
-                    ISender sender
-                ) => await HandleAsync(id, sender)
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesGet<IReadOnlyList<OrderEventHistoryDto>>(hasNotFound: true)
             .WithTags(nameof(Order))

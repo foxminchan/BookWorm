@@ -7,8 +7,13 @@ internal sealed class ListFeedbacksEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet(string.Empty, async ([AsParameters] ListFeedbacksQuery query, ISender sender) =>
-                await HandleAsync(query, sender)
+        app.MapGet(
+                string.Empty,
+                async (
+                    [AsParameters] ListFeedbacksQuery query,
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(query, sender, cancellationToken)
             )
             .ProducesGet<PagedResult<FeedbackDto>>(true)
             .WithPaginationHeaders()

@@ -8,8 +8,9 @@ internal sealed class GetOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderId, 
                 "/orders/{id}",
                 async (
                     [Description("The unique identifier of the order to be retrieved")] OrderId id,
-                    ISender sender
-                ) => await HandleAsync(id, sender)
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesGet<OrderDetailDto>(hasNotFound: true)
             .WithTags(nameof(Order))
