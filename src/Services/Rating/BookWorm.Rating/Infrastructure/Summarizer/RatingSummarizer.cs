@@ -32,7 +32,7 @@ internal sealed class RatingSummarizer(
                 review.LastName,
                 review.Comment,
                 review.Rating,
-                review.BookId
+                (Guid)review.BookId
             ))
             .ToArray();
 

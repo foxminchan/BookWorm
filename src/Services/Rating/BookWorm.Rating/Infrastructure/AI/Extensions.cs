@@ -46,6 +46,7 @@ internal static class Extensions
                     var chatClient = sp.GetRequiredService<IChatClient>()
                         .AsBuilder()
                         .UsePIIMiddleware(sp)
+                        .UseFunctionInvocation()
                         .UseGuardrailMiddleware()
                         .Use(
                             RatingOutputGuardrailMiddleware.InvokeAsync,

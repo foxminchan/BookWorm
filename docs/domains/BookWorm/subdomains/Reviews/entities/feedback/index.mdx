@@ -26,6 +26,10 @@ properties:
     references: book
     referencesIdentifier: id
     relationType: references
+  - name: userId
+    type: UUID
+    required: true
+    description: Authenticated user identifier from Microsoft Entra ID (`sub` / `NameIdentifier`).
   - name: firstName
     type: string
     required: true

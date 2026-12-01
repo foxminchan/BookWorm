@@ -12,7 +12,7 @@ sequenceDiagram
 	Catalog -->> Basket: Book details
 	Basket -->> Commerce: 200 OK (enriched basket)
 
-	Commerce ->> Ordering: HTTPS POST /ordering/api/v1/orders (x-request-id)
+	Commerce ->> Ordering: HTTPS POST /ordering/api/v1/orders (Request-Id)
 	Ordering ->> Basket: gRPC GetBasket
 	Ordering ->> Catalog: gRPC GetBooks (lock PriceSale ?? Price)
 	Ordering -->> Commerce: 201 Created (orderId)

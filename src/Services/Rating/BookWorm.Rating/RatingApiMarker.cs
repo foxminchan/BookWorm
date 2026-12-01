@@ -1,4 +1,3 @@
-using BookWorm.Rating.Features;
 using Vogen;
 
 [assembly: VogenDefaults(
@@ -10,4 +9,6 @@ namespace BookWorm.Rating;
 [OpenApiMarker<FeedbackId>]
 [OpenApiMarker<BookId>]
 [EfCoreConverter<FeedbackId>]
+[EfCoreConverter<BookId>]
+[EfCoreConverter<UserId>]
 public sealed partial class RatingApiMarker;

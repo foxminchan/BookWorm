@@ -5,9 +5,9 @@
   "messages": [
     {
       "contents": {
-        "creationDate": "2026-11-17T11:02:35.5909888Z",
-        "feedbackId": "01a1e92c-46db-77c6-8793-cdad4ab8e741",
-        "id": "01a1e92c-4746-747e-af04-d1565083eea1"
+        "creationDate": "2026-12-01T06:31:18.4645247Z",
+        "feedbackId": "01a2304c-e399-7946-b29e-2de5091d3b9c",
+        "id": "01a2304c-f0c0-7b1e-89cb-b6b9fd546dac"
       },
       "description": "BookWorm.Contracts.BookUpdatedRatingFailedIntegrationEvent message",
       "matchingRules": {

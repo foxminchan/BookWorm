@@ -1,6 +1,4 @@
-﻿using System.Security.Claims;
-using BookWorm.Chassis.Exceptions;
-using BookWorm.Constants.Core;
+﻿using BookWorm.Chassis.Exceptions;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate.Specifications;
 using BookWorm.Ordering.Features.Orders.Complete;
@@ -18,16 +16,7 @@ public sealed class CompleteOrderCommandTests
     public CompleteOrderCommandTests()
     {
         _orderRepositoryMock = new();
-        Mock<ClaimsPrincipal> claimsPrincipalMock = new();
-
-        // Setup as admin by default so existing spec-based tests work unchanged
-        claimsPrincipalMock
-            .Setup(c => c.FindAll(ClaimTypes.Role))
-            .Returns(
-                new[] { Authorization.Roles.Admin }.Select(r => new Claim(ClaimTypes.Role, r))
-            );
-
-        _handler = new(_orderRepositoryMock.Object, claimsPrincipalMock.Object);
+        _handler = new(_orderRepositoryMock.Object);
 
         // Create a test order using the OrderFaker
         _order = new OrderFaker().Generate(1)[0];
@@ -130,92 +119,6 @@ public sealed class CompleteOrderCommandTests
         // Act
         var exception = await Should.ThrowAsync<NotFoundException>(async () =>
             await _handler.Handle(command, CancellationToken.None)
-        );
-
-        // Assert
-        exception.Message.ShouldBe($"Order with id {_orderId} not found.");
-        _orderRepositoryMock.Verify(
-            r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
-            Times.Never
-        );
-    }
-
-    [Test]
-    public async Task GivenNonAdminUser_WhenCompletingOrder_ThenShouldQueryByBuyerId()
-    {
-        // Arrange
-        var userId = Guid.CreateVersion7().ToString();
-        var claimsPrincipalMock = new Mock<ClaimsPrincipal>();
-
-        claimsPrincipalMock
-            .Setup(c => c.FindAll(ClaimTypes.Role))
-            .Returns([new(ClaimTypes.Role, "User")]);
-
-        claimsPrincipalMock
-            .Setup(c => c.FindFirst(ClaimTypes.NameIdentifier))
-            .Returns(new Claim(ClaimTypes.NameIdentifier, userId));
-
-        var handler = new CompleteOrderHandler(
-            _orderRepositoryMock.Object,
-            claimsPrincipalMock.Object
-        );
-        var command = new CompleteOrderCommand(_orderId);
-
-        _orderRepositoryMock
-            .Setup(r =>
-                r.FirstOrDefaultAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(_order);
-
-        _orderRepositoryMock
-            .Setup(r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        // Act
-        await handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        _order.Status.ShouldBe(Status.Completed);
-        _orderRepositoryMock.Verify(
-            r => r.FirstOrDefaultAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()),
-            Times.Once
-        );
-        _orderRepositoryMock.Verify(
-            r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
-            Times.Once
-        );
-    }
-
-    [Test]
-    public async Task GivenNonAdminUser_WhenOrderNotFound_ThenShouldThrowNotFoundException()
-    {
-        // Arrange
-        var userId = Guid.CreateVersion7().ToString();
-        var claimsPrincipalMock = new Mock<ClaimsPrincipal>();
-
-        claimsPrincipalMock
-            .Setup(c => c.FindAll(ClaimTypes.Role))
-            .Returns([new(ClaimTypes.Role, "User")]);
-
-        claimsPrincipalMock
-            .Setup(c => c.FindFirst(ClaimTypes.NameIdentifier))
-            .Returns(new Claim(ClaimTypes.NameIdentifier, userId));
-
-        var handler = new CompleteOrderHandler(
-            _orderRepositoryMock.Object,
-            claimsPrincipalMock.Object
-        );
-        var command = new CompleteOrderCommand(_orderId);
-
-        _orderRepositoryMock
-            .Setup(r =>
-                r.FirstOrDefaultAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync((Order)null!);
-
-        // Act
-        var exception = await Should.ThrowAsync<NotFoundException>(async () =>
-            await handler.Handle(command, CancellationToken.None)
         );
 
         // Assert

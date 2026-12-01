@@ -9,10 +9,9 @@ internal static class BuyerIdExtensions
         public BuyerId ToBuyerId()
         {
             userId = Guard.Against.NotAuthenticated(userId);
+            var buyerId = Guard.Against.InvalidGuid(userId, "Invalid Buyer ID format.");
 
-            return !Guid.TryParse(userId, out var buyerId)
-                ? throw new ArgumentException("Invalid Buyer ID format.", nameof(userId))
-                : BuyerId.From(buyerId);
+            return BuyerId.From(buyerId);
         }
     }
 }

@@ -24,7 +24,7 @@ An authenticated customer creates their Buyer profile with a shipping address be
 
 ### Using this example
 
-Returns `201 Created` with the created `Buyer` JSON payload and `Location` header, persisted idempotently for the `x-request-id` key.
+Returns `201 Created` with the created `Buyer` JSON payload and `Location` header, persisted idempotently for the `Request-Id` key.
 
 </Column>
 
@@ -42,7 +42,7 @@ public interface IOrderApiClient
     [Post("/api/v1/buyers")]
     Task<BuyerResponse> CreateBuyerAsync(
         [Body] CreateBuyerRequest request,
-        [Header("x-request-id")] Guid requestId,
+        [Header("Request-Id")] Guid requestId,
         CancellationToken cancellationToken = default
     );
 }
@@ -68,7 +68,7 @@ var buyer = await orderApiClient.CreateBuyerAsync(
 ```typescript api-client.ts
 import buyersApiClient from "@workspace/api-client/ordering/buyers";
 
-// Direct @workspace/api-client (Axios) call (sets x-request-id automatically)
+// Direct @workspace/api-client (Axios) call (sets Request-Id automatically)
 const buyer = await buyersApiClient.create({
 	street: "42 Nguyen Hue Blvd",
 	city: "Ho Chi Minh City",

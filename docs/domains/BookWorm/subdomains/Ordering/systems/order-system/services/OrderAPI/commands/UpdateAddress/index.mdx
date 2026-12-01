@@ -29,7 +29,7 @@ sidebar:
 | **Protocol / Format**              | HTTP `PATCH`, `application/json` request and response                                                                             |
 | **Gateway Endpoint**               | `PATCH /ordering/api/v1/buyers/address` (service path `/api/v1/buyers/address`)                                                   |
 | **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` policy only (role `customer` plus scopes `ordering_read`, `ordering_write`)                   |
-| **Idempotency / Concurrency**      | Naturally idempotent full address replacement; no `x-request-id` header is required                                               |
+| **Idempotency / Concurrency**      | Naturally idempotent full address replacement; no `Request-Id` header is required                                                 |
 | **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
 

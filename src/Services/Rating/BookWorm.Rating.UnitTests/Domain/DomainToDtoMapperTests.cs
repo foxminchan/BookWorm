@@ -15,7 +15,7 @@ public sealed class DomainToDtoMapperTests
         const string lastName = "Doe";
         const string comment = "Great book!";
         const int rating = 5;
-        var feedback = new Feedback(bookId, firstName, lastName, comment, rating);
+        var feedback = new Feedback(BookId.From(bookId), firstName, lastName, comment, rating);
 
         // Act
         var result = new[] { feedback }.ToFeedbackDtos();
@@ -45,7 +45,7 @@ public sealed class DomainToDtoMapperTests
         for (var i = 0; i < feedbacks.Length; i++)
         {
             result[i].Id.ShouldBe((Guid)feedbacks[i].Id);
-            result[i].BookId.ShouldBe(feedbacks[i].BookId);
+            result[i].BookId.ShouldBe((Guid)feedbacks[i].BookId);
             result[i].Rating.ShouldBe(feedbacks[i].Rating);
             result[i].FirstName.ShouldBe(feedbacks[i].FirstName);
             result[i].LastName.ShouldBe(feedbacks[i].LastName);
@@ -71,7 +71,7 @@ public sealed class DomainToDtoMapperTests
     {
         // Arrange
         var bookId = Guid.CreateVersion7();
-        var feedback = new Feedback(bookId, null, null, null, 3);
+        var feedback = new Feedback(BookId.From(bookId), null, null, null, 3);
 
         // Act
         var result = new[] { feedback }.ToFeedbackDtos();

@@ -9,7 +9,7 @@ Engineering invariants and known contract quirks for [[service|order-api]].
 ## Persistence & Messaging Invariants
 
 - **Transactional outbox:** Order state mutations in PostgreSQL and outgoing integration events ([[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], [[event|OrderStatusChangedToCancelIntegrationEvent]]) commit atomically via the Marten + Wolverine transactional outbox.
-- **Idempotency & distributed locking:** Mutating order endpoints require an `x-request-id` header tracked in Redis (`3600s` TTL, returning `409 Conflict` on replay and cleared on `5xx`). [[command|CreateOrder]] additionally acquires a `1`-minute per-buyer Redis lock (`order-create:{userId}`).
+- **Idempotency & distributed locking:** Mutating order endpoints require an `Request-Id` header tracked in Redis (`3600s` TTL, returning `409 Conflict` on replay and cleared on `5xx`). [[command|CreateOrder]] additionally acquires a `1`-minute per-buyer Redis lock (`order-create:{userId}`).
 - **Optimistic concurrency:** Status transitions ([[command|CompleteOrder]], [[command|CancelOrder]]) enforce event-stream concurrency and return `412 Precondition Failed` on conflicting concurrent writes.
 - **Buyer-linked basket mapping:** [[event|UserCheckedOutIntegrationEvent]] populates `basketId` with the order's `BuyerId`; downstream consumers must not treat `basketId` as an independently resolved [[service|basket-api]] record.
 

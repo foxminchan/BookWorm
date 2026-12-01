@@ -1,5 +1,8 @@
+using System.Security.Claims;
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Logging;
+using BookWorm.Chassis.Security.Extensions;
+using BookWorm.Rating.Extensions;
 
 namespace BookWorm.Rating.Features.Create;
 
@@ -12,21 +15,26 @@ public sealed record CreateFeedbackCommand(
     int Rating
 ) : ICommand<FeedbackId>;
 
-internal sealed class CreateFeedbackHandler(IFeedbackRepository repository)
-    : ICommandHandler<CreateFeedbackCommand, FeedbackId>
+internal sealed class CreateFeedbackHandler(
+    IFeedbackRepository repository,
+    ClaimsPrincipal claimsPrincipal
+) : ICommandHandler<CreateFeedbackCommand, FeedbackId>
 {
     public async ValueTask<FeedbackId> Handle(
         CreateFeedbackCommand request,
         CancellationToken cancellationToken
     )
     {
+        var userId = claimsPrincipal[ClaimTypes.NameIdentifier].ToUserId();
+
         var result = await repository.AddAsync(
             new(
-                request.BookId,
+                BookId.From(request.BookId),
                 request.FirstName,
                 request.LastName,
                 request.Comment,
-                request.Rating
+                request.Rating,
+                userId
             ),
             cancellationToken
         );

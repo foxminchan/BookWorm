@@ -1,4 +1,5 @@
 using System.Globalization;
+using BookWorm.Catalog.Grpc.Services;
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Utilities.Guards;
 using BookWorm.Ordering.Extensions;
@@ -26,36 +27,6 @@ internal sealed class CreateOrderHandler(
     )
     {
         var userId = claimsPrincipal[ClaimTypes.NameIdentifier].ToBuyerId();
-
-        var basketItems = await basketService.GetBasket(cancellationToken);
-
-        var response = await bookService.GetBooksByIdsAsync(
-            basketItems.Items.Select(item => item.Id),
-            cancellationToken
-        );
-
-        var booksById = response?.Books.ToDictionary(b => b.Id) ?? [];
-
-        List<OrderItem> orderItems =
-        [
-            .. basketItems.Items.Select(item =>
-            {
-                booksById.TryGetValue(item.Id, out var book);
-
-                Guard.Against.NotFound(book, item.Id);
-
-                decimal? bookPrice = book.PriceSale ?? book.Price;
-
-                return new OrderItem(
-                    Guid.Parse(book.Id),
-                    item.Quantity,
-                    Convert.ToDecimal(bookPrice, CultureInfo.InvariantCulture)
-                );
-            }),
-        ];
-
-        var order = new Order(userId, null, orderItems);
-
         var userIdStr = userId.ToString();
         var lockName = $"order-create:{userIdStr}";
 
@@ -76,6 +47,47 @@ internal sealed class CreateOrderHandler(
             {
                 throw new InvalidOperationException("Other process is already creating an order");
             }
+
+            var basketItems = await basketService.GetBasket(cancellationToken);
+
+            if (basketItems.Items.Count == 0)
+            {
+                throw new OrderingDomainException("Cannot create an order from an empty basket.");
+            }
+
+            var response = await bookService.GetBooksByIdsAsync(
+                basketItems.Items.Select(item => item.Id),
+                cancellationToken
+            );
+
+            var booksById = response?.Books.ToDictionary(b => b.Id) ?? [];
+
+            List<OrderItem> orderItems =
+            [
+                .. basketItems.Items.Select(item =>
+                {
+                    booksById.TryGetValue(item.Id, out var book);
+
+                    Guard.Against.NotFound(book, item.Id);
+
+                    if (book.Status != BookStatus.InStock)
+                    {
+                        throw new OrderingDomainException(
+                            $"Book '{book.Id}' is not available for purchase (status: {book.Status})."
+                        );
+                    }
+
+                    decimal? bookPrice = book.PriceSale ?? book.Price;
+
+                    return new OrderItem(
+                        Guid.Parse(book.Id),
+                        item.Quantity,
+                        Convert.ToDecimal(bookPrice, CultureInfo.InvariantCulture)
+                    );
+                }),
+            ];
+
+            var order = new Order(userId, null, orderItems);
 
             var result = await repository.AddAsync(order, cancellationToken);
             await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);

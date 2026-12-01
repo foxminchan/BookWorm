@@ -37,7 +37,7 @@ The visual below shows synchronous checkout validation, order persistence, and a
 <Steps>
 <Step title="Caller identity and idempotency check">
 
-When a customer submits `POST /api/v1/orders` with a unique `x-request-id` header, [[service|order-api]] derives the [[entity|buyer]] strictly from the authenticated Entra ID token and stores a 1-hour idempotency marker in [[container|order-cache]]. Reusing the same `x-request-id` returns `409 Conflict` (unless an unhandled error clears the marker for safe retry).
+When a customer submits `POST /api/v1/orders` with a unique `Request-Id` header, [[service|order-api]] derives the [[entity|buyer]] strictly from the authenticated Entra ID token and stores a 1-hour idempotency marker in [[container|order-cache]]. Reusing the same `Request-Id` returns `409 Conflict` (unless an unhandled error clears the marker for safe retry).
 
 </Step>
 <Step title="Basket read and price snapshot">
@@ -62,7 +62,7 @@ Returning `201 Created` confirms only that [[service|order-api]] accepted and pe
 
 <MermaidFileLoader file="mermaids/01-create-and-manage-orders-diagram-2.mmd" />
 
-- **Terminal states:** Only a `New` order can transition to `Completed` or `Cancelled`, and both `PATCH` endpoints require a unique `x-request-id`. Neither terminal state can reopen or move to the other terminal state.
+- **Terminal states:** Only a `New` order can transition to `Completed` or `Cancelled`, and both `PATCH` endpoints require a unique `Request-Id`. Neither terminal state can reopen or move to the other terminal state.
 - **Downstream status events:** Successful transitions publish [[event|OrderStatusChangedToCompleteIntegrationEvent]] or [[event|OrderStatusChangedToCancelIntegrationEvent]] to Kafka so [[service|order-orchestration]] updates its workflow and requests the corresponding customer email.
 - **Read and audit views:** Customers query orders scoped to their own buyer ID, while administrators can filter across buyers and inspect chronological audit history or point-in-time summaries.
 - **Administrative soft delete:** Administrator deletion and [[command|DeleteBasketFailedCommand]] mark an order as soft-deleted, hiding it from standard queries without changing its business `Status` to `Cancelled`.

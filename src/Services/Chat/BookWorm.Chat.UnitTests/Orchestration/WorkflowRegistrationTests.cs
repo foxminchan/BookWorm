@@ -23,12 +23,7 @@ public sealed class WorkflowRegistrationTests
         var qaAgent = CreateStubAgent("qa", () => qaCalled = true, "qa-reply");
         var ratingAgent = CreateStubAgent("rating", () => ratingCalled = true, "rating-reply");
 
-        var decisionClient = CreateDecisionClient(
-            isSafe: 0.99,
-            isEnglish: 0.02,
-            isInScope: 0.90,
-            routeRefused: true
-        );
+        var decisionClient = CreateDecisionClient(0.99, 0.02, 0.90, routeRefused: true);
 
         var workflow = WorkflowRegistration.BuildChatWorkflow(
             bookAgent,
@@ -112,12 +107,7 @@ public sealed class WorkflowRegistrationTests
         var qaAgent = CreateStubAgent("qa", () => qaCalled = true, "qa-reply");
         var ratingAgent = CreateStubAgent("rating", () => ratingCalled = true, "rating-reply");
 
-        var decisionClient = CreateDecisionClient(
-            isSafe: 0.99,
-            isEnglish: 0.99,
-            isInScope: 0.05,
-            routeRefused: true
-        );
+        var decisionClient = CreateDecisionClient(0.99, 0.99, 0.05, routeRefused: true);
 
         var workflow = WorkflowRegistration.BuildChatWorkflow(
             bookAgent,
@@ -156,12 +146,7 @@ public sealed class WorkflowRegistrationTests
         var qaAgent = CreateStubAgent("qa", () => qaCalled = true, "qa-reply");
         var ratingAgent = CreateStubAgent("rating", () => ratingCalled = true, "rating-reply");
 
-        var decisionClient = CreateDecisionClient(
-            isSafe: 0.05,
-            isEnglish: 0.99,
-            isInScope: 0.90,
-            routeRefused: true
-        );
+        var decisionClient = CreateDecisionClient(0.05, 0.99, 0.90, routeRefused: true);
 
         var workflow = WorkflowRegistration.BuildChatWorkflow(
             bookAgent,

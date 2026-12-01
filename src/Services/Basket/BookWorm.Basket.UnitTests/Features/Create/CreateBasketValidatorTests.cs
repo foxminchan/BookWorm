@@ -1,4 +1,5 @@
-﻿using BookWorm.Basket.Features.Create;
+﻿using BookWorm.Basket.Features;
+using BookWorm.Basket.Features.Create;
 using FluentValidation.TestHelper;
 
 namespace BookWorm.Basket.UnitTests.Features.Create;
@@ -76,5 +77,22 @@ public sealed class CreateBasketValidatorTests
         result.ShouldHaveValidationErrorFor("Items[0].Id");
         result.ShouldHaveValidationErrorFor("Items[0].Quantity");
         result.ShouldHaveValidationErrorFor("Items[1].Quantity");
+    }
+
+    [Test]
+    public void GivenTooManyDistinctItems_WhenValidating_ThenShouldHaveValidationError()
+    {
+        // Arrange
+        var items = Enumerable
+            .Range(1, 101)
+            .Select(i => new BasketItemRequest($"item-{i}", 1))
+            .ToList();
+        var command = new CreateBasketCommand(items);
+
+        // Act
+        var result = _validator.TestValidate(command);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(x => x.Items);
     }
 }

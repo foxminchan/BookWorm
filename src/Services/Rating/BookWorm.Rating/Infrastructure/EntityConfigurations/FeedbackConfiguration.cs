@@ -18,6 +18,8 @@ internal sealed class FeedbackConfiguration : IEntityTypeConfiguration<Feedback>
 
         builder.Property(e => e.BookId).ToJsonProperty("bookId");
 
+        builder.Property(e => e.UserId).ToJsonProperty("userId");
+
         builder.Property(e => e.FirstName).ToJsonProperty("firstName");
 
         builder.Property(e => e.LastName).ToJsonProperty("lastName");

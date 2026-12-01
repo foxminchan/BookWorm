@@ -6,7 +6,7 @@ flowchart LR
 	db[("Order database\n(PostgreSQL: orderingdb)")]
 	catalog["Catalog API\n(.NET 11 gRPC)"]
 
-	client --> |"HTTPS: POST/PATCH + x-request-id"| ordering
+	client --> |"HTTPS: POST/PATCH + Request-Id"| ordering
 	ordering --> |"RESP: SET NX / Lock / L2 Get-Set"| redis
 	ordering --> |"gRPC: GetBooks (cached)"| catalog
 	ordering --> |"EF Core + Marten: Persist Order"| db

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using BookWorm.Chassis.Caching;
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.EventBus.Idempotency;
@@ -142,6 +143,12 @@ internal static class Extensions
 
             builder.AddAgents();
             builder.AddSummarizer();
+
+            // Configure ClaimsPrincipal
+            services.AddTransient(s =>
+                s.GetRequiredService<IHttpContextAccessor>().HttpContext?.User
+                ?? new ClaimsPrincipal()
+            );
         }
     }
 }

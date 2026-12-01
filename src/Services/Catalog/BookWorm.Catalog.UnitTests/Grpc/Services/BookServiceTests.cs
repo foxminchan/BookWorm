@@ -683,4 +683,62 @@ public sealed class BookServiceTests : IDisposable
             Times.Never
         );
     }
+
+    [Test]
+    public async Task GivenInvalidBookId_WhenGetBookCalled_ThenShouldThrowInvalidArgumentRpcException()
+    {
+        // Arrange
+        var request = new GetBookRequest { BookId = "not-a-guid" };
+
+        // Act & Assert
+        var exception = await Should.ThrowAsync<RpcException>(() =>
+            _bookService.GetBook(request, new TestServerCallContext())
+        );
+
+        exception.StatusCode.ShouldBe(StatusCode.InvalidArgument);
+        exception.Status.Detail.ShouldBe("Invalid book id 'not-a-guid'.");
+    }
+
+    [Test]
+    public async Task GivenInvalidBookId_WhenGetBooksCalled_ThenShouldThrowInvalidArgumentRpcException()
+    {
+        // Arrange
+        var request = new GetBooksRequest
+        {
+            BookIds = { Guid.CreateVersion7().ToString(), "not-a-guid" },
+        };
+
+        // Act & Assert
+        var exception = await Should.ThrowAsync<RpcException>(() =>
+            _bookService.GetBooks(request, new TestServerCallContext())
+        );
+
+        exception.StatusCode.ShouldBe(StatusCode.InvalidArgument);
+        exception.Status.Detail.ShouldBe("Invalid book id 'not-a-guid'.");
+    }
+
+    [Test]
+    public async Task GivenTooManyBookIds_WhenGetBooksCalled_ThenShouldThrowInvalidArgumentRpcException()
+    {
+        // Arrange
+        var request = new GetBooksRequest
+        {
+            BookIds =
+            {
+                Enumerable
+                    .Range(0, BookService.MaxBookIdsPerRequest + 1)
+                    .Select(_ => Guid.CreateVersion7().ToString()),
+            },
+        };
+
+        // Act & Assert
+        var exception = await Should.ThrowAsync<RpcException>(() =>
+            _bookService.GetBooks(request, new TestServerCallContext())
+        );
+
+        exception.StatusCode.ShouldBe(StatusCode.InvalidArgument);
+        exception.Status.Detail.ShouldBe(
+            $"Cannot request more than {BookService.MaxBookIdsPerRequest} books at once."
+        );
+    }
 }

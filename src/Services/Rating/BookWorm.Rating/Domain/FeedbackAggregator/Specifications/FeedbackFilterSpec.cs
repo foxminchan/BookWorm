@@ -7,7 +7,8 @@ public sealed class FeedbackFilterSpec : Specification<Feedback>
 {
     public FeedbackFilterSpec(Guid bookId)
     {
-        Query.AsNoTracking().Where(f => f.BookId == bookId);
+        var typedBookId = BookId.From(bookId);
+        Query.AsNoTracking().Where(f => f.BookId == typedBookId);
     }
 
     public FeedbackFilterSpec(Guid bookId, string? orderBy, bool isDescending)

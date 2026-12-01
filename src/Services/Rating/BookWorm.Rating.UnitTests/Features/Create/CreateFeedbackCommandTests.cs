@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Security.Claims;
 using BookWorm.Rating.Domain.FeedbackAggregator;
 using BookWorm.Rating.Features.Create;
 using BookWorm.SharedKernel.SeedWork;
@@ -7,14 +8,22 @@ namespace BookWorm.Rating.UnitTests.Features.Create;
 
 public sealed class CreateFeedbackCommandTests
 {
+    private readonly Mock<ClaimsPrincipal> _claimsPrincipalMock;
     private readonly CreateFeedbackCommandFaker _faker;
     private readonly CreateFeedbackHandler _handler;
     private readonly Mock<IFeedbackRepository> _repositoryMock;
+    private readonly UserId _userId;
 
     public CreateFeedbackCommandTests()
     {
+        _userId = UserId.From(Guid.CreateVersion7());
         _repositoryMock = new();
-        _handler = new(_repositoryMock.Object);
+        _claimsPrincipalMock = new();
+        _claimsPrincipalMock
+            .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
+            .Returns(new Claim(ClaimTypes.NameIdentifier, _userId.ToString()));
+
+        _handler = new(_repositoryMock.Object, _claimsPrincipalMock.Object);
         _faker = new();
 
         _repositoryMock
@@ -22,14 +31,15 @@ public sealed class CreateFeedbackCommandTests
             .ReturnsAsync(true);
     }
 
-    private static Feedback CreateFeedbackFromCommand(CreateFeedbackCommand command)
+    private Feedback CreateFeedbackFromCommand(CreateFeedbackCommand command)
     {
         return new(
-            command.BookId,
+            BookId.From(command.BookId),
             command.FirstName,
             command.LastName,
             command.Comment,
-            command.Rating
+            command.Rating,
+            _userId
         );
     }
 
@@ -66,6 +76,7 @@ public sealed class CreateFeedbackCommandTests
                 r.AddAsync(
                     It.Is<Feedback>(f =>
                         f.BookId == command.BookId
+                        && f.UserId == _userId
                         && f.FirstName == command.FirstName
                         && f.LastName == command.LastName
                         && f.Comment == command.Comment
@@ -134,7 +145,8 @@ public sealed class CreateFeedbackCommandTests
 
         // Assert
         capturedFeedback.ShouldNotBeNull();
-        capturedFeedback.BookId.ShouldBe(command.BookId);
+        capturedFeedback.BookId.ShouldBe(BookId.From(command.BookId));
+        capturedFeedback.UserId.ShouldBe(_userId);
         capturedFeedback.FirstName.ShouldBe(command.FirstName);
         capturedFeedback.LastName.ShouldBe(command.LastName);
         capturedFeedback.Comment.ShouldBe(command.Comment);
@@ -147,6 +159,27 @@ public sealed class CreateFeedbackCommandTests
         _repositoryMock.Verify(
             r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenUnauthenticatedUser_WhenHandlingCreateFeedback_ThenShouldThrowUnauthorizedAccessException()
+    {
+        // Arrange
+        _claimsPrincipalMock
+            .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
+            .Returns((Claim?)null!);
+        var command = _faker.Generate();
+
+        // Act
+        var act = async () => await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        var exception = await act.ShouldThrowAsync<UnauthorizedAccessException>();
+        exception.Message.ShouldBe("User is not authenticated.");
+        _repositoryMock.Verify(
+            r => r.AddAsync(It.IsAny<Feedback>(), It.IsAny<CancellationToken>()),
+            Times.Never
         );
     }
 }

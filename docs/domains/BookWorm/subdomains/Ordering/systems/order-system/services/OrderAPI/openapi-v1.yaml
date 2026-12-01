@@ -73,7 +73,7 @@ paths:
       description: Create a new order
       operationId: CreateOrderEndpoint
       parameters:
-        - name: x-request-id
+        - name: Request-Id
           in: header
           description: The idempotency key of the order to be created
           required: true
@@ -231,7 +231,7 @@ paths:
       description: Complete an order
       operationId: CompleteOrderEndpoint
       parameters:
-        - name: x-request-id
+        - name: Request-Id
           in: header
           description: The idempotency key of the order to be completed
           required: true
@@ -264,7 +264,7 @@ paths:
       description: Cancel an order
       operationId: CancelOrderEndpoint
       parameters:
-        - name: x-request-id
+        - name: Request-Id
           in: header
           description: The idempotency key of the order to be cancelled
           required: true

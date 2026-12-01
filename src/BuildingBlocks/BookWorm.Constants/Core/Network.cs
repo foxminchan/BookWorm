@@ -11,6 +11,14 @@ public static class Network
             return false;
         }
 
+        if (
+            !uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
+            && !uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            return false;
+        }
+
         return uri.Host.Equals(Localhost, StringComparison.OrdinalIgnoreCase)
             || uri.Host.EndsWith($".{Localhost}", StringComparison.OrdinalIgnoreCase);
     }

@@ -19,6 +19,8 @@ internal sealed class BookService(
     IFusionCache cache
 ) : BookGrpcService.BookGrpcServiceBase
 {
+    internal const int MaxBookIdsPerRequest = 100;
+
     [Authorize(Policy = Authorization.Policies.Admin)]
     public override async Task<GetDashboardResponse> GetDashboard(
         GetDashboardRequest request,
@@ -55,7 +57,7 @@ internal sealed class BookService(
             );
         }
 
-        var bookId = Guid.Parse(request.BookId);
+        var bookId = ParseBookId(request.BookId);
         var book = await cache.GetOrSetAsync(
             CatalogCacheKeys.BookSummary(bookId),
             async ct =>
@@ -85,7 +87,17 @@ internal sealed class BookService(
             );
         }
 
-        var bookIds = request.BookIds.Select(Guid.Parse).Distinct().ToArray();
+        if (request.BookIds.Count > MaxBookIdsPerRequest)
+        {
+            throw new RpcException(
+                new(
+                    StatusCode.InvalidArgument,
+                    $"Cannot request more than {MaxBookIdsPerRequest} books at once."
+                )
+            );
+        }
+
+        var bookIds = request.BookIds.Select(ParseBookId).Distinct().ToArray();
 
         if (bookIds.Length == 0)
         {
@@ -102,7 +114,7 @@ internal sealed class BookService(
                 token: context.CancellationToken
             );
 
-            if (cached.HasValue && cached.Value is not null)
+            if (cached is { HasValue: true, Value: not null })
             {
                 summaries[bookId] = cached.Value;
             }
@@ -157,12 +169,7 @@ internal sealed class BookService(
         ServerCallContext context
     )
     {
-        if (!Guid.TryParse(request.BookId, out var bookId))
-        {
-            throw new RpcException(
-                new(StatusCode.InvalidArgument, $"Invalid book id '{request.BookId}'.")
-            );
-        }
+        var bookId = ParseBookId(request.BookId);
 
         try
         {
@@ -221,6 +228,18 @@ internal sealed class BookService(
                 }),
             },
         };
+    }
+
+    private static Guid ParseBookId(string rawBookId)
+    {
+        if (!Guid.TryParse(rawBookId, out var bookId))
+        {
+            throw new RpcException(
+                new(StatusCode.InvalidArgument, $"Invalid book id '{rawBookId}'.")
+            );
+        }
+
+        return bookId;
     }
 
     private static BookItem MapToBookItem(BookDto book)

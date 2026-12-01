@@ -30,7 +30,7 @@ public sealed class BookUpdatedRatingFailedConsumerTests
     public async Task GivenValidFailedRatingEvent_WhenHandling_ThenShouldDeleteFeedback()
     {
         // Arrange
-        var feedback = new Feedback(_feedbackId, "John", "Doe", "Great book!", 4);
+        var feedback = new Feedback(BookId.From(_feedbackId), "John", "Doe", "Great book!", 4);
         _repositoryMock
             .Setup(x => x.GetByIdAsync(_feedbackId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(feedback);

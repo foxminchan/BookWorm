@@ -3,6 +3,7 @@ using System.Security.Claims;
 using BookWorm.Basket.Grpc.Services;
 using BookWorm.Catalog.Grpc.Services;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
+using BookWorm.Ordering.Domain.Exceptions;
 using BookWorm.Ordering.Extensions;
 using BookWorm.Ordering.Features.Orders.Create;
 using BookWorm.Ordering.Grpc.Services.Basket;
@@ -180,6 +181,110 @@ public sealed class CreateOrderCommandTests
         );
     }
 
+    [Test]
+    public async Task GivenEmptyBasket_WhenCreatingOrder_ThenShouldThrowOrderingDomainException()
+    {
+        // Arrange
+        var lockHandle = new object();
+
+        _distributedLockerMock
+            .Setup(x =>
+                x.AcquireLockAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<TimeSpan>(),
+                    It.IsAny<ILogger>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(lockHandle);
+
+        _basketServiceMock
+            .Setup(x => x.GetBasket(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GetBasketResponse { Id = _userId });
+
+        // Act
+        var act = async () => await _handler.Handle(_command, CancellationToken.None);
+
+        // Assert
+        var exception = await act.ShouldThrowAsync<OrderingDomainException>();
+        exception.Message.ShouldBe("Cannot create an order from an empty basket.");
+        _repositoryMock.Verify(
+            x => x.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GivenOutOfStockBook_WhenCreatingOrder_ThenShouldThrowOrderingDomainException()
+    {
+        // Arrange
+        var lockHandle = new object();
+        var bookId = Guid.CreateVersion7().ToString();
+
+        _distributedLockerMock
+            .Setup(x =>
+                x.AcquireLockAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<TimeSpan>(),
+                    It.IsAny<ILogger>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(lockHandle);
+
+        _basketServiceMock
+            .Setup(x => x.GetBasket(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new GetBasketResponse
+                {
+                    Id = _userId,
+                    Items =
+                    {
+                        new Item { Id = bookId, Quantity = 1 },
+                    },
+                }
+            );
+
+        _bookServiceMock
+            .Setup(x =>
+                x.GetBooksByIdsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(
+                new GetBooksResponse
+                {
+                    Books =
+                    {
+                        new GetBookResponse
+                        {
+                            Id = bookId,
+                            Name = "Out of Stock Book",
+                            Price = 10.99m,
+                            Status = BookStatus.OutOfStock,
+                        },
+                    },
+                }
+            );
+
+        // Act
+        var act = async () => await _handler.Handle(_command, CancellationToken.None);
+
+        // Assert
+        var exception = await act.ShouldThrowAsync<OrderingDomainException>();
+        exception.Message.ShouldContain("is not available for purchase");
+        _repositoryMock.Verify(
+            x => x.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
     private void SetupDefaultBasketAndBookServices()
     {
         var basketResponse = new GetBasketResponse
@@ -201,12 +306,14 @@ public sealed class CreateOrderCommandTests
                     Id = basketResponse.Items[0].Id,
                     Name = "Book 1",
                     Price = 10.99m,
+                    Status = BookStatus.InStock,
                 },
                 new GetBookResponse
                 {
                     Id = basketResponse.Items[1].Id,
                     Name = "Book 2",
                     Price = 15.50m,
+                    Status = BookStatus.InStock,
                 },
             },
         };

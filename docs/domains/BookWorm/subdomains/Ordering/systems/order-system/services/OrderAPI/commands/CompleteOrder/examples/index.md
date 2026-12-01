@@ -4,12 +4,12 @@
 
 ## 1. Mark an Order as Completed
 
-An admin or fulfillment workflow completes a `New` order via **Ordering API** using an idempotent `x-request-id` header.
+An admin or fulfillment workflow completes a `New` order via **Ordering API** using an idempotent `Request-Id` header.
 
 ### Payload details
 
 - `orderId`: UUID of the order passed in the route (`/api/v1/orders/{orderId}/complete`).
-- `x-request-id`: Required UUID idempotency key header (`HttpHeaders.RequestId`).
+- `Request-Id`: Required UUID idempotency key header (`HttpHeaders.RequestId`).
 - Request body: None.
 
 ### Using this example
@@ -32,7 +32,7 @@ public interface IOrderApiClient
     [Patch("/api/v1/orders/{orderId}/complete")]
     Task<OrderResponse> CompleteOrderAsync(
         Guid orderId,
-        [Header("x-request-id")] Guid requestId,
+        [Header("Request-Id")] Guid requestId,
         CancellationToken cancellationToken = default
     );
 }
@@ -59,7 +59,7 @@ import useCompleteOrder from "@workspace/api-hooks/ordering/orders/useCompleteOr
 
 const orderId = "01960a1b-3c4d-7e00-8a9b-0c1d2e3f4a99";
 
-// 1. Direct @workspace/api-client (Axios) call (sets x-request-id automatically)
+// 1. Direct @workspace/api-client (Axios) call (sets Request-Id automatically)
 const completedOrder = await ordersApiClient.complete(orderId);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

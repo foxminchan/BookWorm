@@ -2,16 +2,11 @@
 
 public static class Http
 {
-    public const string RequestIdHeader = "x-request-id";
+    public const string RequestIdHeader = "Request-Id";
 
     public static class Endpoints
     {
         public const string HealthEndpointPath = "/health";
         public const string AlivenessEndpointPath = "/alive";
-    }
-
-    public static class Schemes
-    {
-        public static readonly string HttpOrHttps = $"{Uri.UriSchemeHttps}+{Uri.UriSchemeHttp}";
     }
 }

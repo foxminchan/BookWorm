@@ -56,6 +56,6 @@ Transient network or provider faults affect read queries, checkout writes, sched
 
 ### Compliance Criteria
 
-- Non-idempotent write endpoints (such as order creation) must require client idempotency keys (`x-request-id`).
+- Non-idempotent write endpoints (such as order creation) must require client idempotency keys (`Request-Id`).
 - Outbound HTTP/gRPC/SMTP clients must configure explicit timeouts and circuit breakers.
 - Architecture and operational docs must describe at-least-once delivery with idempotent handling rather than claiming exactly-once.

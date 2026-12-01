@@ -1,6 +1,6 @@
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
-using static BookWorm.Constants.Core.Http;
+using Microsoft.Net.Http.Headers;
 
 namespace BookWorm.Ordering.Infrastructure.Filters;
 
@@ -14,7 +14,7 @@ internal sealed class IdempotencyEndpointFilter : IEndpointFilter
         var request = context.HttpContext.Request;
         var requestMethod = request.Method;
         var requestPath = request.Path;
-        var requestId = request.Headers[RequestIdHeader].FirstOrDefault();
+        var requestId = request.Headers[HeaderNames.RequestId].FirstOrDefault();
         var requestManager =
             context.HttpContext.RequestServices.GetRequiredService<IRequestManager>();
 
@@ -26,8 +26,8 @@ internal sealed class IdempotencyEndpointFilter : IEndpointFilter
         if (string.IsNullOrWhiteSpace(requestId))
         {
             var error = new ValidationFailure(
-                RequestIdHeader,
-                $"{RequestIdHeader} header is required for {HttpMethods.Post} and {HttpMethods.Patch} requests."
+                HeaderNames.RequestId,
+                $"{HeaderNames.RequestId} header is required for {HttpMethods.Post} and {HttpMethods.Patch} requests."
             );
             throw new ValidationException([error]);
         }

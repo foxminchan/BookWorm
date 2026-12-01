@@ -10,11 +10,12 @@ public sealed class FeedbackFaker : Faker<Feedback>
         Randomizer.Seed = new(Seeder.DefaultSeed);
         CustomInstantiator(f =>
             new(
-                f.Random.Guid(),
+                BookId.From(f.Random.Guid()),
                 f.Name.FirstName(),
                 f.Name.LastName(),
                 f.Lorem.Sentence(),
-                f.Random.Int(0, 5)
+                f.Random.Int(0, 5),
+                UserId.From(f.Random.Guid())
             )
         );
     }

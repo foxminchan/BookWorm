@@ -45,11 +45,12 @@ _Feedback Persistence, Catalog Projection, and Summarization Boundaries_
 
 <AccordionGroup>
 	<Accordion title="Authorization & A2A gRPC boundaries">
-		`POST /api/v1/feedbacks` and `GET /api/v1/feedbacks` are rate-limited (`PerUserRateLimit`).
-		`DELETE /api/v1/feedbacks/{id}` requires the `admin` policy (`admin` role +
-		`rating_read`/`rating_write` scopes). `GET /api/v1/feedbacks/{id}/summarize` requires an
-		authenticated caller, while Agent-to-Agent (A2A) gRPC calls from [[service|chat-api]] require
-		the `read` policy (`rating_read` scope) via Entra Agent Identity token exchange.
+		`POST /api/v1/feedbacks` requires an authenticated caller, and `GET /api/v1/feedbacks` is
+		rate-limited (`PerUserRateLimit`). `DELETE /api/v1/feedbacks/{id}` requires the `admin` policy
+		(`admin` role + `rating_read`/`rating_write` scopes). `GET /api/v1/feedbacks/{id}/summarize`
+		requires an authenticated caller, while Agent-to-Agent (A2A) gRPC calls from
+		[[service|chat-api]] require the `read` policy (`rating_read` scope) via Entra Agent Identity
+		token exchange.
 	</Accordion>
 	<Accordion title="Why summarization is non-authoritative">
 		[[query|SummarizeFeedback]] synthesizes themes, sentiment, and confidence from current reviews

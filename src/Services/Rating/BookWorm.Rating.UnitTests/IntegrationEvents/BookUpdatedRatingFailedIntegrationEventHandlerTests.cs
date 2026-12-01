@@ -26,7 +26,13 @@ public sealed class BookUpdatedRatingFailedIntegrationEventHandlerTests
         var feedbackId = Guid.CreateVersion7();
         var @event = new BookUpdatedRatingFailedIntegrationEvent(feedbackId);
 
-        var feedback = new Feedback(Guid.CreateVersion7(), "John", "Doe", "Great book", 5);
+        var feedback = new Feedback(
+            BookId.From(Guid.CreateVersion7()),
+            "John",
+            "Doe",
+            "Great book",
+            5
+        );
 
         _repositoryMock
             .Setup(x => x.GetByIdAsync(feedbackId, It.IsAny<CancellationToken>()))
@@ -102,7 +108,7 @@ public sealed class BookUpdatedRatingFailedIntegrationEventHandlerTests
         var bookId = Guid.CreateVersion7();
         var feedbackId = Guid.CreateVersion7();
         var @event = new BookUpdatedRatingFailedIntegrationEvent(feedbackId);
-        var feedback = new Feedback(bookId, "John", "Doe", "Great book", 5);
+        var feedback = new Feedback(BookId.From(bookId), "John", "Doe", "Great book", 5);
         feedback.ClearDomainEvents();
 
         _repositoryMock

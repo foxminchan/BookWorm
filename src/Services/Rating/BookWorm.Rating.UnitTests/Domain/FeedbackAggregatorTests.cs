@@ -11,7 +11,7 @@ public sealed class FeedbackAggregatorTests
     public void GivenValidParameters_WhenCreatingFeedback_ThenShouldCreateSuccessfully()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const string firstName = "John";
         const string lastName = "Doe";
         const string comment = "Great book!";
@@ -36,7 +36,7 @@ public sealed class FeedbackAggregatorTests
     )
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const string firstName = "John";
         const string lastName = "Doe";
         const string comment = "Great book!";
@@ -53,7 +53,7 @@ public sealed class FeedbackAggregatorTests
     public void GivenNewFeedback_WhenCreating_ThenShouldRegisterFeedbackCreatedEvent()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const int rating = 4;
 
         // Act
@@ -65,7 +65,7 @@ public sealed class FeedbackAggregatorTests
 
         var createdEvent = domainEvents.First() as FeedbackCreatedEvent;
         createdEvent.ShouldNotBeNull();
-        createdEvent.BookId.ShouldBe(bookId);
+        createdEvent.BookId.ShouldBe((Guid)bookId);
         createdEvent.Rating.ShouldBe(rating);
         createdEvent.FeedbackId.ShouldBe((Guid)feedback.Id);
     }
@@ -74,7 +74,7 @@ public sealed class FeedbackAggregatorTests
     public void GivenExistingFeedback_WhenRemoved_ThenShouldRegisterFeedbackDeletedEvent()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const int rating = 3;
         var feedback = new Feedback(bookId, "John", "Doe", "Decent book", rating);
 
@@ -90,7 +90,7 @@ public sealed class FeedbackAggregatorTests
 
         var deletedEvent = domainEvents.First() as FeedbackDeletedEvent;
         deletedEvent.ShouldNotBeNull();
-        deletedEvent.BookId.ShouldBe(bookId);
+        deletedEvent.BookId.ShouldBe((Guid)bookId);
         deletedEvent.Rating.ShouldBe(rating);
         deletedEvent.FeedbackId.ShouldBe((Guid)feedback.Id);
     }
@@ -99,7 +99,7 @@ public sealed class FeedbackAggregatorTests
     public void GivenFeedbackWithNullValues_WhenCreating_ThenShouldAcceptNullValues()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const int rating = 2;
 
         // Act
@@ -117,7 +117,7 @@ public sealed class FeedbackAggregatorTests
     public void GivenExistingFeedback_WhenAccessingProperties_ThenShouldRespectImmutability()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const string firstName = "John";
         const string lastName = "Doe";
         const string comment = "Great book!";
@@ -144,7 +144,7 @@ public sealed class FeedbackAggregatorTests
     )
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const string firstName = "John";
         const string lastName = "Doe";
         const string comment = "Boundary rating test";
@@ -165,7 +165,7 @@ public sealed class FeedbackAggregatorTests
 
         var createdEvent = domainEvents.First() as FeedbackCreatedEvent;
         createdEvent.ShouldNotBeNull();
-        createdEvent.BookId.ShouldBe(bookId);
+        createdEvent.BookId.ShouldBe((Guid)bookId);
         createdEvent.Rating.ShouldBe(boundaryRating);
         createdEvent.FeedbackId.ShouldBe((Guid)feedback.Id);
     }
@@ -174,7 +174,7 @@ public sealed class FeedbackAggregatorTests
     public void GivenFeedbackWithDomainEvents_WhenClearing_ThenEventsShouldBeEmpty()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const int rating = 4;
         var feedback = new Feedback(bookId, "Jane", "Smith", "Good book", rating);
 
@@ -192,7 +192,7 @@ public sealed class FeedbackAggregatorTests
     public void GivenExistingFeedback_WhenRemoving_ThenShouldReturnSameInstance()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const int rating = 3;
         var feedback = new Feedback(bookId, "John", "Doe", "Test feedback", rating);
 
@@ -207,7 +207,7 @@ public sealed class FeedbackAggregatorTests
     public void GivenExistingFeedback_WhenReverting_ThenShouldRegisterFeedbackRevertedEvent()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         var feedback = new Feedback(bookId, "John", "Doe", "Test feedback", 4);
         feedback.ClearDomainEvents();
 
@@ -219,6 +219,6 @@ public sealed class FeedbackAggregatorTests
         feedback.DomainEvents.Count.ShouldBe(1);
         var revertedEvent = feedback.DomainEvents.Single() as FeedbackRevertedEvent;
         revertedEvent.ShouldNotBeNull();
-        revertedEvent.BookId.ShouldBe(bookId);
+        revertedEvent.BookId.ShouldBe((Guid)bookId);
     }
 }
