@@ -184,7 +184,7 @@
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
-    <PackageVersion Include="TUnit" Version="1.90.1" />
+    <PackageVersion Include="TUnit" Version="1.90.2" />
     <!-- Contract Testing -->
     <PackageVersion Include="PactNet" Version="5.0.1" />
   </ItemGroup>
