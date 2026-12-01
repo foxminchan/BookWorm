@@ -31,5 +31,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\Aspire\BookWorm.ServiceDefaults\BookWorm.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\BookWorm.Chassis.Security\BookWorm.Chassis.Security.csproj" />
   </ItemGroup>
 </Project>

@@ -52,6 +52,7 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
 
     [Test]
     [Arguments(nameof(Chassis))]
+    [Arguments("Chassis.Security")]
     [Arguments(nameof(Constants))]
     [Arguments(nameof(SharedKernel))]
     public void GivenBuildingBlock_WhenCheckingDependencies_ThenShouldNotDependOnServices(
@@ -75,6 +76,24 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
         rule.Because(
                 $"{buildingBlockName} should be independent and not depend on specific services."
             )
+            .Check(Architecture);
+    }
+
+    [Test]
+    [Arguments(nameof(Finance))]
+    [Arguments(nameof(Notification))]
+    [Arguments(nameof(Scheduler))]
+    public void GivenNonSecurityService_WhenCheckingDependencies_ThenShouldNotDependOnChassisSecurity(
+        string serviceName
+    )
+    {
+        Types()
+            .That()
+            .Are(GetServiceTypes(serviceName))
+            .Should()
+            .NotDependOnAnyTypesThat()
+            .Are(ChassisSecurityServiceTypes)
+            .Because($"{serviceName} does not use BookWorm.Chassis.Security.")
             .Check(Architecture);
     }
 }

@@ -6,8 +6,6 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup Label="Integration">
-    <PackageReference Include="Microsoft.Identity.Web" />
-    <PackageReference Include="Microsoft.Identity.Web.AgentIdentities" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
     <PackageReference Include="WolverineFx.Kafka" />
     <PackageReference Include="WolverineFx.HealthChecks" />
@@ -50,6 +48,8 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
+    <!-- Temporary reference for AI/ until Phase 2 extracts BookWorm.Chassis.AI -->
+    <ProjectReference Include="..\BookWorm.Chassis.Security\BookWorm.Chassis.Security.csproj" />
     <ProjectReference Include="..\BookWorm.Constants\BookWorm.Constants.csproj" />
     <ProjectReference Include="..\BookWorm.SharedKernel\BookWorm.SharedKernel.csproj" />
   </ItemGroup>

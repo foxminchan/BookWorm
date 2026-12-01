@@ -18,6 +18,7 @@ public closed class ArchUnitBaseTest : BaseTest
             SchedulerAssembly,
             McpToolsAssembly,
             ChassisAssembly,
+            ChassisSecurityAssembly,
             ConstantsAssembly,
             SharedKernelAssembly
         )
@@ -103,6 +104,14 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Chassis));
 
+    protected static readonly IObjectProvider<IType> ChassisSecurityServiceTypes = ArchRuleDefinition
+        .Types()
+        .That()
+        .ResideInAssembly(ChassisSecurityAssembly)
+        .And()
+        .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
+        .As("Chassis.Security");
+
     protected static readonly IObjectProvider<IType> ConstantsServiceTypes = ArchRuleDefinition
         .Types()
         .That()
@@ -133,6 +142,7 @@ public closed class ArchUnitBaseTest : BaseTest
             nameof(Scheduler) => SchedulerServiceTypes,
             nameof(McpTools) => McpToolsServiceTypes,
             nameof(Chassis) => ChassisServiceTypes,
+            "Chassis.Security" => ChassisSecurityServiceTypes,
             nameof(Constants) => ConstantsServiceTypes,
             nameof(SharedKernel) => SharedKernelServiceTypes,
             _ => throw new ArgumentException($"Unknown service: {serviceName}"),
