@@ -39,7 +39,7 @@
     "better-auth": "^1.7.29"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
