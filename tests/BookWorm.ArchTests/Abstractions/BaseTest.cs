@@ -2,6 +2,7 @@ using BookWorm.Basket;
 using BookWorm.Catalog;
 using BookWorm.Chassis;
 using BookWorm.Chassis.AI.Agents;
+using BookWorm.Chassis.EventBus;
 using BookWorm.Chassis.Security.TokenExchange;
 using BookWorm.Chat;
 using BookWorm.Constants;
@@ -32,6 +33,9 @@ public closed class BaseTest
     protected static readonly Assembly McpToolsAssembly = typeof(IMcpToolsApiMarker).Assembly;
     protected static readonly Assembly ChassisAssembly = typeof(IChassisMarker).Assembly;
     protected static readonly Assembly ChassisAIAssembly = typeof(A2AClientFactory).Assembly;
+
+    protected static readonly Assembly ChassisEventBusAssembly = typeof(IntegrationEvent).Assembly;
+
     protected static readonly Assembly ChassisSecurityAssembly = typeof(AgentIdentityOptions).Assembly;
     protected static readonly Assembly ConstantsAssembly = typeof(IConstantsMarker).Assembly;
     protected static readonly Assembly SharedKernelAssembly = typeof(ISharedKernelMarker).Assembly;

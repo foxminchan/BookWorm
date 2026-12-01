@@ -18,6 +18,7 @@
   <Folder Name="/src/BuildingBlocks/">
     <Project Path="src/BuildingBlocks/BookWorm.Chassis/BookWorm.Chassis.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.Chassis.AI/BookWorm.Chassis.AI.csproj" />
+    <Project Path="src/BuildingBlocks/BookWorm.Chassis.EventBus/BookWorm.Chassis.EventBus.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.Chassis.Security/BookWorm.Chassis.Security.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.Constants/BookWorm.Constants.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.SharedKernel/BookWorm.SharedKernel.csproj" />

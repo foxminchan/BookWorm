@@ -7,10 +7,6 @@
   </ItemGroup>
   <ItemGroup Label="Integration">
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
-    <PackageReference Include="WolverineFx.Kafka" />
-    <PackageReference Include="WolverineFx.HealthChecks" />
-    <PackageReference Include="WolverineFx.Http.Marten" />
-    <PackageReference Include="WolverineFx.EntityFrameworkCore" />
     <PackageReference Include="Scrutor" />
     <PackageReference Include="Grpc.AspNetCore.Server.ClientFactory" />
   </ItemGroup>
