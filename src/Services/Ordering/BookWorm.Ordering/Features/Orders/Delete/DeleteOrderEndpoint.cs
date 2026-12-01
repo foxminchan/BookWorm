@@ -8,8 +8,9 @@ internal sealed class DeleteOrderEndpoint : IEndpoint<NoContent, OrderId, ISende
                 "/orders/{id}",
                 async (
                     [Description("The unique identifier of the order to be deleted")] OrderId id,
-                    ISender sender
-                ) => await HandleAsync(id, sender)
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesDelete()
             .WithTags(nameof(Order))

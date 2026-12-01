@@ -13,8 +13,9 @@ internal sealed class CreateBookEndpoint
                 async (
                     [FromForm] CreateBookCommand command,
                     ISender sender,
-                    LinkGenerator linker
-                ) => await HandleAsync(command, sender, linker)
+                    LinkGenerator linker,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(command, sender, linker, cancellationToken)
             )
             .Accepts<CreateBookCommand>(MediaTypeNames.Multipart.FormData)
             .ProducesPost<BookId>()

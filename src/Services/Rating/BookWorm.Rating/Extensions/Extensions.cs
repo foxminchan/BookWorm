@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using BookWorm.Chassis.Caching;
 using BookWorm.Chassis.CQRS;
+using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Chassis.Security.Extensions;
@@ -8,7 +9,6 @@ using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.Rating.Configurations;
 using BookWorm.Rating.Infrastructure.AI;
 using BookWorm.Rating.Infrastructure.Summarizer;
-using BookWorm.ServiceDefaults.ApiSpecification.OpenApi.Transformers;
 using BookWorm.ServiceDefaults.Cors;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Identity.Web;

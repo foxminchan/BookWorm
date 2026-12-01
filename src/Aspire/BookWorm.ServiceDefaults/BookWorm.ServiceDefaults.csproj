@@ -2,14 +2,11 @@
   <PropertyGroup>
     <IsAspireSharedProject>true</IsAspireSharedProject>
     <NoWarn>EXTEXP0001</NoWarn>
-    <InterceptorsNamespaces>$(InterceptorsNamespaces);Microsoft.AspNetCore.OpenApi.Generated</InterceptorsNamespaces>
   </PropertyGroup>
   <ItemGroup Label="Framework">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup Label="HTTP Communication">
-    <PackageReference Include="Grpc.AspNetCore.HealthChecks" />
-    <PackageReference Include="Grpc.AspNetCore.Server.ClientFactory" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
     <PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
   </ItemGroup>

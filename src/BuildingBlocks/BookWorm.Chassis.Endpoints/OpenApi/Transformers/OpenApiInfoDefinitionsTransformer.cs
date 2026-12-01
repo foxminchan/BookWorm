@@ -1,9 +1,10 @@
-﻿using Asp.Versioning.ApiExplorer;
+using Asp.Versioning.ApiExplorer;
 using BookWorm.Chassis.Utilities.Configurations;
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
 
-namespace BookWorm.ServiceDefaults.ApiSpecification.OpenApi.Transformers;
+namespace BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 
 internal sealed class OpenApiInfoDefinitionsTransformer<T>(T appSettings)
     : IOpenApiDocumentTransformer

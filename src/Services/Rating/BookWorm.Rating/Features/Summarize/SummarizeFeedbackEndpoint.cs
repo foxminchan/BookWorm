@@ -8,8 +8,9 @@ internal sealed class SummarizeFeedbackEndpoint : IEndpoint<Ok<SummarizeResult>,
                 "/{id}/summarize",
                 async (
                     [Description("The unique identifier of the book to be summarized")] BookId id,
-                    ISender sender
-                ) => await HandleAsync(id, sender)
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesGet<SummarizeResult>(hasNotFound: true)
             .WithTags(nameof(Feedback))

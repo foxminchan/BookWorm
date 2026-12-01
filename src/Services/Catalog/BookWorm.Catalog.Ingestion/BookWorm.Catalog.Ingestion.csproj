@@ -14,6 +14,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../Aspire/BookWorm.ServiceDefaults/BookWorm.ServiceDefaults.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/BookWorm.Chassis.AI/BookWorm.Chassis.AI.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/BookWorm.Chassis.EventBus/BookWorm.Chassis.EventBus.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None

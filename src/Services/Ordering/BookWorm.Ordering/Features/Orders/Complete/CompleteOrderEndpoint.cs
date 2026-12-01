@@ -14,8 +14,9 @@ internal sealed class CompleteOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, Orde
                         string key,
                     [Description("The unique identifier of the order to be completed")]
                         OrderId orderId,
-                    ISender sender
-                ) => await HandleAsync(orderId, sender)
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(orderId, sender, cancellationToken)
             )
             .ProducesPatch<OrderDetailDto>(false)
             .WithIdempotency()

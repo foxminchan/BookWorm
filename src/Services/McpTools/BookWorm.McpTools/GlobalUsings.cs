@@ -8,7 +8,6 @@ global using BookWorm.McpTools.Grpc;
 global using BookWorm.McpTools.Grpc.Services.Book;
 global using BookWorm.McpTools.Models;
 global using BookWorm.ServiceDefaults;
-global using BookWorm.ServiceDefaults.ApiSpecification.OpenApi;
 global using BookWorm.ServiceDefaults.Kestrel;
 global using Microsoft.Extensions.AI;
 global using Microsoft.Extensions.Diagnostics.HealthChecks;

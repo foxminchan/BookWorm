@@ -1,8 +1,9 @@
+using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.Configuration;
 using Microsoft.OpenApi;
 
-namespace BookWorm.ServiceDefaults.ApiSpecification.OpenApi.Transformers;
+namespace BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 
 internal sealed class SecuritySchemeDefinitionsTransformer(IConfiguration configuration)
     : IOpenApiDocumentTransformer
@@ -13,7 +14,7 @@ internal sealed class SecuritySchemeDefinitionsTransformer(IConfiguration config
         CancellationToken cancellationToken
     )
     {
-        var scopes = configuration[$"{Microsoft.Identity.Web.Constants.AzureAd}:Scopes"]
+        var scopes = configuration["AzureAd:Scopes"]
             ?.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .ToDictionary(scope => scope, scope => scope);
 

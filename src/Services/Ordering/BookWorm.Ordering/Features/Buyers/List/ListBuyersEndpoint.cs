@@ -7,8 +7,13 @@ internal sealed class ListBuyersEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("/buyers", async ([AsParameters] ListBuyersQuery query, ISender sender) =>
-                await HandleAsync(query, sender)
+        app.MapGet(
+                "/buyers",
+                async (
+                    [AsParameters] ListBuyersQuery query,
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(query, sender, cancellationToken)
             )
             .ProducesGet<PagedResult<BuyerDto>>()
             .WithPaginationHeaders()

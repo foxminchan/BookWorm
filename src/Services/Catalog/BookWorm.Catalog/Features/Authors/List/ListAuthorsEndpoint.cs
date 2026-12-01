@@ -4,7 +4,9 @@ internal sealed class ListAuthorsEndpoint : IEndpoint<Ok<IReadOnlyList<AuthorDto
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("/authors", async (ISender sender) => await HandleAsync(sender))
+        app.MapGet("/authors", async (ISender sender, CancellationToken cancellationToken) =>
+                await HandleAsync(sender, cancellationToken)
+            )
             .ProducesGet<IReadOnlyList<AuthorDto>>()
             .WithTags(nameof(Author))
             .WithName(nameof(ListAuthorsEndpoint))

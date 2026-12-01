@@ -7,37 +7,46 @@ namespace BookWorm.Rating.Tools;
 
 public sealed class ReviewTool
 {
-    private readonly Func<Guid, Task<string>> _getCustomerReviews;
+    private readonly Func<Guid, CancellationToken, Task<string>> _getCustomerReviews;
 
     public ReviewTool(IServiceScopeFactory scopeFactory)
     {
-        _getCustomerReviews = async bookId =>
+        _getCustomerReviews = async (bookId, cancellationToken) =>
         {
             await using var scope = scopeFactory.CreateAsyncScope();
             var sender = scope.ServiceProvider.GetRequiredService<ISender>();
 
-            return await GetCustomerReviewsAsync(sender, bookId);
+            return await GetCustomerReviewsAsync(sender, bookId, cancellationToken);
         };
     }
 
     internal ReviewTool(ISender sender)
     {
-        _getCustomerReviews = bookId => GetCustomerReviewsAsync(sender, bookId);
+        _getCustomerReviews = (bookId, cancellationToken) =>
+            GetCustomerReviewsAsync(sender, bookId, cancellationToken);
     }
 
     [Description(
         "Fetches all reviews and ratings for a book, returning review IDs, ratings, and comments in JSON"
     )]
     public Task<string> GetCustomerReviews(
-        [Description("The ID of the book to get the review for")] Guid bookId
+        [Description("The ID of the book to get the review for")] Guid bookId,
+        CancellationToken cancellationToken = default
     )
     {
-        return _getCustomerReviews(bookId);
+        return _getCustomerReviews(bookId, cancellationToken);
     }
 
-    private static async Task<string> GetCustomerReviewsAsync(ISender sender, Guid bookId)
+    private static async Task<string> GetCustomerReviewsAsync(
+        ISender sender,
+        Guid bookId,
+        CancellationToken cancellationToken
+    )
     {
-        var reviews = await sender.Send(new ListFeedbacksQuery(bookId, 1, int.MaxValue));
+        var reviews = await sender.Send(
+            new ListFeedbacksQuery(bookId, 1, int.MaxValue),
+            cancellationToken
+        );
 
         return reviews.Count > 0
             ? JsonSerializer.Serialize(

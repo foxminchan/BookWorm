@@ -14,7 +14,8 @@ public static class MigrateDbContextExtensions
     extension(IServiceProvider services)
     {
         private async Task MigrateDbContextAsync<TContext>(
-            Func<TContext, IServiceProvider, Task> seeder
+            Func<TContext, IServiceProvider, CancellationToken, Task> seeder,
+            CancellationToken cancellationToken
         )
             where TContext : DbContext
         {
@@ -40,10 +41,17 @@ public static class MigrateDbContextExtensions
 
                 if (strategy is not null && context is not null)
                 {
-                    await strategy.ExecuteAsync(() => InvokeSeeder(seeder, context, scopeServices));
+                    await strategy.ExecuteAsync(
+                        ct => InvokeSeeder(seeder, context, scopeServices, ct),
+                        cancellationToken
+                    );
                 }
 
                 activity?.SetStatus(ActivityStatusCode.Ok);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {
@@ -75,9 +83,10 @@ public static class MigrateDbContextExtensions
     }
 
     private static async Task InvokeSeeder<TContext>(
-        Func<TContext, IServiceProvider, Task> seeder,
+        Func<TContext, IServiceProvider, CancellationToken, Task> seeder,
         TContext context,
-        IServiceProvider services
+        IServiceProvider services,
+        CancellationToken cancellationToken
     )
         where TContext : DbContext?
     {
@@ -89,10 +98,14 @@ public static class MigrateDbContextExtensions
 
         try
         {
-            await context?.Database.MigrateAsync()!;
-            await seeder(context, services);
+            await context?.Database.MigrateAsync(cancellationToken)!;
+            await seeder(context, services, cancellationToken);
 
             activity?.SetStatus(ActivityStatusCode.Ok);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -121,7 +134,7 @@ public static class MigrateDbContextExtensions
         public IServiceCollection AddMigration<TContext>()
             where TContext : DbContext
         {
-            return services.AddMigration<TContext>((_, _) => Task.CompletedTask);
+            return services.AddMigration<TContext>((_, _, _) => Task.CompletedTask);
         }
 
         /// <summary>
@@ -137,7 +150,7 @@ public static class MigrateDbContextExtensions
         ///     This method also registers OpenTelemetry tracing for the migration activity source.
         /// </remarks>
         public IServiceCollection AddMigration<TContext>(
-            Func<TContext, IServiceProvider, Task> seeder
+            Func<TContext, IServiceProvider, CancellationToken, Task> seeder
         )
             where TContext : DbContext
         {
@@ -166,20 +179,21 @@ public static class MigrateDbContextExtensions
         {
             services.AddScoped<IDbSeeder<TContext>, TDbSeeder>();
             return services.AddMigration<TContext>(
-                (context, sp) => sp.GetRequiredService<IDbSeeder<TContext>>().SeedAsync(context)
+                (context, sp, ct) =>
+                    sp.GetRequiredService<IDbSeeder<TContext>>().SeedAsync(context, ct)
             );
         }
     }
 
     private sealed class MigrationHostedService<TContext>(
         IServiceProvider serviceProvider,
-        Func<TContext, IServiceProvider, Task> seeder
+        Func<TContext, IServiceProvider, CancellationToken, Task> seeder
     ) : BackgroundService
         where TContext : DbContext
     {
         public override Task StartAsync(CancellationToken cancellationToken)
         {
-            return serviceProvider.MigrateDbContextAsync(seeder);
+            return serviceProvider.MigrateDbContextAsync(seeder, cancellationToken);
         }
 
         protected override Task ExecuteAsync(CancellationToken stoppingToken)
@@ -192,5 +206,5 @@ public static class MigrateDbContextExtensions
 public interface IDbSeeder<in TContext>
     where TContext : DbContext
 {
-    Task SeedAsync(TContext context);
+    Task SeedAsync(TContext context, CancellationToken cancellationToken = default);
 }

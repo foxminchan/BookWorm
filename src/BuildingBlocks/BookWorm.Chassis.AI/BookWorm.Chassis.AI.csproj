@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);MAAI001;MCPEXP005;OPENAI001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup Label="Framework">
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup Label="Integration">
+    <PackageReference Include="Refit.HttpClientFactory" />
+  </ItemGroup>
+  <ItemGroup Label="Data">
+    <PackageReference Include="CommunityToolkit.VectorData.Qdrant" />
+  </ItemGroup>
+  <ItemGroup Label="Azure AI &amp; Foundry">
+    <PackageReference Include="ElBruno.AI.Decisions.Foundry" />
+    <PackageReference Include="Aspire.Azure.AI.Projects" />
+    <PackageReference Include="Aspire.Azure.AI.Extensions.OpenAI" />
+  </ItemGroup>
+  <ItemGroup Label="Agent Framework">
+    <PackageReference Include="Microsoft.Agents.AI.A2A" />
+    <PackageReference Include="Microsoft.Agents.AI.Hosting.A2A.AspNetCore" />
+    <PackageReference Include="Microsoft.Agents.AI.Declarative" />
+  </ItemGroup>
+  <ItemGroup Label="Agent Governance">
+    <PackageReference Include="Microsoft.AgentGovernance.Extensions.Microsoft.Agents" />
+    <PackageReference Include="Microsoft.AgentGovernance.Extensions.ModelContextProtocol" />
+  </ItemGroup>
+  <ItemGroup Label="Protocol">
+    <PackageReference Include="A2A.Grpc.AspNetCore" />
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <PackageReference Include="ModelContextProtocol.Extensions.Skills" />
+  </ItemGroup>
+  <ItemGroup Label="Governance Policies">
+    <Content Include="Governance\Policies\default.yaml">
+      <Link>AI\Governance\Policies\default.yaml</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BookWorm.Chassis\BookWorm.Chassis.csproj" />
+    <ProjectReference Include="..\BookWorm.Chassis.Security\BookWorm.Chassis.Security.csproj" />
+    <ProjectReference Include="..\BookWorm.Constants\BookWorm.Constants.csproj" />
+  </ItemGroup>
+</Project>

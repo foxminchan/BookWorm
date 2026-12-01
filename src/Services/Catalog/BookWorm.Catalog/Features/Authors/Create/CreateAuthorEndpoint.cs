@@ -4,8 +4,13 @@ internal sealed class CreateAuthorEndpoint : IEndpoint<Ok<AuthorId>, CreateAutho
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("/authors", async (CreateAuthorCommand command, ISender sender) =>
-                await HandleAsync(command, sender)
+        app.MapPost(
+                "/authors",
+                async (
+                    CreateAuthorCommand command,
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(command, sender, cancellationToken)
             )
             .ProducesPostWithoutLocation<AuthorId>()
             .WithTags(nameof(Author))

@@ -4,7 +4,7 @@ namespace BookWorm.Chat.Agents.QA;
 
 internal static class QAAgentRegistration
 {
-    private const string DefinitionFile = "Agents/CustomerSupport/qa-agent.yaml";
+    private const string DefinitionFile = "Agents/QA/qa-agent.yaml";
 
     extension(IHostApplicationBuilder builder)
     {
@@ -12,8 +12,6 @@ internal static class QAAgentRegistration
         {
             builder.AddAIAgent(Constants.Other.Agents.QAAgent, (sp, key) =>
             {
-                var compactionProvider = CompactionPipelineFactory.CreateLight();
-
                 var chatClient = sp.GetRequiredService<IChatClient>()
                     .AsBuilder()
                     .UseAGUIClientContext()
@@ -21,24 +19,23 @@ internal static class QAAgentRegistration
                         sp,
                         HarnessProviderFactory.CreateQAAgentToolSelectionOptions()
                     )
-                    .UsePIIMiddleware(sp)
-                    .UseFunctionInvocation()
-                    .UseGuardrailMiddleware()
-                    .UseAIContextProviders(compactionProvider)
+                    .UseAgentPipeline(sp, CompactionPipelineFactory.CreateLight())
                     .Build(sp);
 
-                var mcpClient = sp.GetRequiredService<McpClient>();
-                var skillsProvider = mcpClient.CreateSkillsProvider(
-                    new HashSet<string>(["store-policies"], StringComparer.OrdinalIgnoreCase),
-                    sp.GetService<ILoggerFactory>()
+                return chatClient.CreateGovernedAgent(
+                    sp,
+                    DefinitionFile,
+                    key,
+                    new()
+                    {
+                        McpClient = sp.GetRequiredService<McpClient>(),
+                        AllowMcpSkills = true,
+                        SkillNames = new HashSet<string>(
+                            ["store-policies"],
+                            StringComparer.OrdinalIgnoreCase
+                        ),
+                    }
                 );
-
-                var (options, _) = AgentDefinitionLoader.Load(DefinitionFile, key);
-                options.AIContextProviders = [skillsProvider];
-
-                var agent = new ChatClientAgent(chatClient, options);
-
-                return agent.WithBookWormGovernance(sp, key);
             });
         }
     }

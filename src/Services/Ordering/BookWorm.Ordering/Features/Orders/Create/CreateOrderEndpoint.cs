@@ -14,8 +14,9 @@ internal sealed class CreateOrderEndpoint : IEndpoint<Created<OrderId>, ISender,
                     [Description("The idempotency key of the order to be created")]
                         string key,
                     ISender sender,
-                    LinkGenerator linker
-                ) => await HandleAsync(sender, linker)
+                    LinkGenerator linker,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(sender, linker, cancellationToken)
             )
             .ProducesPost<OrderId>(false)
             .WithIdempotency()

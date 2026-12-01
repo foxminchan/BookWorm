@@ -16,8 +16,9 @@ internal sealed class CreateBuyerEndpoint
                         string key,
                     CreateBuyerCommand command,
                     ISender sender,
-                    LinkGenerator linker
-                ) => await HandleAsync(command, sender, linker)
+                    LinkGenerator linker,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(command, sender, linker, cancellationToken)
             )
             .ProducesPost<BuyerId>()
             .WithIdempotency()

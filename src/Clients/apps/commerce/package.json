@@ -56,7 +56,7 @@
     "@workspace/validations": "workspace:*",
     "better-auth": "^1.7.29",
     "date-fns": "^4.4.0",
-    "jotai": "^3.0.2",
+    "jotai": "^3.1.0",
     "jotai-tanstack-query": "^0.11.0",
     "lucide-react": "^1.85.0",
     "next": "^16.4.6",

@@ -8,8 +8,13 @@ internal sealed class ListBooksEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapQuery("/books", async ([FromBody] ListBooksQuery? query, ISender sender) =>
-                await HandleAsync(query ?? new(), sender)
+        app.MapQuery(
+                "/books",
+                async (
+                    [FromBody] ListBooksQuery? query,
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(query ?? new(), sender, cancellationToken)
             )
             .WithPaginationHeaders()
             .ProducesQuery<PagedResult<BookDto>>(true)

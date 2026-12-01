@@ -8,8 +8,9 @@ internal sealed class DeleteBookEndpoint : IEndpoint<NoContent, BookId, ISender>
                 "/books/{id}",
                 async (
                     [Description("The unique identifier of the book to be deleted")] BookId id,
-                    ISender sender
-                ) => await HandleAsync(id, sender)
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesDelete()
             .WithTags(nameof(Book))

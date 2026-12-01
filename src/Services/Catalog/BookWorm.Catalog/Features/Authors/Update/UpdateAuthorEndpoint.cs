@@ -4,8 +4,13 @@ internal sealed class UpdateAuthorEndpoint : IEndpoint<NoContent, UpdateAuthorCo
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPut("/authors", async (UpdateAuthorCommand command, ISender sender) =>
-                await HandleAsync(command, sender)
+        app.MapPut(
+                "/authors",
+                async (
+                    UpdateAuthorCommand command,
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(command, sender, cancellationToken)
             )
             .ProducesPut()
             .WithTags(nameof(Author))

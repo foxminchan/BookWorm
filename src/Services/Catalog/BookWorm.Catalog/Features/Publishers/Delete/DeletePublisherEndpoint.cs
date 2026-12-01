@@ -9,8 +9,9 @@ internal sealed class DeletePublisherEndpoint : IEndpoint<NoContent, PublisherId
                 async (
                     [Description("The unique identifier of the publisher to be deleted")]
                         PublisherId id,
-                    ISender sender
-                ) => await HandleAsync(id, sender)
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesDelete()
             .WithTags(nameof(Publisher))

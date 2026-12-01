@@ -6,13 +6,12 @@ namespace BookWorm.Chat.Agents.Book;
 
 internal static class BookAgentRegistration
 {
-    private const string DefinitionFile = "Agents/BookSearch/book-agent.yaml";
+    private const string DefinitionFile = "Agents/Book/book-agent.yaml";
 
-    private const string CatalogResearcherDefinitionFile =
-        "Agents/BookSearch/catalog-researcher.yaml";
+    private const string CatalogResearcherDefinitionFile = "Agents/Book/catalog-researcher.yaml";
 
     private const string RecommendationResearcherDefinitionFile =
-        "Agents/BookSearch/recommendation-researcher.yaml";
+        "Agents/Book/recommendation-researcher.yaml";
 
     private const string FileMemoryRootConfigKey = "Chat:Harness:FileMemory:Root";
 
@@ -31,44 +30,41 @@ internal static class BookAgentRegistration
 
             builder.AddAIAgent(Constants.Other.Agents.BookAgent, (sp, key) =>
             {
-                var compactionProvider = CompactionPipelineFactory.CreateFull(
-                    sp.GetRequiredService<IChatClient>()
-                );
-
-                var chatClient = sp.GetRequiredService<IChatClient>()
+                var baseChatClient = sp.GetRequiredService<IChatClient>();
+                var chatClient = baseChatClient
                     .AsBuilder()
                     .UseAGUIClientContext()
                     .UseDecisionToolSelection(
                         sp,
                         HarnessProviderFactory.CreateBookAgentToolSelectionOptions()
                     )
-                    .UsePIIMiddleware(sp)
-                    .UseFunctionInvocation()
-                    .UseGuardrailMiddleware()
-                    .UseAIContextProviders(compactionProvider)
+                    .UseAgentPipeline(sp, CompactionPipelineFactory.CreateFull(baseChatClient))
                     .Build(sp);
 
+                var configuration = sp.GetRequiredService<IConfiguration>();
                 var mcpClient = sp.GetRequiredService<McpClient>();
-                var skillsProvider = mcpClient.CreateSkillsProvider(
-                    new HashSet<string>(["book-catalog"], StringComparer.OrdinalIgnoreCase),
-                    sp.GetService<ILoggerFactory>()
+                var fileMemoryRoot = configuration.GetValue(
+                    FileMemoryRootConfigKey,
+                    Path.Combine(AppContext.BaseDirectory, "agent-files")
                 );
 
-                var fileMemoryRoot = sp.GetRequiredService<IConfiguration>()
-                    .GetValue(
-                        FileMemoryRootConfigKey,
-                        Path.Combine(AppContext.BaseDirectory, "agent-files")
-                    );
-
                 var (todoProvider, modeProvider) = HarnessProviderFactory.CreatePlanningProviders();
-
                 var fileMemoryProvider = HarnessProviderFactory.CreateFileMemoryProvider(
                     fileMemoryRoot
                 );
 
-                var (options, toolNames) = AgentDefinitionLoader.Load(DefinitionFile, key);
-                var chatOptions = options.ChatOptions;
-                var catalogTools = mcpClient.GetAgentTools(toolNames);
+                List<AIContextProvider> contextProviders =
+                [
+                    todoProvider,
+                    modeProvider,
+                    fileMemoryProvider,
+                ];
+
+                if (sp.GetService<FoundryMemoryProvider>() is { } foundryMemoryProvider)
+                {
+                    contextProviders.Add(foundryMemoryProvider);
+                }
+
                 var catalogResearcher = chatClient.InitSubAgent(
                     sp,
                     mcpClient,
@@ -83,30 +79,33 @@ internal static class BookAgentRegistration
                     "book-recommendation-researcher"
                 );
 
-                chatOptions?.Tools = [
-                    .. catalogTools,
-                    .. SubAgentFactory.Create(catalogResearcher, recommendationResearcher),
-                ];
-                options.AllowConcurrentInvocation = true;
-
-                List<AIContextProvider> contextProviders =
-                [
-                    skillsProvider,
-                    todoProvider,
-                    modeProvider,
-                    fileMemoryProvider,
-                ];
-
-                if (sp.GetService<FoundryMemoryProvider>() is { } foundryMemoryProvider)
-                {
-                    contextProviders.Add(foundryMemoryProvider);
-                }
-
-                options.AIContextProviders = contextProviders;
-
-                var agent = new ChatClientAgent(chatClient, options);
-
-                return agent.WithBookWormGovernance(sp, key);
+                return chatClient.CreateGovernedAgent(
+                    sp,
+                    DefinitionFile,
+                    key,
+                    new()
+                    {
+                        McpClient = mcpClient,
+                        IncludeDeclaredMcpTools = true,
+                        AllowMcpSkills = true,
+                        SkillNames = new HashSet<string>(
+                            ["book-catalog"],
+                            StringComparer.OrdinalIgnoreCase
+                        ),
+                        AdditionalTools = SubAgentFactory.Create(
+                            catalogResearcher,
+                            recommendationResearcher
+                        ),
+                        AdditionalContextProviders = contextProviders,
+                        AllowConcurrentInvocation = true,
+                        ConfigureAgent = agent =>
+                            HarnessProviderFactory.WrapWithTodoLoop(
+                                agent,
+                                configuration,
+                                sp.GetService<ILoggerFactory>()
+                            ),
+                    }
+                );
             });
         }
     }

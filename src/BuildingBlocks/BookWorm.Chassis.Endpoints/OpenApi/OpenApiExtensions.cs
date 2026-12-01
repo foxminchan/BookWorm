@@ -1,8 +1,12 @@
-using BookWorm.ServiceDefaults.ApiSpecification.OpenApi.Transformers;
+using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
-namespace BookWorm.ServiceDefaults.ApiSpecification.OpenApi;
+namespace BookWorm.Chassis.Endpoints.OpenApi;
 
 public static class OpenApiExtensions
 {

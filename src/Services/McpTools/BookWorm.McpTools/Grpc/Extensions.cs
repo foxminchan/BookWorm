@@ -1,4 +1,5 @@
 using BookWorm.Catalog.Grpc.Services;
+using BookWorm.Chassis.Http;
 using BookWorm.Chassis.Utilities;
 using BookWorm.Chassis.Utilities.Configurations;
 

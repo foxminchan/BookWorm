@@ -18,6 +18,12 @@ public closed class ArchUnitBaseTest : BaseTest
             SchedulerAssembly,
             McpToolsAssembly,
             ChassisAssembly,
+            ChassisAIAssembly,
+            ChassisDataAssembly,
+            ChassisEndpointsAssembly,
+            ChassisEventBusAssembly,
+            ChassisHttpAssembly,
+            ChassisSecurityAssembly,
             ConstantsAssembly,
             SharedKernelAssembly
         )
@@ -103,6 +109,57 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Chassis));
 
+    protected static readonly IObjectProvider<IType> ChassisAIServiceTypes = ArchRuleDefinition
+        .Types()
+        .That()
+        .ResideInAssembly(ChassisAIAssembly)
+        .And()
+        .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
+        .As("Chassis.AI");
+
+    protected static readonly IObjectProvider<IType> ChassisDataServiceTypes = ArchRuleDefinition
+        .Types()
+        .That()
+        .ResideInAssembly(ChassisDataAssembly)
+        .And()
+        .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
+        .As("Chassis.Data");
+
+    protected static readonly IObjectProvider<IType> ChassisEndpointsServiceTypes =
+        ArchRuleDefinition
+            .Types()
+            .That()
+            .ResideInAssembly(ChassisEndpointsAssembly)
+            .And()
+            .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
+            .As("Chassis.Endpoints");
+
+    protected static readonly IObjectProvider<IType> ChassisEventBusServiceTypes =
+        ArchRuleDefinition
+            .Types()
+            .That()
+            .ResideInAssembly(ChassisEventBusAssembly)
+            .And()
+            .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
+            .As("Chassis.EventBus");
+
+    protected static readonly IObjectProvider<IType> ChassisHttpServiceTypes = ArchRuleDefinition
+        .Types()
+        .That()
+        .ResideInAssembly(ChassisHttpAssembly)
+        .And()
+        .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
+        .As("Chassis.Http");
+
+    protected static readonly IObjectProvider<IType> ChassisSecurityServiceTypes =
+        ArchRuleDefinition
+            .Types()
+            .That()
+            .ResideInAssembly(ChassisSecurityAssembly)
+            .And()
+            .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
+            .As("Chassis.Security");
+
     protected static readonly IObjectProvider<IType> ConstantsServiceTypes = ArchRuleDefinition
         .Types()
         .That()
@@ -133,6 +190,12 @@ public closed class ArchUnitBaseTest : BaseTest
             nameof(Scheduler) => SchedulerServiceTypes,
             nameof(McpTools) => McpToolsServiceTypes,
             nameof(Chassis) => ChassisServiceTypes,
+            "Chassis.AI" => ChassisAIServiceTypes,
+            "Chassis.Data" => ChassisDataServiceTypes,
+            "Chassis.Endpoints" => ChassisEndpointsServiceTypes,
+            "Chassis.EventBus" => ChassisEventBusServiceTypes,
+            "Chassis.Http" => ChassisHttpServiceTypes,
+            "Chassis.Security" => ChassisSecurityServiceTypes,
             nameof(Constants) => ConstantsServiceTypes,
             nameof(SharedKernel) => SharedKernelServiceTypes,
             _ => throw new ArgumentException($"Unknown service: {serviceName}"),

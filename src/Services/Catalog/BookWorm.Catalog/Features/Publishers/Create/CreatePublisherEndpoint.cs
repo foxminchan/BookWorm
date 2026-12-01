@@ -5,8 +5,13 @@ internal sealed class CreatePublisherEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("/publishers", async (CreatePublisherCommand command, ISender sender) =>
-                await HandleAsync(command, sender)
+        app.MapPost(
+                "/publishers",
+                async (
+                    CreatePublisherCommand command,
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(command, sender, cancellationToken)
             )
             .ProducesPostWithoutLocation<PublisherId>()
             .WithTags(nameof(Publisher))
