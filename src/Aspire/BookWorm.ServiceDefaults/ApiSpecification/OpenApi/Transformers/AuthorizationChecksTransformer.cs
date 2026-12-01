@@ -13,7 +13,7 @@ internal sealed class AuthorizationChecksTransformer(IConfiguration configuratio
         CancellationToken cancellationToken
     )
     {
-        var scopes = configuration[$"{Microsoft.Identity.Web.Constants.AzureAd}:Scopes"]
+        var scopes = configuration["AzureAd:Scopes"]
             ?.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
         if (scopes is not { Length: > 0 })

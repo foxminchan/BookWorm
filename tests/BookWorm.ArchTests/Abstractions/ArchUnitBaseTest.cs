@@ -18,6 +18,7 @@ public closed class ArchUnitBaseTest : BaseTest
             SchedulerAssembly,
             McpToolsAssembly,
             ChassisAssembly,
+            ChassisAIAssembly,
             ChassisSecurityAssembly,
             ConstantsAssembly,
             SharedKernelAssembly
@@ -104,6 +105,14 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Chassis));
 
+    protected static readonly IObjectProvider<IType> ChassisAIServiceTypes = ArchRuleDefinition
+        .Types()
+        .That()
+        .ResideInAssembly(ChassisAIAssembly)
+        .And()
+        .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
+        .As("Chassis.AI");
+
     protected static readonly IObjectProvider<IType> ChassisSecurityServiceTypes = ArchRuleDefinition
         .Types()
         .That()
@@ -142,6 +151,7 @@ public closed class ArchUnitBaseTest : BaseTest
             nameof(Scheduler) => SchedulerServiceTypes,
             nameof(McpTools) => McpToolsServiceTypes,
             nameof(Chassis) => ChassisServiceTypes,
+            "Chassis.AI" => ChassisAIServiceTypes,
             "Chassis.Security" => ChassisSecurityServiceTypes,
             nameof(Constants) => ConstantsServiceTypes,
             nameof(SharedKernel) => SharedKernelServiceTypes,

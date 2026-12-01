@@ -52,6 +52,7 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
 
     [Test]
     [Arguments(nameof(Chassis))]
+    [Arguments("Chassis.AI")]
     [Arguments("Chassis.Security")]
     [Arguments(nameof(Constants))]
     [Arguments(nameof(SharedKernel))]
@@ -94,6 +95,26 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
             .NotDependOnAnyTypesThat()
             .Are(ChassisSecurityServiceTypes)
             .Because($"{serviceName} does not use BookWorm.Chassis.Security.")
+            .Check(Architecture);
+    }
+
+    [Test]
+    [Arguments(nameof(Basket))]
+    [Arguments(nameof(Finance))]
+    [Arguments(nameof(Notification))]
+    [Arguments(nameof(Ordering))]
+    [Arguments(nameof(Scheduler))]
+    public void GivenNonAIService_WhenCheckingDependencies_ThenShouldNotDependOnChassisAI(
+        string serviceName
+    )
+    {
+        Types()
+            .That()
+            .Are(GetServiceTypes(serviceName))
+            .Should()
+            .NotDependOnAnyTypesThat()
+            .Are(ChassisAIServiceTypes)
+            .Because($"{serviceName} does not use BookWorm.Chassis.AI.")
             .Check(Architecture);
     }
 }

@@ -6,4 +6,7 @@
     <PackageReference Include="Microsoft.Identity.Web" />
     <PackageReference Include="Microsoft.Identity.Web.AgentIdentities" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BookWorm.Chassis\BookWorm.Chassis.csproj" />
+  </ItemGroup>
 </Project>

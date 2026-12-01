@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <NoWarn>$(NoWarn);EXTEXP0003;MAAI001;MCPEXP005;OPENAI001</NoWarn>
+    <NoWarn>$(NoWarn);EXTEXP0003</NoWarn>
   </PropertyGroup>
   <ItemGroup Label="Framework">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -12,7 +12,7 @@
     <PackageReference Include="WolverineFx.Http.Marten" />
     <PackageReference Include="WolverineFx.EntityFrameworkCore" />
     <PackageReference Include="Scrutor" />
-    <PackageReference Include="Refit.HttpClientFactory" />
+    <PackageReference Include="Grpc.AspNetCore.Server.ClientFactory" />
   </ItemGroup>
   <ItemGroup Label="Data">
     <PackageReference Include="EFCore.NamingConventions" />
@@ -22,34 +22,13 @@
     <PackageReference Include="ZiggyCreatures.FusionCache.Backplane.StackExchangeRedis" />
     <PackageReference Include="ZiggyCreatures.FusionCache.Locking.Distributed.Redis" />
     <PackageReference Include="ZiggyCreatures.FusionCache.Serialization.SystemTextJson" />
-    <PackageReference Include="CommunityToolkit.VectorData.Qdrant" />
-  </ItemGroup>
-  <ItemGroup Label="AI">
-    <PackageReference Include="A2A.Grpc.AspNetCore" />
-    <PackageReference Include="ElBruno.AI.Decisions.Foundry" />
-    <PackageReference Include="Aspire.Azure.AI.Projects" />
-    <PackageReference Include="Aspire.Azure.AI.Extensions.OpenAI" />
-    <PackageReference Include="Microsoft.Agents.AI.A2A" />
-    <PackageReference Include="Microsoft.Agents.AI.Hosting.A2A.AspNetCore" />
-    <PackageReference Include="Microsoft.Agents.AI.Declarative" />
-    <PackageReference Include="Microsoft.AgentGovernance.Extensions.Microsoft.Agents" />
-    <PackageReference Include="Microsoft.AgentGovernance.Extensions.ModelContextProtocol" />
-    <PackageReference Include="ModelContextProtocol.AspNetCore" />
-    <PackageReference Include="ModelContextProtocol.Extensions.Skills" />
   </ItemGroup>
   <ItemGroup Label="Telemetry">
     <PackageReference Include="Microsoft.AspNetCore.Diagnostics.Middleware" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
   </ItemGroup>
-  <ItemGroup Label="Governance Policies">
-    <Content Include="AI\Governance\Policies\default.yaml">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
   <ItemGroup>
-    <!-- Temporary reference for AI/ until Phase 2 extracts BookWorm.Chassis.AI -->
-    <ProjectReference Include="..\BookWorm.Chassis.Security\BookWorm.Chassis.Security.csproj" />
     <ProjectReference Include="..\BookWorm.Constants\BookWorm.Constants.csproj" />
     <ProjectReference Include="..\BookWorm.SharedKernel\BookWorm.SharedKernel.csproj" />
   </ItemGroup>

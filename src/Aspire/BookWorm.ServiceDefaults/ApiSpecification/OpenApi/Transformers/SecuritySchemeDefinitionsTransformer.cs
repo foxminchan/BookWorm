@@ -13,7 +13,7 @@ internal sealed class SecuritySchemeDefinitionsTransformer(IConfiguration config
         CancellationToken cancellationToken
     )
     {
-        var scopes = configuration[$"{Microsoft.Identity.Web.Constants.AzureAd}:Scopes"]
+        var scopes = configuration["AzureAd:Scopes"]
             ?.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .ToDictionary(scope => scope, scope => scope);
 
