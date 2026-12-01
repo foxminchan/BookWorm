@@ -91,6 +91,12 @@ export default {
 								description: "End-to-end business workflows",
 							},
 							{
+								label: "Proposals",
+								href: "/discover/proposals",
+								icon: "Lightbulb",
+								description: "Architecture change proposals from draft to decision",
+							},
+							{
 								label: "Architecture Graph",
 								href: "/visualiser/graph",
 								icon: "Network",

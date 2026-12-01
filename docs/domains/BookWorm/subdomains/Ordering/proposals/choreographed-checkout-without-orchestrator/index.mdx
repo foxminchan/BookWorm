@@ -1,0 +1,78 @@
+---
+id: choreographed-checkout-without-orchestrator
+name: Replace checkout orchestration with pure event choreography
+version: 1.0.0
+status: rejected
+date: 2026-11-25
+summary: Remove the central checkout orchestrator and let Ordering, Shopping, and Notification react directly to integration events.
+authors:
+  - nxnhan
+owners:
+  - commerce-fulfillment-team
+  - architecture-enabling-team
+impacts:
+  - type: domain
+    id: ordering
+  - type: system
+    id: finance-system
+  - type: system
+    id: order-system
+  - type: service
+    id: order-orchestration
+  - type: service
+    id: order-api
+  - type: service
+    id: basket-api
+  - type: service
+    id: notification-api
+  - type: event
+    id: UserCheckedOutIntegrationEvent
+  - type: flow
+    id: user-checkout
+decisions:
+  - id: adr-bw-020-durable-functions-order-saga
+  - id: adr-001-finance-persisted-order-saga
+diagrams:
+  - id: checkout-interaction
+  - id: order-lifecycle
+badges:
+  - content: Ordering
+    backgroundColor: orange
+    textColor: orange
+  - content: Past
+    backgroundColor: gray
+    textColor: gray
+---
+
+## Problem
+
+Running [[service|order-orchestration]] inside [[system|finance-system]] requires hosting an Azure Functions runtime and Azure Durable Task Scheduler alongside [[system|order-system]]. Some reviewers asked whether pure event choreography could coordinate post-checkout work without a separate orchestrator service.
+
+## Proposal
+
+Remove [[service|order-orchestration]] and let services coordinate post-checkout steps directly over Kafka events:
+
+- Have [[service|basket-api]] subscribe directly to [[event|UserCheckedOutIntegrationEvent]] and emit cleanup results.
+- Have [[service|order-api]] listen directly for basket cleanup failure events to compensate orders.
+- Have [[service|notification-api]] subscribe directly to order creation, completion, and cancellation events.
+
+## Impacted Scope
+
+| Resource                      | Role in Change                                                  |
+| :---------------------------- | :-------------------------------------------------------------- |
+| [[domain\|ordering]]          | Eliminates central saga coordination for checkout workflows     |
+| [[system\|finance-system]]    | Retires [[service\|order-orchestration]] and task hub state     |
+| [[system\|order-system]]      | Absorbs direct compensation listeners for failed basket cleanup |
+| [[service\|basket-api]]       | Subscribes directly to checkout events instead of saga commands |
+| [[service\|notification-api]] | Reacts to raw domain events without central workflow gating     |
+| [[flow\|user-checkout]]       | Shifts from orchestrated saga steps to distributed choreography |
+
+## Alternatives
+
+- **Retain durable saga orchestration:** Keeps [[service|order-orchestration]] with deterministic per-order instances, bounded retry timers, and explicit compensation paths.
+
+## Outcome
+
+The architecture and commerce teams rejected this proposal. Pure event choreography scatters bounded retry timers, failure state, and compensation rules across [[service|order-api]], [[service|basket-api]], and [[service|notification-api]].
+
+Operators lose a single place to inspect stalled checkouts or trace why a basket cleanup failure triggered order compensation. The teams retained durable per-order orchestration in [[adr|adr-bw-020-durable-functions-order-saga]] and [[adr|adr-001-finance-persisted-order-saga]].

@@ -1,0 +1,62 @@
+---
+id: in-memory-chat-workflow-sessions
+name: Keep conversational workflow sessions in memory
+version: 1.0.0
+status: accepted
+date: 2026-11-01
+summary: Hold active multi-agent chat workflow state in transient process memory to avoid transcript storage and retention overhead.
+authors:
+  - nxnhan
+owners:
+  - ai-capabilities-team
+impacts:
+  - type: domain
+    id: conversational
+  - type: system
+    id: chat-system
+  - type: service
+    id: chat-api
+  - type: flow
+    id: agent-orchestration
+decisions:
+  - id: adr-004-in-memory-chat-sessions
+badges:
+  - content: Conversational
+    backgroundColor: indigo
+    textColor: indigo
+  - content: Past
+    backgroundColor: gray
+    textColor: gray
+---
+
+## Problem
+
+The multi-agent conversational workflow needs short-term session state to track turns within one active customer visit. Storing full transcripts permanently creates retention, privacy, and database management duties beyond initial launch needs.
+
+Without an explicit boundary, developers might treat conversational workflow state as an authoritative business record or add a transcript database prematurely.
+
+## Proposal
+
+Keep active multi-agent chat workflow sessions in transient process memory inside [[service|chat-api]]:
+
+- Store turn context only for the lifetime of the running service instance.
+- Exclude durable transcript databases and shared distributed session stores.
+- Separate transient workflow sessions from any future user-scoped preference memory design.
+
+## Impacted Scope
+
+| Resource                      | Role in Change                                                    |
+| :---------------------------- | :---------------------------------------------------------------- |
+| [[domain\|conversational]]    | Scopes interactive chat history as transient workflow state       |
+| [[system\|chat-system]]       | Avoids operating a durable transcript database at launch          |
+| [[service\|chat-api]]         | Holds active session state in local process memory                |
+| [[flow\|agent-orchestration]] | Shares in-memory turn context across routing and specialist steps |
+
+## Alternatives
+
+- **Persist full conversation history in a relational database:** Enables recovery across restarts, but introduces transcript retention and compliance obligations immediately.
+- **Share session state in a distributed cache:** Supports cross-instance continuity, but adds a persistence dependency without an approved retention policy.
+
+## Outcome
+
+The team accepted this proposal in [[adr|adr-004-in-memory-chat-sessions]] for the initial conversational release. Later, multi-turn continuity across container restarts became a requirement, so [[proposal|durable-blob-chat-sessions]] superseded this approach.

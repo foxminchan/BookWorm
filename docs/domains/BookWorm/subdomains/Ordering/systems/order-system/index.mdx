@@ -14,6 +14,9 @@ services:
 flows:
   - id: user-checkout
     version: 1.0.0
+proposals:
+  - id: atomic-checkout-idempotency-and-command-isolation
+  - id: stripe-hosted-checkout-payments
 containers:
   - id: order-database
     version: 1.0.0

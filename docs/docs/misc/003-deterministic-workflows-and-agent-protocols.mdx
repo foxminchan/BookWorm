@@ -1,0 +1,131 @@
+---
+title: Deterministic Workflows & Agent-to-Agent (A2A) Orchestration
+summary: How BookWorm constrains AI reasoning inside a three-layer deterministic workflow graph and delegates cross-service review tasks over A2A gRPC.
+owners:
+  - ai-capabilities-team
+  - architecture-enabling-team
+badges:
+  - content: AI Architecture
+    backgroundColor: purple
+    textColor: purple
+  - content: A2A & Workflows
+    backgroundColor: teal
+    textColor: teal
+---
+
+This document explains how BookWorm constrains non-deterministic language models inside a deterministic workflow graph and connects services with the Agent-to-Agent (A2A) protocol. Architects and service developers can use these patterns to keep routing predictable, enforce authorization across service boundaries, and trace every turn.
+
+## Workflow & Protocol Overview
+
+BookWorm never relies on an unconstrained language model to route requests or cross service boundaries. Instead, [[service|chat-api]] executes a typed three-layer workflow graph (`[[flow|agent-orchestration]]`) and invokes [[agent|rating-agent]] inside [[service|rating-api]] over gRPC A2A.
+
+| Dimension                 | BookWorm Approach                                                         | Primary Trade-off                                                       | Related Docs / ADRs                                                   |
+| :------------------------ | :------------------------------------------------------------------------ | :---------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| **Entry validation**      | Validate input length, structure, and safety before any model runs        | Rejects malformed or unsafe turns with zero model cost                  | [[adr\|adr-001-chat-agent-orchestration-boundary]]                    |
+| **Deterministic routing** | Route turns with `Microsoft-Decision-1` and typed switch edges            | Requires explicit route targets and threshold tests                     | [[adr\|adr-007-system-one-decision-model-routing-and-tool-selection]] |
+| **Human disambiguation**  | Pause at a typed request port when route confidence falls below `0.6`     | Adds an interactive turn instead of guessing a specialist               | [[doc\|misc/001-ms-decisions-model-use-case-and-lessons-learned]]     |
+| **Bounded handoffs**      | Declare directional transfer edges inside each specialist sub-workflow    | Requires explicit topology updates when adding new specialists          | [[agent\|book-agent]], [[agent\|qa-agent]]                            |
+| **Output formatting**     | Format final text deterministically while preserving tool-call turns      | Leaves streaming tool-call turns empty until client execution completes | [[doc\|arc42/06-runtime-view/004-conversational-book-discovery]]      |
+| **Cross-service A2A**     | Expose [[agent\|rating-agent]] over gRPC A2A with Entra ID OBO delegation | Adds a cross-service gRPC hop with a two-minute timeout                 | [[adr\|adr-003-separate-interactive-and-agent-protocols]]             |
+
+## Key Patterns Applied
+
+BookWorm combines local deterministic orchestration in [[service|chat-api]] with remote A2A delegation to [[service|rating-api]]. Each mechanism owns a clear responsibility without overlapping protocol layers.
+
+### 1. Three-Layer Deterministic Workflow Graph
+
+The chat workflow executes three deterministic layers compiled into one typed graph with OpenTelemetry tracing and Azure Blob Storage session persistence:
+
+1. **Layer 1 (Input validation):** Screens incoming customer messages for empty input, length bounds, and policy safety. Pure tool-result resume turns bypass text validation so interrupted workflows continue. Rejected inputs exit immediately with a fixed message.
+2. **Layer 2 (Decision routing and disambiguation):** Evaluates safety, language, scope, and specialist target using `Microsoft-Decision-1`. Out-of-scope or unsafe turns stop at a boundary message. In-scope turns with confidence below `0.6` pause at a typed human-in-the-loop request port until the customer selects a specialist.
+3. **Layer 3 (Response formatting):** Normalizes the specialist reply after execution. When an agent turn emits an unanswered frontend tool call with empty text, the formatter preserves the empty string instead of injecting fallback prose.
+
+**Three-layer deterministic chat workflow and directional specialist sub-workflows:**
+
+<MermaidFileLoader file="mermaids/003-deterministic-workflows-and-agent-protocols-diagram-1.mmd" />
+
+Each specialist route leads into a dedicated sub-workflow with explicit directional transfer edges. Only [[agent|book-agent]] and [[agent|qa-agent]] can transfer requests to other specialists, while [[agent|rating-agent]] runs as a terminal leaf node.
+
+### 2. Agent-to-Agent (A2A) Protocol over gRPC
+
+BookWorm separates customer-facing chat protocols from backend agent-to-agent communication. Inside [[service|rating-api]], [[agent|rating-agent]] runs behind a dedicated gRPC A2A endpoint protected by the `Read` authorization policy and agent discovery metadata.
+
+**Cross-service A2A delegation with Entra ID OBO token exchange:**
+
+<MermaidFileLoader file="mermaids/003-deterministic-workflows-and-agent-protocols-diagram-2.mmd" />
+
+When [[service|chat-api]] resolves [[agent|rating-agent]], an A2A client connects through Aspire service discovery with a two-minute timeout. An authentication handler exchanges the customer token via Microsoft Entra ID On-Behalf-Of (OBO) flow so [[service|rating-api]] enforces customer permissions directly. Because [[agent|rating-agent]] remains inside [[service|rating-api]], it keeps direct access to review tools, [[service|mcp-server]], its own output guardrails, and tighter compaction thresholds.
+
+<AccordionGroup>
+	<Accordion title="Directional handoff topology and book ID precondition">
+		Inside the Layer 2 sub-workflows, [[agent|book-agent]] can transfer to [[agent|qa-agent]] or
+		[[agent|rating-agent]]. Inside the QA sub-workflow, [[agent|qa-agent]] can transfer to
+		[[agent|book-agent]], and the sub-workflow permits transfers to [[agent|rating-agent]] and
+		[[agent|qa-agent]]. However, [[agent|rating-agent]] cannot search the book catalog or transfer
+		back to [[agent|book-agent]]. Therefore, [[agent|book-agent]] must resolve the catalog book ID
+		before transferring to [[agent|rating-agent]], or inform the customer when no matching book
+		exists.
+	</Accordion>
+	<Accordion title="Identity propagation via Entra ID OBO token exchange">
+		BookWorm never trusts unauthenticated internal calls between agents. As documented in
+		[[doc|platform/004-identity-and-rbac-matrix]], the A2A HTTP client inside [[service|chat-api]]
+		attaches an OBO token scoped to [[service|rating-api]]. The gRPC A2A endpoint validates the
+		token under the `Read` policy before invoking [[agent|rating-agent]], preserving customer-level
+		auditability end to end.
+	</Accordion>
+</AccordionGroup>
+
+## Lessons Learned
+
+### What Worked Well
+
+:::note
+**Deterministic edges turned routing into testable software.** Moving entry validation, threshold branching, and disambiguation out of prompt instructions eliminated nondeterministic router failures and enabled fast unit tests over every workflow path.
+:::
+
+- **Typed request ports simplified human-in-the-loop pauses:** Using a workflow request port suspended execution cleanly at low confidence without inventing custom session flags.
+- **gRPC A2A preserved microservice boundaries:** Keeping [[agent|rating-agent]] inside [[service|rating-api]] avoided duplicating review queries or exposing internal databases to [[service|chat-api]].
+- **Tool-call pass-through kept generative UI clean:** Skipping text formatting on tool-only assistant turns prevented stray placeholder messages from appearing alongside frontend UI cards.
+
+### Friction & Trade-offs
+
+:::warning
+**Terminal remote agents require strict preconditions before transfer.** Because [[agent|rating-agent]] cannot call back to [[agent|book-agent]] over A2A, transferring without a resolved book ID causes a dead end. Prompt rules and regression tests must enforce catalog resolution first.
+:::
+
+- **Tool-result resume turns need special entry handling:** Pure tool-result messages from a resumed request port contain no customer text. Layer 1 skips text rejection on resume turns.
+- **Cross-service A2A adds timeout and token-exchange complexity:** Multi-step review summarization needs a two-minute client timeout and OBO token exchange. Without those settings, cross-service calls fail mid-flight.
+
+## Related Documentation
+
+<Tiles columns={2}>
+	<Tile
+		icon="CpuChipIcon"
+		href="/docs/custom/misc/002-ai-agents-architecture-and-maf-foundation"
+		title="AI Agents & MAF Foundation"
+		description="Governed MAF middleware pipeline, book-agent harness, and tiered memory."
+	/>
+	<Tile
+		icon="WindowIcon"
+		href="/docs/custom/misc/004-ag-ui-and-a2ui-generative-interface"
+		title="AG-UI & A2UI Generative UI"
+		description="Authenticated AG-UI streaming, client context injection, and A2UI catalog components."
+	/>
+	<Tile
+		icon="KeyIcon"
+		href="/docs/custom/platform/004-identity-and-rbac-matrix"
+		title="Identity & RBAC Matrix"
+		description="Entra ID workload identities, OBO token exchange, and authorization policies."
+	/>
+	<Tile
+		icon="ArrowPathIcon"
+		href="/docs/custom/arc42/06-runtime-view/004-conversational-book-discovery"
+		title="Conversational Book Discovery"
+		description="End-to-end runtime view across storefront, chat orchestration, and specialists."
+	/>
+</Tiles>
+
+- [[adr|adr-003-separate-interactive-and-agent-protocols]] — Protocol separation between interactive customer chat (AG-UI) and inter-service delegation (A2A).
+- [[adr|adr-004-in-memory-chat-sessions]] — Session persistence design for AG-UI workflow conversations in Azure Blob Storage.
+- [[adr|adr-004-read-only-governed-feedback-summarization]] — Read-only review summarization governance inside [[system|rating-system]].
+- [[flow|agent-orchestration]] — Canonical EventCatalog flow for conversational orchestration.

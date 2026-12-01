@@ -1,0 +1,88 @@
+---
+id: event-driven-vector-indexing
+name: Replace scheduled vector polling with event-driven catalog indexing
+version: 0.1.0
+status: draft
+date: 2026-12-02
+summary: Trigger incremental vector index updates from committed catalog changes while keeping scheduled reconciliation as a safety net.
+authors:
+  - nxnhan
+owners:
+  - catalog-experience-team
+  - platform-engineering-team
+impacts:
+  - type: domain
+    id: catalog
+  - type: domain
+    id: platform
+  - type: system
+    id: product-catalog-system
+  - type: system
+    id: scheduler-system
+  - type: service
+    id: catalog-api
+  - type: service
+    id: catalog-ingestion
+  - type: service
+    id: scheduler-service
+  - type: container
+    id: catalog-database
+  - type: container
+    id: catalog-vector
+  - type: channel
+    id: scheduler.process-vector-batch
+  - type: event
+    id: ProcessVectorBatchIntegrationEvent
+  - type: flow
+    id: product-ingestion
+decisions:
+  - id: adr-003-database-queue-for-vector-indexing
+  - id: adr-bw-022-unprefixed-scheduler-vector-topic
+badges:
+  - content: Search
+    backgroundColor: teal
+    textColor: teal
+  - content: Future
+    backgroundColor: blue
+    textColor: blue
+---
+
+## Problem
+
+Today, [[service|scheduler-service]] emits [[event|ProcessVectorBatchIntegrationEvent]] on [[channel|scheduler.process-vector-batch]] every five minutes. A single advisory lock lets [[service|catalog-ingestion]] process at most 200 queued books from [[container|catalog-database]] per cycle.
+
+During bulk catalog imports or temporary embedding provider outages, pending updates back up across multiple five-minute intervals. As noted in Risk **R-04**, semantic search in [[container|catalog-vector]] lacks an approved freshness target and lags behind authoritative catalog updates.
+
+## Proposal
+
+Move primary vector indexing from fixed five-minute polling to event-driven micro-batches while retaining scheduled sweeps for reconciliation:
+
+- Publish a lightweight catalog change signal from [[service|catalog-api]] outbox commits when books, authors, categories, or publishers change.
+- Trigger [[service|catalog-ingestion]] on demand in bounded micro-batches to update [[container|catalog-vector]] within seconds of a catalog commit.
+- Keep the existing database-backed queue and revision check from [[adr|adr-003-database-queue-for-vector-indexing]] so rapid edits coalesce safely.
+- Downgrade the [[service|scheduler-service]] trigger to a slower safety-net reconciliation sweep and add queue-age backlog alerts.
+
+## Impacted Scope
+
+| Resource                        | Role in Change                                                           |
+| :------------------------------ | :----------------------------------------------------------------------- |
+| [[domain\|catalog]]             | Reduces search projection lag after catalog writes                       |
+| [[domain\|platform]]            | Adjusts scheduling cadence from primary polling to reconciliation        |
+| [[service\|catalog-api]]        | Emits outbox signals when searchable catalog entities change             |
+| [[service\|catalog-ingestion]]  | Processes incremental micro-batches alongside reconciliation sweeps      |
+| [[service\|scheduler-service]]  | Reduces polling frequency on [[channel\|scheduler.process-vector-batch]] |
+| [[container\|catalog-database]] | Keeps pending queue rows and revision markers for coalescing             |
+| [[container\|catalog-vector]]   | Receives fresher book embedding updates without dropping idempotency     |
+| [[flow\|product-ingestion]]     | Adds near-real-time ingestion path ahead of scheduled reconciliation     |
+
+## Alternatives
+
+- **Keep five-minute polling and raise batch size only:** Single edits still wait up to five minutes. Huge batches also risk embedding rate-limit spikes.
+- **Embed synchronously inside catalog write requests:** Couples catalog save availability and latency to external embedding model uptime.
+
+## Open Questions
+
+- What maximum projection freshness target do product and engineering owners approve for [[container|catalog-vector]]?
+- How should debouncing prevent redundant embedding calls when an editor updates one book several times within seconds?
+- Can parallel partitioned ingestion workers stay within external embedding rate limits without losing ordering?
+- Should we keep [[channel|scheduler.process-vector-batch]] unprefixed under [[adr|adr-bw-022-unprefixed-scheduler-vector-topic]] or introduce environment-prefixed topics during migration?

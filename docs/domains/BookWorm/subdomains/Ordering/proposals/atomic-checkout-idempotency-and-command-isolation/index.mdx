@@ -1,0 +1,99 @@
+---
+id: atomic-checkout-idempotency-and-command-isolation
+name: Enforce atomic checkout idempotency and isolate notification commands
+version: 0.1.0
+status: draft
+date: 2026-12-02
+summary: Close duplicate-checkout race windows, reject empty-basket orders, and decouple basket cleanup from placement email commands.
+authors:
+  - nxnhan
+owners:
+  - commerce-fulfillment-team
+  - platform-engineering-team
+impacts:
+  - type: domain
+    id: ordering
+  - type: domain
+    id: shopping
+  - type: domain
+    id: platform
+  - type: system
+    id: order-system
+  - type: system
+    id: finance-system
+  - type: system
+    id: cart-system
+  - type: system
+    id: notification-system
+  - type: service
+    id: order-api
+  - type: service
+    id: order-orchestration
+  - type: service
+    id: basket-api
+  - type: service
+    id: notification-api
+  - type: command
+    id: CreateOrder
+  - type: command
+    id: PlaceOrderCommand
+  - type: query
+    id: GetBasketGrpc
+  - type: flow
+    id: user-checkout
+  - type: flow
+    id: notification-delivery
+decisions:
+  - id: adr-bw-008-durable-message-handoffs
+  - id: adr-bw-020-durable-functions-order-saga
+diagrams:
+  - id: checkout-interaction
+badges:
+  - content: Reliability
+    backgroundColor: red
+    textColor: red
+  - content: Future
+    backgroundColor: blue
+    textColor: blue
+---
+
+## Problem
+
+Three coupled reliability gaps affect the checkout path across [[domain|ordering]], [[domain|shopping]], and [[domain|platform]]:
+
+- **Non-atomic duplicate guard:** As tracked in Risk **R-01** and **TD-01**, the duplicate-request guard in [[service|order-api]] is separate from order persistence. A crash or concurrent retry after key creation can leave an ambiguous checkout outcome.
+- **Empty-basket checkout acceptance:** As tracked in **TD-10**, [[query|GetBasketGrpc]] returns an empty basket instead of a not-found error. Consequently, [[command|CreateOrder]] can persist an order with zero line items.
+- **Shared placement command coupling:** [[service|order-orchestration]] dispatches [[command|PlaceOrderCommand]] to both [[service|basket-api]] and [[service|notification-api]]. When basket cleanup times out and retries, [[service|notification-api]] can send duplicate order placement emails.
+
+## Proposal
+
+Harden checkout boundaries across order creation, basket validation, and saga command routing:
+
+- Store checkout idempotency keys inside [[container|order-database]] in the same database transaction as [[command|CreateOrder]] persistence.
+- Reject empty item lists in [[command|CreateOrder]] with a `400 Bad Request` problem response before database writes occur.
+- Split [[command|PlaceOrderCommand]] into dedicated basket cleanup and placement email commands so retries target only the failed participant.
+- Add automated integration tests for concurrent duplicate checkouts, timeout-after-effect cases, and safe operator reconciliation.
+
+## Impacted Scope
+
+| Resource                         | Role in Change                                                                            |
+| :------------------------------- | :---------------------------------------------------------------------------------------- |
+| [[domain\|ordering]]             | Eliminates empty orders and non-atomic checkout idempotency races                         |
+| [[domain\|shopping]]             | Isolates basket cleanup commands from email notification triggers                         |
+| [[domain\|platform]]             | Prevents retry loops from triggering duplicate placement emails                           |
+| [[service\|order-api]]           | Commits idempotency keys atomically with new order records                                |
+| [[service\|order-orchestration]] | Dispatches distinct commands to [[service\|basket-api]] and [[service\|notification-api]] |
+| [[service\|basket-api]]          | Consumes a dedicated basket-cleanup command with explicit outcome events                  |
+| [[service\|notification-api]]    | Consumes a dedicated placement-email command isolated from basket retries                 |
+| [[flow\|user-checkout]]          | Updates checkout validation and split command handoffs                                    |
+
+## Alternatives
+
+- **Keep shared command routing and deduplicate inside notifications only:** Leaves tight contract coupling between [[service|basket-api]] and [[service|notification-api]] on the same topic.
+- **Keep cache-only idempotency keys:** Cannot guarantee atomic consistency with [[container|order-database]] writes during partial failures.
+
+## Open Questions
+
+- How should [[service|order-orchestration]] drain in-flight checkout sagas before retiring the shared [[command|PlaceOrderCommand]] contract?
+- How long should [[container|order-database]] retain committed checkout idempotency keys before cleanup?
+- Should [[service|notification-api]] also enforce durable message deduplication per order identifier and lifecycle stage?

@@ -1,0 +1,33 @@
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#f5f5f5', 'primaryColor': '#ffffff', 'primaryTextColor': '#2d3142', 'primaryBorderColor': '#2d3142', 'secondaryColor': '#ececec', 'secondaryBorderColor': '#4f5d75', 'tertiaryColor': '#fdf2ee', 'tertiaryBorderColor': '#bf4520', 'lineColor': '#4f5d75', 'textColor': '#2d3142', 'clusterBkg': '#f8f9fa', 'clusterBorder': '#bfc0c0', 'fontFamily': 'Geist, system-ui, sans-serif'}}}%%
+flowchart TD
+	turn["Customer Turn\n(AG-UI Request)"]
+	agui["AG-UI Client Context\n(Read-Only State & Client Tools)"]
+	filter["Per-Turn Tool Filter\n(Microsoft-Decision-1)"]
+	pii["PII Redaction\n(Presidio Sidecar)"]
+	func["Function Invocation Loop\n(Tool Call Execution)"]
+	guard["Input & Output Guardrails\n(Policy & Safety Checks)"]
+	compact["Context Compaction\n(Full or Light Pipeline)"]
+	model["Generative Model\n(Microsoft Foundry)"]
+	tools["MCP Tools, Skills &\nSpecialist Subagents"]
+
+	turn --> agui
+	agui --> filter
+	filter --> pii
+	pii --> func
+	func --> guard
+	guard --> compact
+	compact --> model
+	model -->|"Tool request"| func
+	func -->|"Invoke"| tools
+	tools -->|"Result"| func
+
+	classDef focal fill:#fdf2ee,stroke:#bf4520,stroke-width:2px,color:#2d3142
+	classDef service fill:#ffffff,stroke:#2d3142,stroke-width:1.2px,color:#2d3142
+	classDef input fill:#eef1f6,stroke:#5a6580,stroke-width:1.2px,color:#2d3142
+	classDef ext fill:#f5f5f5,stroke:#949eb2,stroke-width:1px,stroke-dasharray:4 3,color:#4f5d75
+	class guard focal
+	class agui,filter,pii,func,compact,tools service
+	class turn input
+	class model ext
+	linkStyle 3 stroke:#bf4520,stroke-width:2px
+	linkStyle 4 stroke:#bf4520,stroke-width:2px

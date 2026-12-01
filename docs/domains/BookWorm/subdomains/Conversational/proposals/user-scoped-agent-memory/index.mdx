@@ -1,0 +1,79 @@
+---
+id: user-scoped-agent-memory
+name: Add user-scoped episodic and semantic memory for BookAgent
+version: 0.2.0
+status: in-review
+date: 2026-12-02
+summary: Introduce private, customer-controlled episodic and preference memory for BookAgent across conversations without storing full transcripts.
+authors:
+  - nxnhan
+owners:
+  - ai-capabilities-team
+  - platform-engineering-team
+impacts:
+  - type: domain
+    id: conversational
+  - type: system
+    id: chat-system
+  - type: system
+    id: data-privacy
+  - type: service
+    id: chat-api
+  - type: service
+    id: presidio-api
+  - type: agent
+    id: book-agent
+  - type: container
+    id: chat-session-blob
+  - type: flow
+    id: agent-orchestration
+decisions:
+  - id: adr-006-user-scoped-episodic-and-semantic-memory
+badges:
+  - content: AI Governance
+    backgroundColor: purple
+    textColor: purple
+  - content: Present
+    backgroundColor: amber
+    textColor: amber
+---
+
+## Problem
+
+Returning customers must repeat reading preferences across separate visits because [[container|chat-session-blob]] tracks only individual conversation sessions. Without durable user-scoped memory, [[agent|book-agent]] cannot recall earlier book preferences across visits.
+
+At the same time, storing raw conversation transcripts or sensitive personal topics creates privacy exposure and retention risk.
+
+## Proposal
+
+Introduce two private, customer-controlled memory stores scoped strictly to authenticated customer identities as outlined in [[adr|adr-006-user-scoped-episodic-and-semantic-memory]]:
+
+- **Episodic memory:** Store short, anonymized summaries of past book discussions in a vector collection for similarity lookup.
+- **Semantic memory:** Store explicit, structured reading preferences in a relational store for inspection, correction, and removal.
+- **Application-controlled loading:** Load bounded matching memory in [[service|chat-api]] before [[agent|book-agent]] answers rather than exposing raw memory tools to models.
+- **Background extraction with privacy screening:** Run extraction after streaming completes, calling [[service|presidio-api]] to strip identifying text and reject sensitive topics.
+- **Customer control:** Provide authenticated endpoints so customers can inspect and remove saved episodes and preferences.
+
+## Impacted Scope
+
+| Resource                         | Role in Change                                                              |
+| :------------------------------- | :-------------------------------------------------------------------------- |
+| [[domain\|conversational]]       | Adds cross-session personalization within strict privacy boundaries         |
+| [[system\|chat-system]]          | Operates episodic vector and structured preference memory stores            |
+| [[service\|chat-api]]            | Loads bounded user memory before turns and runs background extraction       |
+| [[service\|presidio-api]]        | Removes personal identifiers before background memory extraction runs       |
+| [[agent\|book-agent]]            | Uses retrieved reading context while treating catalog data as authoritative |
+| [[container\|chat-session-blob]] | Remains scoped strictly to active interactive session state                 |
+
+## Alternatives
+
+- **Keep session-only memory:** Avoids durable personal data, but fails to preserve reading preferences across visits.
+- **Adopt an external managed memory vendor:** Introduces a new vendor dependency, data-residency review, and recurring operating cost.
+
+## Open Questions
+
+- Should cross-session memory require explicit customer opt-in, and what consent controls appear in the storefront?
+- Is a 90-day episode expiration period right, and what decay rule governs stale reading preferences?
+- What pre-answer retrieval latency budget and context token limit apply before timeout fallback triggers?
+- How does verified end-user identity pass reliably across interactive workflows and agent-to-agent callers?
+- How do we prevent in-flight background extraction jobs from recreating memory that a customer just removed?

@@ -1,0 +1,72 @@
+---
+id: durable-blob-chat-sessions
+name: Persist conversational workflow sessions in object storage
+version: 1.0.0
+status: accepted
+date: 2026-11-16
+summary: Move active chat workflow session state from process memory to dedicated object storage so multi-turn conversations survive container restarts.
+authors:
+  - nxnhan
+owners:
+  - ai-capabilities-team
+impacts:
+  - type: domain
+    id: conversational
+  - type: system
+    id: chat-system
+  - type: service
+    id: chat-api
+  - type: container
+    id: chat-session-blob
+  - type: agent
+    id: book-agent
+  - type: agent
+    id: qa-agent
+decisions:
+  - id: adr-001-chat-agent-orchestration-boundary
+  - id: adr-002-fail-closed-pii-middleware
+supersedes:
+  - id: in-memory-chat-workflow-sessions
+badges:
+  - content: Conversational
+    backgroundColor: indigo
+    textColor: indigo
+  - content: Past
+    backgroundColor: gray
+    textColor: gray
+---
+
+## Problem
+
+Under [[proposal|in-memory-chat-workflow-sessions]], [[service|chat-api]] kept active multi-turn chat sessions inside local process memory. Container restarts, deployments, and horizontal scaling dropped ongoing customer conversations mid-turn.
+
+Multi-step interactions—such as route disambiguation and follow-up book discovery—need session continuity across requests without introducing a relational database to [[system|chat-system]].
+
+## Proposal
+
+Persist serialized interactive workflow sessions in dedicated object storage owned exclusively by [[service|chat-api]]:
+
+- Store serialized conversation sessions in [[container|chat-session-blob]] under a dedicated session prefix.
+- Require container health readiness before [[service|chat-api]] accepts streaming chat traffic.
+- Enforce fail-closed privacy screening through [[service|presidio-api]] before saving or forwarding messages.
+- Restrict storage access to [[service|chat-api]] through managed identity roles with public access disabled.
+
+## Impacted Scope
+
+| Resource                         | Role in Change                                                       |
+| :------------------------------- | :------------------------------------------------------------------- |
+| [[domain\|conversational]]       | Gains resilient multi-turn continuity across container restarts      |
+| [[system\|chat-system]]          | Adds object storage persistence without a relational database        |
+| [[service\|chat-api]]            | Reads and writes serialized session state per conversation turn      |
+| [[container\|chat-session-blob]] | Serves as the sole authoritative store for interactive chat sessions |
+| [[agent\|book-agent]]            | Preserves book discovery context across resumed turns                |
+| [[agent\|qa-agent]]              | Preserves store policy conversation context across resumed turns     |
+
+## Alternatives
+
+- **Keep sessions in local process memory:** Loses active customer conversations whenever a container restarts or scales.
+- **Provision a relational database for chat sessions:** Adds schema migration and database backup overhead for simple blob-shaped session documents.
+
+## Outcome
+
+The team accepted and deployed this proposal, superseding [[proposal|in-memory-chat-workflow-sessions]] and [[adr|adr-004-in-memory-chat-sessions]]. Interactive sessions now persist in [[container|chat-session-blob]] with fail-closed privacy protection under [[adr|adr-002-fail-closed-pii-middleware]].

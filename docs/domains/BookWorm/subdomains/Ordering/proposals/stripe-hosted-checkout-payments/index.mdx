@@ -1,0 +1,81 @@
+---
+id: stripe-hosted-checkout-payments
+name: Add Stripe-hosted checkout payments with PCI DSS controls
+version: 0.2.0
+status: in-review
+date: 2026-12-01
+summary: Integrate Stripe-hosted checkout for real payment collection while keeping cardholder data outside BookWorm infrastructure.
+authors:
+  - nxnhan
+owners:
+  - commerce-fulfillment-team
+  - architecture-enabling-team
+impacts:
+  - type: domain
+    id: ordering
+  - type: system
+    id: order-system
+  - type: system
+    id: finance-system
+  - type: service
+    id: order-api
+  - type: service
+    id: order-orchestration
+  - type: entity
+    id: order
+  - type: command
+    id: CreateOrder
+  - type: flow
+    id: user-checkout
+decisions:
+  - id: adr-004-stripe-hosted-checkout-pci-dss
+diagrams:
+  - id: checkout-interaction
+  - id: order-lifecycle
+badges:
+  - content: Security
+    backgroundColor: red
+    textColor: red
+  - content: Present
+    backgroundColor: amber
+    textColor: amber
+---
+
+## Problem
+
+Today, [[system|order-system]] accepts orders and [[system|finance-system]] coordinates basket cleanup and emails, but neither system collects real money. An accepted [[entity|order]] does not prove BookWorm authorized or captured customer funds.
+
+To accept online card payments safely, BookWorm must integrate a payment gateway without bringing BookWorm services, logs, or databases into direct cardholder data storage.
+
+## Proposal
+
+Integrate Stripe-hosted Checkout with explicit merchant compliance controls as proposed in [[adr|adr-004-stripe-hosted-checkout-pci-dss]]:
+
+- **Server-side session creation:** Create each Stripe Checkout session on the server using locked [[entity|order]] prices and approved currency values.
+- **Hosted card entry:** Redirect customers to Stripe-hosted pages so raw card numbers and security codes never reach BookWorm services.
+- **Fail-closed webhook checks:** Check every Stripe webhook cryptographic signature against the raw request body and reject unverified requests.
+- **Durable payment deduplication:** Record verified payment events durably by provider event identifier before acknowledging receipt.
+- **Separated lifecycles:** Keep payment status independent from order fulfillment status and basket cleanup outcomes.
+
+## Impacted Scope
+
+| Resource                         | Role in Change                                                      |
+| :------------------------------- | :------------------------------------------------------------------ |
+| [[domain\|ordering]]             | Adds real payment collection without exposing cardholder data       |
+| [[system\|order-system]]         | Locks purchase totals used to start payment sessions                |
+| [[system\|finance-system]]       | Remains decoupled from payment processing responsibilities          |
+| [[service\|order-api]]           | Coordinates checkout snapshot creation via [[command\|CreateOrder]] |
+| [[service\|order-orchestration]] | Protects paid orders from failed basket cleanup side effects        |
+| [[flow\|user-checkout]]          | Adds hosted payment redirect and asynchronous webhook confirmation  |
+
+## Alternatives
+
+- **Collect card details through BookWorm APIs:** Greatly expands PCI DSS audit scope and breach liability.
+- **Use embedded card UI components now:** Defers compliance simplicity until custom checkout styling justifies a wider compliance review.
+
+## Open Questions
+
+- Which service owns payment-attempt records and its database boundary without overloading [[service|order-orchestration]]?
+- How do we coordinate race conditions between late payment confirmation webhooks and basket cleanup soft deletion?
+- What currency, partial refund, and reconciliation contracts must ship before enabling live payments?
+- Which team signs off on the annual merchant self-assessment and feature-flag rollout gates?

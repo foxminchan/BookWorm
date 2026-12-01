@@ -1,0 +1,67 @@
+---
+id: decouple-storefront-into-multi-zones
+name: Decouple storefront into multi-zone web applications
+version: 1.0.0
+status: accepted
+date: 2026-11-24
+summary: Split the customer storefront into independent discovery and commerce web zones composed behind the unified gateway.
+authors:
+  - nxnhan
+owners:
+  - catalog-experience-team
+  - commerce-fulfillment-team
+impacts:
+  - type: domain
+    id: bookworm
+  - type: domain
+    id: catalog
+  - type: domain
+    id: shopping
+  - type: domain
+    id: ordering
+  - type: system
+    id: identity-provider
+decisions:
+  - id: adr-bw-023-nextjs-multizone-gateway-routing
+  - id: adr-bw-001-capability-aligned-boundaries
+badges:
+  - content: Frontend
+    backgroundColor: blue
+    textColor: blue
+  - content: Past
+    backgroundColor: gray
+    textColor: gray
+---
+
+## Problem
+
+One monolithic storefront web application handled catalog discovery, customer baskets, checkout, and order tracking together. Because all customer journeys shared one build and runtime, changes in checkout blocked independent releases for catalog discovery.
+
+This coupling blurred ownership between [[domain|catalog]], [[domain|shopping]], and [[domain|ordering]] on the frontend. Teams could not scale or deploy frontend capabilities independently to match backend service boundaries.
+
+## Proposal
+
+Split the customer storefront into separate web zones composed behind the unified reverse proxy gateway:
+
+- **Storefront discovery zone:** Owns the home page, book browsing, hybrid search, and product detail views for [[domain|catalog]].
+- **Commerce zone:** Owns shopping basket interactions, checkout initiation, and order history views for [[domain|shopping]] and [[domain|ordering]].
+- **Shared shell and gateway routing:** Route requests by path prefix at the gateway while sharing UI primitives, observability, and [[system|identity-provider]] session boundaries.
+
+## Impacted Scope
+
+| Resource                      | Role in Change                                                                 |
+| :---------------------------- | :----------------------------------------------------------------------------- |
+| [[domain\|bookworm]]          | Establishes multi-zone frontend boundaries aligned with backend contexts       |
+| [[domain\|catalog]]           | Gains an independent storefront zone for discovery and book details            |
+| [[domain\|shopping]]          | Moves basket interactions into the dedicated commerce zone                     |
+| [[domain\|ordering]]          | Moves checkout and order views into the dedicated commerce zone                |
+| [[system\|identity-provider]] | Enforces consistent authentication cookies and session boundaries across zones |
+
+## Alternatives
+
+- **Keep a single monolithic storefront:** Avoids gateway route prefix coordination, but couples releases across all customer domains.
+- **Compose micro-frontends inside the browser at runtime:** Adds client-side module loading complexity and duplicates framework bundles.
+
+## Outcome
+
+The teams accepted this proposal and decoupled the storefront into independent zones behind the gateway. Read [[adr|adr-bw-023-nextjs-multizone-gateway-routing]] and [[doc|frontend/006-microfrontend-architecture]] for the recorded decision and zone composition guide.

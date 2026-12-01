@@ -50,7 +50,7 @@ workflows:
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
-        - 'allure-framework/allure-action@v0.12.0'
+        - 'allure-framework/allure-action@v0.13.0'
         - 'oven-sh/setup-bun@v2.2.0'
         - 'vercel/setup-turborepo-remote-cache-action@v1.1.0'
     '.github/workflows/issue-triage.lock.yml':
@@ -63,7 +63,7 @@ workflows:
     '.github/workflows/pr-validation.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/dependency-review-action@v5.0.1'
-        - 'advanced-security/component-detection-dependency-submission-action@v0.2.0'
+        - 'advanced-security/component-detection-dependency-submission-action@v0.2.1'
     '.github/workflows/release.yml':
         - 'actions/attest-build-provenance@v4.2.2'
         - 'actions/checkout@v7.0.1'
@@ -73,9 +73,9 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-dotnet@v6.1.0'
         - 'actions/upload-artifact@v7.0.2'
-        - 'advanced-security/component-detection-dependency-submission-action@v0.2.0'
+        - 'advanced-security/component-detection-dependency-submission-action@v0.2.1'
         - 'aquasecurity/trivy-action@v0.36.0'
-        - 'github/codeql-action@v4.39.4'
+        - 'github/codeql-action@v4.39.5'
     '.github/workflows/sonar.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
@@ -83,12 +83,12 @@ workflows:
         - 'actions/setup-dotnet@v6.1.0'
         - 'actions/setup-java@v6.3.0'
         - 'actions/upload-artifact@v7.0.2'
-        - 'allure-framework/allure-action@v0.12.0'
+        - 'allure-framework/allure-action@v0.13.0'
         - 'oven-sh/setup-bun@v2.2.0'
     '.github/workflows/supply-chain-security.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
-        - 'github/codeql-action@v4.39.4'
+        - 'github/codeql-action@v4.39.5'
         - 'ossf/scorecard-action@v2.6.0'
 dependencies:
     'actions/attest-build-provenance@v4.2.2':
@@ -190,14 +190,14 @@ dependencies:
         repo_id: 496012378
         uses:
             - 'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
-    'advanced-security/component-detection-dependency-submission-action@v0.2.0':
-        ref: 'v0.2.0'
-        commit: 'sha1-a02aeda7a175ad4dd38a13c4d3ff2df9da8f2cf0'
+    'advanced-security/component-detection-dependency-submission-action@v0.2.1':
+        ref: 'v0.2.1'
+        commit: 'sha1-9887d3a4295305f4e7b03a1cfdb2099d44cadf52'
         owner_id: 71494179
         repo_id: 604441937
-    'allure-framework/allure-action@v0.12.0':
-        ref: 'v0.12.0'
-        commit: 'sha1-4729c7af3b9b1bf9305d8ace73db4028822fe78b'
+    'allure-framework/allure-action@v0.13.0':
+        ref: 'v0.13.0'
+        commit: 'sha1-af095ddc06c6b9767d2989c43a4c5b18769f21c3'
         owner_id: 5879127
         repo_id: 1000209172
     'aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514':
@@ -231,9 +231,9 @@ dependencies:
         commit: 'sha1-3f1ab1ab0e29231562e4db4ca600c1a49653bac6'
         owner_id: 5429470
         repo_id: 398780917
-    'github/codeql-action@v4.39.4':
-        ref: 'v4.39.4'
-        commit: 'sha1-1bd86f2fdb4b86187fa4059f16f31a3202acc9ea'
+    'github/codeql-action@v4.39.5':
+        ref: 'v4.39.5'
+        commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'
         owner_id: 9919
         repo_id: 259445878
     'github/gh-aw-actions@v1.2.2':

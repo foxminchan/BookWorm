@@ -1,0 +1,77 @@
+---
+id: split-chassis-into-capability-modules
+name: Split shared chassis into capability modules
+version: 1.0.0
+status: accepted
+date: 2026-11-30
+summary: Separate the shared backend chassis into capability-scoped modules so each service depends only on the infrastructure it uses.
+authors:
+  - nxnhan
+owners:
+  - platform-engineering-team
+  - architecture-enabling-team
+impacts:
+  - type: domain
+    id: bookworm
+  - type: service
+    id: catalog-api
+  - type: service
+    id: basket-api
+  - type: service
+    id: order-api
+  - type: service
+    id: rating-api
+  - type: service
+    id: chat-api
+  - type: service
+    id: mcp-server
+decisions:
+  - id: adr-bw-024-chassis-capability-modules
+  - id: adr-bw-003-aspire-shared-service-defaults
+badges:
+  - content: Platform
+    backgroundColor: purple
+    textColor: purple
+  - content: Past
+    backgroundColor: gray
+    textColor: gray
+---
+
+## Problem
+
+The shared backend chassis grew into one monolithic library. Every backend service referenced the shared service defaults, so every service inherited all infrastructure packages transitively.
+
+Services that needed only HTTP endpoints or basic logging still pulled in AI orchestration, message bus, database, security, and gRPC client packages. This wide dependency graph increased build coupling and weakened boundary enforcement across bounded contexts.
+
+## Proposal
+
+Split the shared chassis into capability-scoped modules while keeping public API surfaces stable for existing services:
+
+- **Core chassis:** Keep logging, exception handling, core request pipeline behaviors, telemetry, and caching defaults.
+- **Endpoints module:** Group HTTP endpoint abstractions, API versioning, caching metadata filters, and OpenAPI extensions.
+- **Security module:** Isolate identity token validation and agent identity token exchange.
+- **AI module:** Isolate agent orchestration helpers, privacy middleware integrations, governance filters, and vector search adapters.
+- **Event bus module:** Isolate asynchronous dispatcher, idempotency, and Kafka integration helpers.
+- **Data access module:** Isolate relational database context helpers, transaction behaviors, and repository specifications.
+- **HTTP and gRPC module:** Isolate typed gRPC client registration and gRPC exception handling.
+
+## Impacted Scope
+
+| Resource                 | Role in Change                                                    |
+| :----------------------- | :---------------------------------------------------------------- |
+| [[domain\|bookworm]]     | Applies modular dependency boundaries across all backend services |
+| [[service\|catalog-api]] | Opts into endpoints, event bus, data access, and HTTP modules     |
+| [[service\|basket-api]]  | Opts into endpoints, event bus, and HTTP client modules           |
+| [[service\|order-api]]   | Opts into endpoints, event bus, data access, and HTTP modules     |
+| [[service\|rating-api]]  | Opts into endpoints, event bus, data access, and AI modules       |
+| [[service\|chat-api]]    | Opts into endpoints, security, and AI modules                     |
+| [[service\|mcp-server]]  | Opts into security, AI, and HTTP client modules                   |
+
+## Alternatives
+
+- **Keep the monolithic chassis:** Leaves one project reference, but forces every service to inherit unused AI, security, database, and messaging packages.
+- **Rename every module with flat package names:** Produces shorter names, but breaks architecture test conventions and requires broad code updates.
+
+## Outcome
+
+The team accepted this proposal and implemented the module split across all backend services. Automated architecture tests now check module dependency rules on every build. See [[adr|adr-bw-024-chassis-capability-modules]] and [[adr|adr-bw-003-aspire-shared-service-defaults]] for the recorded architecture decisions.

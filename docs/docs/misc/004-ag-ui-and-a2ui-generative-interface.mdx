@@ -1,0 +1,133 @@
+---
+title: AG-UI & A2UI Generative User Interface
+summary: How BookWorm connects the storefront assistant to backend workflows with AG-UI streaming, read-only client context, and schema-checked A2UI components.
+owners:
+  - ai-capabilities-team
+  - architecture-enabling-team
+badges:
+  - content: AI Architecture
+    backgroundColor: purple
+    textColor: purple
+  - content: AG-UI & A2UI
+    backgroundColor: teal
+    textColor: teal
+---
+
+This document explains how BookWorm connects the storefront chat assistant to [[service|chat-api]] using the AG-UI protocol and A2UI generative interfaces. Frontend and backend engineers can use these patterns to stream agent responses securely, synchronize client state, and render controlled UI components.
+
+## Interface Architecture Overview
+
+BookWorm separates browser session management from backend AI orchestration across a strict authentication and schema boundary. The storefront streams turns over AG-UI through a server-side runtime proxy and restricts generated UI to an approved A2UI component catalog.
+
+| Capability              | BookWorm Approach                                                               | Primary Trade-off                                                                 | Related Docs / ADRs                                           |
+| :---------------------- | :------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------- | :------------------------------------------------------------ |
+| **AG-UI transport**     | Connect CopilotKit v2 to [[service\|chat-api]] over HTTP AG-UI streaming        | Requires a server-side proxy to attach bearer tokens safely                       | [[adr\|adr-003-separate-interactive-and-agent-protocols]]     |
+| **Token resolution**    | Resolve and refresh Entra ID tokens in the storefront runtime proxy             | Unauthenticated shoppers receive HTTP `401` before reaching [[service\|chat-api]] | [[doc\|frontend/011-authentication-and-session-boundaries]]   |
+| **Endpoint protection** | Enforce customer authorization and per-user rate limits on AG-UI                | Blocks anonymous access to conversational discovery endpoints                     | [[doc\|arc42/08-crosscutting-concepts/005-ai-governance]]     |
+| **Context injection**   | Inject storefront context and state as read-only system messages                | Adds small context tokens on turns with active storefront state                   | [[agent\|book-agent]], [[agent\|qa-agent]]                    |
+| **HITL text resume**    | Convert plain-text replies to tool results during pending disambiguation        | Supports text-only clients when resuming paused workflow ports                    | [[doc\|misc/003-deterministic-workflows-and-agent-protocols]] |
+| **A2UI catalog**        | Enable A2UI v0.9 with a custom storefront catalog extending standard primitives | Limits agent layouts to vetted design-system components                           | [[doc\|frontend/005-accessibility]]                           |
+
+## Key Patterns Applied
+
+BookWorm uses AG-UI as the interactive transport contract and A2UI as the structured presentation contract. Together they let specialist agents inspect live storefront state and render domain cards without emitting raw HTML or scripts.
+
+### 1. AG-UI Protocol & Authenticated Streaming
+
+In the storefront, CopilotKit v2 connects through a Next.js runtime route instead of calling [[service|chat-api]] directly from the browser. On each request, the runtime proxy reads the Better Auth session and refreshes the Microsoft Entra ID access token if needed. It then forwards the AG-UI stream through the API gateway.
+
+**Authenticated AG-UI request, client context, and streaming flow:**
+
+<MermaidFileLoader file="mermaids/004-ag-ui-and-a2ui-generative-interface-diagram-1.mmd" />
+
+Inside [[service|chat-api]], the AG-UI endpoint enforces customer authorization and per-user rate limits before wrapping the chat workflow in an AG-UI agent adapter:
+
+1. **Propagate run state:** Push live AG-UI state, client context, and frontend tool declarations into an async-local run context.
+2. **Normalize HITL replies:** Look for a pending disambiguation call when the customer replies with plain text. Convert that reply into a tool result to resume the paused workflow port.
+3. **Merge frontend tools:** Append client-declared tools without duplicating backend tool names.
+4. **Inject read-only context:** Prepend live storefront state and context inside delimited XML tags marked as read-only data.
+
+### 2. A2UI Controlled Generative UI
+
+The storefront runtime enables A2UI version `0.9` with a dedicated BookWorm catalog identifier (`bookworm/storefront@1`). This catalog extends standard A2UI layout primitives with three domain components:
+
+- **`BookCard`:** Displays book title, authors, original and sale prices, star rating, stock status, and a short description.
+- **`BookList`:** Displays compact rows for search results or recommendations with title, authors, price, and stock status.
+- **`BasketSummary`:** Displays current basket lines, item quantities, and aggregated total price.
+
+**A2UI catalog and controlled component validation pipeline:**
+
+<MermaidFileLoader file="mermaids/004-ag-ui-and-a2ui-generative-interface-diagram-2.mmd" />
+
+In addition to declarative A2UI surfaces, the storefront registers matching controlled frontend tools (`showBookCard`, `showBookList`, and `showBasketSummary`). Both paths validate payloads against shared Valibot Standard JSON Schemas and wrap rendered views with generative UI ARIA accessibility attributes.
+
+<AccordionGroup>
+	<Accordion title="Read-only context isolation on AG-UI turns">
+		When the storefront sends active search queries, basket state, or page context over AG-UI,
+		[[service|chat-api]] wraps those JSON payloads in explicit read-only system tags. Instructions
+		forbid the model from exposing raw JSON to the customer or treating client context as executable
+		instructions. Meanwhile, bidirectional state hooks in the storefront keep the customer UI
+		synchronized with agent actions and thread state.
+	</Accordion>
+	<Accordion title="Shared schema contract between A2UI and component tools">
+		BookWorm derives JSON Schemas for both the A2UI `0.9` catalog and controlled frontend component
+		tools from one shared Valibot schema contract. Both paths share the same schema definitions and
+		component renderers. Visual styling, discount calculations, currency formatting, and
+		accessibility attributes stay identical across A2UI surfaces and direct tool calls.
+	</Accordion>
+</AccordionGroup>
+
+## Lessons Learned
+
+### What Worked Well
+
+:::note
+**Server-side BFF proxying kept tokens out of browser JavaScript.** Resolving Microsoft Entra ID access tokens inside the storefront runtime route enabled authenticated AG-UI streaming while keeping bearer tokens invisible to browser scripts.
+:::
+
+- **Text-resume normalization prevented stalled HITL turns:** Converting plain-text specialist selections into tool results kept paused disambiguation ports moving. Both button clicks and typed customer replies resume the workflow.
+- **Shared Valibot schemas eliminated UI drift:** Generating Standard JSON Schemas once for A2UI surfaces and frontend tools prevented drift. Agent tool arguments stay aligned with design-system components.
+- **Read-only client context improved relevance:** Passing storefront search and basket state over AG-UI let [[agent|book-agent]] answer follow-up questions without repeating earlier queries.
+
+### Friction & Trade-offs
+
+:::warning
+**Client tools must avoid name collisions with backend MCP tools.** Merging AG-UI frontend tools after backend tools keeps backend definitions authoritative. However, teams must still reserve distinct names for browser actions to prevent unexpected shadowing.
+:::
+
+- **Strict A2UI catalogs limit ad-hoc layouts:** Constraining the agent to vetted domain components protects security and accessibility. New card types require a coordinated frontend schema release.
+- **Authenticated AG-UI excludes anonymous browsing chat:** Enforcing Entra ID customer tokens at the runtime proxy protects AI compute quotas. Guests must sign in before opening the assistant.
+
+## Related Documentation
+
+<Tiles columns={2}>
+	<Tile
+		icon="CpuChipIcon"
+		href="/docs/custom/misc/002-ai-agents-architecture-and-maf-foundation"
+		title="AI Agents & MAF Foundation"
+		description="Governed MAF middleware pipeline, book-agent harness, and tiered memory."
+	/>
+	<Tile
+		icon="ArrowsRightLeftIcon"
+		href="/docs/custom/misc/003-deterministic-workflows-and-agent-protocols"
+		title="Deterministic Workflows & A2A"
+		description="Three-layer workflow graph, HITL disambiguation, and cross-service A2A over gRPC."
+	/>
+	<Tile
+		icon="ShieldCheckIcon"
+		href="/docs/custom/frontend/011-authentication-and-session-boundaries"
+		title="Frontend Auth & Sessions"
+		description="Better Auth session handling and Entra ID token forwarding across zones."
+	/>
+	<Tile
+		icon="SparklesIcon"
+		href="/docs/custom/frontend/005-accessibility"
+		title="Design System & UI Governance"
+		description="Accessible storefront primitives and shared UI component standards."
+	/>
+</Tiles>
+
+- [[adr|adr-003-separate-interactive-and-agent-protocols]] — Separation of customer AG-UI streaming from backend A2A gRPC calls.
+- [[adr|adr-001-chat-agent-orchestration-boundary]] — Conversational orchestration boundaries inside [[system|chat-system]].
+- [[doc|arc42/08-crosscutting-concepts/005-ai-governance]] — Cross-cutting guardrails, PII redaction, and deny-by-default tool governance.
+- [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]] — Single-pass routing and dynamic tool selection case study.

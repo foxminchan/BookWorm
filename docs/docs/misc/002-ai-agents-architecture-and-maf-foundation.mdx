@@ -1,0 +1,140 @@
+---
+title: AI Agents Architecture & Microsoft Agent Framework
+summary: How BookWorm builds governed AI agents on Microsoft Agent Framework with a structured agent harness, tiered memory, subagents, and context compaction.
+owners:
+  - ai-capabilities-team
+  - architecture-enabling-team
+badges:
+  - content: AI Architecture
+    backgroundColor: purple
+    textColor: purple
+  - content: Microsoft Agent Framework
+    backgroundColor: blue
+    textColor: blue
+---
+
+This document explains how BookWorm applies Microsoft Agent Framework (MAF) and an agent harness across [[domain|conversational]] and [[domain|reviews]]. Architects and engineers can use these patterns to govern agent prompts, tools, memory, and multi-step execution.
+
+## Architecture Overview
+
+BookWorm separates declarative agent identity from runtime governance, middleware, and multi-step harness controls. Every agent runs inside a uniform MAF pipeline while [[agent|book-agent]] adds planning, memory, and subagent capabilities for multi-turn research.
+
+| Capability                  | BookWorm Approach                                                               | Primary Trade-off                                                     | Related Docs / ADRs                                                           |
+| :-------------------------- | :------------------------------------------------------------------------------ | :-------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
+| **Declarative definitions** | Define agent name, instructions, and allowed tools in declarative YAML prompts  | Requires keeping YAML tool lists aligned with registered capabilities | [[adr\|adr-005-govern-agent-tools-per-agent]]                                 |
+| **Canonical middleware**    | Apply PII redaction, tool invocation, guardrails, and compaction in fixed order | Adds fixed per-turn latency across all specialist agents              | [[adr\|adr-002-fail-closed-pii-middleware]]                                   |
+| **Agent harness**           | Equip [[agent\|book-agent]] with plan/execute modes, todos, and bounded loops   | Limits autonomous research to five iterations per turn                | [[adr\|adr-001-chat-agent-orchestration-boundary]]                            |
+| **Tiered memory**           | Pair session file memory with customer-scoped Microsoft Foundry memory          | Requires clearing or scoping files per session and customer identity  | [[adr\|adr-006-user-scoped-episodic-and-semantic-memory]]                     |
+| **Subagent delegation**     | Delegate parallel catalog and recommendation research to specialist subagents   | Increases model calls on complex multi-part requests                  | [[agent\|book-catalog-researcher]], [[agent\|book-recommendation-researcher]] |
+| **Context compaction**      | Apply four-stage Full compaction or two-stage Light compaction per agent        | Summarization stage uses an extra model call above token thresholds   | [[doc\|misc/001-ms-decisions-model-use-case-and-lessons-learned]]             |
+| **Policy governance**       | Wrap every agent with deny-by-default kernel policies and OpenTelemetry         | Blocks unapproved tools until policy rules explicitly allow them      | [[adr\|adr-bw-014-composable-ai-governance]]                                  |
+
+## Key Patterns Applied
+
+BookWorm runs specialist agents inside [[service|chat-api]] and [[service|rating-api]] using the same MAF building blocks. This design preserves strict service boundaries while sharing governance and observability controls.
+
+### 1. Microsoft Agent Framework Runtime & Governed Pipeline
+
+Each service loads agent definitions from declarative YAML files and constructs an MAF chat agent wrapped with deny-by-default governance policies. Before any prompt reaches a Microsoft Foundry model, the chat pipeline runs middleware in a strict order:
+
+1. Inject read-only storefront state and frontend tools when running inside an AG-UI turn.
+2. Filter optional tools per turn using `Microsoft-Decision-1` relevance scoring.
+3. Redact PII through [[service|presidio-api]] in fail-closed mode.
+4. Execute the MAF function-invocation loop for approved tools and skills.
+5. Enforce input and output guardrails, plus agent-specific review output checks inside [[service|rating-api]].
+6. Compact conversation history before sending the request to the generative model.
+
+**MAF agent middleware pipeline and governed tool boundary:**
+
+<MermaidFileLoader file="mermaids/002-ai-agents-architecture-and-maf-foundation-diagram-1.mmd" />
+
+Specialist agents consume read-only domain tools and opt-in skill instructions from [[service|mcp-server]]. Explicit skill allowlists restrict [[agent|book-agent]] to catalog skills, [[agent|qa-agent]] to store-policy skills, and [[agent|rating-agent]] to review-analysis skills.
+
+### 2. Agent Harness for Multi-Step Research
+
+Simple lookups complete in one turn, but broad discovery queries require structured planning and working memory. BookWorm equips [[agent|book-agent]] with a composable harness built from four MAF primitives:
+
+- **Planning and mode providers:** Track explicit `plan` and `execute` modes alongside an in-session todo list.
+- **Session file memory:** Store intermediate plans and research findings inside an isolated per-session directory so results survive compaction.
+- **Long-term customer memory:** Persist reading preferences and constraints in Microsoft Foundry, partitioned by authenticated Entra ID customer identity.
+- **Parallel subagents:** Dispatch [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]] concurrently as governed tools for multi-part requests.
+
+**Bounded harness execution loop with client-tool yield:**
+
+<MermaidFileLoader file="mermaids/002-ai-agents-architecture-and-maf-foundation-diagram-2.mmd" />
+
+A custom loop evaluator wraps [[agent|book-agent]] with a default ceiling of five iterations. When the model emits an unanswered frontend tool call, the evaluator stops the loop immediately so the client renders the result without blocking. Otherwise, the loop continues until all todos finish in `execute` mode or the iteration limit stops it.
+
+<AccordionGroup>
+	<Accordion title="Full vs. Light context compaction profiles">
+		BookWorm configures two compaction tiers in MAF. Both [[agent|book-agent]] and
+		[[agent|rating-agent]] use the Full four-stage pipeline: tool-result compaction, model
+		summarization, sliding-window pruning, and token truncation. Inside [[service|chat-api]], the
+		Full profile triggers tool compaction at 30 messages, summarization at 4,000 tokens, sliding
+		window at 20 turns, and truncation at 32,000 tokens. Inside [[service|rating-api]], tighter
+		limits trigger at 20 tool messages, 3,000 summarization tokens, 12 turns, and 24,000 tokens. By
+		contrast, [[agent|qa-agent]] uses the Light two-stage profile (15 turns and 16,000 tokens) with
+		no extra summarization call.
+	</Accordion>
+	<Accordion title="Harness tool protection during dynamic filtering">
+		As described in [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]], dynamic tool
+		filtering prunes irrelevant catalog tools on each turn. However, the filter marks skill loaders,
+		mode controls, todo tools, file-memory tools, and specialist transfer tools as mandatory. Those
+		core harness capabilities always stay available to the model regardless of optional tool scores.
+	</Accordion>
+</AccordionGroup>
+
+## Lessons Learned
+
+### What Worked Well
+
+:::note
+**Shared MAF middleware prevented governance drift across services.** Both [[service|chat-api]] and [[service|rating-api]] assemble agents through one shared pipeline builder. Security updates, PII redaction, and telemetry changes apply uniformly without duplicating boilerplate.
+:::
+
+- **Early loop exit preserved responsive frontend tools:** Checking for unanswered client tool calls inside the loop evaluator stopped the harness cleanly. The backend avoided stalling while waiting for browser actions.
+- **File memory protected multi-step research from compaction:** Writing plans and verified catalog findings to session files preserved research context. Long discovery conversations compacted safely without losing gathered book details.
+- **Scoped MCP skills kept prompts focused:** Requiring explicit skill opt-in prevented policy or review instructions from leaking into unrelated agents.
+
+### Friction & Trade-offs
+
+:::warning
+**Client-scoped tools and server loops interact subtly.** If a harness loop ignores unanswered frontend tool calls, the backend retries or loops instead of returning control to the storefront. Loop evaluators must always treat pending client calls as an immediate stop signal.
+:::
+
+- **Bounded loops trade completeness for latency control:** Capping autonomous iterations at five prevents runaway token spend, though large multi-genre comparisons may summarize partial results.
+- **Long-term memory requires strict identity isolation:** Partitioning Foundry memory by authenticated Entra ID claims prevents cross-customer leakage. Anonymous sessions stay isolated under an anonymous scope.
+
+## Related Documentation
+
+<Tiles columns={2}>
+	<Tile
+		icon="ArrowsRightLeftIcon"
+		href="/docs/custom/misc/003-deterministic-workflows-and-agent-protocols"
+		title="Deterministic Workflows & A2A"
+		description="Three-layer workflow graph, HITL disambiguation, and cross-service A2A over gRPC."
+	/>
+	<Tile
+		icon="WindowIcon"
+		href="/docs/custom/misc/004-ag-ui-and-a2ui-generative-interface"
+		title="AG-UI & A2UI Generative UI"
+		description="Authenticated AG-UI streaming, client context injection, and A2UI catalog components."
+	/>
+	<Tile
+		icon="ShieldCheckIcon"
+		href="/docs/custom/arc42/08-crosscutting-concepts/005-ai-governance"
+		title="AI Governance"
+		description="Cross-cutting guardrails, PII redaction, and deny-by-default tool policies."
+	/>
+	<Tile
+		icon="CpuChipIcon"
+		href="/docs/custom/misc/001-ms-decisions-model-use-case-and-lessons-learned"
+		title="MS Decisions Model Case Study"
+		description="Single-pass routing, safety gating, and dynamic per-turn tool filtering."
+	/>
+</Tiles>
+
+- [[adr|adr-001-chat-agent-orchestration-boundary]] — Orchestration boundary and agent separation inside [[system|chat-system]].
+- [[adr|adr-005-govern-agent-tools-per-agent]] — Per-agent tool governance and MCP tool allowlists.
+- [[adr|adr-006-user-scoped-episodic-and-semantic-memory]] — Customer-scoped memory isolation and session state boundaries.
+- [[adr|adr-bw-014-composable-ai-governance]] — System-wide composable AI governance across services.

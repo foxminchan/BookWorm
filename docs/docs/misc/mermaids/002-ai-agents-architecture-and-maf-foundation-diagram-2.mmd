@@ -1,0 +1,29 @@
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#f5f5f5', 'primaryColor': '#ffffff', 'primaryTextColor': '#2d3142', 'primaryBorderColor': '#2d3142', 'secondaryColor': '#ececec', 'secondaryBorderColor': '#4f5d75', 'tertiaryColor': '#fdf2ee', 'tertiaryBorderColor': '#bf4520', 'lineColor': '#4f5d75', 'textColor': '#2d3142', 'clusterBkg': '#f8f9fa', 'clusterBorder': '#bfc0c0', 'fontFamily': 'Geist, system-ui, sans-serif'}}}%%
+flowchart TD
+	entry["Multi-Step Customer Request\n(Book Agent)"]
+	providers["Harness Context Providers\n(Mode, Todos, File & Foundry Memory)"]
+
+	loop ["Bounded Execution Loop\n(Max 5 Iterations)"]
+		pending{"Unanswered Client\nTool Call?"}
+		yield["Stop Loop & Return\n(Client Executes Tool)"]
+		todos{"Execute Mode &\nOpen Todos Remain?"}
+		done["Return Final Response\n(Save Findings to File Memory)"]
+
+		entry --> providers
+		providers --> loop
+
+		loop --> pending
+			pending -->|"Yes"| yield
+			pending -->|"No"| todos
+			todos -->|"Yes (< max iterations)"| loop
+			todos -->|"No (or max reached)"| done
+
+			classDef focal fill:#fdf2ee,stroke:#bf4520,stroke-width:2px,color:#2d3142
+			classDef service fill:#ffffff,stroke:#2d3142,stroke-width:1.2px,color:#2d3142
+			classDef input fill:#eef1f6,stroke:#5a6580,stroke-width:1.2px,color:#2d3142
+			classDef ext fill:#f5f5f5,stroke:#949eb2,stroke-width:1px,stroke-dasharray:4 3,color:#4f5d75
+			class loop focal
+			class providers,pending,yield,todos,done service
+			class entry input
+			linkStyle 1 stroke:#bf4520,stroke-width:2px
+			linkStyle 5 stroke:#bf4520,stroke-width:2px

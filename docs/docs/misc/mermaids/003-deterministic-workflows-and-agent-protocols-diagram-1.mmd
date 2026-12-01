@@ -1,0 +1,43 @@
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#f5f5f5', 'primaryColor': '#ffffff', 'primaryTextColor': '#2d3142', 'primaryBorderColor': '#2d3142', 'secondaryColor': '#ececec', 'secondaryBorderColor': '#4f5d75', 'tertiaryColor': '#fdf2ee', 'tertiaryBorderColor': '#bf4520', 'lineColor': '#4f5d75', 'textColor': '#2d3142', 'clusterBkg': '#f8f9fa', 'clusterBorder': '#bfc0c0', 'fontFamily': 'Geist, system-ui, sans-serif'}}}%%
+flowchart TD
+	input["Customer Message\n(Typed Workflow Entry)"]
+	l1["Layer 1: Input Validation\n(Empty, Length & Safety Rules)"]
+	reject1["Deterministic Rejection\n(No Model Call)"]
+	l2["Layer 2: Decision Router\n(Microsoft-Decision-1)"]
+	reject2["Boundary Rejection\n(Unsafe, Non-English, Out-of-Scope)"]
+	port["Disambiguation Request Port\n(Human-in-the-Loop Interrupt)"]
+	resolver["Disambiguation Resolver\n(Selected Specialist Route)"]
+	book["Book Handoff Sub-Workflow\n(Can Transfer to QA or Rating)"]
+	qa["QA Handoff Sub-Workflow\n(Can Transfer to Book or Rating)"]
+	rating["Rating Sub-Workflow\n(Terminal Specialist)"]
+	l3["Layer 3: Response Formatter\n(Consistent Output or Tool-Call Pass)"]
+	output["Workflow Output\n(AG-UI Stream & Blob Session)"]
+
+	input --> l1
+	l1 -->|"Rejected"| reject1
+	l1 -->|"Accepted"| l2
+	l2 -->|"Rejected"| reject2
+	l2 -->|"Confidence < 0.6"| port
+	port -->|"Customer Choice"| resolver
+	l2 -->|"Book (>= 0.6)"| book
+	l2 -->|"QA (>= 0.6)"| qa
+	l2 -->|"Rating (>= 0.6)"| rating
+	resolver -->|"Book"| book
+	resolver -->|"QA"| qa
+	resolver -->|"Rating"| rating
+	book --> l3
+	qa --> l3
+	rating --> l3
+	l3 --> output
+	reject1 --> output
+	reject2 --> output
+
+	classDef focal fill:#fdf2ee,stroke:#bf4520,stroke-width:2px,color:#2d3142
+	classDef service fill:#ffffff,stroke:#2d3142,stroke-width:1.2px,color:#2d3142
+	classDef input fill:#eef1f6,stroke:#5a6580,stroke-width:1.2px,color:#2d3142
+	classDef ext fill:#f5f5f5,stroke:#949eb2,stroke-width:1px,stroke-dasharray:4 3,color:#4f5d75
+	class l2 focal
+	class l1,reject1,reject2,port,resolver,book,qa,rating,l3 service
+	class input,output input
+	linkStyle 2 stroke:#bf4520,stroke-width:2px
+	linkStyle 4 stroke:#bf4520,stroke-width:2px
