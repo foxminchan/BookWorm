@@ -40,7 +40,7 @@
 - [x] Implemented Vertical Slice Architecture with Domain-Driven Design & CQRS
 - [x] Enabled service-to-service communication with gRPC
 - [x] Incorporated various microservices patterns
-  - [x] Utilized outbox and inbox patterns to manage commands and events
+  - [x] Used outbox and inbox patterns to manage commands and events
   - [x] Implemented saga patterns for orchestration and choreography
   - [x] Integrated event sourcing for storing domain events
   - [x] Implemented a microservices chassis for cross-cutting concerns and service infrastructure
@@ -50,7 +50,7 @@
   - [x] Enabled Token Exchange for service-to-service authentication
 - [x] Implemented caching with FusionCache
 - [x] Incorporated AI components:
-  - [x] Use Microsoft Foundry for LLM and embeddings
+  - [x] Used Microsoft Foundry for LLM and embeddings
   - [x] Orchestrated multi-agent workflows using Agent Framework
   - [x] Standardized AI tooling with Model Context Protocol (MCP)
   - [x] Enabled agent-to-agent communication via A2A Protocol
@@ -60,7 +60,7 @@
 - [x] Configured CI/CD with GitHub Actions
 - [x] Created comprehensive documentation:
   - [x] Used OpenAPI for REST API & AsyncAPI for event-driven endpoints
-  - [x] Utilized EventCatalog for centralized architecture documentation
+  - [x] Used EventCatalog for centralized architecture documentation
 - [x] Built modern client applications:
   - [x] Monorepo architecture powered by `Turborepo`
   - [x] Microfrontend (MFE) architecture using `Next.js` multi-zones
@@ -115,7 +115,7 @@ mise run run
 
 > [!NOTE]
 >
-> On first run, you'll be prompted to enter the required environment variables.
+> On first run, the CLI prompts you to enter the required environment variables.
 
 ### Deploy to Azure
 
@@ -150,7 +150,7 @@ az group delete --name <resource-group> --yes --no-wait
 
 ## Contributing
 
-For full documentation, visit the [BookWorm Catalog](https://foxminchan.github.io/BookWorm/). Contributions are welcome — see [CONTRIBUTING](./.github/CONTRIBUTING.md) and [CODE OF CONDUCT](./.github/CODE-OF-CONDUCT.md) for details. For bugs or feature requests, [open an issue](https://github.com/foxminchan/BookWorm/issues/new/choose).
+For full documentation, visit the [BookWorm Catalog](https://foxminchan.github.io/BookWorm/). Contributions are welcome. See [CONTRIBUTING](./.github/CONTRIBUTING.md) and [CODE OF CONDUCT](./.github/CODE-OF-CONDUCT.md) for details. For bugs or feature requests, [open an issue](https://github.com/foxminchan/BookWorm/issues/new/choose).
 
 ## License
 

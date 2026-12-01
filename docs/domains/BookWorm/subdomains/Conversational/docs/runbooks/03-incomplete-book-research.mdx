@@ -12,7 +12,7 @@ badges:
 
 ## Trigger / Symptom & Blast Radius
 
-A [[agent|book-agent]] answer in [[service|chat-api]] drops stated preferences, returns only facts or only a shortlist, repeats titles, or makes unsupported claims. Blast radius is limited to conversational book discovery quality; [[service|catalog-api]] and checkout remain unaffected.
+A [[agent|book-agent]] answer in [[service|chat-api]] drops stated preferences, returns only facts or only a shortlist, repeats titles, or makes unsupported claims. The impact covers only conversational book discovery quality. [[service|catalog-api]] and checkout remain unaffected.
 
 <Admonition type="danger">
 	Never paste raw customer prompts, names, email addresses, or order details into incident tickets.
@@ -31,7 +31,7 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 ## Quick Recovery Procedure
 
 <Steps>
-<Step title="Confirm whether handling was direct, planned, or delegated">
+<Step title="Check whether handling was direct, planned, or delegated">
 
 Inspect the trace for [[agent|book-agent]]:
 
@@ -39,15 +39,15 @@ Inspect the trace for [[agent|book-agent]]:
 
 **Plan Mode active:** If the agent presented a plan without switching to Execute Mode, it is waiting for customer approval (not stalled).
 
-**Delegated calls present:** Verify both [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]] completed with findings.
+**Delegated calls present:** Check that both [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]] completed with findings.
 
 </Step>
 <Step title="Check for governance denials">
 
-Governance uses default-deny rules and returns `Blocked by governance policy: <reason>` as a tool result when an agent calls an unpermitted tool or delegate. Verify the agent's allowlist covers the required catalog tools or researcher delegations.
+Governance uses default-deny rules. When an agent calls an unpermitted tool or delegate, governance returns `Blocked by governance policy: <reason>` as a tool result. Check that the agent allowlist covers the required catalog tools or researcher delegations.
 
 </Step>
-<Step title="Verify MCP Tools and Catalog API health">
+<Step title="Check MCP Tools and Catalog API health">
 
 Follow `search_catalog` and `get_book` spans from [[service|chat-api]] to [[service|mcp-server]] and [[service|catalog-api]] over gRPC. Check for `401`/`403` scope errors (`mcptools_read`), gRPC errors, or stale [[container|catalog-vector]] search results.
 
@@ -56,7 +56,7 @@ Follow `search_catalog` and `get_book` spans from [[service|chat-api]] to [[serv
 
 ## Verification
 
-Replay an equivalent sanitized multi-criteria request and confirm both researcher spans complete and return grounded findings:
+Replay an equivalent sanitized multi-criteria request. Check that both researcher spans complete and return grounded findings:
 
 ```text
 1. Decision router -> Book
@@ -68,17 +68,17 @@ Replay an equivalent sanitized multi-criteria request and confirm both researche
 ## Rollback / Escalation
 
 - **Rollback:** If a recent agent prompt or governance policy change caused denials or ungrounded claims, revert the [[service|chat-api]] revision in `<RESOURCE_GROUP>`.
-- **Escalation:** Escalate prompt grounding defects or missing researcher merges to [[team|ai-capabilities-team]]; escalate Entra ID scope or Foundry issues to [[team|platform-engineering-team]].
+- **Escalation:** Escalate prompt grounding defects or missing researcher merges to [[team|ai-capabilities-team]]. Escalate Entra ID scope or Foundry issues to [[team|platform-engineering-team]].
 
 <AccordionGroup>
 <Accordion title="Troubleshooting edge cases">
 
-| Symptom                              | Cause                                       | Fix                                                                     |
-| :----------------------------------- | :------------------------------------------ | :---------------------------------------------------------------------- |
-| Plan presented, nothing happens      | Waiting for customer approval in Plan Mode  | Ask customer to approve the plan to enter Execute Mode                  |
-| `search_catalog` returns `401`/`403` | Token lacks `mcptools_read` scope           | Verify Entra ID app registration and scopes for [[service\|mcp-server]] |
-| Known title missing from search      | [[container\|catalog-vector]] lag           | Follow the Catalog vector index lag runbook                             |
-| Earlier research findings lost       | Container-local file memory lost on restart | Expected after restart; ask customer to re-confirm criteria             |
+| Symptom                              | Cause                                       | Fix                                                                    |
+| :----------------------------------- | :------------------------------------------ | :--------------------------------------------------------------------- |
+| Plan presented, nothing happens      | Waiting for customer approval in Plan Mode  | Ask customer to approve the plan to enter Execute Mode                 |
+| `search_catalog` returns `401`/`403` | Token lacks `mcptools_read` scope           | Check Entra ID app registration and scopes for [[service\|mcp-server]] |
+| Known title missing from search      | [[container\|catalog-vector]] lag           | Follow the Catalog vector index lag runbook                            |
+| Earlier research findings lost       | Container-local file memory lost on restart | Expected after restart. Ask customer to provide criteria again         |
 
 </Accordion>
 </AccordionGroup>

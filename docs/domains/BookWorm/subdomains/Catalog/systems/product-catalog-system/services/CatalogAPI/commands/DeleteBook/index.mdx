@@ -22,16 +22,16 @@ sidebar:
 
 ## Overview
 
-| Property                           | Value                                                                                                                                              |
-| :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                | Catalog                                                                                                                                            |
-| **Owner Service**                  | [[service\|catalog-api]]                                                                                                                           |
-| **Protocol / Format**              | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                                                                              |
-| **Gateway Endpoint**               | `DELETE /catalog/api/v1/books/{id}` (service path `/api/v1/books/{id}`)                                                                            |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)                       |
-| **Idempotency / Concurrency**      | Not idempotent across retries; repeating a completed delete returns `404 Not Found`; no `Request-Id` header is enforced                            |
-| **Rate Limit / Caching**           | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket; invalidates book, summary, list, and search caches |
-| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                         |
+| Property                           | Value                                                                                                                                               |
+| :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Catalog                                                                                                                                             |
+| **Owner Service**                  | [[service\|catalog-api]]                                                                                                                            |
+| **Protocol / Format**              | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                                                                               |
+| **Gateway Endpoint**               | `DELETE /catalog/api/v1/books/{id}` (service path `/api/v1/books/{id}`)                                                                             |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)                        |
+| **Idempotency / Concurrency**      | Not idempotent across retries. Repeating a completed delete returns `404 Not Found`. The endpoint does not enforce a `Request-Id` header.           |
+| **Rate Limit / Caching**           | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates book, summary, list, and search caches. |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                          |
 
 ## Request & Response Contract
 
@@ -50,14 +50,14 @@ sidebar:
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                       | Client Recovery Action                                                    |
-| :-------------------------- | :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
-| `400 Bad Request`           | `{id}` is not a valid UUID                                                                      | Fix the path parameter; do not retry unchanged                            |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                       | Acquire a valid Entra ID access token and retry                           |
-| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write` | Request the required Entra ID app role and scopes                         |
-| `404 Not Found`             | No active book exists with the supplied `{id}`                                                  | Verify the UUID; treat as already deleted only if your workflow allows it |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                       | Wait for the `Retry-After` interval before retrying                       |
-| `500 Internal Server Error` | Unhandled server or database failure (`traceId` included)                                       | Inspect service logs using `traceId`                                      |
+| Status / Code               | Condition                                                                                       | Client Recovery Action                                                     |
+| :-------------------------- | :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------- |
+| `400 Bad Request`           | `{id}` is not a valid UUID                                                                      | Fix the path parameter. Do not retry the unchanged request.                |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                       | Acquire a valid Entra ID access token and retry                            |
+| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write` | Request the required Entra ID app role and scopes                          |
+| `404 Not Found`             | No active book exists with the supplied `{id}`                                                  | Verify the UUID. Treat as already deleted only if your workflow allows it. |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                       | Wait for the `Retry-After` interval before retrying                        |
+| `500 Internal Server Error` | Unhandled server or database failure (`traceId` included)                                       | Inspect service logs using `traceId`                                       |
 
 ## Related Documentation
 

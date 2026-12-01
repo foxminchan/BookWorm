@@ -28,7 +28,7 @@ x-scope: "Whole system (documentation and governance)"
 
 ## Context & Problem Statement
 
-BookWorm documents its architecture in arc42 chapters alongside EventCatalog ADRs. Duplicating full decision rationale across both places causes status drift and conflicting guidance whenever a decision is updated or superseded.
+BookWorm documents its architecture in arc42 chapters alongside EventCatalog ADRs. Duplicating full decision rationale across both places causes status drift and conflicting guidance whenever authors update or supersede a decision.
 
 ## Decision Drivers
 
@@ -54,6 +54,6 @@ BookWorm documents its architecture in arc42 chapters alongside EventCatalog ADR
 
 ### Compliance Criteria
 
-- Platform-wide decisions must live at the catalog root; system-scoped decisions must live under their owning system.
+- Platform-wide decisions must live at the catalog root. System-scoped decisions must live under their owning system.
 - Arc42 documentation must link to ADRs via `[[adr|...]]` rather than duplicating decision rationale.
 - Superseded ADRs must set `status: superseded`, populate `supersededBy`, and display a top warning callout.

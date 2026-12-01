@@ -39,19 +39,19 @@ BookWorm journeys cross microfrontends, gateways, APIs, background workers, and 
 
 ## Options Considered
 
-| Option                                                               | Pros                                                                        | Cons                                                                |
-| :------------------------------------------------------------------- | :-------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| **OpenTelemetry + structured logging with PII redaction & sampling** | Unified local (Aspire) and Azure telemetry; vendor-neutral; cost-controlled | Deployments must verify exporter and redaction configuration        |
-| **Unstructured per-service text logs**                               | Minimal setup                                                               | Impossible to trace distributed latency or async failures           |
-| **100% unsampled production tracing**                                | Captures every request                                                      | Prohibitive ingestion/storage cost at scale                         |
-| **Proprietary vendor APM SDKs**                                      | Rich vendor-specific UI                                                     | Locks services to one vendor and diverges from local Aspire tooling |
+| Option                                                               | Pros                                                                            | Cons                                                                |
+| :------------------------------------------------------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------------ |
+| **OpenTelemetry + structured logging with PII redaction & sampling** | Unified local (Aspire) and Azure telemetry, vendor-neutral, and cost-controlled | Deployments must verify exporter and redaction configuration        |
+| **Unstructured per-service text logs**                               | Minimal setup                                                                   | Impossible to trace distributed latency or async failures           |
+| **100% unsampled production tracing**                                | Captures every request                                                          | Prohibitive ingestion/storage cost at scale                         |
+| **Proprietary vendor APM SDKs**                                      | Rich vendor-specific UI                                                         | Locks services to one vendor and diverges from local Aspire tooling |
 
 ## Decision & Consequences
 
-**Chosen Option:** Standardize on OpenTelemetry traces, metrics, and structured logs across all services and frontends, exporting to the Aspire Dashboard locally and Azure Monitor / Log Analytics in cloud environments with PII redaction and environment-tuned sampling. Health probes report process/dependency readiness only, never business-workflow completion.
+**Chosen Option:** Standardize on OpenTelemetry traces, metrics, and structured logs across all services and frontends. Export telemetry to the Aspire Dashboard locally and to Azure Monitor and Log Analytics in cloud environments, with PII redaction and environment-tuned sampling. Health probes report process/dependency readiness only, never business-workflow completion.
 
-- **Positive:** Operators trace requests seamlessly from Storefront, Commerce, and Backoffice through Kafka and Durable Functions.
-- **Negative:** Production sampling can omit low-frequency traces unless error-based or tail sampling is configured.
+- **Positive:** Operators trace requests from Storefront, Commerce, and Backoffice through Kafka and Durable Functions.
+- **Negative:** Production sampling can omit low-frequency traces unless operators configure error-based or tail sampling.
 
 ### Compliance Criteria
 

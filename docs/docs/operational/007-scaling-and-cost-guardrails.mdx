@@ -11,7 +11,7 @@ badges:
 
 ## When to Use & Blast Radius
 
-Use this runbook during planned traffic events, saturation incidents requiring immediate manual scale-out, or off-hours cost optimization in `Development` and `Staging`. Lowering `minReplicas` to `0` introduces cold-start latency; stopping non-production databases makes those environments unavailable until resumed.
+Use this runbook during planned traffic events, saturation incidents requiring immediate manual scale-out, or off-hours cost optimization in `Development` and `Staging`. Lowering `minReplicas` to `0` introduces cold-start latency. Stopping non-production databases makes those environments unavailable until you resume them.
 
 <Admonition type="warning" title="Production Availability Guardrail">
 

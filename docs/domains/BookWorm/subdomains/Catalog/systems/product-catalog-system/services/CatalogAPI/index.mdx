@@ -142,7 +142,7 @@ repository:
 
 ## Service Responsibility & Boundary
 
-Catalog API is the system of record within the [[domain|catalog]] domain for [[entity|book]], [[entity|author]], [[entity|category]], and [[entity|publisher]] records, pricing, cover image references, and derived rating summaries. It serves versioned HTTP endpoints for storefront and backoffice workflows, exposes internal gRPC read contracts to peer services, and executes hybrid keyword-and-semantic search. Asynchronous vector index synchronization is delegated to [[service|catalog-ingestion]], while individual customer reviews remain owned by [[service|rating-api]].
+Catalog API is the system of record in the [[domain|catalog]] domain for [[entity|book]], [[entity|author]], [[entity|category]], and [[entity|publisher]] records. It also owns pricing, cover image references, and derived rating summaries. It serves versioned HTTP endpoints for storefront and backoffice workflows, exposes internal gRPC read contracts to peer services, and executes hybrid keyword-and-semantic search. Catalog API delegates asynchronous vector index synchronization to [[service|catalog-ingestion]], while [[service|rating-api]] owns individual customer reviews.
 
 ## Service Profile
 
@@ -152,13 +152,13 @@ Catalog API is the system of record within the [[domain|catalog]] domain for [[e
 | **Owner Team**                            | [[team\|catalog-experience-team]]                                                                                                                                                             |
 | **Runtime Style**                         | REST API, gRPC Server, and Async Kafka Consumer/Producer                                                                                                                                      |
 | **Public / Gateway Exposure**             | Yes via API Gateway (HTTP) and Internal Only (gRPC)                                                                                                                                           |
-| **Authentication & Authorization Policy** | Microsoft Entra ID JWT via [[system\|identity-provider]]; public catalog reads, `business_user` policy for catalog writes, and `admin` policy for dashboard gRPC                              |
+| **Authentication & Authorization Policy** | Microsoft Entra ID JWT via [[system\|identity-provider]]. Uses public catalog reads, `business_user` policy for catalog writes, and `admin` policy for dashboard gRPC                         |
 | **Owned Data Store(s)**                   | [[container\|catalog-database]] (authoritative), [[container\|catalog-blob]] (cover media), [[container\|catalog-cache]] (read cache), [[container\|catalog-vector]] (read-only search index) |
 | **Key Resilience / Idempotency Pattern**  | Transactional outbox/inbox, soft-delete filtering, rate limiting, and dead-letter routing on [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]                                  |
 
 ## Contracts & Data Ownership
 
-Catalog API owns [[entity|book]], [[entity|author]], [[entity|category]], and [[entity|publisher]] in [[container|catalog-database]], stores cover image bytes in [[container|catalog-blob]], caches selected reads in [[container|catalog-cache]], and queries candidate book IDs from [[container|catalog-vector]] during semantic search.
+Catalog API owns [[entity|book]], [[entity|author]], [[entity|category]], and [[entity|publisher]] in [[container|catalog-database]]. It stores cover image bytes in [[container|catalog-blob]] and caches selected reads in [[container|catalog-cache]]. During semantic search, it queries candidate book IDs from [[container|catalog-vector]].
 
 :::note
 Catalog writes trigger database-queued vector updates for [[service|catalog-ingestion]] rather than writing embeddings synchronously. Semantic search always resolves final book details and filters from [[container|catalog-database]] so stale index entries never expose outdated prices or deleted books.

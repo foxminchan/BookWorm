@@ -56,7 +56,7 @@ badges:
 The Order System owns accepted customer purchases, [[entity|buyer]] profiles, and the authoritative [[entity|order]] lifecycle (`New`, `Completed`, `Cancelled`) within the [[domain|ordering]] domain. It serves **Customers** placing and tracking orders and **Administrators** managing fulfillment status and viewing backoffice dashboards. Mutable shopping baskets ([[domain|shopping]]), live product catalog pricing ([[domain|catalog]]), payment settlement, and post-checkout orchestration ([[system|finance-system]]) are explicitly out of scope.
 
 :::note
-At checkout, the Order System snapshots book quantities and active prices onto [[entity|order-item]] records so future catalog edits never alter accepted orders. Soft deletion is separated from business status: failed basket cleanup soft-deletes the order record for auditability without changing its business status.
+At checkout, the Order System snapshots book quantities and active prices onto [[entity|order-item]] records so future catalog edits never alter accepted orders. The system separates soft deletion from business status: failed basket cleanup soft-deletes the order record for auditability without changing its business status.
 :::
 
 ## Contained Capabilities
@@ -67,7 +67,7 @@ At checkout, the Order System snapshots book quantities and active prices onto [
 
 ## External Interactions & Trust Boundaries
 
-- **Customer & admin entry points:** Authenticated requests enter via the API Gateway with [[system|identity-provider]] JWT validation, per-user rate limiting, and required idempotency keys on state-changing order operations.
+- **Customer & admin entry points:** Authenticated requests enter via the API Gateway with [[system|identity-provider]] JWT validation and per-user rate limiting. State-changing order operations also require idempotency keys.
 - **Checkout enrichment:** During order creation, [[service|order-api]] synchronously queries [[system|cart-system]] for the customer's basket and [[system|product-catalog-system]] for authoritative prices over internal gRPC.
 - **Post-checkout coordination:** Publishes [[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], and [[event|OrderStatusChangedToCancelIntegrationEvent]] to [[system|finance-system]] over Kafka, and consumes basket-cleanup outcomes back from Finance.
 

@@ -11,7 +11,7 @@ badges:
 
 This chapter defines the BookWorm system boundary: which people and external systems interact with it and what information or value crosses the boundary. It treats the complete platform as one black box.
 
-BookWorm is responsible for the complete customer and administration experience of an online bookstore. External providers supply identity, AI, email transport, and managed infrastructure capabilities; they do not become part of the BookWorm system boundary.
+BookWorm is responsible for the complete customer and administration experience of an online bookstore. External providers supply identity, AI, email transport, and managed infrastructure capabilities. They do not become part of the BookWorm system boundary.
 
 ## Overview
 
@@ -23,9 +23,9 @@ The subject system is the whole BookWorm platform, including all capabilities ex
 - Email delivery services that transport transactional messages.
 - Managed infrastructure services that support messaging and search.
 
-Internal applications, bounded contexts, databases, queues, and modules are outside the scope of this chapter. They are described in the [[doc|arc42/05-building-block-view]] and the [[doc|arc42/07-deployment-view]].
+Internal applications, bounded contexts, databases, queues, and modules are outside the scope of this chapter. The [[doc|arc42/05-building-block-view]] and the [[doc|arc42/07-deployment-view]] describe them.
 
-The system boundary is illustrated below:
+The diagram below illustrates the system boundary:
 
 <MermaidFileLoader file="mermaids/03-context-and-scope-diagram-1.mmd" />
 
@@ -44,11 +44,11 @@ See [[doc|arc42/03-context-and-scope/002-business-context]].
 
 ## Technical Context
 
-The Technical Context describes how each business relationship is realized across the boundary. It identifies:
+The Technical Context describes how BookWorm realizes each business relationship across the boundary. It identifies:
 
 - Human and machine communication channels.
 - Protocols, formats, authentication mechanisms, and interaction directions.
-- External systems and the interfaces through which they are reached.
+- External systems and the interfaces that reach them.
 - Open network or infrastructure assumptions that are not yet formally resolved.
 
 The technical view must map every communication partner in the Business Context to one or more concrete technical channels. Internal implementation detail remains in the deployment and building-block views.

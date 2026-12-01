@@ -32,14 +32,14 @@ badges:
 
 ## 1. Context & Problem
 
-Catalog product listings need to show each book's average rating and total review count, but querying [[domain|reviews]] on every storefront page load would tie Catalog's speed and uptime directly to the Reviews service. Conversely, giving Catalog direct access to [[entity|feedback]] records or copying full reviews into Catalog would break domain ownership and duplicate customer content unnecessarily.
+Catalog product listings need to show each book's average rating and total review count. Querying [[domain|reviews]] on every storefront page load would tie Catalog's speed and uptime directly to the Reviews service. Giving Catalog direct access to [[entity|feedback]] records would break domain ownership. Copying full reviews into Catalog would duplicate customer content unnecessarily.
 
-The two domains therefore need an integration mechanism that communicates just enough information to keep Catalog's rating summary up to date without sharing databases, blocking storefront reads, or exposing full review text.
+The two domains need an integration mechanism that keeps Catalog's rating summary up to date. It must do this without sharing databases, blocking storefront reads, or exposing full review text.
 
 ## 2. Business Value
 
 - **Uninterrupted product discovery:** Storefront browsing stays fast and available even if Reviews experiences heavy load or temporary maintenance.
-- **Minimal data exposure:** Only the book reference, feedback reference, and numeric rating are shared—keeping reviewer details and comments private to Reviews.
+- **Minimal data exposure:** Reviews shares only the book reference, feedback reference, and numeric rating, keeping reviewer details and comments private.
 - **Independent evolution:** Reviews and Catalog can each manage and scale their own data stores independently.
 - **Clear accountability:** Reviews remains responsible for individual feedback accuracy, while Catalog owns its product-facing rating projection.
 
@@ -47,14 +47,14 @@ The two domains therefore need an integration mechanism that communicates just e
 
 Whenever the Rating service commits a new feedback entry or removes an existing one, it publishes a lightweight integration notice to the messaging bus:
 
-1. **Commit first, then notify:** The feedback change is saved in Reviews before any notice is sent, ensuring Catalog never reacts to changes that failed to save.
-2. **Minimal payload:** Each notice carries only the [[entity|book]] reference, [[entity|feedback]] reference, and rating value needed to adjust Catalog's average rating and review count. Comments and reviewer details are omitted.
-3. **Ordered and retry-safe delivery:** Related notices for the same book and feedback are grouped to preserve order where possible. Because the messaging bus guarantees delivery at least once, Catalog is designed to handle duplicate or retried notices safely without counting the same review twice.
+1. **Commit first, then notify:** Reviews saves the feedback change before sending any notice. This ensures Catalog never reacts to changes that failed to save.
+2. **Minimal payload:** Each notice carries only the [[entity|book]] reference, [[entity|feedback]] reference, and rating value needed to adjust Catalog's average rating and review count. The notice omits comments and reviewer details.
+3. **Ordered and retry-safe delivery:** The service groups related notices for the same book and feedback to preserve order where possible. Because the messaging bus guarantees delivery at least once, Catalog handles duplicate or retried notices safely without counting the same review twice.
 4. **Independent projection update:** Catalog updates its own local rating summary on its own schedule without ever reading [[container|rating-database]] directly.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Eventual consistency:** A successful feedback submission does not mean Catalog's displayed average rating updates instantaneously; a brief lag can occur while messages are delivered and processed.
+- **Eventual consistency:** A successful feedback submission does not update Catalog's displayed average rating instantaneously. A brief lag can occur while the bus delivers and processes messages.
 - **Duplicate-safe consumers are mandatory:** At-least-once delivery means the same creation or deletion notice can arrive more than once. Applying rating adjustments must be idempotent so duplicates never inflate or distort review counts.
 - **Contract governance:** Event structures and identifiers form a shared contract between Reviews and Catalog. Changing emitted fields or delta rules requires coordinated updates across both teams.
 - **Operational monitoring:** Teams must monitor messaging delivery and consumer lag, since projection freshness depends on healthy asynchronous processing.
@@ -73,6 +73,6 @@ Whenever the Rating service commits a new feedback entry or removes an existing 
   - [[event|FeedbackDeletedIntegrationEvent]] on `bookworm.{env}.rating.feedback-delete`
 - **Event payload scope:** Carries the book ID, feedback ID, and rating (excludes comment text and reviewer details).
 - **Messaging semantics:**
-  - **Delivery guarantee:** At-least-once; Catalog consumers must be idempotent under retries and duplicate delivery.
+  - **Delivery guarantee:** At-least-once. Catalog consumers must be idempotent under retries and duplicate delivery.
   - **Partitioning:** Partitioned by book and feedback identifiers to preserve ordering for related updates where possible.
 - **Related ADR:** `adr-006-reviews-rating-projection-on-book` (Catalog side).

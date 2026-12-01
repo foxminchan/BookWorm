@@ -28,36 +28,36 @@ appliesTo:
 
 During checkout, [[domain|ordering]], [[service|basket-api]], [[system|notification-system]], and Finance all perform parts of the post-checkout process, yet each area must be able to evolve and deploy independently. At the same time, many customer orders run concurrently, so forcing all orders through a single sequential queue would needlessly slow down unrelated purchases.
 
-Finance needed a clean integration approach and a stable shared identifier that connects each incoming checkout notification, its stored workflow state, and the follow-up requests it sends downstream. This retrospective Architecture Decision Record (ADR) documents the implemented messaging and correlation design.
+Finance needed a clean integration approach and a stable shared identifier. That identifier connects each incoming checkout notification, its stored workflow state, and downstream follow-up requests. This retrospective Architecture Decision Record (ADR) documents the implemented messaging and correlation design.
 
 ## 2. Business Value
 
-- **Parallel checkout throughput:** Separate customer orders are processed independently rather than waiting behind unrelated checkouts in a single global queue.
-- **Safer team autonomy:** Participating services communicate through agreed public contracts instead of reading each other's internal data stores, reducing accidental breakage when one team updates its internals.
-- **Resilient customer experience:** Because checkout coordination does not hold a single live request open across every downstream participant, temporary slowdowns in one downstream area do not immediately block the rest of the platform.
-- **Clear operational traceability:** Using the Order ID across workflow state, messages, and operational traces makes it straightforward for support and engineering teams to follow a specific purchase end to end.
+- **Parallel checkout throughput:** Services process separate customer orders independently rather than waiting behind unrelated checkouts in a single global queue.
+- **Safer team autonomy:** Participating services communicate through agreed public contracts instead of reading each other's internal data stores. This reduces accidental breakage when one team updates its internals.
+- **Resilient customer experience:** Checkout coordination does not hold one live request open across every downstream participant. Temporary slowdowns in one downstream area do not immediately block the platform.
+- **Clear operational traceability:** Finance uses the Order ID across workflow state, messages, and operational traces. Support and engineering teams can follow a specific purchase end to end.
 
 ## 3. How It Works
 
-1. **Contract-based message exchange:** Rather than reaching into another system's private database or keeping a synchronous request open for the entire lifecycle, services publish and consume agreed integration messages on environment-isolated channels.
-2. **Order-level correlation:** Each checkout workflow carries the Order ID as its common tracking key. Messages for the same purchase are routed consistently within a channel based on that identifier, while different purchases run in parallel.
-3. **Pass-through basket reference:** Ordering supplies the basket reference on the initial checkout message, and Finance forwards that value directly to downstream participants instead of independently resolving basket ownership.
-4. **Independent asynchronous completion:** Sending a message hands off work to the channel; each receiving capability processes messages at its own pace and handles repeated deliveries safely.
+1. **Contract-based message exchange:** Services do not access another system's private database or hold a synchronous request open. Instead, they publish and consume agreed integration messages on environment-isolated channels.
+2. **Order-level correlation:** Each checkout workflow carries the Order ID as its common tracking key. Kafka routes messages for the same purchase consistently within a channel based on that identifier, while different purchases run in parallel.
+3. **Pass-through basket reference:** Ordering supplies the basket reference on the initial checkout message. Finance forwards that value directly to downstream participants instead of independently resolving basket ownership.
+4. **Independent asynchronous completion:** Sending a message hands off work to the channel. Each receiving capability processes messages at its own pace and handles repeated deliveries safely.
 
 ## 4. Trade-offs & Lessons Learned
 
 ### Alternatives Considered
 
-- **Reading another service's database directly:** Would have avoided some message hops, but would tightly couple Finance to private data structures and bypass the ownership boundaries of Ordering and Basket.
-- **Keeping the entire checkout workflow synchronous:** Would have provided an immediate single request-response path, but would tie checkout progress to the availability and speed of every participant and fit poorly with independently timed outcomes.
-- **Serializing all messages under a single global key:** Would have forced unrelated orders to wait in one line; per-order correlation preserves independent progress across checkouts.
+- **Reading another service's database directly:** This option avoids some message hops. However, it tightly couples Finance to private data structures and bypasses Ordering and Basket ownership boundaries.
+- **Keeping the entire checkout workflow synchronous:** This option provides an immediate request-response path. However, it ties checkout progress to every participant's availability and speed and fits poorly with delayed outcomes.
+- **Serializing all messages under a single global key:** This option forces unrelated orders to wait in one line. Per-order correlation preserves independent progress across checkouts.
 
 ### Operational Realities & Risks
 
-- **Routing is per channel, not global:** Grouping messages by Order ID orders traffic within a single channel partition, but it does not establish a strict global sequence across separate channels or replace database concurrency controls.
-- **Publication does not equal completion:** Receiving or sending a message only means the handoff occurred; downstream participants must handle asynchronous timing and possible duplicate deliveries.
-- **Contract discipline is essential:** Producers and schema updates must preserve the Order identifier; messages missing that identifier will not receive key-based routing. Similarly, Ordering's current mapping supplies the buyer identifier as the basket reference, which Finance passes through unchanged.
-- **Environment isolation is necessary but not sufficient:** Keeping channels scoped by environment prevents cross-environment traffic leakage, though teams still need consistent deployment and consumer configuration across environments.
+- **Routing is per channel, not global:** Grouping messages by Order ID orders traffic within one channel partition. It does not establish a global sequence across channels or replace database concurrency controls.
+- **Publication does not equal completion:** Receiving or sending a message only means the handoff occurred. Downstream participants must handle asynchronous timing and possible duplicate deliveries.
+- **Contract discipline is essential:** Producers and schema updates must preserve the Order identifier. Messages missing that identifier do not receive key-based routing. Similarly, Ordering's current mapping supplies the buyer identifier as the basket reference, which Finance passes through unchanged.
+- **Environment isolation is necessary but not sufficient:** Keeping channels scoped by environment prevents cross-environment traffic leakage. Teams still need consistent deployment and consumer configuration across environments.
 
 ## 5. Technical Reference
 
@@ -65,8 +65,8 @@ Finance needed a clean integration approach and a stable shared identifier that 
 
 - **Transport & discovery:** Finance exchanges integration events and commands over Kafka using contracts discovered from Finance's assembly and topic ownership attributes.
 - **Partitioning rule:** Configured via `MessagePartitioning.ByPropertyNamed("OrderId")`, routing messages that expose `OrderId` by that identifier within a Kafka topic.
-- **Contract specifications:** Payload schemas and send/receive directions are documented in the [[service|order-orchestration]] AsyncAPI specification.
-- **Mapped field note:** The current Ordering mapper supplies Buyer ID as `basketId`; Finance forwards the received `basketId` value rather than resolving a basket independently.
+- **Contract specifications:** The [[service|order-orchestration]] AsyncAPI specification documents payload schemas and send/receive directions.
+- **Mapped field note:** The current Ordering mapper supplies Buyer ID as `basketId`. Finance forwards the received `basketId` value rather than resolving a basket independently.
 
 ### Key Channels & Contracts
 

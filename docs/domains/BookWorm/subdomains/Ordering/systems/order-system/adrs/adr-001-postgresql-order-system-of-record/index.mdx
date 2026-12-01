@@ -24,9 +24,9 @@ badges:
 
 ## 1. Context & Problem
 
-The Ordering system manages two very different kinds of information: permanent business records (customer profiles, accepted orders, purchased line items, and order history) and short-lived operational data (temporary locks to stop duplicate checkouts, repeat-request markers, and cached responses for faster reading). It also produces read-optimized summaries that can be rebuilt or lag slightly behind live updates.
+The Ordering system manages two distinct kinds of information. First, it stores permanent business records: customer profiles, accepted orders, purchased line items, and order history. Second, it stores short-lived operational data: temporary checkout locks, repeat-request markers, and cached responses. It also produces read-optimized summaries that can be rebuilt or lag slightly behind live updates.
 
-Without an explicit boundary between permanent records and temporary or derived data, teams risk treating a fast cache or a delayed summary view as the official truth. If temporary storage is cleared or a summary view is still catching up, customer orders or their true status could appear lost or inconsistent.
+Without an explicit boundary between permanent records and temporary or derived data, teams risk treating a cache or summary view as the official truth. If operations clear temporary storage or a summary view lags, customer orders or their status could appear lost or inconsistent.
 
 ## 2. Business Value
 
@@ -37,7 +37,7 @@ Without an explicit boundary between permanent records and temporary or derived 
 
 ## 3. How It Works
 
-BookWorm designates [[container|order-database]] as the single authoritative system of record for buyer profiles, accepted orders, purchase-time item snapshots, order lifecycle history, and reliable outbound messaging records. Whenever the business needs to confirm an order's true status or retrieve a customer's purchase record, the authoritative order record—not a derived summary—is the final authority.
+BookWorm designates [[container|order-database]] as the single authoritative system of record for Ordering. It stores buyer profiles, accepted orders, purchase-time item snapshots, order history, and outbound messaging records. Whenever the business confirms an order's status or retrieves a purchase record, the authoritative order record is the final authority.
 
 Meanwhile, [[container|order-cache]] serves strictly as non-authoritative support infrastructure. It holds temporary buyer-level locks during order creation, short-lived markers to spot duplicate requests, and cached responses to speed up reads. Losing or clearing the cache never deletes a persisted order or buyer profile.
 
@@ -47,7 +47,7 @@ Read-optimized summaries are likewise treated as secondary views derived from th
 
 ### Alternatives Considered
 
-- **Treat the cache as the Order system of record:** Rejected because placing accepted purchase data in transient coordination storage ties order durability to cache memory and availability.
+- **Treat the cache as the Order system of record:** Rejected. Placing accepted purchase data in transient coordination storage ties order durability to cache memory and availability.
 - **Use read projections as the authoritative status source:** Rejected because derived summaries update asynchronously and could briefly report outdated status during high load or rebuilds.
 - **Share another system's database:** Rejected because coupling Ordering persistence to another domain's storage blurs data ownership and complicates independent releases.
 
@@ -55,15 +55,15 @@ Read-optimized summaries are likewise treated as secondary views derived from th
 
 - **Database availability dependency:** Ordering cannot create or read authoritative buyer and order data if the primary relational database is unavailable or its schema is incompatible.
 - **Cache is still operationally important:** Even though [[container|order-cache]] does not own order data, an outage there disrupts concurrency locks and repeat-request detection.
-- **Non-atomic duplicate detection:** Repeat-request markers are temporary safeguards rather than an exact-once guarantee—a marker can outlive a failed attempt, and a cache loss removes duplicate detection for that expiration window.
+- **Non-atomic duplicate detection:** Repeat-request markers are temporary safeguards rather than an exact-once guarantee. A marker can outlive a failed attempt, and cache loss removes duplicate detection during that expiration window.
 - **Projection freshness discipline:** Consumers and dashboards must remember that derived read summaries can lag behind the authoritative order record.
 
 ## 5. Technical Reference
 
 - **Authoritative store:** [[container|order-database]] (PostgreSQL) owned by Ordering.
   - **EF Core:** Persists Buyer profiles, accepted Orders, purchase-time Order Items, and the authoritative `Order` aggregate for current business status.
-  - **Marten:** Stores Order event streams and maintains derived read projections; projection freshness and rebuild behavior must not be confused with the status or purchase snapshot stored by the EF Core `Order` aggregate.
+  - **Marten:** Stores Order event streams and maintains derived read projections. Do not confuse projection freshness and rebuild behavior with the EF Core `Order` aggregate status or snapshot.
   - **Wolverine:** Persists durable message envelopes against the Ordering database.
 - **Non-authoritative coordination & cache:** [[container|order-cache]] (Redis).
   - Supports Buyer-scoped Order creation locks, idempotency markers (subject to configured expiration), and cached responses.
-  - Redis loss can remove duplicate-request detection during the configured expiration period and affect lock acquisition, and an idempotency marker may outlive a failed request, but Redis loss does not remove persisted Orders or Buyer profiles.
+  - Redis loss can remove duplicate-request detection during the expiration period and affect lock acquisition. An idempotency marker may outlive a failed request, but Redis loss never removes persisted Orders or Buyer profiles.

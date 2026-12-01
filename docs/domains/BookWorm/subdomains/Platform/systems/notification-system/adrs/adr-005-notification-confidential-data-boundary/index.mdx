@@ -24,32 +24,32 @@ badges:
 
 Customer notification records store personal details—such as recipient names and email addresses—alongside email subjects and rendered order content. In addition, the notification service relies on privileged credentials to connect to its database and external mail provider.
 
-If these customer details or connection secrets are copied into routine operational logs, scheduled maintenance requests, or architecture documentation, far more people and systems gain access to sensitive data than email delivery actually requires.
+Copying customer details or connection secrets into routine logs, maintenance requests, or documentation exposes sensitive data unnecessarily. Far more people and systems would gain access than email delivery requires.
 
 ## 2. Business Value
 
 - **Customer privacy and trust**: Restricts visibility of personal contact information and order messages strictly to delivery processing and authorized support tasks.
 - **Stronger security posture**: Keeps database and mail-provider credentials out of source repositories, documentation, stored message rows, and everyday logs.
-- **Clear data ownership**: Prevents temporary email queues from being misused as an order-reporting store or mistaken for official business confirmation.
+- **Clear data ownership**: Prevents teams from misusing temporary email queues as an order-reporting store or mistaking them for official business confirmation.
 - **Safer operations**: Enables support and operations teams to monitor queue volume, age, and failure trends using non-sensitive counts and identifiers.
 
 ## 3. How It Works
 
 This decision sets clear access, secrecy, and monitoring rules around notification data:
 
-- **Restricted storage**: The notification database is treated as confidential. Only the notification service and authorized staff with an active delivery or support need may access recipient details or message content.
+- **Restricted storage**: BookWorm treats the notification database as confidential. Only the notification service and authorized staff with an active delivery or support need may access recipient details or message content.
 - **Authoritative boundaries**: Upstream business areas remain the single source of truth for order state. Stored notification records exist solely for delivery and are not a general-purpose order export.
-- **Isolated credentials**: Passwords and keys for data storage and email sending live exclusively in secure runtime configuration—never in code repositories, documentation, stored messages, or routine logs.
+- **Isolated credentials**: Passwords and keys for data storage and email sending live exclusively in secure runtime configuration. Never store them in code repositories, documentation, stored messages, or routine logs.
 - **Minimal maintenance messages**: Scheduled cleanup triggers carry only basic request metadata and never copy recipient details or email bodies.
 - **Privacy-friendly diagnostics**: Routine monitoring relies on record identifiers, sequence numbers, timestamps, backlog totals, and sanitized error categories rather than personal data.
-- **Known implementation gaps**: Existing retry and sending-failure logs currently still include recipient addresses (and, for sending failures, email subjects). Those paths are marked for remediation; this decision states the target policy rather than claiming full current compliance.
-- **Ephemeral processing vs. formal retention:** Recipient names, email addresses, and order details are held transiently in memory during MJML rendering and SMTP submission rather than persisted in a Notification database; Redis stores only 24-hour idempotency keys (`24h` TTL).
+- **Known implementation gaps**: Existing retry and sending-failure logs currently still include recipient addresses (and, for sending failures, email subjects). Engineers flagged those paths for remediation. This decision states the target policy rather than claiming full current compliance.
+- **Ephemeral processing vs. formal retention:** Notification holds recipient names, email addresses, and order details transiently in memory during MJML rendering and SMTP submission. It does not persist them in a Notification database. Redis stores only 24-hour idempotency keys (`24h` TTL).
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Debugging speed vs. data exposure**: Logging complete email bodies and recipient details makes local troubleshooting easier, but spreads confidential data across monitoring tools. Relying on identifiers and sanitized failure categories requires narrowly authorized support access when deeper inspection is needed.
+- **Debugging speed vs. data exposure**: Logging complete email bodies and recipient details makes local troubleshooting easier, but spreads confidential data across monitoring tools. Relying on identifiers and sanitized failure categories requires narrowly authorized support access when staff need deeper inspection.
 - **Immediate deletion vs. operational visibility**: Deleting sent records immediately upon handoff would shorten data exposure, but would eliminate the current inspection window between runs. Any future change must establish an explicit policy balancing privacy, recovery, and audit needs.
-- **Layered controls are mandatory**: Storing credentials in secure runtime configuration protects connections, but does not by itself restrict who can read stored emails or log files. Database permissions and log sanitization must be managed as separate safeguards.
+- **Layered controls are mandatory**: Storing credentials in secure runtime configuration protects connections. However, it does not restrict who can read stored emails or log files. Teams must manage database permissions and log sanitization as separate safeguards.
 - **Rejected alternatives**:
   - _Carrying email content in scheduler messages_: Duplicates confidential data and couples scheduling to the delivery model.
   - _Logging full message payloads for debugging_: Unacceptably increases personal data exposure in routine logs.
@@ -58,7 +58,7 @@ This decision sets clear access, secrecy, and monitoring rules around notificati
 ## 5. Technical Reference
 
 - **Decision status & scope**: Accepted (`2026-11-01`), applying to `notification-system` and [[service|notification-api]].
-- **Confidential data handling**: [[service|notification-api]] is stateless with no PostgreSQL outbox database; recipient names, addresses, subjects, and rendered order content are processed transiently in memory during SMTP delivery, while Redis stores only 24-hour idempotency keys.
+- **Confidential data handling**: [[service|notification-api]] is stateless with no PostgreSQL outbox database. It processes recipient names, addresses, subjects, and rendered order content transiently in memory during SMTP delivery. Redis stores only 24-hour idempotency keys.
 - **Runtime secrets**: SMTP authentication and Redis connection strings must be supplied via runtime secret configuration and excluded from catalog content, source control, and routine logs.
 - **Observability & logging policy**:
   - Prefer correlation identifiers, sequence numbers, timestamps, and sanitized error categories.

@@ -37,12 +37,12 @@ Empty Protobuf message with no fields.
 
 ### Success Response (`GetDashboardResponse`)
 
-| Name                 | Type                  | Required | Constraints          | Description                              |
-| :------------------- | :-------------------- | :------- | :------------------- | :--------------------------------------- |
-| `total_books`        | `int64`               | Yes      | Tag `1`; `>= 0`      | Sum of book counts across all categories |
-| `categories`         | `DashboardCategory[]` | Yes      | Tag `2` (`repeated`) | Per-category book counts                 |
-| `categories[].name`  | `string`              | Yes      | Tag `1`              | Category display name                    |
-| `categories[].value` | `int64`               | Yes      | Tag `2`; `>= 0`      | Number of books assigned to the category |
+| Name                 | Type                  | Required | Constraints             | Description                              |
+| :------------------- | :-------------------- | :------- | :---------------------- | :--------------------------------------- |
+| `total_books`        | `int64`               | Yes      | Tag `1`. Must be `>= 0` | Sum of book counts across all categories |
+| `categories`         | `DashboardCategory[]` | Yes      | Tag `2` (`repeated`)    | Per-category book counts                 |
+| `categories[].name`  | `string`              | Yes      | Tag `1`                 | Category display name                    |
+| `categories[].value` | `int64`               | Yes      | Tag `2`. Must be `>= 0` | Number of books assigned to the category |
 
 ## Behavior & Side Effects
 

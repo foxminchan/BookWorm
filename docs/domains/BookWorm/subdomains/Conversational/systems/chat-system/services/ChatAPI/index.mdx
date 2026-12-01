@@ -48,13 +48,13 @@ Chat API is the interactive conversational host within the [[domain|conversation
 Chat API persists conversation session state and model memory in [[container|chat-session-blob]] and exposes the interactive streaming chat endpoint alongside agent discovery metadata.
 
 :::warning
-Chat API operates exclusively as an A2A **client** communicating with [[service|rating-api]]. All specialist agent inputs and outputs pass through fail-closed PII screening via [[service|presidio-api]]; streaming responses are buffered until privacy filtering succeeds, and any screening failure aborts the turn.
+Chat API operates exclusively as an A2A **client** communicating with [[service|rating-api]]. All specialist agent inputs and outputs pass through fail-closed PII screening via [[service|presidio-api]]. Chat API buffers streaming responses until privacy filtering succeeds, and any screening failure aborts the turn.
 :::
 
 <Accordion title="Multi-Agent Routing & Governance Notes">
 
-- **Validation & scope routing:** Empty or suspected prompt-injection inputs are rejected immediate, and non-English or out-of-scope requests short-circuit before reaching specialist agents.
-- **Scoped specialists:** [[agent|qa-agent]] answers store-policy questions using the `store-policies` skill from [[service|mcp-server]] without catalog tools; [[agent|book-agent]] coordinates [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]] using read-only catalog tools and the `book-catalog` skill on [[service|mcp-server]]; review insights delegate to [[agent|rating-agent]].
+- **Validation & scope routing:** Chat API rejects empty or suspected prompt-injection inputs immediately. Non-English or out-of-scope requests short-circuit before reaching specialist agents.
+- **Scoped specialists:** [[agent|qa-agent]] answers store-policy questions using the `store-policies` skill from [[service|mcp-server]] without catalog tools. [[agent|book-agent]] coordinates [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]] using read-only catalog tools and the `book-catalog` skill on [[service|mcp-server]]. Review insights delegate to [[agent|rating-agent]].
 
 </Accordion>
 

@@ -26,37 +26,37 @@ badges:
 
 ## 1. Context & Problem
 
-During online shopping, customers frequently add, adjust, and remove items before deciding to buy. The [[system|cart-system]] must support fast, responsive reads and writes for this changeable pre-order [[entity|basket]] without slowing down the storefront or tying temporary shopping activity to permanent order records.
+During online shopping, customers frequently add, adjust, and remove items before deciding to buy. The [[system|cart-system]] must support fast, responsive reads and writes for this changeable pre-order [[entity|basket]]. It must do this without slowing down the storefront or tying temporary shopping activity to permanent order records.
 
-At the same time, active basket data must remain cleanly separated from completed purchase records in [[domain|ordering]] and must never become a second, out-of-date copy of [[entity|book]] information owned by [[domain|catalog]]. Keeping these boundaries clear allows each business area to manage its own data lifecycle independently.
+At the same time, active basket data must remain cleanly separated from completed purchase records in [[domain|ordering]]. It must never become a second, out-of-date copy of [[entity|book]] information that [[domain|catalog]] owns. Keeping these boundaries clear allows each business area to manage its own data lifecycle independently.
 
 ## 2. Business Value
 
 - **Fast storefront responsiveness**: Keeps cart updates snappy for shoppers, reducing friction before checkout.
 - **Clear domain ownership**: Prevents temporary cart edits from interfering with confirmed orders, payment records, or fulfillment workflows.
-- **No duplicate catalog data**: Eliminates the risk of stale product details or pricing mismatches being stored inside active carts.
+- **No duplicate catalog data**: Eliminates the risk that active carts store stale product details or pricing mismatches.
 - **Clean service boundaries**: Allows teams working on shopping, catalog, and ordering capabilities to evolve independently as long as they honor published service contracts.
 
 ## 3. How It Works
 
-Active customer baskets are stored in a dedicated, high-speed in-memory store rather than a permanent order database. Only the cart service manages this store, keeping each customer's active [[entity|basket]] separate using their customer identity.
+The cart service stores active customer baskets in a dedicated, high-speed in-memory store rather than a permanent order database. It keeps each customer's active [[entity|basket]] separate using their customer identity.
 
-The basket records only the customer's current item selections and requested quantities—it never stores a checkout-time price snapshot, payment status, or fulfillment record. Once an order is placed, [[domain|ordering]] becomes the owner of the confirmed purchase, and the temporary basket can be cleared without affecting the order. All other systems interact with the basket through published cart service contracts instead of accessing the underlying database directly.
+The basket records only the customer's current item selections and requested quantities. It never stores a checkout-time price snapshot, payment status, or fulfillment record. Once a customer places an order, [[domain|ordering]] owns the confirmed purchase. The cart service can then clear the temporary basket without affecting the order. All other systems interact with the basket through published cart service contracts instead of accessing the underlying database directly.
 
 ## 4. Trade-offs & Lessons Learned
 
 - **Hard availability dependency**: Because active baskets live in this dedicated store, its availability directly affects whether customers can view or edit their carts.
-- **Transient data expectations**: Losing the basket store can discard active shopping intent, so operational recovery procedures must never confuse restoring temporary baskets with recovering confirmed customer orders.
-- **Retention policy alignment**: Marking the store as transient does not automatically define how long idle baskets should remain before expiring; deployment and eviction settings must be aligned with product retention requirements.
-- **Strict encapsulation**: Other systems must integrate only through the cart service's published contracts rather than reading or writing the store directly, preventing tight coupling and accidental data corruption.
+- **Transient data expectations**: Losing the basket store can discard active shopping intent. Operational recovery procedures must never confuse restoring temporary baskets with recovering confirmed customer orders.
+- **Retention policy alignment**: Marking the store as transient does not define how long idle baskets should remain before expiring. Operators must align deployment and eviction settings with product retention requirements.
+- **Strict encapsulation**: Other systems must integrate only through the cart service's published contracts rather than reading or writing the store directly. This prevents tight coupling and accidental data corruption.
 
 ## 5. Technical Reference
 
-- **Authoritative store**: [[container|basket-database]] (implemented with Redis; `retention: transient`).
+- **Authoritative store**: [[container|basket-database]] (implemented with Redis, with `retention: transient`).
 - **Sole reader/writer**: [[service|basket-api]], accessing baskets via customer-scoped keys derived from the customer identity.
 - **Ownership boundaries**:
   - [[system|cart-system]] / [[service|basket-api]]: active customer [[entity|basket]] selections and quantities.
   - [[domain|ordering]]: accepted Orders, checkout-time purchase snapshots, payment, and fulfilment.
   - [[domain|catalog]]: [[entity|book]] metadata and prices.
 - **Integration rule**: Other systems must consume [[service|basket-api]] contracts rather than reading or writing Redis directly.
-- **Operational note**: Deployment expiry and eviction policies must be explicitly configured to match product basket-retention expectations.
+- **Operational note**: Operators must explicitly configure deployment expiry and eviction policies to match product basket-retention expectations.

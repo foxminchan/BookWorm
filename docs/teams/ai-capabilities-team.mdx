@@ -9,7 +9,7 @@ members:
 
 ## Mission & Topology Boundary
 
-The **AI Capabilities Team** encapsulates specialized AI engineering complexity within [[domain|conversational]] so stream-aligned teams do not have to manage LLM orchestration, embedding pipelines, or agentic protocol details. It owns multi-agent routing, Model Context Protocol (MCP) adapters, Agent-to-Agent (A2A) integration, vector batch scheduling contracts, and composable AI governance. Explicitly **out of scope** are authoritative book inventory, basket mutations, order state transitions, and core PII detection engine hosting (consumed from [[system|data-privacy]]).
+The **AI Capabilities Team** encapsulates specialized AI engineering complexity within [[domain|conversational]]. This keeps stream-aligned teams free from managing LLM orchestration, embedding pipelines, or agentic protocol details. It owns multi-agent routing, Model Context Protocol (MCP) adapters, Agent-to-Agent (A2A) integration, vector batch scheduling contracts, and composable AI governance. Explicitly **out of scope** are authoritative book inventory, basket mutations, order state transitions, and core PII detection engine hosting (consumed from [[system|data-privacy]]).
 
 ## Team Profile & Interaction Modes
 
@@ -17,7 +17,7 @@ The **AI Capabilities Team** encapsulates specialized AI engineering complexity 
 | :---------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
 | **Topology Type**                   | Complicated-Subsystem                                                                                                                |
 | **Primary Mission**                 | Deliver safe, privacy-filtered conversational book discovery and read-only store guidance                                            |
-| **Default Interaction Mode**        | _X-as-a-Service_ (exposes conversational & MCP endpoints); _Collaboration_ (with Catalog & Platform on embeddings and guardrails)    |
+| **Default Interaction Mode**        | _X-as-a-Service_ for conversational and MCP endpoints, and _Collaboration_ with Catalog and Platform on embeddings and guardrails    |
 | **Key Partner Teams**               | [[team\|catalog-experience-team]], [[team\|platform-engineering-team]], [[team\|architecture-enabling-team]]                         |
 | **Escalation / Engagement Channel** | [GitHub Discussions](https://github.com/foxminchan/BookWorm/discussions) · [[doc\|arc42/08-crosscutting-concepts/005-ai-governance]] |
 
@@ -41,11 +41,11 @@ The **AI Capabilities Team** encapsulates specialized AI engineering complexity 
 ## Working Agreements
 
 - Enforce fail-closed PII detection and anonymization on every inbound prompt and outbound response.
-- Keep [[service|mcp-server]] strictly read-only over domain APIs; conversational agents never bypass domain boundaries to mutate catalog, basket, or order state.
+- Keep [[service|mcp-server]] strictly read-only over domain APIs. Conversational agents never bypass domain boundaries to mutate catalog, basket, or order state.
 - Govern tool access per agent and maintain explicit model-routing decisions.
 
 :::warning
-Agents must never fabricate order or inventory state; all factual book and review responses must ground in live read-only lookups from [[domain|catalog]] and [[domain|reviews]].
+Agents must never fabricate order or inventory state. All factual book and review responses must ground in live read-only lookups from [[domain|catalog]] and [[domain|reviews]].
 :::
 
 <Tiles columns={2}>

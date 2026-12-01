@@ -29,15 +29,15 @@ sidebar:
 | **Protocol / Format**              | HTTP `PUT`, `application/json` request and empty response (`204 No Content`)                                                          |
 | **Gateway Endpoint**               | `PUT /catalog/api/v1/publishers` (service path `/api/v1/publishers`)                                                                  |
 | **Authentication & Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)          |
-| **Idempotency / Concurrency**      | Naturally idempotent for repeated requests with the same `id` and `name`; no `Request-Id` header is enforced                          |
-| **Rate Limit / Caching**           | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket; invalidates publisher and book caches |
+| **Idempotency / Concurrency**      | Naturally idempotent for repeated requests with the same `id` and `name`. The endpoint enforces no `Request-Id` header                |
+| **Rate Limit / Caching**           | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates publisher and book caches |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                            |
 
 ## Request & Response Contract
 
 ### Request Body (`application/json`)
 
-Leading and trailing whitespace is trimmed from string properties during deserialization.
+Deserialization trims leading and trailing whitespace from string properties.
 
 | Name   | Type              | Required | Constraints                            | Description                                |
 | :----- | :---------------- | :------- | :------------------------------------- | :----------------------------------------- |
@@ -50,7 +50,7 @@ Leading and trailing whitespace is trimmed from string properties during deseria
 
 ## Behavior & Side Effects
 
-- **Persistence & uniqueness:** Updates the [[entity|publisher]] display name; publisher names are unique-indexed, so renaming to an existing publisher's name fails with `500 Internal Server Error`.
+- **Persistence & uniqueness:** Updates the [[entity|publisher]] display name. Publisher names use a unique index, so renaming to an existing publisher's name fails with `500 Internal Server Error`.
 - **Cache invalidation:** Clears `catalog:publishers:v1` and invalidates `book` and `books:list` cache tags.
 - **Vector index queueing:** Database triggers enqueue all linked book IDs for asynchronous vector embedding refresh by [[service|catalog-ingestion]].
 
@@ -58,10 +58,10 @@ Leading and trailing whitespace is trimmed from string properties during deseria
 
 | Status / Code               | Condition                                                                                               | Client Recovery Action                                                  |
 | :-------------------------- | :------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------- |
-| `400 Bad Request`           | `id` is empty or invalid UUID, or `name` is missing, empty, whitespace-only, or exceeds `50` characters | Fix the request body; do not retry unchanged input                      |
+| `400 Bad Request`           | `id` is empty or invalid UUID, or `name` is missing, empty, whitespace-only, or exceeds `50` characters | Fix the request body. Do not retry unchanged input                      |
 | `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                               | Acquire a valid Entra ID access token and retry                         |
 | `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write`         | Request the required Entra ID app role and scopes                       |
-| `404 Not Found`             | No publisher exists with the supplied `id`                                                              | Verify the UUID; do not treat `404` as a completed update               |
+| `404 Not Found`             | No publisher exists with the supplied `id`                                                              | Verify the UUID. Do not treat `404` as a completed update               |
 | `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                               | Wait for the `Retry-After` interval before retrying                     |
 | `500 Internal Server Error` | Duplicate `name` violating the unique constraint or unhandled server error (`traceId` included)         | Check for a conflicting publisher name and inspect logs using `traceId` |
 

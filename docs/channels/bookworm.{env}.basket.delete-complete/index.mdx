@@ -35,20 +35,20 @@ protocols:
 
 ## Purpose & Scope
 
-This topic transports successful basket-cleanup confirmations published by [[service|basket-api]] within the Shopping bounded context after a submitted basket is removed. [[service|order-orchestration]] consumes these events to advance the post-checkout saga; confirmation here indicates basket cleanup only, not final order completion.
+This topic transports successful basket-cleanup confirmations published by [[service|basket-api]] in the Shopping bounded context after it removes a submitted basket. [[service|order-orchestration]] consumes these events to advance the post-checkout saga. This confirmation indicates basket cleanup only, not final order completion.
 
 ## Channel Specification
 
-| Property                               | Value                                                                     |
-| :------------------------------------- | :------------------------------------------------------------------------ |
-| **Bounded Context / Owner**            | [[domain\|shopping]] / [[team\|commerce-fulfillment-team]]                |
-| **Channel Type**                       | Topic                                                                     |
-| **Address Pattern**                    | `bookworm.{env}.basket.delete-complete`                                   |
-| **Parameters**                         | `env` (`development`, `staging`, `production`; default: `development`)    |
-| **Protocol & Envelope Format**         | Kafka + CloudEvents JSON (`application/json`)                             |
-| **Partition Key & Ordering Guarantee** | Keyed by `orderId`; preserves per-order event ordering within a partition |
-| **Delivery Semantics**                 | At-least-once                                                             |
-| **Dead-Letter Channel**                | None (direct worker consumption by [[service\|order-orchestration]])      |
+| Property                               | Value                                                                      |
+| :------------------------------------- | :------------------------------------------------------------------------- |
+| **Bounded Context / Owner**            | [[domain\|shopping]] / [[team\|commerce-fulfillment-team]]                 |
+| **Channel Type**                       | Topic                                                                      |
+| **Address Pattern**                    | `bookworm.{env}.basket.delete-complete`                                    |
+| **Parameters**                         | `env` (`development`, `staging`, `production`, default: `development`)     |
+| **Protocol & Envelope Format**         | Kafka + CloudEvents JSON (`application/json`)                              |
+| **Partition Key & Ordering Guarantee** | Keyed by `orderId` to preserve per-order event ordering within a partition |
+| **Delivery Semantics**                 | At-least-once                                                              |
+| **Dead-Letter Channel**                | None (direct worker consumption by [[service\|order-orchestration]])       |
 
 ## Messages & Participants
 
@@ -58,10 +58,10 @@ This topic transports successful basket-cleanup confirmations published by [[ser
 
 ## Ordering, Retries & Failure Handling
 
-- **Partition-key ordering:** Records are partitioned by `orderId` so cleanup confirmations for a given order are processed sequentially.
+- **Partition-key ordering:** Producers partition records by `orderId` so [[service|order-orchestration]] processes cleanup confirmations for a given order sequentially.
 - **Transient retries:** [[service|order-orchestration]] applies bounded retry/backoff on transient storage or orchestration host faults.
-- **Poison & failure posture:** Because Finance consumes this topic directly via orchestration workers, there is no dedicated service DLQ; persistent consumer failures surface in worker diagnostics and orchestration state.
-- **Consumer idempotency:** Repeated checkout cleanup requests may emit duplicate confirmations; [[service|order-orchestration]] ignores duplicates once the saga has recorded the outcome.
+- **Poison & failure posture:** Because Finance consumes this topic directly via orchestration workers, it has no dedicated service DLQ. Persistent consumer failures surface in worker diagnostics and orchestration state.
+- **Consumer idempotency:** Repeated checkout cleanup requests may emit duplicate confirmations. [[service|order-orchestration]] ignores duplicates after the saga records the outcome.
 
 ## Channel Details & Visualization
 

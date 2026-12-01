@@ -37,10 +37,10 @@ sidebar:
 
 ### Query Parameters
 
-| Name        | Type      | Required | Constraints                 | Description                               |
-| :---------- | :-------- | :------- | :-------------------------- | :---------------------------------------- |
-| `PageIndex` | `integer` | No       | Default `1`; must be `> 0`  | 1-based page number to retrieve           |
-| `PageSize`  | `integer` | No       | Default `20`; must be `> 0` | Maximum number of buyer profiles per page |
+| Name        | Type      | Required | Constraints                  | Description                               |
+| :---------- | :-------- | :------- | :--------------------------- | :---------------------------------------- |
+| `PageIndex` | `integer` | No       | Default `1`. Must be `> 0`.  | 1-based page number to retrieve           |
+| `PageSize`  | `integer` | No       | Default `20`. Must be `> 0`. | Maximum number of buyer profiles per page |
 
 ### Response Headers (`200 OK`)
 
@@ -66,12 +66,12 @@ Returns a JSON array of buyer summary objects.
 
 ## Error Responses
 
-| Status / Code           | Condition                                                      | Client Recovery Action                                             |
-| :---------------------- | :------------------------------------------------------------- | :----------------------------------------------------------------- |
-| `400 Bad Request`       | `PageIndex <= 0`, `PageSize <= 0`, or non-integer paging value | Fix paging parameters to positive integers; do not retry unchanged |
-| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token             | Re-authenticate and retry                                          |
-| `403 Forbidden`         | Caller does not satisfy the `admin` authorization policy       | Authenticate with an administrator account                         |
-| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)      | Wait for the `Retry-After` duration before retrying                |
+| Status / Code           | Condition                                                      | Client Recovery Action                                              |
+| :---------------------- | :------------------------------------------------------------- | :------------------------------------------------------------------ |
+| `400 Bad Request`       | `PageIndex <= 0`, `PageSize <= 0`, or non-integer paging value | Fix paging parameters to positive integers. Do not retry unchanged. |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token             | Re-authenticate and retry                                           |
+| `403 Forbidden`         | Caller does not satisfy the `admin` authorization policy       | Authenticate with an administrator account                          |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)      | Wait for the `Retry-After` duration before retrying                 |
 
 ## Related Documentation
 

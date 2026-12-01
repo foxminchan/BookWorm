@@ -29,42 +29,42 @@ badges:
 
 ## 1. Context & Problem
 
-Previously, [[system|chat-system]] relied on a general-purpose generative language model to classify incoming customer messages and route them to [[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]], while each specialist agent received its entire list of allowed tools on every conversational turn.
+Previously, [[system|chat-system]] used a general-purpose generative language model to classify customer messages and route them to [[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]]. Meanwhile, each specialist agent received its entire list of allowed tools on every conversational turn.
 
-Using a generative conversational model for classification and routing introduces unnecessary latency, higher prompt-token overhead, and fragile output-parsing behavior. It also mixes safety and scope checks with conversational generation, and forces specialist models to process irrelevant tool definitions on turns that only need a subset of capabilities.
+Using a generative conversational model for classification and routing introduces unnecessary latency, higher prompt-token overhead, and fragile output-parsing behavior. It also mixes safety and scope checks with conversational generation. Specialist models must then process irrelevant tool definitions on turns that only need a subset of capabilities.
 
 ## 2. Business Value
 
-- **Faster responses and lower AI cost:** Request screening and routing run in a single fast decision pass instead of a generative model turn, and specialist agents only receive tools relevant to the current turn.
-- **Consistent pre-agent guardrails:** Safety, language, and bookstore-scope checks are evaluated together before any specialist agent runs, producing predictable boundary responses for invalid requests.
-- **Resilient availability:** If dynamic tool filtering encounters a temporary outage, the agent safely falls back to its allowed tool list so customer conversations are not blocked.
+- **Faster responses and lower AI cost:** Request screening and routing run in one fast decision pass instead of a generative model turn. Specialist agents also receive only tools relevant to the current turn.
+- **Consistent pre-agent guardrails:** The router evaluates safety, language, and bookstore-scope checks together before any specialist agent runs. This produces predictable boundary responses for invalid requests.
+- **Resilient availability:** If dynamic tool filtering encounters a temporary outage, the agent safely falls back to its allowed tool list. Customer conversations continue without blocking.
 - **Vendor flexibility:** A shared internal decision abstraction keeps chat business logic independent of any specific AI provider's wire format.
 
 ## 3. How It Works
 
 ### Single-pass screening and routing
 
-Before any specialist agent is invoked, a dedicated decision model evaluates every incoming customer request across four criteria in a single pass:
+Before [[service|chat-api]] invokes any specialist agent, a dedicated decision model evaluates every incoming customer request across four criteria in a single pass:
 
 1. **Safety check:** Confirms the message does not contain prompt-injection, jailbreak, or instruction-override attempts.
-2. **Language check:** Confirms the message is written in English.
+2. **Language check:** Confirms the message uses English.
 3. **Domain scope check:** Confirms the request relates to the BookWorm bookstore domain.
-4. **Specialist selection:** Chooses between the book specialist ([[agent|book-agent]]), general Q&A ([[agent|qa-agent]]), or the ratings specialist ([[agent|rating-agent]], selected only when a specific book identifier is already present).
+4. **Specialist selection:** Chooses between [[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]]. It selects [[agent|rating-agent]] only when a specific book identifier is already present.
 
-If any of the safety, language, or scope checks falls below the 50% confidence threshold, the request is stopped immediately with a clear, deterministic boundary message. If all guardrails pass but the selected specialist's routing confidence falls below 60%, the workflow pauses for human-in-the-loop (HITL) disambiguation so the customer can confirm which specialist should handle the request before resuming. If the decision call returns only a partial answer, any completed guardrail checks are still enforced, and an unanswered route safely defaults to the book specialist.
+If safety, language, or scope confidence falls below 50%, the router stops the request immediately with a deterministic boundary message. If all guardrails pass but routing confidence falls below 60%, the workflow pauses for human-in-the-loop (HITL) disambiguation. The customer then confirms which specialist should handle the request before resuming. If the decision call returns a partial answer, the router still enforces completed guardrail checks and defaults an unanswered route to [[agent|book-agent]].
 
 ### Dynamic per-turn tool selection
 
-For the book and Q&A specialists, a pre-turn filter reviews the recent conversation window (up to the last six messages by default) and scores each permitted tool for relevance to the current turn. Only tools meeting the confidence threshold—plus any tools marked as always included or required—are passed to the downstream chat model. If no tools are configured, tool use is disabled, or the decision check fails, the filter either skips evaluation or falls back safely by retaining all permitted tools.
+For the book and Q&A specialists, a pre-turn filter reviews the recent conversation window (up to six messages by default). It scores each permitted tool for relevance to the current turn. The filter passes only tools meeting the confidence threshold, plus always-included or required tools, to the downstream chat model. If the agent has no configured tools, disables tool use, or fails the decision check, the filter skips evaluation or retains all permitted tools.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Per-turn filtering cost vs. leaner prompts:** Dynamic tool selection adds one decision call per agent turn when tools are present, trading a small evaluation step for smaller, cleaner prompts sent to the conversational model. Fail-open behavior preserves availability during transient decision-service issues.
+- **Per-turn filtering cost vs. leaner prompts:** Dynamic tool selection adds one decision call per agent turn when tools are present. It trades a small evaluation step for smaller, cleaner prompts sent to the conversational model. Fail-open behavior preserves availability during transient decision-service issues.
 - **Deployment and contract obligations:** The chat service requires the decision model to be deployed and available. Question prompts, candidate descriptions, and the 0.5 probability threshold form part of the system's behavioral contract and must be covered by automated tests.
 - **Alternatives considered:**
-  - _Keep a generative router model:_ Keeps all orchestration on one model family, but incurs higher latency and token cost and relies on prompt-engineered structured output parsing.
-  - _Always pass all allow-listed tools on every turn:_ Simpler to operate, but forces the generative model to process every tool schema even on purely informational turns.
-  - _Call the vendor decision endpoint directly from Chat:_ Avoids creating a shared decision abstraction, but couples chat code to vendor-specific wire formats, duplicates telemetry, and prevents reuse across other services.
+  - _Keep a generative router model:_ This keeps all orchestration on one model family. However, it incurs higher latency and token cost and relies on prompt-engineered structured output parsing.
+  - _Always pass all allow-listed tools on every turn:_ This is simpler to operate. However, it forces the generative model to process every tool schema even on purely informational turns.
+  - _Call the vendor decision endpoint directly from Chat:_ This avoids creating a shared decision abstraction. However, it couples chat code to vendor-specific wire formats, duplicates telemetry, and prevents reuse.
 
 ## 5. Technical Reference
 
@@ -87,5 +87,5 @@ For the book and Q&A specialists, a pre-turn filter reviews the recent conversat
 
 - **Registration:** `.UseDecisionToolSelection(sp)` on [[agent|book-agent]] and [[agent|qa-agent]] chat-client pipelines.
 - **Filtering behavior:** Evaluates candidate `AITool` definitions via parallel `IDecisionClient.AssessAsync` calls against the recent conversation window (`MaxContextMessages`, default `6`) and retains tools meeting `ProbabilityThreshold` (`0.5`).
-- **Safety & bypass rules:** Always preserves `AlwaysIncludedToolNames` and `RequiredChatToolMode` tools; skips evaluation when `Tools` is empty or `ToolMode` is `NoneChatToolMode`; fails open (retains all tools) if the decision call fails or returns no selection.
-- **Operational & test obligations:** Requires a `Microsoft-Decision-1` deployment in Foundry; covered by `DecisionRouterExecutorTests` and `WorkflowRegistrationTests`.
+- **Safety & bypass rules:** Always preserves `AlwaysIncludedToolNames` and `RequiredChatToolMode` tools. Skips evaluation when `Tools` is empty or `ToolMode` is `NoneChatToolMode`. Fails open (retains all tools) if the decision call fails or returns no selection.
+- **Operational & test obligations:** Requires a `Microsoft-Decision-1` deployment in Foundry. Covered by `DecisionRouterExecutorTests` and `WorkflowRegistrationTests`.

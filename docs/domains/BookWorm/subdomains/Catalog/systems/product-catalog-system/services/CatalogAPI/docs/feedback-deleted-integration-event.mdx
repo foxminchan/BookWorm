@@ -9,7 +9,7 @@ badges:
     textColor: green
 ---
 
-This reference defines the `FeedbackDeletedIntegrationEvent` Kafka integration contract consumed by **Catalog API** (`BookWorm.Catalog`) to remove a deleted review's score from a book's derived `average_rating` and `total_reviews` projection in PostgreSQL (`catalogdb`) when **Rating API** (`BookWorm.Rating`) deletes a `Feedback` document from Azure Cosmos DB (`ratingdb`/`feedbacks`).
+This reference defines the `FeedbackDeletedIntegrationEvent` Kafka integration contract for **Catalog API** (`BookWorm.Catalog`). **Rating API** (`BookWorm.Rating`) publishes this event after deleting a `Feedback` document from Azure Cosmos DB (`ratingdb`/`feedbacks`). **Catalog API** consumes it to remove that review's score from the book's `average_rating` and `total_reviews` projection in PostgreSQL (`catalogdb`).
 
 ## Overview
 
@@ -39,7 +39,7 @@ This reference defines the `FeedbackDeletedIntegrationEvent` Kafka integration c
 | :--------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
 | **Book exists (`TotalReviews > 1`)**     | Calls `book.RemoveRating(@event.Rating)` (`((AverageRating * TotalReviews) - rating) / (TotalReviews - 1)`, `TotalReviews--`) and commits via `UnitOfWork.SaveEntitiesAsync` | Updates `catalogdb` summary and invalidates cached book entry                                                       |
 | **Book exists (`TotalReviews <= 1`)**    | `book.RemoveRating` resets `AverageRating = 0` and `TotalReviews = 0` and commits                                                                                            | Prevents divide-by-zero or negative review counts                                                                   |
-| **Book missing (`book is null`)**        | Returns without writing or publishing any compensation event                                                                                                                 | Safe no-op; no local rating projection exists to adjust                                                             |
+| **Book missing (`book is null`)**        | Returns without writing or publishing any compensation event                                                                                                                 | Safe no-op. No local rating projection exists to adjust                                                             |
 | **Duplicate event within 24 hours**      | `IIntegrationEventIdempotencyGuard` skips re-execution for the same `@event.Id`                                                                                              | Prevents double-decrementing `TotalReviews` on Kafka redelivery                                                     |
 | **Transient DB or infrastructure error** | Exception propagates to Wolverine                                                                                                                                            | Wolverine retries (`50ms / 250ms / 1s` with full jitter), then routes to `bookworm.{env}.catalog.dead-letter-queue` |
 

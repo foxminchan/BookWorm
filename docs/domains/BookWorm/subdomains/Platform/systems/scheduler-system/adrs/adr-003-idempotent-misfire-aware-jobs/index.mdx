@@ -24,7 +24,7 @@ badges:
 
 ## 1. Context & Problem
 
-Service restarts, database interruptions, timeouts, or downstream outages can cause scheduled jobs to miss their planned execution windows or leave it uncertain whether a triggered task completed. Silently dropping missed runs risks leaving recurring maintenance undone, while replaying every missed interval or retrying endlessly can overwhelm downstream systems and create duplicate business effects. Each job needs an explicit recovery policy matched to its downstream contract.
+Service restarts, database outages, or timeouts can make scheduled jobs miss their planned windows. They can also leave it uncertain whether a triggered task completed. Dropping missed runs silently risks leaving maintenance undone. Yet replaying every missed interval or retrying forever can overwhelm downstream systems and create duplicate effects. Each job needs an explicit recovery policy matched to its downstream contract.
 
 ## 2. Business Value
 
@@ -34,17 +34,17 @@ Service restarts, database interruptions, timeouts, or downstream outages can ca
 
 ## 3. How It Works
 
-1. Every durable job defines an explicit missed-schedule recovery policy and keeps observable firing history. For recurring maintenance jobs, if one or more scheduled times are missed during an outage, the scheduler runs one prompt catch-up execution upon recovery instead of replaying every missed slot.
-2. Jobs that must not overlap are configured so two runs of the same job do not execute concurrently within the scheduler.
-3. Because restarts, timeouts, manual triggers, or downstream retries can still cause work to be requested more than once, receiving systems protect themselves with their own locks, duplicate detection, and durable work tracking.
-4. Per-run batch limits (such as capping catalog vector batch indexing at 200 books per trigger) control load per invocation; any remaining eligible items stay queued for subsequent scheduled runs rather than being lost.
+1. Every durable job defines an explicit missed-schedule recovery policy and keeps observable firing history. If recurring jobs miss scheduled times during an outage, the scheduler runs one catch-up execution upon recovery. It does not replay every missed slot.
+2. Non-overlapping jobs use configuration that prevents two runs of the same job from executing concurrently in the scheduler.
+3. Restarts, timeouts, manual triggers, or downstream retries can still request the same work multiple times. Receiving systems protect themselves using their own locks, duplicate detection, and durable work tracking.
+4. Per-run batch limits (such as 200 books per catalog vector batch trigger) control load per invocation. Remaining eligible items stay queued for later scheduled runs instead of being lost.
 5. Retries remain bounded and visible, and a successful trigger handoff is never treated as proof that the downstream business task completed.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Single catch-up vs. full interval replay**: Running once after a misfire avoids catch-up spikes, assuming missed recurring maintenance intervals do not each represent a distinct business event that must be replayed individually.
-- **Scheduler non-concurrency is not complete protection**: Preventing overlapping runs inside the scheduler does not guard against manual invocations, other consumers, or target-side retries; target systems must still enforce duplicate-safe processing.
-- **Batch caps are not lifetime retry limits**: A 100-record per-request cap controls single-run volume, not total backlog size or how many times an individual item is retried across future runs. Monitoring must track queue age, backlog, and per-item outcomes separately from trigger frequency.
+- **Single catch-up vs. full interval replay**: Running once after a misfire avoids catch-up spikes. This assumes missed recurring maintenance intervals do not represent distinct business events that need individual replay.
+- **Scheduler non-concurrency is not complete protection**: Preventing overlapping scheduler runs does not block manual calls, other consumers, or target-side retries. Target systems must still enforce duplicate-safe processing.
+- **Batch caps are not lifetime retry limits**: A 100-record cap controls single-run volume, not total backlog size. It also does not limit how often future runs retry an item. Monitoring must track queue age, backlog, and per-item outcomes separately from trigger frequency.
 - **Alternatives considered**:
   - _Replay every missed interval_: Preserves nominal execution counts, but risks a burst of redundant catch-up work after downtime.
   - _Skip all missed executions_: Avoids catch-up load, but silently loses scheduled maintenance opportunities.

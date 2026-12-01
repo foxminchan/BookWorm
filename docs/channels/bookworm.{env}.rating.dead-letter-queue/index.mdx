@@ -35,7 +35,7 @@ protocols:
 
 ## Purpose & Scope
 
-This dead-letter channel captures Catalog compensation events that [[service|rating-api]] could not process when attempting to remove orphaned feedback. Messages land here after transient database retries are exhausted, or immediately if a compensation payload is malformed.
+This dead-letter channel captures Catalog compensation events that [[service|rating-api]] could not process when attempting to remove orphaned feedback. Messages land here after [[service|rating-api]] exhausts transient database retries, or immediately if a compensation payload is invalid.
 
 ## DLQ Profile
 
@@ -45,8 +45,8 @@ This dead-letter channel captures Catalog compensation events that [[service|rat
 | **Address Pattern**               | `bookworm.{env}.rating.dead-letter-queue`                                                        |
 | **Upstream Source Channels**      | [[channel\|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]                          |
 | **Routing Triggers**              | Exhausted transient retries (database/network faults) or immediate poison/deserialization errors |
-| **Retention / Inspection Window** | Governed by Kafka broker retention policy; inspect and triage before broker expiry               |
-| **Replay Safety**                 | Idempotent if feedback is already removed; verify book absence first                             |
+| **Retention / Inspection Window** | Kafka broker retention policy governs retention. Inspect and triage records before broker expiry |
+| **Replay Safety**                 | Idempotent if feedback is already absent. Verify book absence first                              |
 
 ## Triage & Replay Guardrails
 
@@ -54,7 +54,7 @@ This dead-letter channel captures Catalog compensation events that [[service|rat
 Before replaying any record from this DLQ:
 
 1. Confirm that the referenced book is still absent from [[service|catalog-api]] before replaying compensation. If the book now exists, investigate the projection mismatch instead of deleting feedback.
-2. Verify [[service|rating-api]] database health and check whether the feedback record has already been removed (already-deleted feedback is a safe no-op).
+2. Verify [[service|rating-api]] database health and check if the feedback record still exists. Deleting already-removed feedback is a safe no-op.
 3. Isolate poison or schema-incompatible records rather than replaying them blindly.
 
 Follow the operational triage procedures in [[doc|operational/003-incident-response-and-runbooks]].

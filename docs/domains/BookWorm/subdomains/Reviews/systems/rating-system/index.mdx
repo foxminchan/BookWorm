@@ -59,7 +59,7 @@ badges:
 The Rating System owns individual customer [[entity|feedback]] records, moderation, and read-time review summarization within the [[domain|reviews]] domain. It serves **Customers** submitting ratings and requesting AI-assisted book summaries, and **Administrators** moderating or deleting feedback. Authoritative book metadata and derived catalog rating totals remain owned by [[system|product-catalog-system]] and are explicitly out of scope.
 
 :::note
-Rating System synchronizes rating deltas to [[system|product-catalog-system]] over Kafka. If a customer submits feedback for a book that does not exist in Catalog, Catalog emits [[event|BookUpdatedRatingFailedIntegrationEvent]] and Rating compensates by idempotently deleting the orphaned feedback.
+Rating System synchronizes rating deltas to [[system|product-catalog-system]] over Kafka. If a customer submits feedback for a book that does not exist in Catalog, Catalog emits [[event|BookUpdatedRatingFailedIntegrationEvent]]. Rating then compensates by idempotently deleting the orphaned feedback.
 :::
 
 ## Contained Capabilities
@@ -71,14 +71,14 @@ Rating System synchronizes rating deltas to [[system|product-catalog-system]] ov
 
 ## External Interactions & Trust Boundaries
 
-- **Human actors via API Gateway:** Customers authenticate via [[system|identity-provider]] to submit feedback and request summaries; Administrators require the `admin` role to delete feedback.
+- **Human actors via API Gateway:** Customers authenticate via [[system|identity-provider]] to submit feedback and request summaries. Administrators require the `admin` role to delete feedback.
 - **Catalog event synchronization:** Publishes [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]] to [[system|product-catalog-system]], and consumes [[event|BookUpdatedRatingFailedIntegrationEvent]] for compensation.
-- **Conversational & tooling integrations:** [[system|chat-system]] invokes [[agent|rating-agent]] over authenticated A2A gRPC; [[agent|rating-agent]] retrieves book context and analysis prompts from [[system|mcp-tools]] and screens inputs/outputs fail-closed through [[system|data-privacy]].
+- **Conversational & tooling integrations:** [[system|chat-system]] invokes [[agent|rating-agent]] over authenticated A2A gRPC. [[agent|rating-agent]] retrieves book context and analysis prompts from [[system|mcp-tools]] and screens inputs/outputs fail-closed through [[system|data-privacy]].
 
 <Accordion title="Consistency & Summarization Notes">
 
 - **Eventual projection consistency:** Catalog's average rating and review count update asynchronously, trading brief projection lag for decoupled availability.
-- **Read-time summarization:** Summaries are computed on demand without mutating stored feedback or persisting generated classifications.
+- **Read-time summarization:** [[agent|rating-agent]] computes summaries on demand without mutating stored feedback or persisting generated classifications.
 
 </Accordion>
 

@@ -42,18 +42,18 @@ Books, baskets, orders, reviews, chat sessions, and scheduled jobs have distinct
 
 ## Options Considered
 
-| Option                                               | Pros                                                                             | Cons                                                               |
-| :--------------------------------------------------- | :------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| **Capability-owned state and persistence access**    | Single authority for invariants; polyglot storage (PostgreSQL, Redis, Cosmos DB) | Cross-domain queries require API composition or projections        |
-| **Shared relational database across services**       | Simple cross-domain SQL joins                                                    | Tight coupling; schema changes risk breaking unrelated services    |
-| **Centralized data-access service**                  | Single access gatekeeper                                                         | Creates a central bottleneck that must understand all domain rules |
-| **Physically isolated servers for every tiny store** | Maximum hardware isolation                                                       | Unnecessary infrastructure cost for lightweight caches/queues      |
+| Option                                               | Pros                                                                                | Cons                                                               |
+| :--------------------------------------------------- | :---------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
+| **Capability-owned state and persistence access**    | Single authority for invariants and polyglot storage (PostgreSQL, Redis, Cosmos DB) | Cross-domain queries require API composition or projections        |
+| **Shared relational database across services**       | Simple cross-domain SQL joins                                                       | Tight coupling. Schema changes risk breaking unrelated services    |
+| **Centralized data-access service**                  | Single access gatekeeper                                                            | Creates a central bottleneck that must understand all domain rules |
+| **Physically isolated servers for every tiny store** | Maximum hardware isolation                                                          | Unnecessary infrastructure cost for lightweight caches/queues      |
 
 ## Decision & Consequences
 
 **Chosen Option:** Keep all business state and persistence access strictly owned by the responsible capability. Each service selects its optimal datastore (e.g., [[container|catalog-database]], [[container|basket-database]], [[container|order-database]], [[container|rating-database]]) and exposes data solely via public contracts.
 
-- **Positive:** Domain invariants cannot be bypassed; internal schema refactors do not impact consumers.
+- **Positive:** Callers cannot bypass domain invariants. Internal schema refactors do not affect consumers.
 - **Negative:** Cross-domain reporting or enrichment requires explicit API calls or derived projections.
 
 ### Compliance Criteria

@@ -12,7 +12,7 @@ badges:
 
 ## Trigger / Symptom & Blast Radius
 
-[[service|catalog-api]] publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]], or a created [[entity|feedback]] record in [[service|rating-api]] fails to project onto a [[entity|book]] in [[service|catalog-api]]. Blast radius is limited to orphaned review cleanup for a missing book; never communicate this compensation to customers as a manual deletion.
+[[service|catalog-api]] publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]], or a created [[entity|feedback]] record in [[service|rating-api]] fails to project onto a [[entity|book]] in [[service|catalog-api]]. The blast radius covers only orphaned review cleanup for a missing book. Never communicate this compensation to customers as a manual deletion.
 
 <Admonition type="danger">
 	Never delete feedback records by `bookId` alone. Compensation targets only the exact `FeedbackId`
@@ -21,7 +21,7 @@ badges:
 
 ## Pre-Flight Check
 
-Capture `FeedbackId`, correlation ID, and `<ENV>` from the failure event, then verify whether `<BOOK_ID>` exists in [[service|catalog-api]] and query [[container|rating-database]]:
+Capture `FeedbackId`, correlation ID, and `<ENV>` from the failure event. Then check whether `<BOOK_ID>` exists in [[service|catalog-api]] and query [[container|rating-database]]:
 
 ```bash
 curl -sS -o /dev/null -w "%{http_code}\n" "https://<GATEWAY_HOST>/catalog/api/v1/books/<BOOK_ID>"
@@ -34,7 +34,7 @@ SELECT c.id, c.bookId, c.rating, c.createdAt FROM c WHERE c.id = "<FEEDBACK_ID>"
 ## Quick Recovery Procedure
 
 <Steps>
-<Step title="Confirm the book is actually missing">
+<Step title="Check that the book is missing">
 
 If the Catalog check returns **`404 Not Found`**, the book is absent and compensation is valid. Continue to Step 2.
 
@@ -59,7 +59,7 @@ Restore any unhealthy dependency ([[container|rating-database]], Redis, or Kafka
 
 ## Verification
 
-Re-run the [[container|rating-database]] query for `<FEEDBACK_ID>` and confirm `0` documents are returned while DLQ depth stops growing:
+Re-run the [[container|rating-database]] query for `<FEEDBACK_ID>`. Check that the query returns `0` documents and that DLQ depth stops growing:
 
 ```sql
 SELECT VALUE COUNT(1) FROM c WHERE c.id = "<FEEDBACK_ID>";
@@ -73,7 +73,7 @@ Expected output:
 
 ## Rollback / Escalation
 
-- **Rollback:** Compensation deletes only confirmed orphaned reviews for `404` books; if a book was restored, the customer must re-submit their review.
+- **Rollback:** Compensation deletes only orphaned reviews for `404` books. If an operator restored the book, the customer must re-submit their review.
 - **Escalation:** Escalate `200 OK` false-failure events or persistent DLQ errors to [[team|catalog-experience-team]].
 
 ## Related documentation

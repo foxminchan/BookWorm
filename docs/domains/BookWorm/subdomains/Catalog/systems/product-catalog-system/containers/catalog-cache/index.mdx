@@ -23,20 +23,20 @@ styles:
 
 ## Purpose & Ownership Boundary
 
-Catalog Cache is the non-authoritative, read-through caching tier owned by [[service|catalog-api]] in the Catalog bounded context in front of [[container|catalog-database]]. It pairs an in-process L1 memory tier with a shared Redis L2 distributed tier and backplane to accelerate repeated book detail lookups and dashboard aggregations across replicas.
+Catalog Cache is the non-authoritative, read-through caching tier owned by [[service|catalog-api]] in the Catalog bounded context in front of [[container|catalog-database]]. It pairs an in-process L1 memory tier with a shared Redis L2 distributed tier and backplane. This setup accelerates repeated book detail lookups and dashboard aggregations across replicas.
 
 ## Data Store Profile
 
 | Property                            | Value                                                                               |
 | :---------------------------------- | :---------------------------------------------------------------------------------- |
 | **Bounded Context / Owner**         | Catalog — [[team\|catalog-experience-team]]                                         |
-| **Engine / Technology**             | Redis + FusionCache (Azure Managed Redis in cloud; Redis container locally)         |
+| **Engine / Technology**             | Redis + FusionCache (Azure Managed Redis in cloud, Redis container locally)         |
 | **Store Type**                      | Cache                                                                               |
 | **Primary Writer(s)**               | [[service\|catalog-api]]                                                            |
 | **Primary Reader(s)**               | [[service\|catalog-api]]                                                            |
 | **Authoritative / Source of Truth** | Derived Read Model (Ephemeral)                                                      |
 | **Data Classification**             | Internal                                                                            |
-| **Retention / TTL Policy**          | Transient (30-minute default TTL; 15-second dashboard TTL; 2-hour fail-safe window) |
+| **Retention / TTL Policy**          | Transient (30-minute default TTL, 15-second dashboard TTL, 2-hour fail-safe window) |
 
 ## Logical Data Layout & Key Patterns
 
@@ -51,8 +51,8 @@ Catalog Cache is the non-authoritative, read-through caching tier owned by [[ser
 
 ## Consistency, Isolation & Security Guardrails
 
-- **Permanent URNs over SAS URLs:** Cached book entries store the permanent blob URN from [[container|catalog-database]] rather than expiring SAS URLs, ensuring every API read resolves a fresh read-only SAS token from [[container|catalog-blob]].
-- **Fail-safe & stampede protection:** Distributed Redis locking coordinates cache-miss factories across replicas, and a 2-hour fail-safe window serves stale entries briefly if the backing database is momentarily degraded.
+- **Permanent URNs over SAS URLs:** Cached book entries store the permanent blob URN from [[container|catalog-database]] rather than expiring SAS URLs. Every API read resolves a fresh read-only SAS token from [[container|catalog-blob]].
+- **Fail-safe & stampede protection:** Distributed Redis locking coordinates cache-miss factories across replicas. A 2-hour fail-safe window serves stale entries briefly if the backing database degrades momentarily.
 - **Dashboard staleness window:** Dashboard aggregates (`catalog:dashboard:v1`) can lag live writes by up to `15 seconds` due to TTL-only expiration.
 
 :::warning
@@ -64,7 +64,7 @@ Catalog Cache is the non-authoritative, read-through caching tier owned by [[ser
 <AccordionGroup>
 <Accordion title="Hosting, scaling, and environment parity">
 
-- **Local vs. Cloud:** Local development runs a persistent single-container Redis instance with RedisInsight; cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with HA in Staging, `BalancedB5` with HA in Production).
+- **Local vs. Cloud:** Local development runs a persistent single-container Redis instance with RedisInsight. Cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with HA in Staging, `BalancedB5` with HA in Production).
 - **Disposable state:** Every entry in Catalog Cache is fully rebuildable from [[container|catalog-database]] on cache miss.
 - **Observability:** Monitor FusionCache OpenTelemetry hit/miss metrics and Redis latency when diagnosing elevated PostgreSQL read load.
 

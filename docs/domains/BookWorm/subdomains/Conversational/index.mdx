@@ -37,7 +37,7 @@ badges:
 
 ## Business Purpose & Boundary
 
-[[domain|conversational]] is BookWorm's Core bounded context for AI-assisted customer book discovery and store-policy guidance. It validates incoming customer requests, routes them in a single pass across safety, language, scope, and specialist selection, protects all prompts and responses with fail-closed PII redaction, and coordinates specialist agents ([[agent|book-agent]], [[agent|qa-agent]], and delegated research subagents) backed by read-only [[service|mcp-server]] tools. Explicitly **out of scope** are mutating books ([[domain|catalog]]), modifying shopping baskets ([[domain|shopping]]), creating or canceling orders ([[domain|ordering]]), and persisting customer feedback ([[domain|reviews]]).
+[[domain|conversational]] is BookWorm's Core bounded context for AI-assisted customer book discovery and store-policy guidance. It validates incoming customer requests and routes them in a single pass across safety, language, scope, and specialist selection. It protects all prompts and responses with fail-closed PII redaction. It also coordinates specialist agents ([[agent|book-agent]], [[agent|qa-agent]], and delegated research subagents) backed by read-only [[service|mcp-server]] tools. Explicitly **out of scope** are mutating books ([[domain|catalog]]), modifying shopping baskets ([[domain|shopping]]), creating or canceling orders ([[domain|ordering]]), and persisting customer feedback ([[domain|reviews]]).
 
 :::warning
 Conversational agents operate strictly **read-only** across transactional domains. When a customer asks about orders, shipping, or baskets, [[agent|qa-agent]] provides policy guidance only, and privacy middleware fails closed rather than forwarding unredacted text.
@@ -68,7 +68,7 @@ Conversational agents operate strictly **read-only** across transactional domain
 
 ## Ubiquitous Language Highlights
 
-- **Customer Request:** An incoming BookWorm conversation turn; referencing a book, basket, or order never transfers ownership of that record into Conversational.
+- **Customer Request:** An incoming BookWorm conversation turn. Referencing a book, basket, or order never transfers ownership of that record into Conversational.
 - **Decision Router:** The single-pass entry gatekeeper that evaluates safety, English compliance, domain scope, and target specialist before invoking a generative agent.
 - **Book Agent & Research Subagents:** [[agent|book-agent]] handles catalog discovery and delegates deep lookups and personalized synthesis to [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]].
 - **QA Agent:** [[agent|qa-agent]] answers shipping, returns, account, and store-policy questions without accessing live customer records.

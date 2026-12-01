@@ -24,7 +24,7 @@ badges:
 
 ## 1. Context & Problem
 
-When customers view their [[entity|basket]], they need to see book titles and current prices. However, [[domain|catalog]] is the authoritative owner of [[entity|book]] information and pricing. Storing copies of titles and prices inside the basket database would create duplicate data that quickly goes out of date and causes ownership conflicts whenever catalog details change.
+When customers view their [[entity|basket]], they need to see book titles and current prices. However, [[domain|catalog]] is the authoritative owner of [[entity|book]] information and pricing. Storing copies of titles and prices inside the basket database would create duplicate data. That data would quickly go out of date and cause ownership conflicts whenever catalog details change.
 
 ## 2. Business Value
 
@@ -35,19 +35,19 @@ When customers view their [[entity|basket]], they need to see book titles and cu
 
 ## 3. How It Works
 
-The [[system|cart-system]] saves only the customer's chosen book identifiers and positive requested quantities—it never stores quoted prices or reserved inventory. Whenever a customer reads their basket, the cart service collects all unique book identifiers in the cart and asks [[domain|catalog]] for their current names, regular prices, and sale prices in a single batch lookup.
+The [[system|cart-system]] saves only the customer's chosen book identifiers and positive requested quantities—it never stores quoted prices or reserved inventory. Whenever a customer reads their basket, the cart service collects all unique book identifiers in the cart. It then asks [[domain|catalog]] for their current names, regular prices, and sale prices in one batch lookup.
 
-If a book record cannot be found in the catalog, the cart service does not invent missing details or silently remove the item from the customer's saved basket; missing presentation fields simply remain absent. Importantly, the prices shown in the basket are for current display only—they are not a price guarantee, inventory reservation, or checkout snapshot.
+If the catalog has no record for a book, the cart service does not invent missing details. It also does not silently remove the item from the saved basket. Missing presentation fields simply remain absent. Importantly, the prices shown in the basket are for current display only—they are not a price guarantee, inventory reservation, or checkout snapshot.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Catalog read dependency**: Showing complete product details in the basket depends on [[domain|catalog]] being reachable when the basket is read.
-- **Checkout must re-verify prices**: Downstream checkout workflows must independently validate final product eligibility and pricing at purchase time rather than treating the basket's displayed price as an accepted price.
-- **Unprescribed fallback behavior**: This decision does not define stale-data caching or specific error-handling behavior when Catalog communication fails; those policies must be defined explicitly in the service contract and implementation.
+- **Catalog read dependency**: Showing complete product details in the basket depends on [[domain|catalog]] being reachable when a caller reads the basket.
+- **Checkout must re-verify prices**: Downstream checkout workflows must independently validate final product eligibility and pricing at purchase time. They must not treat the basket's displayed price as an accepted price.
+- **Unprescribed fallback behavior**: This decision does not define stale-data caching or specific error-handling behavior when Catalog communication fails. Teams must define those policies explicitly in the service contract and implementation.
 
 ## 5. Technical Reference
 
 - **Persisted fields**: [[system|cart-system]] persists only [[entity|book]] identifiers and positive requested quantities per line item.
-- **Read-time enrichment**: [[service|basket-api]] collects distinct [[entity|book]] IDs from the basket and calls Catalog's batch gRPC query (avoiding N+1 per-item lookups) to populate `name`, regular price, and sale price.
+- **Read-time enrichment**: [[service|basket-api]] collects distinct [[entity|book]] IDs from the basket and calls Catalog's batch gRPC query. This avoids N+1 per-item lookups and populates `name`, regular price, and sale price.
 - **Missing records behavior**: Unmatched Catalog records remain omitted from presentation without mutating the stored basket or fabricating product details.
 - **Out of scope**: Stale-data caching and Catalog transport-failure response policies must be specified explicitly in service contracts and implementation.

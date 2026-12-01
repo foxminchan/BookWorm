@@ -4,7 +4,7 @@
 
 ## 1. Retrieve the Authenticated Shopper's Enriched Basket
 
-An authenticated shopper opens the cart page; **Basket API** loads the items from Redis and enriches each book's `name`, `price`, and `priceSale` via **Catalog API** gRPC.
+An authenticated shopper opens the cart page. **Basket API** loads the items from Redis and enriches each book's `name`, `price`, and `priceSale` via **Catalog API** gRPC.
 
 ### Payload details
 

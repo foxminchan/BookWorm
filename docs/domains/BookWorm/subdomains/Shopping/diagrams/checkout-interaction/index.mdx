@@ -23,10 +23,10 @@ _Checkout Acceptance and Independent Post-Checkout Coordination_
 
 ## Key Takeaways & Boundaries
 
-- **Immediate order acceptance**: [[service|order-api]] reads persisted quantities from [[service|basket-api]] and authoritative prices from [[service|catalog-api]], saves the **New** [[entity|order]] snapshot in [[container|order-database]], and confirms checkout without waiting on cleanup or email providers.
+- **Immediate order acceptance**: [[service|order-api]] reads persisted quantities from [[service|basket-api]] and authoritative prices from [[service|catalog-api]]. It saves the **New** [[entity|order]] snapshot in [[container|order-database]] and confirms checkout without waiting on cleanup or email providers.
 - **Independent parallel consumers**: [[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] independently from [[channel|bookworm.&#123;env&#125;.finance.place-order]], so an email delay never blocks basket cleanup and vice versa.
 - **Stateless email delivery**: [[service|notification-api]] uses a Redis idempotency guard and submits MIME emails over SMTP to [[system|sendgrid]] (or Mailpit locally), routing exhausted failures to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
-- **Bounded timeout retries**: [[service|order-orchestration]] reissues [[command|PlaceOrderCommand]] on a 30-minute timer (up to two reissues) while active, and cancels only its own orchestration—never the customer's [[entity|order]]—when retries exhaust.
+- **Bounded timeout retries**: [[service|order-orchestration]] reissues [[command|PlaceOrderCommand]] on a 30-minute timer (up to two reissues) while active. When retries exhaust, it cancels only its own orchestration, never the customer's [[entity|order]].
 
 :::warning
 **Soft deletion and orchestration timeouts do not cancel an accepted order.**

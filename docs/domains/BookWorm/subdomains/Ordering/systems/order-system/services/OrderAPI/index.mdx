@@ -130,7 +130,7 @@ repository:
 
 ## Service Responsibility & Boundary
 
-Order API is the system of record within the [[domain|ordering]] domain for [[entity|buyer]] profiles, accepted [[entity|order]] aggregates, purchase-time [[entity|order-item]] price snapshots, and Order lifecycle statuses (`New`, `Completed`, `Cancelled`). It serves versioned HTTP endpoints and Server-Sent Events (SSE) backoffice dashboards, queries [[service|basket-api]] and [[service|catalog-api]] over gRPC during checkout, and delegates post-checkout basket cleanup and email coordination to [[service|order-orchestration]] over Kafka.
+Order API is the system of record within the [[domain|ordering]] domain for [[entity|buyer]] profiles, accepted [[entity|order]] aggregates, purchase-time [[entity|order-item]] price snapshots, and Order lifecycle statuses (`New`, `Completed`, `Cancelled`). It serves versioned HTTP endpoints and Server-Sent Events (SSE) backoffice dashboards, and queries [[service|basket-api]] and [[service|catalog-api]] over gRPC during checkout. It also delegates post-checkout basket cleanup and email coordination to [[service|order-orchestration]] over Kafka.
 
 ## Service Profile
 
@@ -140,7 +140,7 @@ Order API is the system of record within the [[domain|ordering]] domain for [[en
 | **Owner Team**                            | [[team\|commerce-fulfillment-team]]                                                                                                                                                                |
 | **Runtime Style**                         | REST API, SSE Dashboard Stream, gRPC Client, and Async Kafka Producer/Consumer                                                                                                                     |
 | **Public / Gateway Exposure**             | Yes via API Gateway                                                                                                                                                                                |
-| **Authentication & Authorization Policy** | Microsoft Entra ID JWT via [[system\|identity-provider]]; `customer` or `admin` roles with ordering scopes; backoffice dashboard also requires `admin` and catalog read scope                      |
+| **Authentication & Authorization Policy** | Microsoft Entra ID JWT via [[system\|identity-provider]]. Requires `customer` or `admin` roles with ordering scopes. Backoffice dashboard also requires `admin` and catalog read scope.            |
 | **Owned Data Store(s)**                   | [[container\|order-database]] (relational, event-sourced history, and transactional outbox), [[container\|order-cache]] (distributed locks, idempotency markers, and dashboard cache)              |
 | **Key Resilience / Idempotency Pattern**  | 1-hour `Request-Id` idempotency markers, buyer-scoped distributed write locks, per-user rate limiting, and dead-letter routing on [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
 
@@ -153,7 +153,7 @@ Every new Order starts in `New` status with line totals locked to active Catalog
 :::
 
 :::warning
-State-changing Order operations require an `Request-Id` idempotency header. Duplicate keys within the 1-hour idempotency window return `409 Conflict`—callers should inspect existing Order status before generating a new idempotency key.
+State-changing Order operations require an `Request-Id` idempotency header. Duplicate keys within the 1-hour idempotency window return `409 Conflict`. Callers should inspect existing Order status before generating a new idempotency key.
 :::
 
 <MessageTable format="all" limit={20} showChannels={true} />
@@ -161,7 +161,7 @@ State-changing Order operations require an `Request-Id` idempotency header. Dupl
 <Accordion title="Event Sourcing & Downstream Coordination">
 
 - **Order event stream:** Domain events append to an event stream in [[container|order-database]] to support chronological order history and time-travel summary views.
-- **Lifecycle separation:** Completing or cancelling an Order is permitted only from `New` status; receiving [[command|DeleteBasketCompleteCommand]] never auto-completes an Order, and [[command|DeleteBasketFailedCommand]] soft-deletes the Order without changing its business status.
+- **Lifecycle separation:** Order API permits completing or cancelling an Order only from `New` status. Receiving [[command|DeleteBasketCompleteCommand]] never auto-completes an Order. [[command|DeleteBasketFailedCommand]] soft-deletes the Order without changing its business status.
 
 </Accordion>
 

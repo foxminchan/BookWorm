@@ -32,7 +32,7 @@ When an order transitions to `Completed`, **Ordering API** dispatches `OrderStat
 
 ### Using this example
 
-**Ordering API** publishes `OrderStatusChangedToCompleteIntegrationEvent` to `bookworm.{env}.ordering.order-complete` via its transactional outbox; **Finance** raises the external event to `OrderOrchestrator`, which issues `CompleteOrderCommand`.
+**Ordering API** publishes `OrderStatusChangedToCompleteIntegrationEvent` to `bookworm.{env}.ordering.order-complete` via its transactional outbox. **Finance** raises the external event to `OrderOrchestrator`, which issues `CompleteOrderCommand`.
 
 </Column>
 

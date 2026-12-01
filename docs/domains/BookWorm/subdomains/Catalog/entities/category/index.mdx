@@ -24,7 +24,7 @@ properties:
 
 ## Domain Role & Boundary
 
-**Category** is an Aggregate Root in the [[domain|catalog]] bounded context representing a single-level subject or genre classification for books. Owned by [[service|catalog-api]], it provides a controlled vocabulary for storefront filtering and backoffice organization. It explicitly does **not** own a collection of books or hierarchical parent-child category trees; books reference their category by identifier.
+**Category** is an Aggregate Root in the [[domain|catalog]] bounded context representing a single-level subject or genre classification for books. Owned by [[service|catalog-api]], it provides a controlled vocabulary for storefront filtering and backoffice organization. It explicitly does **not** own a collection of books or hierarchical parent-child category trees. Books reference their category by identifier.
 
 ## Entity Profile
 
@@ -35,7 +35,7 @@ properties:
 | **DDD Role**                  | Aggregate Root                                                                |
 | **Identifier Strategy**       | UUIDv7 generated at persistence                                               |
 | **Persistence Store**         | Catalog relational database (`categories`)                                    |
-| **Deletion Semantics**        | Hard-delete; clears `categoryId` to null on affected [[entity\|book]] records |
+| **Deletion Semantics**        | Hard-delete. Clears `categoryId` to null on affected [[entity\|book]] records |
 | **Concurrency Control**       | Last-write-wins (unique name constraint enforced by store)                    |
 | **PII / Data Classification** | Public catalog metadata (non-PII)                                             |
 
@@ -50,8 +50,8 @@ properties:
 
 ## Domain Invariants & Lifecycle
 
-- **Name required:** Creating or renaming a category with a null, empty, or whitespace-only name is rejected.
-- **Global uniqueness:** Duplicate category names are rejected by the persistence layer to keep storefront filters unambiguous.
+- **Name required:** The domain model rejects creating or renaming a category with a null, empty, or whitespace-only name.
+- **Global uniqueness:** The persistence layer rejects duplicate category names to keep storefront filters unambiguous.
 - **Non-cascading hard delete:** Removing a category permanently deletes the category record and sets `categoryId` to null on any linked [[entity|book]] without deleting the books themselves.
 - **Lifecycle events:** Creation, renaming, and deletion raise internal domain events within [[service|catalog-api]].
 

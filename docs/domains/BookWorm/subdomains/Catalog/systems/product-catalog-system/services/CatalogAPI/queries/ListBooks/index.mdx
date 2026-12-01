@@ -18,7 +18,7 @@ sidebar:
   badge: "QUERY"
 ---
 
-`ListBooks` queries [[service|catalog-api]] (`QUERY /catalog/api/v1/books`) with an optional JSON request body to search, filter, sort, and paginate catalog books. The endpoint is publicly readable, uses hybrid vector search when `search` is supplied, caches results, and emits total counts and navigation links in HTTP response headers.
+`ListBooks` queries [[service|catalog-api]] (`QUERY /catalog/api/v1/books`) with an optional JSON request body to search, filter, sort, and paginate catalog books. The endpoint is publicly readable, caches results, and emits total counts and navigation links in HTTP response headers. When a caller supplies `search`, the endpoint uses hybrid vector search.
 
 ## Overview
 
@@ -30,7 +30,7 @@ sidebar:
 | **Gateway Endpoint**               | `QUERY /catalog/api/v1/books` (service path `/api/v1/books`)                                                                                                                              |
 | **Authentication & Authorization** | None required (public read endpoint)                                                                                                                                                      |
 | **Idempotency / Concurrency**      | Read-only and naturally idempotent                                                                                                                                                        |
-| **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`); caches search IDs (`5 min`) and filtered pages (`60s`) |
+| **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`). Caches search IDs (`5 min`) and filtered pages (`60s`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                                                |
 
 ## Request & Response Contract
@@ -41,11 +41,11 @@ Omitting the request body applies all defaults below.
 
 | Name           | Type               | Required | Constraints                                                                               | Description                                                                                     |
 | :------------- | :----------------- | :------- | :---------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
-| `pageIndex`    | `integer`          | No       | Default `1`; must be `> 0`                                                                | 1-based page number to retrieve                                                                 |
-| `pageSize`     | `integer`          | No       | Default `20`; must be `> 0`                                                               | Maximum number of books per page (also caps vector search candidate count)                      |
-| `orderBy`      | `string \| null`   | No       | Default `"Name"`; supports `Name`, `Price.OriginalPrice`, `Price.DiscountPrice`, `Status` | Field used to sort results (unknown values fall back to `Name`; ties ordered by ID)             |
+| `pageIndex`    | `integer`          | No       | Default `1`. Must be `> 0`                                                                | 1-based page number to retrieve                                                                 |
+| `pageSize`     | `integer`          | No       | Default `20`. Must be `> 0`                                                               | Maximum number of books per page (also caps vector search candidate count)                      |
+| `orderBy`      | `string \| null`   | No       | Default `"Name"`. Supports `Name`, `Price.OriginalPrice`, `Price.DiscountPrice`, `Status` | Field used to sort results. Unknown values fall back to `Name`, and ID orders ties              |
 | `isDescending` | `boolean`          | No       | Default `false`                                                                           | Sorts descending when `true` and ascending when `false`                                         |
-| `search`       | `string \| null`   | No       | Trimmed, lowercased for cache key                                                         | Free-text query executed via hybrid vector search; returns empty page if zero vector hits match |
+| `search`       | `string \| null`   | No       | Trimmed, lowercased for cache key                                                         | Free-text query executed via hybrid vector search. Returns empty page if zero vector hits match |
 | `minPrice`     | `number \| null`   | No       | Decimal                                                                                   | Inclusive minimum price filter                                                                  |
 | `maxPrice`     | `number \| null`   | No       | Decimal                                                                                   | Inclusive maximum price filter                                                                  |
 | `categoryId`   | `string[] \| null` | No       | Array of UUIDs                                                                            | Restricts results to books matching any supplied category ID                                    |
@@ -66,14 +66,14 @@ Returns a JSON array of book objects (`[]` when no books match). Each item match
 ## Behavior & Side Effects
 
 - **Hybrid vector search:** When `search` is non-empty, executes a hybrid vector search against Qdrant and filters matching book IDs from PostgreSQL.
-- **Two-tier caching:** Caches vector search ID lists for 5 minutes and filtered page results for 60 seconds; invalidated on catalog mutations.
+- **Two-tier caching:** Caches vector search ID lists for 5 minutes and filtered page results for 60 seconds. Catalog mutations invalidate both caches.
 - **No state mutation:** Pure read query with no database writes or integration events.
 
 ## Error Responses
 
 | Status / Code           | Condition                                                                                   | Client Recovery Action                              |
 | :---------------------- | :------------------------------------------------------------------------------------------ | :-------------------------------------------------- |
-| `400 Bad Request`       | `pageIndex <= 0`, `pageSize <= 0`, malformed UUID in filter arrays, or invalid JSON payload | Fix request body values; do not retry unchanged     |
+| `400 Bad Request`       | `pageIndex <= 0`, `pageSize <= 0`, malformed UUID in filter arrays, or invalid JSON payload | Fix request body values. Do not retry unchanged     |
 | `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)                                   | Wait for the `Retry-After` duration before retrying |
 
 ## Related Documentation

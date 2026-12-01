@@ -47,13 +47,13 @@ HTTP and gRPC endpoints require consistent validation, logging, tracing, and tra
 
 ## Decision & Consequences
 
-**Chosen Option:** Organize in-process commands and queries as small, service-local vertical-slice handlers dispatched through `Mediator.SourceGenerator`. Internal commands and queries remain private to their owning service and are never exposed as cross-service integration contracts.
+**Chosen Option:** Organize in-process commands and queries as small, service-local vertical-slice handlers dispatched through `Mediator.SourceGenerator`. Services keep internal commands and queries private and never expose them as cross-service integration contracts.
 
-- **Positive:** Clean separation between transport endpoints and business logic; fast compile-time dispatch.
+- **Positive:** Clean separation between transport endpoints and business logic, with fast compile-time dispatch.
 - **Negative:** Contributors must learn and adhere to the repository's vertical-slice conventions.
 
 ### Compliance Criteria
 
 - New backend endpoints must delegate to service-local CQRS handlers via `Mediator.SourceGenerator` (do not add `MediatR`).
-- Internal command/query types must not be referenced by other services.
+- Other services must not reference internal command or query types.
 - Cross-cutting validation and logging must live in shared pipeline behaviors rather than repeated per handler.

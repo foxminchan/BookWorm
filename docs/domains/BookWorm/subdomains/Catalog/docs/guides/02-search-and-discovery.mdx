@@ -16,15 +16,15 @@ badges:
 
 ## Context and motivation
 
-Customers discover books in two distinct ways: navigating structured facets (categories, authors, publishers, price ranges, sorting) and entering natural-language search queries. Relational SQL filtering handles exact facets well but misses semantic intent, while serving prices directly from a search index risks exposing stale commercial data during price updates or book retirements.
+Customers discover books in two distinct ways: navigating structured facets (categories, authors, publishers, price ranges, sorting) and entering natural-language search queries. Relational SQL filtering handles exact facets well, but it misses semantic intent. Serving prices directly from a search index risks exposing stale commercial data during price updates or book retirements.
 
 BookWorm combines relational accuracy with vector recall by treating [[container|catalog-vector]] as a **candidate-ranking projection** and [[container|catalog-database]] as the **authoritative hydration source**.
 
 ## How it works
 
-Every discovery request enters [[service|catalog-api]] (via REST for Storefront or internal gRPC from [[service|mcp-server]] for conversational AI) and branches based on whether a free-text search term is present.
+Every discovery request enters [[service|catalog-api]] via REST for Storefront or internal gRPC from [[service|mcp-server]]. The service then branches based on whether the request includes a free-text search term.
 
-This visual shows how structured browsing queries the primary database directly while free-text search embeds the query, ranks candidates in the vector store, and hydrates authoritative rows from PostgreSQL.
+This visual shows how structured browsing queries the primary database directly. Free-text search embeds the query, ranks candidates in the vector store, and hydrates authoritative rows from PostgreSQL.
 
 <MermaidFileLoader file="mermaids/02-search-and-discovery-diagram-1.mmd" />
 
@@ -38,11 +38,11 @@ This visual shows how structured browsing queries the primary database directly 
 ### Consistency expectations
 
 :::note
-New or edited books appear in direct lookups and structured browse immediately, but appear in free-text search only after [[service|catalog-ingestion]] processes the pending queue (triggered every 5 minutes by [[service|scheduler-service]]).
+New or edited books appear in direct lookups and structured browse immediately. They appear in free-text search only after [[service|catalog-ingestion]] processes the pending queue, which [[service|scheduler-service]] triggers every 5 minutes.
 :::
 
-- **Authoritative commercial details:** Prices, discount prices, availability, rating summaries, and freshly signed cover SAS URLs always come from [[container|catalog-database]] and [[container|catalog-blob]], never from vector index payloads.
-- **Brief deletion transition window:** When a [[entity|book]] is soft-deleted, [[container|catalog-vector]] may still return its ID as a candidate until the next [[service|catalog-ingestion]] batch removes the vector. Hydration against [[container|catalog-database]] filters out soft-deleted books so retired titles never appear in returned results.
+- **Authoritative commercial details:** Prices, discount prices, availability, rating summaries, and cover SAS URLs always come from [[container|catalog-database]] and [[container|catalog-blob]]. They never come from vector index payloads.
+- **Brief deletion transition window:** When you soft-delete a [[entity|book]], [[container|catalog-vector]] may still return its ID until the next [[service|catalog-ingestion]] batch removes the vector. Hydration against [[container|catalog-database]] filters out soft-deleted books so retired titles never appear in returned results.
 
 ### Separating discovery symptoms
 
@@ -55,7 +55,11 @@ Because discovery touches [[container|catalog-vector]], [[container|catalog-cach
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision | Benefits | Costs and limits | | :------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- | | **Vector candidate lookup + PostgreSQL hydration** | Guarantees authoritative prices, soft-delete filtering, and live SAS URLs on every search response | Adds a relational lookup step after vector retrieval | | **Asynchronous background vector indexing** | Keeps catalog writes fast and shields [[service\|catalog-api]] from embedding or vector store outages | Creates a brief lag window before new or edited books appear in free-text search | | **Hashed cache keys for list and search pages** | Reduces repeated embedding and database load on popular queries | Cached pages can reflect brief staleness until tag invalidation or TTL expiry (60s list / 5m search) |
+| Decision                                           | Benefits                                                                                              | Costs and limits                                                                                     |
+| :------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| **Vector candidate lookup + PostgreSQL hydration** | Guarantees authoritative prices, soft-delete filtering, and live SAS URLs on every search response    | Adds a relational lookup step after vector retrieval                                                 |
+| **Asynchronous background vector indexing**        | Keeps catalog writes fast and shields [[service\|catalog-api]] from embedding or vector store outages | Creates a brief lag window before new or edited books appear in free-text search                     |
+| **Hashed cache keys for list and search pages**    | Reduces repeated embedding and database load on popular queries                                       | Cached pages can reflect brief staleness until tag invalidation or TTL expiry (60s list / 5m search) |
 
 **Rejected alternatives:**
 

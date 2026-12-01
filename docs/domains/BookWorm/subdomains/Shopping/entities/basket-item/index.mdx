@@ -27,20 +27,20 @@ properties:
 
 ## Domain Role & Boundary
 
-**Basket Item** is a child object owned by the [[entity|basket]] Aggregate Root in the [[domain|shopping]] bounded context, recording a single requested book identifier and its desired quantity. Stored embedded inside the parent basket payload by [[service|basket-api]], it is enriched at read time with live titles and prices from [[service|catalog-api]]. It explicitly does **not** store or lock book titles, descriptions, or prices—those remain owned by [[domain|catalog]] until checkout locks them onto an [[entity|order-item]].
+**Basket Item** is a child object of the [[entity|basket]] Aggregate Root in [[domain|shopping]]. It records one requested book identifier and its quantity. [[service|basket-api]] stores it embedded inside the parent basket payload and enriches it at read time with live titles and prices from [[service|catalog-api]]. It explicitly does **not** store or lock book titles, descriptions, or prices—those remain owned by [[domain|catalog]] until checkout locks them onto an [[entity|order-item]].
 
 ## Entity Profile
 
-| Property                      | Value                                                                                               |
-| :---------------------------- | :-------------------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain**  | [[domain\|shopping]]                                                                                |
-| **Owning Service**            | [[service\|basket-api]]                                                                             |
-| **DDD Role**                  | Child Entity / Value Object (embedded in [[entity\|basket]])                                        |
-| **Identifier Strategy**       | Scoped by Catalog `bookId` within parent [[entity\|basket]]                                         |
-| **Persistence Store**         | Embedded inside parent `basket:{customerId}` key-value payload                                      |
-| **Deletion Semantics**        | Removed by replacing parent `items` without the entry, or when parent [[entity\|basket]] is deleted |
-| **Concurrency Control**       | Governed by parent [[entity\|basket]] whole-set replacement                                         |
-| **PII / Data Classification** | Internal pre-order item reference (non-PII)                                                         |
+| Property                      | Value                                                                                                        |
+| :---------------------------- | :----------------------------------------------------------------------------------------------------------- |
+| **Bounded Context / Domain**  | [[domain\|shopping]]                                                                                         |
+| **Owning Service**            | [[service\|basket-api]]                                                                                      |
+| **DDD Role**                  | Child Entity / Value Object (embedded in [[entity\|basket]])                                                 |
+| **Identifier Strategy**       | Scoped by Catalog `bookId` within parent [[entity\|basket]]                                                  |
+| **Persistence Store**         | Embedded inside parent `basket:{customerId}` key-value payload                                               |
+| **Deletion Semantics**        | Removed when the customer replaces parent `items` without the entry or deletes the parent [[entity\|basket]] |
+| **Concurrency Control**       | Governed by parent [[entity\|basket]] whole-set replacement                                                  |
+| **PII / Data Classification** | Internal pre-order item reference (non-PII)                                                                  |
 
 ## Attributes & Constraints
 
@@ -53,12 +53,12 @@ properties:
 
 ## Domain Invariants & Lifecycle
 
-- **Positive quantity:** Zero or negative quantities are rejected; removing an item requires submitting the updated basket without that item.
+- **Positive quantity:** [[service|basket-api]] rejects zero or negative quantities. To remove an item, submit the updated basket without that item.
 - **No persisted price snapshot:** Basket items intentionally omit prices so customers always see current [[domain|catalog]] pricing while browsing.
 - **Read-time enrichment:** When reading a basket, [[service|basket-api]] batches distinct `bookId` values into a single lookup against [[service|catalog-api]] to attach `name`, `price`, and `priceSale` to the response.
 
 :::note
-If [[service|catalog-api]] returns no match for a `bookId` during read-time enrichment (for example, if the book was soft-deleted), the item remains in the basket response with unpopulated display fields rather than inventing metadata.
+During read-time enrichment, [[service|catalog-api]] might return no match for a `bookId` (for example, if [[service|catalog-api]] soft-deleted the book). In that case, the item remains in the basket response with empty display fields rather than invented metadata.
 :::
 
 ## Relationships & Associated Operations

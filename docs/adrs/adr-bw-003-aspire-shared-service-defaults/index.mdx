@@ -42,14 +42,14 @@ BookWorm's services and microfrontends require consistent service discovery, hea
 
 | Option                                                     | Pros                                                                               | Cons                                                                       |
 | :--------------------------------------------------------- | :--------------------------------------------------------------------------------- | :------------------------------------------------------------------------- |
-| **Shared technical defaults + Aspire local orchestration** | Uniform discovery, telemetry, and resilience; services opt in to optional features | Shared-default defects can impact multiple services simultaneously         |
+| **Shared technical defaults + Aspire local orchestration** | Uniform discovery, telemetry, and resilience. Services opt in to optional features | Shared-default defects can impact multiple services simultaneously         |
 | **Per-service custom host setup**                          | Zero shared-package coupling                                                       | Telemetry, health probes, and rate limits drift over time                  |
 | **Centralized business-logic host**                        | Shared rules visible in one place                                                  | Couples unrelated domains and breaks bounded-context ownership             |
 | **Treat local Aspire setup as production**                 | Single topology to maintain                                                        | Local emulators lack production durability, scaling, and security controls |
 
 ## Decision & Consequences
 
-**Chosen Option:** Reuse Aspire orchestration and shared technical service defaults for discovery, OpenTelemetry, health checks, resilience, and rate limiting. Each service retains ownership of its domain behavior and may override technical defaults where justified. (Note: `AddGrpcServiceReference<T>` and its gRPC health check were subsequently moved from `BookWorm.ServiceDefaults` to `BookWorm.Chassis.Http`, and OpenAPI extensions/transformers were moved to `BookWorm.Chassis.Endpoints` in [[adr|adr-bw-024-chassis-capability-modules]].)
+**Chosen Option:** Reuse Aspire orchestration and shared technical service defaults for discovery, OpenTelemetry, health checks, resilience, and rate limiting. Each service retains ownership of its domain behavior and may override technical defaults where justified. (Note: [[adr|adr-bw-024-chassis-capability-modules]] later moved `AddGrpcServiceReference<T>` and its gRPC health check from `BookWorm.ServiceDefaults` to `BookWorm.Chassis.Http`. It also moved OpenAPI extensions and transformers to `BookWorm.Chassis.Endpoints`.)
 
 - **Positive:** New services inherit production-grade observability and resilience defaults immediately.
 - **Negative:** Changes to shared defaults require cross-service regression testing.
@@ -58,4 +58,4 @@ BookWorm's services and microfrontends require consistent service discovery, hea
 
 - Every backend service must register the shared service defaults for health checks and telemetry.
 - Shared defaults must remain free of domain entities, business rules, and capability-specific endpoints.
-- Local Aspire emulator settings must not be assumed identical to live Azure environment configuration.
+- Teams must not assume local Aspire emulator settings match live Azure environment configuration.

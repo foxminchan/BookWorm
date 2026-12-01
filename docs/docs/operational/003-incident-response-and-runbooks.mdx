@@ -11,7 +11,7 @@ badges:
 
 ## When to Use & Blast Radius
 
-Use this runbook as your primary starting point during any live service degradation, failed checkout, search staleness, or authentication outage. Triage commands are read-only; mitigation commands (restarting revisions or modifying RBAC) affect live traffic for the targeted `<APP_NAME>`.
+Use this runbook first during any live service degradation, failed checkout, search staleness, or authentication outage. Each triage command runs in read-only mode. Mitigation commands (restarting revisions or modifying RBAC) affect live traffic for the targeted `<APP_NAME>`.
 
 <Admonition type="warning" title="Production Verification Note">
 
@@ -76,7 +76,7 @@ az monitor log-analytics query --workspace "${WORKSPACE_ID}" \
 
 <Step title="Restart a stalled revision or roll back">
 
-Restart the active revision if the container is deadlocked or recovering from a transient dependency/RBAC propagation delay. If a recent release caused the regression, roll back immediately via [[doc|operational/001-azure-deployment-guide]].
+Restart the active revision if the container deadlocks or recovers from a transient dependency or RBAC propagation delay. If a recent release caused the regression, roll back immediately via [[doc|operational/001-azure-deployment-guide]].
 
 ```bash
 az containerapp revision restart \
@@ -89,7 +89,7 @@ az containerapp revision restart \
 
 <Step title="Consult Azure SRE Agent for automated root-cause correlation">
 
-If an **Azure SRE Agent** is attached to `<RESOURCE_GROUP>`, inspect its active investigation threads to correlate Container Apps revision failures, Application Insights exceptions, and recent deployments before applying manual fixes:
+If you attach an **Azure SRE Agent** to `<RESOURCE_GROUP>`, inspect its active investigation threads first. Correlate Container Apps revision failures, Application Insights exceptions, and recent deployments before applying manual fixes:
 
 ```bash
 # Retrieve the Azure SRE Agent endpoint and list recent investigation threads
@@ -100,7 +100,7 @@ SRE_TOKEN=$(az account get-access-token --resource https://azuresre.dev --query 
 curl -s -H "Authorization: Bearer ${SRE_TOKEN}" "${SRE_ENDPOINT}/api/v1/threads"
 ```
 
-Review any proposed mitigation (such as scaling overrides or revision restarts) in the Azure Portal under your **SRE Agent** resource before approving execution in **Review** mode, or use the `az sre` CLI extension (`az sre --help`).
+Review any proposed mitigation, such as scaling overrides or revision restarts, in the Azure Portal under your **SRE Agent** resource. Approve execution in **Review** mode, or use the `az sre` CLI extension (`az sre --help`).
 
 </Step>
 
@@ -149,7 +149,7 @@ az role assignment list --resource-group "<RESOURCE_GROUP>" --assignee "<PRINCIP
 
 Expected datastore bindings:
 
-- **Azure Storage:** `Storage Blob Data Contributor` for **Catalog Service** and **Chat Service**; `Storage Blob Data Owner` for **Catalog Ingestion** and **Finance Orchestrator**.
+- **Azure Storage:** `Storage Blob Data Contributor` for **Catalog Service** and **Chat Service**. Use `Storage Blob Data Owner` for **Catalog Ingestion** and **Finance Orchestrator**.
 - **Microsoft Foundry:** `Cognitive Services User` for **Catalog Service**, **Catalog Ingestion**, **Chat Service**, and **Rating Service**.
 
 3. Wait 5–10 minutes for Entra ID RBAC propagation, then restart the failing revision.
@@ -167,7 +167,7 @@ az containerapp show --name finance --resource-group "<RESOURCE_GROUP>" \
  --query "properties.template.containers[0].env[?name=='DTS_CONNECTION_STRING' || name=='TASKHUB_NAME' || name=='BrokerList']" -o table
 ```
 
-2. Confirm **Finance Orchestrator** holds `Storage Blob Data Owner` on `<STORAGE_ACCOUNT>` and that the Container Apps outbound static IP is in the Durable Task Scheduler allowlist.
+2. Confirm **Finance Orchestrator** holds `Storage Blob Data Owner` on `<STORAGE_ACCOUNT>`. Verify that the Durable Task Scheduler allowlist includes the Container Apps outbound static IP.
 3. Inspect logs and dead-letter queues for **Ordering Service**, **Finance Orchestrator**, **Basket Service**, and **Notification Service**. For missing checkout emails, verify **Notification Service** connectivity to the Message Broker, Redis, and SMTP relay.
 
 </Accordion>

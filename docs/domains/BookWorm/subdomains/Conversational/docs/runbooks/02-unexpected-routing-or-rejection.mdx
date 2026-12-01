@@ -12,11 +12,12 @@ badges:
 
 ## Trigger / Symptom & Blast Radius
 
-A [[service|chat-api]] request is rejected, receives an English-only or out-of-scope reply, pauses with a disambiguation prompt, reaches the wrong specialist, or only partially answers a mixed request. Blast radius is limited to conversational routing quality; transactional services remain unaffected.
+[[service|chat-api]] rejects a request, returns an English-only or out-of-scope reply, or pauses with a disambiguation prompt. In other cases, it routes to the wrong specialist or partially answers a mixed request. The impact covers only conversational routing quality. Transactional services remain unaffected.
 
 <Admonition type="warning">
-	Prompts exceeding `2,000` characters are truncated to the first `1,900` characters before routing.
-	A book UUID or primary question at the end of a long prompt may be clipped, causing misrouting.
+	[[service|chat-api]] truncates prompts over `2,000` characters to the first `1,900` characters
+	before routing. This truncation may clip a book UUID or primary question at the end of a long
+	prompt and cause misrouting.
 </Admonition>
 
 ## Pre-Flight Check
@@ -54,14 +55,14 @@ Filter [[service|chat-api]] logs around the request timestamp for `Decision rout
 </Step>
 <Step title="Check disambiguation resume and mixed-intent handoffs">
 
-If paused for disambiguation, confirm the follow-up turn sent a tool result or recognized plain-text choice (`1`/`book`, `2`/`qa`/`policy`, `3`/`rating`/`review`). For mixed requests, confirm the trace shows `handoff_to_book`, `handoff_to_qa`, or `handoff_to_rating`.
+If the workflow paused for disambiguation, check that the follow-up turn sent a tool result or plain-text choice (`1`/`book`, `2`/`qa`/`policy`, `3`/`rating`/`review`). For mixed requests, check that the trace shows `handoff_to_book`, `handoff_to_qa`, or `handoff_to_rating`.
 
 </Step>
 </Steps>
 
 ## Verification
 
-Replay a sanitized equivalent prompt and confirm the trace logs the expected specialist selection (`confidence >= 0.6`) and handoff completion:
+Replay a sanitized equivalent prompt. Check that the trace logs the expected specialist selection (`confidence >= 0.6`) and handoff completion:
 
 ```text
 Decision router selected <Book|QA|Rating> (confidence >= 0.600)

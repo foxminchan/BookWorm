@@ -35,7 +35,7 @@ protocols:
 
 ## Purpose & Scope
 
-This dead-letter channel captures customer feedback integration events that [[service|catalog-api]] could not apply to book rating summaries. Messages are routed here when transient database or lock failures exhaust retries, or immediately when a payload is malformed. Note that a missing-book business condition on feedback creation is handled via [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]] rather than dead-lettering.
+This dead-letter channel captures customer feedback integration events that [[service|catalog-api]] could not apply to book rating summaries. [[service|catalog-api]] routes messages here when transient database or lock failures exhaust retries, or when a payload is malformed. For a missing book on feedback creation, [[service|catalog-api]] emits to [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]] instead of this DLQ.
 
 ## DLQ Profile
 
@@ -45,7 +45,7 @@ This dead-letter channel captures customer feedback integration events that [[se
 | **Address Pattern**               | `bookworm.{env}.catalog.dead-letter-queue`                                                                                 |
 | **Upstream Source Channels**      | [[channel\|bookworm.&#123;env&#125;.rating.feedback-create]], [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]] |
 | **Routing Triggers**              | Exhausted transient retries (database/concurrency faults) or immediate poison/deserialization errors                       |
-| **Retention / Inspection Window** | Governed by Kafka broker retention policy; inspect and triage before broker expiry                                         |
+| **Retention / Inspection Window** | Governed by Kafka broker retention policy. Inspect and triage before broker expiry.                                        |
 | **Replay Safety**                 | Requires manual validation of current book rating summary and feedback state                                               |
 
 ## Triage & Replay Guardrails
@@ -53,9 +53,9 @@ This dead-letter channel captures customer feedback integration events that [[se
 :::warning
 Before replaying any record from this DLQ:
 
-1. Verify [[service|catalog-api]] and [[service|rating-api]] health and confirm the underlying database or schema issue is resolved.
-2. Check whether the feedback record still exists in Rating and whether the book's rating summary in Catalog already reflects the event.
-3. Do not manually edit a book's rating summary as a substitute for replaying the authoritative event; isolate poison payloads before replaying valid records.
+1. Verify [[service|catalog-api]] and [[service|rating-api]] health. Confirm that operators resolved the underlying database or schema issue.
+2. Check whether the feedback record still exists in Rating. Check whether the Catalog book rating summary already reflects the event.
+3. Do not manually edit a book's rating summary instead of replaying the authoritative event. Isolate poison payloads before replaying valid records.
 
 Follow the operational triage procedures in [[doc|operational/003-incident-response-and-runbooks]].
 :::

@@ -53,14 +53,14 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 
 **Unprocessed DLQ messages:** Fix the underlying database or handler fault first, then replay only unapplied messages from [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]].
 
-**Confirmed multi-event delta drift:** Execute an approved reconciliation setting `average_rating` and `total_reviews` directly from the authoritative [[container|rating-database]] aggregate, then evict `book:<BOOK_ID>` from [[container|catalog-cache]].
+**Checked multi-event delta drift:** Execute an approved reconciliation setting `average_rating` and `total_reviews` directly from the authoritative [[container|rating-database]] aggregate, then evict `book:<BOOK_ID>` from [[container|catalog-cache]].
 
 </Step>
 </Steps>
 
 ## Verification
 
-Query [[service|catalog-api]] and confirm `averageRating` and `totalReviews` match [[container|rating-database]]:
+Query [[service|catalog-api]] and check `averageRating` and `totalReviews` match [[container|rating-database]]:
 
 ```bash
 curl -sS "https://<GATEWAY_HOST>/catalog/api/v1/books/<BOOK_ID>" | jq '{id, averageRating, totalReviews}'

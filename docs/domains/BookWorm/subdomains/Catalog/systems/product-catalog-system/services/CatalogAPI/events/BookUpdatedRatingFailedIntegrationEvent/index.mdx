@@ -27,7 +27,7 @@ badges:
 | **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]                          |
 | **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]]                                   |
 | **Partition Key**                    | `FeedbackId`                                                                                     |
-| **Delivery / Idempotency Guarantee** | Published via transactional outbox; consumed with Redis-backed 24-hour idempotency keyed by `id` |
+| **Delivery / Idempotency Guarantee** | Published via transactional outbox. Consumed with Redis-backed 24-hour idempotency keyed by `id` |
 
 ## Payload Fields & Envelope
 
@@ -36,8 +36,8 @@ badges:
 | Name           | Type                   | Required | Constraints                     | Description                                                                          |
 | :------------- | :--------------------- | :------- | :------------------------------ | :----------------------------------------------------------------------------------- |
 | `id`           | `string` (`uuid`)      | Yes      | UUIDv7                          | Unique event identifier used by [[service\|rating-api]] as the Redis idempotency key |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp          | UTC timestamp when the event was created                                             |
-| `feedbackId`   | `string` (`uuid`)      | Yes      | Valid UUID; Kafka partition key | Identifier of the orphaned [[entity\|feedback]] record to revert and delete          |
+| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp          | UTC timestamp when the producer created the event                                    |
+| `feedbackId`   | `string` (`uuid`)      | Yes      | Valid UUID. Kafka partition key | Identifier of the orphaned [[entity\|feedback]] record to revert and delete          |
 
 ### CloudEvents Envelope Headers
 
@@ -52,7 +52,7 @@ badges:
 | Condition                          | System Behavior                                                                   | Recovery / Compensation                                                                    |
 | :--------------------------------- | :-------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
 | Duplicate delivery within 24 hours | Consumer skips reprocessing via Redis-backed 24-hour idempotency keyed by `id`    | Safe at-least-once delivery                                                                |
-| Feedback record already deleted    | Consumer returns without error                                                    | No action required; compensation is naturally idempotent                                   |
+| Feedback record already deleted    | Consumer returns without error                                                    | No action required. Compensation is naturally idempotent                                   |
 | Transient store or network failure | Retried with cooldown (`50ms`, `250ms`, `1s`) and full jitter                     | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] |
 | Deserialization failure            | Routed directly to [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] | Inspect dead-letter payload against contract schema                                        |
 

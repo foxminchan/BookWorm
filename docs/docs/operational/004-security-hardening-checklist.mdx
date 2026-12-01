@@ -11,7 +11,7 @@ badges:
 
 ## When to Use & Blast Radius
 
-Complete this checklist before promoting a BookWorm environment to `Production` or during periodic security posture audits. Network perimeter changes (disabling public access or restricting ingress allowlists) can sever CI/CD runners or **Finance Orchestrator** connectivity if Private Endpoints and outbound static IPs are not configured first.
+Complete this checklist before promoting a BookWorm environment to `Production` or during periodic security posture audits. Network perimeter changes, such as disabling public access or restricting ingress allowlists, can sever CI/CD runners or **Finance Orchestrator** connectivity. Configure Private Endpoints and outbound static IPs before applying those restrictions.
 
 <Admonition type="warning" title="Network Perimeter Sequencing">
 
@@ -34,22 +34,42 @@ az containerapp list --resource-group "<RESOURCE_GROUP>" \
 <Steps>
 <Step title="Lock down network isolation and edge ingress">
 
-Attach the Container Apps environment to a dedicated Virtual Network, enable Private Endpoints on all Azure data and AI services, restrict **Durable Task Scheduler** and **Quartz Dashboard** access, tighten Blob Storage CORS to the **API Gateway** domain, and bind a WAF + Key Vault TLS certificate.
+Apply network isolation across the environment and edge ingress:
+
+- Attach the Container Apps environment to a dedicated Virtual Network.
+- Enable Private Endpoints on all Azure data and AI services.
+- Restrict **Durable Task Scheduler** and **Quartz Dashboard** access.
+- Tighten Blob Storage CORS to the **API Gateway** domain.
+- Bind a WAF and Key Vault TLS certificate.
 
 </Step>
 <Step title="Calibrate compute sizing, probes, and AI quotas">
 
-Configure `maxReplicas` and scaling rules across all 16 application Container Apps, verify production liveness/readiness probes, set Production Cosmos DB autoscale RU/s, and raise Microsoft Foundry RPM/TPM quotas above starter baselines.
+Update compute limits, health probes, and quotas for production load:
+
+- Configure `maxReplicas` and scaling rules across all 16 application Container Apps.
+- Verify production liveness and readiness probes.
+- Set Production Cosmos DB autoscale RU/s.
+- Raise Microsoft Foundry RPM and TPM quotas above starter baselines.
 
 </Step>
 <Step title="Validate backups, restores, and disaster recovery">
 
-Execute a PostgreSQL point-in-time restore drill, confirm Cosmos DB continuous backup and multi-region failover, test a full **Qdrant Cloud** vector re-index through **Catalog Ingestion**, and verify **Message Broker** retention and Blob Storage soft-delete.
+Run recovery drills across all stateful stores:
+
+- Execute a PostgreSQL point-in-time restore drill.
+- Confirm Cosmos DB continuous backup and multi-region failover.
+- Test a full **Qdrant Cloud** vector re-index through **Catalog Ingestion**.
+- Verify **Message Broker** retention and Blob Storage soft-delete.
 
 </Step>
 <Step title="Establish secret rotation, alerting, and SLOs">
 
-Store external partner credentials and signing/session secrets in Azure Key Vault with rotation schedules, configure Azure Monitor alert rules for `5xx`, saturation, throttling, and dead-letter queues, and publish service-level objectives.
+Finalize secrets management, alerting, and SLO documentation:
+
+- Store external partner credentials and signing/session secrets in Azure Key Vault with rotation schedules.
+- Configure Azure Monitor alert rules for `5xx`, saturation, throttling, and dead-letter queues.
+- Publish service-level objectives.
 
 </Step>
 </Steps>
@@ -133,4 +153,4 @@ gateway  <DOMAIN>              10
 
 ## Rollback / Escape Hatch
 
-If tightening a network perimeter or IP allowlist blocks **Finance Orchestrator** or CI/CD runners, temporarily add the Container Apps outbound static IP (`az containerapp env show --name "<ENV_NAME>" --resource-group "<RESOURCE_GROUP>" --query properties.staticIp -o tsv`) to the blocked resource's allowlist while Private Endpoint DNS is verified.
+Tightening a network perimeter or IP allowlist can block **Finance Orchestrator** or CI/CD runners. If that happens, retrieve the Container Apps outbound static IP (`az containerapp env show --name "<ENV_NAME>" --resource-group "<RESOURCE_GROUP>" --query properties.staticIp -o tsv`). Add it to the blocked resource's allowlist temporarily while you verify Private Endpoint DNS.

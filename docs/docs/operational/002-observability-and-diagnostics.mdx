@@ -11,7 +11,7 @@ badges:
 
 ## When to Use & Blast Radius
 
-Use this guide when an Azure Monitor alert fires, latency degrades, or you need to correlate distributed traces and logs across **API Gateway**, backend services, **Message Broker** consumers, and AI pipelines. All commands in this runbook are read-only and safe to run against `Production`.
+Use this guide when an Azure Monitor alert fires or latency degrades. It also helps correlate traces and logs across **API Gateway**, backend services, **Message Broker** consumers, and AI pipelines. Every command in this runbook runs in read-only mode and is safe against `Production`.
 
 ### Telemetry and Alerting Surface
 
@@ -96,7 +96,7 @@ az monitor metrics list --resource "${REDIS_ID}" --metric usedmemorypercentage -
 
 <Step title="Inspect live traces in the managed Aspire Dashboard">
 
-In the Azure Portal, open **Resource groups** → `<RESOURCE_GROUP>` → **Container Apps Environment** → **Aspire Dashboard** to view end-to-end W3C traces, ASP.NET Core / HTTP metrics, and structured logs. For local troubleshooting, open `https://localhost:17290`.
+In the Azure Portal, open **Resource groups** → `<RESOURCE_GROUP>` → **Container Apps Environment** → **Aspire Dashboard**. View end-to-end W3C traces, ASP.NET Core / HTTP metrics, and structured logs. For local troubleshooting, open `https://localhost:17290`.
 
 </Step>
 
@@ -120,19 +120,23 @@ az monitor log-analytics query --workspace "${WORKSPACE_ID}" \
 
 <Accordion title="Alert: Microsoft Foundry HTTP 429 Throttling or AI Latency">
 
-1. Open **Application Insights** linked to the AI project and filter **Failures** for HTTP `429` on `chat`, `decision`, or `embedding` deployments. 2. Check **Privacy Analyzer** and **Privacy Anonymizer** Container Apps (`presidio-analyzer`, `presidio-anonymizer`) for CPU/replica saturation. 3. Increase model RPM/TPM capacity in Microsoft Foundry or scale up the privacy sidecars using [[doc|operational/007-scaling-and-cost-guardrails]].
+1. Open **Application Insights** for the AI project. Filter **Failures** for HTTP `429` on `chat`, `decision`, or `embedding` deployments.
+2. Check **Privacy Analyzer** and **Privacy Anonymizer** Container Apps (`presidio-analyzer`, `presidio-anonymizer`) for CPU or replica saturation.
+3. Increase model RPM/TPM capacity in Microsoft Foundry, or scale up the privacy sidecars using [[doc|operational/007-scaling-and-cost-guardrails]].
 
 </Accordion>
 
 <Accordion title="Alert: PostgreSQL or Redis Saturation">
 
-1. Verify `cpu_percent` and `storage_percent` on `<POSTGRES_SERVER>` and `usedmemorypercentage` on `<REDIS_NAME>` using Step 4. 2. Check for runaway batch jobs in **Quartz Dashboard** (`https://quartz-dashboard.<DOMAIN>/quartz`) or stuck sagas in **Finance Orchestrator**. 3. Scale compute/storage SKUs temporarily or pause non-critical batch ingestion until saturation subsides.
+1. Verify `cpu_percent` and `storage_percent` on `<POSTGRES_SERVER>` and `usedmemorypercentage` on `<REDIS_NAME>` using Step 4.
+2. Check for runaway batch jobs in **Quartz Dashboard** (`https://quartz-dashboard.<DOMAIN>/quartz`) or stuck sagas in **Finance Orchestrator**.
+3. Scale compute or storage SKUs temporarily, or pause non-critical batch ingestion until saturation subsides.
 
 </Accordion>
 
 <Accordion title="AI-Assisted Correlation with Azure SRE Agent">
 
-When an Azure Monitor alert triggers an **Azure SRE Agent** incident workflow, the agent automatically correlates Application Insights failures, Log Analytics exceptions, and recent deployment history.
+An Azure Monitor alert can trigger an **Azure SRE Agent** incident workflow. The agent then correlates Application Insights failures, Log Analytics exceptions, and recent deployment history.
 
 1. Verify the `sre` Azure CLI extension is available (`az sre --help`) or query the agent's threads endpoint:
 
@@ -173,4 +177,4 @@ gateway               105
 
 ## Rollback / Escape Hatch
 
-All diagnostic queries in this runbook are read-only. If you adjusted log sampling, diagnostic settings, or alert thresholds during an incident, revert them to baseline via `aspire deploy --environment "<ENV>"`.
+Every diagnostic query in this runbook runs in read-only mode. If you adjusted log sampling, diagnostic settings, or alert thresholds during an incident, revert them to baseline via `aspire deploy --environment "<ENV>"`.

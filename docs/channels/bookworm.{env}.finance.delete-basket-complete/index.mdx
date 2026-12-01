@@ -42,16 +42,16 @@ This topic transports successful basket-cleanup commands published by [[service|
 
 ## Channel Specification
 
-| Property                               | Value                                                                       |
-| :------------------------------------- | :-------------------------------------------------------------------------- |
-| **Bounded Context / Owner**            | [[domain\|ordering]] / [[team\|commerce-fulfillment-team]]                  |
-| **Channel Type**                       | Topic                                                                       |
-| **Address Pattern**                    | `bookworm.{env}.finance.delete-basket-complete`                             |
-| **Parameters**                         | `env` (`development`, `staging`, `production`; default: `development`)      |
-| **Protocol & Envelope Format**         | Kafka + CloudEvents JSON (`application/json`)                               |
-| **Partition Key & Ordering Guarantee** | Keyed by `orderId`; preserves per-order command ordering within a partition |
-| **Delivery Semantics**                 | At-least-once                                                               |
-| **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]            |
+| Property                               | Value                                                                        |
+| :------------------------------------- | :--------------------------------------------------------------------------- |
+| **Bounded Context / Owner**            | [[domain\|ordering]] / [[team\|commerce-fulfillment-team]]                   |
+| **Channel Type**                       | Topic                                                                        |
+| **Address Pattern**                    | `bookworm.{env}.finance.delete-basket-complete`                              |
+| **Parameters**                         | `env` (`development`, `staging`, `production`, default: `development`)       |
+| **Protocol & Envelope Format**         | Kafka + CloudEvents JSON (`application/json`)                                |
+| **Partition Key & Ordering Guarantee** | Keyed by `orderId` to preserve per-order command ordering within a partition |
+| **Delivery Semantics**                 | At-least-once                                                                |
+| **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]             |
 
 ## Messages & Participants
 

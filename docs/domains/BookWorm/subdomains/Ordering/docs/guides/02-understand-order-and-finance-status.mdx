@@ -12,7 +12,7 @@ badges:
 
 **Audience & Outcome:** This guide is for support engineers, operators, and backend developers debugging post-checkout state. You will learn how [[service|order-api]] commercial status differs from [[service|order-orchestration]] workflow state and how to interpret cross-service outcomes.
 
-BookWorm separates every checkout into two independent state machines: [[service|order-api]] owns the authoritative commercial status of an [[entity|order]] in [[container|order-database]], while [[service|order-orchestration]] coordinates post-checkout basket cleanup and notification commands using Azure Functions and Azure Durable Task Scheduler.
+BookWorm separates every checkout into two independent state machines. [[service|order-api]] owns the authoritative commercial status of an [[entity|order]] in [[container|order-database]]. [[service|order-orchestration]] coordinates post-checkout basket cleanup and notification commands using Azure Functions and Azure Durable Task Scheduler.
 
 :::warning
 Never infer an order's business status from basket contents, [[service|order-orchestration]] state, or delivered emails.
@@ -20,13 +20,13 @@ Never infer an order's business status from basket contents, [[service|order-orc
 
 ## Context and motivation
 
-After a customer submits checkout, three asynchronous activities occur outside the original HTTP request: clearing the customer's shopping basket, tracking retry timers if cleanup stalls, and sending lifecycle emails. When a cleanup command fails, a retry timer expires, or a customer receives a cancellation email, support engineers can mistake those operational signals for changes to the commercial order record.
+After checkout, three asynchronous activities occur outside the original HTTP request. These activities clear the customer's shopping basket, track retry timers if cleanup stalls, and send lifecycle emails. Support engineers can mistake a failed cleanup, expired retry timer, or cancellation email for a change to the commercial order record.
 
 Keeping Ordering's domain model strictly isolated from Finance's workflow engine prevents transient infrastructure failures or retry exhaustion from corrupting commercial order records.
 
 ## How it works
 
-[[service|order-api]] publishes [[event|UserCheckedOutIntegrationEvent]] when an order is created, triggering [[service|order-orchestration]]. From that point onward, the two services maintain independent state stores and communicate exclusively over Kafka.
+[[service|order-api]] publishes [[event|UserCheckedOutIntegrationEvent]] when it creates an order, triggering [[service|order-orchestration]]. From that point onward, the two services maintain independent state stores and communicate exclusively over Kafka.
 
 The visual below shows how [[service|order-api]], [[service|order-orchestration]], [[service|basket-api]], and [[service|notification-api]] exchange events and commands across separate state boundaries.
 
@@ -52,7 +52,11 @@ The visual below shows how [[service|order-api]], [[service|order-orchestration]
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision | Benefits | Costs and limits | | :----------------------------------------------------- | :------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------- | | **Independent Durable Functions orchestration** | Isolates long-running timers, retries, and compensations from [[container\|order-database]] | Finance orchestration status can diverge from Ordering `Status` after retry exhaustion | | **Soft deletion on explicit basket-cleanup failure** | Removes broken checkouts from active listings without recording a false cancellation | Operators must inspect both Ordering visibility and Finance status for the full picture | | **Bounded retry window (`3` attempts, `30m` timeout)** | Prevents orphaned orchestrations from running indefinitely | Transient outages longer than the retry window require operational investigation |
+| Decision                                               | Benefits                                                                                    | Costs and limits                                                                        |
+| :----------------------------------------------------- | :------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------- |
+| **Independent Durable Functions orchestration**        | Isolates long-running timers, retries, and compensations from [[container\|order-database]] | Finance orchestration status can diverge from Ordering `Status` after retry exhaustion  |
+| **Soft deletion on explicit basket-cleanup failure**   | Removes broken checkouts from active listings without recording a false cancellation        | Operators must inspect both Ordering visibility and Finance status for the full picture |
+| **Bounded retry window (`3` attempts, `30m` timeout)** | Prevents orphaned orchestrations from running indefinitely                                  | Transient outages longer than the retry window require operational investigation        |
 
 **Rejected alternatives:**
 

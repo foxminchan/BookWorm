@@ -44,7 +44,7 @@ badges:
 The Scheduler System coordinates recurring background job schedules and operational trigger inspection within the [[domain|platform]] domain. It serves **Administrators** monitoring and controlling job schedules while triggering downstream maintenance work in [[system|product-catalog-system]] and [[system|notification-system]]. Owning domain business tables, executing search-index mutations directly, and storing credentials or business payloads in job metadata are explicitly out of scope.
 
 :::note
-A completed job firing in the Scheduler System confirms only that the trigger was dispatched—not that downstream business processing succeeded. Operators must verify target-side metrics (such as pending catalog vector updates) to confirm end-to-end completion.
+A completed job firing confirms only that the Scheduler System dispatched the trigger. It does not confirm that downstream business processing succeeded. Operators must check target-side metrics (such as pending catalog vector updates) to verify end-to-end completion.
 :::
 
 ## Contained Capabilities
@@ -56,8 +56,8 @@ A completed job firing in the Scheduler System confirms only that the trigger wa
 ## External Interactions & Trust Boundaries
 
 - **Administrator access:** Administrators authenticate via [[system|identity-provider]] OIDC (`admin` role) to inspect triggers, review execution history, and pause or resume schedules in the operator dashboard.
-- **Catalog indexing trigger:** Every five minutes UTC, [[service|scheduler-service]] publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] using a transactional outbox; [[service|catalog-ingestion]] consumes the trigger and processes pending updates under its own concurrency lock.
-- **No direct domain table access:** The scheduler never reads or writes domain tables in Catalog or Notification; all coordination happens over explicit messaging or service contracts.
+- **Catalog indexing trigger:** Every five minutes UTC, [[service|scheduler-service]] publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] through a transactional outbox. [[service|catalog-ingestion]] consumes the trigger and processes pending updates under its own lock.
+- **No direct domain table access:** The scheduler never reads or writes domain tables in Catalog or Notification. All coordination uses explicit messaging or service contracts.
 
 <Accordion title="Reliability & Secret Hygiene Notes">
 

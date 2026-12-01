@@ -41,6 +41,6 @@ _Catalog Search Index Refresh_
 
 ## Quality & Consistency Notes
 
-- Catalog state is authoritative; Qdrant is derived and may lag by up to one scheduled interval plus processing time.
+- Catalog state is authoritative. Qdrant holds derived data and may lag by up to one scheduled interval plus processing time.
 - Batch size and scheduling bound the amount of concurrent embedding and search-index work.
 - Revision matching provides eventual consistency without overwriting a newer catalog change.

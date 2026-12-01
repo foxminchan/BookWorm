@@ -9,7 +9,7 @@ badges:
     textColor: purple
 ---
 
-Rating API owns individual feedback records, while Catalog API owns the derived average rating and review count. Feedback changes are published asynchronously so catalog reads remain independent of the review store.
+Rating API owns individual feedback records, while Catalog API owns the derived average rating and review count. Rating API publishes feedback changes asynchronously so catalog reads remain independent of the review store.
 
 ## Purpose & Trigger
 
@@ -23,7 +23,7 @@ _Feedback and Rating Projection_
 
 ## Step-by-Step Walkthrough
 
-1. The caller submits feedback through API Gateway; Rating API validates and commits the change synchronously.
+1. The caller submits feedback through API Gateway. Rating API validates and commits the change synchronously.
 2. Rating API publishes a feedback-created or feedback-deleted fact asynchronously to Kafka.
 3. Catalog API receives the event through its durable inbox and checks idempotency before processing it.
 4. For an existing book, Catalog API recalculates the derived summary and updates the catalog record.
@@ -33,13 +33,13 @@ _Feedback and Rating Projection_
 
 ## Error Handling & Edge Cases
 
-- Duplicate events are ignored through durable inbox and idempotency guards.
+- Durable inbox and idempotency guards ignore duplicate events.
 - Temporary database or broker failures retry before exhausted events move to a dead-letter queue.
 - Invalid book references trigger explicit compensation instead of a distributed transaction.
 - Projection retries must be safe to repeat, especially when recalculating aggregate values.
 
 ## Quality & Consistency Notes
 
-- Individual feedback is immediately available in Rating API; the catalog summary is eventually consistent.
+- Individual feedback is immediately available in Rating API. The catalog summary is eventually consistent.
 - Catalog API can serve rating summaries without synchronously querying Rating API.
 - Compensation preserves strict ownership when a review is no longer valid.

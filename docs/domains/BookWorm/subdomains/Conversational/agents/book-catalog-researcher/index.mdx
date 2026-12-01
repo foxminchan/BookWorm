@@ -45,40 +45,40 @@ model:
 
 ## Role & Autonomy Boundary
 
-Book Catalog Researcher is an internal delegated subagent hosted inside [[service|chat-api]] and invoked exclusively by [[agent|book-agent]]. It is triggered when a multi-part customer inquiry requires dedicated factual catalog verification in parallel with preference-based recommendation research.
+Book Catalog Researcher is an internal delegated subagent hosted inside [[service|chat-api]] and invoked exclusively by [[agent|book-agent]]. [[agent|book-agent]] invokes it when a multi-part customer inquiry needs factual catalog verification in parallel with preference-based recommendation research.
 
-It has **no external user-facing surface**: it cannot be routed to directly by the workflow orchestrator, cannot initiate handoffs to peer agents, cannot access planning or file memory, and must never fabricate titles, prices, availability, or ratings.
+It has **no external user-facing surface**. The workflow orchestrator cannot route to it directly. It cannot start handoffs to peer agents, access planning or file memory, or fabricate titles, prices, availability, or ratings.
 
 ## Agent Profile & Model Governance
 
-| Property                     | Value                                                                                                                          |
-| :--------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain** | Conversational ([[domain\|bookworm]])                                                                                          |
-| **Owner Team**               | [[team\|ai-capabilities-team]]                                                                                                 |
-| **Hosting Service**          | [[service\|chat-api]] (internal subagent of [[agent\|book-agent]])                                                             |
-| **LLM Provider & Model**     | Microsoft Foundry `model-router` (`2025-11-18`; `temperature: 0.2`, `maxOutputTokens: 1200`, `reasoningEffort: medium`)        |
-| **Interaction Protocol**     | In-process subagent delegation (inbound from [[agent\|book-agent]]); MCP Streamable HTTP (outbound to [[service\|mcp-server]]) |
-| **Memory / Context Scope**   | Ephemeral per-delegation turn; inherits active run context from [[agent\|book-agent]] with no independent storage              |
-| **Fallback Behavior**        | Returns explicit unverified/not-found status to [[agent\|book-agent]]; fails closed on PII or policy errors                    |
+| Property                     | Value                                                                                                                           |
+| :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| **Bounded Context / Domain** | Conversational ([[domain\|bookworm]])                                                                                           |
+| **Owner Team**               | [[team\|ai-capabilities-team]]                                                                                                  |
+| **Hosting Service**          | [[service\|chat-api]] (internal subagent of [[agent\|book-agent]])                                                              |
+| **LLM Provider & Model**     | Microsoft Foundry `model-router` (`2025-11-18`, `temperature: 0.2`, `maxOutputTokens: 1200`, `reasoningEffort: medium`)         |
+| **Interaction Protocol**     | In-process subagent delegation (inbound from [[agent\|book-agent]]). MCP Streamable HTTP (outbound to [[service\|mcp-server]]). |
+| **Memory / Context Scope**   | Ephemeral per-delegation turn. Inherits active run context from [[agent\|book-agent]] with no independent storage.              |
+| **Fallback Behavior**        | Returns explicit unverified or not-found status to [[agent\|book-agent]]. Fails closed on PII or policy errors.                 |
 
 ## Tools & Capabilities
 
 <AgentTools />
 
-| Capability / Tool                                               | Access Level | Target Resource         | Guardrail / Constraint                                                                       |
-| :-------------------------------------------------------------- | :----------- | :---------------------- | :------------------------------------------------------------------------------------------- |
-| `search_catalog`, `get_book`, `list_categories`, `list_authors` | Read         | [[service\|mcp-server]] | Default-deny policy permits only these four read-only catalog tools; no mutation tools exist |
+| Capability / Tool                                               | Access Level | Target Resource         | Guardrail / Constraint                                                                        |
+| :-------------------------------------------------------------- | :----------- | :---------------------- | :-------------------------------------------------------------------------------------------- |
+| `search_catalog`, `get_book`, `list_categories`, `list_authors` | Read         | [[service\|mcp-server]] | Default-deny policy permits only these four read-only catalog tools. No mutation tools exist. |
 
 ## Data, Messaging & Handoff Boundaries
 
-- **Data Stores:** Book Catalog Researcher has no direct database, cache, or blob storage access. All catalog facts are retrieved exclusively through [[service|mcp-server]].
+- **Data Stores:** Book Catalog Researcher has no direct database, cache, or blob storage access. It retrieves all catalog facts exclusively through [[service|mcp-server]].
 - **Messages:** Inherits [[agent|book-agent]]'s privacy pipeline, screening all inputs and outputs via [[service|presidio-api]] using [[command|AnalyzeText]] and [[command|AnonymizeText]].
 - **Delegation & Handoffs:** Receives subagent tasks solely from [[agent|book-agent]] and returns concise findings with verified book identifiers. It has no handoff tools and never delegates further.
 
 ## Safety, Privacy & AI Governance
 
-- **Inherited Fail-Closed PII Redaction:** Every model invocation runs through [[service|presidio-api]] (`AnalyzeText` and `AnonymizeText`, masking detected PII with `<PII>`); any failure aborts execution.
-- **Strict Least-Privilege Policy:** Default-deny governance permits only agent execution and the four read-only catalog tools—no handoff, planning, file-memory, or storefront UI tools are granted.
+- **Inherited Fail-Closed PII Redaction:** Every model invocation runs through [[service|presidio-api]] (`AnalyzeText` and `AnonymizeText`, masking detected PII with `<PII>`). Any failure aborts execution.
+- **Strict Least-Privilege Policy:** Default-deny governance permits only agent execution and the four read-only catalog tools. Policy grants no handoff, planning, file-memory, or storefront UI tools.
 - **Deterministic Grounding:** Configured with low temperature (`0.2`) and `1200` max output tokens to favor exact, concise catalog reporting over creative elaboration.
 - **Prompt & Output Guardrails:** Inherits decision-based tool filtering, prompt/output safety guardrails, and full context compaction from [[agent|book-agent]].
 

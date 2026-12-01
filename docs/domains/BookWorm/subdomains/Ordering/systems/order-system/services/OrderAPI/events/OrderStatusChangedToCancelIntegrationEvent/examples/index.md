@@ -32,7 +32,7 @@ When an order transitions to `Cancelled`, **Ordering API** dispatches `OrderStat
 
 ### Using this example
 
-**Ordering API** publishes `OrderStatusChangedToCancelIntegrationEvent` to `bookworm.{env}.ordering.order-cancel` via its transactional outbox; **Finance** raises the external event to `OrderOrchestrator`, which issues `CancelOrderCommand`.
+**Ordering API** publishes `OrderStatusChangedToCancelIntegrationEvent` to `bookworm.{env}.ordering.order-cancel` via its transactional outbox. **Finance** raises the external event to `OrderOrchestrator`, which issues `CancelOrderCommand`.
 
 </Column>
 

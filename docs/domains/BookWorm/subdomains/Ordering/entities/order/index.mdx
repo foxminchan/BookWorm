@@ -68,7 +68,7 @@ properties:
 
 ## Domain Role & Boundary
 
-**Order** is the central Aggregate Root in the [[domain|ordering]] bounded context, representing an accepted customer purchase with its locked purchase-time [[entity|order-item]] lines and authoritative lifecycle status. Owned by [[service|order-api]] (with post-checkout saga coordination by [[service|order-orchestration]]), it records what was bought and at what price. It explicitly does **not** own pre-purchase mutable baskets ([[domain|shopping]]), live catalog metadata ([[domain|catalog]]), payment settlement, or email transport ([[domain|platform]]).
+**Order** is the central Aggregate Root in the [[domain|ordering]] bounded context. It represents an accepted customer purchase with locked purchase-time [[entity|order-item]] lines and authoritative lifecycle status. Owned by [[service|order-api]] (with post-checkout saga coordination by [[service|order-orchestration]]), it records what was bought and at what price. It explicitly does **not** own pre-purchase mutable baskets ([[domain|shopping]]), live catalog metadata ([[domain|catalog]]), payment settlement, or email transport ([[domain|platform]]).
 
 ## Entity Profile
 
@@ -87,18 +87,18 @@ properties:
 
 <EntityPropertiesTable />
 
-| Attribute    | Business Rule / Constraint                                                                                      | Sensitivity / Notes           |
-| :----------- | :-------------------------------------------------------------------------------------------------------------- | :---------------------------- |
-| `buyerId`    | Links to [[entity\|buyer]]; becomes null if the buyer profile is hard-deleted so accepted orders remain intact. | Customer reference            |
-| `status`     | Starts as `New`; transitions once to `Completed` or `Cancelled`.                                                | Authoritative lifecycle state |
-| `note`       | Optional free-text customer note, max 500 characters.                                                           | May contain user-entered PII  |
-| `totalPrice` | Computed dynamically as the sum of `price * quantity` across `orderItems`; not stored separately.               | Derived monetary total        |
-| `isDeleted`  | Defaults to `false`; hides the order and its items from standard queries when `true`.                           | Independent of `status`       |
+| Attribute    | Business Rule / Constraint                                                                                                          | Sensitivity / Notes           |
+| :----------- | :---------------------------------------------------------------------------------------------------------------------------------- | :---------------------------- |
+| `buyerId`    | Links to [[entity\|buyer]]. Becomes null if [[service\|order-api]] hard-deletes the buyer profile so accepted orders remain intact. | Customer reference            |
+| `status`     | Starts as `New`. Transitions once to `Completed` or `Cancelled`.                                                                    | Authoritative lifecycle state |
+| `note`       | Optional free-text customer note, max 500 characters.                                                                               | May contain user-entered PII  |
+| `totalPrice` | Computed dynamically as the sum of `price * quantity` across `orderItems`. Not stored separately.                                   | Derived monetary total        |
+| `isDeleted`  | Defaults to `false`. Hides the order and its items from standard queries when `true`.                                               | Independent of `status`       |
 
 ## Domain Invariants & Lifecycle
 
-- **Single terminal transition:** Every new order begins in `New`. Only `New` orders may transition to `Completed` or `Cancelled`; repeated identical transitions are idempotent, while cross-transitions (`Completed` ↔ `Cancelled`) are rejected.
-- **Price snapshot isolation:** Line-item prices are locked from [[domain|catalog]] at checkout time so future catalog price changes never alter accepted orders.
+- **Single terminal transition:** Every new order begins in `New`. Only `New` orders may transition to `Completed` or `Cancelled`. Repeated identical transitions are idempotent, while [[service|order-api]] rejects cross-transitions (`Completed` ↔ `Cancelled`).
+- **Price snapshot isolation:** [[service|order-api]] locks line-item prices from [[domain|catalog]] at checkout time so future catalog price changes never alter accepted orders.
 - **Soft-delete vs. business status:** Soft-deleting an order (for example, during failed basket-cleanup compensation) hides it from standard queries without changing its `status`.
 - **Saga separation:** Post-checkout orchestration progress in [[service|order-orchestration]] and email delivery in [[service|notification-api]] never directly mutate an order's business `status`.
 
@@ -112,10 +112,10 @@ If post-checkout basket cleanup fails after bounded retries, [[service|order-orc
 
 ## Relationships & Associated Operations
 
-| Category                     | Resource                                                                                                                                                  | Role / Interaction                                            |
-| :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------ |
-| **Related Entities**         | [[entity\|buyer]], [[entity\|order-item]]                                                                                                                 | Placed by a buyer; owns one or more purchase-time order items |
-| **Cross-Context References** | [[entity\|book]]                                                                                                                                          | Referenced indirectly via [[entity\|order-item]] `bookId`     |
-| **Mutating Commands**        | [[command\|CreateOrder]], [[command\|CompleteOrder]], [[command\|CancelOrder]], [[command\|DeleteOrder]], [[command\|DeleteBasketFailedCommand]]          | Place, complete, cancel, or soft-delete/compensate an order   |
-| **Read Queries**             | [[query\|GetOrder]], [[query\|ListOrders]]                                                                                                                | Retrieve order details or filtered order history              |
-| **Emitted Events**           | [[event\|UserCheckedOutIntegrationEvent]], [[event\|OrderStatusChangedToCompleteIntegrationEvent]], [[event\|OrderStatusChangedToCancelIntegrationEvent]] | Trigger post-checkout saga and lifecycle email notifications  |
+| Category                     | Resource                                                                                                                                                  | Role / Interaction                                             |
+| :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------- |
+| **Related Entities**         | [[entity\|buyer]], [[entity\|order-item]]                                                                                                                 | Placed by a buyer. Owns one or more purchase-time order items. |
+| **Cross-Context References** | [[entity\|book]]                                                                                                                                          | Referenced indirectly via [[entity\|order-item]] `bookId`      |
+| **Mutating Commands**        | [[command\|CreateOrder]], [[command\|CompleteOrder]], [[command\|CancelOrder]], [[command\|DeleteOrder]], [[command\|DeleteBasketFailedCommand]]          | Place, complete, cancel, or soft-delete/compensate an order    |
+| **Read Queries**             | [[query\|GetOrder]], [[query\|ListOrders]]                                                                                                                | Retrieve order details or filtered order history               |
+| **Emitted Events**           | [[event\|UserCheckedOutIntegrationEvent]], [[event\|OrderStatusChangedToCompleteIntegrationEvent]], [[event\|OrderStatusChangedToCancelIntegrationEvent]] | Trigger post-checkout saga and lifecycle email notifications   |

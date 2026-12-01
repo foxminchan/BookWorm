@@ -18,7 +18,7 @@ sidebar:
   badge: "DELETE"
 ---
 
-`DeleteBasket` removes the authenticated customer's active [[entity|basket]] from Redis in [[service|basket-api]] (`DELETE /basket/api/v1/baskets`) and returns `204 No Content`. This endpoint handles customer-initiated deletion only; post-checkout basket cleanup runs asynchronously over Kafka via [[command|PlaceOrderCommand]].
+`DeleteBasket` removes the authenticated customer's active [[entity|basket]] from Redis in [[service|basket-api]] (`DELETE /basket/api/v1/baskets`) and returns `204 No Content`. This endpoint handles customer-initiated deletion only. Post-checkout basket cleanup runs asynchronously over Kafka via [[command|PlaceOrderCommand]].
 
 ## Overview
 
@@ -29,7 +29,7 @@ sidebar:
 | **Protocol / Format**              | HTTP `DELETE`, empty request and response (`204 No Content`)                                                                        |
 | **Gateway Endpoint**               | `DELETE /basket/api/v1/baskets` (service path `/api/v1/baskets`)                                                                    |
 | **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus scopes `basket_read`, `basket_write`                                                  |
-| **Idempotency / Concurrency**      | Not idempotent across retries; repeat calls return `404 Not Found`                                                                  |
+| **Idempotency / Concurrency**      | Not idempotent across retries. Repeat calls return `404 Not Found`.                                                                 |
 | **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                          |
 
@@ -41,12 +41,12 @@ Accepts no path parameters, query parameters, or request body.
 
 ### Success Response (`204 No Content`)
 
-Empty response body confirms the basket was deleted.
+An empty response body confirms that the service deleted the basket.
 
 ## Behavior & Side Effects
 
 - **Existence check before deletion:** Checks for an active basket under the authenticated user's ID in Redis and returns `404 Not Found` if none exists.
-- **No integration events:** HTTP deletion does not publish [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]]; post-checkout cleanup is handled separately via [[command|PlaceOrderCommand]].
+- **No integration events:** HTTP deletion does not publish [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]]. [[command|PlaceOrderCommand]] handles post-checkout cleanup separately.
 
 :::note
 OpenAPI metadata declares `404 Not Found` as `application/problem+json`, whereas runtime responses return `application/json` with `{ "detail": "The requested resource was not found." }`.
@@ -54,13 +54,13 @@ OpenAPI metadata declares `404 Not Found` as `application/problem+json`, whereas
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                      | Client Recovery Action                                                              |
-| :-------------------------- | :----------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                             | Acquire a valid Entra ID access token and retry                                     |
-| `403 Forbidden`             | Valid token missing the `customer` role or `basket_read`/`basket_write` scopes | Request a token with the required role and scopes                                   |
-| `404 Not Found`             | No active basket exists in Redis for the authenticated customer                | Treat the basket as already cleared or refresh client state; do not retry unchanged |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                      | Wait for the `Retry-After` interval before retrying                                 |
-| `500 Internal Server Error` | Unexpected Redis or server failure (`traceId` included)                        | Retry with exponential backoff; inspect service logs using `traceId`                |
+| Status / Code               | Condition                                                                      | Client Recovery Action                                                               |
+| :-------------------------- | :----------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                             | Acquire a valid Entra ID access token and retry                                      |
+| `403 Forbidden`             | Valid token missing the `customer` role or `basket_read`/`basket_write` scopes | Request a token with the required role and scopes                                    |
+| `404 Not Found`             | No active basket exists in Redis for the authenticated customer                | Treat the basket as already cleared or refresh client state. Do not retry unchanged. |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                      | Wait for the `Retry-After` interval before retrying                                  |
+| `500 Internal Server Error` | Unexpected Redis or server failure (`traceId` included)                        | Retry with exponential backoff. Inspect service logs using `traceId`.                |
 
 ## Related Documentation
 

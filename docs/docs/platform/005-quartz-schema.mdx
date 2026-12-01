@@ -19,7 +19,7 @@ badges:
 
 | Component                       | Role                                                        | Protocol / Interface                                                             | Persistence / State                                                        | Notes                                                       |
 | :------------------------------ | :---------------------------------------------------------- | :------------------------------------------------------------------------------- | :------------------------------------------------------------------------- | :---------------------------------------------------------- |
-| [[service\|scheduler-service]]  | Executes durable cron jobs & syncs schedule definitions     | Quartz.NET `4.9.0` + Kafka                                                       | [[container\|scheduler-database]] (PostgreSQL)                             | Processor-count concurrency; drains active jobs on shutdown |
+| [[service\|scheduler-service]]  | Executes durable cron jobs & syncs schedule definitions     | Quartz.NET `4.9.0` + Kafka                                                       | [[container\|scheduler-database]] (PostgreSQL)                             | Processor-count concurrency. Drains active jobs on shutdown |
 | **Quartz Dashboard**            | Operational UI for inspecting jobs & triggering manual runs | External HTTPS (`/quartz`)                                                       | Reads [[container\|scheduler-database]] via [[service\|scheduler-service]] | Protected by [[service\|oauth-api]] OIDC (`admin` role)     |
 | **Core Job & Trigger Tables**   | Stores job definitions, triggers, and cron expressions      | PostgreSQL (`qrtz_job_details`, `qrtz_triggers`, `qrtz_cron_triggers`)           | Relational (FK cascade)                                                    | Synced every 1 minute from schedule config                  |
 | **Cluster & Lock Tables**       | Coordinates active firings, heartbeats, and row locks       | PostgreSQL (`qrtz_fired_triggers`, `qrtz_scheduler_state`, `qrtz_locks`)         | Ephemeral / cluster state                                                  | Scoped by `sched_name`                                      |
@@ -34,7 +34,7 @@ badges:
 | `ProcessVectorBatchJob` | `ProcessVectorBatchTrigger` | `Scheduler` | `0 0/5 * * * ?` (every 5m)   | Fire once now  | `true` / `false`  | Non-concurrent     |
 | `HeartbeatJob`          | `HeartbeatTrigger`          | `Scheduler` | `0/30 * * * * ?` (every 30s) | Fire once now  | `true` / `false`  | Concurrent allowed |
 
-`ProcessVectorBatchJob` publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] via Wolverine's PostgreSQL outbox in [[container|scheduler-database]]. Schedule configuration is scanned every 1 minute, overwriting existing definitions and failing fast on missing or invalid schedules.
+`ProcessVectorBatchJob` publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] via Wolverine's PostgreSQL outbox in [[container|scheduler-database]]. [[service|scheduler-service]] scans schedule configuration every 1 minute, overwriting existing definitions and failing fast on missing or invalid schedules.
 
 ### Core Tables
 
@@ -91,7 +91,7 @@ Primary / foreign key: `(sched_name, trigger_name, trigger_group)` -> `qrtz_trig
 <AccordionGroup>
 	<Accordion title="Trigger Subtypes, Calendars & Pause Tables (Unused by Default)">
 
-Because BookWorm defines cron triggers only, `qrtz_simple_triggers`, `qrtz_simprop_triggers`, `qrtz_blob_triggers`, and `qrtz_calendars` remain empty unless ad-hoc triggers or calendars are added at runtime.
+BookWorm defines cron triggers only. Therefore, `qrtz_simple_triggers`, `qrtz_simprop_triggers`, `qrtz_blob_triggers`, and `qrtz_calendars` remain empty unless an operator adds ad-hoc triggers or calendars at runtime.
 
 | Table                      | Primary Key                                 | Purpose                                                                                                                                           |
 | :------------------------- | :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------ |

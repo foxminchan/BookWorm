@@ -32,7 +32,7 @@ When `CreateOrder` persists a new order in PostgreSQL, **Ordering API** dispatch
 
 ### Using this example
 
-**Ordering API** publishes `UserCheckedOutIntegrationEvent` to `bookworm.{env}.ordering.user-checkout`; **Finance** starts a new `OrderOrchestrator` instance keyed by `orderId` and dispatches `PlaceOrderCommand`.
+**Ordering API** publishes `UserCheckedOutIntegrationEvent` to `bookworm.{env}.ordering.user-checkout`. **Finance** starts a new `OrderOrchestrator` instance keyed by `orderId` and dispatches `PlaceOrderCommand`.
 
 </Column>
 

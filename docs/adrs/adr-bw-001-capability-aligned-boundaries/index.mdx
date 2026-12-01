@@ -39,16 +39,16 @@ Book discovery, shopping, ordering, reviews, conversations, and platform operati
 
 ## Options Considered
 
-| Option                                                  | Pros                                                                 | Cons                                                                |
-| :------------------------------------------------------ | :------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| **Decompose by business capability (bounded contexts)** | Rules and data stay with the owning team; areas evolve independently | Cross-area journeys require explicit contracts and async recovery   |
-| **Single unified application**                          | Fast in-process calls; simpler local debugging                       | Changes couple all domains; failures blast across the entire system |
-| **Modular monolith (logical modules, single deploy)**   | Clear logical boundaries without network overhead                    | All capabilities deploy together and share runtime availability     |
-| **Split by technical layer (frontend, API, DB teams)**  | Deep functional specialization                                       | Every customer feature spans multiple teams, blurring ownership     |
+| Option                                                  | Pros                                                                 | Cons                                                              |
+| :------------------------------------------------------ | :------------------------------------------------------------------- | :---------------------------------------------------------------- |
+| **Decompose by business capability (bounded contexts)** | Rules and data stay with the owning team. Areas evolve independently | Cross-area journeys require explicit contracts and async recovery |
+| **Single unified application**                          | Fast in-process calls and simpler local debugging                    | Changes couple all domains. Failures affect the entire system     |
+| **Modular monolith (logical modules, single deploy)**   | Clear logical boundaries without network overhead                    | All capabilities deploy together and share runtime availability   |
+| **Split by technical layer (frontend, API, DB teams)**  | Deep functional specialization                                       | Every customer feature spans multiple teams, blurring ownership   |
 
 ## Decision & Consequences
 
-**Chosen Option:** Decompose [[domain|bookworm]] by business capability. Each subdomain (Catalog, Shopping, Ordering, Reviews, Conversational, and Platform) owns its rules, persistence, and public contracts, communicating exclusively through explicit APIs and events. Shared building blocks provide technical plumbing only and never encode domain-specific logic.
+**Chosen Option:** Decompose [[domain|bookworm]] by business capability. Each subdomain (Catalog, Shopping, Ordering, Reviews, Conversational, and Platform) owns its rules, persistence, and public contracts. Services communicate only through explicit APIs and events. Shared building blocks provide technical plumbing only and never encode domain-specific logic.
 
 - **Positive:** Teams release independently, isolate failures, and trace incorrect behavior to a single owning service.
 - **Negative:** Cross-boundary workflows (such as checkout and rating projection) require explicit contracts, correlation, and compensation.

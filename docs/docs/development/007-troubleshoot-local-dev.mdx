@@ -17,9 +17,9 @@ Use the symptom that matches the failure. Apply the exact fix, then repeat the c
 
 **Symptom:** `mise run run` or `docker info` reports that Docker cannot connect.
 
-**Likely Cause:** Docker Desktop is stopped, still starting, or its engine is unhealthy.
+**Likely Cause:** Docker Desktop is not running, is still starting, or has an unhealthy engine.
 
-**Exact Fix:** Start Docker Desktop and wait for its engine to become ready. Run `docker info`; if it succeeds, retry `mise run run`. If a dependency remains unhealthy, inspect its Aspire console logs before changing local data.
+**Exact Fix:** Start Docker Desktop and wait for its engine to become ready. Run `docker info`. If it succeeds, retry `mise run run`. If a dependency remains unhealthy, inspect its Aspire console logs before changing local data.
 
 </Accordion>
 
@@ -61,7 +61,7 @@ Replace `<port>` with the reported port and `<process-id>` with the `OwningProce
 
 **Likely Cause:** The .NET development certificate is missing, expired, or not trusted by the operating system.
 
-**Exact Fix:** Run `dotnet dev-certs https --trust`, accept the operating-system trust prompt, restart the browser, and retry. If the certificate still fails validation, run `dotnet dev-certs https --check` and follow its diagnostic output.
+**Exact Fix:** Run `dotnet dev-certs https --trust` and accept the operating-system trust prompt. Restart the browser and retry. If the certificate still fails validation, run `dotnet dev-certs https --check` and follow its diagnostic output.
 
 </Accordion>
 
@@ -73,7 +73,7 @@ Replace `<port>` with the reported port and `<process-id>` with the `OwningProce
 
 **Likely Cause:** The project tool version is not installed or mise is not active in the current shell.
 
-**Exact Fix:** Run `mise install`, reopen the terminal, then verify with `mise which dotnet`, `mise which bun`, and the relevant `--version` command. In PowerShell, activate mise for the current session with:
+**Exact Fix:** Run `mise install` and reopen the terminal. Verify with `mise which dotnet`, `mise which bun`, and the relevant `--version` command. In PowerShell, activate mise for the current session with:
 
 ```powershell
 mise activate pwsh | Out-String | Invoke-Expression
@@ -87,7 +87,7 @@ mise activate pwsh | Out-String | Invoke-Expression
 
 **Likely Cause:** The shell is using a global tool version instead of the version selected for this workspace.
 
-**Exact Fix:** Run `mise install`, open a new shell, confirm `bun --version` or `dotnet --version`, then retry the failed install command. Use Bun for JavaScript workspaces; do not mix package managers.
+**Exact Fix:** Run `mise install` and open a new shell. Confirm `bun --version` or `dotnet --version`, then retry the failed install command. Use Bun for JavaScript workspaces. Do not mix package managers.
 
 </Accordion>
 
@@ -99,7 +99,7 @@ mise activate pwsh | Out-String | Invoke-Expression
 
 **Likely Cause:** The local Entra application registration, client credentials, or callback URL does not match the application configuration.
 
-**Exact Fix:** Confirm that the configured tenant and client identify the intended Entra application, that its credential is current, and that the registered redirect URL exactly matches the URL reported by the running application. Store local credentials in user secrets or environment variables; never commit them.
+**Exact Fix:** Confirm that the configured tenant and client identify the intended Entra application. Verify that the client credential is current. Confirm that the registered redirect URL matches the URL reported by the running application. Store local credentials in user secrets or environment variables. Never commit credentials.
 
 </Accordion>
 
@@ -107,7 +107,7 @@ mise activate pwsh | Out-String | Invoke-Expression
 
 **Symptom:** A service exits with a missing-configuration error or Aspire prompts for an unset parameter.
 
-**Likely Cause:** A required local parameter has not been supplied, or a credential was stored under a different setting name.
+**Likely Cause:** A required local parameter is missing, or you stored the credential under a different setting name.
 
 **Exact Fix:** Use the parameter name in the startup error and inspect the AppHost's stored values:
 

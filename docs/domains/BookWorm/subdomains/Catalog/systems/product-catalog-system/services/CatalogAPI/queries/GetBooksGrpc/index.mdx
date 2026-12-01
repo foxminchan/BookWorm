@@ -14,7 +14,7 @@ sidebar:
   badge: "gRPC"
 ---
 
-`GetBooksGrpc` invokes the internal `book.v1.BookGrpcService/GetBooks` gRPC unary RPC on [[service|catalog-api]] to fetch compact commercial summaries (ID, name, price, sale price, and stock status) for multiple books in a single round trip. [[service|basket-api]] calls this RPC to enrich basket items on read, and [[service|order-api]] calls it during checkout and order detail enrichment.
+`GetBooksGrpc` invokes the internal `book.v1.BookGrpcService/GetBooks` gRPC unary RPC on [[service|catalog-api]] for multiple books in one round trip. It returns compact commercial summaries with ID, name, price, sale price, and stock status. [[service|basket-api]] calls this RPC to enrich basket items on read, and [[service|order-api]] calls it during checkout and order detail enrichment.
 
 ## Overview
 
@@ -39,7 +39,7 @@ sidebar:
 
 | Name       | Type                  | Required | Constraints                       | Description                                            |
 | :--------- | :-------------------- | :------- | :-------------------------------- | :----------------------------------------------------- |
-| `book_ids` | `string[]` (`uuid[]`) | Yes      | Tag `1` (`repeated`); valid UUIDs | List of book UUIDs to fetch (deduplicated server-side) |
+| `book_ids` | `string[]` (`uuid[]`) | Yes      | Tag `1` (`repeated`). Valid UUIDs | List of book UUIDs to fetch (deduplicated server-side) |
 
 ### Success Response (`GetBooksResponse`)
 

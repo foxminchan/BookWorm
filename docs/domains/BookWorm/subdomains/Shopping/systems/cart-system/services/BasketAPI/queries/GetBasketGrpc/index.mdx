@@ -26,21 +26,21 @@ sidebar:
 | **Gateway Endpoint**               | Internal gRPC RPC `basket.v1.BasketGrpcService/GetBasket` (not exposed via API Gateway)                                           |
 | **Authentication & Authorization** | Microsoft Entra ID JWT via `Authorization: Bearer <token>` metadata (customer OBO token with `basket_read`/`basket_write` scopes) |
 | **Idempotency / Concurrency**      | Read-only and naturally idempotent                                                                                                |
-| **Rate Limit / Caching**           | Per-user token bucket (`30` limit, `20` per `10s`, queue `5`); backed by Redis                                                    |
+| **Rate Limit / Caching**           | Per-user token bucket (`30` limit, `20` per `10s`, queue `5`), backed by Redis                                                    |
 | **Contract Version**               | `1.0.0`                                                                                                                           |
 
 ## Request & Response Contract
 
 ### Request Message (`google.protobuf.Empty`)
 
-Empty `google.protobuf.Empty` message; customer identity is derived from the authenticated gRPC call context.
+This message uses `google.protobuf.Empty`. Basket API derives the customer identity from the authenticated gRPC call context.
 
 ### Success Response (`GetBasketResponse`)
 
 | Name               | Type     | Required | Constraints                                          | Description                          |
 | :----------------- | :------- | :------- | :--------------------------------------------------- | :----------------------------------- |
 | `id`               | `string` | Yes      | Tag `1` (empty string if no basket exists)           | Basket identifier                    |
-| `items`            | `Item[]` | Yes      | Tag `2` (`repeated`; empty list if no basket exists) | Items currently stored in the basket |
+| `items`            | `Item[]` | Yes      | Tag `2` (`repeated`, empty list if no basket exists) | Items currently stored in the basket |
 | `items[].id`       | `string` | Yes      | Tag `1`                                              | Catalog book identifier              |
 | `items[].quantity` | `int32`  | Yes      | Tag `2`                                              | Quantity of the book in the basket   |
 
@@ -55,12 +55,12 @@ When no basket exists in Redis for the authenticated customer, this RPC returns 
 
 ## Error Responses
 
-| Status / Code             | Condition                                                     | Client Recovery Action                                                |
-| :------------------------ | :------------------------------------------------------------ | :-------------------------------------------------------------------- |
-| `Unauthenticated` (`16`)  | Missing/invalid Entra ID token or empty user identity         | Exchange a valid customer OBO token for Basket API and retry          |
-| `PermissionDenied` (`7`)  | Authenticated principal fails Basket API authorization policy | Verify customer role and `basket_read`/`basket_write` scopes          |
-| `ResourceExhausted` (`8`) | Caller exceeded per-user rate limit                           | Retry with exponential backoff                                        |
-| `Unavailable` (`14`)      | Basket API or backing Redis instance is unreachable           | Retry within budgeted resilience policy; fail checkout if unavailable |
+| Status / Code             | Condition                                                     | Client Recovery Action                                           |
+| :------------------------ | :------------------------------------------------------------ | :--------------------------------------------------------------- |
+| `Unauthenticated` (`16`)  | Missing/invalid Entra ID token or empty user identity         | Exchange a valid customer OBO token for Basket API and retry     |
+| `PermissionDenied` (`7`)  | Authenticated principal fails Basket API authorization policy | Verify customer role and `basket_read`/`basket_write` scopes     |
+| `ResourceExhausted` (`8`) | Caller exceeded per-user rate limit                           | Retry with exponential backoff                                   |
+| `Unavailable` (`14`)      | Basket API or backing Redis instance is unreachable           | Retry within the resilience budget. Fail checkout if unavailable |
 
 ## Related Documentation
 

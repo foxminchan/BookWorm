@@ -9,7 +9,7 @@ badges:
     textColor: blue
 ---
 
-This index consolidates all synchronous HTTP `v1`, gRPC, AG-UI, Model Context Protocol (MCP), Agent-to-Agent (A2A), and asynchronous Kafka/Wolverine contracts across BookWorm's 10 backend services and 3 external integrations. Use it to locate gateway routes, local ports, Microsoft Entra ID scopes, RFC 9457 error semantics, and per-service contract links.
+This index lists all synchronous HTTP `v1`, gRPC, AG-UI, Model Context Protocol (MCP), and Agent-to-Agent (A2A) contracts. It also covers asynchronous Kafka and Wolverine contracts across BookWorm's 10 backend services and 3 external integrations. Use it to locate gateway routes, local ports, Microsoft Entra ID scopes, RFC 9457 error semantics, and per-service contract links.
 
 ## Protocol and Contract Interaction Fabric
 
@@ -19,14 +19,14 @@ This index consolidates all synchronous HTTP `v1`, gRPC, AG-UI, Model Context Pr
 
 | Component                        | Role                             | Protocol / Interface                                                 | Persistence / State                                                                                                       | Notes                                                                      |
 | :------------------------------- | :------------------------------- | :------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------- |
-| [[service\|catalog-api]]         | Book catalog & vector search     | HTTP `v1` (`/catalog/api/v1/*`), gRPC server, Kafka                  | [[container\|catalog-database]], [[container\|catalog-vector]], [[container\|catalog-blob]], [[container\|catalog-cache]] | `catalog_read`; `business_user` or `admin` + `catalog_read/write`          |
-| [[service\|catalog-ingestion]]   | Vector index batch ingestion     | Kafka trigger (Azure Functions)                                      | Reads [[container\|catalog-database]], writes [[container\|catalog-vector]]                                               | Managed Identity RBAC; internal only                                       |
+| [[service\|catalog-api]]         | Book catalog & vector search     | HTTP `v1` (`/catalog/api/v1/*`), gRPC server, Kafka                  | [[container\|catalog-database]], [[container\|catalog-vector]], [[container\|catalog-blob]], [[container\|catalog-cache]] | `catalog_read`. `business_user` or `admin` with `catalog_read/write`       |
+| [[service\|catalog-ingestion]]   | Vector index batch ingestion     | Kafka trigger (Azure Functions)                                      | Reads [[container\|catalog-database]], writes [[container\|catalog-vector]]                                               | Managed Identity RBAC. Internal only                                       |
 | [[service\|basket-api]]          | Pre-checkout customer basket     | HTTP `v1` (`/basket/api/v1/baskets`), gRPC server & client, Kafka    | [[container\|basket-database]]                                                                                            | `customer` + `basket_read`, `basket_write`                                 |
 | [[service\|order-api]]           | Accepted orders & lifecycle      | HTTP `v1` (`/ordering/api/v1/*`) + SSE, gRPC clients, Kafka          | [[container\|order-database]], [[container\|order-cache]]                                                                 | `customer` or `admin` + `ordering_read/write`                              |
-| [[service\|order-orchestration]] | Post-checkout saga orchestrator  | Kafka triggers + Durable Functions                                   | Durable Task Scheduler                                                                                                    | Managed Identity RBAC; internal only                                       |
-| [[service\|rating-api]]          | Customer feedback & review agent | HTTP `v1` (`/rating/api/v1/feedbacks*`), A2A gRPC, MCP client, Kafka | [[container\|rating-database]], [[container\|rating-cache]]                                                               | `rating_read` (A2A); `admin` + `rating_read/write`; Agent Identity         |
-| [[service\|chat-api]]            | Conversational book discovery    | AG-UI (`/chatting/*`), Agent Discovery, MCP & A2A clients            | [[container\|chat-session-blob]]                                                                                          | `customer` or `admin` + `chatting_read/write`; Agent Identity              |
-| [[service\|mcp-server]]          | Shared AI tool & prompt catalog  | MCP Streamable HTTP (`/mcp`), gRPC client                            | Stateless                                                                                                                 | `mcptools_read`; internal with gateway CORS                                |
+| [[service\|order-orchestration]] | Post-checkout saga orchestrator  | Kafka triggers + Durable Functions                                   | Durable Task Scheduler                                                                                                    | Managed Identity RBAC. Internal only                                       |
+| [[service\|rating-api]]          | Customer feedback & review agent | HTTP `v1` (`/rating/api/v1/feedbacks*`), A2A gRPC, MCP client, Kafka | [[container\|rating-database]], [[container\|rating-cache]]                                                               | `rating_read` (A2A), `admin` with `rating_read/write`, Agent Identity      |
+| [[service\|chat-api]]            | Conversational book discovery    | AG-UI (`/chatting/*`), Agent Discovery, MCP & A2A clients            | [[container\|chat-session-blob]]                                                                                          | `customer` or `admin` with `chatting_read/write`, Agent Identity           |
+| [[service\|mcp-server]]          | Shared AI tool & prompt catalog  | MCP Streamable HTTP (`/mcp`), gRPC client                            | Stateless                                                                                                                 | `mcptools_read`. Internal with gateway CORS                                |
 | [[service\|notification-api]]    | Transactional order email worker | Kafka worker, MailKit SMTP                                           | Redis idempotency only                                                                                                    | Internal worker + Managed Identity (Redis)                                 |
 | [[service\|scheduler-service]]   | Cron scheduler & admin UI        | Quartz.NET (`/quartz`), Kafka                                        | [[container\|scheduler-database]]                                                                                         | Quartz Dashboard: Entra ID OIDC `admin` role                               |
 | [[service\|oauth-api]]           | Identity & OBO token provider    | OAuth 2.0 / OIDC (`/entra/*`)                                        | External provider                                                                                                         | Roles: `admin`, `business_user`, `customer`                                |
@@ -39,12 +39,12 @@ This index consolidates all synchronous HTTP `v1`, gRPC, AG-UI, Model Context Pr
 
 - **Single public ingress:** External browser and API traffic enters through the YARP API Gateway, which strips `/{service}` prefixes before forwarding.
 - **API versioning:** REST services use URL-segment and header versioning (`V1` at `/api/v1/...`).
-- **Rate limiting:** Global chained limiter (100 concurrent requests + 30 requests/minute per IP/Host) plus a per-user token bucket (30-token burst, 20 tokens replenished every 10s, queue limit 5).
+- **Rate limiting:** A global chained limiter allows 100 concurrent requests plus 30 requests/minute per IP/Host. A per-user token bucket allows a 30-token burst, adds 20 tokens every 10s, and has a queue limit of 5.
 - **Standard error format:** HTTP services return RFC 9457 Problem Details JSON (`application/problem+json`).
 
 | Status                  | Meaning                           | Typical cause                                                                      | Client recovery                                      |
 | :---------------------- | :-------------------------------- | :--------------------------------------------------------------------------------- | :--------------------------------------------------- |
-| `400 Bad Request`       | Validation or domain-rule failure | Payload validation error, missing request ID header, or invalid Order transition   | Fix payload or preconditions; do not retry unchanged |
+| `400 Bad Request`       | Validation or domain-rule failure | Payload validation error, missing request ID header, or invalid Order transition   | Fix payload or preconditions. Do not retry unchanged |
 | `401 Unauthorized`      | Authentication failed             | Missing, expired, or invalid Microsoft Entra ID JWT                                | Re-authenticate and retry                            |
 | `403 Forbidden`         | Authorization denied              | Token lacks required Entra ID role or scope                                        | Request token with required role and scopes          |
 | `404 Not Found`         | Missing or out-of-scope resource  | Entity does not exist or belongs to another customer                               | Verify resource ID and ownership                     |
@@ -59,7 +59,7 @@ This index consolidates all synchronous HTTP `v1`, gRPC, AG-UI, Model Context Pr
 | `book.v1.BookGrpcService`        | [[service\|catalog-api]] | [[service\|basket-api]], [[service\|order-api]], [[service\|mcp-server]] | [[query\|GetBookGrpc]], [[query\|GetBooksGrpc]], [[query\|GetBookDetailsGrpc]], [[query\|ListBooksGrpc]], [[query\|ListCategoriesGrpc]], [[query\|ListAuthorsGrpc]], [[query\|GetDashboardGrpc]] (`admin`) |
 | `basket.v1.BasketGrpcService`    | [[service\|basket-api]]  | [[service\|order-api]]                                                   | [[query\|GetBasketGrpc]]                                                                                                                                                                                   |
 | **A2A gRPC**                     | [[service\|rating-api]]  | [[service\|chat-api]] (`rating_read`)                                    | Delegates conversational review insights to [[agent\|rating-agent]]                                                                                                                                        |
-| **MCP Streamable HTTP** (`/mcp`) | [[service\|mcp-server]]  | [[service\|chat-api]], [[service\|rating-api]]                           | Tools: `search_catalog`, `get_book`, `list_categories`, `list_authors`; Prompts: `recommend_books`, `summarize_rating`, `reduce_rating_summaries`, `analyze_book_quality`                                  |
+| **MCP Streamable HTTP** (`/mcp`) | [[service\|mcp-server]]  | [[service\|chat-api]], [[service\|rating-api]]                           | Tools: `search_catalog`, `get_book`, `list_categories`, `list_authors`. Prompts: `recommend_books`, `summarize_rating`, `reduce_rating_summaries`, `analyze_book_quality`                                  |
 
 ### Asynchronous Kafka / Wolverine Contracts
 
@@ -120,9 +120,9 @@ Topics follow `bookworm.{env}.{owner}.{topic}` (exception: `scheduler.process-ve
 ## Guardrails & Constraints
 
 <Admonition type="info" title="Development-Only Endpoints">
-	OpenAPI specification endpoints (`/openapi/v1.json`), interactive Scalar testing, and default
-	health/liveness endpoints (`/health`, `/alive`) are mapped only in the `Development` environment
-	and are not exposed in Staging or Production.
+	BookWorm maps OpenAPI specification endpoints (`/openapi/v1.json`), interactive Scalar testing,
+	and default health/liveness endpoints (`/health`, `/alive`) only in the `Development` environment.
+	Staging and Production do not expose these endpoints.
 </Admonition>
 
 ## Related Documentation

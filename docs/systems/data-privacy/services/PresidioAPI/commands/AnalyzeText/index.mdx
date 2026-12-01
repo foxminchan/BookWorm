@@ -34,7 +34,7 @@ sidebar:
 | **Contract Version**               | `1.0.0`                                                        |
 
 :::note
-The Presidio Analyzer (`presidio-analyzer`) and Anonymizer (`presidio-anonymizer`) run as separate sidecar containers with independent endpoints; never assume a shared base URL.
+The Presidio Analyzer (`presidio-analyzer`) and Anonymizer (`presidio-anonymizer`) run as separate sidecar containers with independent endpoints. Never assume a shared base URL.
 :::
 
 ## Request & Response Contract
@@ -46,7 +46,7 @@ The Presidio Analyzer (`presidio-analyzer`) and Anonymizer (`presidio-anonymizer
 | `text`                    | `string \| string[]` | Yes      | Non-empty string or array of strings                       | Input text to scan for PII entities (BookWorm sends a single `string`)   |
 | `language`                | `string`             | Yes      | Two-character ISO 639-1 code (BookWorm defaults to `"en"`) | Language model used for PII recognition                                  |
 | `correlation_id`          | `string`             | No       | —                                                          | Caller-supplied correlation identifier echoed for request tracing        |
-| `score_threshold`         | `number`             | No       | Default `0.0`; floating-point confidence floor             | Minimum confidence score required to include a detection                 |
+| `score_threshold`         | `number`             | No       | Default `0.0`, floating-point confidence floor             | Minimum confidence score required to include a detection                 |
 | `entities`                | `string[]`           | No       | Valid Presidio entity names                                | Optional allowlist of PII entity types (e.g., `PERSON`, `EMAIL_ADDRESS`) |
 | `return_decision_process` | `boolean`            | No       | Default `false`                                            | When `true`, includes recognizer decision-process metadata per detection |
 | `ad_hoc_recognizers`      | `object[]`           | No       | Presidio recognizer objects                                | Request-scoped custom pattern or deny-list recognizers                   |
@@ -67,14 +67,14 @@ For a single-string request, returns a JSON array of detection objects. For a ba
 ## Behavior & Side Effects
 
 - **Stateless analysis:** Performs in-memory NLP and pattern-based PII detection with no persistent state.
-- **Client guard:** BookWorm callers skip calls when `text` is null or whitespace and return the original text unchanged when no detections are returned.
+- **Client guard:** BookWorm callers skip calls when `text` is null or whitespace. They return the original text unchanged when Presidio returns no detections.
 - **PII logging restriction:** Raw `text` payloads and unredacted detection excerpts must never be logged.
 
 ## Error Responses
 
 | Status / Code               | Condition                                                                                                | Client Recovery Action                                  |
 | :-------------------------- | :------------------------------------------------------------------------------------------------------- | :------------------------------------------------------ |
-| `400 Bad Request`           | Malformed request payload or invalid ad-hoc recognizer definition                                        | Fix the request body; do not retry unchanged            |
+| `400 Bad Request`           | Malformed request payload or invalid ad-hoc recognizer definition                                        | Fix the request body. Do not retry unchanged            |
 | `500 Internal Server Error` | Unsupported `language` (`"No matching recognizers were found to serve the request."`) or sidecar failure | Supply a supported ISO 639-1 language code (e.g., `en`) |
 
 ## Related Documentation

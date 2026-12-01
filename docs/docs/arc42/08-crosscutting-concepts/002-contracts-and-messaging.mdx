@@ -23,7 +23,7 @@ Contracts and messaging preserve service autonomy by preventing cross-service da
 
 1. **Keep data ownership local.** No capability reads or writes another capability's authoritative store.
 2. **Use the owned contract.** REST, gRPC, AI tool, agent, or event schemas belong to the owner and must describe stable externally visible behavior.
-3. **Version compatibility explicitly.** Prefer additive evolution and backward-compatible defaults; treat renaming or removing fields and changing semantics as breaking changes.
+3. **Version compatibility explicitly.** Prefer additive evolution and backward-compatible defaults. Treat renaming or removing fields and changing semantics as breaking changes.
 4. **Carry meaningful envelope metadata.** Include message identity, event type and version, source, correlation, trace context, and causation where applicable.
 5. **Treat delivery as at least once.** Consumers must tolerate duplicates, retries, restart recovery, and out-of-order work unless a documented protocol provides stronger guarantees.
 6. **Make side effects idempotent.** Use stable operation or event identifiers to detect duplicate execution and verify authoritative state before compensating.
@@ -38,20 +38,20 @@ Contracts and messaging preserve service autonomy by preventing cross-service da
 
 | Contract Type            | Standard                                                                              | Evolution Rule                                                                             |
 | :----------------------- | :------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------- |
-| HTTP                     | Versioned resources and explicit media behavior                                       | Add optional fields and endpoints; retire old behavior through a published transition      |
+| HTTP                     | Versioned resources and explicit media behavior                                       | Add optional fields and endpoints. Retire old behavior through a published transition      |
 | gRPC                     | Stable typed schemas and validated operations                                         | Use schema compatibility checks and avoid renaming or repurposing fields                   |
 | Agent and tool protocols | Authenticated, least-privilege operations with machine-readable schemas               | Change permissions or tool behavior only through reviewed policy and consumer updates      |
-| Integration events       | Immutable intent, stable event identity, and self-contained enough data for consumers | Add fields without changing existing meaning; publish new event types for semantic changes |
+| Integration events       | Immutable intent, stable event identity, and self-contained enough data for consumers | Add fields without changing existing meaning. Publish new event types for semantic changes |
 
 ## Messaging Pipeline
 
 | Stage     | Responsibility                                                                                                  |
 | :-------- | :-------------------------------------------------------------------------------------------------------------- |
-| Publish   | Validate and serialize from the owner; assign message identity and correlation                                  |
+| Publish   | Validate and serialize from the owner. Assign message identity and correlation                                  |
 | Transport | Preserve envelope metadata and delivery acknowledgement                                                         |
 | Persist   | Select outbox, inbox, or idempotency storage according to durability and duplicate needs                        |
 | Consume   | Validate compatibility, enforce authorization, execute idempotently, and commit state atomically where possible |
-| Fail      | Classify transient, permanent, and poison failures; retry transient work; route exhausted work for inspection   |
+| Fail      | Classify transient, permanent, and poison failures. Retry transient work. Route exhausted work for inspection   |
 
 ## Verification and Governance
 

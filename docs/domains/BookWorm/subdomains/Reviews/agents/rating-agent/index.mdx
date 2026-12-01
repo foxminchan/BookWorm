@@ -12,7 +12,7 @@ tools:
   - name: GetCustomerReviews
     type: function
     icon: /icons/languages/dotnet.svg
-    description: Read-only in-process lookup returning raw customer reviews (review ID, rating, comment) for a book; rate-limited to 30 calls per minute.
+    description: Read-only in-process lookup returning raw customer reviews (review ID, rating, comment) for a book. Rate-limited to 30 calls per minute.
   - name: get_book
     type: mcp
     icon: /icons/languages/dotnet.svg
@@ -40,21 +40,21 @@ model:
 
 ## Role & Autonomy Boundary
 
-Rating Agent is the read-only review analysis and quality-signal specialist hosted inside [[service|rating-api]] in the Reviews bounded context. It is triggered through two runtime paths: remote Agent-to-Agent (A2A) gRPC handoffs from [[service|chat-api]] (routed or handed off from [[agent|book-agent]]), and [[service|rating-api]]'s in-process map-reduce summarization pipeline backing [[query|SummarizeFeedback]].
+[[service|rating-api]] hosts Rating Agent as a read-only review analysis and quality-signal specialist in the Reviews bounded context. Two runtime paths trigger Rating Agent. First, [[service|chat-api]] sends remote Agent-to-Agent (A2A) gRPC handoffs, routed from [[agent|book-agent]]. Second, [[service|rating-api]] invokes it from the in-process map-reduce pipeline for [[query|SummarizeFeedback]].
 
-Rating Agent **never writes to [[container|rating-database]] or [[container|catalog-database]]**, never executes destructive queries, and never assigns final quality tiers—classifications (`No Data`, `Bad`, `Good`, `Top Rated`) are computed deterministically by service code rather than the language model.
+Rating Agent **never writes to [[container|rating-database]] or [[container|catalog-database]]**, never runs destructive queries, and never assigns final quality tiers. Deterministic service code, not the language model, computes classifications (`No Data`, `Bad`, `Good`, `Top Rated`).
 
 ## Agent Profile & Model Governance
 
-| Property                     | Value                                                                                                                                                          |
-| :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain** | Reviews ([[domain\|bookworm]])                                                                                                                                 |
-| **Owner Team**               | [[team\|catalog-experience-team]], [[team\|catalog-experience-team]]                                                                                           |
-| **Hosting Service**          | [[service\|rating-api]]                                                                                                                                        |
-| **LLM Provider & Model**     | Microsoft Foundry `model-router` (`2025-11-18`; `temperature: 0.4`, `maxOutputTokens: 1500`, `reasoningEffort: medium`)                                        |
-| **Interaction Protocol**     | Remote A2A gRPC server (`rating_read` policy, Entra Agent Identity); in-process workflow invocation; MCP Streamable HTTP (outbound to [[service\|mcp-server]]) |
-| **Memory / Context Scope**   | Stateless per-request with four-stage context compaction; summarized results cached by [[service\|rating-api]] in [[container\|rating-cache]]                  |
-| **Fallback Behavior**        | Re-runs reduction up to configured iteration limits when confidence is low; fails closed on PII or write-policy violations                                     |
+| Property                     | Value                                                                                                                                                           |
+| :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context / Domain** | Reviews ([[domain\|bookworm]])                                                                                                                                  |
+| **Owner Team**               | [[team\|catalog-experience-team]], [[team\|catalog-experience-team]]                                                                                            |
+| **Hosting Service**          | [[service\|rating-api]]                                                                                                                                         |
+| **LLM Provider & Model**     | Microsoft Foundry `model-router` (`2025-11-18`, `temperature: 0.4`, `maxOutputTokens: 1500`, `reasoningEffort: medium`)                                         |
+| **Interaction Protocol**     | Remote A2A gRPC server (`rating_read` policy, Entra Agent Identity). In-process workflow invocation. MCP Streamable HTTP (outbound to [[service\|mcp-server]]). |
+| **Memory / Context Scope**   | Stateless per-request with four-stage context compaction. [[service\|rating-api]] caches summarized results in [[container\|rating-cache]].                     |
+| **Fallback Behavior**        | Re-runs reduction up to configured iteration limits when confidence is low. Fails closed on PII or write-policy violations.                                     |
 
 ## Tools & Capabilities
 
@@ -62,12 +62,12 @@ Rating Agent **never writes to [[container|rating-database]] or [[container|cata
 
 | Capability / Tool    | Access Level | Target Resource                | Guardrail / Constraint                                                                   |
 | :------------------- | :----------- | :----------------------------- | :--------------------------------------------------------------------------------------- |
-| `GetCustomerReviews` | Read         | [[container\|rating-database]] | Read-only partition query; rate-limited to `30/minute` by governance policy              |
+| `GetCustomerReviews` | Read         | [[container\|rating-database]] | Read-only partition query. Governance policy limits calls to `30/minute`.                |
 | `get_book`           | Read         | [[service\|mcp-server]]        | Always invoked before `GetCustomerReviews` to refresh catalog metadata and review counts |
 
 ## Data, Messaging & Handoff Boundaries
 
-- **Data Stores:** Read-only consumer of [[container|rating-database]] via `GetCustomerReviews`. Generated summaries and quality signals are never persisted back to [[container|rating-database]] by the agent; [[service|rating-api]] caches [[query|SummarizeFeedback]] outputs in [[container|rating-cache]].
+- **Data Stores:** Read-only consumer of [[container|rating-database]] via `GetCustomerReviews`. The agent never persists generated summaries and quality signals back to [[container|rating-database]]. Instead, [[service|rating-api]] caches [[query|SummarizeFeedback]] outputs in [[container|rating-cache]].
 - **Messages:** Screens all inputs and outputs via [[service|presidio-api]] using [[command|AnalyzeText]] and [[command|AnonymizeText]]. Stored customer reviews in [[container|rating-database]] remain unmodified.
 - **Delegation & Handoffs:** Receives remote A2A gRPC requests from [[service|chat-api]] (typically handed off by [[agent|book-agent]] after resolving a single book identifier). It never calls [[service|chat-api]] or peer conversational agents.
 
@@ -91,20 +91,25 @@ Deterministic service logic evaluates review count, average rating, and dominant
 
 ## Safety, Privacy & AI Governance
 
-- **Fail-Closed PII Redaction:** [[service|presidio-api]] (`AnalyzeText` and `AnonymizeText`) screens model inputs and outputs alongside regex PII patterns (`email`, `phone`, `credit_card`), ensuring reviewer personal details are masked before reaching the model or caller.
+- **Fail-Closed PII Redaction:** [[service|presidio-api]] (`AnalyzeText` and `AnonymizeText`) screens model inputs and outputs alongside regex PII patterns (`email`, `phone`, `credit_card`). This masks reviewer personal details before they reach the model or caller.
 - **Default-Deny & Write Protection:** High-priority governance rules (`block-write-operations`, `block-destructive-sql`) block all mutations and non-`SELECT` SQL patterns, while capping `GetCustomerReviews` at `30/minute`.
 - **Dual Output Guardrails:** Combines shared prompt/response guardrails with Rating-specific output checks across both buffered and streaming responses.
 - **Four-Stage Context Compaction:** Applies tool-result compaction (`> 20` messages), LLM summarization (`> 3,000` tokens), sliding window (`> 12` turns), and hard truncation (`> 24,000` tokens) to prevent context overflow on large review sets.
 
 <Admonition type="warning">
-	Rating Agent is explicitly instructed never to emit a final quality classification or equate
-	review counts with sales volume. All write operations are denied by policy, and final quality
-	tiers are always computed deterministically outside the model.
+	System instructions forbid Rating Agent from emitting a final quality classification or equating
+	review counts with sales volume. Governance policy denies all write operations. Deterministic
+	logic outside the model always computes final quality tiers.
 </Admonition>
 
 <Accordion title="Deterministic Classification Rules & Fallback Behavior">
 
-| Classification | Condition | | :------------- | :----------------------------------------------------------------------------------------------------- | | **No Data** | Fewer than `3` reviews, or non-finite / out-of-range average rating | | **Bad** | Average rating `< 3.5`, or a dominant negative pattern is detected | | **Top Rated** | (`averageRating >= 4.5` and `reviewCount >= 50`) or (`averageRating >= 4.0` and `reviewCount >= 200`) | | **Good** | Remaining books with `reviewCount >= 3` and `averageRating >= 3.5` without a dominant negative pattern |
+| Classification | Condition                                                                                              |
+| :------------- | :----------------------------------------------------------------------------------------------------- |
+| **No Data**    | Fewer than `3` reviews, or non-finite / out-of-range average rating                                    |
+| **Bad**        | Average rating `< 3.5`, or the workflow detects a dominant negative pattern                            |
+| **Top Rated**  | (`averageRating >= 4.5` and `reviewCount >= 50`) or (`averageRating >= 4.0` and `reviewCount >= 200`)  |
+| **Good**       | Remaining books with `reviewCount >= 3` and `averageRating >= 3.5` without a dominant negative pattern |
 
 - **Low-Confidence Refinement:** If parsed assessment confidence is below threshold, the workflow loops reduction up to its configured maximum iterations before deterministic classification.
 

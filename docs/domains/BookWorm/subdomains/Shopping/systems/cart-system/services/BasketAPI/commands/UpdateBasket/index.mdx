@@ -22,16 +22,16 @@ sidebar:
 
 ## Overview
 
-| Property                           | Value                                                                                                                                                            |
-| :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                | Shopping                                                                                                                                                         |
-| **Owner Service**                  | [[service\|basket-api]]                                                                                                                                          |
-| **Protocol / Format**              | HTTP `PUT`, `application/json` request, empty response (`204 No Content`)                                                                                        |
-| **Gateway Endpoint**               | `PUT /basket/api/v1/baskets` (service path `/api/v1/baskets`)                                                                                                    |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus scopes `basket_read`, `basket_write`                                                                               |
-| **Idempotency / Concurrency**      | Naturally idempotent full-list replacement (last write wins)                                                                                                     |
-| **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`); stored in Redis with no TTL |
-| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                       |
+| Property                           | Value                                                                                                                                                             |
+| :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Shopping                                                                                                                                                          |
+| **Owner Service**                  | [[service\|basket-api]]                                                                                                                                           |
+| **Protocol / Format**              | HTTP `PUT`, `application/json` request, empty response (`204 No Content`)                                                                                         |
+| **Gateway Endpoint**               | `PUT /basket/api/v1/baskets` (service path `/api/v1/baskets`)                                                                                                     |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus scopes `basket_read`, `basket_write`                                                                                |
+| **Idempotency / Concurrency**      | Naturally idempotent full-list replacement (last write wins)                                                                                                      |
+| **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`). Stored in Redis with no TTL. |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                        |
 
 ## Request & Response Contract
 
@@ -45,13 +45,13 @@ sidebar:
 
 ### Success Response (`204 No Content`)
 
-Empty response body confirms the basket items were replaced.
+An empty response body confirms that the service replaced the basket items.
 
 ## Behavior & Side Effects
 
 - **Full-list replacement:** Replaces all existing items in Redis (`basket:{userId}`) with the submitted items (last write wins, no TTL).
-- **No implicit creation:** Returns `404 Not Found` if no active basket exists; call [[command|CreateBasket]] first or [[command|DeleteBasket]] to remove all items.
-- **Deferred catalog enrichment:** Stores only book IDs and quantities; titles and prices are resolved on read via [[query|GetBasket]].
+- **No implicit creation:** Returns `404 Not Found` if no active basket exists. Call [[command|CreateBasket]] first or [[command|DeleteBasket]] to remove all items.
+- **Deferred catalog enrichment:** Stores only book IDs and quantities. [[query|GetBasket]] resolves titles and prices on read.
 - **No integration events:** HTTP basket updates do not publish any Kafka integration events.
 
 :::note
@@ -60,14 +60,14 @@ OpenAPI metadata declares `404 Not Found` as `application/problem+json`, whereas
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                            | Client Recovery Action                                               |
-| :-------------------------- | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
-| `400 Bad Request`           | Missing `items`, empty `items` array, empty `items[].id`, `items[].quantity <= 0`, or malformed JSON | Fix the failing fields and resubmit                                  |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                   | Acquire a valid Entra ID access token and retry                      |
-| `403 Forbidden`             | Valid token missing the `customer` role or `basket_read`/`basket_write` scopes                       | Request a token with the required role and scopes                    |
-| `404 Not Found`             | No active basket exists in Redis for the authenticated customer                                      | Create a basket via [[command\|CreateBasket]] before updating        |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                            | Wait for the `Retry-After` interval before retrying                  |
-| `500 Internal Server Error` | Unexpected Redis or server failure (`traceId` included)                                              | Retry with exponential backoff; inspect service logs using `traceId` |
+| Status / Code               | Condition                                                                                            | Client Recovery Action                                                |
+| :-------------------------- | :--------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| `400 Bad Request`           | Missing `items`, empty `items` array, empty `items[].id`, `items[].quantity <= 0`, or malformed JSON | Fix the failing fields and resubmit                                   |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                   | Acquire a valid Entra ID access token and retry                       |
+| `403 Forbidden`             | Valid token missing the `customer` role or `basket_read`/`basket_write` scopes                       | Request a token with the required role and scopes                     |
+| `404 Not Found`             | No active basket exists in Redis for the authenticated customer                                      | Create a basket via [[command\|CreateBasket]] before updating         |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                            | Wait for the `Retry-After` interval before retrying                   |
+| `500 Internal Server Error` | Unexpected Redis or server failure (`traceId` included)                                              | Retry with exponential backoff. Inspect service logs using `traceId`. |
 
 ## Related Documentation
 

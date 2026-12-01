@@ -38,20 +38,20 @@ deadLetterChannel:
 
 ## Purpose & Scope
 
-This topic transports order-cancellation notification commands published by [[service|order-orchestration]] after an order transitions to cancelled. [[service|notification-api]] consumes these commands to submit a cancellation email when valid customer contact details are present. No delivery confirmation is sent back to Finance.
+This topic transports order-cancellation notification commands published by [[service|order-orchestration]] after an order transitions to cancelled. [[service|notification-api]] consumes these commands to submit a cancellation email when valid customer contact details are present. [[service|notification-api]] does not send a delivery confirmation back to Finance.
 
 ## Channel Specification
 
-| Property                               | Value                                                                       |
-| :------------------------------------- | :-------------------------------------------------------------------------- |
-| **Bounded Context / Owner**            | [[domain\|ordering]] / [[team\|commerce-fulfillment-team]]                  |
-| **Channel Type**                       | Topic                                                                       |
-| **Address Pattern**                    | `bookworm.{env}.finance.cancel-order`                                       |
-| **Parameters**                         | `env` (`development`, `staging`, `production`; default: `development`)      |
-| **Protocol & Envelope Format**         | Kafka + CloudEvents JSON (`application/json`)                               |
-| **Partition Key & Ordering Guarantee** | Keyed by `orderId`; preserves per-order command ordering within a partition |
-| **Delivery Semantics**                 | At-least-once                                                               |
-| **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]        |
+| Property                               | Value                                                                        |
+| :------------------------------------- | :--------------------------------------------------------------------------- |
+| **Bounded Context / Owner**            | [[domain\|ordering]] / [[team\|commerce-fulfillment-team]]                   |
+| **Channel Type**                       | Topic                                                                        |
+| **Address Pattern**                    | `bookworm.{env}.finance.cancel-order`                                        |
+| **Parameters**                         | `env` (`development`, `staging`, `production`, default: `development`)       |
+| **Protocol & Envelope Format**         | Kafka + CloudEvents JSON (`application/json`)                                |
+| **Partition Key & Ordering Guarantee** | Keyed by `orderId` to preserve per-order command ordering within a partition |
+| **Delivery Semantics**                 | At-least-once                                                                |
+| **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]         |
 
 ## Messages & Participants
 
@@ -64,7 +64,7 @@ This topic transports order-cancellation notification commands published by [[se
 - **Partition-key ordering:** Keying by `orderId` preserves ordering for lifecycle notification commands targeting the same order.
 - **Transient retries:** [[service|notification-api]] applies bounded SMTP client retries and Kafka listener cooldowns on transient mail-provider failures.
 - **Immediate DLQ routing:** Malformed payloads, rendering errors, or exhausted retries route to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
-- **Consumer idempotency:** [[service|notification-api]] deduplicates by message ID for 24 hours; blank email addresses are skipped safely, and operators must check [[service|sendgrid-api]] activity before replaying.
+- **Consumer idempotency:** [[service|notification-api]] deduplicates by message ID for 24 hours and skips blank email addresses safely. Operators must check [[service|sendgrid-api]] activity before replaying.
 
 ## Channel Details & Visualization
 

@@ -18,7 +18,7 @@ sidebar:
   badge: "POST"
 ---
 
-`CreateOrder` creates a `New` order in [[service|order-api]] (`POST /ordering/api/v1/orders`) for the authenticated buyer by reading the caller's active basket from [[service|basket-api]] over gRPC and resolving current prices from [[service|catalog-api]] over gRPC.
+`CreateOrder` creates a `New` order in [[service|order-api]] (`POST /ordering/api/v1/orders`) for the authenticated buyer. It reads the caller's active basket from [[service|basket-api]] over gRPC and resolves current prices from [[service|catalog-api]] over gRPC.
 
 ## Overview
 
@@ -29,7 +29,7 @@ sidebar:
 | **Protocol / Format**              | HTTP `POST`, `application/json` UUID response                                                                                                                        |
 | **Gateway Endpoint**               | `POST /ordering/api/v1/orders` (service path `/api/v1/orders`)                                                                                                       |
 | **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` or `admin` role plus scopes `ordering_read`, `ordering_write`                                                                    |
-| **Idempotency / Concurrency**      | Required `Request-Id` header (Redis-backed 3600s TTL; returns `409 Conflict` on duplicate); per-buyer Redis distributed lock (`order-create:{userId}`, 1-minute TTL) |
+| **Idempotency / Concurrency**      | Required `Request-Id` header (Redis-backed 3600s TTL. Returns `409 Conflict` on duplicate). Per-buyer Redis distributed lock (`order-create:{userId}`, 1-minute TTL) |
 | **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`)                                    |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                           |
 
@@ -37,7 +37,7 @@ sidebar:
 
 ### Request Headers
 
-Accepts no request body; basket items and unit prices are resolved server-side.
+Accepts no request body. The server resolves basket items and unit prices.
 
 | Name         | Type     | Required | Constraints               | Description                                                        |
 | :----------- | :------- | :------- | :------------------------ | :----------------------------------------------------------------- |
@@ -54,24 +54,24 @@ Accepts no request body; basket items and unit prices are resolved server-side.
 
 - **Server-side basket and price resolution:** Fetches the buyer's basket via [[query|GetBasketGrpc]] (10s deadline) and resolves authoritative book pricing (`priceSale ?? price`) via [[query|GetBooksGrpc]] (10s deadline). Missing catalog books return `404 Not Found`.
 - **Distributed per-buyer lock:** Acquires a 1-minute Redis distributed lock (`order-create:{userId}`) to prevent concurrent checkouts by the same buyer (`409 Conflict` if already held).
-- **Persistence and event pipeline:** Saves the [[entity|order]] in `New` status, appends the placement event to the event store, and publishes [[event|UserCheckedOutIntegrationEvent]] via transactional outbox to [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]] (partitioned by `OrderId`) to start [[service|order-orchestration]].
+- **Persistence and event pipeline:** Saves the [[entity|order]] in `New` status and appends the placement event to the event store. It then publishes [[event|UserCheckedOutIntegrationEvent]] via transactional outbox to [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]] (partitioned by `OrderId`) to start [[service|order-orchestration]].
 - **Idempotency key lifecycle:** Claims `Request-Id` in Redis for 3600 seconds (`409 Conflict` on replay) and deletes the key if the operation fails with `5xx`.
 
 :::note
-[[query|GetBasketGrpc]] returns an empty response when no basket exists rather than `NotFound`, and `CreateOrder` does not reject an empty item list—an empty basket proceeds to persistence and returns `201 Created` if saved.
+[[query|GetBasketGrpc]] returns an empty response when no basket exists rather than `NotFound`. `CreateOrder` does not reject an empty item list, so an empty basket proceeds to persistence and returns `201 Created` if saved.
 :::
 
 ## Error Responses
 
 | Status / Code               | Condition                                                                                              | Client Recovery Action                                                                            |
 | :-------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
-| `400 Bad Request`           | Missing or whitespace `Request-Id` header, or non-UUID `NameIdentifier` claim                          | Provide a non-empty `Request-Id` header and valid token claims; do not retry unchanged            |
+| `400 Bad Request`           | Missing or whitespace `Request-Id` header, or non-UUID `NameIdentifier` claim                          | Provide a non-empty `Request-Id` header and valid token claims. Do not retry unchanged            |
 | `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                     | Acquire a fresh Entra ID access token and retry                                                   |
 | `403 Forbidden`             | Caller lacks `customer`/`admin` role or `ordering_read`/`ordering_write` scopes                        | Request the required Entra ID role and scopes before retrying                                     |
 | `404 Not Found`             | One or more basket book IDs do not exist in [[service\|catalog-api]]                                   | Refresh the customer's basket to remove unavailable items before retrying with a new `Request-Id` |
 | `409 Conflict`              | Duplicate `Request-Id` within the 3600-second TTL, or concurrent checkout lock held for the same buyer | Wait for the in-flight checkout to finish and query order history before retrying                 |
 | `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                              | Wait for the `Retry-After` interval before retrying                                               |
-| `500 Internal Server Error` | Upstream gRPC timeout/error or persistence failure                                                     | Retry with backoff; the Redis idempotency key is cleared on `5xx`                                 |
+| `500 Internal Server Error` | Upstream gRPC timeout/error or persistence failure                                                     | Retry with backoff. Ordering clears the Redis idempotency key on `5xx`                            |
 
 ## Related Documentation
 

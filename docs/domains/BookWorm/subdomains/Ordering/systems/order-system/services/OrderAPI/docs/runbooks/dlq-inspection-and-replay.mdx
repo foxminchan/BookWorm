@@ -20,9 +20,9 @@ Never replay poison records with invalid UUIDs or schema mismatches before fixin
 
   </Step>
   <Step title="Verify order state before replay">
-    Confirm whether the target order is still in `New` status or has already transitioned (`Completed` or `Cancelled`) via [[query|GetOrder]] so compensation is not applied twice.
+    Verify via [[query|GetOrder]] whether the target order is still in `New` status or transitioned to `Completed` or `Cancelled`. This step prevents applying compensation twice.
   </Step>
   <Step title="Replay valid records to the consumer topic">
-    For transient failures (database or broker timeout) on [[command|DeleteBasketCompleteCommand]] or [[command|DeleteBasketFailedCommand]], re-produce the validated JSON payload with its original `OrderId` partition key to the target topic (`bookworm.${ENV}.finance.delete-basket-complete` or `bookworm.${ENV}.finance.delete-basket-failed`).
+    For transient failures (database or broker timeout) on [[command|DeleteBasketCompleteCommand]] or [[command|DeleteBasketFailedCommand]], re-produce the verified JSON payload. Include its original `OrderId` partition key and target `bookworm.${ENV}.finance.delete-basket-complete` or `bookworm.${ENV}.finance.delete-basket-failed`.
   </Step>
 </Steps>

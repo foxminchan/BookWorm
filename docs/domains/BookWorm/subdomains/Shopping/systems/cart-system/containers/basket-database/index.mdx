@@ -23,14 +23,14 @@ styles:
 
 ## Purpose & Ownership Boundary
 
-Basket Database is the authoritative Redis key-value store owned exclusively by [[service|basket-api]] in the Shopping bounded context. Redis was chosen for low-latency, customer-scoped key-value persistence of ephemeral pre-checkout [[entity|basket]] state without requiring a relational SQL database, while delegating product metadata to [[service|catalog-api]] and accepted orders to [[service|order-api]].
+Basket Database is the authoritative Redis key-value store owned exclusively by [[service|basket-api]] in the Shopping bounded context. The team chose Redis for low-latency, customer-scoped persistence of ephemeral pre-checkout [[entity|basket]] state without a relational SQL database. The design delegates product metadata to [[service|catalog-api]] and accepted orders to [[service|order-api]].
 
 ## Data Store Profile
 
 | Property                            | Value                                                                               |
 | :---------------------------------- | :---------------------------------------------------------------------------------- |
 | **Bounded Context / Owner**         | Shopping — [[team\|commerce-fulfillment-team]]                                      |
-| **Engine / Technology**             | Redis (Azure Managed Redis in cloud; Redis container locally)                       |
+| **Engine / Technology**             | Redis (Azure Managed Redis in cloud, Redis container locally)                       |
 | **Store Type**                      | Database (Key-Value)                                                                |
 | **Primary Writer(s)**               | [[service\|basket-api]]                                                             |
 | **Primary Reader(s)**               | [[service\|basket-api]]                                                             |
@@ -40,17 +40,17 @@ Basket Database is the authoritative Redis key-value store owned exclusively by 
 
 ## Logical Data Layout & Key Patterns
 
-| Key Pattern                  | Stored Data                                                                                                                    | TTL / Eviction                                         | Invalidation / Update Trigger                                                                                                                            |
-| :--------------------------- | :----------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `basket:{userId}`            | UTF-8 JSON [[entity\|basket]] containing customer `id` (`uuid`) and non-empty [[entity\|basket-item]] array (`id`, `quantity`) | No explicit TTL set; persists until mutated or deleted | Full-document atomic replacement (`SET`) on basket updates; deleted (`DEL`) by customer request or post-checkout [[command\|PlaceOrderCommand]] cleanup. |
-| Integration idempotency keys | 24-hour Kafka message deduplication markers                                                                                    | `24 hours`                                             | Automatic TTL expiration after consumer processing.                                                                                                      |
+| Key Pattern                  | Stored Data                                                                                                                    | TTL / Eviction                                          | Invalidation / Update Trigger                                                                                                                            |
+| :--------------------------- | :----------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `basket:{userId}`            | UTF-8 JSON [[entity\|basket]] containing customer `id` (`uuid`) and non-empty [[entity\|basket-item]] array (`id`, `quantity`) | No explicit TTL set. Persists until mutated or deleted. | Full-document atomic replacement (`SET`) on basket updates. Deleted (`DEL`) by customer request or post-checkout [[command\|PlaceOrderCommand]] cleanup. |
+| Integration idempotency keys | 24-hour Kafka message deduplication markers                                                                                    | `24 hours`                                              | Automatic TTL expiration after consumer processing.                                                                                                      |
 
-Note: Neither the Aspire Redis configuration nor the generated Azure Redis templates declare an explicit eviction policy; verify any externally configured memory-pressure eviction policy before assuming indefinite idle retention.
+Note: Neither the Aspire Redis configuration nor the generated Azure Redis templates declare an explicit eviction policy. Verify any externally configured memory-pressure eviction policy before assuming indefinite idle retention.
 
 ## Consistency, Isolation & Security Guardrails
 
-- **No duplicated catalog metadata:** Titles, descriptions, and prices are never stored in Redis; [[service|basket-api]] enriches items from [[service|catalog-api]] over gRPC at read time.
-- **Full-set replacement & invariants:** Basket updates atomically overwrite the complete item list and enforce a non-empty basket invariant (empty item lists are rejected with `400 Bad Request`; deletion is explicit via `DELETE` or post-checkout cleanup).
+- **No duplicated catalog metadata:** [[service|basket-api]] never stores titles, descriptions, and prices in Redis. It enriches items from [[service|catalog-api]] over gRPC at read time.
+- **Full-set replacement & invariants:** Basket updates atomically overwrite the complete item list and enforce a non-empty basket invariant. The service rejects empty item lists with `400 Bad Request`. Deletion is explicit via `DELETE` or post-checkout cleanup.
 - **Not a record of accepted orders:** Once checkout completes, [[service|order-api]] persists the immutable purchase in [[container|order-database]], and post-checkout cleanup publishes [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]].
 
 :::warning
@@ -62,7 +62,7 @@ Note: Neither the Aspire Redis configuration nor the generated Azure Redis templ
 <AccordionGroup>
 <Accordion title="Hosting, scaling, and environment parity">
 
-- **Local vs. Cloud:** Local development runs a persistent single-container Redis instance with RedisInsight; cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with HA in Staging, `BalancedB5` with HA in Production).
+- **Local vs. Cloud:** Local development runs a persistent single-container Redis instance with RedisInsight. Cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with HA in Staging, `BalancedB5` with HA in Production).
 - **Failure impact:** If a post-checkout delete fails, [[service|basket-api]] emits [[event|BasketDeletedFailedIntegrationEvent]] so [[service|order-orchestration]] can trigger compensation.
 
 </Accordion>

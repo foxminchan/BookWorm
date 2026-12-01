@@ -12,16 +12,22 @@ badges:
 
 ## Trigger / Symptom & Blast Radius
 
-A Quartz.NET job in [[service|scheduler-service]] misses its UTC schedule, appears paused or failed in Quartz Dashboard (`/quartz`), or reports success while [[service|catalog-ingestion]] makes no vector indexing progress. Blast radius is limited to scheduled background jobs (5-minute vector batching and 30-second heartbeat); transactional APIs and email notifications are unaffected.
+Trigger this runbook when any of these conditions occur in [[service|scheduler-service]]:
+
+- A Quartz.NET job misses its UTC schedule.
+- A job appears paused or failed in Quartz Dashboard (`/quartz`).
+- A job reports success while [[service|catalog-ingestion]] makes no vector indexing progress.
+
+The blast radius covers scheduled background jobs only (5-minute vector batching and 30-second heartbeat). This issue does not affect transactional APIs or email notifications.
 
 <Admonition type="danger">
-	Never edit [[container|catalog-database]] rows through [[container|scheduler-database]], and never
+	Never edit [[container|catalog-database]] rows through [[container|scheduler-database]]. Never
 	copy connection strings or credentials into incident notes.
 </Admonition>
 
 ## Pre-Flight Check
 
-Verify [[service|scheduler-service]] container status, stream logs, and check pending vector queue depth in [[container|catalog-database]]:
+Check [[service|scheduler-service]] container status. Stream the container logs. Also check pending vector queue depth in [[container|catalog-database]]:
 
 ```bash
 az containerapp show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --query "properties.runningStatus" -o tsv
@@ -34,35 +40,35 @@ SELECT COUNT(*) AS pending_count, MIN(updated_at) AS oldest_updated_at FROM pend
 ## Quick Recovery Procedure
 
 <Steps>
-<Step title="Verify Scheduler is running and inspect Quartz Dashboard">
+<Step title="Check Scheduler status and open Quartz Dashboard">
 
-In local Aspire runs, [[service|scheduler-service]] requires an explicit manual start in the Aspire Dashboard. In all environments, open `/quartz` (requires Entra ID `admin` role) and confirm triggers for `ProcessVectorBatchJob` (every 5 minutes UTC) and `HeartbeatJob` (every 30 seconds UTC) are in `NORMAL` state rather than `PAUSED`, `ERROR`, or `BLOCKED`.
+In local Aspire runs, start [[service|scheduler-service]] manually in the Aspire Dashboard. In all environments, open `/quartz` (requires Entra ID `admin` role). Check the triggers for `ProcessVectorBatchJob` (every 5 minutes UTC) and `HeartbeatJob` (every 30 seconds UTC). Both triggers must show `NORMAL` state instead of `PAUSED`, `ERROR`, or `BLOCKED`.
 
 </Step>
 <Step title="Check Scheduler database and Kafka outbox">
 
-If jobs fail with execution exceptions, inspect [[service|scheduler-service]] logs for [[container|scheduler-database]] or Kafka connectivity errors publishing [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]]:
+If jobs fail with execution exceptions, check [[service|scheduler-service]] logs. Look for [[container|scheduler-database]] or Kafka errors when publishing [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]]:
 
 ```bash
 az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --tail 100
 ```
 
 </Step>
-<Step title="Verify downstream Catalog Ingestion if Scheduler succeeds">
+<Step title="Check downstream Catalog Ingestion if Scheduler succeeds">
 
-A successful job run confirms only that the Kafka trigger was published. Check consumer lag on [[channel|scheduler.process-vector-batch]] and inspect [[service|catalog-ingestion]] logs for advisory lock contention, Microsoft Foundry embedding errors, or [[container|catalog-vector]] errors.
+A successful job run shows only that [[service|scheduler-service]] published the Kafka trigger. Check consumer lag on [[channel|scheduler.process-vector-batch]]. Also check [[service|catalog-ingestion]] logs for advisory lock contention, Microsoft Foundry embedding errors, or [[container|catalog-vector]] errors.
 
 </Step>
 <Step title="Restore dependencies and resume triggers">
 
-Restore [[container|scheduler-database]], Kafka, or downstream [[service|catalog-ingestion]] dependencies. Resume any paused trigger in `/quartz` under approved change procedures and allow the next 5-minute cycle (or `FireOnceNow` catch-up) to drain the queue.
+Restore [[container|scheduler-database]], Kafka, or downstream [[service|catalog-ingestion]] dependencies. Resume any paused trigger in `/quartz` under approved change procedures. Allow the next 5-minute cycle (or `FireOnceNow` catch-up) to drain the queue.
 
 </Step>
 </Steps>
 
 ## Verification
 
-Confirm `HeartbeatTrigger` and `ProcessVectorBatchTrigger` show `Succeeded` runs in `/quartz` and `pending_count` in [[container|catalog-database]] trends toward `0`:
+Check that `HeartbeatTrigger` and `ProcessVectorBatchTrigger` show `Succeeded` runs in `/quartz`. Check that `pending_count` in [[container|catalog-database]] trends toward `0`:
 
 ```sql
 SELECT COUNT(*) AS pending_count FROM pending_vector_updates;
@@ -78,8 +84,8 @@ Expected output:
 
 ## Rollback / Escalation
 
-- **Rollback:** Pause the affected trigger in `/quartz` if a downstream dependency is overwhelmed, then resume once healthy.
-- **Escalation:** Escalate Scheduler, [[container|scheduler-database]], or Kafka issues to [[team|platform-engineering-team]]; escalate ingestion/embedding issues to [[team|platform-engineering-team]].
+- **Rollback:** Pause the affected trigger in `/quartz` to protect an overloaded downstream dependency. Resume the trigger after the dependency recovers.
+- **Escalation:** Escalate Scheduler, [[container|scheduler-database]], or Kafka issues to [[team|platform-engineering-team]]. Escalate ingestion or embedding issues to [[team|platform-engineering-team]].
 
 ## Related documentation
 

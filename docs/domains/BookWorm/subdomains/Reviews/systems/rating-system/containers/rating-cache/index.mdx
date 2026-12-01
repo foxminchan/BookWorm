@@ -30,27 +30,27 @@ Rating Cache is the non-authoritative FusionCache L1 + Redis L2 caching tier own
 | Property                            | Value                                                                                                 |
 | :---------------------------------- | :---------------------------------------------------------------------------------------------------- |
 | **Bounded Context / Owner**         | Reviews — [[team\|catalog-experience-team]]                                                           |
-| **Engine / Technology**             | Redis + FusionCache (Azure Managed Redis in cloud; Redis container locally)                           |
+| **Engine / Technology**             | Redis + FusionCache (Azure Managed Redis in cloud, Redis container locally)                           |
 | **Store Type**                      | Cache                                                                                                 |
 | **Primary Writer(s)**               | [[service\|rating-api]]                                                                               |
 | **Primary Reader(s)**               | [[service\|rating-api]]                                                                               |
 | **Authoritative / Source of Truth** | Derived Read Model (Ephemeral)                                                                        |
 | **Data Classification**             | Internal                                                                                              |
-| **Retention / TTL Policy**          | Transient (`6 hours` for reviewed books; `1 minute` when `reviewCount == 0`; 2-hour fail-safe window) |
+| **Retention / TTL Policy**          | Transient (`6 hours` for reviewed books, `1 minute` when `reviewCount == 0`, 2-hour fail-safe window) |
 
 ## Logical Data Layout & Key Patterns
 
-| Key Pattern                                       | Stored Data                                                                                                  | TTL / Eviction       | Invalidation / Update Trigger                                                                     |
-| :------------------------------------------------ | :----------------------------------------------------------------------------------------------------------- | :------------------- | :------------------------------------------------------------------------------------------------ |
-| `rating:summary:v1:{BookId}` (`reviewCount > 0`)  | JSON summary payload (`summary`, `classification`, `averageRating`, `reviewCount`, `evidence`, `confidence`) | `6 hours` (L1 & L2)  | Actively evicted on feedback deletions/reversions; refreshes by 6-hour TTL on additional reviews. |
-| `rating:summary:v1:{BookId}` (`reviewCount == 0`) | Empty-state summary payload (avoids LLM calls)                                                               | `1 minute` (L1 & L2) | Actively evicted immediately when the first feedback is created, deleted, or reverted.            |
-| Feedback list keys (tagged by `BookId`)           | Paginated [[entity\|feedback]] list payloads                                                                 | `10 minutes`         | Actively evicted by tag on feedback creation, deletion, or reversion.                             |
-| Integration idempotency keys                      | 24-hour Kafka message deduplication markers                                                                  | `24 hours`           | Automatic TTL expiration after consumer processing.                                               |
+| Key Pattern                                       | Stored Data                                                                                                  | TTL / Eviction       | Invalidation / Update Trigger                                                                        |
+| :------------------------------------------------ | :----------------------------------------------------------------------------------------------------------- | :------------------- | :--------------------------------------------------------------------------------------------------- |
+| `rating:summary:v1:{BookId}` (`reviewCount > 0`)  | JSON summary payload (`summary`, `classification`, `averageRating`, `reviewCount`, `evidence`, `confidence`) | `6 hours` (L1 & L2)  | Actively evicted on feedback deletions or reversions. Refreshes by 6-hour TTL on additional reviews. |
+| `rating:summary:v1:{BookId}` (`reviewCount == 0`) | Empty-state summary payload (avoids LLM calls)                                                               | `1 minute` (L1 & L2) | Actively evicted immediately when the service creates, deletes, or reverts the first feedback.       |
+| Feedback list keys (tagged by `BookId`)           | Paginated [[entity\|feedback]] list payloads                                                                 | `10 minutes`         | Actively evicted by tag on feedback creation, deletion, or reversion.                                |
+| Integration idempotency keys                      | 24-hour Kafka message deduplication markers                                                                  | `24 hours`           | Automatic TTL expiration after consumer processing.                                                  |
 
 ## Consistency, Isolation & Security Guardrails
 
-- **Asymmetric summary staleness window:** Deletions, reversions, and the first review on an unreviewed book evict `rating:summary:v1:{BookId}` immediately; adding another review to an already-reviewed book refreshes on the `6-hour` TTL to bound LLM summarization cost.
-- **Stampede & fail-safe protection:** Distributed Redis locking ensures only one replica invokes [[agent|rating-agent]] on a cache miss, and a 2-hour fail-safe window protects availability during transient downstream issues.
+- **Asymmetric summary staleness window:** Deletions, reversions, and the first review on an unreviewed book evict `rating:summary:v1:{BookId}` immediately. Adding another review to an already-reviewed book refreshes on the `6-hour` TTL to bound LLM summarization cost.
+- **Stampede & fail-safe protection:** Distributed Redis locking ensures only one replica invokes [[agent|rating-agent]] on a cache miss. A 2-hour fail-safe window protects availability during transient downstream issues.
 - **Targeted invalidation:** To force regeneration for a single book, delete only `rating:summary:v1:{BookId}`.
 
 :::warning
@@ -62,7 +62,7 @@ Rating Cache is the non-authoritative FusionCache L1 + Redis L2 caching tier own
 <AccordionGroup>
 <Accordion title="Hosting, scaling, and environment parity">
 
-- **Local vs. Cloud:** Local development runs a persistent single-container Redis instance with RedisInsight; cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with HA in Staging, `BalancedB5` with HA in Production).
+- **Local vs. Cloud:** Local development runs a persistent single-container Redis instance with RedisInsight. Cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with HA in Staging, `BalancedB5` with HA in Production).
 - **Disposable state:** Every cached summary and review list is fully rebuildable from [[container|rating-database]] and [[agent|rating-agent]] on cache miss.
 
 </Accordion>

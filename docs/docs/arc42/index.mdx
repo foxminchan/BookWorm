@@ -9,7 +9,7 @@ badges:
     textColor: blue
 ---
 
-Use this page to navigate BookWorm's architecture and find the view that answers your question. BookWorm is organized around six business capabilities, a customer and staff edge, and a shared technical foundation; the chapters describe their boundaries, interactions, deployment, and quality requirements.
+Use this page to navigate BookWorm's architecture and find the view that answers your question. BookWorm organizes around six business capabilities, a customer and staff edge, and a shared technical foundation. The chapters describe their boundaries, interactions, deployment, and quality requirements.
 
 :::tip
 For a visual orientation to the system boundary and its internal building blocks, start with the [[doc|arc42/00-c4-overview]].
@@ -25,32 +25,32 @@ The view below summarizes the capability boundaries and selected interactions. U
 
 | Boundary rule                               | Architectural consequence                                                                                                                 |
 | :------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| **Capability-owned state**                  | Each business capability is authoritative for its records; other capabilities use its contracts instead of accessing its stores directly. |
-| **Explicit integration**                    | Synchronous calls serve interactions that need an immediate result; asynchronous events coordinate work that can complete later.          |
+| **Capability-owned state**                  | Each business capability is authoritative for its records. Other capabilities use its contracts instead of accessing its stores directly. |
+| **Explicit integration**                    | Synchronous calls serve interactions that need an immediate result. Asynchronous events coordinate work that can complete later.          |
 | **Separate business and delivery outcomes** | Order status belongs to Ordering. A failed job or email attempt does not, by itself, reverse an accepted order.                           |
 | **Derived data can lag**                    | Search indexes and rating summaries are projections of authoritative data, so updates may become visible after the source change.         |
 | **Read-only conversational assistance**     | Discovery and chat can use catalog and review information, but do not change baskets or orders.                                           |
 
-These rules are reflected in the prioritized goals in [[doc|arc42/01-introduction-and-goals/003-quality-goals]], the solution strategy in [[doc|arc42/04-solution-strategy]], and the runtime scenarios in [[doc|arc42/06-runtime-view]].
+The prioritized goals in [[doc|arc42/01-introduction-and-goals/003-quality-goals]], the solution strategy in [[doc|arc42/04-solution-strategy]], and the runtime scenarios in [[doc|arc42/06-runtime-view]] reflect these rules.
 
 ## arc42 chapter map
 
-Choose a chapter by the question you need to answer. The overview and context chapters establish the system purpose and boundaries; the remaining chapters explain its design, behavior, operation, and terminology.
+Choose a chapter by the question you need to answer. The overview and context chapters establish the system purpose and boundaries. The remaining chapters explain its design, behavior, operation, and terminology.
 
-| Chapter                          | Primary question answered                                                                   | Intended readers                               |
-| :------------------------------- | :------------------------------------------------------------------------------------------ | :--------------------------------------------- |
-| **1. Introduction and goals**    | What business purpose, requirements, quality goals, and stakeholders shape BookWorm?        | Product stakeholders, architects, contributors |
-| **2. Architecture constraints**  | Which technical and organizational constraints limit design choices?                        | Architects, contributors                       |
-| **3. Context and scope**         | Which people and external systems interact across the BookWorm boundary?                    | Product stakeholders, architects, operators    |
-| **4. Solution strategy**         | Which architectural approaches address the primary goals and constraints?                   | Architects, contributors                       |
-| **5. Building block view**       | How is BookWorm decomposed into capabilities, services, and supporting elements?            | Architects, contributors                       |
-| **6. Runtime view**              | How do representative checkout, discovery, feedback, and delivery scenarios execute?        | Architects, contributors, operators            |
-| **7. Deployment view**           | Where do applications and supporting infrastructure run in each environment?                | Operators, architects                          |
-| **8. Crosscutting concepts**     | How are shared concerns such as security, messaging, observability, and testing handled?    | Contributors, operators                        |
-| **9. Architecture decisions**    | Why were significant platform and system choices made, and which decisions were superseded? | Architects, contributors                       |
-| **10. Quality requirements**     | Which measurable scenarios define and verify required system qualities?                     | Architects, operators                          |
-| **11. Risks and technical debt** | Which known exposures and compromises need mitigation or remediation?                       | Architects, operators                          |
-| **12. Glossary**                 | What do domain and architecture terms mean in this documentation?                           | All readers                                    |
+| Chapter                          | Primary question answered                                                                                       | Intended readers                               |
+| :------------------------------- | :-------------------------------------------------------------------------------------------------------------- | :--------------------------------------------- |
+| **1. Introduction and goals**    | What business purpose, requirements, quality goals, and stakeholders shape BookWorm?                            | Product stakeholders, architects, contributors |
+| **2. Architecture constraints**  | Which technical and organizational constraints limit design choices?                                            | Architects, contributors                       |
+| **3. Context and scope**         | Which people and external systems interact across the BookWorm boundary?                                        | Product stakeholders, architects, operators    |
+| **4. Solution strategy**         | Which architectural approaches address the primary goals and constraints?                                       | Architects, contributors                       |
+| **5. Building block view**       | How is BookWorm decomposed into capabilities, services, and supporting elements?                                | Architects, contributors                       |
+| **6. Runtime view**              | How do representative checkout, discovery, feedback, and delivery scenarios execute?                            | Architects, contributors, operators            |
+| **7. Deployment view**           | Where do applications and supporting infrastructure run in each environment?                                    | Operators, architects                          |
+| **8. Crosscutting concepts**     | How does BookWorm handle shared concerns such as security, messaging, observability, and testing?               | Contributors, operators                        |
+| **9. Architecture decisions**    | Why did BookWorm make significant platform and system choices, and which decisions did newer records supersede? | Architects, contributors                       |
+| **10. Quality requirements**     | Which measurable scenarios define and verify required system qualities?                                         | Architects, operators                          |
+| **11. Risks and technical debt** | Which known exposures and compromises need mitigation or remediation?                                           | Architects, operators                          |
+| **12. Glossary**                 | What do domain and architecture terms mean in this documentation?                                               | All readers                                    |
 
 ## Related architecture documentation
 

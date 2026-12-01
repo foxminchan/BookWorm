@@ -23,10 +23,10 @@ Validation, error handling, and resilience protect public and internal boundarie
 
 1. **Validate at the trust boundary.** Reject malformed shape, ranges, identities, required fields, and authorization state before domain execution.
 2. **Use a stable error contract.** Return machine-readable problem details with type, status, title, detail, instance, and correlation without exposing stack traces or secrets.
-3. **Separate expected and unexpected failures.** Validation and not-found conditions are caller errors; conflicts represent state; unhandled faults indicate incidents.
+3. **Separate expected and unexpected failures.** Validation and not-found conditions are caller errors. Conflicts represent state. Unhandled faults indicate incidents.
 4. **Bound overload controls.** Limit concurrency and request rate per source or user and shed work with a retry hint where appropriate.
-5. **Make mutations retry-safe.** Require an operation identifier for duplicate-sensitive writes and retain intent until the authoritative outcome is known.
-6. **Classify retries.** Retry only bounded transient faults; never retry validation, authorization, permanent deserialization, or destructive ambiguous work automatically.
+5. **Make mutations retry-safe.** Require an operation identifier for duplicate-sensitive writes and retain intent until the authoritative outcome is clear.
+6. **Classify retries.** Retry only bounded transient faults. Never retry validation, authorization, permanent deserialization, or destructive ambiguous work automatically.
 7. **Compensate or confirm.** After a timeout or partial failure, verify authoritative state or execute an explicitly approved compensating action.
 
 <Admonition type="warning">
@@ -44,7 +44,7 @@ Validation, error handling, and resilience protect public and internal boundarie
 | State conflict or duplicate operation | Return 409 or the standard precondition response and preserve the existing state       |
 | Preconditions not met                 | Return 412 and direct the caller to refresh the authoritative version                  |
 | Capacity exceeded                     | Return 429 with retry guidance                                                         |
-| Unexpected fault                      | Return 500 or 503 with correlation; log full diagnostics only inside protected systems |
+| Unexpected fault                      | Return 500 or 503 with correlation. Log full diagnostics only inside protected systems |
 
 ## Resilience Pattern
 
@@ -62,7 +62,7 @@ Validation, error handling, and resilience protect public and internal boundarie
 
 - Test invalid, unauthorized, duplicate, concurrent, timed-out, and unavailable-dependency cases.
 - Verify that 429 responses include retry guidance and that retries do not amplify load.
-- Confirm idempotency keys are removed or released only after a safe retry outcome.
+- Confirm that the service removes or releases idempotency keys only after a safe retry outcome.
 - Require a final-state check or compensation test for every distributed mutation.
 
 ## Related Documentation

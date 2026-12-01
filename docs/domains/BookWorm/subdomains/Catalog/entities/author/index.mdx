@@ -46,16 +46,16 @@ properties:
 | Attribute | Business Rule / Constraint                                       | Sensitivity / Notes      |
 | :-------- | :--------------------------------------------------------------- | :----------------------- |
 | `id`      | Immutable primary identifier generated as UUIDv7.                | Public identifier        |
-| `name`    | Required; must contain non-whitespace text up to 100 characters. | Public display attribute |
+| `name`    | Required. Must contain non-whitespace text up to 100 characters. | Public display attribute |
 
 ## Domain Invariants & Lifecycle
 
-- **Non-empty display name:** Creating or renaming an author with a null, empty, or whitespace-only name is rejected by the domain model.
-- **Referential deletion guard:** An author cannot be deleted while at least one [[entity|book]] references it; all book associations must be removed or reassigned first.
+- **Non-empty display name:** The domain model rejects creating or renaming an author with a null, empty, or whitespace-only name.
+- **Referential deletion guard:** You cannot delete an author while at least one [[entity|book]] references it. Remove or reassign all book associations first.
 - **Lifecycle events:** Creation, renaming, and removal emit internal domain events within [[service|catalog-api]] to keep catalog projections and search indexes synchronized.
 
 :::warning
-Deleting an author is a permanent hard-delete operation. Unlike [[entity|book]], authors do not support soft-delete recovery once all book links are removed.
+Deleting an author is a permanent hard-delete operation. Unlike [[entity|book]], authors do not support soft-delete recovery after you remove all book links.
 :::
 
 ## Relationships & Associated Operations

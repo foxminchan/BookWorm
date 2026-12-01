@@ -27,7 +27,7 @@ schemaPath: schema.json
 | **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-complete]]           |
 | **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]               |
 | **Partition Key**                    | `OrderId`                                                                      |
-| **Delivery / Idempotency Guarantee** | At-least-once delivery; consumer is side-effect-free (structured logging only) |
+| **Delivery / Idempotency Guarantee** | At-least-once delivery. Consumer is side-effect-free (structured logging only) |
 
 :::note
 `DeleteBasketCompleteCommand` is distinct from [[event|BasketDeletedCompleteIntegrationEvent]]. [[service|basket-api]] publishes `BasketDeletedCompleteIntegrationEvent` to [[service|order-orchestration]], which then publishes `DeleteBasketCompleteCommand` to [[service|order-api]].
@@ -40,8 +40,8 @@ schemaPath: schema.json
 | Name           | Type                   | Required | Constraints                                           | Description                                            |
 | :------------- | :--------------------- | :------- | :---------------------------------------------------- | :----------------------------------------------------- |
 | `id`           | `string` (`uuid`)      | Yes      | UUIDv7                                                | Unique identifier assigned to the integration message  |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp                                | UTC timestamp when the command was created             |
-| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID; Kafka partition key; PII-redacted in logs | Identifier of the order whose basket cleanup succeeded |
+| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp                                | UTC timestamp when the producer created the command    |
+| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID. Kafka partition key. PII-redacted in logs | Identifier of the order whose basket cleanup succeeded |
 | `totalMoney`   | `number`               | Yes      | Non-negative monetary amount                          | Total purchase amount associated with the order        |
 
 ## Delivery Guarantees & Error Handling

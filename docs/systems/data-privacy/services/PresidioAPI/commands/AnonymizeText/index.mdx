@@ -64,7 +64,7 @@ Pass `analyzer_results` computed against the exact same `text` string. Stale cha
 
 | Status / Code              | Condition                                                          | Client Recovery Action                       |
 | :------------------------- | :----------------------------------------------------------------- | :------------------------------------------- |
-| `400 Bad Request`          | Invalid request JSON payload                                       | Fix the request body; do not retry unchanged |
+| `400 Bad Request`          | Invalid request JSON payload                                       | Fix the request body. Do not retry unchanged |
 | `422 Unprocessable Entity` | Invalid input (e.g., empty text or invalid operator configuration) | Correct the input fields and retry           |
 
 ## Related Documentation

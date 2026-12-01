@@ -18,7 +18,7 @@ sidebar:
   badge: "GET"
 ---
 
-`GetRecognizers` queries the internal [[service|presidio-api]] Analyzer sidecar (`GET /recognizers`) to list the PII recognizers available for a language. This endpoint is an upstream capability discovery query; BookWorm's runtime PII middleware calls only `POST /analyze` (defaulting to `language: "en"`).
+`GetRecognizers` queries the internal [[service|presidio-api]] Analyzer sidecar (`GET /recognizers`) to list the PII recognizers available for a language. This endpoint is an upstream capability discovery query. BookWorm's runtime PII middleware calls only `POST /analyze` (defaulting to `language: "en"`).
 
 ## Overview
 
@@ -34,7 +34,7 @@ sidebar:
 | **Contract Version**               | `1.0.0`                                                           |
 
 :::note
-**Capability discovery only:** BookWorm's runtime privacy middleware does not call `GET /recognizers`; it calls [[command|AnalyzeText]] with `language: "en"`.
+**Capability discovery only:** BookWorm's runtime privacy middleware does not call `GET /recognizers`. It calls [[command|AnalyzeText]] with `language: "en"`.
 :::
 
 ## Request & Response Contract

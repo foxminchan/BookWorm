@@ -36,28 +36,28 @@ Catalog Database (`catalogdb`) is the authoritative relational system of record 
 | **Primary Reader(s)**               | [[service\|catalog-api]], [[service\|catalog-ingestion]]                                             |
 | **Authoritative / Source of Truth** | Yes                                                                                                  |
 | **Data Classification**             | Internal                                                                                             |
-| **Retention / TTL Policy**          | Indefinite (soft-delete flag on books; transactional outbox pruned after dispatch)                   |
+| **Retention / TTL Policy**          | Indefinite (soft-delete flag on books, and transactional outbox pruned after dispatch)               |
 
 ## Logical Data Layout & Key Patterns
 
-All identifiers use `snake_case`, primary keys default to time-ordered `uuidv7()`, and audit timestamps (`created_at`, `last_modified_at`) are database-generated.
+All identifiers use `snake_case`, primary keys default to time-ordered `uuidv7()`, and the database generates audit timestamps (`created_at`, `last_modified_at`).
 
-| Table / Schema           | Owned Entity                         | Partition / Primary Key  | Purpose & Concurrency                                                                                                                                                                                                   |
-| :----------------------- | :----------------------------------- | :----------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `books`                  | [[entity\|book]]                     | `id` (`uuidv7()`)        | Canonical book catalog, pricing, availability status, soft-delete flag (`is_deleted`), blob URN (`image`), and derived rating projection (`average_rating`, `total_reviews`); optimistic concurrency via `row_version`. |
-| `authors`                | [[entity\|author]]                   | `id` (`uuidv7()`)        | Author directory; deletion restricted while referenced in `book_authors`.                                                                                                                                               |
-| `categories`             | [[entity\|category]]                 | `id` (`uuidv7()`)        | Product category taxonomy with unique `name`; deleting a category sets `books.category_id` to `NULL`.                                                                                                                   |
-| `publishers`             | [[entity\|publisher]]                | `id` (`uuidv7()`)        | Publisher directory with unique `name`; deleting a publisher sets `books.publisher_id` to `NULL`.                                                                                                                       |
-| `book_authors`           | [[entity\|book]], [[entity\|author]] | (`book_id`, `author_id`) | Many-to-many join table; deleting a book cascades to its author links.                                                                                                                                                  |
-| `pending_vector_updates` | —                                    | `book_id` (`uuid`)       | Coalescing change-capture queue with `revision` UUID and `updated_at`; repeated edits update the row in place.                                                                                                          |
-| `wolverine` schema       | —                                    | Envelope ID              | Transactional outbox and inbox tables sharing the domain write transaction; partitions Kafka events by `BookId` and `FeedbackId`.                                                                                       |
+| Table / Schema           | Owned Entity                         | Partition / Primary Key  | Purpose & Concurrency                                                                                                                                                                                                        |
+| :----------------------- | :----------------------------------- | :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `books`                  | [[entity\|book]]                     | `id` (`uuidv7()`)        | Canonical book catalog, pricing, availability status, soft-delete flag (`is_deleted`), blob URN (`image`), and derived rating projection (`average_rating`, `total_reviews`). Uses `row_version` for optimistic concurrency. |
+| `authors`                | [[entity\|author]]                   | `id` (`uuidv7()`)        | Author directory. Restricts deletion while `book_authors` references the author.                                                                                                                                             |
+| `categories`             | [[entity\|category]]                 | `id` (`uuidv7()`)        | Product category taxonomy with unique `name`. Deleting a category sets `books.category_id` to `NULL`.                                                                                                                        |
+| `publishers`             | [[entity\|publisher]]                | `id` (`uuidv7()`)        | Publisher directory with unique `name`. Deleting a publisher sets `books.publisher_id` to `NULL`.                                                                                                                            |
+| `book_authors`           | [[entity\|book]], [[entity\|author]] | (`book_id`, `author_id`) | Many-to-many join table. Deleting a book cascades to its author links.                                                                                                                                                       |
+| `pending_vector_updates` | —                                    | `book_id` (`uuid`)       | Coalescing change-capture queue with `revision` UUID and `updated_at`. Repeated edits update the row in place.                                                                                                               |
+| `wolverine` schema       | —                                    | Envelope ID              | Transactional outbox and inbox tables sharing the domain write transaction. Partitions Kafka events by `BookId` and `FeedbackId`.                                                                                            |
 
 ## Consistency, Isolation & Security Guardrails
 
 - **Transactional outbox:** Domain writes and outbound integration events commit in a single PostgreSQL transaction via the `wolverine` outbox schema.
 - **Trigger-driven search sync:** Five database triggers (`books`, `book_authors`, `authors`, `categories`, `publishers`) enqueue affected `book_id` rows into `pending_vector_updates`. [[service|catalog-ingestion]] acquires PostgreSQL advisory lock `740031001`, processes up to `200` rows per batch, and deletes only rows whose `book_id` and `revision` still match.
 - **Soft-delete & URN invariants:** Books use `is_deleted` soft deletion rather than physical row removal. The `books.image` column stores permanent blob URNs pointing to [[container|catalog-blob]], never raw bytes or expiring SAS URLs.
-- **Derived rating projections:** `average_rating` and `total_reviews` on `books` are eventually consistent projections updated from [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]]; [[container|rating-database]] remains authoritative for individual reviews.
+- **Derived rating projections:** `average_rating` and `total_reviews` on `books` are eventually consistent projections updated from [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]]. [[container|rating-database]] remains authoritative for individual reviews.
 
 :::warning
 **Database-per-Service Isolation:** Only [[service|catalog-api]] may mutate catalog domain tables, and [[service|catalog-ingestion]] is restricted to reading catalog state and acknowledging `pending_vector_updates`. External services (such as [[service|basket-api]], [[service|order-api]], or [[service|rating-api]]) must never connect to `catalogdb` directly—all cross-context reads flow through [[service|catalog-api]] HTTP/gRPC contracts or Kafka events.
@@ -68,8 +68,8 @@ All identifiers use `snake_case`, primary keys default to time-ordered `uuidv7()
 <AccordionGroup>
 <Accordion title="Hosting, backup retention, and environment parity">
 
-- **Local vs. Cloud:** Local development runs a single persistent PostgreSQL container with automatic dev seeding; cloud environments run Azure Database for PostgreSQL Flexible Server on the shared `postgres` instance alongside `orderingdb` and `schedulerdb`.
-- **Scaling & HA:** Development uses `Standard_B1ms` (single zone, 7-day backup, 32 GB); Staging uses `Standard_D2ds_v5` (zone-redundant HA, PgBouncer, 14-day backup, 128 GB); Production uses `Standard_D4ds_v5` (zone-redundant HA, PgBouncer, 35-day backup, 256 GB).
+- **Local vs. Cloud:** Local development runs a single persistent PostgreSQL container with automatic dev seeding. Cloud environments run Azure Database for PostgreSQL Flexible Server on the shared `postgres` instance alongside `orderingdb` and `schedulerdb`.
+- **Scaling & HA:** Development uses `Standard_B1ms` (single zone, 7-day backup, 32 GB). Staging uses `Standard_D2ds_v5` (zone-redundant HA, PgBouncer, 14-day backup, 128 GB). Production uses `Standard_D4ds_v5` (zone-redundant HA, PgBouncer, 35-day backup, 256 GB).
 - **Upgrades & monitoring:** Apply schema changes exclusively through versioned migrations (never by replaying static SQL snapshots), and monitor `pending_vector_updates` row count and oldest `updated_at` to detect ingestion lag.
 
 </Accordion>

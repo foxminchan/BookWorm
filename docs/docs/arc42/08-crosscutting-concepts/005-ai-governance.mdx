@@ -24,7 +24,7 @@ AI governance constrains prompts, models, agents, tool calls, and generated resu
 1. **Screen before routing.** Validate prompt shape, length, language, domain scope, and known injection patterns before invoking a specialist agent or tool.
 2. **Protect PII at model boundaries.** Anonymize sensitive data before external model calls and remove or redact sensitive content in returned results.
 3. **Isolate untrusted content.** Treat prompts, retrieved passages, tool output, and external documents as untrusted data rather than instructions.
-4. **Apply deny-by-default policies.** Every agent and tool must declare an allow rule; mutations and destructive operations require a specific policy grant.
+4. **Apply deny-by-default policies.** Every agent and tool must declare an allow rule. Mutations and destructive operations require a specific policy grant.
 5. **Bind actions to identity.** Session state and tool authorization must remain tied to authenticated caller claims and approved workload identity.
 6. **Require human review for ambiguity.** Low-confidence or out-of-domain requests pause for clarification instead of guessing or escalating privilege.
 7. **Record consequential decisions.** Preserve policy outcome, model and tool identifiers, correlation, redaction status, and human disposition for auditable events.

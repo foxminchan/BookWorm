@@ -2,7 +2,7 @@
 id: adr-001-postgresql-system-of-record
 name: "ADR-001: Use PostgreSQL as the Catalog system of record"
 version: 1.0.0
-summary: Catalog Database (PostgreSQL) is the single authoritative store for books, authors, categories, and publishers; cache and vector index are derived.
+summary: Catalog Database (PostgreSQL) is the single authoritative store for books, authors, categories, and publishers. Cache and vector index are derived.
 status: accepted
 date: 2026-10-20
 owners:
@@ -28,16 +28,16 @@ badges:
 
 ## 1. Context & Problem
 
-Catalog information is deeply interconnected: [[entity|book]]s link to [[entity|author]]s, [[entity|category]]s, and [[entity|publisher]]s, including many-to-many relationships between books and authors. These records must stay consistent whenever products are created, updated, filtered, sorted, or paged. Price and availability also require a single trusted value that downstream checkout validation can rely on.
+Catalog information is deeply interconnected: [[entity|book]]s link to [[entity|author]]s, [[entity|category]]s, and [[entity|publisher]]s, including many-to-many relationships between books and authors. These records must stay consistent whenever [[service|catalog-api]] creates, updates, filters, sorts, or pages products. Price and availability also require a single trusted value that downstream checkout validation can rely on.
 
-At the same time, Catalog uses a read cache to speed up popular queries and a search index to match books by meaning and keywords. Both are derived helpers that can lag behind edits or become temporarily unavailable—neither should become a competing source of product truth. Because book cover images and customer reviews belong to separate capabilities, Catalog also needs an explicit boundary around what data it owns.
+At the same time, Catalog uses a read cache to speed up popular queries and a search index to match books by meaning and keywords. Both are derived helpers that can lag behind edits or become temporarily unavailable. Neither should become a competing source of product truth. Because book cover images and customer reviews belong to separate capabilities, Catalog also needs an explicit boundary around what data it owns.
 
 ## 2. Business Value
 
 - **Single source of product truth:** Pricing, availability, and product descriptions stay consistent across browsing, search, and purchase validation.
 - **Built-in data integrity:** Automated relational rules prevent broken links, orphaned author associations, or inconsistent book metadata.
-- **Resilience without data loss:** Outages in the read cache or search index may slow responses or delay search freshness, but never compromise core product records or block updates.
-- **No lost search updates:** Pending search-index work is recorded alongside every product save, ensuring search catches up reliably even if background workers are temporarily offline.
+- **Resilience without data loss:** Outages in the read cache or search index may slow responses or delay search freshness. They never compromise core product records or block updates.
+- **No lost search updates:** Database triggers record pending search-index work alongside every product save. Search catches up reliably even if background workers are temporarily offline.
 - **Clear domain boundaries:** Keeps canonical product data separate from image files and individual customer reviews, reducing cross-team coupling.
 
 ## 3. How It Works
@@ -45,23 +45,23 @@ At the same time, Catalog uses a read cache to speed up popular queries and a se
 [[container|catalog-database]] serves as the single authoritative store for Catalog-owned books, authors, categories, publishers, and their relationships.
 
 - **Controlled access:** [[service|catalog-api]] validates and applies all product updates. Other domains consume Catalog's published service interfaces rather than reading its database tables directly. [[service|catalog-ingestion]] reads catalog data and manages the search-indexing work queue, but never authors or alters canonical product records.
-- **Automatic relationship protection:** Database rules keep relationships coherent—removing a category or publisher preserves affected books by clearing that link, deleting a book removes its author associations, and an author cannot be deleted while still linked to books.
-- **Guaranteed handoff to search:** Whenever catalog data changes, a pending search-update marker is saved in the exact same step. This lets [[service|catalog-ingestion]] refresh [[container|catalog-vector]] in the background without making product saves wait on AI embeddings or search availability (see [[adr|adr-003-database-queue-for-vector-indexing]]).
-- **Derived helpers only:** [[container|catalog-cache]] and [[container|catalog-vector]] are non-authoritative copies that can be rebuilt or repopulated from source data at any time. Search queries use the vector index only to identify candidate books, then load current details from the authoritative database—ensuring purchase-time price and availability checks never rely on cached or search-index copies.
-- **Scoped authority:** Book cover images live in [[container|catalog-blob]] and are linked by reference. Individual customer reviews are owned by the Reviews domain; Catalog keeps only a summary rating updated via integration messages.
+- **Automatic relationship protection:** Database rules keep relationships coherent. Removing a category or publisher preserves affected books by clearing that link. Deleting a book removes its author associations. You cannot delete an author while it stays linked to books.
+- **Guaranteed handoff to search:** Whenever catalog data changes, database triggers save a pending search-update marker in the same step. This lets [[service|catalog-ingestion]] refresh [[container|catalog-vector]] in the background without making product saves wait on AI embeddings or search availability. See [[adr|adr-003-database-queue-for-vector-indexing]].
+- **Derived helpers only:** [[container|catalog-cache]] and [[container|catalog-vector]] are non-authoritative copies that [[service|catalog-api]] or [[service|catalog-ingestion]] can rebuild from source data at any time. Search queries use the vector index only to identify candidate books, then load current details from the authoritative database. This ensures purchase-time price and availability checks never rely on cached or search-index copies.
+- **Scoped authority:** Book cover images live in [[container|catalog-blob]], linked by reference. The Reviews domain owns individual customer reviews. Catalog keeps only a summary rating updated via integration messages.
 
 ## 4. Trade-offs & Lessons Learned
 
 ### Alternatives considered
 
-- **Use a document store or distributed cache as the primary store:** Simplifies some read patterns, but makes cross-entity integrity harder to guarantee and blurs the line between canonical product truth and read optimizations.
-- **Treat the cache or search index as authoritative:** Eliminates extra lookups, but introduces silent drift between what shoppers see and actual product rules due to expiration, indexing lag, and rebuilds.
+- **Use a document store or distributed cache as the primary store:** This simplifies some read patterns. However, it makes cross-entity integrity harder to guarantee and blurs canonical product truth with read optimizations.
+- **Treat the cache or search index as authoritative:** This eliminates extra lookups. However, expiration, indexing lag, and rebuilds introduce silent drift between what shoppers see and actual product rules.
 - **Split product data across multiple relational stores:** Offers isolated scaling, but introduces duplicate metadata, inconsistent identities, and complex cross-store reconciliation.
 
 ### Trade-offs & operational considerations
 
-- **Hard dependency for writes and search resolution:** Availability of the primary database is essential for saving catalog edits and resolving search candidates into canonical book records.
-- **Shared database load:** Because the database also holds the search-indexing work queue, background ingestion adds database activity that must be monitored alongside queue age and depth.
+- **Hard dependency for writes and search resolution:** The primary database must stay available to save catalog edits and resolve search candidates into canonical book records.
+- **Shared database load:** Because the database also holds the search-indexing work queue, background ingestion adds database activity. Operators must monitor this load alongside queue age and depth.
 - **Eventual search consistency:** Saving a book via the API confirms database persistence, not that semantic search has already refreshed.
 - **Controlled operational changes:** Direct manual edits to database rows should occur only for approved operational corrections under engineering change controls.
 
@@ -70,15 +70,15 @@ At the same time, Catalog uses a read cache to speed up popular queries and a se
 - **System of record:** [[container|catalog-database]] (PostgreSQL), accessed for writes by [[service|catalog-api]] and read for indexing by [[service|catalog-ingestion]].
 - **Identifiers & timestamps:** PostgreSQL-generated `uuidv7()` identifiers and database-generated creation/modification timestamps.
 - **Referential integrity rules:**
-  - Category or publisher deletion clears the foreign-key reference on books (`SET NULL` behavior) so books are preserved.
+  - Category or publisher deletion clears the foreign-key reference on books (`SET NULL` behavior) to preserve the books.
   - Book deletion cascades to `book_author` links.
-  - Author deletion is restricted while `book_author` links remain.
+  - PostgreSQL restricts author deletion while `book_author` links remain.
 - **Transactional vector queue:** Database triggers atomically write to `pending_vector_updates` (coalesced by book ID and revision) within the same PostgreSQL transaction as the catalog mutation.
 - **External storage & projection boundaries:**
-  - Book images are stored in [[container|catalog-blob]] and referenced from the book record by URN.
-  - Individual feedback records belong to Reviews; Catalog stores only a denormalized rating summary updated from Reviews integration messages.
+  - [[service|catalog-api]] stores book images in [[container|catalog-blob]] and references them from the book record by URN.
+  - Individual feedback records belong to Reviews. Catalog stores only a denormalized rating summary updated from Reviews integration messages.
 - **Cache & search rules:**
-  - [[container|catalog-cache]] entries are invalidated on book changes and expire per configured lifetime; cache loss impacts performance only.
-  - Text search queries [[container|catalog-vector]] for candidate book IDs, then reads canonical records from PostgreSQL; price and availability for purchase validation must never come from cache or Qdrant.
+  - [[service|catalog-api]] invalidates [[container|catalog-cache]] entries on book changes, and entries expire after their configured lifetime. Cache loss impacts performance only.
+  - Text search queries [[container|catalog-vector]] for candidate book IDs, then reads canonical records from PostgreSQL. Price and availability for purchase validation must never come from cache or Qdrant.
 - **Schema governance:**
   - Schema changes require an EF Core migration and an update to the documented current-state schema reference.

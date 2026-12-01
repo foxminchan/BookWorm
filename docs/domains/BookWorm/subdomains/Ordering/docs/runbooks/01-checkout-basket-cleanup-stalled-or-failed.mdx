@@ -12,7 +12,7 @@ badges:
 
 ## Trigger / Symptom & Blast Radius
 
-An [[entity|order]] exists in [[service|order-api]] but the customer's [[entity|basket]] remains populated, [[service|order-orchestration]] has not reported a cleanup outcome, a cancellation email arrived for a `New` order, or an order disappeared after a basket-deletion failure. Blast radius is post-checkout cleanup and notification consistency; never infer commercial order status from basket contents, Finance state, or emails.
+An [[entity|order]] exists in [[service|order-api]], but the customer's [[entity|basket]] remains populated. Alternatively, [[service|order-orchestration]] did not report a cleanup outcome, a cancellation email arrived for a `New` order, or an order disappeared. Blast radius covers post-checkout cleanup and notification consistency. Never infer commercial order status from basket contents, Finance state, or emails.
 
 <Admonition type="danger">
 	Do not manually transition orders in [[service|order-api]] or edit [[container|order-database]]
@@ -36,7 +36,7 @@ az containerapp show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --q
 
 Inspect OpenTelemetry traces and logs for `<ORDER_ID>` across [[service|order-api]] and [[service|order-orchestration]]:
 
-Confirm [[event|UserCheckedOutIntegrationEvent]] was published to [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]].
+Check that [[service|order-api]] published [[event|UserCheckedOutIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]].
 
 Inspect the Durable Task orchestration custom status (`OrderId`, `Status`, `BasketDeleted`, `TimeoutRetryCount`, `FailureReason`).
 
@@ -48,7 +48,7 @@ Check consumer lag and DLQ depth across [[channel|bookworm.&#123;env&#125;.finan
 </Step>
 <Step title="Interpret orchestration outcome and recover dependencies">
 
-**`BasketDeleted: true` and `Status: Placed`:** Cleanup succeeded; [[service|order-api]] keeps the order `New` until explicit completion or cancellation.
+**`BasketDeleted: true` and `Status: Placed`:** Cleanup succeeded. [[service|order-api]] keeps the order `New` until explicit completion or cancellation.
 
 **`Status: BasketDeletionFailed`:** [[service|order-api]] soft-deleted the order upon receiving [[command|DeleteBasketFailedCommand]] without changing `Status` to `Cancelled`.
 
@@ -61,7 +61,7 @@ Restore any unhealthy dependency ([[service|basket-api]], [[container|basket-dat
 
 ## Verification
 
-Confirm the authoritative order endpoint returns HTTP `200` (for active orders) and DLQ depth has stopped growing:
+Check that the authoritative order endpoint returns HTTP `200` (for active orders) and that DLQ depth stopped growing:
 
 ```bash
 curl -sS -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer <ADMIN_TOKEN>" "https://<GATEWAY_HOST>/ordering/api/v1/orders/<ORDER_ID>"
@@ -75,17 +75,17 @@ Expected output:
 
 ## Rollback / Escalation
 
-- **Rollback:** No manual state rollback is required once broker/service connectivity is restored; consumers drain queued events idempotently.
+- **Rollback:** Do not roll back state manually once you restore broker and service connectivity. Consumers drain queued events idempotently.
 - **Escalation:** Escalate repeated [[command|PlaceOrderCommand]] dispatches or soft-delete discrepancies to [[team|commerce-fulfillment-team]] with `<ORDER_ID>` and orchestration timestamps.
 
 <AccordionGroup>
 <Accordion title="Troubleshooting edge cases">
 
-| Symptom                                                      | Cause                                                                  | Fix                                                                                           |
-| :----------------------------------------------------------- | :--------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
-| Order is `New`, basket still populated, retries incrementing | [[service\|basket-api]] or Redis unavailable, or message in Basket DLQ | Restore dependency and follow the Basket cleanup failure runbook                              |
-| Cancellation email sent, order still `New`                   | Finance exhausted 30m retry loop without canceling Ordering            | Confirm commercial intent with customer; do not assume order is cancelled                     |
-| Order returns `404` after checkout                           | Basket deletion failed and triggered soft delete                       | Confirm `BasketDeletionFailed` in Finance and escalate to [[team\|commerce-fulfillment-team]] |
+| Symptom                                                      | Cause                                                                  | Fix                                                                                         |
+| :----------------------------------------------------------- | :--------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| Order is `New`, basket still populated, retries incrementing | [[service\|basket-api]] or Redis unavailable, or message in Basket DLQ | Restore dependency and follow the Basket cleanup failure runbook                            |
+| Cancellation email sent, order still `New`                   | Finance exhausted 30m retry loop without canceling Ordering            | Check commercial intent with the customer. Do not treat the order as cancelled              |
+| Order returns `404` after checkout                           | Basket deletion failed and triggered soft delete                       | Check `BasketDeletionFailed` in Finance and escalate to [[team\|commerce-fulfillment-team]] |
 
 </Accordion>
 </AccordionGroup>

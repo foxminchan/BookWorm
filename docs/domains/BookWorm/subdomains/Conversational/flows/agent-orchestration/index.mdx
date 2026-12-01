@@ -3,7 +3,7 @@ id: agent-orchestration
 name: Chat Agent Orchestration
 version: 1.0.0
 summary: >-
-  A customer submits a conversational request through Storefront; Chat API
+  A customer submits a conversational request through Storefront. Chat API
   screens input, routes via a non-LLM classifier with optional human
   disambiguation, delegates to specialist agents, and formats the response.
 owners:
@@ -213,7 +213,7 @@ steps:
 
 ## Trigger & Business Outcome
 
-This flow is triggered when an authenticated customer sends a conversational message from the Storefront to [[service|chat-api]]. Success is confirmed when [[service|chat-api]] screens the input, routes it to the appropriate specialist ([[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]]), persists session context in [[container|chat-session-blob]], and returns a formatted, read-only response without exposing transactional order or account mutations.
+An authenticated customer triggers this flow by sending a conversational message from Storefront to [[service|chat-api]]. The flow succeeds when [[service|chat-api]] screens the input and routes it to [[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]]. [[service|chat-api]] persists session context in [[container|chat-session-blob]] and returns a formatted, read-only response without exposing order or account mutations.
 
 ## Interactive Flow Visualization
 
@@ -223,13 +223,13 @@ This flow is triggered when an authenticated customer sends a conversational mes
 
 <Steps title="Guarded Conversational Routing and Specialist Execution">
 	<Step title="Authenticate and screen customer input">
-		[[service|chat-api]] enforces customer authentication and per-user rate limits, loads multi-turn
-		history from [[container|chat-session-blob]], and screens input for empty prompts, prompt
-		injection, excessive length, and PII redaction via [[service|presidio-api]].
+		[[service|chat-api]] enforces customer authentication and per-user rate limits and loads
+		multi-turn history from [[container|chat-session-blob]]. It then screens input for empty
+		prompts, prompt injection, excessive length, and PII redaction via [[service|presidio-api]].
 	</Step>
 	<Step title="Classify scope and specialist route">
 		A lightweight non-LLM decision router checks English language, BookWorm scope, and target
-		specialist. Non-English or off-topic prompts short-circuit immediately; low-confidence in-scope
+		specialist. Non-English or off-topic prompts short-circuit immediately. Low-confidence in-scope
 		prompts pause for customer disambiguation.
 	</Step>
 	<Step title="Execute specialist or parallel research">
@@ -239,9 +239,9 @@ This flow is triggered when an authenticated customer sends a conversational mes
 		summaries over Agent-to-Agent gRPC.
 	</Step>
 	<Step title="Normalize and return response">
-		[[service|chat-api]] strips any leaked system-prompt fragments, normalizes punctuation, saves
-		updated session state in [[container|chat-session-blob]], and streams the final answer to
-		Storefront.
+		[[service|chat-api]] strips any leaked system-prompt fragments and normalizes punctuation. It
+		then saves updated session state in [[container|chat-session-blob]] and streams the final answer
+		to Storefront.
 	</Step>
 </Steps>
 
@@ -254,7 +254,7 @@ This flow is triggered when an authenticated customer sends a conversational mes
 | **Account or live-order mutation request** | [[agent\|qa-agent]] enforces a strict read-only boundary   | Directs the customer to Commerce or human support                      |
 
 :::warning
-**Read-only conversational boundary:** None of the conversational agents can edit baskets, place orders, cancel orders, or submit reviews. Always route customer traffic through [[service|chat-api]] so input screening, PII redaction, and response formatting are enforced.
+**Read-only conversational boundary:** None of the conversational agents can edit baskets, place orders, cancel orders, or submit reviews. Always route customer traffic through [[service|chat-api]] so [[service|chat-api]] enforces input screening, PII redaction, and response formatting.
 :::
 
 ## Participating Resources

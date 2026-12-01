@@ -28,7 +28,7 @@ The priorities describe the current architectural baseline. Numerical service ta
 ## Governing trade-offs
 
 - **Correctness over convenience:** Checkout never trusts client-supplied book prices or bypasses **Catalog** validation to reduce latency.
-- **Explicit contracts over shared state:** Separate persistence across **Catalog**, **Shopping**, **Ordering**, **Reviews**, **Conversational**, and **Platform** adds contract maintenance overhead, but keeps dependencies visible and independently testable.
+- **Explicit contracts over shared state:** Separate persistence across **Catalog**, **Shopping**, **Ordering**, **Reviews**, **Conversational**, and **Platform** adds contract maintenance overhead. However, it keeps dependencies visible and independently testable.
 - **Delivery state is not business completion:** A failed scheduled job or email does not, by itself, change an accepted order.
 - **Current verification gap:** Unit, contract, architecture, and frontend checks exist. Backend integration test coverage is still incomplete.
 

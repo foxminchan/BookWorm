@@ -4,7 +4,7 @@ name: Customer Feedback Publication and Projection
 version: 1.0.0
 summary: >-
   Rating API persists customer feedback in Cosmos DB and publishes an
-  integration event; Catalog API updates the derived book rating summary or
+  integration event. Catalog API updates the derived book rating summary or
   emits a compensating failure event to delete orphaned feedback.
 owners:
   - catalog-experience-team
@@ -115,7 +115,7 @@ steps:
 
 ## Trigger & Business Outcome
 
-This flow starts when a customer submits [[command|CreateFeedback]] for a book through [[service|rating-api]]. Success is confirmed when [[service|rating-api]] persists the authoritative [[entity|feedback]] document in [[container|rating-database]] and [[service|catalog-api]] asynchronously updates the book's derived average rating and review count in [[container|catalog-database]]—or, if the book does not exist, compensates by deleting the orphaned feedback.
+This flow starts when a customer submits [[command|CreateFeedback]] for a book through [[service|rating-api]]. It succeeds when [[service|rating-api]] persists the [[entity|feedback]] document in [[container|rating-database]] and [[service|catalog-api]] asynchronously updates the book's derived rating summary in [[container|catalog-database]]. If the book does not exist, [[service|rating-api]] compensates by deleting the orphaned feedback.
 
 ## Interactive Flow Visualization
 
@@ -125,14 +125,14 @@ This flow starts when a customer submits [[command|CreateFeedback]] for a book t
 
 <Steps title="Optimistic Feedback Persistence and Asynchronous Rating Projection">
 	<Step title="Persist authoritative feedback in Reviews">
-		[[service|rating-api]] validates the rating score, reviewer details, and comment, commits the
-		[[entity|feedback]] document to [[container|rating-database]], and publishes
+		[[service|rating-api]] validates the rating score, reviewer details, and comment. It commits the
+		[[entity|feedback]] document to [[container|rating-database]] and publishes
 		[[event|FeedbackCreatedIntegrationEvent]] to{" "}
 		[[channel|bookworm.&#123;env&#125;.rating.feedback-create]] .
 	</Step>
 	<Step title="Update derived rating summary in Catalog">
 		[[service|catalog-api]] consumes [[event|FeedbackCreatedIntegrationEvent]] behind a 24-hour
-		Redis idempotency guard, loads the target [[entity|book]] from [[container|catalog-database]],
+		Redis idempotency guard. It loads the target [[entity|book]] from [[container|catalog-database]]
 		and updates its derived average rating and total review count without storing review text or
 		reviewer PII.
 	</Step>
@@ -154,7 +154,7 @@ This flow starts when a customer submits [[command|CreateFeedback]] for a book t
 | **Transient Catalog database error** | Worker retries with exponential backoff                                           | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] for replay       |
 
 :::note
-**Feedback deletion follows a separate one-way contract:** When a review is deleted, [[service|rating-api]] publishes [[event|FeedbackDeletedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]], and [[service|catalog-api]] decrements the derived rating summary (treating a missing book as a safe no-op).
+**Feedback deletion follows a separate one-way contract:** When an administrator deletes a review, [[service|rating-api]] publishes [[event|FeedbackDeletedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]]. [[service|catalog-api]] then decrements the derived rating summary and treats a missing book as a safe no-op.
 :::
 
 ## Participating Resources

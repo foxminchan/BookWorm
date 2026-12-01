@@ -11,7 +11,7 @@ Only the latest release series receives security updates.
 
 ## Scope
 
-The following are considered in scope for security reports:
+We consider these items in scope for security reports:
 
 - Authentication and authorization bypasses (Microsoft Entra ID integration)
 - Injection vulnerabilities (SQL, command, prompt injection)
@@ -19,9 +19,9 @@ The following are considered in scope for security reports:
 - Insecure deserialization or message-bus exploits
 - Supply-chain vulnerabilities in first-party code
 
-The following are **out of scope**:
+These items are **out of scope**:
 
-- Vulnerabilities in third-party dependencies that are already publicly known — please report those upstream
+- Publicly known vulnerabilities in third-party dependencies. Report those upstream.
 - Issues in infrastructure you manage yourself (your own Kafka cluster, PostgreSQL instance, etc.)
 - Theoretical vulnerabilities without a working proof-of-concept
 
@@ -29,7 +29,7 @@ The following are **out of scope**:
 
 **Do not disclose security vulnerabilities publicly as GitHub issues.**
 
-Preferred method — use [GitHub Private Vulnerability Reporting](https://github.com/foxminchan/BookWorm/security/advisories/new). This keeps the report private and creates a shared draft advisory between you and the maintainer.
+Use [GitHub Private Vulnerability Reporting](https://github.com/foxminchan/BookWorm/security/advisories/new) as the preferred method. It keeps the report private and creates a shared draft advisory between you and the maintainer.
 
 Alternatively, email [nguyenxuannhan407@gmail.com](mailto:nguyenxuannhan407@gmail.com) with:
 
@@ -40,15 +40,15 @@ Alternatively, email [nguyenxuannhan407@gmail.com](mailto:nguyenxuannhan407@gmai
 
 ### What to Expect
 
-| Stage                          | Timeline                                                                |
-| ------------------------------ | ----------------------------------------------------------------------- |
-| Initial acknowledgment         | Within 48 hours                                                         |
-| Triage and severity assessment | Within 5 business days                                                  |
-| Resolution or mitigation plan  | Varies by severity (critical: best-effort ASAP)                         |
-| Public disclosure              | After a fix is released, or 90 days from report — whichever comes first |
+| Stage                          | Timeline                                                              |
+| ------------------------------ | --------------------------------------------------------------------- |
+| Initial acknowledgment         | Within 48 hours                                                       |
+| Triage and severity assessment | Within 5 business days                                                |
+| Resolution or mitigation plan  | Varies by severity (critical: best-effort ASAP)                       |
+| Public disclosure              | After we release a fix, or 90 days from report, whichever comes first |
 
 We will keep you informed at each stage. If you do not receive acknowledgment within 48 hours, please follow up by email.
 
 ## Security Updates and Announcements
 
-Security fixes are shipped as patch releases and documented in the [GitHub Release Notes](https://github.com/foxminchan/BookWorm/releases). For critical vulnerabilities, a GitHub Security Advisory will be published at the time of disclosure.
+We ship security fixes as patch releases and document them in the [GitHub Release Notes](https://github.com/foxminchan/BookWorm/releases). For critical vulnerabilities, we publish a GitHub Security Advisory at disclosure.

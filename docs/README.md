@@ -4,20 +4,20 @@
 
 This repository is the living architecture documentation for BookWorm, an online bookstore and commerce platform. It uses EventCatalog to describe the business domains, systems, services, flows, contracts, and operational guardrails that shape the product.
 
-The catalog is intended to be read by product, engineering, platform, and operations teams. It provides a shared view of the business model, the ownership boundaries, and the integration contracts that connect domain behaviors.
+This catalog serves product, engineering, platform, and operations teams. It provides a shared view of the business model, the ownership boundaries, and the integration contracts that connect domain behaviors.
 
 ## What this repository documents
 
-BookWorm is organized around several bounded contexts:
+BookWorm organizes its capabilities around several bounded contexts:
 
 - Catalog: the source of truth for books, pricing, availability, and discovery metadata
-- Shopping: basket and checkout behavior before a purchase is accepted
+- Shopping: basket and checkout behavior before Ordering accepts a purchase
 - Ordering: lifecycle and status of accepted orders
 - Reviews: customer feedback and rating projections
 - Conversational: AI-assisted customer experiences
 - Platform: shared infrastructure, notifications, and scheduled work
 
-The domain model is expressed in the catalog under `domains/BookWorm`, while the concrete technical architecture and message contracts live in the catalog resources under `systems/`, `channels/`, `flows/`, `teams/`, `users/`, and subdomain `services/` directories.
+The `domains/BookWorm` directory holds the domain model. Technical architecture and message contracts live in catalog resources under `systems/`, `channels/`, `flows/`, `teams/`, `users/`, and subdomain `services/` directories.
 
 ## Quick start
 
@@ -76,7 +76,7 @@ Read the owning domain and the specific system page first, then inspect:
 
 Check the domain, team, and service metadata together with the documented invariants. BookWorm intentionally keeps context ownership explicit so changes do not silently cross business boundaries.
 
-## How this catalog is maintained
+## Maintaining this catalog
 
 This repository follows a docs-as-code workflow:
 
@@ -109,7 +109,7 @@ Avoid vague placeholders, duplicated descriptions, or undocumented assumptions a
 
 ## Architecture fitness and quality checks
 
-The project includes EventCatalog fitness rules to validate architecture quality. These checks help ensure that services have owners, message contracts are documented, boundaries remain explicit, and operationally sensitive data stores are not silently shared across too many writers.
+The project includes EventCatalog fitness rules to validate architecture quality. These checks help verify that services have owners and explicit boundaries. They also check that authors document message contracts and do not silently share operationally sensitive data stores across too many writers.
 
 Run:
 
@@ -117,8 +117,8 @@ Run:
 bun run fitness
 ```
 
-The latest results are written to `.eventcatalog/fitness/results.json`.
+The command writes the latest results to `.eventcatalog/fitness/results.json`.
 
 ## License
 
-This catalog is built with EventCatalog and is designed to document BookWorm's architecture and business decisions. The repository's code and documentation live under the project license in the root of the source repository.
+This catalog uses EventCatalog to document BookWorm's architecture and business decisions. The repository's code and documentation use the project license in the root of the source repository.

@@ -23,20 +23,20 @@ styles:
 
 ## Purpose & Ownership Boundary
 
-Scheduler Database (`schedulerdb`) is the authoritative PostgreSQL database owned exclusively by [[service|scheduler-service]] in the Platform bounded context. PostgreSQL was chosen to back Quartz.NET's clustered ADO.NET job store with transactional locking, durable misfire tracking, and a co-located Wolverine outbox for reliable scheduled event publication.
+Scheduler Database (`schedulerdb`) is the authoritative PostgreSQL database owned exclusively by [[service|scheduler-service]] in the Platform bounded context. Platform engineering chose PostgreSQL to back Quartz.NET's clustered ADO.NET job store. It provides transactional locking, durable misfire tracking, and a co-located Wolverine outbox for scheduled event publication.
 
 ## Data Store Profile
 
-| Property                            | Value                                                                                        |
-| :---------------------------------- | :------------------------------------------------------------------------------------------- |
-| **Bounded Context / Owner**         | Platform — [[team\|platform-engineering-team]]                                               |
-| **Engine / Technology**             | PostgreSQL 18 (Azure Database for PostgreSQL Flexible Server)                                |
-| **Store Type**                      | Database                                                                                     |
-| **Primary Writer(s)**               | [[service\|scheduler-service]]                                                               |
-| **Primary Reader(s)**               | [[service\|scheduler-service]]                                                               |
-| **Authoritative / Source of Truth** | Yes                                                                                          |
-| **Data Classification**             | Internal                                                                                     |
-| **Retention / TTL Policy**          | Indefinite for schedules; `30 days` or `100,000` entries per scheduler for execution history |
+| Property                            | Value                                                                                          |
+| :---------------------------------- | :--------------------------------------------------------------------------------------------- |
+| **Bounded Context / Owner**         | Platform — [[team\|platform-engineering-team]]                                                 |
+| **Engine / Technology**             | PostgreSQL 18 (Azure Database for PostgreSQL Flexible Server)                                  |
+| **Store Type**                      | Database                                                                                       |
+| **Primary Writer(s)**               | [[service\|scheduler-service]]                                                                 |
+| **Primary Reader(s)**               | [[service\|scheduler-service]]                                                                 |
+| **Authoritative / Source of Truth** | Yes                                                                                            |
+| **Data Classification**             | Internal                                                                                       |
+| **Retention / TTL Policy**          | Indefinite for schedules. Execution history keeps `30 days` or `100,000` entries per scheduler |
 
 ## Logical Data Layout & Key Patterns
 
@@ -49,13 +49,13 @@ Scheduler Database (`schedulerdb`) is the authoritative PostgreSQL database owne
 
 ## Consistency, Isolation & Security Guardrails
 
-- **No direct SQL mutations:** Operators must manage schedules and triggers through the Entra ID-protected Quartz Dashboard (`/quartz`, `admin` role) or declarative job configuration—direct `UPDATE`/`DELETE` statements against `qrtz_*` tables corrupt cluster lock state.
-- **No sensitive data in job payloads:** Never store connection strings, credentials, authorization headers, or personal data in `job_data` (`BYTEA`), as operational tables are inspected during diagnostics.
-- **Trigger vs. business completion:** A succeeded execution record confirms only that Scheduler ran the job and enqueued its outbound event; verify downstream consumers (such as [[service|catalog-ingestion]]) for end-to-end completion.
-- **Graceful shutdown:** In-flight jobs are awaited before container termination to prevent partial trigger states.
+- **No direct SQL mutations:** Manage schedules and triggers through the Entra ID-protected Quartz Dashboard (`/quartz`, `admin` role) or declarative job configuration. Direct `UPDATE` or `DELETE` statements on `qrtz_*` tables corrupt cluster locks.
+- **No sensitive data in job payloads:** Never store connection strings, credentials, authorization headers, or personal data in `job_data` (`BYTEA`). Operators inspect operational tables during diagnostics.
+- **Trigger vs. business completion:** A succeeded execution record confirms only that Scheduler ran the job and enqueued its outbound event. Check downstream consumers such as [[service|catalog-ingestion]] for end-to-end completion.
+- **Graceful shutdown:** The host awaits in-flight jobs before container termination to prevent partial trigger states.
 
 :::warning
-**Database-per-Service & Destructive Script Guardrail:** Only [[service|scheduler-service]] may read or write `schedulerdb`—downstream services like [[service|catalog-api]], [[service|catalog-ingestion]], and [[service|notification-api]] never access it directly. Never execute the initialization DDL script with `DropDb := 1` against a live environment, as doing so drops all 15 `qrtz_*` tables and erases all registered schedules and execution history.
+**Database-per-Service & Destructive Script Guardrail:** Only [[service|scheduler-service]] may read or write `schedulerdb`. Downstream services like [[service|catalog-api]], [[service|catalog-ingestion]], and [[service|notification-api]] never access it directly. Never run the initialization DDL script with `DropDb := 1` against a live environment. Doing so drops all 15 `qrtz_*` tables and erases all schedules and history.
 :::
 
 ## Operational & Resilience Notes
@@ -63,9 +63,9 @@ Scheduler Database (`schedulerdb`) is the authoritative PostgreSQL database owne
 <AccordionGroup>
 <Accordion title="Hosting, backup retention, and environment parity">
 
-- **Local vs. Cloud:** Local development runs a persistent PostgreSQL container alongside `catalogdb` and `orderingdb` (with explicit start in the Aspire dashboard); cloud environments run Azure Database for PostgreSQL Flexible Server.
-- **Scaling & HA:** Development uses `Standard_B1ms` (single zone, 7-day backup, 32 GB); Staging uses `Standard_D2ds_v5` (zone-redundant HA, PgBouncer, 14-day backup, 128 GB); Production uses `Standard_D4ds_v5` (zone-redundant HA, PgBouncer, 35-day backup, 256 GB).
-- **Long-term audit:** Export longer-term execution metrics to OpenTelemetry observability, as `qrtz_execution_history` is capped at `30 days` / `100,000` rows.
+- **Local vs. Cloud:** Local development runs a persistent PostgreSQL container alongside `catalogdb` and `orderingdb` with explicit start in the Aspire dashboard. Cloud environments run Azure Database for PostgreSQL Flexible Server.
+- **Scaling & HA:** Development uses `Standard_B1ms` (single zone, 7-day backup, 32 GB). Staging uses `Standard_D2ds_v5` (zone-redundant HA, PgBouncer, 14-day backup, 128 GB). Production uses `Standard_D4ds_v5` (zone-redundant HA, PgBouncer, 35-day backup, 256 GB).
+- **Long-term audit:** Export longer-term execution metrics to OpenTelemetry observability because `qrtz_execution_history` caps storage at `30 days` or `100,000` rows.
 
 </Accordion>
 </AccordionGroup>

@@ -35,20 +35,20 @@ protocols:
 
 ## Purpose & Scope
 
-This topic transports explicit business failure outcomes published by [[service|basket-api]] within the Shopping bounded context when a submitted basket cannot be deleted during checkout. [[service|order-orchestration]] consumes this signal to trigger compensating order soft-deletion without sending a customer email. Transient infrastructure exceptions during basket storage access are not published here; those route to [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]].
+This topic transports explicit business failure outcomes published by [[service|basket-api]] within the Shopping bounded context when a submitted basket cannot be deleted during checkout. [[service|order-orchestration]] consumes this signal to trigger compensating order soft-deletion without sending a customer email. [[service|basket-api]] does not publish transient storage infrastructure exceptions here. Those failures route to [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]].
 
 ## Channel Specification
 
-| Property                               | Value                                                                     |
-| :------------------------------------- | :------------------------------------------------------------------------ |
-| **Bounded Context / Owner**            | [[domain\|shopping]] / [[team\|commerce-fulfillment-team]]                |
-| **Channel Type**                       | Topic                                                                     |
-| **Address Pattern**                    | `bookworm.{env}.basket.delete-failed`                                     |
-| **Parameters**                         | `env` (`development`, `staging`, `production`; default: `development`)    |
-| **Protocol & Envelope Format**         | Kafka + CloudEvents JSON (`application/json`)                             |
-| **Partition Key & Ordering Guarantee** | Keyed by `orderId`; preserves per-order event ordering within a partition |
-| **Delivery Semantics**                 | At-least-once                                                             |
-| **Dead-Letter Channel**                | None (direct worker consumption by [[service\|order-orchestration]])      |
+| Property                               | Value                                                                      |
+| :------------------------------------- | :------------------------------------------------------------------------- |
+| **Bounded Context / Owner**            | [[domain\|shopping]] / [[team\|commerce-fulfillment-team]]                 |
+| **Channel Type**                       | Topic                                                                      |
+| **Address Pattern**                    | `bookworm.{env}.basket.delete-failed`                                      |
+| **Parameters**                         | `env` (`development`, `staging`, `production`, default: `development`)     |
+| **Protocol & Envelope Format**         | Kafka + CloudEvents JSON (`application/json`)                              |
+| **Partition Key & Ordering Guarantee** | Keyed by `orderId` to preserve per-order event ordering within a partition |
+| **Delivery Semantics**                 | At-least-once                                                              |
+| **Dead-Letter Channel**                | None (direct worker consumption by [[service\|order-orchestration]])       |
 
 ## Messages & Participants
 
@@ -58,9 +58,9 @@ This topic transports explicit business failure outcomes published by [[service|
 
 ## Ordering, Retries & Failure Handling
 
-- **Partition-key ordering:** Records are partitioned by `orderId` so failure outcomes stay ordered with other lifecycle events for the same order.
+- **Partition-key ordering:** Producers partition records by `orderId` so failure outcomes stay ordered with other lifecycle events for the same order.
 - **Transient retries:** [[service|order-orchestration]] applies bounded retry/backoff on transient orchestration host or state faults.
-- **Poison & failure posture:** Direct worker consumption has no dedicated service DLQ; inspect worker logs and order saga state before replaying, as replay can trigger order soft-deletion.
+- **Poison & failure posture:** Direct worker consumption has no dedicated service DLQ. Inspect worker logs and order saga state before replaying, because replay can trigger order soft-deletion.
 - **Consumer idempotency:** [[service|order-orchestration]] deduplicates repeated failure outcomes so the compensating transition is not applied twice.
 
 ## Channel Details & Visualization

@@ -13,34 +13,34 @@ badges:
     textColor: blue
 ---
 
-`OrderStatusChangedToCompleteIntegrationEvent` (v1.0.0) reports that [[service|order-api]] transitioned an [[entity|order]] from `New` to `Completed`. [[service|order-orchestration]] consumes this event to complete its orchestration instance and dispatch [[command|CompleteOrderCommand]] to [[service|notification-api]]; it confirms an authoritative order status change and is neither a completion request nor an email delivery receipt.
+`OrderStatusChangedToCompleteIntegrationEvent` (v1.0.0) reports that [[service|order-api]] transitioned an [[entity|order]] from `New` to `Completed`. [[service|order-orchestration]] consumes this event to complete its orchestration instance and dispatch [[command|CompleteOrderCommand]] to [[service|notification-api]]. It confirms an authoritative order status change and is neither a completion request nor an email delivery receipt.
 
 ## Overview
 
-| Property                             | Value                                                                                               |
-| :----------------------------------- | :-------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                  | Ordering                                                                                            |
-| **Producer**                         | [[service\|order-api]]                                                                              |
-| **Consumer(s)**                      | [[service\|order-orchestration]]                                                                    |
-| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                                        |
-| **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]]                      |
-| **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]                                    |
-| **Partition Key**                    | `OrderId`                                                                                           |
-| **Delivery / Idempotency Guarantee** | Published via transactional outbox (at-least-once); orchestration routes idempotently per `OrderId` |
+| Property                             | Value                                                                                                |
+| :----------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | Ordering                                                                                             |
+| **Producer**                         | [[service\|order-api]]                                                                               |
+| **Consumer(s)**                      | [[service\|order-orchestration]]                                                                     |
+| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                                         |
+| **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]]                       |
+| **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]                                     |
+| **Partition Key**                    | `OrderId`                                                                                            |
+| **Delivery / Idempotency Guarantee** | Published via transactional outbox (at-least-once). Orchestration routes idempotently per `OrderId`. |
 
 ## Payload Fields & Envelope
 
 ### Event Payload
 
-| Name           | Type                   | Required | Constraints                     | Description                                                                |
-| :------------- | :--------------------- | :------- | :------------------------------ | :------------------------------------------------------------------------- |
-| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                          | Unique identifier for this integration event instance                      |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp          | UTC timestamp when the event was created                                   |
-| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID; Kafka partition key | Identifier of the completed order                                          |
-| `basketId`     | `string` (`uuid`)      | Yes      | Valid UUID                      | Buyer-linked basket reference supplied by the producer                     |
-| `fullName`     | `string \| null`       | Yes      | Nullable string                 | Customer full name when available on the buyer record                      |
-| `email`        | `string \| null`       | Yes      | Nullable email format           | Customer email address when available; email dispatch is skipped if absent |
-| `totalMoney`   | `number`               | Yes      | Non-negative monetary amount    | Total purchase amount associated with the completed order                  |
+| Name           | Type                   | Required | Constraints                        | Description                                                                     |
+| :------------- | :--------------------- | :------- | :--------------------------------- | :------------------------------------------------------------------------------ |
+| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                             | Unique identifier for this integration event instance                           |
+| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp             | UTC timestamp when the producer created the event                               |
+| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID and Kafka partition key | Identifier of the completed order                                               |
+| `basketId`     | `string` (`uuid`)      | Yes      | Valid UUID                         | Buyer-linked basket reference supplied by the producer                          |
+| `fullName`     | `string \| null`       | Yes      | Nullable string                    | Customer full name when available on the buyer record                           |
+| `email`        | `string \| null`       | Yes      | Nullable email format              | Customer email address when available. Email dispatch does not occur if absent. |
+| `totalMoney`   | `number`               | Yes      | Non-negative monetary amount       | Total purchase amount associated with the completed order                       |
 
 :::note
 The current producer populates `basketId` with the order's `BuyerId`. Downstream consumers must not assume `basketId` was independently resolved from [[service|basket-api]].
@@ -56,10 +56,10 @@ The current producer populates `basketId` with the order's `BuyerId`. Downstream
 
 ## Delivery Guarantees & Error Handling
 
-| Condition                               | System Behavior                                                                                                                              | Recovery / Compensation                                                                                   |
-| :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
-| `email` or `fullName` is `null`         | Payload remains valid; [[service\|order-orchestration]] checks notification eligibility before dispatching [[command\|CompleteOrderCommand]] | Consumers must tolerate `null` contact fields without failing deserialization                             |
-| Transient broker or orchestration error | Transactional outbox guarantees at-least-once publication; Kafka trigger retries delivery                                                    | Inspect orchestration instance state and [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
+| Condition                               | System Behavior                                                                                                                               | Recovery / Compensation                                                                                   |
+| :-------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
+| `email` or `fullName` is `null`         | Payload remains valid. [[service\|order-orchestration]] checks notification eligibility before dispatching [[command\|CompleteOrderCommand]]. | Consumers must tolerate `null` contact fields without failing deserialization                             |
+| Transient broker or orchestration error | Transactional outbox guarantees at-least-once publication. Kafka trigger retries delivery.                                                    | Inspect orchestration instance state and [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
 
 ## Related Documentation
 

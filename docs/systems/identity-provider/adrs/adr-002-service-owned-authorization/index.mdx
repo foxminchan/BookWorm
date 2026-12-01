@@ -22,10 +22,10 @@ appliesTo:
 
 Authentication confirms a caller's identity, but BookWorm operations have
 business-specific permissions, resource ownership rules, and administrative
-requirements. These checks depend on the operation being requested and the
+requirements. These checks depend on the operation that a caller requests and the
 business resource involved. Centralizing them in an external identity provider
-would separate authorization from the operations and data they govern, and
-would make service-specific policy dependent on an external contract.
+would separate authorization from the operations and data they govern. It would
+also make service-specific policy depend on an external contract.
 
 ## Decision
 
@@ -55,8 +55,8 @@ protects. Services can enforce their own resource ownership and administrative
 rules without requiring the provider to understand BookWorm domain semantics.
 In exchange, each service must implement and maintain its checks consistently,
 and must test protected operations independently of the sign-in flow. Shared
-identity claims are an input to those checks, not a substitute for them;
-services should avoid relying on provider claims to express mutable,
+identity claims are an input to those checks, not a substitute for them.
+Services should avoid relying on provider claims to express mutable,
 resource-specific business permissions. The separation also makes it possible
 for a service to expose explicitly public or anonymous operations without
 weakening authorization for protected ones.

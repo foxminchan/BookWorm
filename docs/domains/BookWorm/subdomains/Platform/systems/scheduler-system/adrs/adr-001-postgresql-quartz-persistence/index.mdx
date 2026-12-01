@@ -22,7 +22,7 @@ badges:
 
 ## 1. Context & Problem
 
-Background schedules—such as recurring maintenance and batch processing triggers—must survive service restarts and deployments. Storing schedules only in a service's temporary memory would erase job definitions, timing state, and run history every time the service restarts, leaving teams unable to recover or diagnose missed runs. In addition, deployments with multiple scheduler instances need a reliable shared coordination mechanism so due jobs are claimed cleanly without collisions.
+Background schedules, such as recurring maintenance and batch processing triggers, must survive service restarts and deployments. Storing schedules only in temporary memory erases job definitions, timing state, and run history on restart. Teams then cannot recover or diagnose missed runs. Multi-instance deployments also need shared coordination so one instance claims each due job without collisions.
 
 ## 2. Business Value
 
@@ -33,20 +33,20 @@ Background schedules—such as recurring maintenance and batch processing trigge
 
 ## 3. How It Works
 
-1. All job definitions, trigger schedules, instance check-ins, coordination locks, and recent execution and missed-run histories are persisted in a dedicated relational database owned by the scheduler system.
+1. The scheduler system stores job definitions, trigger schedules, instance check-ins, and coordination locks in a dedicated relational database. It also stores recent execution and missed-run histories there.
 2. When multiple scheduler instances run together, they coordinate through shared database locks so only one instance claims each eligible trigger firing.
 3. All schedule updates must go through the scheduler's supported management interfaces rather than editing underlying storage directly, protecting coordination and lock integrity.
-4. The scheduler store is the authority on _when_ a job was eligible to run and _whether_ the scheduler attempted to fire it—not on whether the downstream business task ultimately succeeded.
-5. Execution history is retained for 30 days (up to 100,000 entries per scheduler) to support operational diagnostics while bounding storage growth.
+4. The scheduler store records _when_ a job became eligible to run and _whether_ the scheduler tried to fire it. It does not record whether the downstream business task succeeded.
+5. The scheduler retains execution history for 30 days (up to 100,000 entries per scheduler). This supports operational diagnostics while bounding storage growth.
 
 ## 4. Trade-offs & Lessons Learned
 
 - **Database availability becomes mandatory**: The scheduler cannot start or run without its database, introducing ongoing responsibilities for schema migrations, availability, capacity planning, and access control.
-- **Diagnostic evidence, not an indefinite business ledger**: The 30-day / 100,000-entry retention window limits how far back operators can inspect history, and a recorded firing does not prove a downstream system finished its work.
-- **Strict ownership boundaries**: Other systems must never query internal scheduler tables to infer business state, and operators must avoid direct storage edits that could bypass trigger and lock rules.
+- **Diagnostic evidence, not an indefinite business ledger**: The 30-day or 100,000-entry window limits how far back operators can inspect history. A recorded firing also does not prove a downstream system finished its work.
+- **Strict ownership boundaries**: Other systems must never query internal scheduler tables to infer business state. Operators must also avoid direct storage edits that could bypass trigger and lock rules.
 - **Alternatives considered**:
   - _Store schedules only in process memory_: Avoids a database dependency, but loses schedules, trigger state, and coordination on restart and cannot support shared multi-instance state.
-  - _Use the scheduler database to record downstream business outcomes_: Blurs system boundaries; receiving systems own validation, queues, and durable business outcomes.
+  - _Use the scheduler database to record downstream business outcomes_: Blurs system boundaries. Receiving systems own validation, queues, and durable business outcomes.
   - _Edit scheduler tables directly_: Risks bypassing supported state transitions and locking behavior.
 
 ## 5. Technical Reference
@@ -56,5 +56,5 @@ Background schedules—such as recurring maintenance and batch processing trigge
 - **Authoritative Quartz state**: Job details, triggers, fired triggers, scheduler check-ins, locks, execution history, and misfire history.
 - **History retention**: 30 days, up to 100,000 entries per scheduler, as documented by the Scheduler Database resource.
 - **Operational constraints**:
-  - Quartz tables are implementation-owned infrastructure; schedule modifications must use the Scheduler's supported management APIs/surface rather than direct SQL edits.
+  - Quartz tables are implementation-owned infrastructure. Schedule updates must use the Scheduler's supported management APIs or dashboard instead of direct SQL edits.
   - Quartz persistence is the source of truth for schedule eligibility and recorded execution lifecycle, not for downstream business completion or target-system queues/outboxes.

@@ -22,7 +22,7 @@ Every five minutes (`0 0/5 * * * ?` UTC), **Scheduler**'s Quartz `ProcessVectorB
 
 ### Using this example
 
-**Scheduler** enqueues `ProcessVectorBatchIntegrationEvent` in its Wolverine PostgreSQL outbox and publishes it to `scheduler.process-vector-batch`; **Catalog Ingestion** consumes the event and upserts embeddings for any rows in `pending_vector_updates`.
+**Scheduler** enqueues `ProcessVectorBatchIntegrationEvent` in its Wolverine PostgreSQL outbox and publishes it to `scheduler.process-vector-batch`. **Catalog Ingestion** consumes the event and upserts embeddings for any rows in `pending_vector_updates`.
 
 </Column>
 

@@ -24,7 +24,7 @@ badges:
 
 ## 1. Context & Problem
 
-Automated background jobs managed by the [[system|scheduler-system]] must call other internal services using service-to-service credentials and may initiate workflows involving customer notifications or other sensitive operational data. Because saved job definitions, execution history, and routine operational logs are long-lived and broadly accessible to operators for day-to-day support, placing passwords, access tokens, or full message contents inside them would greatly widen the impact of any accidental exposure. At the same time, support teams still need clear, reliable tracking identifiers to connect a scheduled run to its downstream work when investigating delays or failures.
+Background jobs in [[system|scheduler-system]] call internal services with service-to-service credentials. They may also start workflows involving customer notifications or other sensitive operational data. Saved job definitions, execution history, and routine logs are long-lived and broadly accessible for daily support. Placing passwords, access tokens, or message contents in them would widen exposure risk. Still, support teams need clear tracking identifiers to connect scheduled runs to downstream work during investigations.
 
 ## 2. Business Value
 
@@ -35,15 +35,15 @@ Automated background jobs managed by the [[system|scheduler-system]] must call o
 
 ## 3. How It Works
 
-1. **Runtime-only credentials**: When a scheduled job calls another service, it obtains its authentication credentials from secure runtime configuration at execution time rather than reading them from saved job definitions.
-2. **Minimal job metadata**: Stored schedules keep only the bare minimum non-sensitive identifiers needed to start the work—for instance, a notification maintenance job passes simple request metadata and lets the downstream service choose its own pending records.
-3. **Sanitized operational telemetry**: Routine logs and monitoring records capture run identifiers, job and schedule names, target service names, completion status, duration, and sanitized failure categories, while excluding authorization headers, secrets, message bodies, and personal data.
-4. **Restricted deep investigation**: When an incident requires inspecting recipient details or message content, authorized support staff review records inside the responsible downstream service under that service's own security controls.
+1. **Runtime-only credentials**: When a scheduled job calls another service, it reads authentication credentials from secure runtime configuration. It never reads them from saved job definitions.
+2. **Minimal job metadata**: Stored schedules keep only the minimum non-sensitive identifiers needed to start the work. For example, a notification job passes request metadata and lets the downstream service choose pending records.
+3. **Sanitized operational telemetry**: Routine logs capture run identifiers, job names, schedule names, target services, status, duration, and sanitized failure categories. They exclude authorization headers, secrets, message bodies, and personal data.
+4. **Restricted deep investigation**: If an incident needs recipient details or message content, authorized staff inspect records inside the downstream service. That service applies its own security controls.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Two-step troubleshooting**: Excluding payloads from scheduler logs means operators investigating item-level or recipient-level issues must follow correlation identifiers into the downstream system rather than finding everything in one log entry.
-- **Ongoing governance remains essential**: Storing secrets in runtime configuration reduces blast radius, but teams must still enforce strict access controls on scheduler administration tools, run secret scanning, and monitor log retention policies.
+- **Two-step troubleshooting**: Excluding payloads from scheduler logs keeps telemetry safe. Operators investigating item or recipient issues must follow correlation identifiers into the downstream system.
+- **Ongoing governance remains essential**: Storing secrets in runtime configuration reduces blast radius. However, teams must still restrict scheduler admin tools, run secret scans, and monitor log retention.
 - **Alternatives considered and rejected**:
   - _Storing tokens or passwords in job definitions_: Rejected because scheduling state is durable and broadly viewable, and embedded secrets complicate credential rotation.
   - _Logging full requests and downstream responses_: Rejected because full payloads can expose recipient details, notification content, or personal data in routine telemetry.
@@ -52,7 +52,7 @@ Automated background jobs managed by the [[system|scheduler-system]] must call o
 ## 5. Technical Reference
 
 - **Scope**: Applies to [[system|scheduler-system]], `scheduler-service`, and `scheduler-database`.
-- **Credential sourcing**: Outbound service-to-service credentials are supplied exclusively via runtime secret configuration and must never be embedded in Quartz job definitions (`JobDataMap`), committed to the catalog, or written to routine logs.
-- **Job metadata minimization**: Quartz job data and execution history store only minimal non-sensitive identifiers (firing, job, trigger, and target identifiers) and operational metadata required to execute and diagnose runs. For example, Notification maintenance requests carry only request metadata while Notification selects its own outbox records.
-- **Telemetry & retention rules**: Logs and telemetry retain correlation identifiers, target identifiers, status, duration, and sanitized failure categories instead of authorization headers, credentials, notification contents, or personal data. Any controlled diagnostic capture of sensitive values requires restricted access and compliance with the platform retention policy.
+- **Credential sourcing**: The platform supplies outbound service credentials only through runtime secret configuration. Never embed them in `JobDataMap`, commit them to the catalog, or write them to routine logs.
+- **Job metadata minimization**: Quartz job data and history store only non-sensitive identifiers (firing, job, trigger, and target IDs) and minimal operational metadata. For example, Notification maintenance requests carry only request metadata while Notification selects its own outbox records.
+- **Telemetry & retention rules**: Logs retain correlation IDs, target IDs, status, duration, and sanitized failure categories instead of secrets or personal data. Any controlled diagnostic capture requires restricted access and platform retention compliance.
 - **Operational controls**: Access to Quartz administration surfaces, logs, traces, and diagnostic retention remains restricted, complemented by ongoing secret scanning and retention monitoring.

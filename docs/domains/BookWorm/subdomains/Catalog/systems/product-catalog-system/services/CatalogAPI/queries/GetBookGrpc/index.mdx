@@ -14,7 +14,7 @@ sidebar:
   badge: "gRPC"
 ---
 
-`GetBookGrpc` invokes the internal `book.v1.BookGrpcService/GetBook` gRPC unary RPC on [[service|catalog-api]] to retrieve a compact commercial summary (ID, name, regular price, sale price, and stock status) for a single book. While [[service|basket-api]] and [[service|order-api]] wire client methods for this RPC, active checkout and enrichment flows use the batch [[query|GetBooksGrpc]] RPC instead.
+`GetBookGrpc` invokes the internal `book.v1.BookGrpcService/GetBook` gRPC unary RPC on [[service|catalog-api]] for a single book. It returns a compact commercial summary with ID, name, regular price, sale price, and stock status. While [[service|basket-api]] and [[service|order-api]] wire client methods for this RPC, active checkout and enrichment flows use the batch [[query|GetBooksGrpc]] RPC instead.
 
 ## Overview
 
@@ -35,7 +35,7 @@ sidebar:
 
 | Name      | Type              | Required | Constraints         | Description                               |
 | :-------- | :---------------- | :------- | :------------------ | :---------------------------------------- |
-| `book_id` | `string` (`uuid`) | Yes      | Tag `1`; valid UUID | Unique identifier of the book to retrieve |
+| `book_id` | `string` (`uuid`) | Yes      | Tag `1`. Valid UUID | Unique identifier of the book to retrieve |
 
 ### Success Response (`GetBookResponse`)
 
@@ -53,14 +53,14 @@ sidebar:
 - **No state mutation:** Pure read RPC with no database writes or integration events.
 
 :::note
-Supplying a malformed `book_id` returns gRPC `Unknown` (`2`) rather than `InvalidArgument` (`3`); callers must validate UUID formatting before invoking this RPC.
+Supplying a malformed `book_id` returns gRPC `Unknown` (`2`) rather than `InvalidArgument` (`3`). Callers must validate UUID formatting before invoking this RPC.
 :::
 
 ## Error Responses
 
 | Status / Code        | Condition                                         | Client Recovery Action                                |
 | :------------------- | :------------------------------------------------ | :---------------------------------------------------- |
-| `NotFound` (`5`)     | No active book exists with the supplied `book_id` | Treat the book as unavailable; do not retry unchanged |
+| `NotFound` (`5`)     | No active book exists with the supplied `book_id` | Treat the book as unavailable. Do not retry unchanged |
 | `Unknown` (`2`)      | `book_id` is not a valid UUID                     | Validate UUID format before calling                   |
 | `Unavailable` (`14`) | Catalog API is unreachable                        | Retry within the budgeted resilience policy           |
 

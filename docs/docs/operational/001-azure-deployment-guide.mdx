@@ -11,13 +11,13 @@ badges:
 
 ## When to Use & Blast Radius
 
-Use this runbook to deploy new infrastructure or application releases to `Development`, `Staging`, or `Production`, shift traffic between Container App revisions, or roll back a broken release. Provisioning and production rollouts modify live Container Apps, identity bindings, and ingress routing.
+Use this runbook to deploy releases to `Development`, `Staging`, or `Production`. You can also shift revision traffic or roll back a broken release. Provisioning and production rollouts modify live Container Apps, identity bindings, and ingress routing.
 
 <Admonition type="warning" title="Blast Radius & Deployment Tooling">
 
 BookWorm deploys exclusively via `aspire deploy` or the CI/CD workflow (`apphost-cd.yml`). Do not
 use `azd up` or manual template deployments. In single-active-revision mode, deploying a new
-revision replaces live traffic immediately—verify candidate revisions or enable multiple-revision
+revision replaces live traffic immediately. Verify candidate revisions or enable multiple-revision
 mode before shifting production traffic.
 
 </Admonition>
@@ -152,7 +152,7 @@ HTTP/2 200
 
 ## Rollback / Escape Hatch
 
-If a release causes `5xx` spikes, probe failures, or broken journeys, immediately shift 100% traffic back to the previous healthy revision or re-run the last known-good CI/CD commit:
+If a release causes `5xx` spikes, probe failures, or broken journeys, shift 100% traffic back to the previous healthy revision. Alternatively, re-run the last known-good CI/CD commit:
 
 ```bash
 # 1. List recent revisions to identify <PREVIOUS_REVISION>

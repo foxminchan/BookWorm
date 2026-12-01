@@ -4,7 +4,7 @@
 
 ## 1. Place an Order from the Authenticated Customer's Basket
 
-An authenticated customer submits checkout; **Ordering API** fetches the shopper's basket via **Basket API** gRPC, enriches book prices via **Catalog API** gRPC, persists the `New` order, and emits `UserCheckedOutIntegrationEvent`.
+An authenticated customer submits checkout. **Ordering API** fetches the shopper's basket via **Basket API** gRPC, enriches book prices via **Catalog API** gRPC, persists the `New` order, and emits `UserCheckedOutIntegrationEvent`.
 
 ### Payload details
 

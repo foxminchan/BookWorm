@@ -26,7 +26,7 @@ badges:
 
 Integrating with [[system|sendgrid]] requires sensitive provider credentials and processes personal customer data, including email addresses, subject lines, and full message bodies.
 
-If credentials or message contents leak into source repositories, architecture documentation, background job payloads, or routine operational logs, the blast radius of a breach or accidental exposure grows dramatically. Because notifications pass through both local storage and external delivery calls, security and privacy boundaries must govern stored records, active transmissions, and diagnostic telemetry alike.
+If credentials or message contents leak into repositories, docs, job payloads, or routine logs, exposure risk grows sharply. Because notifications pass through local storage and external calls, security boundaries must govern stored records, active transmissions, and telemetry alike.
 
 ## 2. Business Value
 
@@ -38,16 +38,16 @@ If credentials or message contents leak into source repositories, architecture d
 
 BookWorm enforces a strict boundary around both authentication secrets and customer message data:
 
-1. **Runtime-only credentials**: Authentication secrets for [[system|sendgrid]] are injected strictly through secure runtime configuration and never appear in source code, catalog documentation, or logs.
-2. **Need-to-know content access**: Only the [[system|notification-system]] and the [[service|sendgrid-api]] integration may access recipient addresses, sender details, and message content, and only to deliver messages or perform authorized support investigations.
-3. **Identifier-first telemetry**: Routine logs, scheduler messages, and delivery records rely on stable notification identifiers, provider status, error categories, and correlation metadata instead of full message content or recipient addresses.
+1. **Runtime-only credentials**: Deployment injects [[system|sendgrid]] secrets strictly through runtime configuration. Secrets never appear in source code, catalog docs, or logs.
+2. **Need-to-know content access**: Only [[system|notification-system]] and [[service|sendgrid-api]] may access recipient addresses, sender details, and message content. They use this data only for delivery or authorized support checks.
+3. **Identifier-first telemetry**: Routine logs, scheduler messages, and delivery records use stable notification IDs, provider status, and error categories. They omit message content and recipient addresses.
 4. **Controlled retention and diagnostics**: Any diagnostic capture of sensitive fields must be explicitly authorized, access-restricted, and governed by platform retention rules.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Extra step for detailed troubleshooting**: Excluding email addresses and bodies from standard logs makes routine telemetry safer to share, but requires support operators to look up protected notification records by their stable identifier when deep inspection is needed.
-- **Internal storage remains in scope**: Protecting the external provider connection is not enough; BookWorm's own outbox records, databases, and logs hold rendered messages and must be protected with least-privilege access controls and secret scanning.
-- **Retention and logging remediation needed**: Documenting a security policy does not automatically make existing code compliant. Current cleanup behavior lacks a formal privacy or audit retention period, and existing resend and failure logging paths still record sensitive details that must be remediated.
+- **Extra step for detailed troubleshooting**: Omitting addresses and bodies from logs makes telemetry safer to share. However, operators must look up protected notification records by stable ID for deep checks.
+- **Internal storage remains in scope**: Protecting the external connection is not enough. BookWorm's outbox records, databases, and logs hold rendered messages and need least-privilege access and secret scanning.
+- **Retention and logging remediation needed**: Documenting a security policy does not automatically make existing code compliant. Current cleanup lacks a formal retention period. Existing resend and failure logs also still record sensitive details that teams must fix.
 - **Alternatives rejected**:
   - _Storing credentials in source code or durable scheduler metadata_: Increases exposure risk and complicates key rotation.
   - _Copying full message content into logs and events_: Spreads personal data across too many downstream monitoring systems.
@@ -68,4 +68,4 @@ BookWorm enforces a strict boundary around both authentication secrets and custo
 ### Known Remediation Gaps
 
 - **Retention policy gap**: Current outbox cleanup behavior does **not** define a formal privacy retention period or audit-retention policy.
-- **Sensitive logging gap**: Current Notification documentation identifies **resend logs** containing recipient addresses and **SMTP failure logs** containing recipients and subjects. These existing paths require remediation and must not be treated as compliant solely because this ADR is accepted.
+- **Sensitive logging gap**: Current Notification documentation identifies **resend logs** with recipient addresses and **SMTP failure logs** with recipients and subjects. Teams must fix these paths rather than treating them as compliant because we accepted this ADR.

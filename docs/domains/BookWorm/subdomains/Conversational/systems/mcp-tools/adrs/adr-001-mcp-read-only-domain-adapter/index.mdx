@@ -46,14 +46,14 @@ BookWorm needed a shared, predictable integration layer that makes clear which c
 The [[system|mcp-tools]] system acts as a dedicated read-only adapter sitting in front of Catalog and Reviews:
 
 - **Read-only retrieval**: AI clients use the adapter to look up book and review information or fetch reusable analysis instructions. None of these capabilities creates, updates, or deletes business records.
-- **Selective capability access**: Each AI client requests only the specific capabilities it is permitted to use, governed by authentication, authorization, and client-level policies.
-- **Authoritative source ownership**: Whenever data is requested, the owning domains remain solely responsible for their business rules, access controls, and stored records. Any action that changes business state must go through the owning domain's standard operations outside this adapter.
+- **Selective capability access**: Each AI client requests only its permitted capabilities. Authentication, authorization, and client-level policies govern access.
+- **Authoritative source ownership**: Whenever a client requests data, the owning domains remain solely responsible for their business rules, access controls, and stored records. Any action that changes business state must go through the owning domain's standard operations outside this adapter.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Safety of read-only boundaries vs. conversational mutations**: Keeping the adapter strictly read-only prevents conversational workflows from appearing transactional or accidentally mutating state; supporting write actions later will require a separate, explicit architectural and authorization decision.
-- **Contract stability responsibility**: Once exposed to AI clients, the adapter's tools, data references, and prompt templates become shared integration contracts that must be versioned and evolved carefully.
-- **Live lookups without cross-domain snapshots**: Results reflect source systems at the moment each request runs; the adapter does not maintain a durable cache or guarantee a single consistent snapshot across separate lookups.
+- **Safety of read-only boundaries vs. conversational mutations**: Keeping the adapter strictly read-only prevents conversational workflows from mutating state or appearing transactional. Supporting write actions later will require a separate, explicit architectural and authorization decision.
+- **Contract stability responsibility**: Once exposed to AI clients, the adapter's tools, data references, and prompt templates become shared integration contracts. Teams must version and evolve these contracts carefully.
+- **Live lookups without cross-domain snapshots**: Results reflect source systems when each request runs. The adapter does not maintain a durable cache or guarantee a single consistent snapshot across separate lookups.
 - **Read-only is not a substitute for security**: Limiting capabilities to reads reduces blast radius, but caller authentication, authorization, and client validation remain mandatory.
 
 ### Alternatives Evaluated

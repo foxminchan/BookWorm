@@ -9,7 +9,7 @@ badges:
     textColor: blue
 ---
 
-BookWorm combines synchronous request-response interactions for browsing and commands with asynchronous event-driven coordination for post-commit work. Bounded contexts own their state and publish facts or commands across Kafka; derived views and external side effects may therefore lag while retries, idempotency, and compensation preserve eventual consistency.
+BookWorm combines synchronous request-response interactions for browsing and commands with asynchronous event-driven coordination for post-commit work. Bounded contexts own their state and publish facts or commands across Kafka. Derived views and external side effects may therefore lag, while retries, idempotency, and compensation preserve eventual consistency.
 
 ## Runtime Overview
 
@@ -25,6 +25,6 @@ These scenarios cover the highest-risk runtime boundaries: cross-service checkou
 | :----------------------------------------------------------------------- | :----------------------------------------------------------- | :---------------------------------------------------------------------------------- | :---------------------------------------------------------------- |
 | [[doc\|arc42/06-runtime-view/001-checkout-and-order-coordination]]       | Customer submits checkout                                    | Commerce, API Gateway, Ordering API, Basket API, Catalog API, Finance, Notification | Consistent order creation with bounded post-checkout coordination |
 | [[doc\|arc42/06-runtime-view/002-catalog-search-index-maintenance]]      | Catalog write or scheduled batch trigger                     | Catalog API, PostgreSQL, Scheduler, Catalog Ingestion, Microsoft Foundry, Qdrant    | Fresh and concurrency-safe search data                            |
-| [[doc\|arc42/06-runtime-view/003-feedback-and-rating-projection]]        | Feedback is created or deleted                               | Rating API, Catalog API, Kafka Broker                                               | Accurate derived ratings with recoverable invalid references      |
+| [[doc\|arc42/06-runtime-view/003-feedback-and-rating-projection]]        | Customer creates or deletes feedback                         | Rating API, Catalog API, Kafka Broker                                               | Accurate derived ratings with recoverable invalid references      |
 | [[doc\|arc42/06-runtime-view/004-conversational-book-discovery]]         | Customer submits a chat turn                                 | Storefront, Chat API, Microsoft Foundry, Presidio, MCP Tools, Rating API            | Safe, grounded, low-latency guidance                              |
 | [[doc\|arc42/06-runtime-view/005-notification-delivery-and-maintenance]] | Finance publishes an email command or a scheduled job starts | Finance, Notification, Scheduler, Catalog Ingestion, Kafka Broker                   | Reliable delivery attempts and predictable maintenance            |

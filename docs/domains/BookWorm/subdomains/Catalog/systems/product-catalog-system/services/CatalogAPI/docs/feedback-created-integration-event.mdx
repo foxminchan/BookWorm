@@ -9,7 +9,7 @@ badges:
     textColor: green
 ---
 
-This reference defines the `FeedbackCreatedIntegrationEvent` Kafka integration contract consumed by **Catalog API** (`BookWorm.Catalog`) to update a book's derived `average_rating` and `total_reviews` projection in PostgreSQL (`catalogdb`) when **Rating API** (`BookWorm.Rating`) persists a new `Feedback` document in Azure Cosmos DB (`ratingdb`/`feedbacks`).
+This reference defines the `FeedbackCreatedIntegrationEvent` Kafka integration contract for **Catalog API** (`BookWorm.Catalog`). **Rating API** (`BookWorm.Rating`) publishes this event after persisting a `Feedback` document in Azure Cosmos DB (`ratingdb`/`feedbacks`). **Catalog API** consumes it to update the book's `average_rating` and `total_reviews` projection in PostgreSQL (`catalogdb`).
 
 ## Overview
 
@@ -37,7 +37,7 @@ This reference defines the `FeedbackCreatedIntegrationEvent` Kafka integration c
 
 | Condition                                | Handler behavior                                                                                                                                                                        | Recovery / downstream effect                                                                                                                 |
 | :--------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Book exists in `catalogdb`**           | Calls `book.AddRating(@event.Rating)` (`((AverageRating * TotalReviews) + rating) / (TotalReviews + 1)`, `TotalReviews++`) and saves via `UnitOfWork.SaveEntitiesAsync`; returns `null` | Commits updated summary and invalidates cached book entry                                                                                    |
+| **Book exists in `catalogdb`**           | Calls `book.AddRating(@event.Rating)` (`((AverageRating * TotalReviews) + rating) / (TotalReviews + 1)`, `TotalReviews++`) and saves via `UnitOfWork.SaveEntitiesAsync`. Returns `null` | Commits updated summary and invalidates cached book entry                                                                                    |
 | **Book missing (`book is null`)**        | Calls `UnitOfWork.SaveEntitiesAsync` and returns `BookUpdatedRatingFailedIntegrationEvent(@event.FeedbackId)` as a Wolverine cascading message                                          | Publishes compensation event to `bookworm.{env}.catalog.book-update-rating-failed` so **Rating API** deletes the orphaned Cosmos DB feedback |
 | **Duplicate event within 24 hours**      | `IIntegrationEventIdempotencyGuard` skips re-execution for the same `@event.Id`                                                                                                         | Prevents double-counting `TotalReviews` on Kafka redelivery                                                                                  |
 | **Transient DB or infrastructure error** | Exception propagates to Wolverine                                                                                                                                                       | Wolverine retries (`50ms / 250ms / 1s` with full jitter), then routes to `bookworm.{env}.catalog.dead-letter-queue`                          |

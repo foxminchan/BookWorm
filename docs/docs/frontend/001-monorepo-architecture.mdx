@@ -24,13 +24,14 @@ The visual below illustrates how dependencies flow strictly downward from deploy
 
 ## Architectural Principles & Rules
 
-- **Strict one-way dependency flow:** Higher tiers may depend on lower tiers, never the reverse. Application surfaces consume domain and foundation layers; domain capabilities consume foundations; foundations remain independent of domain UI.
-- **Direct source composition:** Shared layers resolve directly from source within the workspace rather than through intermediate package registries, keeping cross-surface changes atomic while automated boundary checks prevent illegal imports.
+- **Strict one-way dependency flow:** Higher tiers may depend on lower tiers, never the reverse. Application surfaces consume domain and foundation layers. Domain capabilities consume foundations. Foundations remain independent of domain UI.
+- **Direct source composition:** Shared layers resolve directly from source in the workspace without intermediate package registries. Cross-surface changes stay atomic while automated boundary checks prevent illegal imports.
 - **Composable capability configuration:** Environment validation, telemetry startup, and API contracts are split into focused capability modules so each surface only adopts what its runtime requires.
 
 <Admonition type="warning" title="Non-Negotiable Dependency Boundary">
 	Shared domain and foundation modules must never import from an application surface. Any capability
-	needed by more than one surface belongs in the domain or foundation tier before it is consumed.
+	needed by more than one surface belongs in the domain or foundation tier before any surface
+	consumes it.
 </Admonition>
 
 ## Patterns & Boundaries

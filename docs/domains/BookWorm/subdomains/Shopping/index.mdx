@@ -34,7 +34,7 @@ badges:
 
 ## Business Purpose & Boundary
 
-[[domain|shopping]] is BookWorm's Core bounded context for pre-purchase customer intent, centered on the [[entity|basket]] and its [[entity|basket-item]] entries. It enables authenticated customers to create, inspect, replace, and clear their baskets with sub-millisecond reads, enriches basket items with live [[domain|catalog]] metadata at read time, and executes post-checkout basket cleanup once an order is accepted. Explicitly **out of scope** are owning canonical book details ([[domain|catalog]]), creating or managing accepted orders ([[domain|ordering]]), coordinating post-checkout workflows ([[domain|ordering]]), and external payment settlement.
+[[domain|shopping]] is BookWorm's Core bounded context for pre-purchase customer intent, centered on the [[entity|basket]] and its [[entity|basket-item]] entries. It lets authenticated customers create, inspect, replace, and clear baskets with sub-millisecond reads. It also enriches basket items with live [[domain|catalog]] metadata at read time and cleans up baskets after [[domain|ordering]] accepts an order. Explicitly **out of scope** are owning canonical book details ([[domain|catalog]]), creating or managing accepted orders ([[domain|ordering]]), coordinating post-checkout workflows ([[domain|ordering]]), and external payment settlement.
 
 :::warning
 A [[entity|basket]] represents mutable shopping intent—**not** a confirmed order and **not** an inventory reservation. Basket items store only book identifiers and quantities, never copied catalog descriptions or locked order prices.
@@ -55,16 +55,16 @@ A [[entity|basket]] represents mutable shopping intent—**not** a confirmed ord
 | :----------------------------- | :----------------------------------------- | :------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **[[domain\|catalog]]**        | Upstream (`Catalog` → `Shopping`)          | Sync (gRPC)               | Live book titles, unit prices, and discount prices to enrich basket reads                                                                                                         |
 | **[[domain\|ordering]]**       | Downstream (`Shopping` → `Ordering`)       | Sync (gRPC)               | Customer basket book IDs and quantities read during checkout order creation                                                                                                       |
-| **[[domain\|ordering]]**       | Upstream (`Ordering` → `Shopping`)         | Async (Commands & Events) | [[command\|PlaceOrderCommand]] triggers basket deletion; Shopping replies with [[event\|BasketDeletedCompleteIntegrationEvent]] or [[event\|BasketDeletedFailedIntegrationEvent]] |
+| **[[domain\|ordering]]**       | Upstream (`Ordering` → `Shopping`)         | Async (Commands & Events) | [[command\|PlaceOrderCommand]] triggers basket deletion. Shopping replies with [[event\|BasketDeletedCompleteIntegrationEvent]] or [[event\|BasketDeletedFailedIntegrationEvent]] |
 | **[[domain\|conversational]]** | Downstream (`Shopping` ← `Conversational`) | User-confirmed UI action  | Conversational recommendations require explicit customer confirmation before mutating a basket                                                                                    |
 
 :::note
-**Explicit Cleanup Outcomes & Idempotency:** Duplicate cleanup commands during post-checkout retries are deduplicated by Shopping's idempotency guard. When cleanup fails, [[service|basket-api]] emits [[event|BasketDeletedFailedIntegrationEvent]] so [[domain|ordering]] can compensate explicitly—cleanup failure is never treated as a successful cleanup or payment status.
+**Explicit Cleanup Outcomes & Idempotency:** Shopping's idempotency guard deduplicates repeated cleanup commands during post-checkout retries. When cleanup fails, [[service|basket-api]] emits [[event|BasketDeletedFailedIntegrationEvent]] so [[domain|ordering]] can compensate explicitly. Consumers never treat cleanup failure as a successful cleanup or payment status.
 :::
 
 ## Ubiquitous Language Highlights
 
-- **Basket:** A customer's mutable collection of items before purchase; updates replace the entire item collection as a set rather than merging partial diffs.
+- **Basket:** A customer's mutable collection of items before purchase. Updates replace the entire item collection as a set rather than merging partial diffs.
 - **Basket Item:** A book identifier paired with a positive quantity, enriched from [[domain|catalog]] at read time.
 - **Customer Identifier:** The authenticated identity used to scope a customer's basket, distinct from the [[entity|buyer]] identity managed inside [[domain|ordering]].
 - **Checkout:** The cross-context action that hands basket contents to [[domain|ordering]] to initiate order placement.

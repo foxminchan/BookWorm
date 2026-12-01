@@ -22,31 +22,31 @@ sidebar:
 
 ## Overview
 
-| Property                           | Value                                                                                                                                   |
-| :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                | Catalog                                                                                                                                 |
-| **Owner Service**                  | [[service\|catalog-api]]                                                                                                                |
-| **Protocol / Format**              | HTTP `POST`, `multipart/form-data` request, JSON string response                                                                        |
-| **Gateway Endpoint**               | `POST /catalog/api/v1/books` (service path `/api/v1/books`)                                                                             |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)            |
-| **Idempotency / Concurrency**      | Not idempotent; no `Request-Id` header is required or enforced                                                                          |
-| **Rate Limit / Caching**           | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket; invalidates book list and search caches |
-| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                              |
+| Property                           | Value                                                                                                                                    |
+| :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Catalog                                                                                                                                  |
+| **Owner Service**                  | [[service\|catalog-api]]                                                                                                                 |
+| **Protocol / Format**              | HTTP `POST`, `multipart/form-data` request, JSON string response                                                                         |
+| **Gateway Endpoint**               | `POST /catalog/api/v1/books` (service path `/api/v1/books`)                                                                              |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)             |
+| **Idempotency / Concurrency**      | Not idempotent. The endpoint does not require or enforce a `Request-Id` header.                                                          |
+| **Rate Limit / Caching**           | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates book list and search caches. |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                               |
 
 ## Request & Response Contract
 
 ### Request Form Fields (`multipart/form-data`)
 
-| Name          | Type                  | Required | Constraints                                                                                                                                      | Description                                 |
-| :------------ | :-------------------- | :------- | :----------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------ |
-| `name`        | `string`              | Yes      | Non-empty, max `50` characters                                                                                                                   | Book title                                  |
-| `description` | `string`              | No       | Default `""`, max `500` characters                                                                                                               | Book summary text                           |
-| `price`       | `number`              | Yes      | Strictly `> 0` (`numeric(18,2)`)                                                                                                                 | Regular catalog price                       |
-| `priceSale`   | `number \| null`      | No       | When provided: strictly `> 0` and `<= price`                                                                                                     | Optional promotional sale price             |
-| `categoryId`  | `string` (`uuid`)     | Yes      | Non-empty UUID; must reference an existing category                                                                                              | Category identifier                         |
-| `publisherId` | `string` (`uuid`)     | Yes      | Non-empty UUID; must reference an existing publisher                                                                                             | Publisher identifier                        |
-| `authorIds`   | `string[]` (`uuid[]`) | Yes      | Non-empty array (`>= 1` UUID); repeat `authorIds` form fields for multiple authors                                                               | Author identifiers associated with the book |
-| `image`       | `string` (`binary`)   | No       | Max `1,048,576` bytes (1 MB); `image/jpeg` (`.jpg`, `.jpeg`), `image/png` (`.png`), or `image/webp` (`.webp`); extension must match content type | Optional cover image upload                 |
+| Name          | Type                  | Required | Constraints                                                                                                                                       | Description                                 |
+| :------------ | :-------------------- | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------ |
+| `name`        | `string`              | Yes      | Non-empty, max `50` characters                                                                                                                    | Book title                                  |
+| `description` | `string`              | No       | Default `""`, max `500` characters                                                                                                                | Book summary text                           |
+| `price`       | `number`              | Yes      | Strictly `> 0` (`numeric(18,2)`)                                                                                                                  | Regular catalog price                       |
+| `priceSale`   | `number \| null`      | No       | When provided: strictly `> 0` and `<= price`                                                                                                      | Optional promotional sale price             |
+| `categoryId`  | `string` (`uuid`)     | Yes      | Non-empty UUID. Must reference an existing category.                                                                                              | Category identifier                         |
+| `publisherId` | `string` (`uuid`)     | Yes      | Non-empty UUID. Must reference an existing publisher.                                                                                             | Publisher identifier                        |
+| `authorIds`   | `string[]` (`uuid[]`) | Yes      | Non-empty array (`>= 1` UUID). Repeat `authorIds` form fields for multiple authors.                                                               | Author identifiers associated with the book |
+| `image`       | `string` (`binary`)   | No       | Max `1,048,576` bytes (1 MB), `image/jpeg` (`.jpg`, `.jpeg`), `image/png` (`.png`), or `image/webp` (`.webp`). Extension must match content type. | Optional cover image upload                 |
 
 ### Success Response (`201 Created`)
 
@@ -62,18 +62,18 @@ sidebar:
 - **Vector index queueing:** Database triggers enqueue the new book ID for asynchronous vector embedding refresh by [[service|catalog-ingestion]] (every 5 minutes via [[channel|scheduler.process-vector-batch]]).
 
 :::warning
-**Known runtime behavior:** Due to a response-type mismatch in the mediator pre-processing pipeline for this command, the cover image upload step does not execute automatically during book creation. Upload or update cover images via [[command|UpdateBook]] until the pipeline registration is aligned.
+**Known runtime behavior:** A response-type mismatch affects the mediator pre-processing pipeline for this command. As a result, the cover image upload step does not run automatically during book creation. Upload or update cover images via [[command|UpdateBook]] until the pipeline registration is aligned.
 :::
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                                                                                                    | Client Recovery Action                                               |
-| :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
-| `400 Bad Request`           | Validation failure (missing required fields, `price <= 0`, `priceSale <= 0` or `> price`, length exceeded, invalid image size/type/extension) or malformed multipart payload | Fix invalid form fields or file upload; do not retry unchanged input |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                                                                                                    | Acquire a valid Entra ID access token and retry                      |
-| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write`                                                                              | Request the required Entra ID app role and scopes                    |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                                                                                    | Wait for the `Retry-After` interval before retrying                  |
-| `500 Internal Server Error` | Foreign-key violation (non-existent `categoryId`, `publisherId`, or `authorIds`), blob upload failure, or unhandled server error (`traceId` included)                        | Verify referenced IDs exist and inspect service logs using `traceId` |
+| Status / Code               | Condition                                                                                                                                                                    | Client Recovery Action                                                |
+| :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
+| `400 Bad Request`           | Validation failure (missing required fields, `price <= 0`, `priceSale <= 0` or `> price`, length exceeded, invalid image size/type/extension) or malformed multipart payload | Fix invalid form fields or file upload. Do not retry unchanged input. |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                                                                                                    | Acquire a valid Entra ID access token and retry                       |
+| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write`                                                                              | Request the required Entra ID app role and scopes                     |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                                                                                    | Wait for the `Retry-After` interval before retrying                   |
+| `500 Internal Server Error` | Foreign-key violation (non-existent `categoryId`, `publisherId`, or `authorIds`), blob upload failure, or unhandled server error (`traceId` included)                        | Verify referenced IDs exist and inspect service logs using `traceId`  |
 
 ## Related Documentation
 

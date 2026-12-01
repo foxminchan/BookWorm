@@ -18,7 +18,7 @@ sidebar:
   badge: "GET"
 ---
 
-`GetOrder` queries [[service|order-api]] (`GET /ordering/api/v1/orders/{id}`) to retrieve a single order's header metadata, purchase-time unit prices, quantities, and book display names. Standard customers can retrieve only their own orders, while administrators (`admin` role) can retrieve any order; nonexistent and out-of-scope orders both return `404 Not Found`.
+`GetOrder` queries [[service|order-api]] (`GET /ordering/api/v1/orders/{id}`) to retrieve a single order's header metadata, purchase-time unit prices, quantities, and book display names. Standard customers can retrieve only their own orders, while administrators (`admin` role) can retrieve any order. Nonexistent and out-of-scope orders both return `404 Not Found`.
 
 ## Overview
 
@@ -46,7 +46,7 @@ sidebar:
 | Name               | Type                   | Required | Constraints                           | Description                                                                    |
 | :----------------- | :--------------------- | :------- | :------------------------------------ | :----------------------------------------------------------------------------- |
 | `id`               | `string` (`uuid`)      | Yes      | Valid UUID                            | Unique identifier of the order                                                 |
-| `date`             | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp                | UTC timestamp when the order was placed                                        |
+| `date`             | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp                | UTC timestamp when the buyer placed the order                                  |
 | `total`            | `number`               | Yes      | Decimal currency amount               | Total order amount computed from recorded item prices and quantities           |
 | `status`           | `string`               | Yes      | Enum: `New`, `Cancelled`, `Completed` | Current lifecycle status of the order                                          |
 | `items`            | `object[]`             | Yes      | Array                                 | Line items recorded at checkout                                                |
@@ -62,12 +62,12 @@ sidebar:
 
 ## Error Responses
 
-| Status / Code           | Condition                                                                                          | Client Recovery Action                                                              |
-| :---------------------- | :------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token                                                 | Re-authenticate and retry                                                           |
-| `403 Forbidden`         | Caller lacks Ordering API roles or scopes                                                          | Request a token with `customer` or `admin` role and Ordering scopes                 |
-| `404 Not Found`         | Order does not exist, is soft-deleted, or belongs to another buyer outside the caller's role scope | Display a not-found state; do not assume whether the ID belongs to another customer |
-| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)                                          | Wait for the `Retry-After` duration before retrying                                 |
+| Status / Code           | Condition                                                                                          | Client Recovery Action                                                               |
+| :---------------------- | :------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token                                                 | Re-authenticate and retry                                                            |
+| `403 Forbidden`         | Caller lacks Ordering API roles or scopes                                                          | Request a token with `customer` or `admin` role and Ordering scopes                  |
+| `404 Not Found`         | Order does not exist, is soft-deleted, or belongs to another buyer outside the caller's role scope | Display a not-found state. Do not assume whether the ID belongs to another customer. |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)                                          | Wait for the `Retry-After` duration before retrying                                  |
 
 ## Related Documentation
 

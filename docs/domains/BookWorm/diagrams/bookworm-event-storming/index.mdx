@@ -13,7 +13,7 @@ badges:
 
 ## Purpose & Scope
 
-This collaborative workshop board maps the end-to-end BookWorm customer journey—from book discovery and shopping baskets through checkout, order fulfillment, reviews, and conversational assistance—before diving into service-level implementation details. Product managers, architects, and engineers should read this view to align on business events, decision ownership, and bounded-context boundaries across [[domain|bookworm]].
+This collaborative workshop board maps the end-to-end BookWorm customer journey before you read service-level implementation details. It covers book discovery, shopping baskets, checkout, order fulfillment, reviews, and conversational assistance. Product managers, architects, and engineers should read this view to align on business events, decision ownership, and bounded-context boundaries across [[domain|bookworm]].
 
 ## Visual Reference
 
@@ -25,8 +25,8 @@ _End-to-End BookWorm Business Events and Domain Boundaries_
 
 ## Key Takeaways & Boundaries
 
-- **Behavior-first domain boundaries**: Business occurrences and policies are grouped under clear owners across [[domain|catalog]], [[domain|shopping]], [[domain|ordering]], [[domain|reviews]], [[domain|conversational]], and [[domain|platform]].
-- **Explicit handoff from intent to commitment**: Adding titles to a [[entity|basket]] remains mutable shopping intent until checkout transfers responsibility to [[domain|ordering]] to create an immutable [[entity|order]].
+- **Behavior-first domain boundaries**: The board groups business occurrences and policies under clear owners across [[domain|catalog]], [[domain|shopping]], [[domain|ordering]], [[domain|reviews]], [[domain|conversational]], and [[domain|platform]].
+- **Explicit handoff from intent to commitment**: Adding titles to a [[entity|basket]] creates mutable shopping intent. At checkout, responsibility transfers to [[domain|ordering]] to create an immutable [[entity|order]].
 - **Event-driven downstream projections**: Post-purchase experiences—such as [[entity|feedback]] summaries and customer notifications—react to business events without duplicating or mutating authoritative source records.
 - **Isolated external collaborators**: Third-party capabilities such as email delivery ([[system|sendgrid]]), identity ([[system|identity-provider]]), and PII screening ([[system|data-privacy]]) sit outside core BookWorm domain boundaries.
 

@@ -56,13 +56,13 @@ The Cart System owns transient, customer-scoped shopping [[entity|basket]] state
 ## External Interactions & Trust Boundaries
 
 - **Customer entry point:** Authenticated customers manage their own basket through the API Gateway, with ownership derived strictly from the [[system|identity-provider]] token.
-- **Catalog & Ordering sync calls:** [[service|basket-api]] batch-resolves book titles and prices from [[service|catalog-api]] over gRPC on read, and serves basket snapshots to [[service|order-api]] over gRPC during checkout.
+- **Catalog & Ordering sync calls:** [[service|basket-api]] batch-resolves book titles and prices from [[service|catalog-api]] over gRPC on read. It also serves basket snapshots to [[service|order-api]] over gRPC during checkout.
 - **Post-checkout cleanup:** Consumes [[command|PlaceOrderCommand]] from [[system|finance-system]] over Kafka and publishes [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]] so Finance and Ordering can track cleanup outcomes.
 
 <Accordion title="Enrichment & Cleanup Notes">
 
-- **Read-time enrichment:** Distinct book IDs are batched into a single Catalog lookup; missing catalog items remain in the basket response without inventing metadata.
-- **Explicit cleanup outcomes:** Reporting deletion success or failure explicitly prevents stale baskets from being reused after checkout.
+- **Read-time enrichment:** [[service|basket-api]] batches distinct book IDs into a single Catalog lookup. Missing catalog items remain in the basket response without inventing metadata.
+- **Explicit cleanup outcomes:** Reporting deletion success or failure explicitly prevents downstream services from reusing stale baskets after checkout.
 
 </Accordion>
 

@@ -30,7 +30,7 @@ badges:
 
 Finance coordinates critical order milestones—placement, cancellation, and completion. Sending customer emails requires formatting content and contacting external mail providers, both of which can be slow or temporarily fail. If Finance waited for email delivery to finish before confirming an order action, mail slowdowns or outages could delay or break core order workflows.
 
-At the same time, the Notification capability needs recipient and order details to prepare those emails without taking ownership of Finance's business rules or order state. BookWorm needed an asynchronous intake boundary that keeps order workflows fast and authoritative while still giving Notification everything required to send order communications.
+Notification also needs recipient and order details to prepare emails without owning Finance's business rules or order state. BookWorm needed an asynchronous intake boundary that keeps order workflows fast and authoritative while giving Notification the data to send emails.
 
 ## 2. Business Value
 
@@ -41,31 +41,31 @@ At the same time, the Notification capability needs recipient and order details 
 
 ## 3. How It Works
 
-1. **Asynchronous command publishing:** When an order is placed, cancelled, or completed, Finance emits an order notification command onto the messaging platform containing the recipient and order details.
-2. **Intake and formatting:** The Notification capability picks up each command independently from Finance's workflow, maps the order status to the appropriate message, and checks the recipient address.
+1. **Asynchronous command publishing:** When Finance places, cancels, or completes an order, it emits an order notification command to the messaging platform. The command includes recipient and order details.
+2. **Intake and formatting:** Notification consumes each command independently from Finance's workflow. It maps the order status to the email template and checks the recipient address.
    - If the recipient address is blank, Notification intentionally skips sending an email.
    - If a recipient is present, Notification formats the order email and hands it off to its internal durable outbox sender.
 3. **Independent failure boundaries:**
-   - Failures during formatting or initial saving are handled by the messaging retry infrastructure.
+   - The messaging retry infrastructure handles failures during formatting or initial saving.
    - Failures when handing off to the external mail provider leave work in Notification's own maintenance path for later follow-up.
 4. **No reverse notification to Finance:** Notification does not send a delivery-result message back to Finance. Order completion never waits on or changes based on email submission.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Independent operational dependencies:** Because intake is asynchronous, health of the message broker, Notification's database, and the Notification consumer directly affects email timeliness—even when Finance is healthy.
-- **No exactly-once or cross-topic ordering guarantee:** Partitioning commands by order does not guarantee ordering across separate command types, and repeated commands (such as Finance retrying placement during basket cleanup) or ambiguous consumer retries can produce duplicate email records and deliveries.
+- **Independent operational dependencies:** Because intake is asynchronous, broker, database, and consumer health directly affects email timeliness. This happens even when Finance is healthy.
+- **No exactly-once or cross-topic ordering guarantee:** Partitioning commands by order does not guarantee ordering across command types. Repeated commands (such as Finance retrying placement during basket cleanup) or consumer retries can still produce duplicate emails.
 - **Blank-recipient skipping is narrow:** Skipping blank addresses prevents unnecessary failures, but it is not a full email validation guarantee or proof of delivery.
-- **Monitoring requires inspecting Notification directly:** Operators and business stakeholders cannot infer email success from Finance publishing a command or from basic service health checks; they must check Notification's processing and outbox state.
+- **Monitoring requires inspecting Notification directly:** Operators cannot infer email success from Finance publishing a command or from basic health checks. They must check Notification's processing and outbox state.
 - **Alternatives rejected:**
   - _Synchronous sending from Finance:_ Rejected because it would tie order workflows to mail-provider latency and force Finance to own email templates and delivery state.
   - _Exposing a business email-submission web endpoint:_ Rejected because it would couple callers to request-response lifecycles instead of the current message-consumer contract.
-  - _Publishing delivery outcomes as order facts:_ Rejected because whether an email was submitted does not change the business reality of an order.
+  - _Publishing delivery outcomes as order facts:_ Rejected because whether Notification submitted an email does not change the order's business state.
 
 ## 5. Technical Reference
 
-- **Recording Note:** Status `accepted` (`2026-11-01`). The date reflects when this current architecture was recorded, not when the implementation was first introduced.
-- **Service & Contract:** [[service|notification-api]] exposes only service-default HTTP endpoints (no business email-submission or delivery-status HTTP endpoints); its business contract is the AsyncAPI receive operations.
+- **Recording Note:** Status `accepted` (`2026-11-01`). This date marks when the team recorded the current architecture, not when engineers first introduced it.
+- **Service & Contract:** [[service|notification-api]] exposes only service-default HTTP endpoints (no business email-submission or delivery-status HTTP endpoints). Its business contract is the AsyncAPI receive operations.
 - **Consumed Commands:** [[command|PlaceOrderCommand]], [[command|CancelOrderCommand]], and [[command|CompleteOrderCommand]] consumed via Wolverine on separate environment-scoped Kafka topics, partitioned by `OrderId`.
 - **Rendering & Outbox Hand-off:** Maps order status, skips blank recipient addresses, renders the `Orders/OrderEmail` template, and invokes the application email outbox sender.
-- **Infrastructure Persistence:** Wolverine uses PostgreSQL envelope persistence and EF Core transaction integration when the database connection is configured. These infrastructure envelopes are separate from the application email outbox and do not provide command-level deduplication.
-- **Failure Propagation:** Rendering, initial persistence, and sender failures propagate to messaging failure handling; SMTP failures leave work for Notification's scheduled maintenance path. No application-level result event is published.
+- **Infrastructure Persistence:** Wolverine uses PostgreSQL envelope persistence and EF Core transaction integration when the runtime configures a database connection. These infrastructure envelopes are separate from the application email outbox and do not provide command-level deduplication.
+- **Failure Propagation:** Rendering, initial persistence, and sender failures propagate to messaging failure handling. SMTP failures leave work for Notification's scheduled maintenance path. Notification publishes no application-level result event.

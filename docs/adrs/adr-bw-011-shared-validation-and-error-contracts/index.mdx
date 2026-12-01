@@ -28,7 +28,7 @@ x-scope: "Whole system (HTTP API services)"
 
 ## Context & Problem Statement
 
-Every HTTP API in [[domain|bookworm]] handles invalid payloads, missing resources, rate limits, and unexpected faults. If each service invents its own error schema or leaks raw stack traces, microfrontends become brittle and internal implementation details are exposed to callers.
+Every HTTP API in [[domain|bookworm]] handles invalid payloads, missing resources, rate limits, and unexpected faults. If each service invents its own error schema or leaks raw stack traces, microfrontends become brittle. Those leaks also expose internal implementation details to callers.
 
 ## Decision Drivers
 
@@ -38,12 +38,12 @@ Every HTTP API in [[domain|bookworm]] handles invalid payloads, missing resource
 
 ## Options Considered
 
-| Option                                                            | Pros                                                             | Cons                                                            |
-| :---------------------------------------------------------------- | :--------------------------------------------------------------- | :-------------------------------------------------------------- |
-| **Shared validation pipeline + standard `ProblemDetails` errors** | Consistent client error handling; invalid requests blocked early | Services must register validators and domain exception mappings |
-| **Ad-hoc per-endpoint validation and errors**                     | Zero shared-pipeline setup                                       | Error formats and status codes diverge across services          |
-| **Return raw exception details to clients**                       | Faster ad-hoc debugging                                          | Leaks internal schemas, paths, and stack traces                 |
-| **Mask failures behind `200 OK` responses**                       | Uniform HTTP status                                              | Breaks HTTP semantics and misleads retry logic                  |
+| Option                                                            | Pros                                                                         | Cons                                                            |
+| :---------------------------------------------------------------- | :--------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| **Shared validation pipeline + standard `ProblemDetails` errors** | Consistent client error handling. The pipeline blocks invalid requests early | Services must register validators and domain exception mappings |
+| **Ad-hoc per-endpoint validation and errors**                     | Zero shared-pipeline setup                                                   | Error formats and status codes diverge across services          |
+| **Return raw exception details to clients**                       | Faster ad-hoc debugging                                                      | Leaks internal schemas, paths, and stack traces                 |
+| **Mask failures behind `200 OK` responses**                       | Uniform HTTP status                                                          | Breaks HTTP semantics and misleads retry logic                  |
 
 ## Decision & Consequences
 

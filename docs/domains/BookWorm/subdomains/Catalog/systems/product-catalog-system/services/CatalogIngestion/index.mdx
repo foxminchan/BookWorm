@@ -34,34 +34,34 @@ repository:
 
 ## Service Responsibility & Boundary
 
-Catalog Ingestion is an internal background worker within the [[domain|catalog]] domain that reads coalesced book mutations from [[container|catalog-database]], generates semantic embeddings, and upserts or removes records in [[container|catalog-vector]]. Authoring APIs and synchronous search queries remain owned by [[service|catalog-api]], while recurring schedule management is delegated to [[service|scheduler-service]].
+Catalog Ingestion is an internal background worker in the [[domain|catalog]] domain. It reads coalesced book mutations from [[container|catalog-database]], generates semantic embeddings, and upserts or deletes records in [[container|catalog-vector]]. [[service|catalog-api]] owns authoring APIs and synchronous search queries. [[service|scheduler-service]] manages the recurring schedule.
 
 ## Service Profile
 
-| Property                                  | Value                                                                                                                      |
-| :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain**              | [[domain\|catalog]]                                                                                                        |
-| **Owner Team**                            | [[team\|catalog-experience-team]]                                                                                          |
-| **Runtime Style**                         | Async Worker (Kafka-triggered serverless function)                                                                         |
-| **Public / Gateway Exposure**             | Internal Only (no HTTP or gRPC surface)                                                                                    |
-| **Authentication & Authorization Policy** | Internal worker; Azure Managed Identity RBAC for AI embedding generation                                                   |
-| **Owned Data Store(s)**                   | Reads/acknowledges pending queue in [[container\|catalog-database]]; writes derived index in [[container\|catalog-vector]] |
-| **Key Resilience / Idempotency Pattern**  | Distributed advisory lock for single-writer exclusivity and revision-checked queue acknowledgment                          |
+| Property                                  | Value                                                                                                                           |
+| :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| **Bounded Context / Domain**              | [[domain\|catalog]]                                                                                                             |
+| **Owner Team**                            | [[team\|catalog-experience-team]]                                                                                               |
+| **Runtime Style**                         | Async Worker (Kafka-triggered serverless function)                                                                              |
+| **Public / Gateway Exposure**             | Internal Only (no HTTP or gRPC surface)                                                                                         |
+| **Authentication & Authorization Policy** | Internal worker. Uses Azure Managed Identity RBAC for AI embedding generation.                                                  |
+| **Owned Data Store(s)**                   | Reads and acknowledges pending queue in [[container\|catalog-database]]. Writes derived index in [[container\|catalog-vector]]. |
+| **Key Resilience / Idempotency Pattern**  | Distributed advisory lock for single-writer exclusivity and revision-checked queue acknowledgment                               |
 
 ## Contracts & Data Ownership
 
 Catalog Ingestion owns no authoritative business entities. It processes bounded batches of up to 200 pending updates from [[container|catalog-database]] on each scheduled trigger and updates [[container|catalog-vector]] accordingly.
 
 :::note
-If a book is modified concurrently while a batch is in flight, its pending queue revision changes and the worker leaves the row queued for the next cycle—preventing stale embeddings from overwriting newer edits.
+If [[service|catalog-api]] modifies a book while a batch runs, its pending queue revision changes. The worker leaves that row queued for the next cycle so stale embeddings never overwrite newer edits.
 :::
 
 <MessageTable format="all" limit={10} showChannels={true} />
 
 <Accordion title="Batch Execution & Failure Semantics">
 
-- **Single-writer exclusivity:** Acquires an exclusive advisory lock on [[container|catalog-database]]; overlapping triggers exit immediately without duplicate work.
-- **Retry on downstream failure:** If embedding generation or vector store writes fail, unacknowledged rows remain queued and are retried automatically on the next 5-minute trigger.
+- **Single-writer exclusivity:** Acquires an exclusive advisory lock on [[container|catalog-database]]. Overlapping triggers exit immediately without duplicate work.
+- **Retry on downstream failure:** If embedding generation or vector store writes fail, unacknowledged rows remain queued. The worker retries them automatically on the next 5-minute trigger.
 
 </Accordion>
 

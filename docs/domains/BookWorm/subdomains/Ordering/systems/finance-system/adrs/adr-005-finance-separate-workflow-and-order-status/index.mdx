@@ -29,7 +29,7 @@ related:
 
 Post-checkout processing involves several distinct outcomes owned by different capabilities: basket cleanup, Order business status, Finance workflow progress, and email delivery. Treating a Finance workflow outcome—such as a cleanup failure or retry timeout—as the Order's business status would create competing owners for the Order lifecycle.
 
-Only Ordering can decide and declare that an Order is completed or cancelled. This retrospective ADR records Finance's side of that ownership boundary alongside the related Ordering decision.
+Only Ordering can decide and declare that an Order completed or cancelled. This retrospective ADR records Finance's side of that ownership boundary alongside the related Ordering decision.
 
 ## 2. Business Value
 
@@ -40,26 +40,26 @@ Only Ordering can decide and declare that an Order is completed or cancelled. Th
 
 ## 3. How It Works
 
-1. **Finance owns coordination only:** Finance tracks whether post-checkout steps (basket cleanup and notification triggers) succeeded, failed, or timed out, while Ordering owns the Order's business status.
+1. **Finance owns coordination only:** Finance tracks whether basket cleanup and notification triggers succeeded, failed, or timed out. Ordering owns the Order's business status.
 2. **Basket cleanup success:** Finance notifies Ordering that cleanup succeeded. Ordering logs that result without completing the Order, and Finance keeps its workflow open waiting for Ordering's explicit completion or cancellation decision.
 3. **Basket cleanup failure:** Finance closes its workflow with a basket-deletion failure outcome and informs Ordering. Ordering may soft-delete the matching Order record if it exists, without changing the Order's business status.
 4. **Coordination timeout exhaustion:** When Finance exhausts its placement retries, it marks only its internal workflow as cancelled—not the Order itself.
-5. **Authoritative Order updates:** Only when Ordering publishes an explicit completed or cancelled status update does Finance close its workflow as completed or cancelled and request the corresponding customer notification (when recipient details allow).
+5. **Authoritative Order updates:** When Ordering publishes a completed or cancelled status update, Finance closes its workflow as completed or cancelled. It also requests the customer notification when recipient details allow.
 
 ## 4. Trade-offs & Lessons Learned
 
 ### Alternatives Considered
 
-- **Mapping Finance cancellation directly to Order cancellation:** Would make status labels look uniform, but would escalate a local retry timeout into a business Order cancellation without Ordering's approval or workflow.
-- **Treating basket deletion success as Order completion:** Clearing a shopping basket is only one step of post-checkout coordination and does not prove the Order is complete.
-- **Merging Finance and Order lifecycles into one shared state machine:** Would reduce apparent state differences, but would tightly couple ownership and failure recovery across independently deployed systems.
+- **Mapping Finance cancellation directly to Order cancellation:** This option makes status labels look uniform. However, it escalates a local retry timeout into a business Order cancellation without Ordering's approval.
+- **Treating basket deletion success as Order completion:** Clearing a shopping basket is only one step of post-checkout coordination. It does not prove the Order is complete.
+- **Merging Finance and Order lifecycles into one shared state machine:** This option reduces state differences. However, it tightly couples ownership and failure recovery across independently deployed systems.
 
 ### Operational Realities & Support Lessons
 
-- **Divergent states are normal:** An Order can legitimately remain in a new state while its Finance workflow has failed or been cancelled. Likewise, Ordering soft-deleting an Order record is distinct from changing its business status.
-- **Side-by-side observability required:** Monitoring dashboards and support tooling must show Finance workflow state and Order status as separate facts correlated by Order ID, never treating Finance state names as Order transitions.
-- **Avoid false inferences:** A timeout-triggered cancellation email does not confirm that Ordering cancelled the purchase, and none of Finance's coordination outcomes imply payment settlement, shipping execution, or confirmed email delivery.
-- **Respect service boundaries during recovery:** Cross-service incidents must be resolved through explicit workflows and messages—never by manually editing another service's database.
+- **Divergent states are normal:** An Order can legitimately remain in a new state when its Finance workflow fails or cancels. Likewise, Ordering soft-deleting an Order record is distinct from changing its business status.
+- **Side-by-side observability required:** Monitoring dashboards and support tooling must show Finance workflow state and Order status as separate facts correlated by Order ID. Never treat Finance state names as Order transitions.
+- **Avoid false inferences:** A timeout-triggered cancellation email does not confirm that Ordering cancelled the purchase. Finance's coordination outcomes never imply payment settlement, shipping execution, or confirmed email delivery.
+- **Respect service boundaries during recovery:** Operators must resolve cross-service incidents through explicit workflows and messages. Never edit another service's database manually.
 
 ## 5. Technical Reference
 
@@ -67,12 +67,12 @@ Only Ordering can decide and declare that an Order is completed or cancelled. Th
 
 | Outcome / Event                          | Finance Action & Saga State                                                                        | Ordering Effect                                                                                                |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Basket cleanup succeeds                  | Sends [[command\|DeleteBasketCompleteCommand]]; saga stays open awaiting Order lifecycle event.    | Logs cleanup result without completing the Order.                                                              |
+| Basket cleanup succeeds                  | Sends [[command\|DeleteBasketCompleteCommand]]. Saga stays open awaiting Order lifecycle event.    | Logs cleanup result without completing the Order.                                                              |
 | Basket cleanup fails                     | Sets saga to `BasketDeletionFailed`, completes saga, sends [[command\|DeleteBasketFailedCommand]]. | Soft-deletes matching Order if it exists, without changing its business status (e.g., Order may remain `New`). |
-| Timeout retries exhausted                | Sets saga to `Cancelled`, completes saga; does not cancel the Order.                               | Order status unaffected (can remain `New`).                                                                    |
+| Timeout retries exhausted                | Sets saga to `Cancelled` and completes saga. Does not cancel the Order.                            | Order status unaffected (can remain `New`).                                                                    |
 | Explicit Order completed/cancelled event | Completes corresponding saga handler and requests notification if recipient details permit.        | Authoritative status owned by [[service\|order-api]].                                                          |
 
 ### Key Implementation Rules
 
-- **Authoritative source:** [[service|order-api]] is the single authority for Order completion and cancellation; related decision recorded in `adr-003-separate-order-status-from-finance-saga` (`1.0.0`).
+- **Authoritative source:** [[service|order-api]] is the single authority for Order completion and cancellation. A related decision is in `adr-003-separate-order-status-from-finance-saga` (`1.0.0`).
 - **Non-implication guarantee:** Coordination outcomes (`DeleteBasketCompleteCommand`, `DeleteBasketFailedCommand`, saga `Cancelled`, or notification commands) do not establish payment settlement, shipping execution, or email delivery.

@@ -8,6 +8,6 @@ Engineering invariants and known contract quirks for [[service|catalog-ingestion
 
 ## Ingestion & Vector Indexing Invariants
 
-- **Unprefixed batch trigger topic:** [[service|catalog-ingestion]] is triggered by [[event|ProcessVectorBatchIntegrationEvent]] on [[channel|scheduler.process-vector-batch]]. Unlike `bookworm.{env}.*` domain topics, this topic name is intentionally unprefixed and shared across the scheduler-to-ingestion boundary.
-- **Idempotent Qdrant batch upsert:** Pending book records are read from [[container|catalog-database]], embedded, and upserted into [[container|catalog-vector]] (Qdrant) using deterministic book identifiers so replayed batch triggers safely overwrite existing vectors without creating duplicates.
-- **Queue-backed resilience:** Because pending embedding state remains in PostgreSQL until marked processed, transient batch failures do not require a separate Kafka dead-letter queue—the next scheduled trigger picks up remaining pending rows.
+- **Unprefixed batch trigger topic:** [[event|ProcessVectorBatchIntegrationEvent]] triggers [[service|catalog-ingestion]] on [[channel|scheduler.process-vector-batch]]. Unlike `bookworm.{env}.*` domain topics, this topic name has no prefix and spans the scheduler-to-ingestion boundary.
+- **Idempotent Qdrant batch upsert.** [[service|catalog-ingestion]] reads pending book records from [[container|catalog-database]], embeds them, and upserts vectors into [[container|catalog-vector]] (Qdrant) using deterministic book identifiers. Replayed batch triggers safely overwrite existing vectors without creating duplicates.
+- **Queue-backed resilience:** Pending embedding state stays in PostgreSQL until [[service|catalog-ingestion]] marks it processed. Transient batch failures do not require a separate Kafka dead-letter queue. The next scheduled trigger processes remaining pending records.

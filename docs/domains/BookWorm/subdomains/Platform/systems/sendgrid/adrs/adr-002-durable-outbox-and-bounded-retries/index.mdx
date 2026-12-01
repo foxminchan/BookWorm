@@ -23,14 +23,14 @@ badges:
 ---
 
 :::warning
-This ADR is **Superseded**. [[service|notification-api]] retired its PostgreSQL email outbox and hourly resend job (see [[adr|adr-002-notification-postgresql-email-outbox]] and [[adr|adr-004-notification-scheduled-maintenance-boundary]]), and now operates statelessly with Redis 24-hour idempotency guards and MailKit Polly resilience retries. It is preserved for historical context only.
+This ADR is **Superseded**. [[service|notification-api]] retired its PostgreSQL email outbox and hourly resend job (see [[adr|adr-002-notification-postgresql-email-outbox]] and [[adr|adr-004-notification-scheduled-maintenance-boundary]]). It now runs statelessly with Redis 24-hour idempotency guards and MailKit Polly retries. We keep this ADR for historical context only.
 :::
 
 ## 1. Context & Problem
 
-External email providers such as [[system|sendgrid]] can experience temporary outages, reject malformed requests, or enforce rate limits after BookWorm has already decided to notify a customer.
+External email providers such as [[system|sendgrid]] can suffer temporary outages, reject malformed requests, or enforce rate limits after BookWorm decides to notify a customer.
 
-If BookWorm attempted to send emails directly inside a business transaction, a provider outage would cause lost notifications or fail the customer's primary action. Conversely, retrying every failed delivery forever would flood the provider during an incident, generate duplicate emails, and mask permanent configuration or data errors. The architecture must separate durable internal acceptance of a notification from external delivery attempts, while remaining honest that no distributed integration can guarantee strictly single delivery without trade-offs.
+Sending emails directly inside a business transaction would lose notifications or fail the customer's primary action during an outage. Conversely, retrying failed deliveries forever would flood the provider, generate duplicates, and hide permanent errors. The architecture must separate durable internal acceptance from external delivery attempts. At the same time, no distributed integration can guarantee strictly single delivery without trade-offs.
 
 ## 2. Business Value
 
@@ -45,17 +45,17 @@ The [[system|notification-system]] uses a durable outbox paired with a bounded r
 
 1. **Durable staging**: Before contacting the external provider, the [[system|notification-system]] saves each notification as a durable outbox record.
 2. **Background dispatch**: A background delivery worker picks up eligible items, submits them through [[service|sendgrid-api]], and records the provider's response.
-3. **Bounded retry for temporary issues**: When the provider is temporarily unavailable or throttles traffic, the item is retried on a bounded, observable schedule.
-4. **Terminal failure for permanent issues**: Invalid requests or permanent rejections are marked as terminal failures and stopped rather than retried indefinitely.
-5. **Single advancement on success**: When the provider confirms receipt, the outbox item is marked complete from BookWorm's perspective, carrying a stable identifier across attempts so operators can trace retries and spot potential duplicates.
+3. **Bounded retry for temporary issues**: When the provider is temporarily unavailable or throttles traffic, the worker retries the item on a bounded, observable schedule.
+4. **Terminal failure for permanent issues**: The worker marks invalid requests or permanent rejections as terminal failures and stops retrying them.
+5. **Single advancement on success**: When the provider confirms receipt, the worker marks the outbox item complete. Each attempt carries a stable ID so operators can trace retries and spot duplicates.
 
-Because BookWorm's internal storage and the external email service cannot confirm work in a single shared transaction, a response lost right after the provider accepts a message can make an item eligible for another attempt. Stable identifiers and recorded outcomes make that risk observable rather than hiding it.
+BookWorm's database and the external email service cannot confirm work in one shared transaction. If a response drops right after provider acceptance, the item becomes eligible for another attempt. Stable identifiers and recorded outcomes make that risk visible.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Eventual consistency and operational dependencies**: Notification delivery is asynchronous, meaning teams must monitor queue age, retry counts, and terminal failures, and operate the notification store and worker reliably.
-- **Ambiguous-outcome window**: Even with durable local tracking, a failure between external acceptance and local confirmation can still cause a duplicate email; support workflows must account for that possibility.
-- **Policy requires persisted state**: Limiting batch sizes or short-term sender retries alone does not establish a true lifetime limit—bounded retries require stored attempt counts and an explicit terminal-failure state.
+- **Eventual consistency and operational dependencies**: Notification delivery is asynchronous. Teams must monitor queue age, retry counts, and terminal failures while keeping the notification store and worker healthy.
+- **Ambiguous-outcome window**: Even with durable tracking, a failure between external acceptance and local confirmation can still cause a duplicate email. Support workflows must plan for that possibility.
+- **Policy requires persisted state**: Limiting batch sizes or short-term retries does not set a lifetime limit. Bounded retries require stored attempt counts and an explicit terminal-failure state.
 - **Target design vs. current gap**: An accepted architecture decision sets the target contract, not automatic proof that current code satisfies every guarantee. Until attempt tracking, failure classification, and recovery tests are fully implemented, operations teams must not assume those safeguards are active.
 - **Alternatives rejected**:
   - _Sending without an outbox_: Risks losing notifications whenever the provider or network fails.
@@ -67,8 +67,8 @@ Because BookWorm's internal storage and the external email service cannot confir
 ### Target Outbox & Retry Contract
 
 - **Components**: [[system|notification-system]], outbox, [[service|sendgrid-api]], [[system|sendgrid]].
-- **Storage boundary**: PostgreSQL (local outbox persistence) and the external email provider do not share an atomic transaction; durable local state does not eliminate the ambiguous-outcome window between external submission and recording the provider result.
-- **Required controls before relying on guarantees**: Persisted attempt count, explicit terminal-failure classification, stable notification correlation identifiers, and automated recovery testing covering duplicates, timeouts, rate limits, and provider outages.
+- **Storage boundary**: PostgreSQL and the external email provider do not share an atomic transaction. Durable local state does not remove the ambiguous window between submission and recording results.
+- **Required controls before relying on guarantees**: Keep persisted attempt counts, explicit terminal-failure states, and stable correlation IDs. Run automated recovery tests for duplicates, timeouts, rate limits, and outages.
 
 ### Implementation Alignment Gap
 

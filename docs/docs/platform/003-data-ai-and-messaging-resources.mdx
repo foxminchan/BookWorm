@@ -19,15 +19,15 @@ Each BookWorm bounded context owns its authoritative persistence, isolated behin
 
 | Component                      | Role                                            | Protocol / Interface                        | Persistence / State                                                                                                   | Notes                                                                                                                                     |
 | :----------------------------- | :---------------------------------------------- | :------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| **PostgreSQL Flexible Server** | Relational & event-store persistence            | PostgreSQL 16 (Entra ID auth)               | [[container\|catalog-database]], [[container\|order-database]], [[container\|scheduler-database]]                     | Password auth disabled; PgBouncer in Staging/Prod                                                                                         |
+| **PostgreSQL Flexible Server** | Relational & event-store persistence            | PostgreSQL 16 (Entra ID auth)               | [[container\|catalog-database]], [[container\|order-database]], [[container\|scheduler-database]]                     | Password auth disabled. PgBouncer in Staging and Prod                                                                                     |
 | **Azure Managed Redis**        | Distributed cache, basket state & idempotency   | TLS port `10000` (Entra ID auth)            | [[container\|basket-database]], [[container\|catalog-cache]], [[container\|order-cache]], [[container\|rating-cache]] | Used by [[service\|catalog-api]], [[service\|basket-api]], [[service\|order-api]], [[service\|rating-api]], [[service\|notification-api]] |
 | **Azure Cosmos DB**            | Customer feedback document store                | EF Core Cosmos (Session consistency)        | [[container\|rating-database]] (partitioned by book ID)                                                               | Owned by [[service\|rating-api]] only                                                                                                     |
 | **Azure Storage**              | Blob assets & Azure Functions host state        | HTTPS (TLS 1.2+, Managed Identity)          | [[container\|catalog-blob]], [[container\|chat-session-blob]], Functions host                                         | Public blob access disabled                                                                                                               |
 | **Durable Task Scheduler**     | Durable orchestration state & timers            | Managed Identity auth                       | Order workflow task hub                                                                                               | Owned by [[service\|order-orchestration]] only                                                                                            |
 | **Microsoft Foundry**          | Managed LLM chat, routing & embedding inference | HTTPS (Cognitive Services User RBAC)        | Stateless inference (`S0` + App Insights)                                                                             | Used by [[service\|catalog-api]], [[service\|catalog-ingestion]], [[service\|chat-api]], [[service\|rating-api]]                          |
 | **Kafka Broker**               | Asynchronous event & command transport          | Kafka                                       | Topic logs & dead-letter queues                                                                                       | Wolverine transport with CloudEvents JSON                                                                                                 |
-| **Qdrant Cloud**               | Derived semantic vector search index            | gRPC / HTTP                                 | [[container\|catalog-vector]]                                                                                         | Read by [[service\|catalog-api]]; written by [[service\|catalog-ingestion]]                                                               |
-| **SMTP Relay**                 | External transactional email delivery           | SMTP port `587` ([[service\|sendgrid-api]]) | Stateless relay                                                                                                       | Used by [[service\|notification-api]]; Mailpit in local run mode                                                                          |
+| **Qdrant Cloud**               | Derived semantic vector search index            | gRPC / HTTP                                 | [[container\|catalog-vector]]                                                                                         | [[service\|catalog-api]] reads it. [[service\|catalog-ingestion]] writes to it                                                            |
+| **SMTP Relay**                 | External transactional email delivery           | SMTP port `587` ([[service\|sendgrid-api]]) | Stateless relay                                                                                                       | Used by [[service\|notification-api]]. Mailpit handles local run mode                                                                     |
 
 ## Configuration & Operational Defaults
 
@@ -39,17 +39,17 @@ Each BookWorm bounded context owns its authoritative persistence, isolated behin
 | [[service\|catalog-ingestion]]   | [[container\|catalog-database]] (read)           | —                                 | Kafka trigger + PostgreSQL outbox | [[container\|catalog-vector]] (write), Foundry, host storage        |
 | [[service\|basket-api]]          | [[container\|basket-database]]                   | [[container\|basket-database]]    | Kafka                             | No SQL database                                                     |
 | [[service\|order-api]]           | [[container\|order-database]] (EF Core + Marten) | [[container\|order-cache]]        | Kafka + PostgreSQL outbox/inbox   | —                                                                   |
-| [[service\|order-orchestration]] | Durable Task Scheduler                           | —                                 | Kafka                             | Host storage; no PostgreSQL                                         |
-| [[service\|rating-api]]          | [[container\|rating-database]]                   | [[container\|rating-cache]]       | Kafka + Cosmos DB persistence     | Foundry; no PostgreSQL                                              |
-| [[service\|chat-api]]            | [[container\|chat-session-blob]]                 | —                                 | —                                 | Foundry; no PostgreSQL, Redis, or Kafka                             |
+| [[service\|order-orchestration]] | Durable Task Scheduler                           | —                                 | Kafka                             | Host storage. No PostgreSQL                                         |
+| [[service\|rating-api]]          | [[container\|rating-database]]                   | [[container\|rating-cache]]       | Kafka + Cosmos DB persistence     | Foundry. No PostgreSQL                                              |
+| [[service\|chat-api]]            | [[container\|chat-session-blob]]                 | —                                 | —                                 | Foundry. No PostgreSQL, Redis, or Kafka                             |
 | [[service\|mcp-server]]          | — (stateless)                                    | —                                 | —                                 | —                                                                   |
-| [[service\|notification-api]]    | —                                                | Redis (FusionCache + idempotency) | Kafka                             | MailKit + Mjml.Net over SMTP; no PostgreSQL                         |
+| [[service\|notification-api]]    | —                                                | Redis (FusionCache + idempotency) | Kafka                             | MailKit + Mjml.Net over SMTP. No PostgreSQL                         |
 | [[service\|scheduler-service]]   | [[container\|scheduler-database]]                | —                                 | Kafka + PostgreSQL outbox/inbox   | —                                                                   |
 
 ### Kafka Messaging Conventions
 
 - **Transport:** Wolverine with Kafka transport and CloudEvents JSON serialization (propagates W3C trace context, request ID, and user identity).
-- **Default topic naming:** `bookworm.{env}.{owner-service}.{topic-name}` (exception: `scheduler.process-vector-batch` is unprefixed).
+- **Default topic naming:** `bookworm.{env}.{owner-service}.{topic-name}` (exception: `scheduler.process-vector-batch` has no prefix).
 - **Dead-letter queues:** One native dead-letter queue per service (`bookworm.{env}.{service}.dead-letter-queue`).
 - **Retry policy:** Cooldowns of `50ms`, `250ms`, and `1s` with full jitter before routing to the native dead-letter queue.
 
@@ -107,7 +107,7 @@ Foundry provisions SKU `S0` with an `Agents` capability host and links Applicati
 <Admonition type="warning" title="Restrict Network & CORS Policies Before Production">
 	Azure Storage Blob CORS currently permits all origins (`*`, 1-hour cache), and Durable Task
 	Scheduler declares an open IP allowlist (`0.0.0.0/0`). Restrict both to known gateway and workload
-	boundaries before Production; see [[doc|operational/004-security-hardening-checklist]].
+	boundaries before Production. See [[doc|operational/004-security-hardening-checklist]].
 </Admonition>
 
 <Admonition type="info" title="PostgreSQL Database Isolation">

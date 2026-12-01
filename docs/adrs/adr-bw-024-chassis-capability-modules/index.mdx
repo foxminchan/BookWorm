@@ -29,21 +29,21 @@ x-scope: "Shared building blocks"
 
 ## Context & Problem Statement
 
-`BookWorm.Chassis` grew into a single monolithic building-block assembly (~9.9k LOC across 14 folders) referenced by `BookWorm.ServiceDefaults`. Because every backend service references `ServiceDefaults`, all services transitively inherited every infrastructure package in `BookWorm.Chassis` (Wolverine/Kafka/Marten, EF Core/Npgsql, Microsoft.Identity.Web, A2A/MCP/Agent Governance/Qdrant, Refit, gRPC client factories) even when using only a small subset.
+`BookWorm.Chassis` grew into a single monolithic building-block assembly (~9.9k LOC across 14 folders) referenced by `BookWorm.ServiceDefaults`. Because every backend service references `ServiceDefaults`, all services transitively inherited every infrastructure package in `BookWorm.Chassis` even when using only a small subset. Those packages include Wolverine/Kafka/Marten, EF Core/Npgsql, Microsoft.Identity.Web, A2A/MCP/Agent Governance/Qdrant, Refit, and gRPC client factories.
 
 ## Decision Drivers
 
 - **Reduced transitive surface:** Services should reference only the infrastructure packages they actually use.
-- **Compiler & ArchTest enforcement:** Module boundaries should be enforced at compile time via project references and verified by `BookWorm.ArchTests`.
+- **Compiler & ArchTest enforcement:** Project references should enforce module boundaries at compile time, and `BookWorm.ArchTests` should verify them.
 - **Zero breaking API changes:** Existing `BookWorm.Chassis.*` namespaces and public APIs remain unchanged.
 
 ## Options Considered
 
-| Option                                                                          | Pros                                                                                                                               | Cons                                                                                              |
-| :------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
-| **Split `BookWorm.Chassis` into capability-based `BookWorm.Chassis.*` modules** | Preserves namespaces and `BookWorm.*.Extensions` ArchTest conventions; minimal consumer code churn; compiler-enforced dependencies | Slightly more `.csproj` files to maintain in `BookWorm.slnx`                                      |
-| **Keep monolithic `BookWorm.Chassis`**                                          | Single project reference                                                                                                           | Every service inherits all AI, Security, EventBus, and Data packages transitively                 |
-| **Flat assembly names (`BookWorm.EventBus`, etc.)**                             | Shorter names                                                                                                                      | Breaks `BookWorm.*.Extensions` ArchTest wildcard conventions and requires broad namespace renames |
+| Option                                                                          | Pros                                                                                                                                      | Cons                                                                                              |
+| :------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| **Split `BookWorm.Chassis` into capability-based `BookWorm.Chassis.*` modules** | Preserves namespaces and `BookWorm.*.Extensions` ArchTest conventions with minimal consumer code churn and compiler-enforced dependencies | Slightly more `.csproj` files to maintain in `BookWorm.slnx`                                      |
+| **Keep monolithic `BookWorm.Chassis`**                                          | Single project reference                                                                                                                  | Every service inherits all AI, Security, EventBus, and Data packages transitively                 |
+| **Flat assembly names (`BookWorm.EventBus`, etc.)**                             | Shorter names                                                                                                                             | Breaks `BookWorm.*.Extensions` ArchTest wildcard conventions and requires broad namespace renames |
 
 ## Decision & Consequences
 
@@ -59,5 +59,5 @@ x-scope: "Shared building blocks"
 
 ### Consequences
 
-- **Positive:** `BookWorm.ServiceDefaults` references only Core (`BookWorm.Chassis`) and drops `Grpc.AspNetCore.HealthChecks`, `Grpc.AspNetCore.Server.ClientFactory`, and OpenAPI source-generator interceptors; each service opts in only to the `BookWorm.Chassis.*` modules it uses, enforced by `CyclicDependencyTests` in `BookWorm.ArchTests`.
-- **Negative:** Services that use gRPC client references (`Basket`, `McpTools`, `Ordering`) now add `using BookWorm.Chassis.Http;` alongside an explicit project reference to `BookWorm.Chassis.Http`, and HTTP API services (`Basket`, `Catalog`, `Chat`, `Ordering`, `Rating`) explicitly reference `BookWorm.Chassis.Endpoints` and import `BookWorm.Chassis.Endpoints.OpenApi`.
+- **Positive:** `BookWorm.ServiceDefaults` references only Core (`BookWorm.Chassis`) and drops `Grpc.AspNetCore.HealthChecks`, `Grpc.AspNetCore.Server.ClientFactory`, and OpenAPI source-generator interceptors. Each service opts in only to the `BookWorm.Chassis.*` modules it uses, which `CyclicDependencyTests` in `BookWorm.ArchTests` enforces.
+- **Negative:** Services that use gRPC client references (`Basket`, `McpTools`, `Ordering`) now add `using BookWorm.Chassis.Http;` and reference `BookWorm.Chassis.Http` explicitly. HTTP API services (`Basket`, `Catalog`, `Chat`, `Ordering`, `Rating`) explicitly reference `BookWorm.Chassis.Endpoints` and import `BookWorm.Chassis.Endpoints.OpenApi`.

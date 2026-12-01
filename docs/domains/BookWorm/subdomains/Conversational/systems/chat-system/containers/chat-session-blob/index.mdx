@@ -30,7 +30,7 @@ Chat Session Blob Storage (`chatting-blob`) is the authoritative Azure Blob Stor
 | Property                            | Value                                                                          |
 | :---------------------------------- | :----------------------------------------------------------------------------- |
 | **Bounded Context / Owner**         | Conversational — [[team\|ai-capabilities-team]]                                |
-| **Engine / Technology**             | Azure Blob Storage (Azure Storage Account in cloud; Azurite emulator locally)  |
+| **Engine / Technology**             | Azure Blob Storage (Azure Storage Account in cloud, Azurite emulator locally)  |
 | **Store Type**                      | Object Storage                                                                 |
 | **Primary Writer(s)**               | [[service\|chat-api]]                                                          |
 | **Primary Reader(s)**               | [[service\|chat-api]]                                                          |
@@ -44,16 +44,16 @@ Chat Session Blob Storage (`chatting-blob`) is the authoritative Azure Blob Stor
 | :-------------------------- | :--------------------------------------------------- | :---------------------------------------------------------------- | :------------------------------------------------------ |
 | `chatting-blob` / `ag-ui/*` | Serialized AG-UI workflow conversation session state | Indefinite (verify any externally managed Azure lifecycle policy) | Updated per conversation turn by [[service\|chat-api]]. |
 
-Conversational state is intentionally split by concern: AG-UI workflow sessions live in `chatting-blob`, long-term user reading preferences live in Microsoft Foundry memory, agent scratchpads live on local ephemeral filesystem storage, and business domain records remain in their owning service stores.
+BookWorm splits conversational state by concern. AG-UI workflow sessions live in `chatting-blob`, and long-term user reading preferences live in Microsoft Foundry memory. Agent scratchpads live on local ephemeral filesystem storage, and business domain records remain in their owning service stores.
 
 ## Consistency, Isolation & Security Guardrails
 
-- **Confidential data & PII masking:** Conversation transcripts can contain customer preferences and session context even though Presidio PII middleware masks detected PII before model calls and outputs. Public blob access is disabled (`AllowBlobPublicAccess = false`), and access is restricted to [[service|chat-api]] via Managed Identity RBAC (`StorageBlobDataContributor`).
+- **Confidential data & PII masking:** Conversation transcripts can contain customer preferences and session context. Presidio PII middleware masks detected PII before model calls and outputs. Infrastructure disables public blob access (`AllowBlobPublicAccess = false`) and restricts access to [[service|chat-api]] via Managed Identity RBAC (`StorageBlobDataContributor`).
 - **Startup readiness:** [[service|chat-api]] waits for `chatting-blob` health before accepting `/ag-ui` traffic.
 - **No domain state leakage:** Business entities (books, baskets, orders, reviews) are never persisted in `chatting-blob`.
 
 :::warning
-**Strict Single-Service & Shared Account Isolation:** `chatting-blob` shares the Azure Storage Account with [[container|catalog-blob]] and Azure Functions host storage. No other BookWorm service or agent may read or write `chatting-blob` directly; all conversational interactions must flow through [[service|chat-api]].
+**Strict Single-Service & Shared Account Isolation:** `chatting-blob` shares the Azure Storage Account with [[container|catalog-blob]] and Azure Functions host storage. No other BookWorm service or agent may read or write `chatting-blob` directly. All conversational interactions must flow through [[service|chat-api]].
 :::
 
 ## Operational & Resilience Notes
@@ -61,8 +61,8 @@ Conversational state is intentionally split by concern: AG-UI workflow sessions 
 <AccordionGroup>
 <Accordion title="Hosting, redundancy, and environment parity">
 
-- **Local vs. Cloud:** Local development uses a persistent Azurite emulator with Azure Storage Explorer; cloud environments use Azure Storage Account with TLS 1.2 minimum (`StandardLrs` in Dev, `StandardZrs` in Staging, `StandardGzrs` in Production).
-- **Retention governance:** Because no automatic blob lifecycle policy is declared in repository infrastructure templates, coordinate any GDPR/retention purge policies directly at the Azure Storage Account level.
+- **Local vs. Cloud:** Local development uses a persistent Azurite emulator with Azure Storage Explorer. Cloud environments use Azure Storage Account with TLS 1.2 minimum (`StandardLrs` in Dev, `StandardZrs` in Staging, `StandardGzrs` in Production).
+- **Retention governance:** Repository infrastructure templates declare no automatic blob lifecycle policy. Coordinate any GDPR or retention purge policies directly at the Azure Storage Account level.
 
 </Accordion>
 </AccordionGroup>

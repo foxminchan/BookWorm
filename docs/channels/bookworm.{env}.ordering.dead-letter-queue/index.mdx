@@ -45,8 +45,8 @@ This dead-letter channel captures Finance basket-cleanup outcome commands that [
 | **Address Pattern**               | `bookworm.{env}.ordering.dead-letter-queue`                                                                                              |
 | **Upstream Source Channels**      | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-complete]], [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-failed]] |
 | **Routing Triggers**              | Exhausted transient retries (database/service faults) or immediate poison/deserialization errors                                         |
-| **Retention / Inspection Window** | Governed by Kafka broker retention policy; inspect and triage before broker expiry                                                       |
-| **Replay Safety**                 | Idempotent for cleanup-complete; requires manual validation for cleanup-failed (soft-deletes order)                                      |
+| **Retention / Inspection Window** | Kafka broker retention policy governs retention. Inspect and triage records before broker expiry                                         |
+| **Replay Safety**                 | Idempotent for cleanup-complete. Requires manual validation for cleanup-failed because it soft-deletes the order                         |
 
 ## Triage & Replay Guardrails
 
@@ -63,7 +63,7 @@ Follow the operational triage procedures in [[doc|operational/003-incident-respo
 <Accordion title="Retention & Correlation Notes">
 
 - **Preserved metadata:** Records retain the `orderId` Kafka partition key, CloudEvents envelope, and failure context.
-- **Missing order handling:** If an order has already been removed, replaying a cleanup-failed command is a safe no-op.
+- **Missing order handling:** If an order is no longer present, replaying a cleanup-failed command is a safe no-op.
 
 </Accordion>
 

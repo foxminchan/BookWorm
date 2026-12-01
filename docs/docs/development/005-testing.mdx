@@ -71,7 +71,7 @@ bun run lint
 bun run test
 ```
 
-For browser journeys, install the Playwright browser once with `bunx turbo run playwright:install`, ensure the target application is already available, then run `bun run e2e`. The browser suite is not part of the shared pull-request test job; see [[doc|development/008-testing-matrix]].
+For browser journeys, install the Playwright browser once with `bunx turbo run playwright:install`. Ensure the target application is running, then run `bun run e2e`. The browser suite is not part of the shared pull-request test job. See [[doc|development/008-testing-matrix]].
 
 Run documentation checks from the documentation workspace:
 
@@ -83,15 +83,15 @@ bun run build
 
 ## Understand results
 
-- A passing run exits successfully with **zero failed tests**. Review skipped tests and ensure they were intentionally skipped.
+- A passing run exits successfully with **zero failed tests**. Review skipped tests and confirm each skip is intentional.
 - TUnit reports the discovered, passed, failed, and skipped test counts. Use the failed test name and assertion output to locate the first failure.
-- If provider verification reports a missing or outdated contract, rerun `mise run test:contracts` so consumer contracts are generated first.
+- If provider verification reports a missing or outdated contract, rerun `mise run test:contracts` to regenerate consumer contracts first.
 - CI publishes test and coverage reports as artifacts when the corresponding workflow produces them.
 - No backend `.IntegrationTests` projects currently exist. Do not treat the absence of that layer as a failed or skipped suite.
 
 <Admonition type="info" title="Container requirement">
 	Backend unit, architecture, and message contract suites do not require Docker. Browser end-to-end
-	checks require an available application environment; choose the appropriate test layer in
+	checks require a running application environment. Choose the appropriate test layer in
 	[[doc|development/008-testing-matrix]].
 </Admonition>
 

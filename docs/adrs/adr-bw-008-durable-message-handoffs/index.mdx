@@ -39,16 +39,16 @@ A service can crash or restart after committing local state but before publishin
 
 ## Options Considered
 
-| Option                                                      | Pros                                                                   | Cons                                                             |
-| :---------------------------------------------------------- | :--------------------------------------------------------------------- | :--------------------------------------------------------------- |
-| **Match durable handoffs to each service's native storage** | Atomic outbox where relational DBs exist; lightweight guards elsewhere | Recovery tooling varies slightly by service storage type         |
-| **Mandate PostgreSQL outbox for every service**             | Uniform SQL outbox pattern everywhere                                  | Forces unnecessary databases onto stateless/Redis services       |
-| **In-memory fire-and-forget publishing**                    | Minimal setup                                                          | Process crashes permanently lose pending integration events      |
-| **Distributed two-phase commit (2PC)**                      | Attempts atomic cross-system commits                                   | Fragile, unsupported by external APIs, and degrades availability |
+| Option                                                      | Pros                                                                       | Cons                                                             |
+| :---------------------------------------------------------- | :------------------------------------------------------------------------- | :--------------------------------------------------------------- |
+| **Match durable handoffs to each service's native storage** | Atomic outbox where relational DBs exist, and lightweight guards elsewhere | Recovery tooling varies slightly by service storage type         |
+| **Mandate PostgreSQL outbox for every service**             | Uniform SQL outbox pattern everywhere                                      | Forces unnecessary databases onto stateless/Redis services       |
+| **In-memory fire-and-forget publishing**                    | Minimal setup                                                              | Process crashes permanently lose pending integration events      |
+| **Distributed two-phase commit (2PC)**                      | Attempts atomic cross-system commits                                       | Fragile, unsupported by external APIs, and degrades availability |
 
 ## Decision & Consequences
 
-**Chosen Option:** Persist broker handoffs using each service's native durability mechanism (transactional PostgreSQL outboxes in [[service|catalog-api]], [[service|order-api]], and [[service|scheduler-service]]; Cosmos DB outbox in [[service|rating-api]]; Azure Durable Task Scheduler orchestration state in [[service|order-orchestration]]; and Redis idempotency guards and DLQs in Redis/stateless workers). All consumers must treat delivery as at-least-once and handle duplicates idempotently.
+**Chosen Option:** Persist broker handoffs using each service's native durability mechanism. Use transactional PostgreSQL outboxes in [[service|catalog-api]], [[service|order-api]], and [[service|scheduler-service]], and a Cosmos DB outbox in [[service|rating-api]]. Use Azure Durable Task Scheduler orchestration state in [[service|order-orchestration]], and Redis idempotency guards and DLQs in Redis and stateless workers. All consumers must treat delivery as at-least-once and handle duplicates idempotently.
 
 - **Positive:** Prevents lost events on crash without burdening stateless services with extra databases.
 - **Negative:** Operators must understand both SQL outbox inspection and Redis/DLQ recovery paths.

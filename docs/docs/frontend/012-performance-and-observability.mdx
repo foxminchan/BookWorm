@@ -24,9 +24,9 @@ The visual below shows how frontend server runtimes export OpenTelemetry traces 
 
 ## Architectural Principles & Rules
 
-- **Core Web Vitals discipline:** Public **Storefront** pages optimize for fast Largest Contentful Paint (LCP), minimal Cumulative Layout Shift (CLS) via explicit image dimensions and skeleton fallbacks, and low Interaction to Next Paint (INP) by keeping client hydration islands small.
-- **Bundle & dependency isolation:** Heavy client dependencies—such as the conversational AI runtime—are scoped strictly to **Storefront** so **Commerce** checkout and **Backoffice** bundles remain lean.
-- **OpenTelemetry instrumentation:** Every frontend server runtime initializes the shared OpenTelemetry Node SDK at startup, propagating W3C trace context through **API Gateway** calls to backend capability services and exporting telemetry via OTLP.
+- **Core Web Vitals discipline:** Public **Storefront** pages optimize for fast Largest Contentful Paint (LCP). They minimize Cumulative Layout Shift (CLS) via explicit image dimensions and skeleton fallbacks. They also keep Interaction to Next Paint (INP) low through small client hydration islands.
+- **Bundle & dependency isolation:** Engineers scope heavy client dependencies—such as the conversational AI runtime—strictly to **Storefront** so **Commerce** checkout and **Backoffice** bundles remain lean.
+- **OpenTelemetry instrumentation:** Every frontend server runtime initializes the shared OpenTelemetry Node SDK at startup. It propagates W3C trace context through **API Gateway** calls to backend capability services and exports telemetry via OTLP.
 - **Graceful degradation:** Transient network errors, upstream timeouts, and rate limits surface non-blocking user feedback (offline/rate-limit banners and retry actions) rather than unhandled white-screen crashes.
 
 <Admonition type="tip" title="Keep Client Bundles Lean with Server Components">
@@ -37,19 +37,19 @@ The visual below shows how frontend server runtimes export OpenTelemetry traces 
 
 ## Patterns & Boundaries
 
-| Concern / Surface             | Architectural Approach                                                                      | Responsibility Boundary                                                                           | Key Trade-off                                                                                          |
-| :---------------------------- | :------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------- |
-| **Bundle & Dependency Scope** | App-scoped heavy features (AI chat in **Storefront** only) + tree-shakeable shared packages | Application surfaces own feature dependencies; foundation/domain layers avoid heavy runtime bloat | Requires discipline when adding shared UI or utility dependencies                                      |
-| **Server Telemetry**          | Shared OpenTelemetry startup instrumentation per Next.js server runtime                     | Foundation telemetry layer owns SDK setup; Aspire/Azure environment owns OTLP collector           | Captures server-side SSR and proxy traces; browser RUM requires dedicated client-side beacons if added |
-| **Correlation & Diagnostics** | Request correlation headers (`Request-Id`) and gateway zone headers (`X-Mfe-Zone`)          | Transport layer stamps correlation IDs; **API Gateway** stamps zone routing headers               | Simplifies cross-tier log correlation across browser, Next.js, gateway, and .NET APIs                  |
-| **Resilient Degradation**     | Route-level error boundaries, bounded transport retries, and SSE exponential backoff        | Feature slices own fallback UI; transport layer owns bounded retry and backoff logic              | Bounded retries slightly delay final error display in exchange for higher transient recovery           |
+| Concern / Surface             | Architectural Approach                                                                      | Responsibility Boundary                                                                               | Key Trade-off                                                                                          |
+| :---------------------------- | :------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
+| **Bundle & Dependency Scope** | App-scoped heavy features (AI chat in **Storefront** only) + tree-shakeable shared packages | Application surfaces own feature dependencies. Foundation and domain layers avoid heavy runtime bloat | Requires discipline when adding shared UI or utility dependencies                                      |
+| **Server Telemetry**          | Shared OpenTelemetry startup instrumentation per Next.js server runtime                     | Foundation telemetry layer owns SDK setup. Aspire/Azure environment owns the OTLP collector           | Captures server-side SSR and proxy traces. Browser RUM requires dedicated client-side beacons if added |
+| **Correlation & Diagnostics** | Request correlation headers (`Request-Id`) and gateway zone headers (`X-Mfe-Zone`)          | Transport layer stamps correlation IDs. **API Gateway** stamps zone routing headers                   | Simplifies cross-tier log correlation across browser, Next.js, gateway, and .NET APIs                  |
+| **Resilient Degradation**     | Route-level error boundaries, bounded transport retries, and SSE exponential backoff        | Feature slices own fallback UI. Transport layer owns bounded retry and backoff logic                  | Bounded retries slightly delay final error display in exchange for higher transient recovery           |
 
 <Accordion title="Core Web Vitals & Operational Budgets">
 
 - **LCP (Largest Contentful Paint):** Protected on **Storefront** by server-side rendering, component caching, and optimized responsive images.
 - **CLS (Cumulative Layout Shift):** Prevented across all surfaces by reserving image aspect ratios and matching Suspense skeleton geometry to loaded content.
 - **INP (Interaction to Next Paint):** Protected by keeping ephemeral client state minimal, avoiding unnecessary full-tree re-renders, and isolating streaming updates.
-- **Observability Sink:** Local development streams traces and logs to the **Aspire Dashboard**; Azure deployments export to **Log Analytics Workspace**.
+- **Observability Sink:** Local development streams traces and logs to the **Aspire Dashboard**. Azure deployments export telemetry to **Log Analytics Workspace**.
 
 </Accordion>
 

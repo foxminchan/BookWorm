@@ -40,7 +40,7 @@ properties:
       - name: discountPrice
         type: decimal
         required: false
-        description: Optional sale price; must be non-negative and not exceed originalPrice.
+        description: Optional sale price. Must be non-negative and not exceed originalPrice.
   - name: status
     type: string
     required: true
@@ -99,7 +99,7 @@ properties:
 
 ## Domain Role & Boundary
 
-**Book** is the central Aggregate Root in the [[domain|catalog]] bounded context, representing a sellable title with its descriptive metadata, pricing value object, availability status, taxonomy associations, and derived rating summary. Owned by [[service|catalog-api]] (with vector index synchronization handled by [[service|catalog-ingestion]]), it serves as the single source of truth for product discovery and checkout price resolution. It explicitly does **not** own customer shopping baskets ([[domain|shopping]]), locked purchase-time order prices ([[domain|ordering]]), or individual customer reviews ([[domain|reviews]]).
+**Book** is the central Aggregate Root in the [[domain|catalog]] bounded context. It represents a sellable title with descriptive metadata, pricing value object, availability status, taxonomy links, and derived rating summary. Owned by [[service|catalog-api]] (with vector index synchronization handled by [[service|catalog-ingestion]]), it serves as the single source of truth for product discovery and checkout price resolution. It explicitly does **not** own customer shopping baskets ([[domain|shopping]]), locked purchase-time order prices ([[domain|ordering]]), or individual customer reviews ([[domain|reviews]]).
 
 ## Entity Profile
 
@@ -120,18 +120,18 @@ properties:
 
 | Attribute                       | Business Rule / Constraint                                                                 | Sensitivity / Notes          |
 | :------------------------------ | :----------------------------------------------------------------------------------------- | :--------------------------- |
-| `name`                          | Required; non-whitespace, max 50 characters, indexed for lookup.                           | Public                       |
-| `description`                   | Required on persistence and update; non-whitespace, max 1,000 characters.                  | Public                       |
-| `price`                         | Embedded value object (`originalPrice >= 0`; `discountPrice >= 0` and `<= originalPrice`). | Monetary precision `(18, 2)` |
-| `status`                        | Defaults to `InStock`; transitions between `InStock` and `OutOfStock`.                     | Availability indicator only  |
-| `averageRating`, `totalReviews` | Default to `0.0` and `0`; updated exclusively via asynchronous feedback events.            | Derived projection           |
-| `categoryId`, `publisherId`     | Nullable taxonomy references; cleared to null if the parent taxonomy is deleted.           | Optional foreign keys        |
+| `name`                          | Required. Non-whitespace, max 50 characters, indexed for lookup.                           | Public                       |
+| `description`                   | Required on persistence and update. Non-whitespace, max 1,000 characters.                  | Public                       |
+| `price`                         | Embedded value object (`originalPrice >= 0`, `discountPrice >= 0` and `<= originalPrice`). | Monetary precision `(18, 2)` |
+| `status`                        | Defaults to `InStock`. Transitions between `InStock` and `OutOfStock`.                     | Availability indicator only  |
+| `averageRating`, `totalReviews` | Default to `0.0` and `0`. Updated exclusively via asynchronous feedback events.            | Derived projection           |
+| `categoryId`, `publisherId`     | Nullable taxonomy references. Cleared to null when you delete the parent taxonomy.         | Optional foreign keys        |
 
 ## Domain Invariants & Lifecycle
 
 - **Pricing integrity:** Original price cannot be negative, and an optional discount price must be non-negative and never exceed the original price.
 - **Availability semantics:** New books default to `InStock`. Catalog availability indicates listing status for discovery and never acts as an inventory reservation or fulfillment guarantee.
-- **Derived rating summary:** `averageRating` and `totalReviews` are rebuilt from [[domain|reviews]] events; removing the last review resets both fields to `0`.
+- **Derived rating summary:** [[service|catalog-api]] rebuilds `averageRating` and `totalReviews` from [[domain|reviews]] events. Removing the last review resets both fields to `0`.
 - **Soft-delete isolation:** Deleting a book marks `isDeleted = true` rather than removing the record, automatically hiding the book and its author links from standard catalog queries.
 - **Taxonomy replacement:** Updating a book replaces its credited [[entity|author]] links as a complete set.
 

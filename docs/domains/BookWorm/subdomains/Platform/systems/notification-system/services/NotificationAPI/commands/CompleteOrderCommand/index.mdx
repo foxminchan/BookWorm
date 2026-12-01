@@ -18,16 +18,16 @@ owners:
 
 ## Overview
 
-| Property                             | Value                                                                                |
-| :----------------------------------- | :----------------------------------------------------------------------------------- |
-| **Bounded Context**                  | Platform / Notifications                                                             |
-| **Producer**                         | [[service\|order-orchestration]]                                                     |
-| **Consumer(s)**                      | [[service\|notification-api]]                                                        |
-| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                         |
-| **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.finance.complete-order]]                         |
-| **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]                 |
-| **Partition Key**                    | `OrderId`                                                                            |
-| **Delivery / Idempotency Guarantee** | At-least-once delivery; consumed with Redis-backed 24-hour idempotency keyed by `id` |
+| Property                             | Value                                                                                 |
+| :----------------------------------- | :------------------------------------------------------------------------------------ |
+| **Bounded Context**                  | Platform / Notifications                                                              |
+| **Producer**                         | [[service\|order-orchestration]]                                                      |
+| **Consumer(s)**                      | [[service\|notification-api]]                                                         |
+| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                          |
+| **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.finance.complete-order]]                          |
+| **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]                  |
+| **Partition Key**                    | `OrderId`                                                                             |
+| **Delivery / Idempotency Guarantee** | At-least-once delivery. Consumed with Redis-backed 24-hour idempotency keyed by `id`. |
 
 :::note
 `CompleteOrderCommand` requests a completion confirmation email only. To transition an order's authoritative status to `Completed`, call [[command|CompleteOrder]].
@@ -37,20 +37,20 @@ owners:
 
 ### Command Payload
 
-| Name           | Type                   | Required | Constraints                                   | Description                                                                                  |
-| :------------- | :--------------------- | :------- | :-------------------------------------------- | :------------------------------------------------------------------------------------------- |
-| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                                        | Unique message identifier used for 24-hour Redis deduplication                               |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp                        | UTC timestamp when the command was created                                                   |
-| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID; Kafka partition key               | Identifier of the completed order                                                            |
-| `fullName`     | `string \| null`       | No       | Nullable (defaults to `"Customer"` when null) | Customer display name                                                                        |
-| `email`        | `string \| null`       | No       | Nullable                                      | Recipient email address; null, empty, or whitespace values skip email rendering and delivery |
-| `totalMoney`   | `number`               | Yes      | Non-negative monetary amount                  | Final order total displayed in the completion email template                                 |
+| Name           | Type                   | Required | Constraints                                   | Description                                                                                   |
+| :------------- | :--------------------- | :------- | :-------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                                        | Unique message identifier used for 24-hour Redis deduplication                                |
+| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp                        | UTC timestamp when [[service\|order-orchestration]] created the command                       |
+| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID, Kafka partition key               | Identifier of the completed order                                                             |
+| `fullName`     | `string \| null`       | No       | Nullable (defaults to `"Customer"` when null) | Customer display name                                                                         |
+| `email`        | `string \| null`       | No       | Nullable                                      | Recipient email address. Null, empty, or whitespace values skip email rendering and delivery. |
+| `totalMoney`   | `number`               | Yes      | Non-negative monetary amount                  | Final order total displayed in the completion email template                                  |
 
 ## Delivery Guarantees & Error Handling
 
 | Condition                          | System Behavior                                                                                                   | Recovery / Compensation                                                                         |
 | :--------------------------------- | :---------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
-| Duplicate delivery within 24 hours | Consumer skips reprocessing via Redis-backed 24-hour idempotency keyed by `id`                                    | Safe at-least-once delivery; newly published commands with a different `id` execute again       |
+| Duplicate delivery within 24 hours | Consumer skips reprocessing via Redis-backed 24-hour idempotency keyed by `id`                                    | Safe at-least-once delivery. Newly published commands with a different `id` execute again.      |
 | Blank or `null` `email`            | Consumer returns without error and skips template rendering and SMTP submission                                   | No action required                                                                              |
 | Transient SMTP or network failure  | Retried by the notification resilience pipeline (circuit breaker, exponential backoff with jitter, `30s` timeout) | Exhausted retries route to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] |
 | Permanent SMTP failure             | Retried with cooldown (`50ms`, `250ms`, `1s` with full jitter)                                                    | Routed to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]                  |

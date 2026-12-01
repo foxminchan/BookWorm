@@ -26,7 +26,7 @@ badges:
 
 ## 1. Context & Problem
 
-To answer customer questions and support recommendations, the shared AI integration adapter must combine book information owned by [[domain|catalog]] with reader feedback owned by [[domain|reviews]]. Reading directly from those services' underlying databases would bypass established service boundaries, couple the AI adapter to internal storage schemas, and force the adapter to duplicate domain query and authorization logic.
+To answer customer questions and support recommendations, the shared AI integration adapter must combine book information owned by [[domain|catalog]] with reader feedback owned by [[domain|reviews]]. Reading directly from those services' underlying databases would bypass established service boundaries and couple the AI adapter to internal storage schemas. It would also force the adapter to duplicate domain query and authorization logic.
 
 BookWorm needed a clear rule for how the AI integration layer sources domain data while letting Catalog and Reviews evolve independently.
 
@@ -34,7 +34,7 @@ BookWorm needed a clear rule for how the AI integration layer sources domain dat
 
 - **Independent domain evolution**: Catalog and Reviews teams can redesign or optimize their internal databases without breaking AI integrations.
 - **Consistent business rules and security**: Reusing domain service interfaces ensures AI lookups respect the exact same query semantics and authorization checks as every other consumer.
-- **Transparent reliability**: When an upstream domain service is unavailable, the failure is surfaced honestly rather than disguised as missing or empty data, preventing misleading AI answers.
+- **Transparent reliability**: When an upstream domain service is unavailable, the adapter surfaces the failure honestly instead of disguising it as missing or empty data. This prevents misleading AI answers.
 - **Zero data-sync overhead**: Avoiding a separate copy of catalog or review data removes synchronization pipelines, stale-cache repair jobs, and storage duplication costs.
 
 ## 3. How It Works
@@ -44,18 +44,18 @@ The shared AI integration server acts purely as a live pass-through adapter to t
 1. When an AI client requests book details or catalog searches, the adapter forwards the request to the Catalog service.
 2. When an AI client requests reviews or ratings, the adapter forwards the request to the Rating service.
 3. The adapter never connects directly to the Catalog or Rating databases, and it does not store or cache its own copy of domain records.
-4. Results returned by the domain services are packaged into the AI integration format and returned to the caller. If an upstream service fails or denies access, the adapter reports the error clearly instead of pretending no books or reviews exist.
+4. The adapter packages results from the domain services into the AI integration format and returns them to the caller. If an upstream service fails or denies access, the adapter reports the error clearly instead of returning empty results.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Upstream dependency vs. schema coupling**: Routing through domain APIs adds a network hop and makes AI lookups depend on upstream API availability, latency, and authorization policies—an intentional trade-off to avoid brittle direct database coupling.
+- **Upstream dependency vs. schema coupling**: Routing through domain APIs adds a network hop. It makes AI lookups depend on upstream API availability, latency, and authorization policies, avoiding brittle database coupling.
 - **Adapter maintenance on API changes**: Because the adapter consumes domain service contracts, changes to Catalog or Rating APIs may require corresponding updates to the adapter.
-- **No atomic cross-domain snapshot**: Combining data from multiple domain APIs means each source may reflect slightly different latency and freshness; the adapter does not provide a single point-in-time snapshot across domains.
+- **No atomic cross-domain snapshot**: Combining data from multiple domain APIs means each source may reflect slightly different latency and freshness. The adapter does not provide a single point-in-time snapshot across domains.
 - **Infrastructure alignment required**: Network policies, service discovery, and identity permissions must explicitly allow the integration server to reach and authenticate with each upstream domain API.
 
 ### Alternatives Evaluated
 
-- **Query Catalog and Rating databases directly**: Rejected because it saves a service hop at the cost of coupling to private schemas, sharing database credentials, and bypassing domain boundaries.
+- **Query Catalog and Rating databases directly**: Rejected because it saves a service hop at the cost of coupling to private schemas. It also shares database credentials and bypasses domain boundaries.
 - **Replicate domain data into an adapter-owned store**: Rejected because it creates a second data set requiring synchronization, freshness guarantees, and repair workflows.
 - **Duplicate domain rules inside the adapter**: Rejected because business logic in the adapter would inevitably drift from the authoritative Catalog and Rating services.
 
@@ -63,7 +63,7 @@ The shared AI integration server acts purely as a live pass-through adapter to t
 
 - **Decision status**: Accepted (`2026-11-04`)
 - **Affected systems, services & containers**: [[service|mcp-server]], [[service|catalog-api]], [[container|catalog-database]], `mcp-tools`, `product-catalog-system`
-- **Data access path**: [[service|mcp-server]] retrieves Catalog data exclusively through [[service|catalog-api]] over gRPC (and has no direct connection to [[container|catalog-database]] or [[service|rating-api]]; [[service|rating-api]] consumes [[service|mcp-server]] for book context, prompts, and the `review-analysis` skill while reading raw feedback in-process).
+- **Data access path**: [[service|mcp-server]] retrieves Catalog data exclusively through [[service|catalog-api]] over gRPC and never connects directly to [[container|catalog-database]] or [[service|rating-api]]. Meanwhile, [[service|rating-api]] consumes [[service|mcp-server]] for book context, prompts, and the `review-analysis` skill while reading raw feedback in-process.
 - **Caching & state**: [[service|mcp-server]] maintains no application data store and does not cache upstream responses.
-- **Failure semantics**: Upstream API failures remain visible to MCP clients and prevent the lookup from completing; [[service|mcp-server]] must not mask an unavailable API as valid empty data.
+- **Failure semantics**: Upstream API failures remain visible to MCP clients and prevent the lookup from completing. [[service|mcp-server]] must not mask an unavailable API as valid empty data.
 - **Security & discovery**: Infrastructure and authorization policies must permit [[service|mcp-server]] to discover and authenticate to [[service|catalog-api]].

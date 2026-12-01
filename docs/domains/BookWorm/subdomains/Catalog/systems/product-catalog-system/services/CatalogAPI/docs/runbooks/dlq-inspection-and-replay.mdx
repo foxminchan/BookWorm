@@ -16,7 +16,7 @@ kcat -C -b "$KAFKA_BOOTSTRAP" -t "bookworm.${ENV}.catalog.dead-letter-queue" -o 
 </Step>
 <Step title="Verify book existence and current rating">
 
-Confirm the target `bookId` exists in [[service|catalog-api]] via [[query|GetBook]]. If the book
+Verify the target `bookId` exists in [[service|catalog-api]] via [[query|GetBook]]. If the book
 was deleted, do not replay—[[service|rating-api]] handles missing-book compensation via
 [[event|BookUpdatedRatingFailedIntegrationEvent]].
 

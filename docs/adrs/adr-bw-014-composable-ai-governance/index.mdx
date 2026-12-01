@@ -45,12 +45,12 @@ x-scope: "Whole system (Chat API, Rating API, MCP Tools)"
 
 ## Options Considered
 
-| Option                                                           | Pros                                                                 | Cons                                                                |
-| :--------------------------------------------------------------- | :------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| **Composable shared governance + per-agent policy declarations** | Consistent PII/guardrail reuse with strict per-agent least privilege | Adds middleware latency; requires per-path policy maintenance       |
-| **Prompt-only safety instructions**                              | Zero middleware overhead                                             | Easily bypassed by prompt injection; not an enforceable boundary    |
-| **Custom per-agent safety code**                                 | Full local control                                                   | Duplicates Presidio/guardrail logic and drifts over time            |
-| **Implicit global package protection**                           | Fast initial wiring                                                  | Direct model calls or missed registrations silently bypass controls |
+| Option                                                           | Pros                                                                 | Cons                                                                   |
+| :--------------------------------------------------------------- | :------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| **Composable shared governance + per-agent policy declarations** | Consistent PII/guardrail reuse with strict per-agent least privilege | Adds middleware latency and requires per-path policy maintenance       |
+| **Prompt-only safety instructions**                              | Zero middleware overhead                                             | Vulnerable to prompt-injection bypass, and not an enforceable boundary |
+| **Custom per-agent safety code**                                 | Full local control                                                   | Duplicates Presidio/guardrail logic and drifts over time               |
+| **Implicit global package protection**                           | Fast initial wiring                                                  | Direct model calls or missed registrations silently bypass controls    |
 
 ## Decision & Consequences
 
@@ -62,5 +62,5 @@ x-scope: "Whole system (Chat API, Rating API, MCP Tools)"
 ### Compliance Criteria
 
 - Every agent and AI workflow must register PII middleware, guardrail evaluation, and a default-deny tool policy.
-- Agent tool allowlists must follow least privilege (e.g., [[agent|qa-agent]] cannot access catalog tools; [[agent|rating-agent]] is read-only).
+- Agent tool allowlists must follow least privilege. For example, [[agent|qa-agent]] cannot access catalog tools, and [[agent|rating-agent]] keeps read-only permissions.
 - AI paths must fail closed when [[service|presidio-api]] or guardrail evaluation is unavailable.

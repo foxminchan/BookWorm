@@ -14,20 +14,20 @@ owners:
   - platform-engineering-team
 ---
 
-`PlaceOrderCommand` is an asynchronous Kafka integration command published by [[service|order-orchestration]] after checkout and consumed independently by [[service|basket-api]] (to delete the customer's Redis basket) and [[service|notification-api]] (to send a new-order confirmation email). Neither consumer creates or modifies orders in [[service|order-api]].
+`PlaceOrderCommand` is an asynchronous Kafka integration command that [[service|order-orchestration]] publishes after checkout. [[service|basket-api]] consumes it to delete the customer's Redis basket. [[service|notification-api]] consumes it to send a new-order confirmation email. Neither consumer creates or modifies orders in [[service|order-api]].
 
 ## Overview
 
-| Property                             | Value                                                                                                                                                |
-| :----------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                  | Platform / Notifications & Shopping                                                                                                                  |
-| **Producer**                         | [[service\|order-orchestration]]                                                                                                                     |
-| **Consumer(s)**                      | [[service\|basket-api]], [[service\|notification-api]]                                                                                               |
-| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                                                                                         |
-| **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.finance.place-order]]                                                                                            |
-| **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]], [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]                 |
-| **Partition Key**                    | `OrderId`                                                                                                                                            |
-| **Delivery / Idempotency Guarantee** | At-least-once delivery; [[service\|basket-api]] deduplicates by `OrderId` (24h TTL) and [[service\|notification-api]] deduplicates by `id` (24h TTL) |
+| Property                             | Value                                                                                                                                                 |
+| :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | Platform / Notifications & Shopping                                                                                                                   |
+| **Producer**                         | [[service\|order-orchestration]]                                                                                                                      |
+| **Consumer(s)**                      | [[service\|basket-api]], [[service\|notification-api]]                                                                                                |
+| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                                                                                          |
+| **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.finance.place-order]]                                                                                             |
+| **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]], [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]                  |
+| **Partition Key**                    | `OrderId`                                                                                                                                             |
+| **Delivery / Idempotency Guarantee** | At-least-once delivery. [[service\|basket-api]] deduplicates by `OrderId` (24h TTL) and [[service\|notification-api]] deduplicates by `id` (24h TTL). |
 
 :::note
 `PlaceOrderCommand` initiates post-checkout basket cleanup and confirmation email delivery only. To submit a new order over HTTP, see [[command|CreateOrder]].
@@ -37,15 +37,15 @@ owners:
 
 ### Command Payload
 
-| Name           | Type                   | Required | Constraints                                         | Description                                                                                                                                          |
-| :------------- | :--------------------- | :------- | :-------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                                              | Unique message identifier used for 24-hour Redis deduplication in [[service\|notification-api]]                                                      |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp                              | UTC timestamp when the command was created                                                                                                           |
-| `basketId`     | `string` (`uuid`)      | Yes      | Valid UUID                                          | Buyer/basket identifier deleted from Redis by [[service\|basket-api]] (ignored by [[service\|notification-api]])                                     |
-| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID; Kafka partition key                     | Identifier of the placed order; used as the 24-hour deduplication key by [[service\|basket-api]]                                                     |
-| `fullName`     | `string \| null`       | No       | Nullable (defaults to `"Customer"` in Notification) | Customer display name (ignored by [[service\|basket-api]])                                                                                           |
-| `email`        | `string \| null`       | No       | Nullable                                            | Recipient email address; forwarded by [[service\|basket-api]] on deletion failure and used by [[service\|notification-api]] (blank/null skips email) |
-| `totalMoney`   | `number`               | Yes      | Non-negative monetary amount                        | Order total displayed in the new-order email and echoed in basket cleanup events                                                                     |
+| Name           | Type                   | Required | Constraints                                         | Description                                                                                                                                              |
+| :------------- | :--------------------- | :------- | :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                                              | Unique message identifier used for 24-hour Redis deduplication in [[service\|notification-api]]                                                          |
+| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp                              | UTC timestamp when [[service\|order-orchestration]] created the command                                                                                  |
+| `basketId`     | `string` (`uuid`)      | Yes      | Valid UUID                                          | Buyer/basket identifier deleted from Redis by [[service\|basket-api]] (ignored by [[service\|notification-api]])                                         |
+| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID, Kafka partition key                     | Identifier of the placed order. [[service\|basket-api]] uses it as the 24-hour deduplication key.                                                        |
+| `fullName`     | `string \| null`       | No       | Nullable (defaults to `"Customer"` in Notification) | Customer display name (ignored by [[service\|basket-api]])                                                                                               |
+| `email`        | `string \| null`       | No       | Nullable                                            | Recipient email address. [[service\|basket-api]] forwards it on deletion failure, and [[service\|notification-api]] uses it (blank or null skips email). |
+| `totalMoney`   | `number`               | Yes      | Non-negative monetary amount                        | Order total displayed in the new-order email and echoed in basket cleanup events                                                                         |
 
 ## Delivery Guarantees & Error Handling
 

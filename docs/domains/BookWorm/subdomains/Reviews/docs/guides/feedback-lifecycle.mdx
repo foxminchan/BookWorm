@@ -10,9 +10,9 @@ badges:
     textColor: teal
 ---
 
-**Audience & Outcome:** This guide is for backend engineers, moderators, and integrators working with [[service|rating-api]] and [[service|catalog-api]]. You will learn how customer reviews are persisted, summarized by AI, projected asynchronously to Catalog, and compensated when a target book is missing.
+**Audience & Outcome:** This guide is for backend engineers, moderators, and integrators working with [[service|rating-api]] and [[service|catalog-api]]. You will learn how [[service|rating-api]] persists customer reviews, summarizes them with AI, projects changes asynchronously to Catalog, and compensates when a target book is missing.
 
-BookWorm separates customer review storage from product catalog browsing across two independent bounded contexts: [[service|rating-api]] owns individual [[entity|feedback]] documents in [[container|rating-database]] (partitioned by `/bookId`), while [[service|catalog-api]] owns [[entity|book]] records in [[container|catalog-database]] and maintains only a derived rating summary (`average_rating` and `total_reviews`).
+BookWorm separates customer review storage from product catalog browsing across two independent bounded contexts. [[service|rating-api]] owns individual [[entity|feedback]] documents in [[container|rating-database]] (partitioned by `/bookId`). [[service|catalog-api]] owns [[entity|book]] records in [[container|catalog-database]] and maintains only a derived rating summary (`average_rating` and `total_reviews`).
 
 ## Context and motivation
 
@@ -21,11 +21,11 @@ Individual customer reviews and catalog product listings have different access p
 - **Reviews** stores append-heavy, book-partitioned documents and supports paginated browsing and AI-generated review summaries.
 - **Catalog** serves high-volume browsing and search queries that only need an aggregate average score and review count per book.
 
-Sharing a single database between Reviews and Catalog—or blocking review writes on synchronous Catalog updates—would couple deployment lifecycles and turn temporary Catalog slowdowns into customer review outages.
+Sharing a single database between Reviews and Catalog would couple deployment lifecycles. Blocking review writes on synchronous Catalog updates would turn temporary Catalog slowdowns into customer review outages.
 
 ## How it works
 
-The visual below traces the normal creation and deletion projection path from [[service|rating-api]] to [[service|catalog-api]] alongside the compensating delete path when a book no longer exists.
+The visual below traces the normal creation and deletion projection path from [[service|rating-api]] to [[service|catalog-api]]. It also shows the compensating delete path when a book no longer exists.
 
 <MermaidFileLoader file="mermaids/feedback-lifecycle-diagram-1.mmd" />
 
@@ -37,13 +37,13 @@ The visual below traces the normal creation and deletion projection path from [[
 A caller submits a `bookId`, reviewer name, integer rating (`0`–`5`), and optional comment to `POST /api/v1/feedbacks`. [[service|rating-api]] persists the [[entity|feedback]] document in [[container|rating-database]], returns `200 OK`, and publishes [[event|FeedbackCreatedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.rating.feedback-create]].
 
 :::note
-Returning `200 OK` confirms review persistence in [[container|rating-database]]—not that [[service|catalog-api]] has finished updating its summary.
+Returning `200 OK` confirms review persistence in [[container|rating-database]]. It does not confirm that [[service|catalog-api]] finished updating its summary.
 :::
 
 </Step>
 <Step title="Read feedback and generate AI summaries">
 
-Paginated reviews for a book are cached for 10 minutes in [[container|rating-cache]]. Authenticated callers can request an AI summary, which runs [[agent|rating-agent]] with [[service|presidio-api]] PII protection. The agent reads live book context through [[service|mcp-server]] and raw reviews, returning a read-only derived summary that never mutates [[container|rating-database]] or Catalog.
+[[container|rating-cache]] caches paginated reviews for a book for 10 minutes. Authenticated callers can request an AI summary, which runs [[agent|rating-agent]] with [[service|presidio-api]] PII protection. The agent reads live book context through [[service|mcp-server]] and raw reviews, returning a read-only derived summary that never mutates [[container|rating-database]] or Catalog.
 
 </Step>
 <Step title="Delete feedback (moderation)">
@@ -61,11 +61,16 @@ Authorized administrators remove a review via `DELETE /api/v1/feedbacks/{id}` (m
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision | Benefits | Costs and limits | | :------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- | | **Cosmos DB for Reviews vs. PostgreSQL for Catalog** | Partitioning by `/bookId` gives fast per-book queries and isolates write scaling | Two database technologies to operate; cross-domain consistency is eventual | | **Post-commit Kafka projection with compensation** | Keeps review submissions fast and resilient even if Catalog is temporarily unavailable | Rating summaries briefly lag behind Reviews; invalid submissions clean up asynchronously | | **Idempotent consumers** | Tolerates at-least-once Kafka redelivery without skewing Catalog totals | Requires healthy Redis alongside Kafka consumers | | **Read-only AI summarization ([[agent\|rating-agent]])** | Provides governed, PII-filtered insights without risking corruption of customer ratings | Summary generation incurs live LLM and MCP lookup latency |
+| Decision                                                 | Benefits                                                                                | Costs and limits                                                                          |
+| :------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
+| **Cosmos DB for Reviews vs. PostgreSQL for Catalog**     | Partitioning by `/bookId` gives fast per-book queries and isolates write scaling        | Two database technologies to operate. Cross-domain consistency is eventual.               |
+| **Post-commit Kafka projection with compensation**       | Keeps review submissions fast and resilient even if Catalog is temporarily unavailable  | Rating summaries briefly lag behind Reviews. Invalid submissions clean up asynchronously. |
+| **Idempotent consumers**                                 | Tolerates at-least-once Kafka redelivery without skewing Catalog totals                 | Requires healthy Redis alongside Kafka consumers                                          |
+| **Read-only AI summarization ([[agent\|rating-agent]])** | Provides governed, PII-filtered insights without risking corruption of customer ratings | Summary generation incurs live LLM and MCP lookup latency                                 |
 
 **Rejected alternatives:**
 
-- **Synchronous gRPC check against Catalog before saving feedback:** A book can still be deleted between check and projection, and synchronous validation couples Reviews write availability to Catalog uptime.
+- **Synchronous gRPC check against Catalog before saving feedback:** A book can still be deleted between check and projection. Also, synchronous validation couples Reviews write availability to Catalog uptime.
 - **Storing feedback in PostgreSQL inside [[container|catalog-database]]:** Breaks bounded-context isolation between Reviews and Catalog.
 
 </Accordion>

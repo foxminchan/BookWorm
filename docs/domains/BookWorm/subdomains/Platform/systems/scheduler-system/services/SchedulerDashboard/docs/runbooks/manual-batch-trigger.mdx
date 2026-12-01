@@ -8,7 +8,7 @@ Operational runbook for [[service|scheduler-service]] when scheduled jobs stall 
 
 <Steps>
   <Step title="Check Quartz trigger state in PostgreSQL">
-    Inspect `qrtz_triggers` to verify whether the vector batch trigger is `WAITING`, `ACQUIRED`, `PAUSED`, or `ERROR`:
+    Inspect `qrtz_triggers` to check whether the vector batch trigger is `WAITING`, `ACQUIRED`, `PAUSED`, or `ERROR`:
 
     ```bash
     psql "$SCHEDULER_DB_URL" -c "SELECT trigger_name, trigger_state, next_fire_time, prev_fire_time FROM qrtz_triggers ORDER BY trigger_name;"

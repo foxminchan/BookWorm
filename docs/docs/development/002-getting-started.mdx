@@ -9,37 +9,37 @@ badges:
     textColor: teal
 ---
 
-Use this guide to configure the tools needed for your kind of work. For the shortest first run, follow [[doc|development/000-local-quickstart]]; this page covers the broader setup choices.
+Use this guide to configure the tools needed for your kind of work. For the shortest first run, follow [[doc|development/000-local-quickstart]]. This page covers the broader setup choices.
 
 ## Tool requirements
 
-| Requirement                                    | Minimum or project version                                                    | Needed for                                                         | Verify                             |
-| :--------------------------------------------- | :---------------------------------------------------------------------------- | :----------------------------------------------------------------- | :--------------------------------- |
-| Git                                            | Current supported release; no project-specific minimum                        | All changes                                                        | `git --version`                    |
-| mise                                           | Current release                                                               | Installing pinned tools and running workspace tasks                | `mise --version`                   |
-| .NET SDK                                       | `11.0.100`                                                                    | Backend development, backend tests, and the full local application | `dotnet --version`                 |
-| Node.js                                        | `26` selected by the project toolchain; package engine requires `24` or newer | JavaScript workspaces and documentation                            | `node --version`                   |
-| Bun                                            | `1.4.4`                                                                       | Frontend and documentation workspaces                              | `bun --version`                    |
-| Aspire CLI                                     | `17`                                                                          | Starting and inspecting the full local application                 | `aspire --version`                 |
-| Docker Desktop or compatible container runtime | Current supported release; no project-specific minimum                        | Full local application and container-backed services               | `docker version` and `docker info` |
+| Requirement                                    | Minimum or project version                                                | Needed for                                                         | Verify                             |
+| :--------------------------------------------- | :------------------------------------------------------------------------ | :----------------------------------------------------------------- | :--------------------------------- |
+| Git                                            | Current supported release with no project-specific minimum                | All changes                                                        | `git --version`                    |
+| mise                                           | Current release                                                           | Installing pinned tools and running workspace tasks                | `mise --version`                   |
+| .NET SDK                                       | `11.0.100`                                                                | Backend development, backend tests, and the full local application | `dotnet --version`                 |
+| Node.js                                        | `26` in the project toolchain. The package engine requires `24` or newer. | JavaScript workspaces and documentation                            | `node --version`                   |
+| Bun                                            | `1.4.4`                                                                   | Frontend and documentation workspaces                              | `bun --version`                    |
+| Aspire CLI                                     | `17`                                                                      | Starting and inspecting the full local application                 | `aspire --version`                 |
+| Docker Desktop or compatible container runtime | Current supported release with no project-specific minimum                | Full local application and container-backed services               | `docker version` and `docker info` |
 
-Git, mise, and the relevant language runtime are enough for most focused changes. Docker and the Aspire CLI are only needed when you run the distributed application locally.
+Git, mise, and the relevant language runtime are enough for most focused changes. You only need Docker and the Aspire CLI when you run the distributed application locally.
 
 ## Optional tools
 
-| Tool or access                                  | Minimum or project version                  | Use it when                                           | Verify                                         |
-| :---------------------------------------------- | :------------------------------------------ | :---------------------------------------------------- | :--------------------------------------------- |
-| Buf                                             | Current release                             | Editing Protocol Buffer contracts                     | `buf --version`                                |
-| GitHub CLI                                      | Version `2` or newer                        | Creating or checking pull requests from a terminal    | `gh --version`                                 |
-| Azure CLI                                       | Version `2` or newer                        | Working directly with Azure resources                 | `az version`                                   |
-| `uv`                                            | Managed by mise                             | A task explicitly requires Python tooling             | `uv --version`                                 |
-| Microsoft Entra ID and Microsoft Foundry access | Project and tenant access; no local version | Testing authenticated flows or hosted AI capabilities | Confirm access in the relevant provider portal |
+| Tool or access                                  | Minimum or project version                      | Use it when                                           | Verify                                         |
+| :---------------------------------------------- | :---------------------------------------------- | :---------------------------------------------------- | :--------------------------------------------- |
+| Buf                                             | Current release                                 | Editing Protocol Buffer contracts                     | `buf --version`                                |
+| GitHub CLI                                      | Version `2` or newer                            | Creating or checking pull requests from a terminal    | `gh --version`                                 |
+| Azure CLI                                       | Version `2` or newer                            | Working directly with Azure resources                 | `az version`                                   |
+| `uv`                                            | Managed by mise                                 | A task explicitly requires Python tooling             | `uv --version`                                 |
+| Microsoft Entra ID and Microsoft Foundry access | Project and tenant access with no local version | Testing authenticated flows or hosted AI capabilities | Confirm access in the relevant provider portal |
 
 ## Editor and shell
 
 - **VS Code** is a practical choice for mixed .NET, TypeScript, and documentation work. Install the C# tooling and the repository's recommended extensions when prompted.
 - **Visual Studio** or **JetBrains Rider** are good options for .NET debugging and test navigation.
-- Use a shell where mise is activated so commands resolve the selected tool versions. Restart the shell after installing or changing tool versions.
+- Use a shell with mise active so commands resolve the selected tool versions. Restart the shell after you install or change tool versions.
 
 ## Fork remotes
 
@@ -50,11 +50,11 @@ git remote add upstream <repository-url>
 git remote -v
 ```
 
-Keep your feature branches on `origin`; use `upstream` to synchronize with the shared `main` branch.
+Keep your feature branches on `origin`. Use `upstream` to synchronize with the shared `main` branch.
 
 ## Local services, credentials, and cloud access
 
-For local application runs, Aspire starts the configured backing services as containers. This keeps local database, cache, messaging, storage, and privacy dependencies separate from hosted cloud resources. Unit and contract tests do not require Docker; see [[doc|development/008-testing-matrix]].
+For local application runs, Aspire starts the configured backing services as containers. This keeps local database, cache, messaging, storage, and privacy dependencies separate from hosted cloud resources. Unit and contract tests do not require Docker. See [[doc|development/008-testing-matrix]].
 
 Microsoft Entra ID and Microsoft Foundry are optional for basic local startup. Authenticated user journeys and hosted AI features require valid access and application configuration. Keep credentials in user secrets or environment variables, never in source control.
 

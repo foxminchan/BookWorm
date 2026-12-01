@@ -35,16 +35,16 @@ At the same time, search results must reflect current, authoritative values for 
 
 - **Higher discovery relevance:** Shoppers find relevant books whether they search by broad concept, topic, or exact title and author names.
 - **Always-accurate product details:** Prices, availability, sorting, and structured filters always reflect the live authoritative catalog rather than a stale search copy.
-- **Clean separation of concerns:** Search relevance tuning and indexing remain independent of the core product data contract, keeping stale search text clearly separated from current product truth.
+- **Clean separation of concerns:** Search relevance tuning and indexing stay independent of the product data contract. This separates stale search text from current product truth.
 
 ## 3. How It Works
 
 Catalog separates **finding candidate matches** from **delivering authoritative product data**:
 
-1. **Maintain a focused search index:** [[container|catalog-vector]] holds one search entry for each active [[entity|book]]. Each entry contains searchable text built from the book's title, description, [[entity|author]]s, [[entity|category]], and [[entity|publisher]], paired with a semantic meaning representation. Prices, cover images, and rating summaries are intentionally left out, and retired books are removed.
-2. **Match by meaning and keywords together:** When a customer runs a text search, [[service|catalog-api]] converts the search query into a semantic representation and performs a hybrid search in [[container|catalog-vector]] that combines conceptual similarity with exact keyword matching.
-3. **Return candidate identifiers, not final records:** The search engine returns only a list of matching book identifiers—it never serves as the final product response.
-4. **Hydrate and filter from the authoritative database:** [[service|catalog-api]] fetches the live book records for those candidates from [[container|catalog-database]], applying the customer's requested filters, sort order, and page bounds before returning the response.
+1. **Maintain a focused search index:** [[container|catalog-vector]] holds one search entry for each active [[entity|book]]. Each entry contains searchable text built from the book's title, description, [[entity|author]]s, [[entity|category]], and [[entity|publisher]], paired with a semantic meaning representation. [[service|catalog-ingestion]] omits prices, cover images, and rating summaries, and removes retired books.
+2. **Match by meaning and keywords together:** When a customer runs a text search, [[service|catalog-api]] converts the search query into a semantic representation. It then runs a hybrid search in [[container|catalog-vector]] that combines conceptual similarity with exact keyword matching.
+3. **Return candidate identifiers, not final records:** The search engine returns only a list of matching book identifiers. It never serves as the final product response.
+4. **Hydrate and filter from the authoritative database:** [[service|catalog-api]] fetches the live book records for those candidates from [[container|catalog-database]]. It applies the customer's requested filters, sort order, and page bounds before returning the response.
 
 Browsing and filtered listing requests that do not include a search term bypass the search index entirely and query [[container|catalog-database]] directly.
 
@@ -52,15 +52,15 @@ Browsing and filtered listing requests that do not include a search term bypass 
 
 ### Alternatives considered
 
-- **Database-only text search:** Simpler to operate and immediately consistent with edits, but performs poorly on semantic intent when queries do not match exact phrasing in descriptions.
+- **Database-only text search:** This is simpler to operate and immediately consistent with edits. However, it struggles with semantic intent when queries lack exact description phrasing.
 - **Semantic vector-only search:** Strong at conceptual matching, but weaker on exact title and author lookups. Hybrid search combines semantic recall with exact-term precision.
-- **Store the full book record in the search engine:** Eliminates the second database lookup, but duplicates canonical state and makes stale prices or partial updates difficult to isolate from authoritative data.
+- **Store the full book record in the search engine:** This eliminates the second database lookup. However, it duplicates canonical state and makes stale prices or partial updates difficult to isolate from authoritative data.
 
 ### Trade-offs & operational considerations
 
-- **Asynchronous index freshness:** Because [[container|catalog-vector]] is updated in the background (see [[adr|adr-003-database-queue-for-vector-indexing]]), newly added or edited books can take time to appear in text-search results, even though browsing lists reflect changes immediately.
-- **Additional runtime dependencies for text search:** Text search relies on query embedding generation and search-store availability; non-search browsing remains purely database-backed (see [[adr|adr-001-postgresql-system-of-record]]).
-- **Reindexing cost on model or field changes:** Adding new searchable fields or upgrading the underlying embedding model requires coordinated updates and a full catalog rebuild, which consumes extra ingestion and embedding capacity.
+- **Asynchronous index freshness:** [[service|catalog-ingestion]] updates [[container|catalog-vector]] in the background (see [[adr|adr-003-database-queue-for-vector-indexing]]). As a result, new or edited books can take time to appear in text-search results, while browsing lists reflect changes immediately.
+- **Additional runtime dependencies for text search:** Text search relies on query embedding generation and search-store availability. Non-search browsing remains purely database-backed (see [[adr|adr-001-postgresql-system-of-record]]).
+- **Reindexing cost on model or field changes:** Adding searchable fields or upgrading the underlying embedding model requires coordinated updates and a full catalog rebuild. A full rebuild consumes extra ingestion and embedding capacity.
 
 ## 5. Technical Reference
 
@@ -68,7 +68,7 @@ Browsing and filtered listing requests that do not include a search term bypass 
 - **Indexed payload & vector contract:**
   - Searchable text built from: `title`, `description`, `authors`, `category`, and `publisher`.
   - Excluded from index: prices, images, rating summaries, and inactive/soft-deleted books.
-  - Vector format: `1,536-dimension` embedding using **cosine similarity** (part of the index contract; changing the embedding model requires rebuilding the index so stored book vectors and query vectors stay compatible).
+  - Vector format: `1,536-dimension` embedding using **cosine similarity**. This is part of the index contract. Changing the embedding model requires rebuilding the index so stored book vectors and query vectors stay compatible.
 - **Query execution path ([[service|catalog-api]]):**
   1. Generate a query embedding for the search term.
   2. Run hybrid vector + keyword search in Qdrant to retrieve candidate book UUIDs.

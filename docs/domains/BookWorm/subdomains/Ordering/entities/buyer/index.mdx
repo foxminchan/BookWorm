@@ -48,16 +48,16 @@ properties:
 
 ## Entity Profile
 
-| Property                      | Value                                                                                               |
-| :---------------------------- | :-------------------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain**  | [[domain\|ordering]]                                                                                |
-| **Owning Service**            | [[service\|order-api]]                                                                              |
-| **DDD Role**                  | Aggregate Root                                                                                      |
-| **Identifier Strategy**       | Authenticated customer UUID                                                                         |
-| **Persistence Store**         | Ordering relational database (`buyers`)                                                             |
-| **Deletion Semantics**        | Hard-delete; clears `buyerId` to null on existing [[entity\|order]] records without deleting orders |
-| **Concurrency Control**       | Buyer-scoped distributed write locks during mutations                                               |
-| **PII / Data Classification** | Confidential PII (`name`, `address`) — redacted from logs, events, and incident reports             |
+| Property                      | Value                                                                                                |
+| :---------------------------- | :--------------------------------------------------------------------------------------------------- |
+| **Bounded Context / Domain**  | [[domain\|ordering]]                                                                                 |
+| **Owning Service**            | [[service\|order-api]]                                                                               |
+| **DDD Role**                  | Aggregate Root                                                                                       |
+| **Identifier Strategy**       | Authenticated customer UUID                                                                          |
+| **Persistence Store**         | Ordering relational database (`buyers`)                                                              |
+| **Deletion Semantics**        | Hard-delete. Clears `buyerId` to null on existing [[entity\|order]] records without deleting orders. |
+| **Concurrency Control**       | Buyer-scoped distributed write locks during mutations                                                |
+| **PII / Data Classification** | Confidential PII (`name`, `address`) — redacted from logs, events, and incident reports              |
 
 ## Attributes & Constraints
 
@@ -65,13 +65,13 @@ properties:
 
 | Attribute | Business Rule / Constraint                                                                        | Sensitivity / Notes             |
 | :-------- | :------------------------------------------------------------------------------------------------ | :------------------------------ |
-| `id`      | Required; derived from the authenticated customer identity.                                       | Internal/Customer identifier    |
-| `name`    | Required; non-whitespace, max 20 characters.                                                      | PII — redact in structured logs |
+| `id`      | Required. Derived from the authenticated customer identity.                                       | Internal/Customer identifier    |
+| `name`    | Required. Non-whitespace, max 20 characters.                                                      | PII — redact in structured logs |
 | `address` | Embedded value object (`street`, `city`, `province` each required, non-whitespace, max 50 chars). | PII — redact in structured logs |
 
 ## Domain Invariants & Lifecycle
 
-- **Required profile fields:** Both the buyer's name and all three delivery address components (`street`, `city`, `province`) must be non-whitespace; invalid inputs are rejected at creation and update.
+- **Required profile fields:** Both the buyer's name and all three delivery address components (`street`, `city`, `province`) must be non-whitespace. [[service|order-api]] rejects invalid inputs at creation and update.
 - **Whole-address replacement:** Updating a buyer's delivery address replaces the entire `address` value object atomically rather than patching individual fields.
 - **Order preservation on delete:** Deleting a buyer removes the buyer profile while preserving historical [[entity|order]] records with `buyerId` set to null.
 

@@ -14,7 +14,7 @@ sidebar:
   badge: "gRPC"
 ---
 
-`GetBookDetailsGrpc` invokes the internal `book.v1.BookGrpcService/GetBookDetails` gRPC unary RPC on [[service|catalog-api]] to retrieve a single book's complete projection, including description, cover image URI, pricing, stock status, category, publisher, authors, and derived rating summary. [[service|mcp-server]] calls this RPC to power its `get_book` tool.
+`GetBookDetailsGrpc` invokes the internal `book.v1.BookGrpcService/GetBookDetails` gRPC unary RPC on [[service|catalog-api]] to retrieve a single book's complete projection. The projection includes description, cover image URI, pricing, stock status, category, publisher, authors, and derived rating summary. [[service|mcp-server]] calls this RPC to power its `get_book` tool.
 
 ## Overview
 
@@ -35,7 +35,7 @@ sidebar:
 
 | Name      | Type              | Required | Constraints         | Description                               |
 | :-------- | :---------------- | :------- | :------------------ | :---------------------------------------- |
-| `book_id` | `string` (`uuid`) | Yes      | Tag `1`; valid UUID | Unique identifier of the book to retrieve |
+| `book_id` | `string` (`uuid`) | Yes      | Tag `1`. Valid UUID | Unique identifier of the book to retrieve |
 
 ### Success Response (`GetBookDetailsResponse` / `book.*`)
 
@@ -52,9 +52,9 @@ sidebar:
 | `status`         | `BookStatus`      | Yes      | Tag `7` (`BOOK_STATUS_IN_STOCK = 1`, `BOOK_STATUS_OUT_OF_STOCK = 2`) | Current stock availability status                   |
 | `category`       | `CategoryItem`    | No       | Tag `8` (`id`, `name`)                                               | Optional category                                   |
 | `publisher`      | `PublisherItem`   | No       | Tag `9` (`id`, `name`)                                               | Optional publisher                                  |
-| `authors`        | `AuthorItem[]`    | Yes      | Tag `10` (`repeated`; `id`, `name`)                                  | Authors associated with the book                    |
-| `average_rating` | `double`          | Yes      | Tag `11`; `>= 0`                                                     | Derived average rating projected from Reviews       |
-| `total_reviews`  | `int32`           | Yes      | Tag `12`; `>= 0`                                                     | Derived total feedback count projected from Reviews |
+| `authors`        | `AuthorItem[]`    | Yes      | Tag `10` (`repeated`, fields: `id`, `name`)                          | Authors associated with the book                    |
+| `average_rating` | `double`          | Yes      | Tag `11`. Must be `>= 0`                                             | Derived average rating projected from Reviews       |
+| `total_reviews`  | `int32`           | Yes      | Tag `12`. Must be `>= 0`                                             | Derived total feedback count projected from Reviews |
 
 ## Behavior & Side Effects
 
@@ -65,7 +65,7 @@ sidebar:
 
 | Status / Code           | Condition                                         | Client Recovery Action                                   |
 | :---------------------- | :------------------------------------------------ | :------------------------------------------------------- |
-| `InvalidArgument` (`3`) | `book_id` is not a valid UUID                     | Validate the UUID before calling; do not retry unchanged |
+| `InvalidArgument` (`3`) | `book_id` is not a valid UUID                     | Validate the UUID before calling. Do not retry unchanged |
 | `NotFound` (`5`)        | No active book exists with the supplied `book_id` | Surface a not-found result to the caller                 |
 | `Unavailable` (`14`)    | Catalog API is unreachable                        | Retry within the budgeted resilience policy              |
 

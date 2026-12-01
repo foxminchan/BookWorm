@@ -29,7 +29,7 @@ x-scope: "Whole system"
 
 ## Context & Problem Statement
 
-BookWorm runs locally under Aspire orchestration using emulators (Mailpit, Azurite, local Kafka/Cosmos/Redis) and deploys to Azure Container Apps using managed services (Confluent Cloud, SendGrid, Azure Managed Redis, Cosmos DB, Entra ID). Hardcoding environment assumptions into logical architecture docs or treating local emulators as production-equivalent creates operational blind spots.
+BookWorm runs locally under Aspire orchestration using emulators (Mailpit, Azurite, and local Kafka, Cosmos, and Redis). It deploys to Azure Container Apps using managed services (Confluent Cloud, SendGrid, Azure Managed Redis, Cosmos DB, and Entra ID). Hardcoding environment assumptions into logical architecture docs or treating local emulators as production-equivalent creates operational blind spots.
 
 ## Decision Drivers
 
@@ -39,12 +39,12 @@ BookWorm runs locally under Aspire orchestration using emulators (Mailpit, Azuri
 
 ## Options Considered
 
-| Option                                                             | Pros                                                                 | Cons                                                            |
-| :----------------------------------------------------------------- | :------------------------------------------------------------------- | :-------------------------------------------------------------- |
-| **Separate logical architecture from explicit environment config** | Simple local dev; production-grade managed services; stable diagrams | Environment overrides must be maintained and verified           |
-| **Treat local Aspire setup as production**                         | Single config to document                                            | Local emulators lack production durability, RBAC, and scaling   |
-| **Identical settings in all environments**                         | Fewer config knobs                                                   | Hides critical security, sampling, and scaling differences      |
-| **Embed live hosting details into logical ADRs**                   | Concrete hosting specs                                               | Routine infra changes invalidate logical architecture decisions |
+| Option                                                             | Pros                                                                       | Cons                                                            |
+| :----------------------------------------------------------------- | :------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| **Separate logical architecture from explicit environment config** | Simple local development, managed production services, and stable diagrams | Environment overrides must be maintained and verified           |
+| **Treat local Aspire setup as production**                         | Single config to document                                                  | Local emulators lack production durability, RBAC, and scaling   |
+| **Identical settings in all environments**                         | Fewer config knobs                                                         | Hides critical security, sampling, and scaling differences      |
+| **Embed live hosting details into logical ADRs**                   | Concrete hosting specs                                                     | Routine infra changes invalidate logical architecture decisions |
 
 ## Decision & Consequences
 
@@ -56,5 +56,5 @@ BookWorm runs locally under Aspire orchestration using emulators (Mailpit, Azuri
 ### Compliance Criteria
 
 - Service contracts and business logic must not branch on hardcoded environment names where configuration parameters suffice.
-- Development-only endpoints (such as unauthenticated health/scalar helpers) must be gated out of production.
-- Secrets and connection strings must be injected via user secrets locally and Key Vault / Managed Identity in Azure—never committed.
+- Services must disable development-only endpoints (such as unauthenticated health and scalar helpers) in production.
+- Teams must inject secrets and connection strings via user secrets locally and Key Vault or Managed Identity in Azure. Never commit secrets.

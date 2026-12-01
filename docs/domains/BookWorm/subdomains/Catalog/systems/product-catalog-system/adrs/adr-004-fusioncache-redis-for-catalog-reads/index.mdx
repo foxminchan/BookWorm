@@ -26,7 +26,7 @@ badges:
 
 ## 1. Context & Problem
 
-Individual [[entity|book]] detail pages and the administrative dashboard summary are viewed far more frequently than they change. Sending every repeated lookup directly to the primary database adds avoidable load and slows down response times.
+Users view individual [[entity|book]] detail pages and the administrative dashboard summary far more often than those records change. Sending every repeated lookup directly to the primary database adds avoidable load and slows down response times.
 
 However, caching introduces a secondary copy of data that can briefly lag behind edits or become unavailable. Catalog therefore needed a targeted caching approach that speeds up the hottest reads while keeping the database as the undisputed source of truth.
 
@@ -34,16 +34,16 @@ However, caching introduces a secondary copy of data that can briefly lag behind
 
 - **Faster customer and admin experience:** High-traffic book detail lookups and dashboard summaries respond quickly, improving browsing and operational responsiveness.
 - **Protected database capacity:** Offloads repetitive read traffic from the primary database, keeping write operations and search resolution fast under heavy load.
-- **Zero risk to data ownership:** Because cached entries are strictly disposable copies, cache loss or downtime affects speed temporarily without ever risking lost or corrupted catalog records.
+- **Zero risk to data ownership:** Cached entries are strictly disposable copies. Cache loss or downtime affects speed temporarily without risking lost or corrupted catalog records.
 
 ## 3. How It Works
 
 [[service|catalog-api]] uses a two-layer caching strategy designed strictly as a disposable performance helper:
 
-- **Fast local + shared layers:** Each service instance keeps a small in-memory cache for instant repeat reads, backed by a shared distributed cache in [[container|catalog-cache]] across all instances.
-- **Selective coverage:** Read-heavy catalog queries are cached with per-entry TTLs—individual [[entity|book]] detail and gRPC summary lookups, paginated book list/search pages, taxonomy lists (categories, authors, publishers), and the administrative dashboard summary.
-- **Clear refresh rules:** Whenever a book is updated, its individual cached entry is immediately cleared so the next lookup reloads fresh details from the database. List pages, search candidate sets, and the dashboard summary refresh automatically on short TTL windows (60 seconds, 5 minutes, and 15 seconds respectively).
-- **Authoritative checkout safety:** Neither cache layer is ever treated as a source of truth; purchase-time price and availability decisions must rely on current authoritative data rather than cached copies.
+- **Fast local + shared layers:** Each service instance keeps a small in-memory cache for instant repeat reads. A shared distributed cache in [[container|catalog-cache]] backs all instances.
+- **Selective coverage:** [[service|catalog-api]] caches read-heavy queries with per-entry TTLs. This includes [[entity|book]] detail and gRPC summary lookups, paginated book list/search pages, taxonomy lists (categories, authors, publishers), and the administrative dashboard summary.
+- **Clear refresh rules:** Whenever [[service|catalog-api]] updates a book, it immediately clears that book's cached entry so the next lookup reloads from PostgreSQL. List pages, search candidate sets, and the dashboard summary refresh automatically on short TTL windows (60 seconds, 5 minutes, and 15 seconds).
+- **Authoritative checkout safety:** Services never treat either cache layer as a source of truth. Purchase-time price and availability decisions must rely on current authoritative data rather than cached copies.
 
 ## 4. Trade-offs & Lessons Learned
 
@@ -51,17 +51,17 @@ However, caching introduces a secondary copy of data that can briefly lag behind
 
 - **No caching:** Simplest to operate and always strictly up to date, but leaves avoidable database pressure and higher latency on frequent book and dashboard reads.
 - **Cache everything aggressively:** Maximizes database offload, but greatly increases the risk and business impact of stale prices, outdated metadata, and complex invalidation bugs.
-- **Shared distributed cache only (no local memory layer):** Reduces caching layers, but forces every cache hit to make a network round trip instead of serving repeat reads directly from instance memory.
+- **Shared distributed cache only (no local memory layer):** This reduces caching layers. However, every cache hit requires a network round trip instead of serving repeat reads directly from instance memory.
 
 ### Trade-offs & operational considerations
 
-- **Brief staleness window:** Cached responses can briefly reflect prior values until invalidation or expiration takes effect, reinforcing why critical purchase checks must use authoritative data (see [[adr|adr-001-postgresql-system-of-record]]).
+- **Brief staleness window:** Cached responses can briefly reflect prior values until invalidation or expiration takes effect. Therefore, critical purchase checks must use authoritative data (see [[adr|adr-001-postgresql-system-of-record]]).
 - **Additional operational concerns:** A two-layer cache introduces invalidation, expiration, data-shape versioning, and observability requirements. Changing the structure of a cached summary requires introducing a new versioned key so old and new data formats never collide.
-- **Monitoring dependency:** Operations teams must monitor cache hit/miss telemetry alongside distributed-cache connectivity and latency to tell whether read slowdowns stem from the database or the cache layer.
+- **Monitoring dependency:** Operations teams must monitor cache hit/miss telemetry, distributed-cache connectivity, and latency. This shows whether read slowdowns stem from the database or the cache layer.
 
 ## 5. Technical Reference
 
-- **Caching implementation ([[service|catalog-api]]):** Registers **FusionCache** with an **L1 in-process memory cache** backed by a **Redis distributed cache** ([[container|catalog-cache]]), using JSON serialization and default expiration from `Caching:Expiration` (overridable per entry).
+- **Caching implementation ([[service|catalog-api]]):** Registers **FusionCache** with an **L1 in-process memory cache** backed by a **Redis distributed cache** ([[container|catalog-cache]]). It uses JSON serialization and default expiration from `Caching:Expiration` (overridable per entry).
 - **Selected cached entries:**
 
 | Data                          | Key                                            | Source           | Expiration           |
@@ -78,5 +78,5 @@ However, caching introduces a secondary copy of data that can briefly lag behind
   - `catalog:dashboard:v1` relies on its 15-second TTL.
   - Changes to cached payload shapes must increment the key version (for example, `catalog:dashboard:v2`) to avoid deserializing incompatible cached JSON.
 - **Fallback & observability:**
-  - Cache entries are disposable; cache misses or Redis outages fall back to the PostgreSQL-backed query path.
+  - Cache entries are disposable. Cache misses or Redis outages fall back to the PostgreSQL-backed query path.
   - Monitor FusionCache metrics and traces, Redis connectivity, and Redis latency alongside PostgreSQL metrics.

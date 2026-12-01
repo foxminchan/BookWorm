@@ -25,9 +25,9 @@ badges:
 | **Consumer(s)**                      | [[service\|order-orchestration]]                                                                                                                                                                                                                |
 | **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                                                                                                                                                                                    |
 | **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.basket.delete-failed]]                                                                                                                                                                                      |
-| **Dead-Letter Channel**              | None on consumer ([[service\|order-orchestration]] uses Azure Functions Kafka trigger retries and Durable Task Hub diagnostics; [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] is for [[service\|basket-api]] inbound failures) |
+| **Dead-Letter Channel**              | None on consumer. [[service\|order-orchestration]] uses Azure Functions Kafka trigger retries and Durable Task Hub diagnostics. [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] is for [[service\|basket-api]] inbound failures. |
 | **Partition Key**                    | `OrderId`                                                                                                                                                                                                                                       |
-| **Delivery / Idempotency Guarantee** | At-least-once delivery; emitted when Redis deletion returns `false` while handling [[command\|PlaceOrderCommand]]                                                                                                                               |
+| **Delivery / Idempotency Guarantee** | At-least-once delivery. Emitted when Redis deletion returns `false` while handling [[command\|PlaceOrderCommand]].                                                                                                                              |
 
 ## Payload Fields & Envelope
 
@@ -36,10 +36,10 @@ badges:
 | Name           | Type                   | Required | Constraints                          | Description                                                           |
 | :------------- | :--------------------- | :------- | :----------------------------------- | :-------------------------------------------------------------------- |
 | `id`           | `string` (`uuid`)      | Yes      | UUIDv7                               | Unique identifier for this integration event instance                 |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp               | UTC timestamp when the event was created                              |
-| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID; Kafka partition key      | Identifier of the order whose submitted basket could not be deleted   |
+| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp               | UTC timestamp when the producer created the event                     |
+| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID, Kafka partition key      | Identifier of the order whose submitted basket could not be deleted   |
 | `basketId`     | `string` (`uuid`)      | Yes      | Valid UUID                           | Identifier of the basket that could not be removed                    |
-| `email`        | `string \| null`       | No       | Email format when non-null; nullable | Customer email used by downstream recovery notifications when present |
+| `email`        | `string \| null`       | No       | Email format when non-null, nullable | Customer email used by downstream recovery notifications when present |
 | `totalMoney`   | `number`               | Yes      | Non-negative monetary amount         | Total purchase amount associated with the order                       |
 
 :::note

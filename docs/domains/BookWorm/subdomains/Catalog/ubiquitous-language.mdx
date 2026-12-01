@@ -47,9 +47,9 @@ dictionary:
 
 ## 1. Context & Problem
 
-In an online bookstore, teams across product management, shopping baskets, order fulfillment, and customer reviews frequently use everyday words like "book," "price," "availability," and "rating." Without shared definitions, those words quietly take on conflicting meanings—for example, treating a catalog listing's availability as a basket stock reservation, modeling a discount as a separate item, or confusing an aggregate rating summary with an individual customer review.
+In an online bookstore, teams across product management, shopping baskets, order fulfillment, and customer reviews frequently use everyday words like "book," "price," "availability," and "rating." Without shared definitions, those words take on conflicting meanings. Teams might treat catalog availability as a basket stock reservation. They might also model a discount as a separate item, or confuse a rating summary with an individual review.
 
-The Catalog ubiquitous language establishes a single, unambiguous vocabulary for Catalog concepts so business stakeholders, analysts, architects, and engineers communicate using the exact same terms and boundaries.
+The Catalog ubiquitous language defines one clear vocabulary for Catalog concepts. Business stakeholders, analysts, architects, and engineers use these exact terms and boundaries.
 
 ## 2. Business Value
 
@@ -62,17 +62,17 @@ The Catalog ubiquitous language establishes a single, unambiguous vocabulary for
 
 The Catalog vocabulary groups its core terms around three business responsibilities:
 
-- **Product identity and classification:** A **Book** is the listed title available for discovery, described by its name, description, image, and associations with **Author** (a named contributor who may be linked to multiple books), **Publisher** (the publishing organization), and **Category** (classifications used for browsing and discovery).
-- **Commercial proposition:** **Price** represents a book's original price alongside an optional discount price—never as a separate product, and always constrained so a discount cannot be negative or exceed the original price. **Availability** indicates whether a catalog listing is in stock or out of stock, explicitly separate from any reservation held in a customer's shopping basket.
+- **Product identity and classification:** A **Book** is the listed title available for discovery. A **Book** has a name, description, image, and links to **Author**, **Publisher**, and **Category**. An **Author** is a named contributor who may be linked to multiple books. A **Publisher** is the publishing organization, and a **Category** groups books for browsing and discovery.
+- **Commercial proposition:** **Price** represents a book's original price and optional discount price, never a separate product. A discount cannot be negative or exceed the original price. **Availability** indicates whether a catalog listing is in stock or out of stock. It is separate from any reservation held in a customer's shopping basket.
 - **Reputation display:** **Rating Summary** captures the average rating and review count shown for a book. It is an aggregated summary derived from customer reviews rather than an individual feedback submission.
 
-Teams apply these exact definitions in workshops, acceptance criteria, and cross-domain conversations whenever Catalog concepts are referenced.
+Teams apply these definitions in workshops, acceptance criteria, and cross-domain conversations whenever they reference Catalog concepts.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Precision over informal shorthand:** Separating **Availability** from basket reservations and **Rating Summary** from individual feedback introduces stricter wording, but eliminates subtle ambiguities during checkout and review integrations.
-- **Discounts as part of Price:** Keeping an optional discount price inside **Price** rather than creating separate promotional products simplifies catalog browsing, while requiring strict validation to block negative or inflated discount values.
-- **Ongoing glossary stewardship:** Domain terms only stay useful when kept current; whenever a Catalog business rule evolves, the shared dictionary must be updated alongside it.
+- **Precision over informal shorthand:** Separating **Availability** from basket reservations and **Rating Summary** from individual feedback requires stricter wording. This separation eliminates subtle ambiguities during checkout and review integrations.
+- **Discounts as part of Price:** Keeping an optional discount price inside **Price** instead of creating separate promotional products simplifies catalog browsing. This model requires strict validation to block negative or inflated discount values.
+- **Ongoing glossary stewardship:** Domain terms stay useful only when teams keep them current. Whenever a Catalog business rule evolves, teams must update the shared dictionary alongside it.
 
 ## 5. Technical Reference
 
@@ -86,6 +86,6 @@ The YAML `dictionary` frontmatter above defines the authoritative Catalog glossa
 | `Author`         | A named contributor associated with one or more Books. | An Author can be associated with multiple Catalog Books.                                                | `UserPen`         |
 | `Publisher`      | The publishing organization associated with a Book.    | Catalog metadata for a Book.                                                                            | `Building2`       |
 | `Category`       | A classification used to group Books.                  | Supports browsing and book discovery.                                                                   | `Tags`            |
-| `Price`          | A Book's original price and optional discount price.   | Discount price cannot be negative or exceed the original price; not a separate product.                 | `BadgeDollarSign` |
-| `Availability`   | Whether a Book is in stock or out of stock.            | Describes the Catalog listing; not a reservation held by a Basket.                                      | `PackageCheck`    |
+| `Price`          | A Book's original price and optional discount price.   | Discount price cannot be negative or exceed the original price. It is not a separate product.           | `BadgeDollarSign` |
+| `Availability`   | Whether a Book is in stock or out of stock.            | Describes the Catalog listing. It is not a reservation held by a Basket.                                | `PackageCheck`    |
 | `Rating Summary` | The average rating and review count shown for a Book.  | Aggregate projection of Reviews feedback, not an individual Feedback submission.                        | `Star`            |

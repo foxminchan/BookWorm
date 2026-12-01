@@ -19,14 +19,14 @@ appliesTo:
 ---
 
 :::warning
-This ADR is **Superseded**. Finance orchestration now uses Azure Durable Task Scheduler as documented in [[adr|adr-001-finance-persisted-order-saga]]. It is preserved for historical context only.
+This ADR is **Superseded**. Finance orchestration now uses Azure Durable Task Scheduler as documented in [[adr|adr-001-finance-persisted-order-saga]]. This record remains for historical context only.
 :::
 
 ## 1. Context & Problem
 
 When Finance handles a checkout update, it often needs to save workflow progress and schedule follow-up instructions for other capabilities at the same time. If those two saves happened separately, a crash in between could leave workflow state updated without sending the next instruction, or vice versa.
 
-Finance also requires its own isolated storage rather than accessing Ordering or Basket data directly. That storage must support reliable local workflow recovery without being mistaken for a shared domain store or a way to coordinate atomic transactions across external systems.
+Finance also requires its own isolated storage rather than accessing Ordering or Basket data directly. That storage must support reliable local workflow recovery. Teams must not mistake it for a shared domain store or an atomic transaction coordinator across external systems.
 
 _Note: This retrospective decision record has a **superseded** status and documents a historical implementation approach rather than a new deployment._
 
@@ -40,15 +40,15 @@ _Note: This retrospective decision record has a **superseded** status and docume
 
 Finance keeps both its active checkout workflow records and its durable queue of incoming and outgoing messages in its own dedicated storage:
 
-- **Combined local updates:** When a workflow step runs, changes to the workflow record and any resulting follow-up messages are saved together in a single local transaction.
+- **Combined local updates:** When a workflow step runs, Finance saves changes to the workflow record and resulting follow-up messages together in one local transaction.
 - **Conflict detection:** Concurrency checks detect when two updates attempt to modify the same workflow record simultaneously, preventing silent overwrites.
-- **Clear external boundary:** While local workflow updates and queued messages stay consistent inside Finance, downstream delivery to message brokers, Basket, Ordering, Notification, or email servers happens asynchronously outside that local boundary.
+- **Clear external boundary:** Local workflow updates and queued messages stay consistent inside Finance. Downstream delivery to message brokers, Basket, Ordering, Notification, or email servers happens asynchronously outside that boundary.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Local transaction safety vs. distributed guarantees:** Combining workflow state and message storage closes internal dual-write failure windows, but cannot guarantee all-or-nothing execution or exactly-once side effects across remote services or email delivery.
-- **Storage availability & concurrency recovery:** Making Finance's store a runtime dependency means storage outages pause workflow progress, and conflict detections require handlers and operators to handle retries and recovery.
-- **Schema compatibility & inspection:** Deployed code must remain compatible with stored workflow and message structures, and historical persistence scripts should not be assumed to reflect current runtime storage without checking the active model.
+- **Local transaction safety vs. distributed guarantees:** Combining workflow state and message storage closes internal dual-write failure windows. It cannot guarantee all-or-nothing execution or exactly-once side effects across remote services or email delivery.
+- **Storage availability & concurrency recovery:** Making Finance's store a runtime dependency means storage outages pause workflow progress. Conflict detections require handlers and operators to handle retries and recovery.
+- **Schema compatibility & inspection:** Deployed code must remain compatible with stored workflow and message structures. Do not assume historical persistence scripts reflect current runtime storage without checking the active model.
 - **Confidential data handling:** Storing recipient details and message payloads requires confidential-data protection, with no specific retention or residency policy implied by the storage choice itself.
 - **Alternatives rejected:**
   - _Saving workflow state without durable messages:_ Leaves incoming and outbound message processing exposed to failure windows.
@@ -68,5 +68,5 @@ _Retrospective note: This ADR (`status: superseded`, dated `2026-11-03`) records
   - Maps saga records through `FinanceDbContext` and `OrderSagaConfiguration`.
   - Uses the PostgreSQL `xmin` row-version token for optimistic concurrency and `numeric(18,2)` for the saga total.
 - **Boundaries:**
-  - Covers Finance's local saga and Wolverine-managed message envelopes only; does not create an atomic transaction with Kafka consumers, Basket, Ordering, Notification, or SMTP, and does not provide exactly-once downstream side effects.
+  - Covers Finance's local saga and Wolverine-managed message envelopes only. It does not create an atomic transaction with Kafka consumers, Basket, Ordering, Notification, or SMTP, or provide exactly-once downstream side effects.
   - Historical inbox/outbox migrations are not a substitute for inspecting the current Wolverine-managed storage and EF Core model.

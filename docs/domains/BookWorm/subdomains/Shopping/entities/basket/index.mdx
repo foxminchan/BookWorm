@@ -41,16 +41,16 @@ properties:
 
 ## Entity Profile
 
-| Property                      | Value                                                                                 |
-| :---------------------------- | :------------------------------------------------------------------------------------ |
-| **Bounded Context / Domain**  | [[domain\|shopping]]                                                                  |
-| **Owning Service**            | [[service\|basket-api]]                                                               |
-| **DDD Role**                  | Aggregate Root                                                                        |
-| **Identifier Strategy**       | Authenticated customer ID (GUID-formatted string, derived from access token)          |
-| **Persistence Store**         | Shopping key-value store (`basket:{customerId}`, no SQL database)                     |
-| **Deletion Semantics**        | Hard-delete (customer clear or idempotent post-checkout cleanup; no automatic TTL)    |
-| **Concurrency Control**       | Last-write-wins with whole-set replacement; idempotent message handling on cleanup    |
-| **PII / Data Classification** | Internal customer-scoped identifier (`customerId` only; no names or addresses stored) |
+| Property                      | Value                                                                                      |
+| :---------------------------- | :----------------------------------------------------------------------------------------- |
+| **Bounded Context / Domain**  | [[domain\|shopping]]                                                                       |
+| **Owning Service**            | [[service\|basket-api]]                                                                    |
+| **DDD Role**                  | Aggregate Root                                                                             |
+| **Identifier Strategy**       | Authenticated customer ID (GUID-formatted string, derived from access token)               |
+| **Persistence Store**         | Shopping key-value store (`basket:{customerId}`, no SQL database)                          |
+| **Deletion Semantics**        | Hard-delete via customer clear or idempotent post-checkout cleanup. No automatic TTL       |
+| **Concurrency Control**       | Last-write-wins with whole-set replacement. Cleanup uses idempotent message handling       |
+| **PII / Data Classification** | Internal customer-scoped identifier (`customerId` only, with no names or addresses stored) |
 
 ## Attributes & Constraints
 
@@ -58,13 +58,13 @@ properties:
 
 | Attribute                     | Business Rule / Constraint                                                                            | Sensitivity / Notes   |
 | :---------------------------- | :---------------------------------------------------------------------------------------------------- | :-------------------- |
-| `customerId`                  | Required; derived strictly from the authenticated customer token (one basket per customer).           | Customer-scoped key   |
-| `items`                       | Required; must contain at least one [[entity\|basket-item]] on create and update at the API boundary. | Whole-set replacement |
+| `customerId`                  | Required. Derived strictly from the authenticated customer token (one basket per customer).           | Customer-scoped key   |
+| `items`                       | Required. Must contain at least one [[entity\|basket-item]] on create and update at the API boundary. | Whole-set replacement |
 | `createdAt`, `lastModifiedAt` | UTC audit timestamps serialized with the basket payload.                                              | Metadata              |
 
 ## Domain Invariants & Lifecycle
 
-- **Authenticated ownership:** A basket always belongs to a single authenticated customer; anonymous baskets are not persisted.
+- **Authenticated ownership:** A basket always belongs to one authenticated customer. [[service|basket-api]] never persists anonymous baskets.
 - **Non-empty creation and update:** Creating or updating a basket via the API requires at least one valid [[entity|basket-item]]. To empty a basket, the customer explicitly deletes it.
 - **Whole-set replacement:** Updating a basket replaces the entire `items` collection rather than merging partial line-item diffs.
 - **Post-checkout cleanup:** Upon receiving [[command|PlaceOrderCommand]] from [[service|order-orchestration]], [[service|basket-api]] deletes the basket idempotently and publishes [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]].
@@ -78,7 +78,7 @@ A basket represents mutable shopping intent—never a confirmed order or an inve
 | Category                     | Resource                                                                                                        | Role / Interaction                                            |
 | :--------------------------- | :-------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------ |
 | **Related Entities**         | [[entity\|basket-item]]                                                                                         | Embedded collection of requested books and quantities         |
-| **Cross-Context References** | [[entity\|book]], [[entity\|order]]                                                                             | Items reference Catalog books; checkout hands off to Ordering |
+| **Cross-Context References** | [[entity\|book]], [[entity\|order]]                                                                             | Items reference Catalog books. Checkout hands off to Ordering |
 | **Mutating Commands**        | [[command\|CreateBasket]], [[command\|UpdateBasket]], [[command\|DeleteBasket]], [[command\|PlaceOrderCommand]] | Create, replace, or delete the customer's basket              |
 | **Read Queries**             | [[query\|GetBasket]], [[query\|GetBasketGrpc]]                                                                  | Enriched storefront read and internal checkout snapshot       |
 | **Emitted Events**           | [[event\|BasketDeletedCompleteIntegrationEvent]], [[event\|BasketDeletedFailedIntegrationEvent]]                | Report post-checkout cleanup outcome to Finance               |

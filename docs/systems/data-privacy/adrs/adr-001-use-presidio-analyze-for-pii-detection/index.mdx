@@ -31,17 +31,17 @@ are not needed for summarization or conversation.
 
 [[service|presidio-api]] exposes `POST /analyze` to identify entities in text,
 returning entity types, text offsets, and confidence scores. Detection depends
-on the deployed recognizers, supported language, and request configuration;
-Presidio's ability to recognize an entity does not mean that entity is enabled
-in the BookWorm integration.
+on the deployed recognizers, supported language, and request configuration.
+Presidio's ability to recognize an entity does not mean BookWorm enables that
+entity.
 
 ## Decision
 
-Use Presidio's Analyze API in the Reviews and Chat PII middleware to inspect
-non-empty text before it reaches a model and before text is returned. The
-documented detection scope is email addresses, phone numbers, and credit-card
-information. Pass the analysis results to the anonymization step when entities
-are detected.
+Use Presidio's Analyze API in the Reviews and Chat PII middleware. Inspect
+non-empty text before it reaches a model and before the middleware returns text.
+The documented detection scope is email addresses, phone numbers, and
+credit-card information. When Presidio detects entities, pass the analysis
+results to the anonymization step.
 
 Treat the deployed recognizers and request policy as the effective detection
 boundary. Do not treat a successful analysis as proof that text contains no
@@ -51,11 +51,11 @@ results.
 ## Consequences
 
 - Analysis provides entity types, offsets, and confidence scores for the
-  anonymization step; the exact results depend on recognizer and request
+  anonymization step. Exact results depend on recognizer and request
   configuration.
-- Detection is limited to the configured scope and can miss sensitive values
+- Detection covers only the configured scope and can miss sensitive values
   or identify non-sensitive text. It is a risk-reduction control, not a
-  guarantee that all PII is found.
+  guarantee that the analyzer finds all PII.
 - Reviews and Chat depend on the configured Analyzer endpoint and its
   availability. Keep endpoint configuration distinct from upstream example
   servers, and monitor failures without retaining sensitive payloads.

@@ -37,12 +37,12 @@ sidebar:
 
 ### Query Parameters
 
-| Name        | Type              | Required | Constraints                           | Description                                                                                                     |
-| :---------- | :---------------- | :------- | :------------------------------------ | :-------------------------------------------------------------------------------------------------------------- |
-| `PageIndex` | `integer`         | No       | Default `1`; must be `> 0`            | 1-based page number to retrieve                                                                                 |
-| `PageSize`  | `integer`         | No       | Default `20`; must be `> 0`           | Maximum number of order summaries per page                                                                      |
-| `Status`    | `string`          | No       | Enum: `New`, `Cancelled`, `Completed` | Filters orders by lifecycle status                                                                              |
-| `BuyerId`   | `string` (`uuid`) | No       | Valid UUID                            | Filters orders by buyer ID for `admin` callers; overridden with the caller's own buyer ID for non-admin callers |
+| Name        | Type              | Required | Constraints                           | Description                                                                                                                    |
+| :---------- | :---------------- | :------- | :------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------- |
+| `PageIndex` | `integer`         | No       | Default `1`. Must be `> 0`.           | 1-based page number to retrieve                                                                                                |
+| `PageSize`  | `integer`         | No       | Default `20`. Must be `> 0`.          | Maximum number of order summaries per page                                                                                     |
+| `Status`    | `string`          | No       | Enum: `New`, `Cancelled`, `Completed` | Filters orders by lifecycle status                                                                                             |
+| `BuyerId`   | `string` (`uuid`) | No       | Valid UUID                            | Filters orders by buyer ID for `admin` callers. The service overrides it with the caller's own buyer ID for non-admin callers. |
 
 ### Response Headers (`200 OK`)
 
@@ -55,23 +55,23 @@ sidebar:
 
 Returns a JSON array of order summary objects. To retrieve line items for an order, call [[query|GetOrder]].
 
-| Name        | Type                   | Required | Constraints                           | Description                             |
-| :---------- | :--------------------- | :------- | :------------------------------------ | :-------------------------------------- |
-| `[].id`     | `string` (`uuid`)      | Yes      | Valid UUID                            | Unique identifier of the order          |
-| `[].date`   | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp                | UTC timestamp when the order was placed |
-| `[].total`  | `number`               | Yes      | Decimal currency amount               | Total recorded amount for the order     |
-| `[].status` | `string`               | Yes      | Enum: `New`, `Cancelled`, `Completed` | Current lifecycle status of the order   |
+| Name        | Type                   | Required | Constraints                           | Description                                   |
+| :---------- | :--------------------- | :------- | :------------------------------------ | :-------------------------------------------- |
+| `[].id`     | `string` (`uuid`)      | Yes      | Valid UUID                            | Unique identifier of the order                |
+| `[].date`   | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp                | UTC timestamp when the buyer placed the order |
+| `[].total`  | `number`               | Yes      | Decimal currency amount               | Total recorded amount for the order           |
+| `[].status` | `string`               | Yes      | Enum: `New`, `Cancelled`, `Completed` | Current lifecycle status of the order         |
 
 ## Behavior & Side Effects
 
-- **Role-scoped filtering:** Standard customers only see their own orders (any `BuyerId` parameter is overridden); administrators can filter across all buyers.
+- **Role-scoped filtering:** Standard customers only see their own orders because the service overrides any `BuyerId` parameter. Administrators can filter across all buyers.
 - **No state mutation:** Pure read query with no database writes or integration events.
 
 ## Error Responses
 
 | Status / Code           | Condition                                                                                        | Client Recovery Action                                              |
 | :---------------------- | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| `400 Bad Request`       | `PageIndex <= 0`, `PageSize <= 0`, unrecognized `Status` enum value, or malformed `BuyerId` UUID | Correct invalid query parameters; do not retry unchanged            |
+| `400 Bad Request`       | `PageIndex <= 0`, `PageSize <= 0`, unrecognized `Status` enum value, or malformed `BuyerId` UUID | Correct invalid query parameters. Do not retry unchanged.           |
 | `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token                                               | Re-authenticate and retry                                           |
 | `403 Forbidden`         | Caller lacks Ordering API roles or scopes                                                        | Request a token with `customer` or `admin` role and Ordering scopes |
 | `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)                                        | Wait for the `Retry-After` duration before retrying                 |

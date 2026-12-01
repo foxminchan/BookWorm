@@ -23,7 +23,7 @@ styles:
 
 ## Purpose & Ownership Boundary
 
-Order Database (`orderingdb`) is the authoritative PostgreSQL system of record owned exclusively by [[service|order-api]] in the Ordering bounded context. PostgreSQL was chosen to combine ACID relational persistence for buyer profiles and immutable checkout snapshots with append-only order lifecycle event streams, read projections, and a transactional outbox over a single connection.
+Order Database (`orderingdb`) is the authoritative PostgreSQL system of record owned exclusively by [[service|order-api]] in the Ordering bounded context. PostgreSQL combines ACID relational persistence for buyer profiles and immutable checkout snapshots with append-only order lifecycle event streams. It also provides read projections and a transactional outbox over a single connection.
 
 ## Data Store Profile
 
@@ -36,24 +36,24 @@ Order Database (`orderingdb`) is the authoritative PostgreSQL system of record o
 | **Primary Reader(s)**               | [[service\|order-api]]                                                            |
 | **Authoritative / Source of Truth** | Yes                                                                               |
 | **Data Classification**             | Confidential (contains customer names and shipping addresses)                     |
-| **Retention / TTL Policy**          | Indefinite (soft-delete on orders; subject to environment data-governance policy) |
+| **Retention / TTL Policy**          | Indefinite (soft-delete on orders. Subject to environment data-governance policy) |
 
 ## Logical Data Layout & Key Patterns
 
 | Table / Schema         | Owned Entity           | Partition / Primary Key                           | Purpose & Concurrency                                                                                                                                                                                                                                                         |
 | :--------------------- | :--------------------- | :------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `buyers`               | [[entity\|buyer]]      | `id` (`uuidv7()`)                                 | Customer profiles including name and shipping address (`street`, `city`, `province`).                                                                                                                                                                                         |
-| `orders`               | [[entity\|order]]      | `id` (`uuidv7()`)                                 | Accepted orders with status (`New`, `Cancelled`, `Completed`), order note, timestamps, and soft-delete flag; optimistic concurrency via row-version token.                                                                                                                    |
+| `orders`               | [[entity\|order]]      | `id` (`uuidv7()`)                                 | Accepted orders with status (`New`, `Cancelled`, `Completed`), order note, timestamps, and soft-delete flag. Uses optimistic concurrency via row-version token.                                                                                                               |
 | `order_items`          | [[entity\|order-item]] | `id` (`uuidv7()`), unique (`book_id`, `order_id`) | Immutable checkout-time line item snapshots locking `book_id`, quantity, and unit price at purchase time.                                                                                                                                                                     |
-| Event store (`public`) | [[entity\|order]]      | Stream ID (`order_id`)                            | Append-only order placement, completion, and cancellation events; live stream aggregation and asynchronous summary projection (`DaemonLockId = 44444`).                                                                                                                       |
-| `wolverine` schema     | —                      | Envelope ID                                       | Transactional outbox and inbox tables sharing the domain write transaction; partitions Kafka events ([[event\|UserCheckedOutIntegrationEvent]], [[event\|OrderStatusChangedToCompleteIntegrationEvent]], [[event\|OrderStatusChangedToCancelIntegrationEvent]]) by `OrderId`. |
+| Event store (`public`) | [[entity\|order]]      | Stream ID (`order_id`)                            | Append-only order placement, completion, and cancellation events. Supports live stream aggregation and asynchronous summary projection (`DaemonLockId = 44444`).                                                                                                              |
+| `wolverine` schema     | —                      | Envelope ID                                       | Transactional outbox and inbox tables sharing the domain write transaction. Partitions Kafka events ([[event\|UserCheckedOutIntegrationEvent]], [[event\|OrderStatusChangedToCompleteIntegrationEvent]], [[event\|OrderStatusChangedToCancelIntegrationEvent]]) by `OrderId`. |
 
 ## Consistency, Isolation & Security Guardrails
 
 - **Checkout price immutability:** `order_items` persists the unit price resolved at checkout so subsequent price edits in [[container|catalog-database]] never alter historical purchases.
 - **Soft-delete audit preservation:** Administrative cleanup and failed basket-cleanup compensation mark orders as soft-deleted (filtered from normal reads) rather than physically erasing rows.
-- **Eventually consistent summary views:** Asynchronous order summary projections can briefly lag transactional writes; `orders` remains the canonical source for order status.
-- **Confidential PII posture:** Buyer names and street/city/province addresses are classified `confidential` and protected by encryption at rest, regional residency, and backup retention policies.
+- **Eventually consistent summary views:** Asynchronous order summary projections can briefly lag transactional writes. `orders` remains the canonical source for order status.
+- **Confidential PII posture:** [[service|order-api]] classifies buyer names and street/city/province addresses as `confidential`. Encryption at rest, regional residency, and backup retention policies protect this data.
 
 :::warning
 **Database-per-Service Isolation:** Only [[service|order-api]] may read or write `orderingdb`. Active pre-checkout baskets live in [[container|basket-database]], temporary locks and HTTP idempotency markers live in [[container|order-cache]], and post-checkout saga state lives in [[service|order-orchestration]]. External services must never query `orderingdb` directly.
@@ -64,9 +64,9 @@ Order Database (`orderingdb`) is the authoritative PostgreSQL system of record o
 <AccordionGroup>
 <Accordion title="Hosting, backup retention, and environment parity">
 
-- **Local vs. Cloud:** Local development runs a persistent PostgreSQL container alongside `catalogdb` and `schedulerdb`; cloud environments run Azure Database for PostgreSQL Flexible Server.
-- **Scaling & HA:** Development uses `Standard_B1ms` (single zone, 7-day backup, 32 GB); Staging uses `Standard_D2ds_v5` (zone-redundant HA, PgBouncer, 14-day backup, 128 GB); Production uses `Standard_D4ds_v5` (zone-redundant HA, PgBouncer, 35-day backup, 256 GB).
-- **Active messaging schema:** Treat the `wolverine` schema as the sole authoritative messaging store; ignore any retired messaging tables from historical migrations.
+- **Local vs. Cloud:** Local development runs a persistent PostgreSQL container alongside `catalogdb` and `schedulerdb`. Cloud environments run Azure Database for PostgreSQL Flexible Server.
+- **Scaling & HA:** Development uses `Standard_B1ms` (single zone, 7-day backup, 32 GB). Staging uses `Standard_D2ds_v5` (zone-redundant HA, PgBouncer, 14-day backup, 128 GB). Production uses `Standard_D4ds_v5` (zone-redundant HA, PgBouncer, 35-day backup, 256 GB).
+- **Active messaging schema:** Treat the `wolverine` schema as the sole authoritative messaging store. Ignore any retired messaging tables from historical migrations.
 
 </Accordion>
 </AccordionGroup>

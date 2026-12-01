@@ -38,7 +38,7 @@ deadLetterChannel:
 
 ## Purpose & Scope
 
-This shared command topic carries order-placement commands published by [[service|order-orchestration]] after checkout begins. Two independent consumers subscribe to it: [[service|basket-api]] removes the submitted basket and reports the outcome, while [[service|notification-api]] renders and submits a new-order confirmation email. Publication here does not confirm that basket cleanup or email delivery succeeded.
+This shared command topic carries order-placement commands published by [[service|order-orchestration]] after checkout begins. Two independent consumers subscribe to it. [[service|basket-api]] removes the submitted basket and reports the outcome. [[service|notification-api]] renders and submits a new-order confirmation email. Publication here does not confirm that basket cleanup or email delivery succeeded.
 
 :::warning
 **Shared Multi-Consumer Topic:** Never blindly replay messages to `bookworm.{env}.finance.place-order`. Replaying to this topic triggers _both_ [[service|basket-api]] and [[service|notification-api]] again. Use the consumer-specific dead-letter channel ([[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]] or [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]]) when recovering a single consumer.
@@ -51,9 +51,9 @@ This shared command topic carries order-placement commands published by [[servic
 | **Bounded Context / Owner**            | [[domain\|ordering]] / [[team\|commerce-fulfillment-team]]                                                                                                      |
 | **Channel Type**                       | Topic                                                                                                                                                           |
 | **Address Pattern**                    | `bookworm.{env}.finance.place-order`                                                                                                                            |
-| **Parameters**                         | `env` (`development`, `staging`, `production`; default: `development`)                                                                                          |
+| **Parameters**                         | `env` (`development`, `staging`, `production`, default: `development`)                                                                                          |
 | **Protocol & Envelope Format**         | Kafka + CloudEvents JSON (`application/json`)                                                                                                                   |
-| **Partition Key & Ordering Guarantee** | Keyed by `orderId`; preserves per-order command ordering within a partition                                                                                     |
+| **Partition Key & Ordering Guarantee** | Keyed by `orderId`. Preserves per-order command ordering within a partition                                                                                     |
 | **Delivery Semantics**                 | At-least-once                                                                                                                                                   |
 | **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] (Notification) and [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] (Basket) |
 
@@ -61,14 +61,14 @@ This shared command topic carries order-placement commands published by [[servic
 
 | Message                        | Type    | Producer                         | Consumer(s)                                            | Consumer Group                                         |
 | :----------------------------- | :------ | :------------------------------- | :----------------------------------------------------- | :----------------------------------------------------- |
-| [[command\|PlaceOrderCommand]] | Command | [[service\|order-orchestration]] | [[service\|basket-api]], [[service\|notification-api]] | Basket service consumer; Notification service consumer |
+| [[command\|PlaceOrderCommand]] | Command | [[service\|order-orchestration]] | [[service\|basket-api]], [[service\|notification-api]] | Basket service consumer, Notification service consumer |
 
 ## Ordering, Retries & Failure Handling
 
 - **Partition-key ordering:** Keying by `orderId` ensures commands for the same order stay serialized per partition across both consumer groups.
-- **Transient retries:** Each consumer group manages its own bounded retry/backoff policy independently (Redis retries in Basket; SMTP retries and listener cooldowns in Notification).
+- **Transient retries:** Each consumer group manages its own bounded retry and backoff policy. [[service|basket-api]] uses Redis retries, and [[service|notification-api]] uses SMTP retries and listener cooldowns.
 - **Immediate DLQ routing:** Poison payloads, deserialization errors, or exhausted retries route independently to [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]] or [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
-- **Consumer idempotency:** [[service|basket-api]] handles repeated cleanup idempotently; [[service|notification-api]] uses a 24-hour message-ID cache, though timeout reissues with a new message ID can send another email.
+- **Consumer idempotency:** [[service|basket-api]] handles repeated cleanup idempotently. [[service|notification-api]] uses a 24-hour message-ID cache, though timeout reissues with a new message ID can send another email.
 
 ## Channel Details & Visualization
 

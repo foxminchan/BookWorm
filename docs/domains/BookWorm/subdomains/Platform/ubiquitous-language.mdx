@@ -33,7 +33,7 @@ dictionary:
 
 ## 1. Context & Problem
 
-Platform provides shared background scheduling and stateless email notification capabilities used across BookWorm without owning customer orders, books, baskets, or reviews. Without a shared vocabulary, operational terms like "idempotency," "dead-letter queue," "template," or "batch job" can be misunderstood—for instance, assuming Notification persists an email outbox table or that a scheduled job owns the business data it triggers.
+Platform provides shared background scheduling and stateless email notification capabilities used across BookWorm without owning orders, books, baskets, or reviews. Without a shared vocabulary, readers can misunderstand terms like "idempotency", "dead-letter queue", "template", or "batch job". For example, someone might assume Notification persists an email outbox table or that a scheduled job owns the business data it triggers.
 
 The Platform ubiquitous language establishes one consistent set of definitions for stateless notification delivery and scheduled operational jobs across the subdomain.
 
@@ -42,23 +42,23 @@ The Platform ubiquitous language establishes one consistent set of definitions f
 - **Shared operational clarity:** Gives product, operations, architecture, and engineering teams a single language for stateless email delivery and recurring platform jobs.
 - **Clear domain boundaries:** Makes explicit that scheduled jobs coordinate work (such as catalog vector ingestion) without taking ownership of business data like books or orders.
 - **Predictable reliability:** Defines how Redis message-ID deduplication, MJML rendering, MailKit SMTP resilience, and Kafka dead-letter queues work together without a relational email outbox.
-- **Faster troubleshooting and onboarding:** Helps new contributors and support staff immediately understand where delivery state lives and how exhausted failures are handled.
+- **Faster troubleshooting and onboarding:** Helps contributors and support staff immediately understand where delivery state lives and how the platform routes exhausted failures.
 
 ## 3. How It Works
 
-The Platform vocabulary is organized into two closely linked areas:
+Two closely linked areas organize the Platform vocabulary:
 
 - **Stateless Notification Delivery:**
   - **Idempotency Guard:** Time-bounded deduplication keyed by message and handler identity with a 24-hour TTL so duplicate deliveries are safely skipped.
   - **Email Template:** Responsive email markup compiled into HTML at runtime before message delivery.
-  - **Dead-Letter Queue:** Dedicated message channel where failed commands route after transient delivery retries are exhausted.
+  - **Dead-Letter Queue:** Dedicated message channel where failed commands route after the service exhausts transient delivery retries.
 - **Scheduled Platform Jobs:**
   - **Vector Batch Job:** Scheduled work that emits a refresh trigger for Catalog ingestion, supporting search indexing without owning book information.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Stateless delivery over a relational email outbox:** Using **Idempotency Guard** deduplication, **Email Template** rendering in memory, transient retries, and the **Dead-Letter Queue** eliminates a relational database and sweep jobs, at the trade-off of relying on dead-letter tooling for replaying exhausted failures.
-- **Coordination without data ownership:** Defining **Vector Batch Job** strictly as a trigger for catalog ingestion preserves clean domain boundaries, requiring downstream systems to remain responsible for validating and maintaining their own data.
+- **Stateless delivery over a relational email outbox.** **Idempotency Guard** deduplication, in-memory **Email Template** rendering, transient retries, and the **Dead-Letter Queue** replace a relational database and sweep jobs. The trade-off is relying on dead-letter tooling to replay exhausted failures.
+- **Coordination without data ownership:** Defining **Vector Batch Job** strictly as a trigger for catalog ingestion preserves clean domain boundaries. Downstream systems remain responsible for validating and maintaining their own data.
 
 ## 5. Technical Reference
 

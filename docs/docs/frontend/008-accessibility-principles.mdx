@@ -14,7 +14,7 @@ badges:
 
 ## Purpose & Scope
 
-This reference defines BookWorm's accessibility architecture across **Storefront**, **Commerce**, and **Backoffice**, targeting **WCAG 2.1 Level AA**. Because automated scanners detect only a fraction of real-world barriers—particularly around keyboard focus management and streaming AI responses—BookWorm enforces a four-layer defense from authoring time through runtime assistive-technology behavior.
+This reference defines BookWorm's accessibility architecture across **Storefront**, **Commerce**, and **Backoffice**, targeting **WCAG 2.1 Level AA**. Automated scanners detect only a fraction of real-world barriers, particularly around keyboard focus management and streaming AI responses. Therefore, BookWorm enforces a four-layer defense from authoring time through runtime assistive-technology behavior.
 
 ## Four-Layer Accessibility Defense
 
@@ -24,11 +24,11 @@ The visual below illustrates how static linting, browser audits, keyboard focus 
 
 ## Architectural Principles & Rules
 
-- **Full keyboard operability:** Every interactive workflow—including catalog filtering, modal dialogs, and end-to-end checkout across **Storefront** and **Commerce**—must be operable without a mouse, with a visible skip-to-main-content link and predictable focus order.
+- **Full keyboard operability:** Users must operate every interactive workflow without a mouse. This includes catalog filtering, modal dialogs, and checkout across **Storefront** and **Commerce**. Every page must provide a visible skip-to-main-content link and predictable focus order.
 - **Focus trapping & restoration:** Modal dialogs, drawers, and popovers must trap focus while open, dismiss on `Escape`, and restore focus to the triggering control upon closure.
 - **Semantic landmarks & headings:** Every page must expose proper landmark regions (`main`, `navigation`, `contentinfo`), a single top-level heading, and non-skipped heading levels.
-- **Non-color cues & contrast:** Text and interactive borders must meet WCAG 2.1 Level AA contrast ratios (4.5:1 normal text, 3:1 large text and UI components), and status or validation errors must never rely on color alone.
-- **Paced live announcements:** Dynamic status updates (offline notices, rate-limit alerts, basket updates, and **Storefront**'s streaming AI assistant) must announce through `aria-live` regions without flooding screen readers during token streaming.
+- **Non-color cues & contrast:** Text and interactive borders must meet WCAG 2.1 Level AA contrast ratios (4.5:1 normal text, 3:1 large text and UI components). Status and validation errors must never rely on color alone.
+- **Paced live announcements:** Dynamic status updates—such as offline notices, rate-limit alerts, basket updates, and **Storefront**'s streaming AI assistant—must announce through `aria-live` regions. These announcements must not flood screen readers during token streaming.
 
 <Admonition type="info" title="Streaming AI Accessibility">
 	Unthrottled conversational AI token streams can overwhelm screen readers. **Storefront**
@@ -38,17 +38,17 @@ The visual below illustrates how static linting, browser audits, keyboard focus 
 
 ## Patterns & Boundaries
 
-| Concern / Surface                     | Architectural Approach                                                                  | Responsibility Boundary                                                                 | Key Trade-off                                                                         |
-| :------------------------------------ | :-------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
-| **Layer 1: Primitives & Static Lint** | Headless accessible UI primitives paired with zero-warning static accessibility linting | Shared UI and lint config enforce baseline ARIA and semantic rules at authoring time    | Cannot detect runtime contrast, focus traps, or screen-reader pacing                  |
-| **Layer 2: Browser Audits**           | Automated `axe-core` contrast and landmark checks inside end-to-end browser suites      | **Storefront** suite verifies customer discovery and **Commerce** checkout journeys     | Requires running browser stack; **Backoffice** relies on static lint and unit queries |
-| **Layer 3: Keyboard & Focus**         | Skip links, logical tab order, focus traps, and `Escape` restoration                    | Shared UI primitives provide focus mechanics; feature slices verify page-level tab flow | Requires manual keyboard verification on complex custom layouts                       |
-| **Layer 4: Live Announcements**       | `aria-live` regions and generative accessibility adapters for AI streams                | Feature slices own status regions; **Storefront** AI integration owns stream pacing     | Adds integration surface tied to conversational UI events                             |
+| Concern / Surface                     | Architectural Approach                                                                  | Responsibility Boundary                                                                 | Key Trade-off                                                                           |
+| :------------------------------------ | :-------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| **Layer 1: Primitives & Static Lint** | Headless accessible UI primitives paired with zero-warning static accessibility linting | Shared UI and lint config enforce baseline ARIA and semantic rules at authoring time    | Cannot detect runtime contrast, focus traps, or screen-reader pacing                    |
+| **Layer 2: Browser Audits**           | Automated `axe-core` contrast and landmark checks inside end-to-end browser suites      | **Storefront** suite verifies customer discovery and **Commerce** checkout journeys     | Requires a running browser stack. **Backoffice** relies on static lint and unit queries |
+| **Layer 3: Keyboard & Focus**         | Skip links, logical tab order, focus traps, and `Escape` restoration                    | Shared UI primitives provide focus mechanics. Feature slices verify page-level tab flow | Requires manual keyboard verification on complex custom layouts                         |
+| **Layer 4: Live Announcements**       | `aria-live` regions and generative accessibility adapters for AI streams                | Feature slices own status regions. **Storefront** AI integration owns stream pacing     | Adds integration surface tied to conversational UI events                               |
 
 <Accordion title="Barrier Reporting & Security Boundary">
 
 - **Supported Environments:** Modern desktop and mobile browsers, keyboard-only navigation, and standard screen-reader workflows.
-- **Barrier Reporting:** Accessibility barriers are tracked via dedicated issue templates capturing affected surface, reproduction steps, assistive technology, and severity.
+- **Barrier Reporting:** Contributors and maintainers track accessibility barriers through dedicated issue templates that capture the affected surface, reproduction steps, assistive technology, and severity.
 - **Security Boundary:** Contributors and users must never include passwords, tokens, or private data in public accessibility reports.
 
 </Accordion>

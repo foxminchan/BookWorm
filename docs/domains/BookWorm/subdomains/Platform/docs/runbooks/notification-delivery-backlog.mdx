@@ -12,16 +12,23 @@ badges:
 
 ## Trigger / Symptom & Blast Radius
 
-Order emails are delayed, Kafka consumer lag grows on Finance order command topics, messages accumulate in [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], or [[service|notification-api]] logs SMTP or Redis failures. Blast radius is transactional email delivery only; commercial order state in [[service|order-api]] is unaffected.
+Trigger this runbook when any of these conditions occur:
+
+- Order emails do not send on time.
+- Kafka consumer lag grows on Finance order command topics.
+- Messages accumulate in [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
+- [[service|notification-api]] logs SMTP or Redis failures.
+
+The blast radius covers transactional email delivery only. This issue does not change commercial order state in [[service|order-api]].
 
 <Admonition type="danger">
-	Never flush BookWorm's shared Redis instance during an outage, and never copy recipient email
+	Never flush BookWorm's shared Redis instance during an outage. Never copy recipient email
 	addresses or rendered HTML bodies into incident tickets.
 </Admonition>
 
 ## Pre-Flight Check
 
-Verify [[service|notification-api]] container status and stream recent logs in `<ENV>`:
+Check [[service|notification-api]] container status in `<ENV>`. Stream recent logs:
 
 ```bash
 az containerapp show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --query "properties.runningStatus" -o tsv
@@ -33,32 +40,42 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 <Steps>
 <Step title="Measure Kafka lag and DLQ depth">
 
-Inspect consumer lag for the `notification` consumer group across [[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.finance.complete-order]], and [[channel|bookworm.&#123;env&#125;.finance.cancel-order]], plus depth on [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Record only lag counts, timestamps, and order/message IDs.
+Check consumer lag for the `notification` consumer group across these Finance topics:
+
+- [[channel|bookworm.&#123;env&#125;.finance.place-order]]
+- [[channel|bookworm.&#123;env&#125;.finance.complete-order]]
+- [[channel|bookworm.&#123;env&#125;.finance.cancel-order]]
+
+Also check message depth on [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Record only lag counts, timestamps, and order or message IDs.
 
 </Step>
 <Step title="Diagnose SMTP, resilience, or template faults">
 
-Check [[service|notification-api]] logs for:
+Check [[service|notification-api]] logs for these faults:
 
-**Circuit breaker open / 30s timeouts:** [[service|sendgrid-api]] (or local Mailpit) unreachable or throttling on port `587`.
+**Circuit breaker open or 30s timeouts:** [[service|sendgrid-api]] (or local Mailpit) does not respond or throttles connections on port `587`.
 
-**SMTP auth failures:** Invalid SMTP username, password, or unverified sender address.
+**SMTP auth failures:** Configuration has an invalid SMTP username, invalid password, or unverified sender address.
 
-**Redis errors:** Idempotency store unreachable (24-hour deduplication guard).
+**Redis errors:** Worker cannot reach the Redis idempotency store (24-hour deduplication guard).
 
-**Blank recipient email:** Commands with blank/whitespace email addresses are intentionally skipped without error or DLQ entry.
+**Blank recipient email:** [[service|notification-api]] skips commands with blank or whitespace email addresses without an error or DLQ entry.
 
 </Step>
 <Step title="Restore dependencies and replay DLQ messages">
 
-Fix the failing dependency (SMTP credentials/egress, Redis connectivity, or Kafka broker). Active lag drains automatically. For messages in [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], verify provider delivery logs first to minimize duplicates after ambiguous SMTP timeouts, then replay recoverable messages to their original Finance topic.
+Fix the failing dependency (SMTP credentials or egress, Redis connectivity, or Kafka broker). Active lag drains automatically. For messages in [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], check provider delivery logs first to minimize duplicates after ambiguous SMTP timeouts. Then replay recoverable messages to their original Finance topic.
 
 </Step>
 </Steps>
 
 ## Verification
 
-Confirm consumer lag on all three Finance command topics trends to `0`, no new messages enter [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], and container logs show successful SMTP handoffs:
+Check these recovery signals:
+
+- Consumer lag on all three Finance command topics trends to `0`.
+- No new messages enter [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
+- Container logs show successful SMTP handoffs:
 
 ```bash
 az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --tail 50
@@ -66,8 +83,8 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 
 ## Rollback / Escalation
 
-- **Rollback:** If a recent [[service|notification-api]] deployment introduced template rendering or SMTP config regressions, roll back to the previous Container App revision in `<RESOURCE_GROUP>`.
-- **Escalation:** Escalate SMTP provider/credential issues to [[team|platform-engineering-team]]; escalate template or handler defects to [[team|platform-engineering-team]].
+- **Rollback:** If a recent [[service|notification-api]] deployment caused template or SMTP regressions, roll back to the previous revision in `<RESOURCE_GROUP>`.
+- **Escalation:** Escalate SMTP provider or credential issues to [[team|platform-engineering-team]]. Escalate template or handler defects to [[team|platform-engineering-team]].
 
 ## Related documentation
 

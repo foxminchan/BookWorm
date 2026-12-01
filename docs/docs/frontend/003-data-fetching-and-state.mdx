@@ -14,20 +14,20 @@ badges:
 
 ## Purpose & Scope
 
-This reference governs how **Storefront**, **Commerce**, and **Backoffice** communicate with backend capability services (**Catalog API**, **Basket API**, **Ordering API**, **Rating API**, and **Chat API**) through the **API Gateway**. It defines transport standardization, resilience policies, optimistic concurrency controls, and real-time streaming patterns.
+This reference governs how **Storefront**, **Commerce**, and **Backoffice** call backend APIs through the **API Gateway**. Those services are **Catalog API**, **Basket API**, **Ordering API**, **Rating API**, and **Chat API**. It defines transport standardization, resilience policies, optimistic concurrency controls, and real-time streaming patterns.
 
 ## Layered Data Flow
 
-The visual below traces how feature slices interact with server query caches, minimal client state, resilient HTTP transport, and real-time streaming channels across the gateway boundary.
+The visual below traces how feature slices use server query caches, minimal client state, HTTP transport, and streaming channels. All external traffic crosses the gateway boundary.
 
 <MermaidFileLoader file="mermaids/007-architecture-and-state-design-diagram-2.mmd" />
 
 ## Architectural Principles & Rules
 
-- **Gateway-only communication:** Frontend surfaces never call internal backend services directly; every request routes through the **API Gateway** using shared, typed domain contracts.
+- **Gateway-only communication:** Frontend surfaces never call internal backend services directly. Every request routes through the **API Gateway** using shared, typed domain contracts.
 - **Safe retry & idempotency discipline:** Transient timeouts, rate-limit responses (honoring server retry-after hints), and safe read methods retry automatically with bounded backoff. Non-idempotent writes only retry when carrying an explicit request idempotency identifier.
-- **Optimistic concurrency for staff edits:** Mutable administrative resources in **Backoffice** (such as catalog items and order summaries) exchange entity tags (`ETag`) on reads and require matching preconditions on updates to prevent silent lost updates.
-- **Zero-retry on authorization & conflict failures:** Missing credentials or stale precondition conflicts never retry automatically; the UI surfaces explicit re-authentication or reload-and-merge prompts.
+- **Optimistic concurrency for staff edits:** Mutable resources in **Backoffice** (such as catalog items and order summaries) exchange entity tags (`ETag`) on reads. Updates require matching preconditions to prevent silent lost updates.
+- **Zero-retry on authorization & conflict failures:** Missing credentials or stale precondition conflicts never retry automatically. The UI shows explicit re-authentication or reload-and-merge prompts.
 
 <Admonition type="warning" title="No Ad-Hoc Network Calls in UI Components">
 	Feature components must consume centralized query and mutation abstractions rather than issuing
@@ -37,17 +37,17 @@ The visual below traces how feature slices interact with server query caches, mi
 
 ## Patterns & Boundaries
 
-| Concern / Surface               | Architectural Approach                                                                            | Responsibility Boundary                                                                                       | Key Trade-off                                                                                                       |
-| :------------------------------ | :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------ |
-| **Standard REST & Query Reads** | Centralized typed HTTP client with normalized cache keys and bounded retries                      | Shared transport layer handles headers, retries, and error classification; feature slices handle presentation | Slight abstraction overhead compared to inline fetches, repaid in consistent error and retry behavior               |
-| **Optimistic Concurrency**      | Conditional reads and precondition-guarded writes via `ETag` headers                              | **Backoffice** surfaces detect precondition conflicts and prompt staff to refresh before overwriting          | Requires staff to resolve concurrent edits manually rather than silent last-write-wins                              |
-| **Dashboard Metrics Stream**    | Initial snapshot load followed by authenticated Server-Sent Events (SSE) with exponential backoff | **Backoffice** dashboard subscribes to live ordering metrics; **Ordering API** pushes incremental updates     | Maintains persistent connection per active admin session; falls back cleanly via bounded reconnects                 |
-| **Conversational AI Stream**    | Server-side assistant runtime forwarding customer identity to **Chat API** over AG-UI             | **Storefront** mediates streaming responses and declarative UI cards; **Chat API** owns agent orchestration   | Adds a lightweight server-side proxy hop in **Storefront** to keep agent integration decoupled from browser clients |
+| Concern / Surface               | Architectural Approach                                                                            | Responsibility Boundary                                                                                        | Key Trade-off                                                                                                       |
+| :------------------------------ | :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| **Standard REST & Query Reads** | Centralized typed HTTP client with normalized cache keys and bounded retries                      | Shared transport layer handles headers, retries, and error classification. Feature slices handle presentation. | Slight abstraction overhead compared to inline fetches, repaid in consistent error and retry behavior               |
+| **Optimistic Concurrency**      | Conditional reads and precondition-guarded writes via `ETag` headers                              | **Backoffice** surfaces detect precondition conflicts and prompt staff to refresh before overwriting           | Requires staff to resolve concurrent edits manually rather than silent last-write-wins                              |
+| **Dashboard Metrics Stream**    | Initial snapshot load followed by authenticated Server-Sent Events (SSE) with exponential backoff | **Backoffice** dashboard subscribes to live ordering metrics. **Ordering API** pushes incremental updates.     | Maintains a persistent connection per active admin session. Falls back cleanly via bounded reconnects.              |
+| **Conversational AI Stream**    | Server-side assistant runtime forwarding customer identity to **Chat API** over AG-UI             | **Storefront** mediates streaming responses and declarative UI cards. **Chat API** owns agent orchestration.   | Adds a lightweight server-side proxy hop in **Storefront** to keep agent integration decoupled from browser clients |
 
 <Accordion title="HTTP Status Recovery Matrix">
 
 - **Not Modified:** Conditional reads retain the existing cached entity without re-downloading payloads.
-- **Unauthorized:** Immediate halt of retries; customer surfaces redirect to sign-in while preserving the return destination.
+- **Unauthorized:** Retries stop immediately. Customer surfaces redirect to sign-in while preserving the return destination.
 - **Timeout / Rate Limited:** Automatic bounded retry respecting server-provided backoff windows.
 - **Precondition Failed:** Explicit conflict notification in **Backoffice** prompting the operator to reload the latest state.
 - **Server Errors:** Retried only for idempotent operations or writes carrying a correlation idempotency key.

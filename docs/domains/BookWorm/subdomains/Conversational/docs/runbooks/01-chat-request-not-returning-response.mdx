@@ -12,7 +12,7 @@ badges:
 
 ## Trigger / Symptom & Blast Radius
 
-A customer sends a chat message through Storefront and receives an HTTP error (`401`, `403`, `429`, `5xx`), a stalled stream, an empty reply, or the generic rephrase fallback. Blast radius is isolated to interactive [[service|chat-api]] conversations; catalog browsing, basket, and checkout remain unaffected.
+A customer sends a chat message through Storefront and receives an HTTP error (`401`, `403`, `429`, `5xx`), a stalled stream, an empty reply, or the generic rephrase fallback. The impact stays inside interactive [[service|chat-api]] conversations. Catalog browsing, basket, and checkout remain unaffected.
 
 <Admonition type="danger">
 	Never include raw customer prompts, names, email addresses, or personal data in incident tickets
@@ -21,7 +21,7 @@ A customer sends a chat message through Storefront and receives an HTTP error (`
 
 ## Pre-Flight Check
 
-Verify [[service|chat-api]] container status and stream recent logs in `<ENV>`:
+Check [[service|chat-api]] container status and stream recent logs in `<ENV>`:
 
 ```bash
 az containerapp show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --query "properties.runningStatus" -o tsv
@@ -33,11 +33,11 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 <Steps>
 <Step title="Check ingress status and endpoint">
 
-Confirm the request targeted `/chatting/ag-ui` (forwarded to `/ag-ui` on [[service|chat-api]]). Interpret HTTP status codes:
+Check that the request targeted `/chatting/ag-ui` (forwarded to `/ag-ui` on [[service|chat-api]]). Read the HTTP status codes:
 
 **`401` / `403`:** Missing/invalid Entra ID token or missing `customer` role / `chatting_read` + `chatting_write` scopes.
 
-**`429`:** Per-user rate limit exceeded; honor `Retry-After`.
+**`429`:** The customer exceeded the per-user rate limit. Honor `Retry-After`.
 
 **`5xx` or `200` with fallback text:** Continue to dependency and trace checks.
 
@@ -46,11 +46,11 @@ Confirm the request targeted `/chatting/ag-ui` (forwarded to `/ag-ui` on [[servi
 
 Inspect the trace in Aspire Dashboard (local) or Azure Log Analytics (`<ENV>`):
 
-**Input validation:** Confirm whether the turn was accepted or rejected as empty/unsafe.
+**Input validation:** Check whether input validation accepted the turn or rejected it as empty or unsafe.
 
-**Decision router:** Confirm `Microsoft-Decision-1` selected [[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]].
+**Decision router:** Check that `Microsoft-Decision-1` selected [[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]].
 
-**Specialist & formatter:** Confirm the selected specialist produced text or a client UI tool call (an empty text string with a tool call is expected for Storefront cards).
+**Specialist & formatter:** Check that the selected specialist produced text or a client UI tool call. Storefront cards expect an empty text string with a tool call.
 
 </Step>
 <Step title="Check downstream dependencies">
@@ -66,16 +66,16 @@ Look for failed spans or timeouts across:
 **[[service|rating-api]]:** A2A gRPC timeouts (2-minute client timeout) or Entra Agent Identity token exchange errors.
 
 </Step>
-<Step title="Verify session storage if history was lost">
+<Step title="Check session storage if history was lost">
 
-[[service|chat-api]] persists conversation transcripts in [[container|chat-session-blob]]. Confirm the Storage Account (or local Azurite) is reachable and the [[service|chat-api]] Managed Identity holds `Storage Blob Data Contributor`.
+[[service|chat-api]] persists conversation transcripts in [[container|chat-session-blob]]. Check that the Storage Account (or local Azurite) is reachable. Check that the [[service|chat-api]] Managed Identity holds `Storage Blob Data Contributor`.
 
 </Step>
 </Steps>
 
 ## Verification
 
-Replay an equivalent sanitized request against `/chatting/ag-ui` and confirm HTTP `200` with a non-fallback assistant response or expected UI tool call in the trace:
+Replay an equivalent sanitized request against `/chatting/ag-ui`. Check for HTTP `200` with a non-fallback assistant response or expected UI tool call in the trace:
 
 ```bash
 az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --tail 50

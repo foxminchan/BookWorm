@@ -39,12 +39,12 @@ Independent service deployments break when a publisher removes fields, renames t
 
 ## Options Considered
 
-| Option                                                                 | Pros                                            | Cons                                                    |
-| :--------------------------------------------------------------------- | :---------------------------------------------- | :------------------------------------------------------ |
-| **Backward-compatible evolution + impact review for breaking changes** | Safe independent deploys; clear versioning path | Automated checks cannot catch every semantic shift      |
-| **Unrestricted publisher changes**                                     | Fast for single-team iteration                  | Breaks downstream consumers and customer journeys       |
-| **Overwrite contract baselines before testing**                        | Checks pass immediately                         | Defeats the safety net of contract testing              |
-| **Lockstep releases across all services**                              | Versions always match                           | Eliminates independent deployability; high rollout risk |
+| Option                                                                 | Pros                                                 | Cons                                                       |
+| :--------------------------------------------------------------------- | :--------------------------------------------------- | :--------------------------------------------------------- |
+| **Backward-compatible evolution + impact review for breaking changes** | Safe independent deploys and a clear versioning path | Automated checks cannot catch every semantic shift         |
+| **Unrestricted publisher changes**                                     | Fast for single-team iteration                       | Breaks downstream consumers and customer journeys          |
+| **Overwrite contract baselines before testing**                        | Checks pass immediately                              | Defeats the safety net of contract testing                 |
+| **Lockstep releases across all services**                              | Versions always match                                | Eliminates independent deployability and adds rollout risk |
 
 ## Decision & Consequences
 
@@ -55,6 +55,6 @@ Independent service deployments break when a publisher removes fields, renames t
 
 ### Compliance Criteria
 
-- Existing required fields, enum values, or topic names must not be removed or renamed in place.
-- Contract changes must be reflected in OpenAPI/Protobuf/JSON schemas and verified against consumer contract tests.
+- Publishers must not remove or rename existing required fields, enum values, or topic names in place.
+- Authors must update OpenAPI, Protobuf, or JSON schemas for contract changes and verify them against consumer contract tests.
 - Breaking HTTP changes must increment the explicit API version (e.g., `v1` to `v2`).

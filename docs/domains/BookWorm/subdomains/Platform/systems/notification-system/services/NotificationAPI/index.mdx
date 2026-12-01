@@ -46,7 +46,7 @@ repository:
 
 ## Service Responsibility & Boundary
 
-Notification API is an internal background worker within the [[domain|platform]] domain that consumes order lifecycle commands from [[service|order-orchestration]] over Kafka, renders MJML email templates, and submits MIME messages over SMTP to [[service|sendgrid-api]] (or a local test inbox in development). It owns no relational database, maintains no email outbox, and publishes no reply events—calling domains retain full ownership of business outcomes.
+Notification API is an internal background worker in the [[domain|platform]] domain. It consumes order lifecycle commands from [[service|order-orchestration]] over Kafka and renders MJML email templates. It submits MIME messages over SMTP to [[service|sendgrid-api]] (or a local test inbox in development). It owns no relational database, maintains no email outbox, and publishes no reply events—calling domains retain full ownership of business outcomes.
 
 ## Service Profile
 
@@ -56,13 +56,13 @@ Notification API is an internal background worker within the [[domain|platform]]
 | **Owner Team**                            | [[team\|platform-engineering-team]]                                                                                                                                                          |
 | **Runtime Style**                         | Async Worker (Kafka Consumer & SMTP Client)                                                                                                                                                  |
 | **Public / Gateway Exposure**             | Internal Only (not routed via API Gateway)                                                                                                                                                   |
-| **Authentication & Authorization Policy** | Internal worker; Azure Managed Identity for cache access and runtime secret configuration for SMTP credentials                                                                               |
+| **Authentication & Authorization Policy** | Internal worker. Uses Azure Managed Identity for cache access and runtime secret configuration for SMTP credentials.                                                                         |
 | **Owned Data Store(s)**                   | Redis (24-hour message-ID deduplication cache) — no SQL database or outbox                                                                                                                   |
 | **Key Resilience / Idempotency Pattern**  | 24-hour message-ID idempotency guard, bounded SMTP retry pipeline, Kafka listener cooldowns, and dead-letter routing on [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] |
 
 ## Contracts & Data Ownership
 
-Notification API consumes [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], and [[command|CancelOrderCommand]] partitioned by Order ID. Blank recipient email addresses are skipped safely without error or retry.
+Notification API consumes [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], and [[command|CancelOrderCommand]] partitioned by Order ID. It skips blank recipient email addresses safely without error or retry.
 
 :::warning
 SMTP acceptance from the mail provider confirms only submission—not inbox arrival—and Notification does not ingest bounce or delivery webhooks. Additionally, because [[service|order-orchestration]] retries [[command|PlaceOrderCommand]] with a new message ID on basket-cleanup timeouts, retries can send an additional placement email.
@@ -72,8 +72,8 @@ SMTP acceptance from the mail provider confirms only submission—not inbox arri
 
 <Accordion title="Privacy & Retry Semantics">
 
-- **PII minimization:** Email credentials reside in runtime secrets, recipient metadata is redacted in structured logs, and rendered HTML bodies are never logged.
-- **Dead-letter routing:** Transient SMTP failures trigger client retries followed by Kafka listener backoff; exhausted messages route to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
+- **PII minimization:** Email credentials reside in runtime secrets. Structured logs redact recipient metadata and never log rendered HTML bodies.
+- **Dead-letter routing:** Transient SMTP failures trigger client retries followed by Kafka listener backoff. Exhausted messages route to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
 
 </Accordion>
 

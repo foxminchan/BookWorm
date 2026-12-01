@@ -48,13 +48,13 @@ Synchronous interactions—such as checkout price validation between [[service|o
 
 ## Decision & Consequences
 
-**Chosen Option:** Integrate synchronous operations exclusively through service-owned HTTP APIs (for frontend and external consumers) and typed gRPC contracts (for internal service-to-service reads such as [[service|catalog-api]] and [[service|basket-api]]). Work that does not require an immediate response must use asynchronous messaging instead.
+**Chosen Option:** Integrate synchronous operations only through service-owned HTTP APIs and typed gRPC contracts. Use HTTP APIs for frontend and external consumers, and use typed gRPC contracts for internal service-to-service reads such as [[service|catalog-api]] and [[service|basket-api]]. Work that does not require an immediate response must use asynchronous messaging instead.
 
-- **Positive:** Callers depend only on versioned public contracts; owning services enforce all validation and authorization.
+- **Positive:** Callers depend only on versioned public contracts. Owning services enforce all validation and authorization.
 - **Negative:** Synchronous calls remain sensitive to downstream availability and require explicit timeouts and fallbacks.
 
 ### Compliance Criteria
 
 - Services must never query another service's database, cache, or internal mediator handlers.
-- External and frontend endpoints must expose documented HTTP/OpenAPI contracts; internal synchronous reads should prefer typed gRPC contracts.
-- Long-running or post-commit side effects must be offloaded to asynchronous events rather than blocking HTTP/gRPC calls.
+- External and frontend endpoints must expose documented HTTP/OpenAPI contracts. Internal synchronous reads should prefer typed gRPC contracts.
+- Services must offload long-running or post-commit side effects to asynchronous events instead of blocking HTTP or gRPC calls.

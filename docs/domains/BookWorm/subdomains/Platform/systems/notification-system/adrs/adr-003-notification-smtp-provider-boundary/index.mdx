@@ -24,43 +24,43 @@ badges:
 
 ## 1. Context & Problem
 
-BookWorm needs a practical way to send emails across different environments—allowing developers to test email formatting and flows locally without sending real messages to customers, while using a production mail service in live environments. Coupling order workflows directly to a specific vendor's proprietary web API would make switching providers harder and complicate local testing. In addition, external mail submission can time out or fail independently of BookWorm's internal saved notification state.
+BookWorm needs a practical way to send emails across environments. Developers must test formatting and flows locally without emailing real customers, while live environments use a production mail service. Coupling order workflows to one vendor's proprietary web API would hinder provider switches and complicate local testing. In addition, external mail submission can time out or fail independently of BookWorm's internal notification state.
 
 ## 2. Business Value
 
-- **Safe, realistic local testing:** Engineers can verify full email rendering and sending workflows in development using a local test inbox without risking accidental customer emails or incurring provider costs.
+- **Safe, realistic local testing:** Engineers can verify email rendering and sending locally using a test inbox. This avoids accidental customer emails and provider costs.
 - **Vendor flexibility:** Using a standard email transport protocol keeps order commands and message rendering isolated from any single provider's proprietary API.
 - **Controlled resilience:** Built-in timeouts, retries, and circuit breaking protect the service from hanging indefinitely when an external mail server becomes slow or unresponsive.
 - **Clear accountability:** Finance owns order meaning, Notification owns formatting and submission policy, and the external provider owns its mail delivery network.
 
 ## 3. How It Works
 
-1. **Environment-aware routing:** In development environments, emails are routed to a local test mail catcher; outside development, they are sent to the configured external mail provider.
+1. **Environment-aware routing:** In development environments, Notification routes emails to a local test mail catcher. Outside development, it sends them to the configured external mail provider.
 2. **Standardized handoff:** Notification prepares the formatted message and passes it through a standard mail-transport boundary rather than calling vendor-specific web endpoints.
-3. **Protected submission attempt:** The actual message send is wrapped in a resilience policy with timeouts, jittered retries, and a circuit breaker. Connection setup and optional login occur before the send step, and disconnection occurs afterward.
-4. **Honest failure reporting:** Any error during connection, sending, or disconnection is logged and propagated rather than falsely marking the email as sent. If a failure leaves the outcome uncertain, the record remains eligible for a later retry attempt.
+3. **Protected submission attempt:** Notification wraps the message send in a resilience policy with timeouts, jittered retries, and a circuit breaker. Connection setup and optional login occur before the send step, and disconnection occurs afterward.
+4. **Honest failure reporting:** Notification logs and propagates any error during connection, sending, or disconnection rather than falsely marking the email as sent. If a failure leaves the outcome uncertain, the record remains eligible for a later retry.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Per-attempt resilience is not a lifetime cap:** The retry and circuit-breaker safeguards bound retries within a single send attempt only; they do not limit how many times future scheduled maintenance runs can re-attempt an unsent record.
-- **Broad exception handling without permanent failure classification:** Current retry and circuit-breaker rules treat exceptions broadly and do not automatically move permanently undeliverable addresses into a separate terminal failure state.
-- **Connection lifecycle sits outside the send pipeline:** Because connecting, authenticating, and disconnecting occur outside the wrapped send step, timeouts and retries do not cover the entire connection lifecycle equally.
-- **Ambiguous failures can still cause duplicates:** If a provider accepts a message right before a disconnect error or a failed status update, a subsequent retry may submit the email again. Provider acceptance remains a submission result, not a delivery receipt.
-- **Provider switches still require operational validation:** Although order contracts stay unchanged when switching providers, teams must still validate endpoint details, authentication credentials, encryption settings, and provider capabilities.
+- **Per-attempt resilience is not a lifetime cap:** The retry and circuit-breaker safeguards bound retries within a single send attempt only. They do not limit how many times future scheduled maintenance runs can re-attempt an unsent record.
+- **Broad exception handling without permanent failure classification:** Current retry and circuit-breaker rules treat exceptions broadly. They do not automatically move permanently undeliverable addresses into a separate terminal failure state.
+- **Connection lifecycle sits outside the send pipeline:** Connecting, authenticating, and disconnecting occur outside the wrapped send step. As a result, timeouts and retries do not cover the entire connection lifecycle equally.
+- **Ambiguous failures can still cause duplicates:** A provider might accept a message right before a disconnect error or failed status update. In that case, a later retry may submit the email again. Provider acceptance remains a submission result, not a delivery receipt.
+- **Provider switches still require operational validation:** Order contracts stay unchanged when switching providers. However, teams must still validate endpoint details, authentication credentials, encryption settings, and provider capabilities.
 - **Alternatives rejected:**
-  - _Calling a provider's proprietary HTTP mail API:_ Rejected to avoid vendor-specific HTTP contract coupling; the active path uses standard mail transport rather than SendGrid's HTTP API.
+  - _Calling a provider's proprietary HTTP mail API:_ Rejected to avoid vendor-specific HTTP contract coupling. The active path uses standard mail transport rather than SendGrid's HTTP API.
   - _Hard-coding a production provider into order handlers:_ Rejected because it couples Finance workflows directly to provider configuration.
-  - _Marking an email sent upon provider connection:_ Rejected because opening a connection does not confirm a message was submitted.
+  - _Marking an email sent upon provider connection:_ Rejected because opening a connection does not confirm that Notification submitted a message.
 
 ## 5. Technical Reference
 
 - **Status & Context:** `accepted` (`2026-11-01`). Preserves the external-provider boundary from [[adr|adr-001-provider-boundary-and-ownership]], while documenting the active MailKit SMTP path and the absence of persisted provider responses (the older record remains unchanged).
 - **Boundaries & Abstractions:**
   - [[system|notification-system]] owns rendering, email outbox state, and submission policy.
-  - `ISender` resolves to the email outbox wrapper; `IEmailSender` performs MailKit SMTP submission of the rendered MIME message.
-  - Uses **MailPit** in development and a configured SMTP provider elsewhere (e.g., [[system|sendgrid]] as an external SMTP endpoint; does **not** invoke SendGrid's HTTP Mail Send API or the cataloged SendGrid API service).
+  - `ISender` resolves to the email outbox wrapper. `IEmailSender` performs MailKit SMTP submission of the rendered MIME message.
+  - Uses **MailPit** in development and a configured SMTP provider elsewhere, such as [[system|sendgrid]] as an external SMTP endpoint. It does **not** invoke SendGrid's HTTP Mail Send API or the cataloged SendGrid API service.
 - **Resilience Pipeline (`SendAsync`):**
   - Wraps `SendAsync` with a circuit breaker, exponential retry backoff with jitter, and a **30-second** timeout.
-  - Connection and optional authentication occur before the pipeline; disconnect occurs afterward and can fail independently of `SendAsync`.
-  - Failures are logged and propagated, not converted into sent state; provider responses and final delivery statuses are not persisted.
+  - Connection and optional authentication occur before the pipeline. Disconnect occurs afterward and can fail independently of `SendAsync`.
+  - Notification logs and propagates failures rather than marking emails sent. It does not persist provider responses or final delivery statuses.
 - **Operational Validation on Provider Change:** Validate SMTP endpoint, authentication, TLS behavior, and delivery configuration even though Finance's message contracts remain unchanged.

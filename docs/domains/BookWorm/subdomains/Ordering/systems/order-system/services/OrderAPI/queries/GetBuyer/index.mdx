@@ -18,7 +18,7 @@ sidebar:
   badge: "GET"
 ---
 
-`GetBuyer` queries [[service|order-api]] (`GET /ordering/api/v1/buyers/me`) to retrieve a buyer's profile (`id`, `name`, and `address`). Callers with the `admin` role retrieve the profile specified by the `Id` query parameter; all other authenticated callers are resolved to the buyer linked to their Microsoft Entra ID `NameIdentifier` claim.
+`GetBuyer` queries [[service|order-api]] (`GET /ordering/api/v1/buyers/me`) to retrieve a buyer's profile (`id`, `name`, and `address`). Callers with the `admin` role retrieve the profile specified by the `Id` query parameter. For all other authenticated callers, the service resolves the buyer linked to their Microsoft Entra ID `NameIdentifier` claim.
 
 ## Overview
 
@@ -37,12 +37,12 @@ sidebar:
 
 ### Query Parameters
 
-| Name | Type              | Required | Constraints | Description                                                                                                                   |
-| :--- | :---------------- | :------- | :---------- | :---------------------------------------------------------------------------------------------------------------------------- |
-| `Id` | `string` (`uuid`) | Yes      | Valid UUID  | Buyer identifier requested by `admin` callers; ignored for non-admin callers whose buyer ID is resolved from `NameIdentifier` |
+| Name | Type              | Required | Constraints | Description                                                                                                                                                |
+| :--- | :---------------- | :------- | :---------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Id` | `string` (`uuid`) | Yes      | Valid UUID  | Buyer identifier requested by `admin` callers. The service ignores this parameter for non-admin callers and resolves their buyer ID from `NameIdentifier`. |
 
 :::note
-Because `Id` binds as a non-nullable UUID, non-admin clients must still supply a valid UUID query parameter even though the service resolves their own authenticated buyer ID.
+Because `Id` binds as a non-nullable UUID, non-admin clients must still supply a valid UUID query parameter. The service ignores that value and resolves their own authenticated buyer ID.
 :::
 
 ### Success Response (`200 OK`)
@@ -55,18 +55,18 @@ Because `Id` binds as a non-nullable UUID, non-admin clients must still supply a
 
 ## Behavior & Side Effects
 
-- **Role-scoped resolution:** Administrators query by the supplied `Id` parameter; standard customers always resolve their own profile from their token's `NameIdentifier` claim.
+- **Role-scoped resolution:** Administrators query by the supplied `Id` parameter. Standard customers always resolve their own profile from their token's `NameIdentifier` claim.
 - **No state mutation:** Pure read query with no database writes or integration events.
 
 ## Error Responses
 
-| Status / Code           | Condition                                                 | Client Recovery Action                                                  |
-| :---------------------- | :-------------------------------------------------------- | :---------------------------------------------------------------------- |
-| `400 Bad Request`       | Missing or malformed `Id` UUID query parameter            | Supply a valid UUID in the `Id` query parameter; do not retry unchanged |
-| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token        | Re-authenticate and retry                                               |
-| `403 Forbidden`         | Caller lacks Ordering API roles or scopes                 | Request a token with `customer` or `admin` role and Ordering scopes     |
-| `404 Not Found`         | No buyer profile exists for the resolved buyer ID         | Prompt the user to create a buyer profile via [[command\|CreateBuyer]]  |
-| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included) | Wait for the `Retry-After` duration before retrying                     |
+| Status / Code           | Condition                                                 | Client Recovery Action                                                   |
+| :---------------------- | :-------------------------------------------------------- | :----------------------------------------------------------------------- |
+| `400 Bad Request`       | Missing or malformed `Id` UUID query parameter            | Supply a valid UUID in the `Id` query parameter. Do not retry unchanged. |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token        | Re-authenticate and retry                                                |
+| `403 Forbidden`         | Caller lacks Ordering API roles or scopes                 | Request a token with `customer` or `admin` role and Ordering scopes      |
+| `404 Not Found`         | No buyer profile exists for the resolved buyer ID         | Prompt the user to create a buyer profile via [[command\|CreateBuyer]]   |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included) | Wait for the `Retry-After` duration before retrying                      |
 
 ## Related Documentation
 

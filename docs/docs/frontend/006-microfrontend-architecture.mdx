@@ -14,35 +14,35 @@ badges:
 
 ## Purpose & Scope
 
-This reference explains BookWorm's multi-zone microfrontend architecture for customer-facing experiences: **Storefront** (public discovery) and **Commerce** (authenticated shopping and account management). It defines why these two zones are separated behind a single **API Gateway** origin and how they coordinate routing, assets, and authentication.
+This reference explains BookWorm's multi-zone microfrontend architecture for customer-facing experiences: **Storefront** (public discovery) and **Commerce** (authenticated shopping and account management). It explains why BookWorm separates these two zones behind one **API Gateway** origin and how they coordinate routing, assets, and authentication.
 
 ## Cross-Zone Sign-In Handoff
 
-The visual below illustrates how an unauthenticated shopper crossing from **Storefront** into a protected **Commerce** route is redirected to **Storefront**'s identity handoff and returned seamlessly to their destination.
+The visual below shows how the gateway redirects an unauthenticated shopper from a protected **Commerce** route to **Storefront** sign-in. After authentication, **Storefront** returns the shopper to their destination.
 
 <MermaidFileLoader file="mermaids/006-microfrontend-architecture-diagram-2.mmd" />
 
 ## Architectural Principles & Rules
 
-- **Workload isolation by caching profile:** Public catalog discovery (**Storefront**) and private transactional workflows (**Commerce**) run as separate application deployments so aggressive component caching and SEO optimization never risk leaking user-specific basket or order state.
+- **Workload isolation by caching profile:** Public catalog discovery (**Storefront**) and private transactional workflows (**Commerce**) run as separate deployments. Aggressive component caching and SEO optimization never risk leaking user-specific basket or order state.
 - **Single-origin presentation:** Both customer zones share one HTTPS origin via the **API Gateway**, eliminating cross-domain cookie complexity, extra identity redirect URIs, and CORS overhead.
-- **Shared routing manifest:** Both the reverse proxy and the microfrontend framework read a single authoritative route manifest so path ownership and static asset prefixes stay synchronized.
-- **Document-level zone isolation:** Transitions across the **Storefront**–**Commerce** boundary use full-document navigation with prefetching rather than runtime bundle federation, preventing React tree or global state coupling across independent deployments.
+- **Shared routing manifest:** Both the reverse proxy and the microfrontend framework read one authoritative route manifest. That manifest keeps path ownership and static asset prefixes synchronized.
+- **Document-level zone isolation:** Transitions across the **Storefront**–**Commerce** boundary use full-document navigation with prefetching instead of runtime bundle federation. This prevents React tree or global state coupling across deployments.
 
 <Admonition type="info" title="Single Customer Authentication Owner">
 	**Storefront** owns the customer authentication callback and identity provider integration.
-	**Commerce** does not host its own login handler; it validates the shared origin-scoped session
+	**Commerce** does not host its own login handler. It validates the shared origin-scoped session
 	cookie and redirects unauthenticated visitors back to **Storefront**'s sign-in flow.
 </Admonition>
 
 ## Patterns & Boundaries
 
-| Concern / Surface         | Architectural Approach                                  | Responsibility Boundary                                                                   | Key Trade-off                                                                             |
-| :------------------------ | :------------------------------------------------------ | :---------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
-| **Zone Split**            | Two independent web runtimes behind one **API Gateway** | **Storefront** owns discovery and AI chat; **Commerce** owns basket, checkout, and orders | Two customer containers to operate, repaid by independent scaling and cache isolation     |
-| **Asset Isolation**       | Dedicated asset prefix per non-root zone                | **Commerce** serves static bundles under an isolated asset path                           | Prevents static asset collisions, but requires gateway route registration for zone assets |
-| **Shared Chrome**         | Build-time shared customer shell package                | Shared shell owns header, footer, mobile nav, and basket indicator                        | Visual consistency without runtime federation; shell updates rebuild both customer apps   |
-| **Cross-Zone Navigation** | Prefetched cross-zone link abstraction                  | Shared shell provides zone-aware links; browser performs clean runtime handoff            | Slightly heavier transition across zones than intra-app routing, mitigated by prefetching |
+| Concern / Surface         | Architectural Approach                                  | Responsibility Boundary                                                                    | Key Trade-off                                                                             |
+| :------------------------ | :------------------------------------------------------ | :----------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
+| **Zone Split**            | Two independent web runtimes behind one **API Gateway** | **Storefront** owns discovery and AI chat. **Commerce** owns basket, checkout, and orders. | Two customer containers to operate, repaid by independent scaling and cache isolation     |
+| **Asset Isolation**       | Dedicated asset prefix per non-root zone                | **Commerce** serves static bundles under an isolated asset path                            | Prevents static asset collisions, but requires gateway route registration for zone assets |
+| **Shared Chrome**         | Build-time shared customer shell package                | Shared shell owns header, footer, mobile nav, and basket indicator                         | Visual consistency without runtime federation. Shell updates rebuild both customer apps.  |
+| **Cross-Zone Navigation** | Prefetched cross-zone link abstraction                  | Shared shell provides zone-aware links. Browser performs clean runtime handoff.            | Slightly heavier transition across zones than intra-app routing, mitigated by prefetching |
 
 <Accordion title="Alternatives Considered & Rejected">
 

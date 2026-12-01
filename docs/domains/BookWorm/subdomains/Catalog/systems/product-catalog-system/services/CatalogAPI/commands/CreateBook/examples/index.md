@@ -4,7 +4,7 @@
 
 ## 1. Create a Book Listing with Promotional Price and Cover Image
 
-A backoffice catalog manager publishes _"The Left Hand of Darkness"_ with a regular price, promotional sale price, category, publisher, author, and a JPEG cover image via `multipart/form-data`.
+A backoffice catalog manager publishes _"The Left Hand of Darkness"_ via `multipart/form-data`. The request includes a regular price, promotional sale price, category, publisher, author, and JPEG cover image.
 
 ### Payload details
 

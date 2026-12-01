@@ -22,9 +22,9 @@ Security and privacy govern every entry point, delegated identity, internal serv
 ## Core Rules and Standards
 
 1. **Use one identity authority.** Human users authenticate through the approved identity provider, and public APIs validate signed access tokens before authorization.
-2. **Authorize at every protected boundary.** Combine authenticated identity, required roles, and operation-specific permissions; do not rely on network placement as authorization.
+2. **Authorize at every protected boundary.** Combine authenticated identity, required roles, and operation-specific permissions. Do not rely on network placement as authorization.
 3. **Apply least privilege.** Grant the smallest role, scope, data access, model capability, and tool permission needed for a declared purpose.
-4. **Propagate identity safely.** Forward verified claims only through explicit security and trace metadata; never copy identity values into application authorization decisions by themselves.
+4. **Propagate identity safely.** Forward verified claims only through explicit security and trace metadata. Never copy identity values into application authorization decisions by themselves.
 5. **Keep secrets out of code and logs.** Use managed identities or short-lived credentials for hosted integrations, and prohibit credentials and raw customer payloads in telemetry.
 6. **Minimize and classify sensitive data.** Collect only required PII, apply classification consistently, and anonymize or redact it before model, log, support, or export boundaries.
 7. **Deny unsafe AI actions by default.** AI agents may call only explicitly allowed tools and may not substitute conversational confidence for authorization.
@@ -38,17 +38,17 @@ Security and privacy govern every entry point, delegated identity, internal serv
 
 | Boundary                     | Standard Pattern                                                                                     | Expected Outcome                                                                                        |
 | :--------------------------- | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
-| Public user ingress          | Authenticate the user, validate issuer and audience, then evaluate role and operation policy         | Unauthenticated callers receive a denied response; authorized callers receive only permitted operations |
+| Public user ingress          | Authenticate the user, validate issuer and audience, then evaluate role and operation policy         | Unauthenticated callers receive a denied response. Authorized callers receive only permitted operations |
 | API-to-API calls             | Propagate verified caller context and use least-privilege service identity for infrastructure access | Internal calls remain attributable and cannot bypass endpoint policy                                    |
 | Agent-to-agent calls         | Use federated workload identity and claims-based isolation                                           | Each agent acts only for the authorized workload and user context                                       |
 | Sensitive field handling     | Classify data, redact structured logs, and avoid serializing raw command or response values          | Support and telemetry remain useful without exposing customer secrets                                   |
-| AI model and tool boundaries | Screen input, anonymize PII, isolate untrusted content, and enforce deny-by-default policies         | Unsafe prompts, tools, or data are rejected before side effects occur                                   |
+| AI model and tool boundaries | Screen input, anonymize PII, isolate untrusted content, and enforce deny-by-default policies         | The boundary rejects unsafe prompts, tools, or data before side effects occur                           |
 
 ## Threat Considerations
 
 | Concern                        | Required Mitigation                                                                                  |
 | :----------------------------- | :--------------------------------------------------------------------------------------------------- |
-| Spoofing or stolen credentials | Validate signatures, issuer, audience, lifetime, and required claims; prefer short-lived credentials |
+| Spoofing or stolen credentials | Validate signatures, issuer, audience, lifetime, and required claims. Prefer short-lived credentials |
 | Payload or prompt tampering    | Validate inputs, separate instruction data from untrusted content, and verify tool schemas           |
 | Unauthorized actions           | Enforce endpoint and tool policies independently of UI state                                         |
 | Data disclosure                | Minimize PII, redact logs, mask model prompts and results, and restrict storage or exports           |
@@ -59,8 +59,8 @@ Security and privacy govern every entry point, delegated identity, internal serv
 
 - Review the role, scope, resource, and secret requirements for every new endpoint, worker, model, or agent.
 - Exercise unauthorized, expired, malformed, and over-privileged requests in automated tests.
-- Audit secret, PII, and prompt handling; verify managed credentials and log redaction in deployed environments.
-- Treat a control as compliant only after runtime registration and an effective policy decision are demonstrated.
+- Audit secret, PII, and prompt handling. Verify managed credentials and log redaction in deployed environments.
+- Treat a control as compliant only after you demonstrate runtime registration and an effective policy decision.
 
 ## Related Documentation
 

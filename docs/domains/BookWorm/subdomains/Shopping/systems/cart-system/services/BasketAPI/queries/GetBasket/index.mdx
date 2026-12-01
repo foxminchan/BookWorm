@@ -18,7 +18,7 @@ sidebar:
   badge: "GET"
 ---
 
-`GetBasket` retrieves the authenticated customer's active basket from [[service|basket-api]] (`GET /basket/api/v1/baskets`) and enriches non-empty basket items with live titles and pricing from [[service|catalog-api]] over gRPC. The caller's customer identity is resolved from the Microsoft Entra ID access token; no basket identifier parameter is accepted.
+`GetBasket` retrieves the authenticated customer's active basket from [[service|basket-api]] (`GET /basket/api/v1/baskets`) and enriches non-empty basket items with live titles and pricing from [[service|catalog-api]] over gRPC. Basket API resolves the caller's customer identity from the Microsoft Entra ID access token. It accepts no basket identifier parameter.
 
 ## Overview
 
@@ -37,7 +37,7 @@ sidebar:
 
 ### Request Parameters
 
-Accepts no path parameters, query parameters, or request body; resolves the customer ID from the authenticated token.
+Accepts no path parameters, query parameters, or request body. Resolves the customer ID from the authenticated token.
 
 ### Success Response (`200 OK`)
 

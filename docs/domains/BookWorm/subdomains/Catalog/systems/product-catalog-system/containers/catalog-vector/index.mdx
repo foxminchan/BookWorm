@@ -23,14 +23,14 @@ styles:
 
 ## Purpose & Ownership Boundary
 
-Catalog Vector (`vectordb`) is the non-authoritative Qdrant search index owned by the Catalog bounded context for hybrid semantic and keyword book discovery. [[service|catalog-ingestion]] writes 1,536-dimensional embeddings asynchronously in batches, while [[service|catalog-api]] queries the index for candidate book IDs before hydrating authoritative prices, stock status, and ratings from [[container|catalog-database]].
+Catalog Vector (`vectordb`) is the non-authoritative Qdrant search index owned by the Catalog bounded context for hybrid semantic and keyword book discovery. [[service|catalog-ingestion]] writes 1,536-dimensional embeddings asynchronously in batches. [[service|catalog-api]] queries the index for candidate book IDs before hydrating authoritative prices, stock status, and ratings from [[container|catalog-database]].
 
 ## Data Store Profile
 
 | Property                            | Value                                                                           |
 | :---------------------------------- | :------------------------------------------------------------------------------ |
 | **Bounded Context / Owner**         | Catalog — [[team\|catalog-experience-team]]                                     |
-| **Engine / Technology**             | Qdrant (Qdrant Cloud in cloud; Qdrant container locally)                        |
+| **Engine / Technology**             | Qdrant (Qdrant Cloud in cloud, Qdrant container locally)                        |
 | **Store Type**                      | Vector                                                                          |
 | **Primary Writer(s)**               | [[service\|catalog-ingestion]]                                                  |
 | **Primary Reader(s)**               | [[service\|catalog-api]]                                                        |
@@ -40,11 +40,11 @@ Catalog Vector (`vectordb`) is the non-authoritative Qdrant search index owned b
 
 ## Logical Data Layout & Key Patterns
 
-| Collection / Point Key                        | Stored Data                                                                                                                    | TTL / Eviction                                       | Invalidation / Update Trigger                                                                                                                                                                |
-| :-------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-bookworm-snippets` / `book_id` (`uuid`) | Assembled text (`Title`, `Description`, `Authors`, `Category`, `Publisher`) + `1,536`-dim cosine embedding (`Cohere.EmbedV40`) | Retained while book is active (`is_deleted = false`) | Asynchronous 5-minute batch triggered by [[service\|scheduler-service]] (`scheduler.process-vector-batch`) draining `pending_vector_updates`. Soft-deleted books are removed from the index. |
+| Collection / Point Key                        | Stored Data                                                                                                                    | TTL / Eviction                                       | Invalidation / Update Trigger                                                                                                                                                                                           |
+| :-------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-bookworm-snippets` / `book_id` (`uuid`) | Assembled text (`Title`, `Description`, `Authors`, `Category`, `Publisher`) + `1,536`-dim cosine embedding (`Cohere.EmbedV40`) | Retained while book is active (`is_deleted = false`) | Asynchronous 5-minute batch triggered by [[service\|scheduler-service]] (`scheduler.process-vector-batch`) draining `pending_vector_updates`. [[service\|catalog-ingestion]] removes soft-deleted books from the index. |
 
-Commercial fields—prices, stock status, cover image URNs, and rating summaries—are intentionally excluded from Qdrant and always resolved from [[container|catalog-database]].
+[[service|catalog-ingestion]] excludes commercial fields (prices, stock status, cover image URNs, and rating summaries) from Qdrant. [[service|catalog-api]] always resolves them from [[container|catalog-database]].
 
 ## Consistency, Isolation & Security Guardrails
 
@@ -61,7 +61,7 @@ Commercial fields—prices, stock status, cover image URNs, and rating summaries
 <AccordionGroup>
 <Accordion title="Hosting, environment parity, and lag triage">
 
-- **Local vs. Cloud:** Local development runs a persistent Qdrant container managed by Aspire; cloud environments connect to an external Qdrant Cloud cluster via environment connection strings.
+- **Local vs. Cloud:** Local development runs a persistent Qdrant container managed by Aspire. Cloud environments connect to an external Qdrant Cloud cluster via environment connection strings.
 - **Triaging stale search results:** Inspect three signals together: pending row count and oldest `updated_at` in `catalogdb.pending_vector_updates`, scheduled job history in [[container|scheduler-database]], and Qdrant/Microsoft Foundry traces in OpenTelemetry.
 
 </Accordion>

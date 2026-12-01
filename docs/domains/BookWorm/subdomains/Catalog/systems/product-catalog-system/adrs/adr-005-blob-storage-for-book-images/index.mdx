@@ -2,7 +2,7 @@
 id: adr-005-blob-storage-for-book-images
 name: "ADR-005: Store book images in Blob Storage and persist only the URN"
 version: 1.0.0
-summary: Image bytes live in Blob Storage; the database keeps a stable URN and fresh access URLs are resolved on read.
+summary: Image bytes live in Blob Storage. The database keeps a stable URN, and Catalog API resolves fresh access URLs on read.
 status: accepted
 date: 2026-10-20
 owners:
@@ -42,22 +42,22 @@ At the same time, direct download links used by storefronts are intentionally ti
 
 ## 3. How It Works
 
-When a [[entity|book]] cover image is uploaded through [[service|catalog-api]], the image file is saved to [[container|catalog-blob]] under a unique generated name while preserving its file type. Instead of storing the image content in [[container|catalog-database]], the book record stores only a permanent asset reference identifying where the file lives.
+When a user uploads a [[entity|book]] cover image through [[service|catalog-api]], the API saves the file to [[container|catalog-blob]]. It assigns a unique generated name and keeps its file type. Instead of storing the image content in [[container|catalog-database]], the book record stores only a permanent asset reference identifying where the file lives.
 
-Whenever a client or storefront requests book details, Catalog API checks that the saved asset reference matches the active storage location and generates a fresh, read-only, time-limited access link for viewing the image. These temporary links are never written back to the database. When an image is explicitly removed—or when the book itself is deleted—Catalog API deletes both the stored image file and any saved snapshots from object storage.
+Whenever a client or storefront requests book details, Catalog API checks that the saved asset reference matches the active storage location. It then generates a fresh, read-only, time-limited access link for viewing the image. Catalog API never writes these temporary links back to the database. When a user removes an image or deletes the book, Catalog API deletes both the stored image file and any saved snapshots from object storage.
 
 ### Alternatives considered
 
-- **Store images directly on the book record:** Keeping image files in the same database row would combine everything in one system, but it would enlarge catalog tables, slow down backup and restore operations, and mix large binary payloads into transactional product updates.
-- **Store images in a separate table within the product database:** Separating image bytes into another relational table still traps media assets inside the database's backup and storage footprint rather than giving object storage clean ownership of files.
-- **Save long-lived signed links in the database:** Persisting pre-signed access links would avoid generating links on each read, but it would turn an expiring security credential into permanent product data, increasing stale-link risk and complicating security management.
+- **Store images directly on the book record:** Keeping image files in the book row combines everything in one system. However, it enlarges catalog tables, slows down backup and restore operations, and mixes large binaries into transactional product updates.
+- **Store images in a separate database table:** Moving image bytes into another relational table still traps media assets inside the database's backup and storage footprint. Object storage does not get clean file ownership.
+- **Save long-lived signed links in the database:** Saving pre-signed links avoids generating links on each read. However, it turns an expiring security credential into permanent product data, increasing stale-link risk and complicating security management.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Non-atomic updates and orphan risk:** The product database and object storage do not share a single all-or-nothing transaction. If an image upload succeeds before a book update fails, an unreferenced file can remain in object storage; operational reconciliation must account for cleaning up orphaned files or repairing broken links.
-- **On-demand link resolution:** Reading a book requires generating a fresh access link, and client applications must handle time-limited links by fetching a current book representation rather than caching image links indefinitely.
-- **Operational recovery rules:** An expired image link does not mean the cover image is missing—fetching the book again resolves a fresh link. When moving or restoring records, teams must preserve the asset reference and restore the image under the exact same name in the configured storage location. If an image cannot be recovered, replace or remove it through [[service|catalog-api]] rather than hand-editing database records.
-- **Storage-target coupling:** Because the asset reference encodes the storage account and container, moving images between storage targets requires coordinated updates across both object storage and catalog references.
+- **Non-atomic updates and orphan risk:** The product database and object storage do not share a single all-or-nothing transaction. If an image upload succeeds before a book update fails, an unreferenced file can remain in object storage. Operational reconciliation must clean up orphaned files or repair broken links.
+- **On-demand link resolution:** Reading a book requires generating a fresh access link. Client applications must handle time-limited links by fetching current book data rather than caching image links indefinitely.
+- **Operational recovery rules:** An expired image link does not mean the cover image is missing. Fetching the book again resolves a fresh link. When moving or restoring records, teams must preserve the asset reference and restore the image under the exact same name in the configured storage location. If an image cannot be recovered, replace or remove it through [[service|catalog-api]] rather than hand-editing database records.
+- **Storage-target coupling:** Because the asset reference encodes the storage account and container, moving images between targets requires coordinated updates across object storage and catalog references.
 
 ## 5. Technical Reference
 
@@ -68,7 +68,7 @@ Whenever a client or storefront requests book details, Catalog API checks that t
   - The stable reference persisted on the book record has the format `urn:{account}:{container}:{blobName}`.
 - **Read-time SAS URL resolution:**
   - On book reads, `catalog-api` validates the URN's account and container against the configured storage target and resolves a fresh, read-only, time-limited SAS URL.
-  - URL lifetime is controlled by `SasExpiryHours`.
-  - Generated SAS URLs are never persisted in PostgreSQL.
+  - `SasExpiryHours` controls URL lifetime.
+  - Catalog API never persists generated SAS URLs in PostgreSQL.
 - **Deletion behavior:** Explicit image removal and book deletion remove the referenced blob and its snapshots from Azure Blob Storage.
-- **Recovery rules:** Preserve the URN when restoring records, restore the object under the same `blobName` in the configured account and container, or replace/remove the asset via [[service|catalog-api]] rather than manually editing PostgreSQL.
+- **Recovery rules:** Preserve the URN when restoring records, and restore the object under the same `blobName` in the configured account and container. Otherwise, replace or remove the asset via [[service|catalog-api]] instead of editing PostgreSQL manually.

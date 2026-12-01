@@ -31,13 +31,13 @@ badges:
 
 Customers benefit from a concise summary of a [[entity|book]]'s [[entity|feedback]], especially when a title has many reviews. However, an AI-generated summary and classification is a derived interpretation—not an authoritative business record.
 
-Allowing an AI summarization workflow to write directly to data stores could let an untrusted or unexpected model path alter real customer ratings or Catalog's rating counts. In addition, summarizing customer comments combines private review text with Catalog product context, requiring strict privacy protection, controlled tool access, and bounded usage rather than unrestricted model access.
+Allowing an AI summarization workflow to write directly to data stores could compromise data integrity. An untrusted or unexpected model path could alter real customer ratings or Catalog's rating counts. In addition, summarizing customer comments combines private review text with Catalog product context. This requires strict privacy protection, controlled tool access, and bounded usage rather than unrestricted model access.
 
 ## 2. Business Value
 
 - **Zero risk to authoritative data:** Summaries cannot alter stored customer reviews, numeric ratings, or Catalog projections.
-- **Stronger customer privacy:** Sensitive personal details are redacted before and after model processing, and tool access follows a strict least-privilege policy.
-- **Consistent numeric accuracy:** Review counts and average ratings are calculated deterministically by application logic rather than estimated by the language model.
+- **Stronger customer privacy:** The pipeline redacts sensitive personal details before and after model processing, and tool access follows a strict least-privilege policy.
+- **Consistent numeric accuracy:** Application logic calculates review counts and average ratings deterministically instead of letting the language model estimate them.
 - **Cost and performance efficiency:** Rate limits and short-lived caching prevent excessive model calls for repeated requests on the same book.
 
 ## 3. How It Works
@@ -45,14 +45,14 @@ Allowing an AI summarization workflow to write directly to data stores could let
 [[agent|rating-agent]] generates book feedback summaries strictly on demand when an authenticated user requests one:
 
 1. **Check cache first:** The service first checks whether a recent summary is already cached for the book. If found, it returns that cached result immediately without invoking the AI workflow.
-2. **Gather governed, read-only context:** On a cache miss, the workflow retrieves Catalog product context and raw reviews using only explicitly approved, read-only tools. Write or destructive actions are blocked by default, and review reads are rate-limited.
-3. **Protect personal data:** Personally identifiable information is redacted before comments are sent to the model and again on the model's output.
+2. **Gather governed, read-only context:** On a cache miss, the workflow retrieves Catalog product context and raw reviews using only explicitly approved, read-only tools. Governance policy blocks write or destructive actions by default and rate-limits review reads.
+3. **Protect personal data:** Presidio redacts personally identifiable information before the workflow sends comments to the model and again on the model's output.
 4. **Separate math from narrative:** Application logic—not the AI model—calculates the exact review count, arithmetic mean rating, and final classification rules. The model partitions reviews into bounded batches, summarizes them in parallel, consolidates the evidence, and produces explanatory narrative and confidence assessment.
-5. **Return without saving as truth:** The generated summary is returned to the caller and optionally placed in a temporary, disposable cache—never persisted as an authoritative record.
+5. **Return without saving as truth:** The service returns the generated summary to the caller and optionally places it in a temporary, disposable cache. It never persists the summary as an authoritative record.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Bounded staleness from caching:** Because cached summaries remain valid until their expiration window passes (up to six hours for books with reviews, or one minute when no reviews exist), a summary may temporarily lag behind newly added or deleted feedback.
+- **Bounded staleness from caching:** Cached summaries stay valid for up to six hours for reviewed books, or one minute when no reviews exist. Therefore, a summary may temporarily lag behind newly added or deleted feedback.
 - **Read-time dependency chain:** On a cache miss, summarization relies on the feedback store, Catalog context, prompt access, and AI model availability. If any dependency is unavailable, the summary request can fail even though regular review browsing continues to work.
 - **Ongoing governance obligation:** Read-only access eliminates mutation risk, but it does not automatically eliminate privacy risk when reading customer comments. PII redaction rules, tool allow-lists, and rate limits require continuous monitoring.
 - **Clear separation of authority:** Consumers should treat the returned narrative as an explanatory aid, while trusting deterministic application metrics for exact rating counts and averages.
@@ -67,7 +67,7 @@ Allowing an AI summarization workflow to write directly to data stores could let
 
 - **Participating components:** [[service|rating-api]], [[agent|rating-agent]], [[query|SummarizeFeedback]], and [[container|rating-database]].
 - **Governance & security controls:**
-  - Default-deny tool policy with allow-listed read-only tools for Catalog context and raw feedback retrieval; write and destructive SQL operations are blocked.
+  - Default-deny tool policy with allow-listed read-only tools for Catalog context and raw feedback retrieval. Policy blocks write and destructive SQL operations.
   - Authenticated query access with per-user rate limiting and rate-limited review reads.
   - PII redaction applied before model input and after model output.
 - **Execution & calculation split:**

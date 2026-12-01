@@ -12,7 +12,7 @@ badges:
 
 **Audience & Outcome:** This guide is for platform engineers and operators working with [[service|scheduler-service]] and [[service|notification-api]]. You will learn how recurring jobs trigger catalog indexing and how stateless transactional email delivery guarantees reliability without a notification database.
 
-BookWorm's Platform subdomain separates recurring time-based orchestration from transactional email dispatch into two independent services: [[service|scheduler-service]] runs recurring Quartz.NET jobs backed by [[container|scheduler-database]], while [[service|notification-api]] operates as a stateless Kafka and SMTP worker with no database.
+BookWorm's Platform subdomain separates recurring time-based orchestration from transactional email dispatch into two independent services. [[service|scheduler-service]] runs recurring Quartz.NET jobs backed by [[container|scheduler-database]]. [[service|notification-api]] operates as a stateless Kafka and SMTP worker with no database.
 
 ## Context and motivation
 
@@ -33,12 +33,12 @@ The visual below illustrates the two independent Platform pipelines—[[service|
 
 [[service|scheduler-service]] persists Quartz state, 30-day execution history, and its transactional outbox in [[container|scheduler-database]]. **Quartz Dashboard** (exposed at `/quartz` behind Microsoft Entra ID `admin` role) provides operational visibility.
 
-| Job                     | Cron (UTC)       | Cadence          | Behavior                                                                                                               |
-| :---------------------- | :--------------- | :--------------- | :--------------------------------------------------------------------------------------------------------------------- |
-| `ProcessVectorBatchJob` | `0 0/5 * * * ?`  | Every 5 minutes  | Non-concurrent; publishes [[event\|ProcessVectorBatchIntegrationEvent]] to [[channel\|scheduler.process-vector-batch]] |
-| `HeartbeatJob`          | `0/30 * * * * ?` | Every 30 seconds | Emits structured heartbeat logs and OpenTelemetry telemetry                                                            |
+| Job                     | Cron (UTC)       | Cadence          | Behavior                                                                                                                   |
+| :---------------------- | :--------------- | :--------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| `ProcessVectorBatchJob` | `0 0/5 * * * ?`  | Every 5 minutes  | Non-concurrent job. Publishes [[event\|ProcessVectorBatchIntegrationEvent]] to [[channel\|scheduler.process-vector-batch]] |
+| `HeartbeatJob`          | `0/30 * * * * ?` | Every 30 seconds | Emits structured heartbeat logs and OpenTelemetry telemetry                                                                |
 
-Both jobs use `FireOnceNow` misfire handling so a missed run triggers one immediate catch-up execution rather than replaying every missed interval. When `ProcessVectorBatchJob` succeeds, [[service|scheduler-service]] guarantees only that the Kafka event was published. [[service|catalog-ingestion]] independently consumes [[channel|scheduler.process-vector-batch]] to update [[container|catalog-vector]].
+Both jobs use `FireOnceNow` misfire handling so a missed run triggers one immediate catch-up execution rather than replaying every missed interval. When `ProcessVectorBatchJob` succeeds, [[service|scheduler-service]] guarantees only that it published the Kafka event. [[service|catalog-ingestion]] independently consumes [[channel|scheduler.process-vector-batch]] to update [[container|catalog-vector]].
 
 ### Stateless email delivery in Notification
 
@@ -52,7 +52,7 @@ Each handler checks a 24-hour Redis idempotency guard keyed by message ID and ha
 </Step>
 <Step title="Template rendering and resilient SMTP handoff">
 
-The worker renders the MJML order email template into HTML and delivers it over SMTP (Mailpit locally, [[service|sendgrid-api]] in Azure) through a resilience pipeline with circuit breaking, exponential retry with jitter, and a 30-second timeout.
+The worker renders the MJML order email template into HTML and delivers it over SMTP (Mailpit locally, [[service|sendgrid-api]] in Azure). Its resilience pipeline uses circuit breaking, exponential retry with jitter, and a 30-second timeout.
 
 </Step>
 <Step title="Dead-letter queue fallback">
@@ -60,7 +60,7 @@ The worker renders the MJML order email template into HTML and delivers it over 
 If transient SMTP failures exhaust both resilience and broker retries, failed messages route to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]] for operator investigation and replay.
 
 :::note
-SMTP acceptance proves only that the relay server accepted the message; it never proves inbox delivery or commercial order status.
+SMTP acceptance proves only that the relay server accepted the message. It never proves inbox delivery or commercial order status.
 :::
 
 </Step>
@@ -69,11 +69,16 @@ SMTP acceptance proves only that the relay server accepted the message; it never
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision | Benefits | Costs and limits | | :------------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | | **Stateless Notification worker (Kafka + Redis + DLQ)** | Removes a database, migrations, and hourly resend jobs; uses native Kafka durability | Replaying failed emails requires Kafka DLQ tooling rather than SQL queries | | **At-least-once Kafka delivery with message ID deduplication** | Prevents lost order emails during transient network or SMTP outages | Ambiguous SMTP timeouts or reissued commands can still produce duplicate emails | | **Kafka event trigger from Scheduler to Catalog Ingestion** | Eliminates synchronous HTTP coupling and token management between Scheduler and Catalog | Operators must inspect both Scheduler history and [[container\|catalog-database]] to confirm indexing | | **`FireOnceNow` misfire instruction** | Prevents catch-up storms after Scheduler downtime | Intermediate missed windows are skipped |
+| Decision                                                       | Benefits                                                                                 | Costs and limits                                                                                       |
+| :------------------------------------------------------------- | :--------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
+| **Stateless Notification worker (Kafka + Redis + DLQ)**        | Removes a database, migrations, and hourly resend jobs. Uses native Kafka durability.    | Replaying failed emails requires Kafka DLQ tooling rather than SQL queries.                            |
+| **At-least-once Kafka delivery with message ID deduplication** | Prevents lost order emails during transient network or SMTP outages.                     | Ambiguous SMTP timeouts or reissued commands can still produce duplicate emails.                       |
+| **Kafka event trigger from Scheduler to Catalog Ingestion**    | Eliminates synchronous HTTP coupling and token management between Scheduler and Catalog. | Operators must inspect both Scheduler history and [[container\|catalog-database]] to confirm indexing. |
+| **`FireOnceNow` misfire instruction**                          | Prevents catch-up storms after Scheduler downtime.                                       | The scheduler skips intermediate missed windows.                                                       |
 
 **Rejected alternatives:**
 
-- **PostgreSQL email outbox with hourly Quartz resend jobs:** Retired because maintaining a dedicated database and sweeping jobs duplicated Kafka's native durable log, retry, and dead-letter queue capabilities.
+- **PostgreSQL email outbox with hourly Quartz resend jobs:** We retired this option. Maintaining a dedicated database and sweeping jobs duplicated Kafka's native durable log, retry, and dead-letter queue capabilities.
 - **Direct HTTP calls from Scheduler to Catalog:** Coupled ingestion availability directly to Scheduler execution.
 
 </Accordion>

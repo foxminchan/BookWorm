@@ -28,30 +28,30 @@ badges:
 
 ## 1. Context & Problem
 
-When customers edit their [[entity|basket]] on the storefront, they expect the saved cart to match the exact selection shown on their screen. If updates only merged individual item changes, removing an item would be implicit and easy to miss, potentially leaving stale items behind when a customer submits an updated view of their cart.
+When customers edit their [[entity|basket]] on the storefront, they expect the saved cart to match the exact selection shown on their screen. If updates only merged individual item changes, removing an item would be implicit and easy to miss. This could leave stale items behind when a customer submits an updated view of their cart.
 
 ## 2. Business Value
 
-- **Predictable cart state**: Ensures what the customer sees on screen matches what is stored, reducing "ghost item" bugs.
-- **Simpler validation**: Every update is checked as a complete set, guaranteeing that carts always contain valid books and positive quantities.
+- **Predictable cart state**: Ensures what the customer sees on screen matches what the system stores, reducing "ghost item" bugs.
+- **Simpler validation**: The service checks every update as a complete set. This guarantees that carts always contain valid books and positive quantities.
 - **Cleaner removal semantics**: Removing an item is unambiguous—it is simply omitted from the submitted selection rather than tracked through special zero-quantity flags.
 
 ## 3. How It Works
 
 Every basket update replaces the entire item list in the customer's [[entity|basket]] with the full collection submitted by the storefront. When a customer adds a [[entity|book]], changes a quantity, or removes an item, the storefront sends the complete desired list rather than a partial edit.
 
-Before saving, the system checks that the submitted basket is not empty, that every item references a valid book, and that every quantity is greater than zero. Removing an item is expressed by leaving it out of the submitted list, not by setting its quantity to zero. Creating a new basket also requires at least one valid item, and attempting to update a basket that does not exist or submitting invalid details is rejected.
+Before saving, the system checks three conditions: the submitted basket is not empty, every item references a valid book, and every quantity exceeds zero. Callers express item removal by omitting the item from the submitted list instead of setting its quantity to zero. Creating a new basket also requires at least one valid item. The system rejects attempts to update a missing basket or submit invalid details.
 
 ## 4. Trade-offs & Lessons Learned
 
 - **Full list required on every edit**: Storefront clients must always send the complete item collection rather than lightweight single-item patches.
-- **Last-write-wins behavior**: Because this design does not include version checks for simultaneous edits, a customer editing an outdated view—or a delayed retry of an older update—can overwrite a newer cart change.
-- **Reconciliation responsibility**: Clients need to refresh the basket state when reconciling concurrent changes across multiple tabs or devices; adding conflict detection later would require an explicit contract change.
+- **Last-write-wins behavior**: This design does not include version checks for simultaneous edits. A customer editing an outdated view, or a delayed retry of an older update, can overwrite a newer cart change.
+- **Reconciliation responsibility**: Clients need to refresh the basket state when reconciling concurrent changes across multiple tabs or devices. Adding conflict detection later would require an explicit contract change.
 
 ## 5. Technical Reference
 
 - **Command**: [[command|UpdateBasket]]
-- **HTTP contract**: `PUT /api/v1/baskets` accepts the full desired item collection (no per-item patch operation is provided).
+- **HTTP contract**: `PUT /api/v1/baskets` accepts the full desired item collection (the API provides no per-item patch operation).
   - Returns `204 No Content` when replacement succeeds.
   - Returns `400` on invalid input (missing [[entity|book]] identifiers, non-positive quantities, or an empty collection on creation or update).
   - Returns `404` when updating a missing [[entity|basket]].

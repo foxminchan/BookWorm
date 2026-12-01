@@ -13,7 +13,7 @@ badges:
 
 ## Purpose & Scope
 
-This workflow view illustrates how [[service|rating-api]] handles [[query|SummarizeFeedback]] by partitioning customer reviews into parallel batches, consolidating summaries through [[agent|rating-agent]], and applying deterministic business classification rules. Architects and AI engineers should read this to understand concurrency bounds, quality-refinement caps, and the boundary between AI synthesis and application-owned metrics.
+This workflow view shows how [[service|rating-api]] handles [[query|SummarizeFeedback]]. The service splits customer reviews into parallel batches, consolidates summaries through [[agent|rating-agent]], and applies deterministic classification rules. Architects and AI engineers should read this to understand concurrency bounds, quality-refinement caps, and the boundary between AI synthesis and application-owned metrics.
 
 ## Visual Reference
 
@@ -23,13 +23,13 @@ _Bounded Parallel Review Summarization and Quality Classification_
 
 ## Key Takeaways & Boundaries
 
-- **Application-owned metrics and classification**: Review counts and average ratings are computed deterministically by [[service|rating-api]] from [[container|rating-database]], and final labels (`NoData`, `Bad`, `Good`, `TopRated`) are assigned by transparent business rules rather than model judgment.
-- **Bounded map-reduce parallelism**: Reviews are chunked into batches (20 per batch by default) and distributed across up to four concurrent workers, with a barrier join that restores original batch order before consolidation.
-- **Capped quality refinement**: If assessed confidence falls below the minimum threshold, refinement loops back to consolidation with assessment feedback—capped at two refinement passes without re-reading raw review batches.
-- **Untrusted review isolation**: Customer review text is treated strictly as untrusted evidence with tool use disabled on every model session, preventing prompt injection from triggering actions or altering metrics.
+- **Application-owned metrics and classification**: [[service|rating-api]] computes review counts and average ratings deterministically from [[container|rating-database]]. Transparent business rules assign final labels (`NoData`, `Bad`, `Good`, `TopRated`) instead of model judgment.
+- **Bounded map-reduce parallelism**: The workflow splits reviews into batches (20 per batch by default) and distributes them across up to four concurrent workers. A barrier join restores batch order before consolidation.
+- **Capped quality refinement**: If assessed confidence falls below the threshold, refinement loops back to consolidation with assessment feedback. This loop runs at most two passes without re-reading raw review batches.
+- **Untrusted review isolation**: The workflow treats customer review text as untrusted evidence and disables tool use on every model session. This isolation prevents prompt injection from triggering actions or altering metrics.
 
 :::note
-**Cached read-time snapshots:** [[service|rating-api]] caches completed summaries in [[container|rating-cache]] for six hours (and empty-review results for one minute). Execution is read-only and never mutates stored [[entity|feedback]] records or [[domain|catalog]] rating projections.
+**Cached read-time snapshots:** [[service|rating-api]] caches completed summaries in [[container|rating-cache]] for six hours (and empty-review results for one minute). This flow runs in read-only mode and never mutates stored [[entity|feedback]] records or [[domain|catalog]] rating projections.
 :::
 
 ## Related Resources

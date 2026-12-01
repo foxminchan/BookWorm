@@ -3,7 +3,7 @@ id: notification-delivery
 name: Notification Delivery
 version: 1.0.0
 summary: >-
-  Finance emits order-notification commands over Kafka; Notification API
+  Finance emits order-notification commands over Kafka. Notification API
   applies Redis idempotency, renders MJML email templates, and submits MIME
   messages over SMTP with bounded retries and dead-lettering.
 owners:
@@ -117,7 +117,7 @@ steps:
 
 ## Trigger & Business Outcome
 
-This flow is triggered when [[service|order-orchestration]] publishes [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], or [[command|CancelOrderCommand]] over Kafka. Success is confirmed when [[service|notification-api]] passes its Redis idempotency check, renders the MJML order template, and hands the MIME message off to [[service|sendgrid-api]] over SMTP (or Mailpit in local development) without maintaining any relational email outbox.
+[[service|order-orchestration]] triggers this flow when it publishes [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], or [[command|CancelOrderCommand]] over Kafka. The flow succeeds when [[service|notification-api]] passes its Redis idempotency check and renders the MJML order template. It then submits the MIME message to [[service|sendgrid-api]] over SMTP (or Mailpit locally) without a relational email outbox.
 
 ## Interactive Flow Visualization
 
@@ -132,14 +132,14 @@ This flow is triggered when [[service|order-orchestration]] publishes [[command|
 		Order ID.
 	</Step>
 	<Step title="Apply Redis idempotency and validate recipient">
-		A Redis-backed idempotency guard (24-hour TTL keyed by message ID) prevents duplicate sends on
-		Kafka redeliveries or worker retries. If the recipient email address is blank, processing ends
-		cleanly without calling SMTP.
+		A 24-hour Redis guard (keyed by message ID) stops duplicate sends on Kafka redeliveries or
+		worker retries. If the recipient email address is blank, the handler stops cleanly without
+		calling SMTP.
 	</Step>
 	<Step title="Render MJML template and submit over SMTP">
-		[[service|notification-api]] renders the order email template into a MIME message and submits it
-		to [[service|sendgrid-api]] (or Mailpit locally) through a resilient SMTP pipeline. No
-		delivery-result callback is published back to [[domain|ordering]].
+		[[service|notification-api]] renders the order email template into a MIME message. It submits
+		the message to [[service|sendgrid-api]] (or Mailpit locally) through a resilient SMTP pipeline.
+		[[service|notification-api]] publishes no delivery-result callback to [[domain|ordering]].
 	</Step>
 </Steps>
 
@@ -147,7 +147,7 @@ This flow is triggered when [[service|order-orchestration]] publishes [[command|
 
 | Failure Point                            | System Behavior                                                                                   | Compensation / Recovery                                                                                        |
 | :--------------------------------------- | :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------- |
-| **Blank recipient email**                | Handler returns immediately without calling SMTP                                                  | No error or retry; order state is unaffected                                                                   |
+| **Blank recipient email**                | Handler returns immediately without calling SMTP                                                  | No error or retry occurs. Order state stays unchanged.                                                         |
 | **Transient SMTP throttling or timeout** | MailKit resilience and worker cooldown retries execute                                            | If retries exhaust, the command routes to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] |
 | **Finance timeout reissue**              | [[service\|order-orchestration]] emits a new [[command\|PlaceOrderCommand]] with a new message ID | Bypasses per-message-ID deduplication and may send a duplicate placement email                                 |
 

@@ -77,22 +77,22 @@ properties:
 
 <EntityPropertiesTable />
 
-| Attribute               | Business Rule / Constraint                                                                           | Sensitivity / Notes                   |
-| :---------------------- | :--------------------------------------------------------------------------------------------------- | :------------------------------------ |
-| `bookId`                | Required non-empty UUID; serves as both the cross-context book reference and document partition key. | Cross-context ID reference            |
-| `firstName`, `lastName` | Required at API boundary; non-empty, max 50 characters each.                                         | PII — redacted in logs and AI prompts |
-| `comment`               | Optional free text, max 1,000 characters.                                                            | Screened for PII during summarization |
-| `rating`                | Required integer from `0` through `5`, inclusive.                                                    | Domain invariant                      |
+| Attribute               | Business Rule / Constraint                                                                              | Sensitivity / Notes                   |
+| :---------------------- | :------------------------------------------------------------------------------------------------------ | :------------------------------------ |
+| `bookId`                | Required non-empty UUID. It serves as both the cross-context book reference and document partition key. | Cross-context ID reference            |
+| `firstName`, `lastName` | Required at API boundary. Non-empty, max 50 characters each.                                            | PII — redacted in logs and AI prompts |
+| `comment`               | Optional free text, max 1,000 characters.                                                               | Screened for PII during summarization |
+| `rating`                | Required integer from `0` through `5`, inclusive.                                                       | Domain invariant                      |
 
 ## Domain Invariants & Lifecycle
 
-- **Bounded rating score:** Ratings outside `0`–`5` (inclusive) are rejected by the domain model.
+- **Bounded rating score:** The domain model rejects ratings outside `0`–`5` (inclusive).
 - **Asynchronous rating projection:** Creating or deleting feedback emits integration events so [[service|catalog-api]] can update [[entity|book]] `averageRating` and `totalReviews` eventually.
-- **Compensating deletion:** If [[service|catalog-api]] rejects a rating delta because the target book does not exist or was soft-deleted, [[service|rating-api]] performs an idempotent compensating delete on the orphaned feedback.
+- **Compensating deletion:** [[service|catalog-api]] can reject a rating delta because the target book does not exist or was soft-deleted. When this happens, [[service|rating-api]] runs an idempotent compensating delete on the orphaned feedback.
 - **Read-only AI summarization:** [[agent|rating-agent]] reads feedback for a book and screens inputs/outputs fail-closed through [[service|presidio-api]] without mutating persisted records.
 
 :::warning
-Because Reviews references [[entity|book]] strictly by `bookId` without synchronous Catalog validation on write, orphaned feedback is resolved asynchronously via [[event|BookUpdatedRatingFailedIntegrationEvent]].
+Because Reviews references [[entity|book]] strictly by `bookId` without synchronous Catalog validation on write, [[event|BookUpdatedRatingFailedIntegrationEvent]] resolves orphaned feedback asynchronously.
 :::
 
 ## Relationships & Associated Operations

@@ -3,7 +3,7 @@ id: user-checkout
 name: User Checkout
 version: 1.0.0
 summary: >-
-  An authenticated customer checks out a persisted basket through Ordering API;
+  An authenticated customer checks out a persisted basket through Ordering API.
   Finance coordinates asynchronous basket cleanup and Notification submits the
   order email over SMTP with independent outcomes and bounded retries.
 owners:
@@ -348,7 +348,7 @@ steps:
 
 ## Trigger & Business Outcome
 
-This flow is triggered when an authenticated customer confirms checkout in the Commerce storefront to convert their persisted shopping basket into an immutable purchase snapshot. Success is confirmed when [[service|order-api]] persists a **New** [[entity|order]] in [[container|order-database]] and returns immediate confirmation, while [[service|order-orchestration]] asynchronously coordinates basket deletion in [[service|basket-api]] and order email submission via [[service|notification-api]].
+An authenticated customer triggers this flow by confirming checkout in the Commerce storefront to convert their persisted shopping basket into an immutable purchase snapshot. The flow succeeds when [[service|order-api]] persists a **New** [[entity|order]] in [[container|order-database]] and returns immediate confirmation. [[service|order-orchestration]] then asynchronously coordinates basket deletion in [[service|basket-api]] and order email submission via [[service|notification-api]].
 
 ## Interactive Flow Visualization
 
@@ -373,9 +373,9 @@ This flow is triggered when an authenticated customer confirms checkout in the C
 	</Step>
 	<Step title="Start asynchronous Finance orchestration">
 		[[service|order-orchestration]] consumes [[event|UserCheckedOutIntegrationEvent]] from{" "}
-		[[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]] , starts a tracked orchestration
-		correlated by Order ID, publishes [[command|PlaceOrderCommand]] to{" "}
-		[[channel|bookworm.&#123;env&#125;.finance.place-order]] , and schedules a 30-minute timeout.
+		[[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]] and starts a tracked
+		orchestration correlated by Order ID. It then publishes [[command|PlaceOrderCommand]] to{" "}
+		[[channel|bookworm.&#123;env&#125;.finance.place-order]] and schedules a 30-minute timeout.
 	</Step>
 	<Step title="Fan out independently to Basket and Notification">
 		[[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] in
@@ -398,10 +398,10 @@ This flow is triggered when an authenticated customer confirms checkout in the C
 
 | Failure Point                            | System Behavior                                                              | Compensation / Recovery                                                                                                                                                              |
 | :--------------------------------------- | :--------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Missing catalog book or gRPC timeout** | [[service\|order-api]] aborts order creation before committing               | Customer remains on checkout; no [[entity\|order]] or outbox event is created                                                                                                        |
-| **Basket deletion returns false**        | [[service\|basket-api]] emits [[event\|BasketDeletedFailedIntegrationEvent]] | [[service\|order-orchestration]] finalizes as failed and sends [[command\|DeleteBasketFailedCommand]]; [[service\|order-api]] soft-deletes the order while preserving **New** status |
-| **Basket repository exception**          | Exception propagates to message-broker retries                               | Retried automatically; dead-lettered to [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] if exhausted                                                                  |
-| **SMTP submission failure**              | MailKit resilience and worker retries execute with backoff                   | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]; order status is unaffected                                                         |
+| **Missing catalog book or gRPC timeout** | [[service\|order-api]] aborts order creation before committing               | Customer remains on checkout. Ordering creates no [[entity\|order]] or outbox event                                                                                                  |
+| **Basket deletion returns false**        | [[service\|basket-api]] emits [[event\|BasketDeletedFailedIntegrationEvent]] | [[service\|order-orchestration]] finalizes as failed and sends [[command\|DeleteBasketFailedCommand]]. [[service\|order-api]] soft-deletes the order while preserving **New** status |
+| **Basket repository exception**          | Exception propagates to message-broker retries                               | Broker retries automatically. Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]]                                                             |
+| **SMTP submission failure**              | MailKit resilience and worker retries execute with backoff                   | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Order status does not change                                                       |
 | **Orchestration timeout exhaustion**     | [[service\|order-orchestration]] reaches its three-attempt cap               | Cancels orchestration only and requests a cancellation email via [[command\|CancelOrderCommand]] if contact details exist                                                            |
 
 :::warning

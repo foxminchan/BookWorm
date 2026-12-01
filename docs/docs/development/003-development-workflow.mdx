@@ -9,7 +9,7 @@ badges:
     textColor: teal
 ---
 
-Keep each branch focused on one cohesive change. Use this loop for backend, frontend, and documentation work; the standards and test guides define the detailed rules for each area.
+Keep each branch focused on one cohesive change. Use this loop for backend, frontend, and documentation work. The standards and test guides define the detailed rules for each area.
 
 _Branching and Change Flow_
 
@@ -33,7 +33,7 @@ Replace `<short-description>` with a concise lowercase-kebab-case name. Use `fea
 1. Confirm the owning service, frontend, or documentation area before editing.
 2. Make one cohesive change and add or update focused tests when behavior changes.
 3. Run the smallest relevant build, test, and formatting tasks. See [[doc|development/005-testing]] for test commands and [[doc|development/004-engineering-standards]] for enforced rules.
-4. For rapid iteration, use `dotnet watch` from the relevant .NET project workspace or `bun run dev` from the relevant frontend workspace.
+4. For rapid iteration, run `dotnet watch` in the .NET project or `bun run dev` in the frontend workspace.
 
 Useful formatting tasks include `mise run format:cs`, `mise run format:fe`, and `mise run format:docs`. Use `mise run format` when you want to format every supported workspace.
 
@@ -46,10 +46,10 @@ git fetch upstream
 git merge upstream/main
 ```
 
-Resolve conflicts deliberately, rerun the affected checks, and push the branch to your fork. Do not reset a branch that contains work you have not confirmed is safe to discard.
+Resolve conflicts deliberately, rerun the affected checks, and push the branch to your fork. Do not reset a branch unless you confirm its work is safe to discard.
 
 ## Commit and hand off
 
-Use a Conventional Commit prefix such as `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, or `chore:` followed by a concise, imperative summary. Repository hooks run formatting, analyzers, and build checks on commit.
+Use a Conventional Commit prefix (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, or `chore:`) and an imperative summary. Repository hooks run formatting, analyzers, and build checks on commit.
 
 When the change is ready, follow [[doc|development/006-pull-request-process]]. Do not start the full Aspire application for routine code or documentation checks.

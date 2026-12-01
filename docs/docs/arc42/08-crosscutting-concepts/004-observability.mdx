@@ -22,25 +22,25 @@ Observability provides a consistent evidence model for diagnosing frontends, API
 ## Core Rules and Standards
 
 1. **Propagate one correlation chain.** Carry trace, request, and operation identifiers across HTTP, RPC, events, and scheduled work.
-2. **Emit structured data.** Use stable field names and structured attributes; avoid embedding sensitive or variable narrative into identifiers.
+2. **Emit structured data.** Use stable field names and structured attributes. Avoid embedding sensitive or variable narrative into identifiers.
 3. **Capture the three signals.** Distributed traces explain causality, logs explain local events, and metrics quantify behavior and failure rates.
-4. **Protect telemetry data.** Apply PII and secret redaction before export; do not place payloads or credentials into trace attributes.
+4. **Protect telemetry data.** Apply PII and secret redaction before export. Do not place payloads or credentials into trace attributes.
 5. **Instrument dependencies consistently.** Cover inbound, outbound, database, broker, cache, external AI, and health interactions according to the capability boundary.
-6. **Separate liveness and readiness.** Liveness identifies an unusable process; readiness identifies whether the process can serve required work.
+6. **Separate liveness and readiness.** Liveness identifies an unusable process. Readiness identifies whether the process can serve required work.
 7. **Use health as a contract.** Every probe must test a meaningful dependency or process state and avoid cascading load into external systems.
 
 <Admonition type="warning">
 	Telemetry proves that an operation or step occurred. It does not prove that an asynchronous
-	business outcome completed; final state must be reconciled through the owning capability.
+	business outcome completed. You must reconcile final state through the owning capability.
 </Admonition>
 
 ## Mechanism / How It Works
 
 | Signal | Minimum Convention                                                                                                    |
 | :----- | :-------------------------------------------------------------------------------------------------------------------- |
-| Trace  | One request or operation ID chain across synchronous and asynchronous hops; include outcome and dependency attributes |
+| Trace  | One request or operation ID chain across synchronous and asynchronous hops. Include outcome and dependency attributes |
 | Log    | Timestamp, severity, component, trace and correlation IDs, event reason, and redacted operation context               |
-| Metric | Stable service and operation names; success, failure, latency, saturation, and retry or queue indicators              |
+| Metric | Stable service and operation names. Success, failure, latency, saturation, and retry or queue indicators              |
 | Health | Explicit liveness and readiness checks, environment-aware probe endpoints, and dependency timeout bounds              |
 
 ## Correlation and Privacy

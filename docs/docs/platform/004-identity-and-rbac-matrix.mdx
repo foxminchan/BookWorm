@@ -19,7 +19,7 @@ Microsoft Entra ID authenticates users and AI agents across BookWorm, while user
 
 | Component                  | Role                                        | Protocol / Interface            | Persistence / State             | Notes                                                    |
 | :------------------------- | :------------------------------------------ | :------------------------------ | :------------------------------ | :------------------------------------------------------- |
-| [[service\|oauth-api]]     | Primary user and API identity provider      | OAuth 2.0 / OIDC / JWT Bearer   | External tenant                 | Local dev cert in run mode; federated MI in publish mode |
+| [[service\|oauth-api]]     | Primary user and API identity provider      | OAuth 2.0 / OIDC / JWT Bearer   | External tenant                 | Local dev cert in run mode. Federated MI in publish mode |
 | **Entra Agent Identities** | Federated OBO agent blueprints & identities | Token Exchange FIC              | External tenant (single-tenant) | Provisioned in publish mode only                         |
 | **Frontend Sessions**      | Browser session & OAuth2 callback handling  | Better Auth + Entra ID          | Cookie / session state          | Commerce shares the Storefront session                   |
 | **Quartz Dashboard Auth**  | Administrative UI authentication            | OpenID Connect (`/signin-oidc`) | Session cookie                  | Requires Entra ID `admin` app role                       |
@@ -79,7 +79,7 @@ In local run mode, the gateway's local HTTP endpoint is also registered as a red
 </Accordion>
     <Accordion title="Entra Agent Identities & Azure Role GUIDs">
 
-Each Federated Identity Credential (FIC) trusts the parent Entra ID service principal (`api://AzureADTokenExchange` audience) and is scoped to the deployment environment.
+Each Federated Identity Credential (FIC) trusts the parent Entra ID service principal (`api://AzureADTokenExchange` audience) within the deployment environment.
 
 | Identity                              | Purpose                                         | Assigned workload       |
 | :------------------------------------ | :---------------------------------------------- | :---------------------- |

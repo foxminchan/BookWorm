@@ -8,7 +8,7 @@ Operational runbook for [[service|catalog-ingestion]] when semantic search resul
 
 <Steps>
   <Step title="Verify Qdrant collection health">
-    Check point counts and collection status in [[container|catalog-vector]]:
+    Verify point counts and collection status in [[container|catalog-vector]]:
 
     ```bash
     curl -sS "$QDRANT_URL/collections" | jq .
@@ -16,7 +16,7 @@ Operational runbook for [[service|catalog-ingestion]] when semantic search resul
 
   </Step>
   <Step title="Inspect Kafka consumer lag">
-    Confirm [[service|catalog-ingestion]] is actively consuming [[channel|scheduler.process-vector-batch]] without rebalance loops.
+    Verify [[service|catalog-ingestion]] is actively consuming [[channel|scheduler.process-vector-batch]] without rebalance loops.
   </Step>
   <Step title="Trigger catch-up batch">
     Use the [[service|scheduler-service]] manual batch trigger runbook to emit [[event|ProcessVectorBatchIntegrationEvent]] once Qdrant connectivity and embedding model quotas are healthy.

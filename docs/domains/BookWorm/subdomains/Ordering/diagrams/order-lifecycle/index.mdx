@@ -24,14 +24,14 @@ _Authoritative Order Status Transitions_
 ## Key Takeaways & Boundaries
 
 - **Single status authority**: Only [[service|order-api]] transitions an [[entity|order]] from **New** (created via [[command|CreateOrder]]) to **Completed** ([[command|CompleteOrder]]) or **Cancelled** ([[command|CancelOrder]]).
-- **Irreversible terminal states**: Once an order reaches **Completed** or **Cancelled**, it cannot be reopened; any subsequent adjustment requires a separate compensating process.
+- **Irreversible terminal states**: Once an order reaches **Completed** or **Cancelled**, it cannot reopen. Any subsequent adjustment requires a separate compensating process.
 - **Explicit integration events**: Accepting an order emits [[event|UserCheckedOutIntegrationEvent]], while terminal transitions emit [[event|OrderStatusChangedToCompleteIntegrationEvent]] or [[event|OrderStatusChangedToCancelIntegrationEvent]].
 - **Decoupled orchestration and notifications**: [[service|order-orchestration]] and [[service|notification-api]] react to order events but never own or mutate business order status.
 
 :::warning
 **Do not conflate orchestration timeouts, email delivery, or soft deletion with a Cancelled order.**
 
-- When [[service|order-orchestration]] exhausts its bounded retry budget, it cancels its own coordination workflow and may request a cancellation email via [[command|CancelOrderCommand]]—without cancelling the [[entity|order]] in [[service|order-api]].
+- When [[service|order-orchestration]] exhausts its bounded retry budget, it cancels its own coordination workflow. It may also request a cancellation email via [[command|CancelOrderCommand]] without cancelling the [[entity|order]] in [[service|order-api]].
 - When [[service|order-api]] handles [[command|DeleteBasketFailedCommand]], it soft-deletes the order record while preserving its existing **New** business status.
   :::
 

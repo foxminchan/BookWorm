@@ -8,7 +8,7 @@ During `CreateOrder`, **Ordering API** invokes `basket.v1.BasketGrpcService/GetB
 
 ### Payload details
 
-- Request (`google.protobuf.Empty`): No fields; **Basket API** resolves the shopper identity from the propagated bearer token.
+- Request (`google.protobuf.Empty`): No fields. **Basket API** resolves the shopper identity from the propagated bearer token.
 - Response (`GetBasketResponse`):
   - `id`: Basket identifier string (empty string if no basket exists).
   - `items`: Repeated `Item` messages containing `id` (book UUID) and `quantity` (`int32`).

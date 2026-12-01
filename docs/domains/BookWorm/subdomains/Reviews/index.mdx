@@ -30,10 +30,10 @@ badges:
 
 ## Business Purpose & Boundary
 
-[[domain|reviews]] is BookWorm's Supporting bounded context for individual customer book feedback, centered on the [[entity|feedback]] entity (a book reference, integer rating from `0` to `5`, reviewer name, and optional comment). It persists authoritative feedback records, publishes rating lifecycle events so [[domain|catalog]] can project aggregate scores, compensates orphaned feedback when a referenced book does not exist, and hosts [[agent|rating-agent]] to generate read-only AI review summaries. Explicitly **out of scope** are owning canonical book metadata ([[domain|catalog]]), managing shopping baskets ([[domain|shopping]]), and processing orders ([[domain|ordering]]).
+[[domain|reviews]] is BookWorm's Supporting bounded context for individual customer book feedback. It centers on the [[entity|feedback]] entity (a book reference, integer rating from `0` to `5`, reviewer name, and optional comment). [[domain|reviews]] persists authoritative feedback records and publishes rating lifecycle events so [[domain|catalog]] can project aggregate scores. It also compensates orphaned feedback when a referenced book does not exist and hosts [[agent|rating-agent]] for read-only AI review summaries. Explicitly **out of scope** are owning canonical book metadata ([[domain|catalog]]), managing shopping baskets ([[domain|shopping]]), and processing orders ([[domain|ordering]]).
 
 :::warning
-Reviews references books strictly by identifier and never duplicates Catalog metadata. AI-generated feedback summaries are read-only derived insights—they never alter persisted [[entity|feedback]] records or Catalog's numeric rating summary.
+Reviews references books strictly by identifier and never duplicates Catalog metadata. AI-generated feedback summaries provide read-only derived insights—they never alter persisted [[entity|feedback]] records or Catalog's numeric rating summary.
 :::
 
 ## Core Responsibilities & Capabilities
@@ -54,7 +54,7 @@ Reviews references books strictly by identifier and never duplicates Catalog met
 | **[[system\|data-privacy]]**   | Upstream (`Data Privacy` → `Reviews`)     | Sync (HTTP)                | Fail-closed PII detection and anonymization before AI summarization                                                        |
 
 :::note
-**Decoupled Availability & Compensation:** Storefront discovery in [[domain|catalog]] never calls Reviews synchronously, so catalog browsing stays available even during Reviews maintenance. Eventual consistency between individual feedback writes and Catalog's rating summary is maintained asynchronously, with explicit compensating deletion when feedback targets an invalid or deleted book.
+**Decoupled Availability & Compensation:** Storefront discovery in [[domain|catalog]] never calls Reviews synchronously, so catalog browsing stays available even during Reviews maintenance. Asynchronous events maintain eventual consistency between individual feedback writes and Catalog's rating summary, using explicit compensating deletion when feedback targets an invalid or deleted book.
 :::
 
 ## Ubiquitous Language Highlights

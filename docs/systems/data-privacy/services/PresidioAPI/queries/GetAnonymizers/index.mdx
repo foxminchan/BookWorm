@@ -18,7 +18,7 @@ sidebar:
   badge: "GET"
 ---
 
-`GetAnonymizers` queries the internal [[service|presidio-api]] Anonymizer sidecar (`GET /anonymizers`) to list its built-in anonymization operator names. This endpoint is an upstream capability discovery query; BookWorm's runtime PII middleware calls only `POST /anonymize` with the `replace` operator.
+`GetAnonymizers` queries the internal [[service|presidio-api]] Anonymizer sidecar (`GET /anonymizers`) to list its built-in anonymization operator names. This endpoint is an upstream capability discovery query. BookWorm's runtime PII middleware calls only `POST /anonymize` with the `replace` operator.
 
 ## Overview
 
@@ -34,7 +34,7 @@ sidebar:
 | **Contract Version**               | `1.0.0`                                                           |
 
 :::note
-**Capability discovery only:** BookWorm's runtime privacy middleware does not call `GET /anonymizers`; it uses the built-in `replace` operator (`"<PII>"`) via [[command|AnonymizeText]].
+**Capability discovery only:** BookWorm's runtime privacy middleware does not call `GET /anonymizers`. It uses the built-in `replace` operator (`"<PII>"`) via [[command|AnonymizeText]].
 :::
 
 ## Request & Response Contract

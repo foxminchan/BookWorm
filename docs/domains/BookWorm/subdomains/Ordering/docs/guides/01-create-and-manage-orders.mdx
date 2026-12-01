@@ -16,7 +16,7 @@ badges:
 
 ## Context and motivation
 
-Checkout crosses four bounded contexts: Shopping holds mutable pre-order items, Catalog owns live book metadata and pricing, Ordering records accepted commercial commitments, and Finance coordinates asynchronous post-checkout cleanup and notification requests.
+Checkout crosses four bounded contexts. Shopping holds mutable pre-order items, and Catalog owns live book metadata and pricing. Ordering records accepted commercial commitments, while Finance coordinates asynchronous post-checkout cleanup and notification requests.
 
 Without strict boundaries at checkout, three failure modes occur:
 
@@ -37,17 +37,17 @@ The visual below shows synchronous checkout validation, order persistence, and a
 <Steps>
 <Step title="Caller identity and idempotency check">
 
-When a customer submits `POST /api/v1/orders` with a unique `Request-Id` header, [[service|order-api]] derives the [[entity|buyer]] strictly from the authenticated Entra ID token and stores a 1-hour idempotency marker in [[container|order-cache]]. Reusing the same `Request-Id` returns `409 Conflict` (unless an unhandled error clears the marker for safe retry).
+When a customer submits `POST /api/v1/orders` with a unique `Request-Id` header, [[service|order-api]] derives the [[entity|buyer]] strictly from the authenticated Entra ID token. It then stores a 1-hour idempotency marker in [[container|order-cache]]. Reusing the same `Request-Id` returns `409 Conflict` (unless an unhandled error clears the marker for safe retry).
 
 </Step>
 <Step title="Basket read and price snapshot">
 
-[[service|order-api]] reads the [[entity|basket]] from [[service|basket-api]] over gRPC, resolves every [[entity|book]] via [[service|catalog-api]] gRPC, locks in each item's unit price, and calculates the order total from those recorded line totals.
+[[service|order-api]] reads the [[entity|basket]] from [[service|basket-api]] over gRPC and resolves every [[entity|book]] via [[service|catalog-api]] gRPC. It locks in each item's unit price and calculates the order total from those recorded line totals.
 
 </Step>
 <Step title="Serialized persistence and outbox handoff">
 
-A 1-minute distributed lock in [[container|order-cache]] serializes concurrent writes for the same buyer before persisting the [[entity|order]] in [[container|order-database]] with status `New` and publishing [[event|UserCheckedOutIntegrationEvent]] through the transactional outbox.
+A 1-minute distributed lock in [[container|order-cache]] serializes concurrent writes for the same buyer. [[service|order-api]] then persists the [[entity|order]] in [[container|order-database]] with status `New` and publishes [[event|UserCheckedOutIntegrationEvent]] through the transactional outbox.
 
 :::note
 Returning `201 Created` confirms only that [[service|order-api]] accepted and persisted the order snapshot. Basket deletion and email notifications run asynchronously under [[service|order-orchestration]].
@@ -64,13 +64,18 @@ Returning `201 Created` confirms only that [[service|order-api]] accepted and pe
 
 - **Terminal states:** Only a `New` order can transition to `Completed` or `Cancelled`, and both `PATCH` endpoints require a unique `Request-Id`. Neither terminal state can reopen or move to the other terminal state.
 - **Downstream status events:** Successful transitions publish [[event|OrderStatusChangedToCompleteIntegrationEvent]] or [[event|OrderStatusChangedToCancelIntegrationEvent]] to Kafka so [[service|order-orchestration]] updates its workflow and requests the corresponding customer email.
-- **Read and audit views:** Customers query orders scoped to their own buyer ID, while administrators can filter across buyers and inspect chronological audit history or point-in-time summaries.
+- **Read and audit views:** Customers query orders scoped to their own buyer ID. Administrators can filter across buyers and inspect chronological audit history or point-in-time summaries.
 - **Administrative soft delete:** Administrator deletion and [[command|DeleteBasketFailedCommand]] mark an order as soft-deleted, hiding it from standard queries without changing its business `Status` to `Cancelled`.
 
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision | Benefits | Costs and limits | | :---------------------------------------------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ | | **Price snapshot at checkout** | Protects customers and financial records from retroactive catalog price edits | Catalog corrections require explicit customer reconciliation | | **Asynchronous post-checkout handoff** | Keeps order creation latency low and isolates checkout from Basket/SMTP outages | `201 Created` does not confirm basket deletion or email delivery | | **Irreversible terminal states (`Completed`, `Cancelled`)** | Produces a clean, auditable financial and event-sourced history | Correcting an accidental transition requires creating a new order | | **Pre-execution idempotency marker** | Blocks duplicate submissions atomically without storing full HTTP payloads | Client timeouts after persistence leave a 1-hour marker without a cached replay |
+| Decision                                                    | Benefits                                                                        | Costs and limits                                                                |
+| :---------------------------------------------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
+| **Price snapshot at checkout**                              | Protects customers and financial records from retroactive catalog price edits   | Catalog corrections require explicit customer reconciliation                    |
+| **Asynchronous post-checkout handoff**                      | Keeps order creation latency low and isolates checkout from Basket/SMTP outages | `201 Created` does not confirm basket deletion or email delivery                |
+| **Irreversible terminal states (`Completed`, `Cancelled`)** | Produces a clean, auditable financial and event-sourced history                 | Correcting an accidental transition requires creating a new order               |
+| **Pre-execution idempotency marker**                        | Blocks duplicate submissions atomically without storing full HTTP payloads      | Client timeouts after persistence leave a 1-hour marker without a cached replay |
 
 **Rejected alternatives:**
 

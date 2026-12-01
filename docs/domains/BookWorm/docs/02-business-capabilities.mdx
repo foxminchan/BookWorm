@@ -10,7 +10,7 @@ badges:
     textColor: blue
 ---
 
-BookWorm organizes its online bookstore around six business capabilities aligned to bounded contexts rather than UI screens. Separating capabilities by business ownership lets product discovery, basket management, order processing, customer reviews, AI guidance, and operational messaging evolve independently while delivering one seamless shopping experience.
+BookWorm organizes its online bookstore around six business capabilities aligned to bounded contexts rather than UI screens. Separating capabilities by business ownership lets product discovery, basket management, order processing, customer reviews, AI guidance, and operational messaging evolve independently. Customers still interact with one unified storefront and checkout journey.
 
 ## Context and motivation
 
@@ -35,11 +35,11 @@ This journey map shows how a customer moves through Storefront and Commerce whil
 
 ### Five end-to-end customer journeys
 
-- **Discovery and selection:** Shoppers browse and search titles in **Storefront** (`@bookworm/storefront`). Catalog is the single source of truth for book details, pricing, and availability; see [[flow|product-ingestion]] and Search and discovery.
-- **Basket and checkout:** Authenticated shoppers manage items in **Commerce** (`@bookworm/commerce`) under `/basket` and submit checkout under `/checkout/*`. Shopping holds temporary intent in Redis, while Ordering validates current Catalog pricing and creates an authoritative `Order`; see [[flow|user-checkout]].
-- **Order confirmation and processing:** Ordering manages the accepted order lifecycle, while Finance orchestrates post-checkout basket cleanup and triggers Notification email commands over Kafka; see [[flow|order-lifecycle]] and [[flow|notification-delivery]].
-- **Reviews and trust signals:** Shoppers submit ratings and comments to Rating API (`Reviews`), which persists individual `Feedback` records in Cosmos DB and publishes Kafka events so Catalog refreshes its derived `Rating summary`; see [[flow|feedback-publication]].
-- **Conversational assistance:** Shoppers ask book discovery or store-policy questions via Storefront's CopilotKit chat runtime (`/ag-ui`), routed by `Microsoft-Decision-1` through read-only MCP tools and remote A2A review analysis; see [[flow|agent-orchestration]].
+- **Discovery and selection:** Shoppers browse and search titles in **Storefront** (`@bookworm/storefront`). Catalog is the single source of truth for book details, pricing, and availability. See [[flow|product-ingestion]] and Search and discovery.
+- **Basket and checkout:** Authenticated shoppers manage items in **Commerce** (`@bookworm/commerce`) under `/basket` and submit checkout under `/checkout/*`. Shopping holds temporary intent in Redis, while Ordering validates current Catalog pricing and creates an authoritative `Order`. See [[flow|user-checkout]].
+- **Order confirmation and processing:** Ordering manages the accepted order lifecycle. Finance orchestrates post-checkout basket cleanup and triggers Notification email commands over Kafka. See [[flow|order-lifecycle]] and [[flow|notification-delivery]].
+- **Reviews and trust signals:** Shoppers submit ratings and comments to Rating API (`Reviews`), which saves `Feedback` records in Cosmos DB. It also publishes Kafka events so Catalog refreshes its derived `Rating summary`. See [[flow|feedback-publication]].
+- **Conversational assistance:** Shoppers ask book discovery or store-policy questions via Storefront's CopilotKit chat runtime (`/ag-ui`). `Microsoft-Decision-1` routes these questions through read-only MCP tools and remote A2A review analysis. See [[flow|agent-orchestration]].
 
 ## Design trade-offs
 

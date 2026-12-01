@@ -35,7 +35,7 @@ protocols:
 
 ## Purpose & Scope
 
-This dead-letter channel captures order lifecycle email commands that [[service|notification-api]] failed to process. Records land here after bounded SMTP/MailKit retries and listener cooldowns are exhausted, or immediately upon template/deserialization failures.
+This dead-letter channel captures order lifecycle email commands that [[service|notification-api]] failed to process. Records land here after [[service|notification-api]] exhausts bounded SMTP/MailKit retries and listener cooldowns, or immediately when template or deserialization failures occur.
 
 ## DLQ Profile
 
@@ -45,7 +45,7 @@ This dead-letter channel captures order lifecycle email commands that [[service|
 | **Address Pattern**               | `bookworm.{env}.notification.dead-letter-queue`                                                                                                                                     |
 | **Upstream Source Channels**      | [[channel\|bookworm.&#123;env&#125;.finance.place-order]], [[channel\|bookworm.&#123;env&#125;.finance.complete-order]], [[channel\|bookworm.&#123;env&#125;.finance.cancel-order]] |
 | **Routing Triggers**              | Exhausted SMTP/provider retries or immediate poison/deserialization/rendering errors                                                                                                |
-| **Retention / Inspection Window** | Governed by Kafka broker retention policy; inspect and triage before broker expiry                                                                                                  |
+| **Retention / Inspection Window** | Kafka broker retention policy governs retention. Inspect and triage records before broker expiry                                                                                    |
 | **Replay Safety**                 | Requires manual validation — check mail provider logs to avoid duplicate customer emails                                                                                            |
 
 ## Triage & Replay Guardrails
@@ -53,10 +53,10 @@ This dead-letter channel captures order lifecycle email commands that [[service|
 :::warning
 Before replaying any record from this DLQ:
 
-1. Check [[service|sendgrid-api]] (mail provider) activity logs first — an SMTP timeout may have occurred _after_ the provider already accepted the email.
-2. Verify that the 24-hour message-ID deduplication cache behavior is understood; replaying a newly issued command ID can send a duplicate email.
+1. Check [[service|sendgrid-api]] (mail provider) activity logs first. An SMTP timeout may have occurred _after_ the provider already accepted the email.
+2. Confirm how the 24-hour message-ID deduplication cache works. Replaying a newly issued command ID can send a duplicate email.
 3. **Never replay [[command|PlaceOrderCommand]] to [[channel|bookworm.&#123;env&#125;.finance.place-order]]** to recover email alone, as [[service|basket-api]] also consumes that topic.
-4. Keep customer names and email addresses out of incident notes; correlate using `orderId` and message IDs only.
+4. Keep customer names and email addresses out of incident notes. Correlate using `orderId` and message IDs only.
 
 Follow the operational triage procedures in [[doc|operational/003-incident-response-and-runbooks]].
 :::

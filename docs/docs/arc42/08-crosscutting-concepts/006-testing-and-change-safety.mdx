@@ -64,8 +64,8 @@ Testing and change safety establish evidence that code, contracts, policies, dat
 		artifact.
 	</Step>
 	<Step title="Decision and rollback">
-		Promote when agreed criteria hold; halt or roll back when a breach is detected or the outcome
-		cannot be verified.
+		Promote when agreed criteria hold. Halt or roll back when a breach occurs or you cannot verify
+		the outcome.
 	</Step>
 </Steps>
 
@@ -76,7 +76,7 @@ Testing and change safety establish evidence that code, contracts, policies, dat
 | Availability         | Readiness and liveness remain stable at the approved threshold | Health probes fail or traffic sheds unexpectedly                          |
 | Latency and errors   | Error and latency budgets remain within release limits         | Sustained breaches correlate with the change                              |
 | Contracts            | Consumers pass compatibility checks and replay remains safe    | Additive or breaking incompatibility appears                              |
-| Privacy and security | Policy tests pass and no secrets or PII leak is detected       | Unauthorized access, PII exposure, or policy bypass occurs                |
+| Privacy and security | Policy tests pass with no leaked secrets or PII                | Unauthorized access, PII exposure, or policy bypass occurs                |
 | Business outcome     | Authoritative state and key journeys complete correctly        | Reconciliation gaps, duplicate side effects, or incorrect outcomes appear |
 
 ## Verification and Governance

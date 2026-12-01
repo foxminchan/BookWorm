@@ -14,7 +14,7 @@ badges:
     textColor: blue
 ---
 
-`BasketDeletedCompleteIntegrationEvent` (v1.0.0) signals that [[service|basket-api]] removed a submitted customer basket during post-checkout cleanup. [[service|order-orchestration]] consumes this event to advance the order orchestration saga; it confirms basket deletion only and does not imply order completion.
+`BasketDeletedCompleteIntegrationEvent` (v1.0.0) signals that [[service|basket-api]] removed a submitted customer basket during post-checkout cleanup. [[service|order-orchestration]] consumes this event to advance the order orchestration saga. The event confirms basket deletion only and does not imply order completion.
 
 ## Overview
 
@@ -25,21 +25,21 @@ badges:
 | **Consumer(s)**                      | [[service\|order-orchestration]]                                                                                                                                                                                                                |
 | **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                                                                                                                                                                                    |
 | **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.basket.delete-complete]]                                                                                                                                                                                    |
-| **Dead-Letter Channel**              | None on consumer ([[service\|order-orchestration]] uses Azure Functions Kafka trigger retries and Durable Task Hub diagnostics; [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] is for [[service\|basket-api]] inbound failures) |
+| **Dead-Letter Channel**              | None on consumer. [[service\|order-orchestration]] uses Azure Functions Kafka trigger retries and Durable Task Hub diagnostics. [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] is for [[service\|basket-api]] inbound failures. |
 | **Partition Key**                    | `OrderId`                                                                                                                                                                                                                                       |
-| **Delivery / Idempotency Guarantee** | At-least-once delivery; producer deduplicates incoming [[command\|PlaceOrderCommand]] via Redis-backed 24-hour idempotency keyed by `OrderId`                                                                                                   |
+| **Delivery / Idempotency Guarantee** | At-least-once delivery. Producer deduplicates incoming [[command\|PlaceOrderCommand]] via Redis-backed 24-hour idempotency keyed by `OrderId`.                                                                                                  |
 
 ## Payload Fields & Envelope
 
 ### Event Payload
 
-| Name           | Type                   | Required | Constraints                     | Description                                                    |
-| :------------- | :--------------------- | :------- | :------------------------------ | :------------------------------------------------------------- |
-| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                          | Unique identifier for this integration event instance          |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp          | UTC timestamp when the event was created                       |
-| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID; Kafka partition key | Identifier of the order whose submitted basket was deleted     |
-| `basketId`     | `string` (`uuid`)      | Yes      | Valid UUID                      | Identifier of the Redis basket removed during checkout cleanup |
-| `totalMoney`   | `number`               | Yes      | Non-negative monetary amount    | Total purchase amount associated with the order                |
+| Name           | Type                   | Required | Constraints                     | Description                                                        |
+| :------------- | :--------------------- | :------- | :------------------------------ | :----------------------------------------------------------------- |
+| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                          | Unique identifier for this integration event instance              |
+| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp          | UTC timestamp when the producer created the event                  |
+| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID, Kafka partition key | Identifier of the order whose submitted basket the service deleted |
+| `basketId`     | `string` (`uuid`)      | Yes      | Valid UUID                      | Identifier of the Redis basket removed during checkout cleanup     |
+| `totalMoney`   | `number`               | Yes      | Non-negative monetary amount    | Total purchase amount associated with the order                    |
 
 ### CloudEvents Envelope Headers
 

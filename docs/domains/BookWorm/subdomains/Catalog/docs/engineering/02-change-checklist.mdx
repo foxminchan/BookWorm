@@ -16,7 +16,7 @@ This checklist defines the mandatory verification steps for engineers modifying 
 
 ## Core Invariants & Design Rules
 
-- **Backward-compatible contract evolution:** Keep REST (`/api/v1/{books,authors,categories,publishers}`), gRPC (`book.v1.BookGrpcService`), and CloudEvents schemas additive; version breaking changes explicitly under `ApiVersions` or a new protobuf package version.
+- **Backward-compatible contract evolution:** Keep REST (`/api/v1/{books,authors,categories,publishers}`), gRPC (`book.v1.BookGrpcService`), and CloudEvents schemas additive. Version breaking changes explicitly under `ApiVersions` or a new protobuf package version.
 - **Authorization & rate-limit boundaries:** Preserve Microsoft Entra ID policies (`catalog_read` default, `business_user` for catalog mutations, `admin` for dashboard and privileged routes) and endpoint rate-limiting middleware.
 - **End-to-end traceability:** Keep book-identity, pricing, and availability mutations traceable by `BookId` in OpenTelemetry traces and structured logs.
 - **No direct cross-domain writes:** Never allow external services to write to [[container|catalog-database]], and never bypass [[service|catalog-api]] when mutating catalog state.
@@ -30,7 +30,7 @@ Checked-in OpenAPI and SQL schema documentation assets in the catalog are not au
 | Concern         | Strategy & Guarantee                                                                                                                                                                                                                      | Failure / Edge-Case Behavior                                                                                                                      | Related Resources                                                                                                                                                                                                                                |
 | :-------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Persistence** | EF Core migrations for [[container\|catalog-database]] must use `snake_case` identifiers and preserve database triggers feeding the pending vector-update queue.                                                                          | Missing triggers or mismatched column names silently drop book edits from [[container\|catalog-vector]] indexing.                                 | [[container\|catalog-database]], [[entity\|book]], [[entity\|author]], [[entity\|category]], [[entity\|publisher]]                                                                                                                               |
-| **Caching**     | Book mutations must invalidate `book:{id}`, `book:summary:{id}`, `books:list`, and `books:search` in [[container\|catalog-cache]]; DTO shape changes require bumping the `v1` key version.                                                | Failing to bump versioned keys causes deserialization errors or stale shapes across rolling deployments.                                          | [[container\|catalog-cache]], [[adr\|adr-004-fusioncache-redis-for-catalog-reads]]                                                                                                                                                               |
+| **Caching**     | Book mutations must invalidate `book:{id}`, `book:summary:{id}`, `books:list`, and `books:search` in [[container\|catalog-cache]]. DTO shape changes require bumping the `v1` key version.                                                | Failing to bump versioned keys causes deserialization errors or stale shapes across rolling deployments.                                          | [[container\|catalog-cache]], [[adr\|adr-004-fusioncache-redis-for-catalog-reads]]                                                                                                                                                               |
 | **Messaging**   | Integration events ([[event\|FeedbackCreatedIntegrationEvent]], [[event\|FeedbackDeletedIntegrationEvent]], [[event\|BookUpdatedRatingFailedIntegrationEvent]], [[event\|ProcessVectorBatchIntegrationEvent]]) must remain Pact-verified. | Breaking schema changes fail consumer-driven contract tests or route payloads to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]. | [[channel\|bookworm.&#123;env&#125;.rating.feedback-create]], [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]], [[channel\|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]], [[channel\|scheduler.process-vector-batch]] |
 | **Concurrency** | Preserve discount price bounds (`0 <= DiscountPrice <= OriginalPrice`), `DeleteBehavior.Restrict` on authors with books, and `24h` Redis idempotency on rating event handlers.                                                            | Removing idempotency guards allows duplicate Kafka deliveries to double-count `average_rating` and `total_reviews`.                               | [[service\|catalog-api]], [[service\|catalog-ingestion]], [[adr\|adr-006-reviews-rating-projection-on-book]]                                                                                                                                     |
 
@@ -38,18 +38,19 @@ Checked-in OpenAPI and SQL schema documentation assets in the catalog are not au
 
 <Steps title="Pre-merge verification workflow">
 	<Step title="Verify HTTP, gRPC, and Kafka contract compatibility">
-		Confirm additive compatibility across REST endpoints, `book.v1.BookGrpcService` (consumed by
-		[[service|basket-api]], [[service|order-api]], and [[service|mcp-server]]), and all Pact
-		contract suites with [[service|rating-api]] and [[service|scheduler-service]].
+		Confirm additive compatibility across REST endpoints and `book.v1.BookGrpcService` for
+		[[service|basket-api]], [[service|order-api]], and [[service|mcp-server]]. Confirm all Pact
+		contract suites pass with [[service|rating-api]] and [[service|scheduler-service]].
 	</Step>
 	<Step title="Validate PostgreSQL migrations and vector triggers">
-		Ensure any [[container|catalog-database]] migration preserves `snake_case` naming, updates
-		pending-update triggers if searchable attributes changed, and plans a
-		[[container|catalog-vector]] rebuild when indexed text changes.
+		Ensure [[container|catalog-database]] migrations preserve `snake_case` naming. Update
+		pending-update triggers if searchable attributes changed. Plan a [[container|catalog-vector]]
+		rebuild when indexed text changes.
 	</Step>
 	<Step title="Audit cache keys, tags, and authorization policies">
-		Confirm write paths invalidate affected [[container|catalog-cache]] keys/tags, DTO changes bump
-		key versions, and Entra ID policies (`catalog_read`, `business_user`, `admin`) remain enforced.
+		Confirm write paths invalidate affected [[container|catalog-cache]] keys and tags. Ensure DTO
+		changes bump key versions. Verify Entra ID policies (`catalog_read`, `business_user`, `admin`)
+		remain enforced.
 	</Step>
 	<Step title="Run formatting, build, and test suites">
 		Execute `mise run format`, `mise run build`, and `mise run test` to verify Catalog unit tests,

@@ -10,7 +10,7 @@ badges:
     textColor: green
 ---
 
-BookWorm enforces strict bounded-context isolation so every business fact has one authoritative owner, every derived view can be rebuilt safely, and every cross-service interaction uses an explicit versioned contract. These principles prevent shared-database coupling and keep operational work (scheduling and email delivery) cleanly separated from core commerce state.
+BookWorm enforces strict bounded-context isolation so every business fact has one authoritative owner. Every derived view rebuilds safely, and every cross-service interaction uses an explicit versioned contract. These principles prevent shared-database coupling and keep operational work (scheduling and email delivery) cleanly separated from core commerce state.
 
 ## Context and motivation
 
@@ -24,7 +24,7 @@ This diagram summarizes the four boundary rules governing data ownership and cro
 
 ### Four guiding principles
 
-- **One authoritative source of truth:** Each business record belongs to one bounded context—books to [[domain|catalog]], baskets to [[domain|shopping]], accepted orders to [[domain|ordering]], and individual reviews to [[domain|reviews]].
+- **One authoritative source of truth:** Each business record belongs to one bounded context. Books belong to [[domain|catalog]], baskets to [[domain|shopping]], accepted orders to [[domain|ordering]], and individual reviews to [[domain|reviews]].
 - **Derived views are disposable and rebuildable:** Catalog rating summaries, Qdrant vector indexes, FusionCache entries, and Marten `OrderSummary` views exist for fast reads and search. They never replace authoritative records and can be regenerated if they drift.
 - **Explicit contracts over shared storage:** Services never read or write another context's database. Cross-context communication uses versioned REST (`/api/v1/*`), gRPC (`book.v1`, `basket.v1`), MCP (`/mcp`), A2A gRPC, or CloudEvents Kafka topics.
 - **Operational work never mutates business state:** Scheduled jobs (`ProcessVectorBatchJob`, `HeartbeatJob`) and email delivery (`Notification` with MailKit resilience and Kafka DLQs) never alter authoritative `Order` or `Book` business status.
@@ -73,7 +73,7 @@ Before implementing any cross-context feature, answer three questions:
 
 ## Alternatives considered
 
-- **Shared relational database with cross-schema joins:** Reduces initial query boilerplate but couples every service release to a single schema and removes independent scaling (Cosmos DB for Reviews, Redis for Basket).
+- **Shared relational database with cross-schema joins:** This reduces initial query boilerplate, but it couples every service release to one schema. It also prevents independent scaling, such as Cosmos DB for Reviews or Redis for Basket.
 
 ## Related documentation
 

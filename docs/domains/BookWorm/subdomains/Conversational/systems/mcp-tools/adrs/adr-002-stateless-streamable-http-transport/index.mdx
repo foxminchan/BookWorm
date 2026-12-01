@@ -26,13 +26,13 @@ badges:
 
 ## 1. Context & Problem
 
-BookWorm's shared AI integration server serves multiple independent consumers—including the Chat and Rating systems—each with its own conversation lifecycles, workflows, and scaling patterns. If the shared integration server had to track connection-level session state for every consumer, it would become coupled to each client's workflow lifetime and complicate routing and scaling.
+BookWorm's shared AI integration server serves multiple independent consumers—including the Chat and Rating systems—each with its own conversation lifecycles, workflows, and scaling patterns. If the shared integration server tracked connection-level session state for every consumer, it would become coupled to each client's workflow lifetime. That coupling would also complicate routing and scaling.
 
-The team needed a standard network communication approach that lets any authorized consumer fetch tools, context, or prompts without making the integration server responsible for storing conversational or workflow state.
+The team needed a standard network communication approach for authorized consumers. Consumers must fetch tools, context, or prompts without making the integration server store conversational or workflow state.
 
 ## 2. Business Value
 
-- **Simpler scaling and higher resilience**: Because the integration server does not hold session state between requests, traffic can be routed to any available instance without sticky connections.
+- **Simpler scaling and higher resilience**: The integration server holds no session state between requests. Traffic routes to any available instance without sticky connections.
 - **Clear separation of responsibilities**: Each consuming application owns its own conversation and workflow history, avoiding tangled session lifecycles across teams.
 - **Consistent integration experience**: Chat, Rating, and future AI consumers connect through one shared integration surface and discovery model.
 - **Security preserved**: Stateless communication eliminates server-side session clutter while continuing to require full caller authentication and permission checks on every request.
@@ -41,15 +41,15 @@ The team needed a standard network communication approach that lets any authoriz
 
 Instead of keeping long-lived server sessions open for each client, every request to the shared AI integration server is self-contained:
 
-1. A consuming application—such as Chat or Rating—discovers the integration service and sends a request carrying its authorization credentials and any context needed for that specific lookup.
+1. A consuming application, such as Chat or Rating, discovers the integration service. It sends a request with its authorization credentials and lookup context.
 2. The integration server verifies the caller's identity and permissions, handles the request, and returns the response immediately (supporting streamed delivery where needed).
-3. Any ongoing conversation history or multi-step workflow state stays with the consuming application (for example, Chat manages interactive customer sessions, while Rating manages its own review workflows).
+3. The consuming application keeps any ongoing conversation history or multi-step workflow state. For example, Chat manages interactive customer sessions, while Rating manages its own review workflows.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Zero server session affinity vs. self-contained requests**: Removing server-side transport state eliminates session cleanup and sticky-routing constraints, but requires clients to send all necessary context with each call rather than assuming the server remembers earlier turns.
-- **Stateless does not mean anonymous**: Session statelessness applies strictly to transport continuity, not security; caller identity, token exchange, service discovery, and network availability remain hard dependencies.
-- **Shared standard vs. client-specific tuning**: Using one stateless transport across all consumers avoids maintaining duplicate transport stacks, at the cost of requiring every consumer to fit the shared protocol contract.
+- **Zero server session affinity vs. self-contained requests**: Removing server-side transport state eliminates session cleanup and sticky-routing constraints. However, clients must send all needed context with each call instead of assuming the server remembers earlier turns.
+- **Stateless does not mean anonymous**: Session statelessness applies strictly to transport continuity, not security. Caller identity, token exchange, service discovery, and network availability remain hard dependencies.
+- **Shared standard vs. client-specific tuning**: Using one stateless transport across all consumers avoids maintaining duplicate transport stacks. As a trade-off, every consumer must fit the shared protocol contract.
 
 ### Alternatives Evaluated
 
@@ -62,5 +62,5 @@ Instead of keeping long-lived server sessions open for each client, every reques
 - **Decision status**: Accepted (`2026-11-04`)
 - **Affected systems & services**: [[service|mcp-server]], [[service|chat-api]], [[service|rating-api]], `mcp-tools`, `chat-system`, `rating-system`
 - **Transport configuration**: [[service|mcp-server]] uses Streamable HTTP transport configured for stateless sessions at `/mcp`.
-- **Client connectivity**: Clients discover the service endpoint through service discovery and connect via the shared MCP client integration using token exchange and configured caller authentication/authorization policies.
-- **State boundary**: Consuming applications (`chat-api`, `rating-api`) own conversational and workflow persistence; `/mcp` retains no transport session state between requests.
+- **Client connectivity**: Clients discover the service endpoint through service discovery. They connect via the shared MCP client integration using token exchange and configured caller authentication/authorization policies.
+- **State boundary**: Consuming applications (`chat-api`, `rating-api`) own conversational and workflow persistence. `/mcp` retains no transport session state between requests.

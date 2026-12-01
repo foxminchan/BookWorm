@@ -16,7 +16,7 @@ Operational runbook for triaging [[channel|bookworm.&#123;env&#125;.basket.dead-
     kcat -C -b "$KAFKA_BOOTSTRAP" -t "bookworm.${ENV}.basket.dead-letter-queue" -o -20 -e -f '%t [%p] offset=%o key=%k headers=%h\n%s\n---\n'
     ```
   </Step>
-  <Step title="Check Redis basket and idempotency keys">
+  <Step title="Verify Redis basket and idempotency keys">
     Verify Redis health and inspect whether the buyer's basket key or `OrderId` idempotency lock (`24h` TTL) is still present:
 
     ```bash

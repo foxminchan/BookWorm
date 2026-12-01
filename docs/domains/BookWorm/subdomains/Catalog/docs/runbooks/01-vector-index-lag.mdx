@@ -12,17 +12,17 @@ badges:
 
 ## Trigger / Symptom & Blast Radius
 
-Newly created, edited, or deleted books appear in direct lookups and structured browse, but are missing or outdated in free-text search. [[service|catalog-ingestion]] is an internal background worker triggered every 5 minutes by [[service|scheduler-service]] over [[channel|scheduler.process-vector-batch]] to sync up to 200 queued rows per batch from [[container|catalog-database]] into [[container|catalog-vector]]. Blast radius is limited to free-text search discovery; checkout and authoritative catalog browsing remain unaffected.
+Newly created, edited, or deleted books appear in direct lookups and structured browse, but are missing or outdated in free-text search. [[service|scheduler-service]] triggers the [[service|catalog-ingestion]] worker every 5 minutes over [[channel|scheduler.process-vector-batch]]. That worker syncs up to 200 queued rows per batch from [[container|catalog-database]] into [[container|catalog-vector]]. This failure affects only free-text search discovery. Checkout and authoritative catalog browsing stay unaffected.
 
 <Admonition type="danger">
-	Run a full index rebuild only after confirmed vector store data loss or an indexed-field schema
+	Run a full index rebuild only after proven vector store data loss or an indexed-field schema
 	change. Never manually delete pending queue rows from [[container|catalog-database]] to hide a
 	backlog.
 </Admonition>
 
 ## Pre-Flight Check
 
-Verify [[service|catalog-ingestion]] container health and check pending queue depth in [[container|catalog-database]]:
+Check [[service|catalog-ingestion]] container health. Check pending queue depth in [[container|catalog-database]]:
 
 ```bash
 az containerapp show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --query "properties.runningStatus" -o tsv
@@ -36,20 +36,20 @@ FROM pending_vector_updates;
 ## Quick Recovery Procedure
 
 <Steps>
-<Step title="Verify Scheduler and Kafka delivery">
+<Step title="Check Scheduler and Kafka delivery">
 
-Open Quartz Dashboard at `/quartz` (requires `admin` role) and confirm the 5-minute vector batch job is firing without errors, then inspect consumer lag on [[channel|scheduler.process-vector-batch]]:
+Open Quartz Dashboard at `/quartz` (requires `admin` role). Check that the 5-minute vector batch job runs without errors. Next, check consumer lag on [[channel|scheduler.process-vector-batch]]:
 
 ```bash
 az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --tail 100
 ```
 
-If running locally in Aspire, ensure the [[service|scheduler-service]] resource is started manually in the Aspire Dashboard.
+If you run BookWorm locally in Aspire, start the [[service|scheduler-service]] resource manually in the Aspire Dashboard.
 
 </Step>
 <Step title="Check for a stuck PostgreSQL advisory lock">
 
-If [[service|catalog-ingestion]] logs show skipped runs (`0` processed items), check whether an orphaned session holds the ingestion advisory lock (`740031001`) in [[container|catalog-database]]:
+If [[service|catalog-ingestion]] logs show skipped runs (`0` processed items), check for an orphaned session. Look for the ingestion advisory lock (`740031001`) in [[container|catalog-database]]:
 
 ```sql
 SELECT l.pid, a.usename, a.application_name, a.state, a.query_start
@@ -58,21 +58,21 @@ JOIN pg_stat_activity a ON a.pid = l.pid
 WHERE l.locktype = 'advisory' AND l.objid = 740031001;
 ```
 
-Terminate only a verified dead or hung session:
+Terminate a session only after you check that it is dead or hung:
 
 ```sql
 SELECT pg_terminate_backend(<STUCK_PID>);
 ```
 
 </Step>
-<Step title="Verify embedding provider and vector store health">
+<Step title="Check embedding provider and vector store health">
 
 Check [[service|catalog-ingestion]] logs for Microsoft Foundry embedding errors or [[container|catalog-vector]] connection timeouts. Unacknowledged rows remain safely queued in [[container|catalog-database]] and retry automatically on the next 5-minute cycle.
 
 </Step>
 <Step title="Drain backlog or trigger approved full rebuild">
 
-Once dependencies are healthy, trigger the vector batch job in Quartz Dashboard to drain a large backlog faster. Only if [[container|catalog-vector]] suffered data loss, re-enqueue all books:
+When dependencies are healthy, trigger the vector batch job in Quartz Dashboard to drain a large backlog faster. Only if [[container|catalog-vector]] suffered data loss, re-enqueue all books:
 
 ```sql
 INSERT INTO pending_vector_updates (book_id)
@@ -85,7 +85,7 @@ ON CONFLICT (book_id) DO UPDATE SET revision = gen_random_uuid(), updated_at = c
 
 ## Verification
 
-Re-run the pending queue query in [[container|catalog-database]] and confirm `pending_books` trends to `0`:
+Run the pending queue query again in [[container|catalog-database]]. Check that `pending_books` trends to `0`:
 
 ```sql
 SELECT count(*) AS pending_books FROM pending_vector_updates;
@@ -101,7 +101,7 @@ Expected output:
 
 ## Rollback / Escalation
 
-- **Rollback:** If a full rebuild saturates embedding quotas, pause the trigger in Quartz Dashboard (`/quartz`) until quota recovers, then resume.
+- **Rollback:** If a full rebuild saturates embedding quotas, pause the trigger in Quartz Dashboard (`/quartz`). Resume the trigger after quota recovers.
 - **Escalation:** Escalate persistent embedding, vector store, or ingestion failures to [[team|platform-engineering-team]] or [[team|catalog-experience-team]] with queue age and sanitized logs.
 
 <AccordionGroup>
@@ -109,9 +109,9 @@ Expected output:
 
 | Symptom                                    | Cause                                                            | Fix                                                          |
 | :----------------------------------------- | :--------------------------------------------------------------- | :----------------------------------------------------------- |
-| `pending_books` is `0` but search is stale | Search result is cached in [[container\|catalog-cache]]          | Wait for cache expiry or follow the stale cache runbook      |
+| `pending_books` is `0` but search is stale | [[container\|catalog-cache]] holds a cached search result        | Wait for cache expiry or follow the stale cache runbook      |
 | Jobs never fire locally                    | [[service\|scheduler-service]] requires explicit start in Aspire | Start [[service\|scheduler-service]] in the Aspire Dashboard |
-| Batch aborts with incomplete embeddings    | Microsoft Foundry rate limit or auth failure                     | Verify Managed Identity RBAC and Foundry quota               |
+| Batch aborts with incomplete embeddings    | Microsoft Foundry rate limit or auth failure                     | Check Managed Identity RBAC and Foundry quota                |
 
 </Accordion>
 </AccordionGroup>

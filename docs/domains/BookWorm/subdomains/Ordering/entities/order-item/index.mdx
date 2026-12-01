@@ -46,16 +46,16 @@ properties:
 
 ## Entity Profile
 
-| Property                      | Value                                                                                                   |
-| :---------------------------- | :------------------------------------------------------------------------------------------------------ |
-| **Bounded Context / Domain**  | [[domain\|ordering]]                                                                                    |
-| **Owning Service**            | [[service\|order-api]]                                                                                  |
-| **DDD Role**                  | Child Entity (owned by [[entity\|order]])                                                               |
-| **Identifier Strategy**       | UUIDv7 generated at persistence                                                                         |
-| **Persistence Store**         | Ordering relational database (`order_items`)                                                            |
-| **Deletion Semantics**        | Cascade-deleted if parent is purged; hidden automatically when parent [[entity\|order]] is soft-deleted |
-| **Concurrency Control**       | Governed by parent [[entity\|order]] aggregate concurrency token                                        |
-| **PII / Data Classification** | Internal transactional record (non-PII)                                                                 |
+| Property                      | Value                                                                                                                        |
+| :---------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context / Domain**  | [[domain\|ordering]]                                                                                                         |
+| **Owning Service**            | [[service\|order-api]]                                                                                                       |
+| **DDD Role**                  | Child Entity (owned by [[entity\|order]])                                                                                    |
+| **Identifier Strategy**       | UUIDv7 generated at persistence                                                                                              |
+| **Persistence Store**         | Ordering relational database (`order_items`)                                                                                 |
+| **Deletion Semantics**        | Cascade-deleted on parent purge. Hidden automatically when [[service\|order-api]] soft-deletes the parent [[entity\|order]]. |
+| **Concurrency Control**       | Governed by parent [[entity\|order]] aggregate concurrency token                                                             |
+| **PII / Data Classification** | Internal transactional record (non-PII)                                                                                      |
 
 ## Attributes & Constraints
 
@@ -64,16 +64,16 @@ properties:
 | Attribute  | Business Rule / Constraint                                                                 | Sensitivity / Notes        |
 | :--------- | :----------------------------------------------------------------------------------------- | :------------------------- |
 | `orderId`  | Required foreign key to parent [[entity\|order]].                                          | Aggregate containment      |
-| `bookId`   | Required; unique per `(bookId, orderId)` so each book appears at most once per order.      | Cross-context ID reference |
-| `quantity` | Required; must be strictly greater than zero (`> 0`).                                      | Domain invariant           |
-| `price`    | Required; must be non-negative (`>= 0`), snapshotted from [[domain\|catalog]] at checkout. | Immutable after creation   |
+| `bookId`   | Required. Unique per `(bookId, orderId)` so each book appears at most once per order.      | Cross-context ID reference |
+| `quantity` | Required. Must be strictly greater than zero (`> 0`).                                      | Domain invariant           |
+| `price`    | Required. Must be non-negative (`>= 0`), snapshotted from [[domain\|catalog]] at checkout. | Immutable after creation   |
 
 ## Domain Invariants & Lifecycle
 
-- **Positive quantity:** Zero or negative item quantities are rejected at creation.
+- **Positive quantity:** [[service|order-api]] rejects zero or negative item quantities at creation.
 - **Non-negative price snapshot:** Unit prices must be zero or greater and remain immutable even when [[entity|book]] prices later change in [[domain|catalog]].
 - **One line per book:** An [[entity|order]] cannot contain duplicate line items for the same `bookId`.
-- **Parent visibility coupling:** Order items have no independent lifecycle; soft-deleting the parent [[entity|order]] excludes all of its items from standard queries.
+- **Parent visibility coupling:** Order items have no independent lifecycle. Soft-deleting the parent [[entity|order]] excludes all of its items from standard queries.
 
 :::note
 Order Item calculates its line subtotal (`price * quantity`), which the parent [[entity|order]] sums to derive `totalPrice`.
@@ -81,9 +81,9 @@ Order Item calculates its line subtotal (`price * quantity`), which the parent [
 
 ## Relationships & Associated Operations
 
-| Category                     | Resource                                           | Role / Interaction                                                    |
-| :--------------------------- | :------------------------------------------------- | :-------------------------------------------------------------------- |
-| **Parent Aggregate**         | [[entity\|order]]                                  | Owned child collection (`orderItems`)                                 |
-| **Cross-Context References** | [[entity\|book]]                                   | Referenced strictly by `bookId` (no database foreign key)             |
-| **Mutating Commands**        | [[command\|CreateOrder]], [[command\|DeleteOrder]] | Created atomically with the parent order; hidden on order soft-delete |
-| **Read Queries**             | [[query\|GetOrder]], [[query\|ListOrders]]         | Included as part of parent order projections                          |
+| Category                     | Resource                                           | Role / Interaction                                                     |
+| :--------------------------- | :------------------------------------------------- | :--------------------------------------------------------------------- |
+| **Parent Aggregate**         | [[entity\|order]]                                  | Owned child collection (`orderItems`)                                  |
+| **Cross-Context References** | [[entity\|book]]                                   | Referenced strictly by `bookId` (no database foreign key)              |
+| **Mutating Commands**        | [[command\|CreateOrder]], [[command\|DeleteOrder]] | Created atomically with the parent order. Hidden on order soft-delete. |
+| **Read Queries**             | [[query\|GetOrder]], [[query\|ListOrders]]         | Included as part of parent order projections                           |

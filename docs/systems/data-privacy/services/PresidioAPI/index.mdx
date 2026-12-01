@@ -54,8 +54,8 @@ Although the attached upstream OpenAPI specification documents discovery endpoin
 | **Provider / Sidecar**           | Microsoft Presidio (`presidio-analyzer` and `presidio-anonymizer` sidecar containers)                                                                                                                   |
 | **BookWorm Consumers**           | [[service\|chat-api]] ([[agent\|book-agent]], [[agent\|book-catalog-researcher]], [[agent\|book-recommendation-researcher]], [[agent\|qa-agent]]) and [[service\|rating-api]] ([[agent\|rating-agent]]) |
 | **Runtime Transport & Protocol** | Internal HTTP/HTTPS via service discovery (not routed via public API Gateway)                                                                                                                           |
-| **Auth / Credential Boundary**   | Internal cluster network boundary; no public exposure or customer credentials forwarded                                                                                                                 |
-| **Data / PII Sensitivity**       | Critical — processes raw customer prompts, review text, and model responses; never log raw inputs, outputs, or detected PII spans                                                                       |
+| **Auth / Credential Boundary**   | Internal cluster network boundary. No public exposure or customer credentials forwarded                                                                                                                 |
+| **Data / PII Sensitivity**       | Critical — processes raw customer prompts, review text, and model responses. Never log raw inputs, outputs, or detected PII spans                                                                       |
 | **Failure / Fallback Behavior**  | Fail-closed — connection errors, timeouts, or non-success status codes propagate and fail the request immediately                                                                                       |
 
 ## Visualizations & Specifications

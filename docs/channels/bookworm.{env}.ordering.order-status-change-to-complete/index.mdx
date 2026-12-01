@@ -48,9 +48,9 @@ In current payloads, the `basketId` field carries the buyer identifier rather th
 | **Bounded Context / Owner**            | [[domain\|ordering]] / [[team\|commerce-fulfillment-team]]                |
 | **Channel Type**                       | Topic                                                                     |
 | **Address Pattern**                    | `bookworm.{env}.ordering.order-status-change-to-complete`                 |
-| **Parameters**                         | `env` (`development`, `staging`, `production`; default: `development`)    |
+| **Parameters**                         | `env` (`development`, `staging`, `production`, default: `development`)    |
 | **Protocol & Envelope Format**         | Kafka + CloudEvents JSON (`application/json`)                             |
-| **Partition Key & Ordering Guarantee** | Keyed by `orderId`; preserves per-order event ordering within a partition |
+| **Partition Key & Ordering Guarantee** | Keyed by `orderId`. Preserves per-order event ordering within a partition |
 | **Delivery Semantics**                 | At-least-once                                                             |
 | **Dead-Letter Channel**                | None (direct worker consumption by [[service\|order-orchestration]])      |
 
@@ -62,9 +62,9 @@ In current payloads, the `basketId` field carries the buyer identifier rather th
 
 ## Ordering, Retries & Failure Handling
 
-- **Partition-key ordering:** Keying by `orderId` ensures completion events are serialized per order within a partition.
+- **Partition-key ordering:** Keying by `orderId` serializes completion events per order within a partition.
 - **Transient retries:** [[service|order-orchestration]] applies bounded retry/backoff on transient orchestration host or state faults.
-- **Poison & failure posture:** Direct worker consumption has no dedicated service DLQ; inspect Finance worker logs and saga state before replaying or resetting offsets.
+- **Poison & failure posture:** Direct worker consumption has no dedicated service DLQ. Inspect Finance worker logs and saga state before replaying or resetting offsets.
 - **Consumer idempotency:** Completed orchestration instances ignore late or duplicate completion events.
 
 ## Channel Details & Visualization

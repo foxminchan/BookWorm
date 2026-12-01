@@ -35,7 +35,7 @@ protocols:
 
 ## Purpose & Scope
 
-This dead-letter channel captures failed checkout cleanup commands that [[service|basket-api]] could not process. Messages arrive here either after bounded transient retries (such as Redis connectivity or timeout errors) are exhausted, or immediately when a record fails deserialization or schema validation as a poison message.
+This dead-letter channel captures failed checkout cleanup commands that [[service|basket-api]] could not process. Messages arrive here after [[service|basket-api]] exhausts bounded transient retries, such as for Redis connectivity or timeout errors. Messages also arrive here immediately when a record fails deserialization or schema validation as a poison message.
 
 ## DLQ Profile
 
@@ -45,18 +45,18 @@ This dead-letter channel captures failed checkout cleanup commands that [[servic
 | **Address Pattern**               | `bookworm.{env}.basket.dead-letter-queue`                                                       |
 | **Upstream Source Channels**      | [[channel\|bookworm.&#123;env&#125;.finance.place-order]]                                       |
 | **Routing Triggers**              | Exhausted transient retries (storage/network faults) or immediate poison/deserialization errors |
-| **Retention / Inspection Window** | Governed by Kafka broker retention policy; inspect and triage before broker expiry              |
-| **Replay Safety**                 | Idempotent if basket is already deleted; verify order and basket state first                    |
+| **Retention / Inspection Window** | Governed by Kafka broker retention policy. Inspect and triage before broker expiry.             |
+| **Replay Safety**                 | Idempotent if the basket is already deleted. Verify order and basket state first.               |
 
 ## Triage & Replay Guardrails
 
 :::warning
 Before replaying any record from this DLQ:
 
-1. Verify that the corresponding order still exists and check whether the checkout saga in [[service|order-orchestration]] has already completed or compensated.
-2. Confirm that Redis basket storage is healthy and whether the target basket has already been removed.
+1. Verify that the order still exists. Check whether [[service|order-orchestration]] completed or compensated the checkout saga.
+2. Confirm that Redis basket storage is healthy. Check whether [[service|basket-api]] already removed the target basket.
 3. Isolate permanent schema or deserialization errors rather than replaying poison records.
-4. **Replay only to [[service|basket-api]]** — never replay to the shared [[channel|bookworm.&#123;env&#125;.finance.place-order]] topic, as [[service|notification-api]] also consumes it and would send duplicate order emails.
+4. **Replay only to [[service|basket-api]].** Never replay to [[channel|bookworm.&#123;env&#125;.finance.place-order]], because [[service|notification-api]] also consumes it and would send duplicate order emails.
 
 Follow the operational triage procedures in [[doc|operational/003-incident-response-and-runbooks]].
 :::

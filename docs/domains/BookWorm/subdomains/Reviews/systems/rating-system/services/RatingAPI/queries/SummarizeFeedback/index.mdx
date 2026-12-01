@@ -21,20 +21,20 @@ sidebar:
   badge: "GET"
 ---
 
-`SummarizeFeedback` queries [[service|rating-api]] (`GET /rating/api/v1/feedbacks/{id}/summarize`) to return a synthesized summary, application-computed rating metrics, classification, supporting evidence, and confidence for a book's customer feedback. The operation is read-only, requires Microsoft Entra ID authentication, and caches results.
+`SummarizeFeedback` queries [[service|rating-api]] (`GET /rating/api/v1/feedbacks/{id}/summarize`) to return a synthesized summary, application-computed rating metrics, classification, supporting evidence, and confidence for a book's customer feedback. This query reads data without mutations, requires Microsoft Entra ID authentication, and caches results.
 
 ## Overview
 
-| Property                           | Value                                                                                                                                                                                                          |
-| :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                | Reviews                                                                                                                                                                                                        |
-| **Owner Service**                  | [[service\|rating-api]]                                                                                                                                                                                        |
-| **Protocol / Format**              | HTTP `GET`, `application/json` response                                                                                                                                                                        |
-| **Gateway Endpoint**               | `GET /rating/api/v1/feedbacks/{id}/summarize` (service path `/api/v1/feedbacks/{id}/summarize`)                                                                                                                |
-| **Authentication & Authorization** | Microsoft Entra ID JWT required                                                                                                                                                                                |
-| **Idempotency / Concurrency**      | Read-only and naturally idempotent                                                                                                                                                                             |
-| **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`); cached `6 hours` when `reviewCount > 0`, `1 minute` when `reviewCount == 0` |
-| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                                                                     |
+| Property                           | Value                                                                                                                                                                                                             |
+| :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Reviews                                                                                                                                                                                                           |
+| **Owner Service**                  | [[service\|rating-api]]                                                                                                                                                                                           |
+| **Protocol / Format**              | HTTP `GET`, `application/json` response                                                                                                                                                                           |
+| **Gateway Endpoint**               | `GET /rating/api/v1/feedbacks/{id}/summarize` (service path `/api/v1/feedbacks/{id}/summarize`)                                                                                                                   |
+| **Authentication & Authorization** | Microsoft Entra ID JWT required                                                                                                                                                                                   |
+| **Idempotency / Concurrency**      | Read-only and naturally idempotent                                                                                                                                                                                |
+| **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`). Cached `6 hours` when `reviewCount > 0`, or `1 minute` when `reviewCount == 0` |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                                                                        |
 
 :::note
 A book with zero feedback records returns `200 OK` with `"classification": "NoData"` and does **not** invoke the AI model workflow. Do not treat `404 Not Found` or `5xx` errors as equivalent to `NoData`.
@@ -50,7 +50,7 @@ A book with zero feedback records returns `200 OK` with `"classification": "NoDa
 
 ### Success Response (`200 OK`)
 
-Only `summary` is strictly required in the schema; clients should handle remaining fields defensively.
+Only `summary` is strictly required in the schema. Clients should handle remaining fields defensively.
 
 | Name             | Type             | Required | Constraints                               | Description                                                                                                         |
 | :--------------- | :--------------- | :------- | :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
@@ -64,18 +64,18 @@ Only `summary` is strictly required in the schema; clients should handle remaini
 ## Behavior & Side Effects
 
 - **AI summarization & PII redaction:** When feedback exists, invokes the map-reduce-assess AI workflow with [[service|presidio-api]] PII redaction before generating the summary.
-- **Deterministic classification:** Returns `NoData` when fewer than 3 reviews exist (or average is invalid), `Bad` when average `< 3.5` or a dominant negative pattern is found, `TopRated` at average `>= 4.5` with `50+` reviews or `>= 4.0` with `200+` reviews, and `Good` otherwise.
-- **Tiered caching:** Caches non-empty summaries for 6 hours and empty (`NoData`) results for 1 minute; invalidated on feedback mutations.
+- **Deterministic classification:** Returns `NoData` when fewer than 3 reviews exist or the average is invalid. Returns `Bad` when average `< 3.5` or the workflow finds a dominant negative pattern. Returns `TopRated` at average `>= 4.5` with `50+` reviews or `>= 4.0` with `200+` reviews, and `Good` otherwise.
+- **Tiered caching:** Caches non-empty summaries for 6 hours and empty (`NoData`) results for 1 minute. Feedback mutations invalidate these cache entries.
 
 ## Error Responses
 
-| Status / Code               | Condition                                                      | Client Recovery Action                                           |
-| :-------------------------- | :------------------------------------------------------------- | :--------------------------------------------------------------- |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token             | Re-authenticate and retry                                        |
-| `403 Forbidden`             | Authenticated principal lacks Rating API authorization         | Request a token with the required Rating API scopes              |
-| `404 Not Found`             | Target resource or summary could not be found                  | Surface an unavailable/not-found state; do not treat as `NoData` |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)      | Wait for the `Retry-After` duration before retrying              |
-| `500 Internal Server Error` | Downstream AI, [[service\|presidio-api]], or Cosmos DB failure | Retry with exponential backoff; do not fall back to `NoData`     |
+| Status / Code               | Condition                                                      | Client Recovery Action                                              |
+| :-------------------------- | :------------------------------------------------------------- | :------------------------------------------------------------------ |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token             | Re-authenticate and retry                                           |
+| `403 Forbidden`             | Authenticated principal lacks Rating API authorization         | Request a token with the required Rating API scopes                 |
+| `404 Not Found`             | Target resource or summary could not be found                  | Surface an unavailable or not-found state. Do not treat as `NoData` |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)      | Wait for the `Retry-After` duration before retrying                 |
+| `500 Internal Server Error` | Downstream AI, [[service\|presidio-api]], or Cosmos DB failure | Retry with exponential backoff. Do not fall back to `NoData`        |
 
 ## Related Documentation
 

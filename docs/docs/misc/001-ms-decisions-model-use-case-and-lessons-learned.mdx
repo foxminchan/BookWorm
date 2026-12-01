@@ -12,18 +12,18 @@ badges:
     textColor: teal
 ---
 
-This case study documents how BookWorm's [[domain|conversational]] capability applies Microsoft Foundry's `Microsoft-Decision-1` ("System 1") classification model to replace generative routing prompts and static tool lists in [[service|chat-api]]. Architects, tech leads, and evaluators can use these patterns and candid lessons to decide when calibrated, single-pass decision models outperform general-purpose language models for latency-sensitive gating and tool filtering.
+This case study documents how BookWorm's [[domain|conversational]] capability applies Microsoft Foundry's `Microsoft-Decision-1` ("System 1") classification model. It replaces generative routing prompts and static tool lists in [[service|chat-api]]. Architects, tech leads, and evaluators can use these patterns and candid lessons for latency-sensitive gating and tool filtering. They help decide when calibrated, single-pass decision models outperform general-purpose language models.
 
 ## Decision Model Overview
 
-Before a specialist agent responds to a customer turn, [[service|chat-api]] must resolve two high-frequency classification problems: whether the request is safe, in English, and in scope for a specialist, and which optional tools are relevant to the current turn. Treating both as calibrated binary or multiple-choice decisions—rather than open-ended generation—aligns with BookWorm's solution strategy for governed AI integrations and predictable runtime behavior.
+Before a specialist agent responds to a customer turn, [[service|chat-api]] must resolve two high-frequency classification problems. First, it checks whether the request is safe, in English, and in scope for a specialist. Second, it selects which optional tools are relevant to the current turn. Treating both as calibrated binary or multiple-choice decisions—rather than open-ended generation—aligns with BookWorm's solution strategy for governed AI integrations and predictable runtime behavior.
 
 | Dimension              | BookWorm Approach                                                                           | Primary Trade-off                                                                    | Related Docs / ADRs                                                                      |
 | :--------------------- | :------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
 | **Pre-agent gating**   | Evaluate safety, language, domain scope, and specialist route in one classification request | Requires maintaining explicit question definitions and tuning probability cutoffs    | [[adr\|adr-007-system-one-decision-model-routing-and-tool-selection]]                    |
 | **Ambiguous intent**   | Pause for human-in-the-loop disambiguation when route confidence falls below `0.6`          | Adds an interactive clarification turn instead of risking a misrouted specialist     | [[flow\|agent-orchestration]], [[doc\|arc42/08-crosscutting-concepts/005-ai-governance]] |
 | **Tool relevance**     | Score optional tools per turn against the last six messages using a `0.5` cutoff            | Adds one lightweight decision call per turn to keep specialist prompts lean          | [[adr\|adr-005-govern-agent-tools-per-agent]], [[service\|mcp-server]]                   |
-| **Failure semantics**  | Fail closed on privacy and guardrail checks; fail open on optional tool filtering           | Preserves availability during decision outages at the cost of larger fallback tokens | [[adr\|adr-bw-014-composable-ai-governance]], [[doc\|arc42/11-risks-and-technical-debt]] |
+| **Failure semantics**  | Fail closed on privacy and guardrail checks. Fail open on optional tool filtering           | Preserves availability during decision outages at the cost of larger fallback tokens | [[adr\|adr-bw-014-composable-ai-governance]], [[doc\|arc42/11-risks-and-technical-debt]] |
 | **Provider isolation** | Keep vendor wire formats behind an internal decision abstraction                            | Adds a thin mapping layer in exchange for provider portability                       | [[adr\|adr-007-system-one-decision-model-routing-and-tool-selection]]                    |
 
 ## Key Use Cases Applied
@@ -32,7 +32,7 @@ BookWorm applies `Microsoft-Decision-1` at two distinct points inside [[flow|age
 
 ### 1. Single-Pass Screening and Specialist Routing
 
-After deterministic input validation and PII redaction via [[service|presidio-api]], [[service|chat-api]] evaluates four decision criteria in a single classification pass: safety, English language, bookstore domain scope, and target specialist ([[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]]).
+First, [[service|chat-api]] runs deterministic input validation and PII redaction via [[service|presidio-api]]. It then evaluates four decision criteria in a single classification pass: safety, English language, bookstore domain scope, and target specialist ([[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]]).
 
 **Single-pass screening, partial-response recovery, and specialist routing:**
 
@@ -40,7 +40,7 @@ After deterministic input validation and PII redaction via [[service|presidio-ap
 
 ### 2. Dynamic Per-Turn Tool Selection
 
-When [[agent|book-agent]] or [[agent|qa-agent]] prepares a generative model turn, a pre-turn filter scores each optional tool against the recent conversation window so only relevant capabilities—such as read-only catalog lookups via [[service|mcp-server]]—are included in the prompt.
+When [[agent|book-agent]] or [[agent|qa-agent]] prepares a generative model turn, a pre-turn filter scores each optional tool against the recent conversation window. The filter includes only relevant capabilities—such as read-only catalog lookups via [[service|mcp-server]]—in the prompt.
 
 **Per-turn tool relevance filtering and fail-open recovery:**
 
@@ -48,19 +48,19 @@ When [[agent|book-agent]] or [[agent|qa-agent]] prepares a generative model turn
 
 <AccordionGroup>
 	<Accordion title="Threshold calibration and partial-response handling">
-		Guardrail checks (safety, language, and domain scope) enforce a `0.5` confidence cutoff: any
-		score below `0.5` stops the turn with a deterministic boundary message before a generative model
-		is invoked. Specialist routing uses a stricter `0.6` cutoff; in-scope requests below `0.6` pause
-		for customer disambiguation. If the decision service returns a partial response with an
-		unanswered route, [[service|chat-api]] still enforces all answered guardrail checks and safely
+		Guardrail checks (safety, language, and domain scope) enforce a `0.5` confidence cutoff. Any
+		score below `0.5` stops the turn with a deterministic boundary message before invoking a
+		generative model. Specialist routing uses a stricter `0.6` cutoff. In-scope requests below `0.6`
+		pause for customer disambiguation. If the decision service returns a partial response with an
+		unanswered route, [[service|chat-api]] still enforces all answered guardrail checks. It safely
 		defaults the specialist to [[agent|book-agent]].
 	</Accordion>
 	<Accordion title="Mandatory tool protection and fail-open recovery">
 		Before scoring optional candidates, the filter partitions mandatory and explicitly required
-		tools so core workflow capabilities are never pruned. If tool use is disabled or no optional
-		tools are configured, the filter bypasses evaluation. If the decision call times out, errors, or
-		returns no selections, the filter fails open and retains the full allowed tool set so customer
-		conversations remain available.
+		tools. It never prunes core workflow capabilities. If the configuration disables tool use or
+		defines no optional tools, the filter bypasses evaluation. If the decision call times out,
+		errors, or returns no selections, the filter fails open. It retains the full allowed tool set so
+		customer conversations remain available.
 	</Accordion>
 </AccordionGroup>
 
@@ -69,22 +69,22 @@ When [[agent|book-agent]] or [[agent|qa-agent]] prepares a generative model turn
 ### What Worked Well
 
 :::note
-**Calibrated probabilities beat prompt-engineered JSON routers.** Replacing a generative router prompt with a dedicated classification model eliminated structured-output parsing failures, reduced pre-routing latency, and made boundary behavior testable against explicit `0.5` and `0.6` thresholds.
+**Calibrated probabilities beat prompt-engineered JSON routers.** Replacing a generative router prompt with a dedicated classification model eliminated structured-output parsing failures and reduced pre-routing latency. It also made boundary behavior testable against explicit `0.5` and `0.6` thresholds.
 :::
 
-- **Layered controls outperform single-gate AI checks:** Pairing deterministic input rules and [[service|presidio-api]] PII redaction with `Microsoft-Decision-1` screening prevents malformed or sensitive payloads from reaching either the decision model or downstream specialists.
-- **Explicit partial-response handling prevents silent bypasses:** Treating an unanswered route separately from answered guardrail scores guarantees that safety and scope rejections still hold even under degraded model responses.
-- **Provider abstraction paid off early:** Decoupling [[service|chat-api]] workflows from Microsoft Foundry's wire format kept business logic clean and enabled deterministic offline unit testing with simulated decision stubs.
+- **Layered controls outperform single-gate AI checks:** Pairing deterministic input rules and [[service|presidio-api]] PII redaction with `Microsoft-Decision-1` screening layers defense. This prevents malformed or sensitive payloads from reaching the decision model or downstream specialists.
+- **Explicit partial-response handling prevents silent bypasses:** Treating an unanswered route separately from answered guardrail scores preserves guardrail enforcement. Safety and scope rejections still hold even under degraded model responses.
+- **Provider abstraction paid off early:** Decoupling [[service|chat-api]] workflows from Microsoft Foundry's wire format kept business logic clean. It also enabled deterministic offline unit testing with simulated decision stubs.
 
 ### Friction & Trade-offs
 
 :::warning
-**Thresholds and question definitions are part of the behavioral contract.** Changing a decision question's wording or adjusting the `0.5`/`0.6` cutoffs can silently shift false-refusal rates or misroute ambiguous prompts unless regression tests exercise those boundaries on every change.
+**Thresholds and question definitions are part of the behavioral contract.** Changing a decision question's wording or adjusting the `0.5`/`0.6` cutoffs can silently shift false-refusal rates or misroute ambiguous prompts. Regression tests must exercise those boundaries on every change.
 :::
 
-- **Tool filtering adds a per-turn hop:** Dynamic tool selection reduces prompt bloat as the catalog grows, but it introduces an extra decision call on every specialist turn with optional tools—making fail-open fallback essential during transient latency spikes.
-- **HITL disambiguation trades speed for accuracy:** Pausing below `0.6` route confidence avoids wrong-agent handoffs (such as routing a general book query to [[agent|rating-agent]] without a book identifier), but adds an extra customer interaction turn when intent is genuinely ambiguous.
-- **Probabilistic screening is not a security boundary alone:** As tracked in [[doc|arc42/11-risks-and-technical-debt]] (R-03), model-based screening must always remain paired with fail-closed privacy controls and least-privilege tool governance.
+- **Tool filtering adds a per-turn hop:** Dynamic tool selection reduces prompt bloat as the catalog grows. However, it adds an extra decision call on every specialist turn with optional tools. That makes fail-open fallback essential during transient latency spikes.
+- **HITL disambiguation trades speed for accuracy:** Pausing below `0.6` route confidence avoids wrong-agent handoffs. For example, it prevents routing a general book query to [[agent|rating-agent]] without a book identifier. However, it adds an extra customer interaction turn when intent is genuinely ambiguous.
+- **Probabilistic screening is not a security boundary alone:** [[doc|arc42/11-risks-and-technical-debt]] (R-03) tracks this boundary. Model-based screening must always pair with fail-closed privacy controls and least-privilege tool governance.
 
 ## Related Documentation
 

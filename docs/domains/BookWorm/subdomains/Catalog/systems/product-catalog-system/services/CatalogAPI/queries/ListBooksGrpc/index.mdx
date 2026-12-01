@@ -26,7 +26,7 @@ sidebar:
 | **Gateway Endpoint**               | Internal gRPC RPC `book.v1.BookGrpcService/ListBooks` (not exposed via API Gateway)          |
 | **Authentication & Authorization** | Internal service-to-service anonymous read                                                   |
 | **Idempotency / Concurrency**      | Read-only and naturally idempotent                                                           |
-| **Rate Limit / Caching**           | Hybrid vector search (cached `5 min`) when `search` is non-empty; filtered page cached `60s` |
+| **Rate Limit / Caching**           | Hybrid vector search (cached `5 min`) when `search` is non-empty. Filtered page cached `60s` |
 | **Contract Version**               | `1.0.0`                                                                                      |
 
 :::note
@@ -39,13 +39,13 @@ This RPC uses fixed defaults (`pageIndex = 1`, `pageSize = 20`, `orderBy = "Name
 
 | Name     | Type     | Required | Constraints                                 | Description                                             |
 | :------- | :------- | :------- | :------------------------------------------ | :------------------------------------------------------ |
-| `search` | `string` | No       | Tag `1`; blank/whitespace treated as `null` | Free-text search term executed via hybrid vector search |
+| `search` | `string` | No       | Tag `1`. Blank/whitespace treated as `null` | Free-text search term executed via hybrid vector search |
 
 ### Success Response (`ListBooksResponse`)
 
 | Name    | Type         | Required | Constraints                          | Description                                                                                                                    |
 | :------ | :----------- | :------- | :----------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
-| `books` | `BookItem[]` | Yes      | Tag `1` (`repeated`); max `20` items | Matching books with full metadata (empty collection if zero matches). See [[query\|GetBookDetailsGrpc]] for `BookItem` fields. |
+| `books` | `BookItem[]` | Yes      | Tag `1` (`repeated`). Max `20` items | Matching books with full metadata (empty collection if zero matches). See [[query\|GetBookDetailsGrpc]] for `BookItem` fields. |
 
 ## Behavior & Side Effects
 

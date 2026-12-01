@@ -14,11 +14,11 @@ badges:
 
 ## Purpose & Scope
 
-This reference defines the application boundaries and ingress routing rules across BookWorm's three web surfaces: **Storefront**, **Commerce**, and **Backoffice**. It governs how external requests enter through a single **API Gateway** origin, how zone precedence resolves overlapping paths, and which surfaces are exposed to public search indexing.
+This reference defines the application boundaries and ingress routing rules across BookWorm's three web surfaces: **Storefront**, **Commerce**, and **Backoffice**. It governs how external requests enter through one **API Gateway** origin and how zone precedence resolves overlapping paths. It also defines which surfaces allow public search indexing.
 
 ## Surface & Gateway Routing Topology
 
-The visual below shows how customer and staff requests enter the single-origin **API Gateway** and route deterministically to backend capability APIs, the external identity provider, or the owning frontend surface.
+The visual below shows how customer and staff requests enter the single-origin **API Gateway**. The gateway routes requests deterministically to backend APIs, the identity provider, or the owning frontend surface.
 
 <MermaidFileLoader file="mermaids/006-microfrontend-architecture-diagram-1.mmd" />
 
@@ -26,7 +26,7 @@ The visual below shows how customer and staff requests enter the single-origin *
 
 - **Single public origin:** All browser traffic enters through the **API Gateway** reverse proxy. Frontend surfaces and backend APIs run on internal ingress only and are never exposed directly to end users.
 - **Deterministic precedence:** Backend API prefixes and identity provider routes match ahead of general frontend routes. **Storefront** acts as the lowest-priority catch-all surface for public customer discovery.
-- **Exact-match collision resolution:** Where a customer page shares a top-level path segment with a backend API domain (such as the shopping basket page versus basket data operations), exact page routes take higher precedence than wildcard API prefixes.
+- **Exact-match collision resolution:** A customer page can share a top-level path segment with an API domain, such as the shopping basket page. Exact page routes take higher precedence than wildcard API prefixes.
 - **Isolated static assets:** Each customer zone serves its static scripts, styles, and media under a distinct asset prefix so deployments never collide on shared paths.
 - **Zone observability:** The gateway stamps every frontend response with a zone identifier header to support rapid routing diagnostics.
 

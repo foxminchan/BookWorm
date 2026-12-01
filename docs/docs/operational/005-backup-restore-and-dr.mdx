@@ -11,7 +11,7 @@ badges:
 
 ## When to Use & Blast Radius
 
-Use this runbook during data corruption, accidental deletion, regional Azure outages, or scheduled disaster recovery drills. Restores provision new database instances or overwrite derived indexes and can incur temporary service downtime until connection bindings are updated.
+Use this runbook during data corruption, accidental deletion, regional Azure outages, or scheduled disaster recovery drills. Restores provision new database instances or overwrite derived indexes. They can incur temporary service downtime until you update connection bindings.
 
 <Admonition type="danger" title="Authoritative Data Protection">
 
@@ -55,7 +55,7 @@ az postgres flexible-server restore \
 
 <Step title="Re-apply Entra ID admin and Managed Identity access on the restored PostgreSQL server">
 
-Ensure passwordless Entra ID authentication is enabled for **Catalog Service**, **Catalog Ingestion**, **Ordering Service**, and **Scheduler Service**:
+Enable passwordless Entra ID authentication for **Catalog Service**, **Catalog Ingestion**, **Ordering Service**, and **Scheduler Service**:
 
 ```bash
 az postgres flexible-server ad-admin create \
@@ -97,7 +97,7 @@ az storage blob undelete \
 
 <Step title="Rebuild the Qdrant Cloud vector index from authoritative Catalog data">
 
-Because the vector index is derived from the Catalog database, trigger a batch re-index through **Quartz Dashboard** (`https://quartz-dashboard.<DOMAIN>/quartz`) and monitor **Catalog Ingestion** logs until all catalog records are re-embedded:
+The Catalog database supplies the source data for the vector index. Trigger a batch re-index through **Quartz Dashboard** (`https://quartz-dashboard.<DOMAIN>/quartz`). Monitor **Catalog Ingestion** logs until the service re-embeds all catalog records:
 
 ```bash
 az containerapp logs show --name catalog-ingestion --resource-group "<RESOURCE_GROUP>" --type console --follow

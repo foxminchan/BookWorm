@@ -9,7 +9,7 @@ badges:
     textColor: blue
 ---
 
-Quality requirements refine the priorities in [[doc|arc42/01-introduction-and-goals/003-quality-goals]] into observable outcomes. High priority protects correctness, interoperability, security, and essential reliability; medium priority covers deployability, operability, performance, and customer experience; low priority captures improvements that can follow once higher priorities are met.
+Quality requirements refine the priorities in [[doc|arc42/01-introduction-and-goals/003-quality-goals]] into observable outcomes. High priority protects correctness, interoperability, security, and essential reliability. Medium priority covers deployability, operability, performance, and customer experience. Low priority captures improvements that can follow once teams meet higher priorities.
 
 ## Quality attribute overview
 
@@ -35,11 +35,11 @@ Quality requirements refine the priorities in [[doc|arc42/01-introduction-and-go
 
 ## Alignment with the architecture
 
-- **Correctness** is supported by authoritative ownership of business facts and by keeping order state distinct from downstream coordination.
+- **Correctness** relies on authoritative ownership of business facts and on keeping order state distinct from downstream coordination.
 - **Interoperability** and **deployability** depend on explicit, compatible contracts and rehearsed independent releases.
-- **Maintainability** is supported by capability ownership, localized change, and verification of dependency boundaries.
+- **Maintainability** relies on capability ownership, localized change, and verification of dependency boundaries.
 - **Operability** and **reliability** require correlated diagnostics, recoverable asynchronous work, and measured restoration.
 - **Security and privacy** rely on least-privilege access, data minimization, and governed model and tool execution.
-- **Performance, usability, and accessibility** are measured at customer-visible boundaries, separately from asynchronous freshness.
+- Teams measure **performance, usability, and accessibility** at customer-visible boundaries, separately from asynchronous freshness.
 
 These approaches are consistent with [[doc|arc42/04-solution-strategy]]. Scenario targets marked as proposed remain subject to owner approval before they become release commitments.

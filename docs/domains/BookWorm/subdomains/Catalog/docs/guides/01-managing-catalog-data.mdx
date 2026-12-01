@@ -16,7 +16,7 @@ badges:
 
 ## Context and motivation
 
-Books depend on supporting taxonomy records (a category, a publisher, and one or more authors), carry promotional pricing rules, reference binary cover artwork in [[container|catalog-blob]], and display derived customer ratings from Reviews. Without strict domain invariants at the [[service|catalog-api]] boundary, invalid discounts, orphaned author attributions, expired image links, or manual rating overrides would corrupt merchandising data across customer experiences.
+Books depend on taxonomy records (a category, a publisher, and one or more authors) and carry promotional pricing rules. They also reference cover artwork in [[container|catalog-blob]] and display derived customer ratings from Reviews. Without strict invariants at [[service|catalog-api]], invalid discounts, orphaned authors, expired image links, or manual rating overrides would corrupt merchandising data.
 
 ## How it works
 
@@ -51,27 +51,32 @@ Submit the book with its category, publisher, and author IDs via multipart form 
 ### Domain invariants
 
 :::warning
-Never attempt to bypass [[service|catalog-api]] or manually edit `average_rating` and `total_reviews` in [[container|catalog-database]]. Rating summaries are read-only projections updated asynchronously from [[service|rating-api]].
+Never attempt to bypass [[service|catalog-api]] or manually edit `average_rating` and `total_reviews` in [[container|catalog-database]]. Rating summaries are read-only projections that [[service|rating-api]] updates asynchronously.
 :::
 
 | Rule                              | Behavior                                                                   | Downstream Impact                                                               |
 | :-------------------------------- | :------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
 | **Discount bounds**               | Discount price must be between `0` and the original price                  | Prevents negative or inflated promotional pricing at checkout                   |
 | **Category / publisher deletion** | Preserves associated books and clears their foreign-key reference          | Keeps catalog titles intact during taxonomy reorganization                      |
-| **Author deletion protection**    | Blocked while any [[entity\|book]] still references the [[entity\|author]] | Prevents orphaned author attributions; unlink or retire books first             |
+| **Author deletion protection**    | Blocked while any [[entity\|book]] still references the [[entity\|author]] | Prevents orphaned author attributions. Unlink or retire books first             |
 | **Book soft deletion**            | Marks the book deleted, hides it from listings, and queues vector removal  | Preserves historical [[entity\|order]] references while removing search results |
 | **Read-only rating summaries**    | Updated only via integration events from [[service\|rating-api]]           | Keeps Reviews authoritative and prevents manual score tampering                 |
 
 ### Cover artwork and post-change propagation
 
 - **Multipart uploads and short-lived SAS URLs:** Upload cover artwork (`image/jpeg`, `image/png`, or `image/webp`) with the book create or update request. [[service|catalog-api]] stores only an internal URN in [[container|catalog-database]] and generates read-only, time-limited SAS URLs (1-hour default) on read. Clients must never persist temporary SAS URLs as permanent image identifiers.
-- **Immediate direct reads vs. eventual search:** Book writes invalidate [[container|catalog-cache]] entries so direct lookups return current values immediately, while database triggers enqueue updates for asynchronous [[container|catalog-vector]] indexing via [[flow|product-ingestion]].
+- **Immediate direct reads vs. eventual search:** Book writes invalidate [[container|catalog-cache]] entries so direct lookups return current values immediately. Database triggers enqueue updates for asynchronous [[container|catalog-vector]] indexing via [[flow|product-ingestion]].
 - **Immutable accepted orders:** [[service|basket-api]] and [[service|order-api]] re-validate current prices over gRPC at checkout. Editing a book's price in Catalog never retroactively alters an already accepted [[entity|order]].
 
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision | Benefits | Costs and limits | | :-------------------------------------------------------------- | :--------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- | | **Restrict author deletion; allow category/publisher deletion** | Protects author attribution integrity while keeping taxonomy reorganization low-friction | Removing an author requires unlinking or retiring their books first | | **Soft-delete books** | Preserves historical book identity and order-audit traceability | Deleted rows remain in [[container\|catalog-database]] and require filtering in queries | | **Store internal URN and sign short-lived SAS URLs on read** | Prevents public blob scraping and decouples clients from storage internals | Clients caching payloads beyond the SAS expiry encounter HTTP `403` until re-fetch | | **Read-only rating summary updated asynchronously** | Keeps Reviews authoritative and prevents manual tampering | Rating changes appear in Catalog after brief Kafka propagation lag |
+| Decision                                                           | Benefits                                                                                 | Costs and limits                                                                        |
+| :----------------------------------------------------------------- | :--------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| **Restrict author deletion and allow category/publisher deletion** | Protects author attribution integrity while keeping taxonomy reorganization low-friction | Removing an author requires unlinking or retiring their books first                     |
+| **Soft-delete books**                                              | Preserves historical book identity and order-audit traceability                          | Deleted rows remain in [[container\|catalog-database]] and require filtering in queries |
+| **Store internal URN and sign short-lived SAS URLs on read**       | Prevents public blob scraping and decouples clients from storage internals               | Clients caching payloads beyond the SAS expiry encounter HTTP `403` until re-fetch      |
+| **Read-only rating summary updated asynchronously**                | Keeps Reviews authoritative and prevents manual tampering                                | Rating changes appear in Catalog after brief Kafka propagation lag                      |
 
 **Rejected alternatives:**
 

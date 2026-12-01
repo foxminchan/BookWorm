@@ -40,16 +40,16 @@ Transient network or provider faults affect read queries, checkout writes, sched
 
 ## Options Considered
 
-| Option                                                       | Pros                                                                 | Cons                                                                         |
-| :----------------------------------------------------------- | :------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
-| **Shared outbound defaults + operation-specific resilience** | Safe retries for reads; idempotency/circuit-breakers/DLQs for writes | Each integration must review its timeout and retry semantics                 |
-| **Uniform aggressive retries everywhere**                    | Simple global policy                                                 | Duplicates non-idempotent side effects and amplifies outages                 |
-| **Zero retries anywhere**                                    | Never repeats an external call                                       | Brief transient blips cause immediate user-facing failures                   |
-| **Assume idempotency guards guarantee exactly-once**         | Simpler mental model                                                 | Time-bounded guards and external SMTP timeouts cannot guarantee exactly-once |
+| Option                                                       | Pros                                                                           | Cons                                                                         |
+| :----------------------------------------------------------- | :----------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| **Shared outbound defaults + operation-specific resilience** | Safe retries for reads. Idempotency, circuit breakers, and DLQs protect writes | Each integration must review its timeout and retry semantics                 |
+| **Uniform aggressive retries everywhere**                    | Simple global policy                                                           | Duplicates non-idempotent side effects and amplifies outages                 |
+| **Zero retries anywhere**                                    | Never repeats an external call                                                 | Brief transient blips cause immediate user-facing failures                   |
+| **Assume idempotency guards guarantee exactly-once**         | Simpler mental model                                                           | Time-bounded guards and external SMTP timeouts cannot guarantee exactly-once |
 
 ## Decision & Consequences
 
-**Chosen Option:** Apply shared outbound resilience defaults (timeouts, jittered retries, circuit breakers) tailored to operation semantics—combining idempotency keys, bounded saga retries ([[service|order-orchestration]]), misfire policies ([[service|scheduler-service]]), and DLQs ([[service|notification-api]]) without claiming exactly-once external side effects.
+**Chosen Option:** Apply shared outbound resilience defaults (timeouts, jittered retries, circuit breakers) tailored to operation semantics. Combine idempotency keys, bounded saga retries ([[service|order-orchestration]]), misfire policies ([[service|scheduler-service]]), and DLQs ([[service|notification-api]]) without claiming exactly-once external side effects.
 
 - **Positive:** Read paths recover transparently while stateful and external integrations remain protected against amplification and silent loss.
 - **Negative:** Every new outbound client or consumer must explicitly configure and document its retry/timeout bounds.

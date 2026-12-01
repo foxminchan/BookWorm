@@ -51,7 +51,7 @@ BookWorm coordinates checkout, basket cleanup, email delivery, rating projection
 
 **Chosen Option:** Use Kafka (via WolverineFx) as the standard asynchronous integration backbone across event-driven services, with bounded retries and per-service dead-letter queues. Purely synchronous or interactive services (such as [[service|chat-api]] and [[service|mcp-server]]) intentionally omit broker integration.
 
-- **Positive:** Publishers and consumers evolve and scale independently; failed deliveries route cleanly to service-owned DLQs.
+- **Positive:** Publishers and consumers evolve and scale independently. Failed deliveries route to service-owned DLQs.
 - **Negative:** Operators must monitor consumer lag and maintain DLQ replay procedures.
 
 ### Compliance Criteria

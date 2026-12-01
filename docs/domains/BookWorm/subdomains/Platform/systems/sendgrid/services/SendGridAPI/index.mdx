@@ -24,19 +24,19 @@ owners:
 SendGrid is BookWorm's external email delivery provider in publish environments, offloading internet mail routing, sender reputation, and downstream delivery. At runtime, only [[service|notification-api]] integrates with SendGrid to transmit rendered order lifecycle emails.
 
 :::note
-Although SendGrid's platform exposes a REST v3 HTTP API, BookWorm does **not** invoke SendGrid HTTP endpoints at runtime—[[service|notification-api]] submits rendered MIME messages exclusively over **authenticated SMTP** (using a local test inbox during development).
+SendGrid offers a REST v3 HTTP API, but BookWorm does **not** call SendGrid HTTP endpoints at runtime. [[service|notification-api]] sends rendered MIME messages only over **authenticated SMTP** and uses a local test inbox in development.
 :::
 
 ## Integration Profile
 
-| Property                         | Value                                                                                                                                                                                    |
-| :------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Provider / Sidecar**           | Twilio SendGrid (SMTP relay in publish environments; local test inbox in development)                                                                                                    |
-| **BookWorm Consumers**           | [[service\|notification-api]] only                                                                                                                                                       |
-| **Runtime Transport & Protocol** | SMTP over TLS (port 587)                                                                                                                                                                 |
-| **Auth / Credential Boundary**   | API key injected via runtime secret configuration (`apikey` username); domain-authenticated sender identity recommended for production                                                   |
-| **Data / PII Sensitivity**       | High — carries customer recipient email addresses and order notification content; redact recipient metadata in logs and never log rendered email bodies                                  |
-| **Failure / Fallback Behavior**  | Bounded client retries followed by Kafka listener backoff and dead-letter routing on [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]; no delivery webhooks ingested |
+| Property                         | Value                                                                                                                                                                         |
+| :------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Provider / Sidecar**           | Twilio SendGrid (SMTP relay in publish environments, local test inbox in development)                                                                                         |
+| **BookWorm Consumers**           | [[service\|notification-api]] only                                                                                                                                            |
+| **Runtime Transport & Protocol** | SMTP over TLS (port 587)                                                                                                                                                      |
+| **Auth / Credential Boundary**   | Runtime secrets inject the API key (`apikey` username). We recommend a domain-authenticated sender identity for production                                                    |
+| **Data / PII Sensitivity**       | High — carries customer email addresses and order notification content. Redact recipient metadata in logs and never log email bodies                                          |
+| **Failure / Fallback Behavior**  | Bounded client retries, Kafka listener backoff, and dead-letter routing on [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Ingests no delivery webhooks |
 
 ## Visualizations & Specifications
 
@@ -50,7 +50,7 @@ Although SendGrid's platform exposes a REST v3 HTTP API, BookWorm does **not** i
 
 <Accordion title="Credential Rotation & Operational Boundaries">
 
-- **Least-privilege API keys:** Provision SendGrid keys scoped strictly to mail-send permissions, store them in the deployment secret store, and rotate or revoke keys immediately if exposed.
+- **Least-privilege API keys:** Provision SendGrid keys scoped strictly to mail-send permissions and store them in the deployment secret store. Rotate or revoke keys immediately if exposed.
 - **Submission vs. business truth:** SMTP acceptance confirms only provider handoff, not recipient inbox delivery or order status.
 
 </Accordion>

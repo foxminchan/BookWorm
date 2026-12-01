@@ -28,7 +28,7 @@ schemaPath: schema.json
 | **Channel / Topic**                  | [[channel\|scheduler.process-vector-batch]] (unprefixed across environments)    |
 | **Dead-Letter Channel**              | None (pending records remain queued in PostgreSQL for the next scheduled batch) |
 | **Partition Key**                    | None (single trigger event per 5-minute cron `0 0/5 * * * ?` UTC)               |
-| **Delivery / Idempotency Guarantee** | Published via transactional outbox; misfire policy `FireOnceNow`                |
+| **Delivery / Idempotency Guarantee** | Published via transactional outbox. Misfire policy is `FireOnceNow`             |
 
 :::note
 Unlike every other BookWorm integration topic, `scheduler.process-vector-batch` is **unprefixed** (omits `bookworm.{env}.`) so the static Azure Functions Kafka trigger binding matches across environments.
@@ -38,12 +38,12 @@ Unlike every other BookWorm integration topic, `scheduler.process-vector-batch` 
 
 ### Event Payload
 
-The event carries only the two base envelope fields; batch sizing, selection order, and vector upsert logic remain owned by [[service|catalog-ingestion]].
+The event carries only the two base envelope fields. [[service|catalog-ingestion]] owns batch sizing, selection order, and vector upsert logic.
 
-| Name           | Type                   | Required | Constraints            | Description                                      |
-| :------------- | :--------------------- | :------- | :--------------------- | :----------------------------------------------- |
-| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                 | Unique identifier of the trigger event           |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp | UTC timestamp when the trigger event was created |
+| Name           | Type                   | Required | Constraints            | Description                                            |
+| :------------- | :--------------------- | :------- | :--------------------- | :----------------------------------------------------- |
+| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                 | Unique identifier of the trigger event                 |
+| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp | UTC timestamp when Scheduler created the trigger event |
 
 ### CloudEvents Envelope Headers
 
@@ -56,7 +56,7 @@ The event carries only the two base envelope fields; batch sizing, selection ord
 
 | Condition                            | System Behavior                                  | Recovery / Compensation                                     |
 | :----------------------------------- | :----------------------------------------------- | :---------------------------------------------------------- |
-| Misfire during Scheduler downtime    | Scheduler applies `FireOnceNow` misfire handling | A single catch-up event is published when Scheduler resumes |
+| Misfire during Scheduler downtime    | Scheduler applies `FireOnceNow` misfire handling | Scheduler publishes one catch-up event when it resumes      |
 | Catalog Ingestion processing failure | Azure Functions Kafka trigger invocation fails   | Pending records remain eligible on the next five-minute run |
 
 ## Related Documentation

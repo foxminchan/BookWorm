@@ -9,7 +9,7 @@ members:
 
 ## Mission & Topology Boundary
 
-The **Platform Engineering Team** builds and operates BookWorm's shared technical foundation across [[domain|platform]], [[system|identity-provider]], and [[system|data-privacy]], delivering self-service paved roads that reduce cognitive load for stream-aligned and complicated-subsystem teams. It owns service defaults, distributed orchestration, Kafka/Wolverine messaging infrastructure, recurring job scheduling, transactional email delivery, telemetry pipelines, and security/PII boundaries. Explicitly **out of scope** are domain-specific business rules, catalog pricing, basket contents, order lifecycle decisions, and conversational agent prompts.
+The **Platform Engineering Team** builds and operates BookWorm's shared technical foundation across [[domain|platform]], [[system|identity-provider]], and [[system|data-privacy]]. It delivers self-service paved roads that reduce cognitive load for stream-aligned and complicated-subsystem teams. It owns service defaults, distributed orchestration, Kafka/Wolverine messaging infrastructure, recurring job scheduling, transactional email delivery, telemetry pipelines, and security/PII boundaries. Explicitly **out of scope** are domain-specific business rules, catalog pricing, basket contents, order lifecycle decisions, and conversational agent prompts.
 
 ## Team Profile & Interaction Modes
 
@@ -17,7 +17,7 @@ The **Platform Engineering Team** builds and operates BookWorm's shared technica
 | :---------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Topology Type**                   | Platform                                                                                                                                     |
 | **Primary Mission**                 | Deliver reliable, observable, secure paved roads and shared operational capabilities (_X-as-a-Service_)                                      |
-| **Default Interaction Mode**        | _X-as-a-Service_ (primary); _Collaboration_ (short-lived onboarding of new platform primitives)                                              |
+| **Default Interaction Mode**        | _X-as-a-Service_ as primary mode, and _Collaboration_ for short-lived onboarding of new platform primitives                                  |
 | **Key Partner Teams**               | [[team\|catalog-experience-team]], [[team\|commerce-fulfillment-team]], [[team\|ai-capabilities-team]], [[team\|architecture-enabling-team]] |
 | **Escalation / Engagement Channel** | [GitHub Discussions](https://github.com/foxminchan/BookWorm/discussions) · [[doc\|operational/003-incident-response-and-runbooks]]           |
 
@@ -42,8 +42,8 @@ The **Platform Engineering Team** builds and operates BookWorm's shared technica
 ## Platform Working Agreements
 
 - **Paved-Road Self-Service:** All services adopt shared Aspire service defaults, OpenTelemetry instrumentation, and resilience policies out of the box without bespoke per-service wiring.
-- **Zero Business State Ownership:** Platform services never authoritatively own books, baskets, orders, or reviews; they transport, schedule, authenticate, or sanitize payloads on behalf of owning domains.
-- **Operational Guardrails:** Dead-letter queues, secret rotation, backup/restore procedures, and deployment pipelines are maintained with documented runbooks.
+- **Zero Business State Ownership:** Platform services never authoritatively own books, baskets, orders, or reviews. They transport, schedule, authenticate, or sanitize payloads on behalf of owning domains.
+- **Operational Guardrails:** The team maintains dead-letter queues, secret rotation, backup/restore procedures, and deployment pipelines with documented runbooks.
 - **Requesting Platform Changes:** Stream-aligned teams propose new shared capabilities or infrastructure adjustments via [GitHub Discussions](https://github.com/foxminchan/BookWorm/discussions) before introducing custom workarounds.
 
 :::note
