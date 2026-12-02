@@ -25,6 +25,7 @@ export type AllureReportSuite = {
 	badge: string;
 	description: string;
 	reportUrl: string;
+	coverageUrl?: string;
 	workflow: string;
 	artifact: string;
 	environments: string[];
@@ -124,6 +125,7 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 		description:
 			"Domain feature integration, UI component, hook/atom, property-based fuzz, and E2E test execution report for the Storefront web app.",
 		reportUrl: "/reports/storefront/index.html",
+		coverageUrl: "/reports/coverage/storefront/index.html",
 		workflow: "frontend-ci.yml",
 		artifact: "allure-report-storefront",
 		environments: [
@@ -144,6 +146,7 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 		description:
 			"Domain feature integration, UI component, and hook/utility test execution report for the Commerce microfrontend app.",
 		reportUrl: "/reports/commerce/index.html",
+		coverageUrl: "/reports/coverage/commerce/index.html",
 		workflow: "frontend-ci.yml",
 		artifact: "allure-report-commerce",
 		environments: ["Domain Features", "UI Components", "Hooks & Utilities"],
@@ -158,6 +161,7 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 		description:
 			"Domain feature integration, UI component, hook/core utility, and E2E test execution report for the Backoffice administrative portal.",
 		reportUrl: "/reports/backoffice/index.html",
+		coverageUrl: "/reports/coverage/backoffice/index.html",
 		workflow: "frontend-ci.yml",
 		artifact: "allure-report-backoffice",
 		environments: [
@@ -177,6 +181,7 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 		description:
 			"Unit, architecture fitness, integration, and contract test execution report for BookWorm .NET services.",
 		reportUrl: "/reports/backend/index.html",
+		coverageUrl: "/reports/coverage/backend/index.html",
 		workflow: "sonar.yml",
 		artifact: "allure-report-backend",
 		environments: [

@@ -13,7 +13,7 @@ for app in "${apps[@]}"; do
   fi
 done
 
-./node_modules/.bin/turbo run allure:generate --affected --continue
+./node_modules/.bin/turbo run allure:generate --affected --continue --only
 
 for app in "${apps[@]}"; do
   preserve_allure_history "apps/${app}/.allure/history.jsonl" "apps/${app}/allure-report"

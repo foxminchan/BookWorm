@@ -24,6 +24,7 @@
     "node": ">=24.0.0"
   },
   "exports": {
-    ".": "./allure-enricher.mjs"
+    ".": "./allure-enricher.mjs",
+    "./coverage": "./coverage.mjs"
   }
 }

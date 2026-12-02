@@ -61,7 +61,7 @@ jobs:
         run: ./node_modules/.bin/turbo run build --affected
 
       - name: 🧪 Test
-        run: ./node_modules/.bin/turbo run test --affected
+        run: ./node_modules/.bin/turbo run test:coverage --affected
 
       - name: 📊 Generate Allure Reports
         if: ${{ !cancelled() }}
@@ -118,6 +118,18 @@ jobs:
         with:
           name: allure-report-commerce
           path: ${{ env.FRONTEND_APPS_DIR }}/commerce/allure-report/
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: ignore
+
+      - name: ⬆️ Upload Coverage Reports (Frontend)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage-report-frontend
+          path: |
+            ${{ env.FRONTEND_APPS_DIR }}/backoffice/coverage/
+            ${{ env.FRONTEND_APPS_DIR }}/storefront/coverage/
+            ${{ env.FRONTEND_APPS_DIR }}/commerce/coverage/
           retention-days: ${{ inputs.retention-days }}
           if-no-files-found: ignore
 

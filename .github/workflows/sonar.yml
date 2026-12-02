@@ -200,6 +200,10 @@ jobs:
         with:
           bun-version-file: ${{ env.BUN_VERSION_FILE }}
 
+      - name: 📊 Generate Coverage Report (Backend)
+        if: ${{ !cancelled() }}
+        run: bash .github/workflows/scripts/reports/generate-backend-coverage-report.sh
+
       - name: 📊 Generate Allure Report (Backend)
         if: ${{ !cancelled() }}
         working-directory: src/Clients
@@ -208,6 +212,15 @@ jobs:
           ALLURE_REPORT_SCOPE: backend
           ALLURE_HISTORY_PATH: ./.allure/history-backend.jsonl
         run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-backend-allure-report.sh"
+
+      - name: ⬆️ Upload Coverage Report (Backend)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage-report-backend
+          path: coverage-backend/
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: ⬆️ Upload Allure Report (Backend)
         if: ${{ !cancelled() }}

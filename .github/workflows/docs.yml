@@ -10,6 +10,7 @@ on:
       - .github/workflows/scripts/reports/generate-combined-allure-report.sh
       - .github/workflows/scripts/reports/generate-tunit-manifest.sh
       - .github/workflows/scripts/reports/generate-unified-allure-report.sh
+      - .github/workflows/scripts/reports/publish-coverage-reports.sh
       - .github/workflows/scripts/lib/**
       - docs/**
   pull_request:
@@ -20,6 +21,7 @@ on:
       - .github/workflows/scripts/reports/generate-combined-allure-report.sh
       - .github/workflows/scripts/reports/generate-tunit-manifest.sh
       - .github/workflows/scripts/reports/generate-unified-allure-report.sh
+      - .github/workflows/scripts/reports/publish-coverage-reports.sh
       - .github/workflows/scripts/lib/**
       - docs/**
   workflow_run:
@@ -228,6 +230,36 @@ jobs:
         if: github.event_name != 'pull_request'
         run: bun install --frozen-lockfile --ignore-scripts
         working-directory: src/Clients
+
+      - name: ⬇️ Download Coverage Report (Backend)
+        if: github.event_name != 'pull_request'
+        uses: dawidd6/action-download-artifact@v28
+        with:
+          name: coverage-report-backend
+          path: coverage-backend
+          workflow: sonar.yml
+          workflow_search: true
+          branch: main
+          event: push
+          search_artifacts: true
+          if_no_artifact_found: warn
+
+      - name: ⬇️ Download Coverage Reports (Frontend)
+        if: github.event_name != 'pull_request'
+        uses: dawidd6/action-download-artifact@v28
+        with:
+          name: coverage-report-frontend
+          path: coverage-frontend
+          workflow: frontend-ci.yml
+          workflow_search: true
+          branch: main
+          event: push
+          search_artifacts: true
+          if_no_artifact_found: warn
+
+      - name: 📊 Publish HTML Coverage Reports
+        if: github.event_name != 'pull_request'
+        run: bash .github/workflows/scripts/reports/publish-coverage-reports.sh
 
       - name: 📊 Generate Unified Allure Report
         if: github.event_name != 'pull_request'
