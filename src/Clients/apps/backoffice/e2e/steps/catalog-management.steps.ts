@@ -122,10 +122,12 @@ Then("the book should be updated successfully", async ({ page }) => {
 
 Then(
   "I should see the updated book in the list",
-  async ({ page, scenarioData }) => {
+  async ({ booksPage, scenarioData }) => {
     const updatedName = scenarioData.updatedName as string | undefined;
     if (updatedName) {
-      await expect(page.locator(`text=${updatedName}`).first()).toBeVisible();
+      await booksPage.searchBooks(updatedName);
+      const exists = await booksPage.bookExists(updatedName);
+      expect(exists).toBeTruthy();
     }
   },
 );
