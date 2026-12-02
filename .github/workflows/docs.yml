@@ -257,14 +257,14 @@ jobs:
           search_artifacts: true
           if_no_artifact_found: warn
 
-      - name: 📊 Publish HTML Coverage Reports
-        if: github.event_name != 'pull_request'
-        run: bash .github/workflows/scripts/reports/publish-coverage-reports.sh
-
       - name: 📊 Generate Unified Allure Report
         if: github.event_name != 'pull_request'
         working-directory: src/Clients
         run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-unified-allure-report.sh"
+
+      - name: 📊 Publish HTML Coverage Reports
+        if: github.event_name != 'pull_request'
+        run: bash .github/workflows/scripts/reports/publish-coverage-reports.sh
 
       - name: ⬇️ Download Allure Report (Backend)
         if: github.event_name != 'pull_request'
