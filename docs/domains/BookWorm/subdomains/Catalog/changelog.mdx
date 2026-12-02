@@ -1,0 +1,24 @@
+---
+createdAt: 2026-11-28
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+---
+
+### 2026-11-28 — Book & Rating Failure Schema Alignment
+
+- Updated `[[command|CreateBook]]`, `[[command|UpdateBook]]`, and `[[event|BookUpdatedRatingFailedIntegrationEvent]]` schemas to reflect required authoring fields and inherited `IntegrationEvent` envelope properties in commit `94a255663`.
+
+### 2026-11-23 — Consumer Idempotency Hardening
+
+- Added Redis-backed integration event idempotency guards for rating projection updates in `[[service|catalog-api]]` in commit `9412e794d`.
+
+### 2026-11-22 — Multi-Zone Storefront Split & ETag Support
+
+- Extracted basket, checkout, and order routes out of `[[service|storefront-app]]` into `[[service|commerce-app]]` in commit `62412e0b9` ([[adr|adr-bw-023-nextjs-multizone-gateway-routing]]).
+- Added ETag OpenAPI concurrency metadata to `[[service|catalog-api]]` endpoints in commit `27cb486eb`.
+
+### 2026-10-05 — Asynchronous Vector Ingestion Extraction
+
+- Offloaded Qdrant embedding generation from `[[service|catalog-api]]` into the dedicated `[[service|catalog-ingestion]]` background worker in commit `ec6d56cb0`.

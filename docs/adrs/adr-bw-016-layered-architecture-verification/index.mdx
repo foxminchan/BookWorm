@@ -3,7 +3,7 @@ id: adr-bw-016-layered-architecture-verification
 name: "ADR-BW-016: Verify behavior, contracts, and boundaries in separate layers"
 version: 1.0.0
 summary: Combine focused business tests, consumer/provider contracts, architecture checks, schema validation, and high-value user journeys.
-status: proposed
+status: accepted
 date: 2026-11-07
 owners:
   - architecture-enabling-team
@@ -18,13 +18,16 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field                  | Value                                                                                                       |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------- |
-| **Status**             | Proposed                                                                                                    |
-| **Date**               | 2026-11-07                                                                                                  |
-| **Owners**             | [[team\|architecture-enabling-team]]                                                                        |
-| **Affected Resources** | [[domain\|bookworm]]                                                                                        |
-| **Related ADRs**       | [[adr\|adr-bw-017-compatible-contract-evolution]], [[adr\|adr-bw-018-single-source-decision-documentation]] |
+| Field | Value |
+| :---- | :---- |
+
+    param($m)
+    $m.Value -replace "Proposed", "Accepted"
+
+| **Date** | 2026-11-07 |
+| **Owners** | [[team\|architecture-enabling-team]] |
+| **Affected Resources** | [[domain\|bookworm]] |
+| **Related ADRs** | [[adr\|adr-bw-017-compatible-contract-evolution]], [[adr\|adr-bw-018-single-source-decision-documentation]] |
 
 ## Context & Problem Statement
 

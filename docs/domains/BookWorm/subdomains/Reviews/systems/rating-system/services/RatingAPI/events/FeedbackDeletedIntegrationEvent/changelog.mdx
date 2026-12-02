@@ -1,0 +1,18 @@
+---
+createdAt: 2026-11-28
+badges:
+  - content: Contract update
+    backgroundColor: amber
+    textColor: amber
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+---
+
+### 2026-11-28 — Base IntegrationEvent Envelope Fields
+
+- Added inherited `id` (UUIDv7) and `creationDate` (ISO 8601 UTC) properties to `properties` and `required` in the `FeedbackDeletedIntegrationEvent` JSON schema in commit `94a255663`.
+
+### 2026-11-23 — Consumer Idempotency Guard
+
+- Added Redis-backed idempotency protection on the `[[service|catalog-api]]` consumer in commit `9412e794d`.

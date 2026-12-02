@@ -1,0 +1,78 @@
+---
+id: notification-cache
+name: Notification Idempotency Cache
+version: 1.0.0
+summary: Redis-backed 24-hour message-ID deduplication cache owned by the Platform bounded context to prevent duplicate email submissions on Kafka redeliveries.
+owners:
+  - platform-engineering-team
+container_type: cache
+badges:
+  - content: Cache
+    backgroundColor: orange
+    textColor: orange
+technology: azure-managed-redis
+authoritative: false
+access_mode: readWrite
+classification: internal
+retention: transient
+residency: eastasia
+purpose: Deduplicate inbound Kafka order notification commands by message ID over a 24-hour window without maintaining a relational email outbox.
+styles:
+  icon: /icons/database/redis.svg
+---
+
+## Purpose & Ownership Boundary
+
+Notification Idempotency Cache is the non-authoritative Redis deduplication store owned exclusively by [[service|notification-api]] in the [[domain|platform]] bounded context. It provides a 24-hour integration-event idempotency guard backed by Redis and FusionCache so Kafka redeliveries or consumer restarts do not send duplicate emails for the same message ID.
+
+## Data Store Profile
+
+| Property                            | Value                                                                       |
+| :---------------------------------- | :-------------------------------------------------------------------------- |
+| **Bounded Context / Owner**         | [[domain\|platform]] — [[team\|platform-engineering-team]]                  |
+| **Engine / Technology**             | Redis + FusionCache (Azure Managed Redis in cloud, Redis container locally) |
+| **Store Type**                      | Cache                                                                       |
+| **Primary Writer(s)**               | [[service\|notification-api]]                                               |
+| **Primary Reader(s)**               | [[service\|notification-api]]                                               |
+| **Authoritative / Source of Truth** | Non-authoritative (ephemeral deduplication markers only)                    |
+| **Data Classification**             | Internal (opaque consumer name and message UUIDs; stores no email PII)      |
+| **Retention / TTL Policy**          | Transient (`24 hours` automatic TTL expiration)                             |
+
+## Logical Data Layout & Key Patterns
+
+| Key Pattern                              | Stored Data                            | TTL / Eviction | Invalidation / Update Trigger                                                                                              |
+| :--------------------------------------- | :------------------------------------- | :------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| `idempotency:{consumerName}:{eventId:N}` | Atomic `SET NX` boolean marker (`"1"`) | `24 hours`     | Acquired before template rendering and SMTP send. Released immediately if processing throws so broker retries can proceed. |
+
+## Consistency, Isolation & Security Guardrails
+
+- **PII-free keys:** Deduplication keys contain only the consumer name and the CloudEvents message UUID. Customer email addresses and rendered HTML bodies are never stored in Redis.
+- **Failure release semantics:** If template rendering or SMTP submission throws an unhandled exception, [[service|notification-api]] deletes the idempotency key so Kafka retries and dead-letter replay can reprocess the message.
+- **New message IDs on Finance timeout:** When [[service|order-orchestration]] retries [[command|PlaceOrderCommand]] after a 30-minute durable timer, it generates a new message ID, which bypasses the prior key and sends a fresh notification.
+
+:::warning
+**Shared Redis Key-Prefix & Flush Isolation:** Notification Idempotency Cache shares the `redis` cluster with [[container|basket-database]], [[container|catalog-cache]], [[container|order-cache]], and [[container|rating-cache]]. Never flush the shared Redis instance globally—doing so erases active customer baskets, distributed checkout locks, and 24-hour Kafka idempotency markers across five services.
+:::
+
+## Operational & Resilience Notes
+
+<AccordionGroup>
+<Accordion title="Hosting, scaling, and DLQ replay interaction">
+
+- **Local vs. Cloud:** Local development runs a persistent single-container Redis instance. Cloud deployments use Azure Managed Redis with Azure Managed Identity authentication.
+- **DLQ replay impact:** Before replaying a dead-lettered command from [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]] within `24` hours, operators must verify whether the original `idempotency:{consumerName}:{eventId:N}` key still exists and confirm with the mail provider that no email was already sent.
+
+</Accordion>
+</AccordionGroup>
+
+## Architecture Visualizations
+
+<NodeGraph />
+
+## Related Documentation
+
+- [[service|notification-api]] — Owning Kafka-to-SMTP email worker.
+- [[flow|notification-delivery]] — End-to-end notification deduplication, rendering, and SMTP handoff flow.
+- [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]] — Dead-letter queue for exhausted notification retries.
+- [[adr|adr-002-notification-postgresql-email-outbox]] — Historical decision documenting the shift from PostgreSQL outbox to stateless Redis idempotency.
+- [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.

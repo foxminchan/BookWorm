@@ -1,0 +1,90 @@
+---
+id: RunAgentChatTurn
+name: Run agent chat turn
+version: 1.0.0
+badges:
+  - content: AG-UI
+    backgroundColor: purple
+    textColor: purple
+summary: Streams an interactive multi-agent chat turn over AG-UI Server-Sent Events.
+owners:
+  - ai-capabilities-team
+schemaPath: schema.json
+operation:
+  method: POST
+  path: /ag-ui
+  statusCodes: ["200", "401", "403", "429", "500"]
+sidebar:
+  badge: "POST"
+---
+
+`RunAgentChatTurn` executes an interactive conversational turn on [[service|chat-api]] (`POST /chatting/ag-ui` via API Gateway, service path `/ag-ui`) using the AG-UI protocol over Server-Sent Events (SSE). It validates the customer prompt, restores or persists thread state in [[container|chat-session-blob]], routes the request across specialist agents, and streams sanitized response frames.
+
+## Overview
+
+| Property                           | Value                                                                                                                                  |
+| :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | [[domain\|conversational]]                                                                                                             |
+| **Owner Service**                  | [[service\|chat-api]]                                                                                                                  |
+| **Protocol / Format**              | HTTP `POST`, `application/json` request, `text/event-stream` (AG-UI SSE) response                                                      |
+| **Gateway Endpoint**               | `POST /chatting/ag-ui` (service path `/ag-ui`)                                                                                         |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus scopes `chatting_read` and `chatting_write`                                              |
+| **Idempotency / Concurrency**      | Non-idempotent conversational turn keyed by `threadId` and `runId`; session transcripts persist in [[container\|chat-session-blob]]    |
+| **Rate Limit / Caching**           | Global concurrency (`100`), fixed window (`20 req/min`), and per-user token bucket (`10` limit, `5` per `30s`, queue `2`). No caching. |
+| **Contract Version**               | `1.0.0`                                                                                                                                |
+
+## Request & Response Contract
+
+### Request Body (`application/json`)
+
+| Name                 | Type                      | Required | Constraints                                        | Description                                                          |
+| :------------------- | :------------------------ | :------- | :------------------------------------------------- | :------------------------------------------------------------------- |
+| `threadId`           | `string`                  | Yes      | Non-empty string                                   | Conversation thread identifier used to scope persisted session state |
+| `runId`              | `string`                  | Yes      | Non-empty string                                   | Unique identifier for the current agent run                          |
+| `messages`           | `object[]`                | Yes      | Non-empty message list                             | Ordered conversation history and current user turn                   |
+| `messages[].id`      | `string`                  | Yes      | Non-empty string                                   | Unique message identifier                                            |
+| `messages[].role`    | `string`                  | Yes      | `user`, `assistant`, `system`, `tool`, `developer` | Role of the message author                                           |
+| `messages[].content` | `string \| array \| null` | No       | User prompt capped at 2,000 characters             | Message text or structured content parts                             |
+| `state`              | `object \| null`          | No       | JSON object or null                                | Optional AG-UI client state synchronized with the workflow           |
+| `tools`              | `object[] \| null`        | No       | AG-UI tool definitions                             | Optional client-side tools exposed to the agent                      |
+| `context`            | `object[] \| null`        | No       | AG-UI context items                                | Optional client UI context injected as system context                |
+| `forwardedProps`     | `object \| null`          | No       | JSON object or null                                | Optional host-forwarded metadata                                     |
+
+### Success Response (`200 OK`, `text/event-stream`)
+
+| Frame / Payload               | Type            | Required | Constraints                            | Description                                                                                                                |
+| :---------------------------- | :-------------- | :------- | :------------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| AG-UI event stream            | `BaseEvent` SSE | Yes      | Standard AG-UI event frames            | Streams run lifecycle events, assistant text deltas, and tool call frames                                                  |
+| `disambiguateRoute` tool call | `object`        | No       | Emitted when routing confidence is low | Requests user choice among `book`, `qa`, or `rating` routes with `question`, `suggestedRoute`, `confidence`, and `options` |
+
+## Behavior & Side Effects
+
+- **Input validation and truncation:** Prompts longer than 2,000 characters are truncated to 1,900 characters with a truncation notice. Empty inputs, suspected prompt injections, or out-of-scope requests short-circuit with an assistant refusal message.
+- **Disambiguation pause and resume:** When intent routing confidence falls below threshold, the stream emits a `disambiguateRoute` tool call. A plain-text user reply (`book`, `qa`, `rating`, `1`, `2`, or `3`) on the next turn resumes the paused workflow.
+- **Session persistence and memory:** Conversation transcripts and agent file memory persist in [[container|chat-session-blob]] under the thread key.
+- **Delegated lookups and A2A:** [[agent|book-agent]] invokes read-only catalog tools on [[service|mcp-server]] and delegates review summaries to [[agent|rating-agent]] in [[service|rating-api]] over A2A gRPC using Entra Agent Identity On-Behalf-Of (OBO) tokens.
+
+:::warning
+All specialist agent inputs and outputs pass through fail-closed PII screening on [[service|presidio-api]]. Chat API buffers streaming output until privacy screening succeeds, and any screening failure aborts the turn.
+:::
+
+## Error Responses
+
+| Status / Code               | Condition                                                                        | Client Recovery Action                                               |
+| :-------------------------- | :------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                               | Acquire a fresh Entra ID access token and retry                      |
+| `403 Forbidden`             | Valid token lacks the `customer` role or `chatting_read`/`chatting_write` scopes | Request a token with customer chat scopes                            |
+| `429 Too Many Requests`     | Per-user token bucket or global fixed-window limit exceeded                      | Wait for the `Retry-After` interval before sending the next turn     |
+| `500 Internal Server Error` | Unhandled workflow error or fail-closed PII screening failure                    | Retry with backoff or start a new turn; inspect logs using `traceId` |
+
+## Related Documentation
+
+- [[service|chat-api]] — Service overview, security boundaries, and specialist routing.
+- [[query|DiscoverAgents]] — Discover registered conversational agents.
+- [[agent|book-agent]] — Catalog discovery and recommendation specialist.
+- [[agent|qa-agent]] — Store-policy and support specialist.
+- [[container|chat-session-blob]] — Durable conversation session storage.
+
+<NodeGraph />
+
+<SchemaViewer file="schema.json" title="Run agent chat turn schema" maxHeight="500" search="true" />

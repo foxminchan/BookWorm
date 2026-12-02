@@ -3,7 +3,7 @@ id: adr-bw-001-capability-aligned-boundaries
 name: "ADR-BW-001: Decompose BookWorm by business capability"
 version: 1.0.0
 summary: Align independently deployable building blocks with bounded contexts rather than a shared business layer.
-status: proposed
+status: accepted
 date: 2026-11-07
 owners:
   - architecture-enabling-team
@@ -18,13 +18,16 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field                  | Value                                                                                               |
-| :--------------------- | :-------------------------------------------------------------------------------------------------- |
-| **Status**             | Proposed                                                                                            |
-| **Date**               | 2026-11-07                                                                                          |
-| **Owners**             | [[team\|architecture-enabling-team]]                                                                |
-| **Affected Resources** | [[domain\|bookworm]]                                                                                |
-| **Related ADRs**       | [[adr\|adr-bw-006-service-owned-business-state]], [[adr\|adr-bw-017-compatible-contract-evolution]] |
+| Field | Value |
+| :---- | :---- |
+
+    param($m)
+    $m.Value -replace "Proposed", "Accepted"
+
+| **Date** | 2026-11-07 |
+| **Owners** | [[team\|architecture-enabling-team]] |
+| **Affected Resources** | [[domain\|bookworm]] |
+| **Related ADRs** | [[adr\|adr-bw-006-service-owned-business-state]], [[adr\|adr-bw-017-compatible-contract-evolution]] |
 
 ## Context & Problem Statement
 

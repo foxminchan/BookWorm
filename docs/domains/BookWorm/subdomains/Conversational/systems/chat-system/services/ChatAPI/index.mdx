@@ -7,6 +7,32 @@ summary: |
   agent discovery, and session persistence.
 owners:
   - ai-capabilities-team
+receives:
+  - id: RunAgentChatTurn
+    version: 1.0.0
+    group: Interactive Chat
+  - id: DiscoverAgents
+    version: 1.0.0
+    group: Agent Discovery
+sends:
+  - id: SearchCatalogMcp
+    version: 1.0.0
+    group: MCP Catalog Tools
+  - id: GetBookMcp
+    version: 1.0.0
+    group: MCP Catalog Tools
+  - id: ListCategoriesMcp
+    version: 1.0.0
+    group: MCP Catalog Tools
+  - id: ListAuthorsMcp
+    version: 1.0.0
+    group: MCP Catalog Tools
+  - id: RecommendBooksPromptMcp
+    version: 1.0.0
+    group: MCP Prompts & Skills
+  - id: ReadMcpSkillResource
+    version: 1.0.0
+    group: MCP Prompts & Skills
 readsFrom:
   - id: chat-session-blob
     version: 1.0.0
@@ -47,8 +73,10 @@ Chat API is the interactive conversational host within the [[domain|conversation
 
 Chat API persists conversation session state and model memory in [[container|chat-session-blob]] and exposes the interactive streaming chat endpoint alongside agent discovery metadata.
 
+<MessageTable format="all" limit={10} showChannels={true} />
+
 :::warning
-Chat API operates exclusively as an A2A **client** communicating with [[service|rating-api]]. All specialist agent inputs and outputs pass through fail-closed PII screening via [[service|presidio-api]]. Chat API buffers streaming responses until privacy filtering succeeds, and any screening failure aborts the turn.
+Chat API operates exclusively as an A2A **client** communicating with [[service|rating-api]]. Outbound calls to [[service|mcp-server]] and [[service|rating-api]] exchange user assertions via Entra Agent Identities On-Behalf-Of (OBO) delegation in Azure publish mode (falling back to parent app user OBO locally), isolating agent permissions from end-user and service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]). All specialist agent inputs and outputs pass through fail-closed PII screening via [[service|presidio-api]]. Chat API buffers streaming responses until privacy filtering succeeds, and any screening failure aborts the turn.
 :::
 
 <Accordion title="Multi-Agent Routing & Governance Notes">

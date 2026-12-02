@@ -24,7 +24,7 @@ styles:
 OAuth API (backed by Microsoft Entra ID) is BookWorm's external OAuth 2.0 and OpenID Connect (OIDC) authentication boundary. Storefront and Backoffice clients authenticate users against it. Backend APIs ([[service|catalog-api]], [[service|basket-api]], [[service|order-api]], [[service|rating-api]], [[service|chat-api]], [[service|mcp-server]], and `quartz-dashboard`) validate issued JWTs and OIDC sessions. They also use Entra Agent Identities for delegated On-Behalf-Of (OBO) calls.
 
 :::warning
-Authentication is not authorization. OAuth API verifies caller identity and issues role and scope claims (`customer`, `business_user`, `admin`). Each BookWorm service enforces its own resource-ownership and policy checks. Protected services must **fail closed** (`401 Unauthorized`) whenever token validation or provider metadata fails.
+Authentication is not authorization. OAuth API verifies caller identity and issues role and scope claims (`customer`, `business_user`, `admin`). In Azure publish mode, Entra Agent Identities isolate AI agent OBO token exchange from end-user and parent service credentials via Federated Identity Credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]). Each BookWorm service enforces its own resource-ownership and policy checks. Protected services must **fail closed** (`401 Unauthorized`) whenever token validation or provider metadata fails.
 :::
 
 ## Integration Profile

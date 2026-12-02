@@ -1,0 +1,20 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "DiscoverAgents",
+	"type": "array",
+	"items": {
+		"type": "object",
+		"required": ["id", "name"],
+		"properties": {
+			"id": {
+				"type": "string"
+			},
+			"name": {
+				"type": "string"
+			},
+			"description": {
+				"type": ["string", "null"]
+			}
+		}
+	}
+}

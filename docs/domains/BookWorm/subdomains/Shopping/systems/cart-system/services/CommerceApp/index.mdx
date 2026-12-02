@@ -1,0 +1,80 @@
+---
+id: commerce-app
+name: Commerce App
+version: 1.0.0
+summary: |
+  Authenticated Next.js transactional zone for shopping basket management,
+  checkout order placement, buyer address updates, and customer order history.
+owners:
+  - commerce-fulfillment-team
+sends:
+  - id: GetBasket
+    version: 1.0.0
+    group: Shopping Basket
+  - id: UpdateBasket
+    version: 1.0.0
+    group: Shopping Basket
+  - id: DeleteBasket
+    version: 1.0.0
+    group: Shopping Basket
+  - id: GetBuyer
+    version: 1.0.0
+    group: Buyer & Orders
+  - id: UpdateAddress
+    version: 1.0.0
+    group: Buyer & Orders
+  - id: CreateOrder
+    version: 1.0.0
+    group: Buyer & Orders
+  - id: ListOrders
+    version: 1.0.0
+    group: Buyer & Orders
+  - id: GetOrder
+    version: 1.0.0
+    group: Buyer & Orders
+repository:
+  language: TypeScript
+  url: "https://github.com/foxminchan/BookWorm"
+badges:
+  - content: Transactional Zone
+    backgroundColor: purple
+    textColor: purple
+  - content: Next.js
+    backgroundColor: teal
+    textColor: teal
+---
+
+## Responsibility & Boundary
+
+Commerce App is the authenticated transactional Next.js zone in BookWorm's multi-zone web platform. Mounted at explicit checkout and account routes behind the unified API Gateway, it owns shopping basket editing, shipping address updates, checkout order submission, and customer order tracking. It shares the origin-scoped customer session established by [[service|storefront-app]] via [[service|oauth-api]] and redirects unauthenticated visitors back to Storefront sign-in. It never owns public catalog discovery or staff administration.
+
+## Service Profile
+
+| Property                         | Value                                                                                                                                            |
+| :------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context / Domain**     | [[domain\|shopping]] (also spans [[domain\|ordering]])                                                                                           |
+| **Owner Team**                   | [[team\|commerce-fulfillment-team]]                                                                                                              |
+| **Target Audience**              | Authenticated `customer` users                                                                                                                   |
+| **Rendering & Hosting Mode**     | Next.js App Router on internal Container Apps ingress behind the API Gateway (dynamic uncached rendering, noindex)                               |
+| **Authentication & Auth Policy** | Requires origin-scoped customer session cookie at edge proxy; redirects to [[service\|storefront-app]] sign-in; backend enforces `customer` role |
+| **Consumed Backend Services**    | [[service\|basket-api]], [[service\|order-api]], [[service\|oauth-api]]                                                                          |
+
+:::note
+Commerce App also fetches per-order lifecycle history from [[service|order-api]]. Because that history query is not currently modeled as an EventCatalog query resource, it is omitted from the message table below.
+:::
+
+## Contracts & Dependencies
+
+<MessageTable format="all" limit={15} showChannels={false} />
+
+## Architecture Visualizations
+
+<NodeGraph />
+
+## Related Documentation
+
+- [[doc|frontend]] — Frontend platform topology and reference index.
+- [[doc|frontend/002-applications-and-routing]] — Zone boundaries and gateway routing precedence.
+- [[doc|frontend/006-microfrontend-architecture]] — Multi-zone composition between Storefront and Commerce.
+- [[doc|frontend/011-authentication-and-session-boundaries]] — Shared customer session and edge proxy protection.
+- [[adr|adr-bw-023-nextjs-multizone-gateway-routing]] — Decision to decouple storefront into Next.js multi-zones.

@@ -31,6 +31,13 @@ Apply these standards at the boundary where you make a change. Automated checks 
 | Frontend            | Use Bun, keep workspace imports within the allowed dependency direction, avoid `any`, and provide accessible interactions.                                              | Boundary checks, TypeScript checks, ESLint                        |
 | Formatting          | Apply the repository formatter to changed files. Do not suppress a formatter or analyzer finding globally.                                                              | Git hooks and CI                                                  |
 
+## Changelog & Versioning Policy
+
+EventCatalog supports native `changelog.mdx` files on **Domains**, **Services**, and **Messages** (`events/`, `commands/`, `queries/`).
+
+- **When to add a `changelog.mdx` entry:** Add or update `changelog.mdx` next to the owning resource whenever a change alters bounded-context boundaries, persistence engines, delivery semantics (such as idempotency, retries, or dead-letter routing), or public API/message contracts. Ground `createdAt` (`YYYY-MM-DD`) and summaries in verified commits or ADRs.
+- **When to snapshot `versioned/{version}/`:** Keep resources at their current version for backward-compatible fixes and schema-alignment updates. When a breaking or semantic version bump (`version:` in `index.mdx`) is warranted, move the previous snapshot—including its `index.mdx`, `schema.json`, or `.yml` specification files—into `versioned/{version}/` so EventCatalog's automated diff viewer renders the contract delta cleanly.
+
 ## Run the relevant checks
 
 - **Backend:** `mise run build`, then the relevant test task from [[doc|development/005-testing]].

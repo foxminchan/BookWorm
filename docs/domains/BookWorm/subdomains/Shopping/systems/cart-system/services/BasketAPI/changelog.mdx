@@ -1,0 +1,15 @@
+---
+createdAt: 2026-11-23
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+---
+
+### 2026-11-23 — Post-Checkout Cleanup Idempotency Guard
+
+- Added Redis-backed integration event idempotency guards (`IIntegrationEventIdempotencyGuard`) to `[[command|PlaceOrderCommand]]` checkout basket cleanup handling in commit `9412e794d`.
+
+### 2026-05-07 — WolverineFx Event Bus Migration
+
+- Migrated basket cleanup command consumption and outcome event publishing (`[[event|BasketDeletedCompleteIntegrationEvent]]`, `[[event|BasketDeletedFailedIntegrationEvent]]`) from MassTransit to WolverineFx over Kafka in commit `ecac6d5f5`.

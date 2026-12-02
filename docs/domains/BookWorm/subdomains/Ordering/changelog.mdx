@@ -1,0 +1,19 @@
+---
+createdAt: 2026-12-03
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+---
+
+### 2026-12-03 — Managed Saga State via Azure Durable Task Scheduler
+
+- Configured `[[service|order-orchestration]]` to persist workflow state, durable retry timers, and execution history in `[[container|finance-taskhub]]` ([[adr|adr-bw-025-durable-task-scheduler-managed-state]]).
+
+### 2026-12-01 — Standardized Idempotency Header Contract
+
+- Renamed the required idempotency header from `x-request-id` to `Request-Id` on `[[command|CreateOrder]]`, `[[command|CompleteOrder]]`, and `[[command|CancelOrder]]` in commit `5422ca1f7`.
+
+### 2026-11-19 — Durable Functions Checkout Saga Migration
+
+- Replaced the PostgreSQL/Wolverine saga (`[[adr|adr-002-finance-postgresql-message-persistence]]`, superseded) in `[[service|order-orchestration]]` with an Azure Durable Functions orchestrator keyed by `OrderId` (`[[adr|adr-bw-020-durable-functions-order-saga]]`) and retired `PlaceOrderTimeoutIntegrationEvent` in commit `4cd31e716`.

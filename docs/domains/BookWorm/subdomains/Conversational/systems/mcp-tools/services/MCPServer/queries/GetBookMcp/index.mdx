@@ -1,0 +1,81 @@
+---
+id: GetBookMcp
+name: Get book (MCP tool)
+version: 1.0.0
+badges:
+  - content: MCP Tool
+    backgroundColor: teal
+    textColor: teal
+summary: Retrieves full catalog details for a specific book identifier over Streamable HTTP MCP.
+owners:
+  - ai-capabilities-team
+schemaPath: schema.json
+sidebar:
+  badge: "MCP"
+---
+
+`GetBookMcp` exposes the `get_book` MCP tool on [[service|mcp-server]] (`POST /mcp` via `tools/call`). It accepts a book UUID, calls [[query|GetBookDetailsGrpc]] on [[service|catalog-api]], and returns the full camelCase JSON book record.
+
+## Overview
+
+| Property                           | Value                                                                                                                  |
+| :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | [[domain\|conversational]]                                                                                             |
+| **Owner Service**                  | [[service\|mcp-server]]                                                                                                |
+| **Protocol / Format**              | Streamable HTTP MCP (`POST /mcp`, JSON-RPC `tools/call` for `get_book`)                                                |
+| **MCP Primitive**                  | Tool (`get_book`, category `catalog`)                                                                                  |
+| **Authentication & Authorization** | Microsoft Entra ID JWT requiring `mcptools_read` scope with server-side authorization and default-deny tool governance |
+| **Idempotency / Concurrency**      | Read-only and naturally idempotent                                                                                     |
+| **Rate Limit / Caching**           | Global concurrency (`100`), fixed window (`30 req/min`), and governance policy (`100 req/min`). No server-side cache.  |
+| **Contract Version**               | `1.0.0`                                                                                                                |
+
+## Request & Response Contract
+
+### Tool Arguments (`get_book`)
+
+| Name | Type     | Required | Constraints | Description                               |
+| :--- | :------- | :------- | :---------- | :---------------------------------------- |
+| `id` | `string` | Yes      | UUID format | Unique identifier of the book to retrieve |
+
+### Success Response (`CallToolResult` text content)
+
+Returns a JSON string representing the `Book` object, or a plain-text message when the identifier is empty or not found.
+
+| Name            | Type             | Required | Constraints | Description                          |
+| :-------------- | :--------------- | :------- | :---------- | :----------------------------------- |
+| `id`            | `string`         | Yes      | UUID string | Unique catalog book identifier       |
+| `name`          | `string \| null` | No       | Nullable    | Book title                           |
+| `description`   | `string \| null` | No       | Nullable    | Book synopsis                        |
+| `imageUrl`      | `string \| null` | No       | Nullable    | Cover image URL                      |
+| `price`         | `number`         | Yes      | Decimal     | Regular unit price                   |
+| `priceSale`     | `number \| null` | No       | Nullable    | Promotional sale price if discounted |
+| `category`      | `object \| null` | No       | Nullable    | Category object (`id`, `name`)       |
+| `publisher`     | `object \| null` | No       | Nullable    | Publisher object (`id`, `name`)      |
+| `authors`       | `object[]`       | Yes      | Array       | Author objects (`id`, `name`)        |
+| `averageRating` | `number`         | Yes      | Double      | Mean customer rating score           |
+| `totalReviews`  | `integer`        | Yes      | `int32`     | Total number of customer reviews     |
+
+## Behavior & Side Effects
+
+- **Stateless gRPC translation:** Calls [[query|GetBookDetailsGrpc]] on [[service|catalog-api]] with a 10-second deadline.
+- **No state mutation:** Read-only lookup with no database writes or integration events.
+
+## Error Responses
+
+| Status / Code               | Condition                                                        | Client Recovery Action                                          |
+| :-------------------------- | :--------------------------------------------------------------- | :-------------------------------------------------------------- |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token               | Exchange a valid OBO token with `mcptools_read` scope and retry |
+| `403 Forbidden`             | Missing `mcptools_read` scope or blocked by MCP governance rules | Verify caller scopes and tool allow-list                        |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)        | Wait for the `Retry-After` interval before retrying             |
+| `500 Internal Server Error` | Upstream gRPC failure on [[service\|catalog-api]]                | Retry with backoff or surface the tool error message to the LLM |
+
+## Related Documentation
+
+- [[service|mcp-server]] — Service overview and Streamable HTTP transport.
+- [[query|SearchCatalogMcp]] — Search catalog books by description.
+- [[query|GetBookDetailsGrpc]] — Upstream gRPC contract on [[service|catalog-api]].
+- [[adr|adr-005-authenticate-and-govern-mcp-calls]] — Authentication and default-deny tool governance.
+
+<NodeGraph />
+
+<SchemaViewer file="schema.json" title="Get book MCP tool schema" maxHeight="500" search="true" />

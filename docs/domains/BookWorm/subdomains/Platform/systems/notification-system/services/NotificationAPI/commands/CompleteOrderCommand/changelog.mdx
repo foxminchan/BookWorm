@@ -1,0 +1,15 @@
+---
+createdAt: 2026-11-23
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+---
+
+### 2026-11-23 — Redis 24-Hour Idempotency Guard
+
+- Protected `[[service|notification-api]]` consumption with a 24-hour Redis integration event idempotency guard (`IIntegrationEventIdempotencyGuard`) in commit `9412e794d`.
+
+### 2026-11-19 — Stateless Kafka & Dead-Letter Delivery Semantics
+
+- Replaced PostgreSQL email outbox staging and hourly resend batching with stateless Kafka consumption, MailKit Polly retries, and dead-letter routing to `[[channel|bookworm.{env}.notification.dead-letter-queue]]` in commit `4cd31e716` (superseding [[adr|adr-002-notification-postgresql-email-outbox]]).

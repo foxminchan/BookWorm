@@ -1,0 +1,75 @@
+---
+id: ListCategoriesMcp
+name: List categories (MCP tool)
+version: 1.0.0
+badges:
+  - content: MCP Tool
+    backgroundColor: teal
+    textColor: teal
+summary: Lists all available book categories in the catalog over Streamable HTTP MCP.
+owners:
+  - ai-capabilities-team
+schemaPath: schema.json
+sidebar:
+  badge: "MCP"
+---
+
+`ListCategoriesMcp` exposes the `list_categories` MCP tool on [[service|mcp-server]] (`POST /mcp` via `tools/call`). It takes no parameters, calls [[query|ListCategoriesGrpc]] on [[service|catalog-api]], and returns a camelCase JSON array of category records.
+
+## Overview
+
+| Property                           | Value                                                                                                                  |
+| :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | [[domain\|conversational]]                                                                                             |
+| **Owner Service**                  | [[service\|mcp-server]]                                                                                                |
+| **Protocol / Format**              | Streamable HTTP MCP (`POST /mcp`, JSON-RPC `tools/call` for `list_categories`)                                         |
+| **MCP Primitive**                  | Tool (`list_categories`, category `catalog`)                                                                           |
+| **Authentication & Authorization** | Microsoft Entra ID JWT requiring `mcptools_read` scope with server-side authorization and default-deny tool governance |
+| **Idempotency / Concurrency**      | Read-only and naturally idempotent                                                                                     |
+| **Rate Limit / Caching**           | Global concurrency (`100`), fixed window (`30 req/min`), and governance policy (`100 req/min`). No server-side cache.  |
+| **Contract Version**               | `1.0.0`                                                                                                                |
+
+## Request & Response Contract
+
+### Tool Arguments (`list_categories`)
+
+Accepts no arguments.
+
+### Success Response (`CallToolResult` text content)
+
+Returns a JSON string containing an array of category objects, or a plain-text empty-result message when no categories exist.
+
+| Name      | Type     | Required | Constraints | Description                |
+| :-------- | :------- | :------- | :---------- | :------------------------- |
+| `[].id`   | `string` | Yes      | UUID string | Unique category identifier |
+| `[].name` | `string` | Yes      | Non-empty   | Category display name      |
+
+## Behavior & Side Effects
+
+- **Stateless gRPC translation:** Calls [[query|ListCategoriesGrpc]] on [[service|catalog-api]] with a 10-second deadline.
+- **No state mutation:** Read-only lookup with no database writes or integration events.
+
+## Error Responses
+
+| Status / Code               | Condition                                                        | Client Recovery Action                                          |
+| :-------------------------- | :--------------------------------------------------------------- | :-------------------------------------------------------------- |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token               | Exchange a valid OBO token with `mcptools_read` scope and retry |
+| `403 Forbidden`             | Missing `mcptools_read` scope or blocked by MCP governance rules | Verify caller scopes and tool allow-list                        |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)        | Wait for the `Retry-After` interval before retrying             |
+| `500 Internal Server Error` | Upstream gRPC failure on [[service\|catalog-api]]                | Retry with backoff or surface the tool error message to the LLM |
+
+## Related Documentation
+
+- [[service|mcp-server]] — Service overview and Streamable HTTP transport.
+- [[query|ListCategoriesGrpc]] — Upstream gRPC contract on [[service|catalog-api]].
+- [[query|SearchCatalogMcp]] — Search catalog books by description.
+- [[adr|adr-005-authenticate-and-govern-mcp-calls]] — Authentication and default-deny tool governance.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.json"
+	title="List categories MCP tool schema"
+	maxHeight="500"
+	search="true"
+/>

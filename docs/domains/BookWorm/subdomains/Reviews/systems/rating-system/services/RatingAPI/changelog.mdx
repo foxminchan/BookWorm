@@ -1,0 +1,30 @@
+---
+createdAt: 2026-12-01
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+  - content: Data migration
+    backgroundColor: amber
+    textColor: amber
+---
+
+### 2026-12-01 — Strongly Typed UserId & Validation Guards
+
+- Introduced strongly typed `UserId` value objects and GUID validation guards for feedback ownership and queries in commit `5422ca1f7`.
+
+### 2026-11-28 — Feedback & Integration Event Schema Alignment
+
+- Tightened `[[command|CreateFeedback]]` validation rules and added inherited `IntegrationEvent` fields (`id`, `creationDate`) to `[[event|FeedbackCreatedIntegrationEvent]]` and `[[event|FeedbackDeletedIntegrationEvent]]` in commit `94a255663`.
+
+### 2026-11-23 — Compensation Consumer Idempotency
+
+- Added Redis-backed idempotency guards to the `[[event|BookUpdatedRatingFailedIntegrationEvent]]` compensation handler in commit `9412e794d`.
+
+### 2026-11-19 — PostgreSQL to Azure Cosmos DB Migration
+
+- Migrated `[[container|rating-database]]` from PostgreSQL (removing EF Core migrations and relational outbox tables) to Azure Cosmos DB (`ratingdb` / `feedbacks` container partitioned by `/bookId`) in commit `4cd31e716`, superseding [[adr|adr-001-postgresql-feedback-system-of-record]] and aligning with [[adr|adr-bw-019-polyglot-persistence-strategy]].
+
+### 2026-11-01 — Multi-Turn Summarization Workflow
+
+- Added the multi-turn `[[agent|rating-agent]]` feedback summarization workflow in commit `01152425a`.

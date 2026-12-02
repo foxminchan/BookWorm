@@ -1,0 +1,19 @@
+---
+createdAt: 2026-12-02
+badges:
+  - content: Initial release
+    backgroundColor: green
+    textColor: green
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+---
+
+### 2026-12-02 — Commerce E2E Verification Suite
+
+- Added the dedicated Playwright BDD end-to-end test suite for basket, checkout, order management, account, and route-protection flows in commit `4424f0ef4`.
+
+### 2026-11-22 — Multi-Zone Extraction from Storefront
+
+- Extracted `[[service|commerce-app]]` as an independent authenticated Next.js transactional zone behind the unified API gateway in commit `62412e0b9` ([[adr|adr-bw-023-nextjs-multizone-gateway-routing]]).
+- Owns shopping basket editing, shipping address updates, checkout order submission, and customer order history via `[[service|basket-api]]`, `[[service|order-api]]`, and `[[service|oauth-api]]`.

@@ -1,6 +1,6 @@
 ---
 title: Testing Matrix
-summary: Reference tables for test scope, dependencies, local and CI execution triggers, and passing criteria.
+summary: Reference tables for test scope, dependencies, local and CI execution triggers, architecture governance, and contract pairs.
 owners:
   - architecture-enabling-team
 badges:
@@ -9,28 +9,57 @@ badges:
     textColor: blue
 ---
 
-For commands, filters, and troubleshooting, see [[doc|development/005-testing]]. Frontend-specific guidance is in [[doc|frontend/004-testing-and-quality-gates]].
+For commands, filters, and troubleshooting, see [[doc|development/005-testing]]. Frontend-specific guidance is in [[doc|frontend/004-testing-and-quality-gates]]. For CI/CD pipeline gates and security checks, see [[doc|operational/008-cicd-security-and-automation]].
 
 ## Test layers
 
-| Layer                       | Scope                                                                                        | Dependencies                                              | Local trigger                                                                      | Pull request trigger                          | Nightly trigger | Pass criteria                                                            |
-| :-------------------------- | :------------------------------------------------------------------------------------------- | :-------------------------------------------------------- | :--------------------------------------------------------------------------------- | :-------------------------------------------- | :-------------- | :----------------------------------------------------------------------- |
-| Backend unit                | Nine service unit-test projects covering domain and application behavior                     | In-memory doubles without containers                      | `mise run test:unit`                                                               | Backend changes: Sonar analysis test job      | None scheduled  | All selected tests pass with no unexpected skips                         |
-| Architecture                | Service boundaries, dependency direction, and structural conventions                         | In-memory reflection checks without containers            | `mise run test:unit`                                                               | Backend changes: Sonar analysis test job      | None scheduled  | No architecture rules violated                                           |
-| Message contracts           | Consumer message expectations and provider compatibility across seven contract-test projects | Generated Pact files and test doubles without containers  | `mise run test:contracts`                                                          | Backend changes: Sonar analysis test job      | None scheduled  | Consumer contracts generate and all selected provider verifications pass |
-| Backend integration         | Dedicated service tests against a composed backend and real dependencies                     | No dedicated `.IntegrationTests` projects currently exist | Not available                                                                      | Not configured                                | Not configured  | Not applicable until the team adds this layer                            |
-| Frontend unit and component | UI and client logic across the frontend applications                                         | Happy DOM, Testing Library, and MSW without containers    | `bun run test` in the frontend workspace                                           | Frontend changes: affected test tasks         | None scheduled  | All affected tests pass                                                  |
-| Frontend end-to-end         | Browser user journeys and accessibility assertions                                           | Playwright browser and an available target application    | `bun run e2e` when a journey changes                                               | Not run by the shared PR test job             | None scheduled  | Every selected journey and accessibility assertion passes                |
-| Documentation               | MDX/frontmatter lint, formatting, fitness rules, and static build                            | Bun dependencies without containers                       | `bun run check`, `bun run fitness`, `bun run build` in the documentation workspace | Documentation changes: documentation workflow | None scheduled  | All checks pass and the site builds                                      |
+| Layer                       | Scope                                                                                                 | Dependencies                                              | Local trigger                                                                      | Pull request trigger                          | Nightly trigger | Pass criteria                                                            |
+| :-------------------------- | :---------------------------------------------------------------------------------------------------- | :-------------------------------------------------------- | :--------------------------------------------------------------------------------- | :-------------------------------------------- | :-------------- | :----------------------------------------------------------------------- |
+| Backend unit                | Nine service unit-test projects covering domain and application behavior                              | In-memory doubles without containers                      | `mise run test:unit`                                                               | Backend changes: Sonar analysis test job      | None scheduled  | All selected tests pass with no unexpected skips                         |
+| Architecture                | Service boundaries, dependency direction, and structural conventions                                  | In-memory reflection checks without containers            | `mise run test:unit`                                                               | Backend changes: Sonar analysis test job      | None scheduled  | No architecture rules violated                                           |
+| Message contracts           | Consumer message expectations and provider compatibility across eight async Pact pairs                | Generated Pact files and test doubles without containers  | `mise run test:contracts`                                                          | Backend changes: Sonar analysis test job      | None scheduled  | Consumer contracts generate and all selected provider verifications pass |
+| Backend integration         | Dedicated service tests against a composed backend and real dependencies                              | No dedicated `.IntegrationTests` projects currently exist | Not available                                                                      | Not configured                                | Not configured  | Not applicable until the team adds this layer                            |
+| Frontend unit and component | UI and client logic across the frontend applications                                                  | Happy DOM, Testing Library, and MSW without containers    | `bun run test` in the frontend workspace                                           | Frontend changes: affected test tasks         | None scheduled  | All affected tests pass                                                  |
+| Frontend end-to-end         | Mocked browser user journeys and accessibility assertions across storefront, commerce, and backoffice | Playwright browser and mocked target application          | `bun run e2e` when a journey changes                                               | Frontend changes: mocked E2E matrix           | None scheduled  | Every selected journey and accessibility assertion passes                |
+| Documentation               | MDX/frontmatter lint, formatting, fitness rules, and static build                                     | Bun dependencies without containers                       | `bun run check`, `bun run fitness`, `bun run build` in the documentation workspace | Documentation changes: documentation workflow | None scheduled  | All checks pass and the site builds                                      |
 
-## Backend inventory
+## Backend inventory and local CLI
 
-| Suite                  | Current scope                                                 | Docker required |
-| :--------------------- | :------------------------------------------------------------ | :-------------- |
-| Unit tests             | Nine service test projects                                    | No              |
-| Architecture tests     | One repository-wide architecture suite                        | No              |
-| Message contract tests | Seven contract-test projects with consumer and provider cases | No              |
-| Integration tests      | No dedicated backend integration-test projects                | Not applicable  |
+| Suite                   | Current scope                                                                | Local CLI command                  | Docker required |
+| :---------------------- | :--------------------------------------------------------------------------- | :--------------------------------- | :-------------- |
+| Unit & architecture     | Nine service unit-test projects and one repository-wide architecture suite   | `mise run test:unit`               | No              |
+| Backend coverage        | Nine service unit-test projects with XML coverage output                     | `mise run test:coverage`           | No              |
+| Consumer contract phase | Six consumer contract-test projects generating Pact specifications           | `mise run test:contracts:consumer` | No              |
+| Provider contract phase | Six provider contract-test projects verifying generated Pact specifications  | `mise run test:contracts:provider` | No              |
+| Full backend suite      | Sequential execution of unit, architecture, consumer, and provider contracts | `mise run test`                    | No              |
+| Integration tests       | No dedicated backend integration-test projects currently exist               | Not applicable                     | Not applicable  |
+
+## Architecture governance coverage
+
+The repository-wide architecture suite enforces structural boundaries across all nine services and nine shared building-block assemblies:
+
+| Rule area      | Enforced invariants                                                                                                                     |
+| :------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependencies   | No cross-service dependencies, no building-block-to-service references, and strict `Chassis.*` capability opt-in                        |
+| Non-DDD guards | Non-DDD services (`Scheduler`, `McpTools`) must not inherit DDD entities, value objects, domain events, or aggregate roots              |
+| Domain         | `sealed` auditable entities and domain services, immutable value objects and `*Event` records, and isolated domain layers               |
+| Features       | `sealed` endpoints, validators, command/query handlers, and integration event handlers; no handler-to-handler coupling                  |
+| Infrastructure | `sealed` DbContexts, repositories, and saga orchestrators; `internal sealed` entity configurations; no Infrastructure-to-Features links |
+
+## Pact consumer–provider contract pairs
+
+All eight Pact contracts verify asynchronous event-driven message schemas (Pact v3 specification):
+
+| Consumer Service                 | Provider Service                 | Verified contracts |
+| :------------------------------- | :------------------------------- | :----------------- |
+| [[service\|basket-api]]          | [[service\|order-orchestration]] | 1 message          |
+| [[service\|catalog-api]]         | [[service\|rating-api]]          | 2 messages         |
+| [[service\|catalog-api]]         | [[service\|scheduler-dashboard]] | 1 message          |
+| [[service\|order-orchestration]] | [[service\|basket-api]]          | 2 messages         |
+| [[service\|order-orchestration]] | [[service\|order-api]]           | 3 messages         |
+| [[service\|notification-api]]    | [[service\|order-orchestration]] | 3 messages         |
+| [[service\|order-api]]           | [[service\|order-orchestration]] | 2 messages         |
+| [[service\|rating-api]]          | [[service\|catalog-api]]         | 1 message          |
 
 ## Trigger notes
 

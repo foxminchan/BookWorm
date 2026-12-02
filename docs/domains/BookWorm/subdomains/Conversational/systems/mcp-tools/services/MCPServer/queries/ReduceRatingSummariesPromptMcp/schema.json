@@ -1,0 +1,15 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "ReduceRatingSummariesPromptMcp",
+	"type": "object",
+	"required": ["partialSummaries"],
+	"properties": {
+		"partialSummaries": {
+			"type": "string",
+			"minLength": 1
+		},
+		"assessmentFeedback": {
+			"type": ["string", "null"]
+		}
+	}
+}

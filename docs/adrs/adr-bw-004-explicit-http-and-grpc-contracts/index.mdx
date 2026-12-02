@@ -3,7 +3,7 @@ id: adr-bw-004-explicit-http-and-grpc-contracts
 name: "ADR-BW-004: Integrate request-response operations through owned HTTP and gRPC contracts"
 version: 1.0.0
 summary: Use service-owned HTTP APIs and defined Protocol Buffer interfaces rather than internal handlers or database access.
-status: proposed
+status: accepted
 date: 2026-11-07
 owners:
   - architecture-enabling-team
@@ -19,13 +19,16 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field                  | Value                                                                                                                                               |
-| :--------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**             | Proposed                                                                                                                                            |
-| **Date**               | 2026-11-07                                                                                                                                          |
-| **Owners**             | [[team\|architecture-enabling-team]]                                                                                                                |
-| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                |
-| **Related ADRs**       | [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-017-compatible-contract-evolution]], [[adr\|adr-004-use-domain-apis-as-mcp-backends]] |
+| Field | Value |
+| :---- | :---- |
+
+    param($m)
+    $m.Value -replace "Proposed", "Accepted"
+
+| **Date** | 2026-11-07 |
+| **Owners** | [[team\|architecture-enabling-team]] |
+| **Affected Resources** | [[domain\|bookworm]] |
+| **Related ADRs** | [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-017-compatible-contract-evolution]], [[adr\|adr-004-use-domain-apis-as-mcp-backends]] |
 
 ## Context & Problem Statement
 

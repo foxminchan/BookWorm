@@ -1,0 +1,22 @@
+---
+createdAt: 2026-11-23
+badges:
+  - content: Initial release
+    backgroundColor: green
+    textColor: green
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+---
+
+### 2026-11-23 — Vector Batch Resilience Hardening
+
+- Hardened vector batch processing and client resilience in commit `9412e794d`.
+
+### 2026-11-20 — Batch Execution Optimization
+
+- Optimized pending vector batch processing and query execution in commit `92f2074db`.
+
+### 2026-10-05 — Initial Azure Functions Vector Ingestion Worker
+
+- Introduced `[[service|catalog-ingestion]]` as a dedicated Kafka-triggered Azure Functions worker consuming `[[event|ProcessVectorBatchIntegrationEvent]]` to synchronize `[[container|catalog-database]]` book mutations into `[[container|catalog-vector]]` in commit `ec6d56cb0`.

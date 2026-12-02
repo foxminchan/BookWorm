@@ -1,0 +1,74 @@
+---
+id: AnalyzeBookQualityPromptMcp
+name: Analyze book quality (MCP prompt)
+version: 1.0.0
+badges:
+  - content: MCP Prompt
+    backgroundColor: purple
+    textColor: purple
+summary: Generates a structured prompt to classify a book's review-based quality over Streamable HTTP MCP.
+owners:
+  - ai-capabilities-team
+schemaPath: schema.json
+sidebar:
+  badge: "MCP"
+---
+
+`AnalyzeBookQualityPromptMcp` exposes the `analyze_book_quality` MCP prompt on [[service|mcp-server]] (`POST /mcp` via `prompts/get`). It formats rating metrics and a review summary into a user `ChatMessage` for [[service|rating-api]] to classify a book as `Top Rated`, `Good`, `Bad`, or `No Data`.
+
+## Overview
+
+| Property                           | Value                                                                                                     |
+| :--------------------------------- | :-------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | [[domain\|conversational]]                                                                                |
+| **Owner Service**                  | [[service\|mcp-server]]                                                                                   |
+| **Protocol / Format**              | Streamable HTTP MCP (`POST /mcp`, JSON-RPC `prompts/get` for `analyze_book_quality`)                      |
+| **MCP Primitive**                  | Prompt (`analyze_book_quality`, category `quality_analysis`)                                              |
+| **Authentication & Authorization** | Microsoft Entra ID JWT requiring `mcptools_read` scope with server-side authorization                     |
+| **Idempotency / Concurrency**      | Read-only and naturally idempotent                                                                        |
+| **Rate Limit / Caching**           | Global concurrency (`100`), fixed window (`30 req/min`), and governance policy (`100 req/min`). No cache. |
+| **Contract Version**               | `1.0.0`                                                                                                   |
+
+## Request & Response Contract
+
+### Prompt Arguments (`analyze_book_quality`)
+
+| Name            | Type      | Required | Constraints      | Description                               |
+| :-------------- | :-------- | :------- | :--------------- | :---------------------------------------- |
+| `averageRating` | `number`  | Yes      | `double` (`0-5`) | Mean rating score across customer reviews |
+| `totalReviews`  | `integer` | Yes      | `int32` (`>= 0`) | Total number of customer reviews          |
+| `reviewSummary` | `string`  | Yes      | Non-empty string | Consolidated summary of customer feedback |
+
+### Success Response (`GetPromptResult`)
+
+Returns a single user-role `ChatMessage` containing the formatted quality classification instructions and input metrics.
+
+## Behavior & Side Effects
+
+- **Pure template rendering:** Formats the supplied metrics into prompt instructions without calling [[service|catalog-api]], [[service|rating-api]], or any LLM.
+- **Guidance is not enforcement:** Application-level validation and fallback policies remain the responsibility of [[service|rating-api]].
+
+## Error Responses
+
+| Status / Code               | Condition                                          | Client Recovery Action                                                           |
+| :-------------------------- | :------------------------------------------------- | :------------------------------------------------------------------------------- |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token | Exchange a valid OBO token with `mcptools_read` scope and retry                  |
+| `403 Forbidden`             | Missing `mcptools_read` scope                      | Verify caller scopes and Entra ID app permissions                                |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header)   | Wait for the `Retry-After` interval before retrying                              |
+| `500 Internal Server Error` | Missing required prompt arguments or host error    | Supply all required arguments (`averageRating`, `totalReviews`, `reviewSummary`) |
+
+## Related Documentation
+
+- [[service|mcp-server]] — Service overview and Streamable HTTP transport.
+- [[service|rating-api]] — Primary consumer for review quality classification.
+- [[query|SummarizeRatingPromptMcp]] — Summarize raw customer reviews.
+- [[adr|adr-003-separate-mcp-tools-resources-and-prompts]] — Separation of MCP tools, resources, and prompts.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.json"
+	title="Analyze book quality MCP prompt schema"
+	maxHeight="500"
+	search="true"
+/>

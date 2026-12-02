@@ -16,6 +16,12 @@ badges:
     textColor: orange
 styles:
   icon: /icons/languages/dotnet.svg
+readsFrom:
+  - id: notification-cache
+    version: 1.0.0
+writesTo:
+  - id: notification-cache
+    version: 1.0.0
 receives:
   - id: PlaceOrderCommand
     version: 1.0.0
@@ -57,7 +63,7 @@ Notification API is an internal background worker in the [[domain|platform]] dom
 | **Runtime Style**                         | Async Worker (Kafka Consumer & SMTP Client)                                                                                                                                                  |
 | **Public / Gateway Exposure**             | Internal Only (not routed via API Gateway)                                                                                                                                                   |
 | **Authentication & Authorization Policy** | Internal worker. Uses Azure Managed Identity for cache access and runtime secret configuration for SMTP credentials.                                                                         |
-| **Owned Data Store(s)**                   | Redis (24-hour message-ID deduplication cache) — no SQL database or outbox                                                                                                                   |
+| **Owned Data Store(s)**                   | [[container\|notification-cache]] (24-hour Redis message-ID deduplication cache) — no SQL database or outbox                                                                                 |
 | **Key Resilience / Idempotency Pattern**  | 24-hour message-ID idempotency guard, bounded SMTP retry pipeline, Kafka listener cooldowns, and dead-letter routing on [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] |
 
 ## Contracts & Data Ownership

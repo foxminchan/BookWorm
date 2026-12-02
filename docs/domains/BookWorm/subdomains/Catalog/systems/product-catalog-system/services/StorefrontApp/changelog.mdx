@@ -1,0 +1,16 @@
+---
+createdAt: 2026-11-22
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+---
+
+### 2026-11-22 — Multi-Zone Decoupling of Commerce Routes
+
+- Decoupled basket, checkout, and order management routes out of `[[service|storefront-app]]` into the dedicated `[[service|commerce-app]]` Next.js zone behind the unified API gateway in commit `62412e0b9` ([[adr|adr-bw-023-nextjs-multizone-gateway-routing]]).
+- Focused `[[service|storefront-app]]` on public catalog discovery, book details, ratings, and conversational AI shopping assistance.
+
+### 2026-01-03 — Initial Storefront Next.js Application
+
+- Launched the customer-facing Storefront Next.js application in commit `13638c1d5`.

@@ -24,7 +24,7 @@ owners:
 SendGrid is BookWorm's external email delivery provider in publish environments, offloading internet mail routing, sender reputation, and downstream delivery. At runtime, only [[service|notification-api]] integrates with SendGrid to transmit rendered order lifecycle emails.
 
 :::note
-SendGrid offers a REST v3 HTTP API, but BookWorm does **not** call SendGrid HTTP endpoints at runtime. [[service|notification-api]] sends rendered MIME messages only over **authenticated SMTP** and uses a local test inbox in development.
+SendGrid offers a REST v3 HTTP API, but BookWorm does **not** call SendGrid HTTP endpoints at runtime. [[service|notification-api]] integrates strictly over **authenticated SMTP via MailKit** and uses a local test inbox in development.
 :::
 
 ## Integration Profile
@@ -60,4 +60,4 @@ SendGrid offers a REST v3 HTTP API, but BookWorm does **not** call SendGrid HTTP
 - [[doc|platform/006-api-and-contracts]] — Consolidated service, HTTP, gRPC, and Kafka directory.
 - [[service|notification-api]] — Consuming Kafka email worker.
 - [[system|sendgrid]] — External SendGrid system boundary.
-- [[doc|domains/bookworm/subdomains/platform/engineering/platform-integration-boundaries]] — Platform service and external provider boundaries.
+- [Platform integration boundaries](/BookWorm/docs/domains/platform/1.0.0/engineering/platform-integration-boundaries) — Platform service and external provider boundaries.

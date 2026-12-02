@@ -1,0 +1,26 @@
+---
+createdAt: 2026-11-28
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+  - content: Breaking change
+    backgroundColor: red
+    textColor: red
+---
+
+### 2026-11-28 — SendGrid Contract Re-Scoped to SMTP Relay
+
+- Re-scoped `[[service|sendgrid-api]]` from SendGrid REST v3 HTTP API endpoints to an authenticated SMTP relay over TLS port 587 in commit `94a255663`.
+
+### 2026-11-23 — Redis 24-Hour Notification Idempotency Guard
+
+- Hardened `[[service|notification-api]]` with Redis-backed 24-hour integration event idempotency guards in commit `9412e794d`.
+
+### 2026-11-22 — Quartz Dashboard Agent & Dead-Letter Channels
+
+- Integrated the Quartz dashboard agent in `[[service|scheduler-service]]` and added dedicated Kafka dead-letter queue channels in commit `27cb486eb`.
+
+### 2026-11-19 — Stateless Notification Delivery & Retirement of Outbox Maintenance
+
+- Retired the PostgreSQL email outbox and hourly Scheduler resend/cleanup jobs in `[[service|notification-api]]`, migrating to stateless Kafka consumption with MailKit SMTP and Polly retries in commit `4cd31e716` (superseding [[adr|adr-002-notification-postgresql-email-outbox]], [[adr|adr-004-notification-scheduled-maintenance-boundary]], and [[adr|adr-002-durable-outbox-and-bounded-retries]]).

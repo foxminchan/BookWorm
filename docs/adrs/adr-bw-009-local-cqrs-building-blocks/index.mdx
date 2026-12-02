@@ -3,7 +3,7 @@ id: adr-bw-009-local-cqrs-building-blocks
 name: "ADR-BW-009: Use local CQRS handlers and the established Mediator"
 version: 1.0.0
 summary: Reuse CQRS and Mediator.SourceGenerator for in-process request handling without treating local messages as service integration contracts.
-status: proposed
+status: accepted
 date: 2026-11-07
 owners:
   - architecture-enabling-team
@@ -18,13 +18,16 @@ decisionMakers:
 x-scope: "Whole system (backend API services)"
 ---
 
-| Field                  | Value                                                                                                            |
-| :--------------------- | :--------------------------------------------------------------------------------------------------------------- |
-| **Status**             | Proposed                                                                                                         |
-| **Date**               | 2026-11-07                                                                                                       |
-| **Owners**             | [[team\|architecture-enabling-team]]                                                                             |
-| **Affected Resources** | [[domain\|bookworm]]                                                                                             |
-| **Related ADRs**       | [[adr\|adr-bw-011-shared-validation-and-error-contracts]], [[adr\|adr-bw-016-layered-architecture-verification]] |
+| Field | Value |
+| :---- | :---- |
+
+    param($m)
+    $m.Value -replace "Proposed", "Accepted"
+
+| **Date** | 2026-11-07 |
+| **Owners** | [[team\|architecture-enabling-team]] |
+| **Affected Resources** | [[domain\|bookworm]] |
+| **Related ADRs** | [[adr\|adr-bw-011-shared-validation-and-error-contracts]], [[adr\|adr-bw-016-layered-architecture-verification]] |
 
 ## Context & Problem Statement
 

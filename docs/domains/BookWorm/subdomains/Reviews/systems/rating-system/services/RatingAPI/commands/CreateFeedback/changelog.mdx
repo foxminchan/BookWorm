@@ -1,0 +1,11 @@
+---
+createdAt: 2026-11-28
+badges:
+  - content: Contract update
+    backgroundColor: amber
+    textColor: amber
+---
+
+### 2026-11-28 — Reviewer Name & Comment Validation Alignment
+
+- Tightened `firstName` and `lastName` in `CreateFeedbackCommand` JSON schema from nullable strings to required non-null strings (`minLength: 1`, `maxLength: 50`), added `maxLength: 1000` on `comment`, and removed `comment` from `required` in commit `94a255663`.

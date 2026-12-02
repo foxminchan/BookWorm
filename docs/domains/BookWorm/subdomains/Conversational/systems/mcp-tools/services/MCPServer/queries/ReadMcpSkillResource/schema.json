@@ -1,0 +1,20 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "ReadMcpSkillResource",
+	"type": "object",
+	"required": ["uri"],
+	"properties": {
+		"uri": {
+			"type": "string",
+			"enum": [
+				"skill://book-catalog/SKILL.md",
+				"skill://book-catalog/references/CATALOG_GUIDE.md",
+				"skill://book-catalog/assets/book-listing-template.md",
+				"skill://review-analysis/SKILL.md",
+				"skill://review-analysis/references/RATING_GUIDE.md",
+				"skill://store-policies/SKILL.md",
+				"skill://store-policies/references/STORE_FAQ.md"
+			]
+		}
+	}
+}

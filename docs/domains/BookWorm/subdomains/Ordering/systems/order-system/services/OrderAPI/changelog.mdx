@@ -1,0 +1,22 @@
+---
+createdAt: 2026-12-01
+badges:
+  - content: Contract update
+    backgroundColor: amber
+    textColor: amber
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+---
+
+### 2026-12-01 — Standardized Request-Id Idempotency Header
+
+- Renamed the required idempotency header from `x-request-id` to `Request-Id` on `[[command|CreateOrder]]`, `[[command|CompleteOrder]]`, and `[[command|CancelOrder]]` in commit `5422ca1f7`.
+
+### 2026-11-23 — Idempotency Filter & Compensation Guard Hardening
+
+- Enhanced `IdempotencyEndpointFilter` and `IRequestManager` tracking and added Redis-backed idempotency guards to `[[command|DeleteBasketFailedCommand]]` handling in commit `9412e794d`.
+
+### 2026-11-22 — ETag OpenAPI Concurrency Support
+
+- Integrated the ETag OpenAPI transformer on order summary endpoints in commit `27cb486eb`.

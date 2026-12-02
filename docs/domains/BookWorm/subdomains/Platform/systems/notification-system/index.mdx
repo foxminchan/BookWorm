@@ -37,9 +37,9 @@ Mail-provider acceptance confirms only SMTP submission—not recipient inbox arr
 
 ## Contained Capabilities
 
-| Service / Agent               | Role in System                                                                                                 | Primary Data Store                | Interaction Style (Sync / Async)     |
-| :---------------------------- | :------------------------------------------------------------------------------------------------------------- | :-------------------------------- | :----------------------------------- |
-| [[service\|notification-api]] | Consumes order email commands from Kafka, deduplicates by message ID, renders templates, and submits over SMTP | Redis (24-hour idempotency cache) | Async (Kafka consumer & SMTP client) |
+| Service / Agent               | Role in System                                                                                                 | Primary Data Store                                                  | Interaction Style (Sync / Async)     |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ | :----------------------------------- |
+| [[service\|notification-api]] | Consumes order email commands from Kafka, deduplicates by message ID, renders templates, and submits over SMTP | [[container\|notification-cache]] (24-hour Redis idempotency cache) | Async (Kafka consumer & SMTP client) |
 
 ## External Interactions & Trust Boundaries
 
@@ -72,4 +72,4 @@ Mail-provider acceptance confirms only SMTP submission—not recipient inbox arr
 
 - [[flow|notification-delivery]] — End-to-end notification rendering and SMTP submission flow.
 - [[flow|user-checkout]] — Checkout flow triggering order placement notifications.
-- [[doc|domains/bookworm/subdomains/platform/engineering/platform-integration-boundaries]] — Platform service and external provider boundaries.
+- [Platform integration boundaries](/BookWorm/docs/domains/platform/1.0.0/engineering/platform-integration-boundaries) — Platform service and external provider boundaries.

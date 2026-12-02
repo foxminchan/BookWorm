@@ -1,0 +1,27 @@
+---
+createdAt: 2026-11-21
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+  - content: Data migration
+    backgroundColor: amber
+    textColor: amber
+---
+
+### 2026-11-21 — Route Disambiguation & Agent Governance
+
+- Added route disambiguation, workflow integration, and agent governance policy validation across commits `216e40309` and `59256fdbe`.
+
+### 2026-11-20 — Foundry System 1 Routing & AG-UI Client Context
+
+- Introduced Foundry System 1 decision routing and enhanced CopilotKit / AG-UI client context and suggestions in commits `5703a1374` and `b089954af`.
+
+### 2026-11-19 — Conversation Domain & Blob Session Persistence
+
+- Migrated AG-UI workflow session state from transient in-memory storage to Azure Blob Storage (`[[container|chat-session-blob]]` under the `ag-ui/` prefix), superseding [[adr|adr-004-in-memory-chat-sessions]].
+- Introduced the `Conversation` domain aggregate, `UserScope`, `PromptSafetyResult`, and `GovernancePromptSafetyEvaluator` in commit `4cd31e716`.
+
+### 2026-11-07 — Rating Agent A2A Integration
+
+- Integrated `[[agent|rating-agent]]` over the Agent-to-Agent (A2A) protocol in commit `28c0d974e`.

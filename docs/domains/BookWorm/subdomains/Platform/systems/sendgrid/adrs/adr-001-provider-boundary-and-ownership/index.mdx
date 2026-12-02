@@ -64,10 +64,10 @@ BookWorm treats [[system|sendgrid]] strictly as an external delivery boundary. T
 
 - **Applies to**: [[system|sendgrid]], [[system|notification-system]], and [[service|sendgrid-api]].
 - **System of record**: The [[system|notification-system]] owns notification state, outbox persistence, retry policies, idempotency decisions, and domain interpretation of provider responses.
-- **Provider adapter role**: [[service|sendgrid-api]] maps internal notification payloads to SendGrid's HTTP contract and records provider responses for correlation without transferring data ownership.
+- **Provider adapter role**: [[service|sendgrid-api]] represents the external SMTP delivery boundary. [[service|notification-api]] translates internal notification payloads into rendered MIME messages and submits them over authenticated SMTP via MailKit without transferring data ownership.
 
 ### Current Implementation Alignment
 
-- The cataloged [[service|sendgrid-api]] documents SendGrid's **HTTP Mail Send API** contract.
-- The current Notification service sends email using **MailKit over SMTP** (with **MailPit** locally). It does **not** call the SendGrid HTTP Mail Send API or save HTTP responses.
-- Switching between SMTP and SendGrid's HTTP API requires an explicit integration and operational change. The catalog entry documents the provider contract rather than claiming active HTTP usage.
+- The cataloged [[service|sendgrid-api]] resource is scoped as an external SMTP boundary (`externalSystem: true`).
+- [[service|notification-api]] integrates strictly over **authenticated SMTP via MailKit** (using **MailPit** in local development and a configured SMTP relay such as SendGrid in publish environments). It does **not** call the SendGrid HTTP Mail Send API or persist provider HTTP responses.
+- Switching to SendGrid's HTTP API or another transport would require an explicit integration and operational change.

@@ -1,0 +1,133 @@
+---
+id: backoffice-app
+name: Backoffice App
+version: 1.0.0
+summary: |
+  Isolated staff Next.js zone for catalog CRUD, customer and order lifecycle
+  operations, live dashboard monitoring, and review moderation.
+owners:
+  - catalog-experience-team
+sends:
+  - id: ListBooks
+    version: 1.0.0
+    group: Catalog Management
+  - id: GetBook
+    version: 1.0.0
+    group: Catalog Management
+  - id: CreateBook
+    version: 1.0.0
+    group: Catalog Management
+  - id: UpdateBook
+    version: 1.0.0
+    group: Catalog Management
+  - id: DeleteBook
+    version: 1.0.0
+    group: Catalog Management
+  - id: ListAuthors
+    version: 1.0.0
+    group: Catalog Management
+  - id: CreateAuthor
+    version: 1.0.0
+    group: Catalog Management
+  - id: UpdateAuthor
+    version: 1.0.0
+    group: Catalog Management
+  - id: DeleteAuthor
+    version: 1.0.0
+    group: Catalog Management
+  - id: ListCategories
+    version: 1.0.0
+    group: Catalog Management
+  - id: CreateCategory
+    version: 1.0.0
+    group: Catalog Management
+  - id: UpdateCategory
+    version: 1.0.0
+    group: Catalog Management
+  - id: DeleteCategory
+    version: 1.0.0
+    group: Catalog Management
+  - id: ListPublishers
+    version: 1.0.0
+    group: Catalog Management
+  - id: CreatePublisher
+    version: 1.0.0
+    group: Catalog Management
+  - id: UpdatePublisher
+    version: 1.0.0
+    group: Catalog Management
+  - id: DeletePublisher
+    version: 1.0.0
+    group: Catalog Management
+  - id: ListBuyers
+    version: 1.0.0
+    group: Ordering & Customers
+  - id: DeleteBuyer
+    version: 1.0.0
+    group: Ordering & Customers
+  - id: ListOrders
+    version: 1.0.0
+    group: Ordering & Customers
+  - id: GetOrder
+    version: 1.0.0
+    group: Ordering & Customers
+  - id: CancelOrder
+    version: 1.0.0
+    group: Ordering & Customers
+  - id: CompleteOrder
+    version: 1.0.0
+    group: Ordering & Customers
+  - id: DeleteOrder
+    version: 1.0.0
+    group: Ordering & Customers
+  - id: ListFeedbacks
+    version: 1.0.0
+    group: Review Moderation
+  - id: DeleteFeedback
+    version: 1.0.0
+    group: Review Moderation
+repository:
+  language: TypeScript
+  url: "https://github.com/foxminchan/BookWorm"
+badges:
+  - content: Staff Zone
+    backgroundColor: amber
+    textColor: amber
+  - content: Next.js
+    backgroundColor: teal
+    textColor: teal
+---
+
+## Responsibility & Boundary
+
+Backoffice App is the isolated administrative Next.js zone in BookWorm's multi-zone web platform. Mounted under a dedicated administrative base path behind the API Gateway, it provides staff workflows for managing books, authors, categories, and publishers, viewing and managing customer accounts and order lifecycles, monitoring live order metrics, and moderating customer reviews. It maintains its own staff OAuth2/OIDC session handler against [[service|oauth-api]] with elevated administrative scopes, isolated from customer browsing sessions.
+
+## Service Profile
+
+| Property                         | Value                                                                                                                           |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| **Bounded Context / Domain**     | [[domain\|catalog]] (also spans [[domain\|ordering]] and [[domain\|reviews]])                                                   |
+| **Owner Team**                   | [[team\|catalog-experience-team]]                                                                                               |
+| **Target Audience**              | Authenticated staff (`admin` and `business_user` roles)                                                                         |
+| **Rendering & Hosting Mode**     | Next.js App Router on internal Container Apps ingress behind the API Gateway (isolated admin base path, noindex)                |
+| **Authentication & Auth Policy** | Dedicated staff OAuth2 session handler via [[service\|oauth-api]]; layout guard + backend `admin` / `business_user` enforcement |
+| **Consumed Backend Services**    | [[service\|catalog-api]], [[service\|order-api]], [[service\|rating-api]], [[service\|oauth-api]]                               |
+
+:::note
+Backoffice App also consumes [[service|order-api]]'s operational dashboard metrics, Server-Sent Events (SSE) dashboard stream, order summary, and order history endpoints. Because those read endpoints are not currently modeled as EventCatalog queries, they do not appear in the message table below.
+:::
+
+## Contracts & Dependencies
+
+<MessageTable format="all" limit={30} showChannels={false} />
+
+## Architecture Visualizations
+
+<NodeGraph />
+
+## Related Documentation
+
+- [[doc|frontend]] — Frontend platform topology and reference index.
+- [[doc|frontend/002-applications-and-routing]] — Zone boundaries and administrative base-path isolation.
+- [[doc|frontend/011-authentication-and-session-boundaries]] — Dedicated staff session handler and role gating.
+- [[adr|adr-bw-023-nextjs-multizone-gateway-routing]] — Decision to decouple storefront into Next.js multi-zones.

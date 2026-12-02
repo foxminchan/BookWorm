@@ -3,7 +3,7 @@ id: adr-bw-010-cross-boundary-correlation
 name: "ADR-BW-010: Preserve message identity and cross-boundary correlation"
 version: 1.0.0
 summary: Carry stable integration identity and request context for routing and diagnosis without using correlation fields as authorization credentials.
-status: proposed
+status: accepted
 date: 2026-11-07
 owners:
   - platform-engineering-team
@@ -19,13 +19,16 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field                  | Value                                                                                                                                             |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Status**             | Proposed                                                                                                                                          |
-| **Date**               | 2026-11-07                                                                                                                                        |
-| **Owners**             | [[team\|platform-engineering-team]]                                                                                                               |
-| **Affected Resources** | [[domain\|bookworm]]                                                                                                                              |
-| **Related ADRs**       | [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-013-opentelemetry-observability]], [[adr\|adr-003-finance-kafka-order-correlation]] |
+| Field | Value |
+| :---- | :---- |
+
+    param($m)
+    $m.Value -replace "Proposed", "Accepted"
+
+| **Date** | 2026-11-07 |
+| **Owners** | [[team\|platform-engineering-team]] |
+| **Affected Resources** | [[domain\|bookworm]] |
+| **Related ADRs** | [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-013-opentelemetry-observability]], [[adr\|adr-003-finance-kafka-order-correlation]] |
 
 ## Context & Problem Statement
 

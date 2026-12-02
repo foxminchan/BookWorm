@@ -7,6 +7,34 @@ summary: |
   Catalog lookup tools, reusable AI prompts, and Agent Skills.
 owners:
   - ai-capabilities-team
+receives:
+  - id: SearchCatalogMcp
+    version: 1.0.0
+    group: MCP Tools
+  - id: GetBookMcp
+    version: 1.0.0
+    group: MCP Tools
+  - id: ListCategoriesMcp
+    version: 1.0.0
+    group: MCP Tools
+  - id: ListAuthorsMcp
+    version: 1.0.0
+    group: MCP Tools
+  - id: AnalyzeBookQualityPromptMcp
+    version: 1.0.0
+    group: MCP Prompts
+  - id: RecommendBooksPromptMcp
+    version: 1.0.0
+    group: MCP Prompts
+  - id: ReduceRatingSummariesPromptMcp
+    version: 1.0.0
+    group: MCP Prompts
+  - id: SummarizeRatingPromptMcp
+    version: 1.0.0
+    group: MCP Prompts
+  - id: ReadMcpSkillResource
+    version: 1.0.0
+    group: MCP Resources
 sends:
   - id: ListBooksGrpc
     version: 1.0.0
@@ -56,6 +84,10 @@ MCP Server owns no persistent entities or data stores. It translates four read-o
 
 :::note
 MCP Server has no upstream dependency on [[service|rating-api]] and exposes no review-fetching tool. [[service|rating-api]] retrieves raw customer feedback in-process while using MCP Server only for book details and review-analysis prompts.
+:::
+
+:::warning
+**Identity Isolation & Least Privilege:** MCP Server enforces JWT Bearer authentication (`RequireAuthorization`) and requires the `mcptools_read` scope. Outbound calls from [[service|chat-api]] and [[service|rating-api]] must present OBO tokens bound to their Entra Agent Identity rather than unauthenticated or elevated app-only credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
 :::
 
 <MessageTable format="all" limit={10} showChannels={true} />

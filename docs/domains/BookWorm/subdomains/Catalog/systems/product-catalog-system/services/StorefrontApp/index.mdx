@@ -1,0 +1,95 @@
+---
+id: storefront-app
+name: Storefront App
+version: 1.0.0
+summary: |
+  Public customer-facing Next.js catch-all zone for catalog discovery, book
+  details, customer reviews, customer sign-in, and conversational AI assistance.
+owners:
+  - catalog-experience-team
+sends:
+  - id: ListBooks
+    version: 1.0.0
+    group: Catalog Queries
+  - id: GetBook
+    version: 1.0.0
+    group: Catalog Queries
+  - id: ListAuthors
+    version: 1.0.0
+    group: Catalog Queries
+  - id: ListCategories
+    version: 1.0.0
+    group: Catalog Queries
+  - id: ListPublishers
+    version: 1.0.0
+    group: Catalog Queries
+  - id: GetBasket
+    version: 1.0.0
+    group: Shopping Basket
+  - id: CreateBasket
+    version: 1.0.0
+    group: Shopping Basket
+  - id: UpdateBasket
+    version: 1.0.0
+    group: Shopping Basket
+  - id: DeleteBasket
+    version: 1.0.0
+    group: Shopping Basket
+  - id: ListFeedbacks
+    version: 1.0.0
+    group: Customer Reviews
+  - id: SummarizeFeedback
+    version: 1.0.0
+    group: Customer Reviews
+  - id: CreateFeedback
+    version: 1.0.0
+    group: Customer Reviews
+  - id: RunAgentChatTurn
+    version: 1.0.0
+    group: Conversational AI
+repository:
+  language: TypeScript
+  url: "https://github.com/foxminchan/BookWorm"
+badges:
+  - content: Public Zone
+    backgroundColor: blue
+    textColor: blue
+  - content: Next.js
+    backgroundColor: teal
+    textColor: teal
+---
+
+## Responsibility & Boundary
+
+Storefront App is the public customer-facing Next.js zone in BookWorm's multi-zone web platform. Served behind the unified API Gateway as the catch-all origin surface, it owns the landing showcase, catalog browsing and search, book detail views, customer review submission and summaries, customer OAuth2/OIDC callback and session lifecycle via [[service|oauth-api]], and the server-side conversational assistant bridge to [[service|chat-api]]. It delegates basket checkout, address management, and order history to [[service|commerce-app]] and administrative operations to [[service|backoffice-app]].
+
+## Service Profile
+
+| Property                         | Value                                                                                                                       |
+| :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context / Domain**     | [[domain\|catalog]] (also spans [[domain\|reviews]], [[domain\|shopping]], [[domain\|conversational]])                      |
+| **Owner Team**                   | [[team\|catalog-experience-team]]                                                                                           |
+| **Target Audience**              | Anonymous visitors and authenticated `customer` users                                                                       |
+| **Rendering & Hosting Mode**     | Next.js App Router on internal Container Apps ingress behind the API Gateway (public catch-all zone, SEO-indexed)           |
+| **Authentication & Auth Policy** | Owns customer OAuth2/OIDC session via [[service\|oauth-api]]; anonymous browsing allowed; mutations require `customer` role |
+| **Consumed Backend Services**    | [[service\|catalog-api]], [[service\|basket-api]], [[service\|rating-api]], [[service\|chat-api]], [[service\|oauth-api]]   |
+
+:::note
+Storefront App also invokes [[service|chat-api]]'s streaming conversational endpoint through a server-side runtime bridge. Because conversational streaming is not modeled as a discrete EventCatalog command or query, it does not appear in the message table below.
+:::
+
+## Contracts & Dependencies
+
+<MessageTable format="all" limit={15} showChannels={false} />
+
+## Architecture Visualizations
+
+<NodeGraph />
+
+## Related Documentation
+
+- [[doc|frontend]] — Frontend platform topology and reference index.
+- [[doc|frontend/002-applications-and-routing]] — Zone boundaries and gateway routing precedence.
+- [[doc|frontend/006-microfrontend-architecture]] — Multi-zone composition between Storefront and Commerce.
+- [[doc|frontend/011-authentication-and-session-boundaries]] — Customer session ownership and OAuth2 handoff.
+- [[adr|adr-bw-023-nextjs-multizone-gateway-routing]] — Decision to decouple storefront into Next.js multi-zones.

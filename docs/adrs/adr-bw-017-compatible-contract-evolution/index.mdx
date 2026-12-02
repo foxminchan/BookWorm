@@ -3,7 +3,7 @@ id: adr-bw-017-compatible-contract-evolution
 name: "ADR-BW-017: Gate independent evolution on contract compatibility"
 version: 1.0.0
 summary: Prefer compatible contract changes and coordinate breaking migrations using consumer-impact review and the existing schema and contract checks.
-status: proposed
+status: accepted
 date: 2026-11-07
 owners:
   - architecture-enabling-team
@@ -19,13 +19,16 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field                  | Value                                                                                                                                                       |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**             | Proposed                                                                                                                                                    |
-| **Date**               | 2026-11-07                                                                                                                                                  |
-| **Owners**             | [[team\|architecture-enabling-team]]                                                                                                                        |
-| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                        |
-| **Related ADRs**       | [[adr\|adr-bw-004-explicit-http-and-grpc-contracts]], [[adr\|adr-bw-010-cross-boundary-correlation]], [[adr\|adr-bw-016-layered-architecture-verification]] |
+| Field | Value |
+| :---- | :---- |
+
+    param($m)
+    $m.Value -replace "Proposed", "Accepted"
+
+| **Date** | 2026-11-07 |
+| **Owners** | [[team\|architecture-enabling-team]] |
+| **Affected Resources** | [[domain\|bookworm]] |
+| **Related ADRs** | [[adr\|adr-bw-004-explicit-http-and-grpc-contracts]], [[adr\|adr-bw-010-cross-boundary-correlation]], [[adr\|adr-bw-016-layered-architecture-verification]] |
 
 ## Context & Problem Statement
 

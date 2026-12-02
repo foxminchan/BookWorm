@@ -1,0 +1,19 @@
+---
+createdAt: 2026-12-02
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+---
+
+### 2026-12-02 — Commerce Zone E2E Verification Suite
+
+- Added the dedicated end-to-end Playwright BDD test suite for `[[service|commerce-app]]` in commit `4424f0ef4`.
+
+### 2026-11-23 — Basket Cleanup Idempotency Guard
+
+- Added Redis-backed integration event idempotency guards to `[[service|basket-api]]` checkout cleanup handlers in commit `9412e794d`.
+
+### 2026-11-22 — Dedicated Commerce Transactional Zone
+
+- Extracted authenticated basket, checkout, and order management surfaces into `[[service|commerce-app]]` behind the unified API gateway in commit `62412e0b9` ([[adr|adr-bw-023-nextjs-multizone-gateway-routing]]).

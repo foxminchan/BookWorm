@@ -1,0 +1,103 @@
+---
+title: CI/CD, Security Gates & Repository Automation
+summary: Operator reference for BookWorm's CI/CD pipelines, SAST and supply-chain security gates, agentic triage workflows, and GitHub CLI troubleshooting.
+owners:
+  - platform-engineering-team
+badges:
+  - content: SecOps & CI/CD
+    backgroundColor: amber
+    textColor: amber
+---
+
+Use this guide to inspect automated quality gates, verify supply-chain security attestations, understand human-in-the-loop boundaries for repository automation, and troubleshoot failing pipelines with the GitHub CLI (`gh`). For local test execution and contract pairs, see [[doc|development/008-testing-matrix]].
+
+## Pipeline & Quality Gates Matrix
+
+| Pipeline                 | Trigger                                                                | Blocking vs. Advisory | Scope & Artifacts                                                                                                |
+| :----------------------- | :--------------------------------------------------------------------- | :-------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| Pull Request Validation  | Pull requests touching backend, frontend, build, or workflow paths     | Blocking              | Path-filtered backend style/format/analyzers, frontend CI, dependency snapshot submission, and dependency review |
+| Backend CI               | Push to `main` (backend paths) or manual dispatch                      | Blocking              | Formatting, code style, Roslyn analyzers, plus Release build and full unit/contract tests on manual dispatch     |
+| Frontend CI              | Push to `main` (frontend paths) or manual dispatch                     | Blocking              | Turborepo boundary checks, type-checking, linting, affected builds, coverage, and mocked Playwright E2E matrix   |
+| SonarQube Analysis       | Push to `main` or pull requests touching code, tests, or build configs | Blocking              | Frontend coverage, Release build, full unit/architecture/Pact suites, SonarCloud scan, and Allure reports        |
+| Security Analysis (SAST) | Push to `main`, pull requests (non-docs), weekly schedule, or dispatch | Blocking (SARIF gate) | CodeQL analysis (`csharp`, `javascript-typescript`), dependency submission, and CycloneDX SBOM attestation       |
+| Supply Chain Security    | Push to `main`, weekly schedule, release creation, or manual dispatch  | Advisory / Release    | OpenSSF Scorecard SARIF upload (`main`/schedule) and SLSA Level 3 provenance generation on releases              |
+| Documentation            | Push/PR touching documentation, or post-CI completion on `main`        | Blocking on PR        | EventCatalog lint, Prettier check, architecture fitness check, static build, and GitHub Pages deployment         |
+| AppHost CD               | Manual dispatch with target environment, cache, and log-level inputs   | Manual (serialized)   | OIDC Azure login, environment validation, and Aspire Container Apps deployment (uploads CLI logs on failure)     |
+| Release                  | Manual dispatch with semantic version and prerelease flags             | Manual (serialized)   | Version validation, source archive with SHA-256 digest, build provenance attestation, and GitHub Release         |
+
+## Security & Supply-Chain Guardrails
+
+BookWorm enforces defense-in-depth across source analysis, third-party dependencies, and workflow execution:
+
+- **Static application security testing (CodeQL):** Scans C# (manual Release build) and JavaScript/TypeScript on every code push and pull request, plus weekly `security-extended` scans. Results publish as SARIF to GitHub Code Scanning.
+- **Static quality & coverage gate (SonarCloud):** Runs the full backend unit, architecture, and Pact contract suites alongside frontend coverage before publishing SonarCloud Quality Gate status checks on pull requests.
+- **Dependency review & licensing:** Pull requests fail immediately on high-severity vulnerabilities across runtime and development scopes, non-approved SPDX licenses (MIT-compatible allow-list with explicit exceptions), and OpenSSF Scorecard warnings below level 3.
+- **Pinned workflow actions:** All third-party GitHub Actions are locked to resolved SHA-1 commits, repository IDs, and transitive dependencies in the actions lockfile. Compiled agentic workflows also pin container images by SHA-256 digest.
+- **SBOM & SLSA Level 3 provenance:** Pushes to `main` generate and attest a CycloneDX SBOM via Trivy. Releases generate signed build provenance and SLSA Level 3 attestations.
+- **Least-privilege tokens & OIDC:** Top-level workflow permissions default to empty (`{}`), checkouts disable persisted credentials, and Azure deployments authenticate via federated OIDC rather than static secrets.
+
+:::warning
+**Security Escalation Policy:** Never bypass or weaken a failing CodeQL, Dependency Review, SonarCloud, or actions-lock check to unblock a merge. Escalate high-severity advisories, license exceptions, or unexpected action SHA drift to [[team|platform-engineering-team]] before overriding branch protection.
+:::
+
+## Automated Triage & Agentic Workflows
+
+BookWorm uses `gh-aw` agentic workflows with strict capability caps, AI threat detection, and human-in-the-loop boundaries:
+
+| Automation                    | Trigger                                           | Permissions & Sandbox                                   | Safe Outputs & Human-in-the-Loop Boundary                                                           |
+| :---------------------------- | :------------------------------------------------ | :------------------------------------------------------ | :-------------------------------------------------------------------------------------------------- |
+| Issue Triage                  | Issue `opened` or `edited` (ignores bot accounts) | Read-only repo/issues; `safe_outputs` writes issues/PRs | Advisory only. Max 3 labels from strict allow-list and 1 comment. Cannot close, assign, or edit     |
+| Contribution Guidelines Check | Same-repo PR `opened`, `edited`, or `synchronize` | `read-all` with restricted read-only shell commands     | Process-only check. Max 1 label (`contribution-ready`) and 1 comment. Cannot approve or merge       |
+| Agentics Maintenance          | Daily schedule (`00:37 UTC`) or manual dispatch   | Per-job least privilege; maintainer check on dispatch   | Cleans expired items on schedule. Manual operations require team-member verification and skip forks |
+
+:::note
+Every agentic workflow passes its output through a dedicated AI threat-detection gate before any label or comment is applied. If threat detection flags an output, safe outputs are suppressed automatically.
+:::
+
+## Operator Verification & Troubleshooting
+
+Use the GitHub CLI (`gh`) to inspect recent workflow runs, download diagnostic artifacts, and verify security attestations:
+
+```bash
+# 1. List recent workflow runs and filter by status
+gh run list --limit 15
+
+# 2. Inspect a failed run's jobs and step logs
+gh run view "<RUN_ID>" --log-failed
+
+# 3. Download Aspire CLI failure logs or fitness/coverage reports
+gh run download "<RUN_ID>" --name "<ARTIFACT_NAME>"
+
+# 4. Verify SLSA / SBOM attestation on a release archive
+gh attestation verify "<ARCHIVE_FILE>" --owner "foxminchan"
+```
+
+### Troubleshooting Playbook
+
+<Accordion title="PR blocked by Dependency Review or license check">
+
+- **Likely Cause:** A newly added or bumped NuGet/Bun dependency introduces a high-severity advisory or a non-allow-listed SPDX license.
+- **Exact Fix:** Inspect the `dependency-review` job summary via `gh run view "<RUN_ID>" --log-failed`. Upgrade to a patched version or request a documented license exception from [[team|platform-engineering-team]].
+
+</Accordion>
+
+<Accordion title="SonarQube Analysis fails before scanning">
+
+- **Likely Cause:** A unit, architecture, or Pact contract test failed, or frontend coverage artifacts failed to upload.
+- **Exact Fix:** Reproduce locally with `mise run test` and `bun run test:coverage` in the frontend workspace. Fix the failing test or contract mismatch before re-running CI.
+
+</Accordion>
+
+<Accordion title="Actions lockfile or workflow validation failure">
+
+- **Likely Cause:** A workflow action version changed without updating the pinned SHA-1 lockfile, or a compiled agentic workflow is out of sync with its Markdown source.
+- **Exact Fix:** Refresh action locks with `gh actions-lock` and recompile agentic workflows with `gh aw compile` before pushing.
+
+</Accordion>
+
+<Accordion title="AppHost CD deployment fails during Azure rollout">
+
+- **Likely Cause:** Expired or misconfigured Azure OIDC federated credentials, invalid environment inputs, or transient Container Apps provisioning errors.
+- **Exact Fix:** Download the `aspire-cli-logs-<ENV>` artifact from the failed run using `gh run download` and follow [[doc|operational/001-azure-deployment-guide]].
+
+</Accordion>

@@ -1,0 +1,13 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "SearchCatalogMcp",
+	"type": "object",
+	"required": ["description"],
+	"properties": {
+		"description": {
+			"type": "string",
+			"minLength": 1,
+			"description": "The product description for which to search"
+		}
+	}
+}

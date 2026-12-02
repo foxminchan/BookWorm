@@ -13,6 +13,18 @@ sends:
     version: 1.0.0
   - id: AnonymizeText
     version: 1.0.0
+  - id: SearchCatalogMcp
+    version: 1.0.0
+  - id: GetBookMcp
+    version: 1.0.0
+  - id: ListCategoriesMcp
+    version: 1.0.0
+  - id: ListAuthorsMcp
+    version: 1.0.0
+  - id: RecommendBooksPromptMcp
+    version: 1.0.0
+  - id: ReadMcpSkillResource
+    version: 1.0.0
 flows:
   - id: agent-orchestration
     version: 1.0.0
@@ -127,6 +139,10 @@ Book Agent merges verified catalog identifiers into structured storefront UI car
 	product claims must come from live [[service|mcp-server]] responses. Book Agent must hand off
 	review quality analysis to [[agent|rating-agent]] only after resolving one exact book ID.
 </Admonition>
+
+:::warning
+**Identity Isolation & Least Privilege:** Outbound tool calls to [[service|mcp-server]] and A2A handoffs to [[agent|rating-agent]] execute under [[service|chat-api]]'s Entra Agent Identity via On-Behalf-Of (OBO) delegation in Azure publish mode, isolating agent permissions from end-user and parent service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
+:::
 
 <Accordion title="Fallback Behavior & Evaluation Criteria">
 

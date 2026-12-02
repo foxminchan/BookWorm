@@ -3,7 +3,7 @@ id: adr-bw-012-operation-aware-resilience
 name: "ADR-BW-012: Select resilience according to operation semantics"
 version: 1.0.0
 summary: Use shared outbound defaults and capability-specific failure handling without equating retries or duplicate guards with exactly-once effects.
-status: proposed
+status: accepted
 date: 2026-11-07
 owners:
   - platform-engineering-team
@@ -20,13 +20,16 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field                  | Value                                                                                                                                                                                                 |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**             | Proposed                                                                                                                                                                                              |
-| **Date**               | 2026-11-07                                                                                                                                                                                            |
-| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                                                                   |
-| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                                                                  |
-| **Related ADRs**       | [[adr\|adr-bw-008-durable-message-handoffs]], [[adr\|adr-004-finance-bounded-scheduled-retries]], [[adr\|adr-003-idempotent-misfire-aware-jobs]], [[adr\|adr-002-durable-outbox-and-bounded-retries]] |
+| Field | Value |
+| :---- | :---- |
+
+    param($m)
+    $m.Value -replace "Proposed", "Accepted"
+
+| **Date** | 2026-11-07 |
+| **Owners** | [[team\|platform-engineering-team]] |
+| **Affected Resources** | [[domain\|bookworm]] |
+| **Related ADRs** | [[adr\|adr-bw-008-durable-message-handoffs]], [[adr\|adr-004-finance-bounded-scheduled-retries]], [[adr\|adr-003-idempotent-misfire-aware-jobs]], [[adr\|adr-002-durable-outbox-and-bounded-retries]] |
 
 ## Context & Problem Statement
 

@@ -3,7 +3,7 @@ id: adr-bw-011-shared-validation-and-error-contracts
 name: "ADR-BW-011: Reuse request validation and structured HTTP errors"
 version: 1.0.0
 summary: Validate applicable requests before handlers and expose predictable HTTP problem responses without leaking internal exception details.
-status: proposed
+status: accepted
 date: 2026-11-07
 owners:
   - architecture-enabling-team
@@ -18,13 +18,16 @@ decisionMakers:
 x-scope: "Whole system (HTTP API services)"
 ---
 
-| Field                  | Value                                                                                           |
-| :--------------------- | :---------------------------------------------------------------------------------------------- |
-| **Status**             | Proposed                                                                                        |
-| **Date**               | 2026-11-07                                                                                      |
-| **Owners**             | [[team\|architecture-enabling-team]]                                                            |
-| **Affected Resources** | [[domain\|bookworm]]                                                                            |
-| **Related ADRs**       | [[adr\|adr-bw-009-local-cqrs-building-blocks]], [[adr\|adr-bw-013-opentelemetry-observability]] |
+| Field | Value |
+| :---- | :---- |
+
+    param($m)
+    $m.Value -replace "Proposed", "Accepted"
+
+| **Date** | 2026-11-07 |
+| **Owners** | [[team\|architecture-enabling-team]] |
+| **Affected Resources** | [[domain\|bookworm]] |
+| **Related ADRs** | [[adr\|adr-bw-009-local-cqrs-building-blocks]], [[adr\|adr-bw-013-opentelemetry-observability]] |
 
 ## Context & Problem Statement
 

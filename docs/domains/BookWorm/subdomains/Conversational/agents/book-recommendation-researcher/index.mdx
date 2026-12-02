@@ -13,6 +13,14 @@ sends:
     version: 1.0.0
   - id: AnonymizeText
     version: 1.0.0
+  - id: SearchCatalogMcp
+    version: 1.0.0
+  - id: GetBookMcp
+    version: 1.0.0
+  - id: ListCategoriesMcp
+    version: 1.0.0
+  - id: ListAuthorsMcp
+    version: 1.0.0
 flows:
   - id: agent-orchestration
     version: 1.0.0
@@ -87,6 +95,10 @@ It has **no external user-facing surface**. The workflow orchestrator cannot rou
 	retrieve and verify during the current run. It must also never infer protected or demographic
 	attributes about the customer.
 </Admonition>
+
+:::warning
+**Identity Isolation & Least Privilege:** All [[service|mcp-server]] lookups inherit [[agent|book-agent]]'s Entra Agent Identity OBO boundary in Azure publish mode and remain restricted to four read-only catalog tools (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
+:::
 
 <Accordion title="Fallback Behavior & Evaluation Criteria">
 

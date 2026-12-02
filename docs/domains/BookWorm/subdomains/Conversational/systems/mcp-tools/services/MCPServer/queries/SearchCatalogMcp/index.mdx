@@ -1,0 +1,91 @@
+---
+id: SearchCatalogMcp
+name: Search catalog (MCP tool)
+version: 1.0.0
+badges:
+  - content: MCP Tool
+    backgroundColor: teal
+    textColor: teal
+summary: Searches the BookWorm catalog by book description over Streamable HTTP MCP.
+owners:
+  - ai-capabilities-team
+schemaPath: schema.json
+sidebar:
+  badge: "MCP"
+---
+
+`SearchCatalogMcp` exposes the `search_catalog` MCP tool on [[service|mcp-server]] (`POST /mcp` via `tools/call`). It accepts a natural-language or keyword book description, translates the request into [[query|ListBooksGrpc]] against [[service|catalog-api]], and returns a camelCase JSON array of matching books.
+
+## Overview
+
+| Property                           | Value                                                                                                                  |
+| :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | [[domain\|conversational]]                                                                                             |
+| **Owner Service**                  | [[service\|mcp-server]]                                                                                                |
+| **Protocol / Format**              | Streamable HTTP MCP (`POST /mcp`, JSON-RPC `tools/call` for `search_catalog`)                                          |
+| **MCP Primitive**                  | Tool (`search_catalog`, category `catalog`)                                                                            |
+| **Authentication & Authorization** | Microsoft Entra ID JWT requiring `mcptools_read` scope with server-side authorization and default-deny tool governance |
+| **Idempotency / Concurrency**      | Read-only and naturally idempotent                                                                                     |
+| **Rate Limit / Caching**           | Global concurrency (`100`), fixed window (`30 req/min`), and governance policy (`100 req/min`). No server-side cache.  |
+| **Contract Version**               | `1.0.0`                                                                                                                |
+
+## Request & Response Contract
+
+### Tool Arguments (`search_catalog`)
+
+| Name          | Type     | Required | Constraints      | Description                               |
+| :------------ | :------- | :------- | :--------------- | :---------------------------------------- |
+| `description` | `string` | Yes      | Non-empty string | Product description or keywords to search |
+
+### Success Response (`CallToolResult` text content)
+
+Returns a JSON string containing an array of matching catalog books, or a plain-text empty-result message when no books match.
+
+| Name               | Type             | Required | Constraints | Description                          |
+| :----------------- | :--------------- | :------- | :---------- | :----------------------------------- |
+| `[].id`            | `string`         | Yes      | UUID string | Unique catalog book identifier       |
+| `[].name`          | `string \| null` | No       | Nullable    | Book title                           |
+| `[].description`   | `string \| null` | No       | Nullable    | Book synopsis                        |
+| `[].imageUrl`      | `string \| null` | No       | Nullable    | Cover image URL                      |
+| `[].price`         | `number`         | Yes      | Decimal     | Regular unit price                   |
+| `[].priceSale`     | `number \| null` | No       | Nullable    | Promotional sale price if discounted |
+| `[].category`      | `object \| null` | No       | Nullable    | Category object (`id`, `name`)       |
+| `[].publisher`     | `object \| null` | No       | Nullable    | Publisher object (`id`, `name`)      |
+| `[].authors`       | `object[]`       | Yes      | Array       | Author objects (`id`, `name`)        |
+| `[].averageRating` | `number`         | Yes      | Double      | Mean customer rating score           |
+| `[].totalReviews`  | `integer`        | Yes      | `int32`     | Total number of customer reviews     |
+
+## Behavior & Side Effects
+
+- **Stateless gRPC translation:** Delegates the search to [[service|catalog-api]] via [[query|ListBooksGrpc]] with a 10-second call deadline.
+- **No state mutation:** Read-only lookup with no database writes, caches, or integration events.
+
+:::note
+When no books match the search description or the description is empty, the tool returns a human-readable guidance message instead of throwing an error.
+:::
+
+## Error Responses
+
+| Status / Code               | Condition                                                        | Client Recovery Action                                          |
+| :-------------------------- | :--------------------------------------------------------------- | :-------------------------------------------------------------- |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token               | Exchange a valid OBO token with `mcptools_read` scope and retry |
+| `403 Forbidden`             | Missing `mcptools_read` scope or blocked by MCP governance rules | Verify caller scopes and tool allow-list                        |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)        | Wait for the `Retry-After` interval before retrying             |
+| `500 Internal Server Error` | Upstream gRPC failure on [[service\|catalog-api]]                | Retry with backoff or surface the tool error message to the LLM |
+
+## Related Documentation
+
+- [[service|mcp-server]] — Service overview, governance policy, and Streamable HTTP transport.
+- [[query|GetBookMcp]] — Retrieve full details for a known book identifier.
+- [[query|ListBooksGrpc]] — Upstream gRPC contract on [[service|catalog-api]].
+- [[adr|adr-003-separate-mcp-tools-resources-and-prompts]] — Separation of MCP tools, resources, and prompts.
+- [[adr|adr-005-authenticate-and-govern-mcp-calls]] — Authentication and default-deny tool governance.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.json"
+	title="Search catalog MCP tool schema"
+	maxHeight="500"
+	search="true"
+/>

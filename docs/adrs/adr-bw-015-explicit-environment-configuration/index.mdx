@@ -3,7 +3,7 @@ id: adr-bw-015-explicit-environment-configuration
 name: "ADR-BW-015: Separate logical architecture from environment configuration"
 version: 1.0.0
 summary: Document configured dependencies and environment differences explicitly instead of inferring production infrastructure from local orchestration.
-status: proposed
+status: accepted
 date: 2026-11-07
 owners:
   - platform-engineering-team
@@ -19,13 +19,16 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field                  | Value                                                                                                                                               |
-| :--------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**             | Proposed                                                                                                                                            |
-| **Date**               | 2026-11-07                                                                                                                                          |
-| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                 |
-| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                |
-| **Related ADRs**       | [[adr\|adr-bw-003-aspire-shared-service-defaults]], [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-013-opentelemetry-observability]] |
+| Field | Value |
+| :---- | :---- |
+
+    param($m)
+    $m.Value -replace "Proposed", "Accepted"
+
+| **Date** | 2026-11-07 |
+| **Owners** | [[team\|platform-engineering-team]] |
+| **Affected Resources** | [[domain\|bookworm]] |
+| **Related ADRs** | [[adr\|adr-bw-003-aspire-shared-service-defaults]], [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-013-opentelemetry-observability]] |
 
 ## Context & Problem Statement
 

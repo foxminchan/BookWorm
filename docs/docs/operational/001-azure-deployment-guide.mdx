@@ -35,6 +35,8 @@ az login
 az account set --subscription "<SUBSCRIPTION_ID>"
 az containerapp list --resource-group "<RESOURCE_GROUP>" \
   --query "[].{Name:name, Status:properties.runningStatus, LatestRevision:properties.latestRevisionName}" -o table
+az resource list --resource-group "<RESOURCE_GROUP>" --resource-type "Microsoft.DurableTask/schedulers" \
+  --query "[].{Name:name, Location:location, ProvisioningState:properties.provisioningState}" -o table
 ```
 
 ## Procedure

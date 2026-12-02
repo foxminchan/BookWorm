@@ -1,0 +1,11 @@
+---
+createdAt: 2026-11-19
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+---
+
+### 2026-11-19 — Durable Functions Checkout Saga Correlation
+
+- Updated checkout orchestration handling in `[[service|order-orchestration]]` from the PostgreSQL/Wolverine saga (`[[adr|adr-002-finance-postgresql-message-persistence]]`, superseded) to an Azure Durable Functions orchestrator keyed by `OrderId` in commit `4cd31e716` ([[adr|adr-bw-020-durable-functions-order-saga]]).

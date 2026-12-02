@@ -1,0 +1,35 @@
+---
+createdAt: 2026-12-03
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+---
+
+### 2026-12-03 — Managed Saga State & Entra Agent Identities
+
+- Adopted Azure Durable Task Scheduler (`[[container|finance-taskhub]]`) for `[[service|order-orchestration]]` workflow state, durable timers, and execution history ([[adr|adr-bw-025-durable-task-scheduler-managed-state]]).
+- Provisioned dedicated Microsoft Entra Agent Identities with federated identity credentials for OBO token delegation across `[[service|chat-api]]`, `[[service|rating-api]]`, and `[[service|mcp-server]]` ([[adr|adr-bw-026-entra-agent-identities-isolation]]).
+
+### 2026-12-01 — Modularized Building Blocks & Idempotency Header Alignment
+
+- Split the monolithic `BookWorm.Chassis` building block into capability-based modules (Core, `.Endpoints`, `.Security`, `.AI`, `.EventBus`, `.Data`, `.Http`) in commit `723d97e20` ([[adr|adr-bw-024-chassis-capability-modules]]).
+- Standardized order mutation idempotency headers from `x-request-id` to `Request-Id` in commit `5422ca1f7`.
+
+### 2026-11-28 — Polyglot Persistence Strategy & Contract Alignment
+
+- Formalized purpose-matched persistence across PostgreSQL, Azure Cosmos DB, Redis, and Qdrant ([[adr|adr-bw-019-polyglot-persistence-strategy]]).
+- Aligned message schemas with base `IntegrationEvent` metadata and re-scoped `[[service|sendgrid-api]]` to SMTP relay in commit `94a255663`.
+
+### 2026-11-22 — Next.js Multi-Zone Storefront Decoupling & Dead-Letter Channels
+
+- Decoupled customer-facing web surfaces into independent Next.js zones (`[[service|storefront-app]]` and `[[service|commerce-app]]`) behind the API gateway in commit `62412e0b9` ([[adr|adr-bw-023-nextjs-multizone-gateway-routing]]).
+- Added dead-letter queue channels and ETag OpenAPI transformers in commit `27cb486eb`.
+
+### 2026-11-19 — Platform Modernization Milestone
+
+- Completed major bounded-context modernizations in commit `4cd31e716`: Azure Cosmos DB migration for `[[service|rating-api]]`, stateless MailKit SMTP delivery for `[[service|notification-api]]`, Azure Durable Functions saga for `[[service|order-orchestration]]`, and Blob-backed AG-UI sessions for `[[service|chat-api]]`.
+
+### 2026-05-07 — Event Bus Migration to WolverineFx
+
+- Migrated asynchronous integration messaging and transactional outbox/inbox pipelines from MassTransit to WolverineFx over Kafka in commit `ecac6d5f5`.

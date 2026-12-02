@@ -1,0 +1,19 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "RecommendBooksPromptMcp",
+	"type": "object",
+	"properties": {
+		"genre": {
+			"type": ["string", "null"]
+		},
+		"priceRange": {
+			"type": ["string", "null"]
+		},
+		"preferredAuthors": {
+			"type": ["string", "null"]
+		},
+		"readerProfile": {
+			"type": ["string", "null"]
+		}
+	}
+}

@@ -1,0 +1,24 @@
+---
+createdAt: 2026-11-23
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+  - content: Breaking change
+    backgroundColor: red
+    textColor: red
+---
+
+### 2026-11-23 — Redis Idempotency Guard & MailKit Resilience
+
+- Added Redis-backed 24-hour integration event idempotency guards (`IIntegrationEventIdempotencyGuard`) across `[[command|PlaceOrderCommand]]`, `[[command|CompleteOrderCommand]]`, and `[[command|CancelOrderCommand]]` handlers in commit `9412e794d`.
+- Hardened MailKit SMTP client resilience and dead-letter routing to `[[channel|bookworm.{env}.notification.dead-letter-queue]]` across commits `92f2074db` and `9412e794d`.
+
+### 2026-11-19 — Stateless MailKit SMTP Migration & Outbox Retirement
+
+- Retired the PostgreSQL email outbox (`NotificationDbContext`, `Outbox`, `EmailOutboxService`) and hourly Scheduler maintenance jobs (`ResendErrorEmailIntegrationEvent`, `CleanUpSentEmailIntegrationEvent`) in commit `4cd31e716`.
+- Migrated to stateless Kafka command consumption with MailKit SMTP delivery over TLS port 587 via `[[service|sendgrid-api]]` and Polly retries, superseding [[adr|adr-002-notification-postgresql-email-outbox]], [[adr|adr-004-notification-scheduled-maintenance-boundary]], and [[adr|adr-002-durable-outbox-and-bounded-retries]].
+
+### 2026-05-07 — WolverineFx Event Bus Migration
+
+- Migrated Kafka integration command handlers from MassTransit to WolverineFx in commit `ecac6d5f5`.

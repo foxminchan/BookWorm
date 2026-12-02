@@ -1,0 +1,82 @@
+---
+id: finance-taskhub
+name: Finance Durable Task Hub
+version: 1.0.0
+summary: Azure Durable Task Scheduler hub owned by the Ordering bounded context for per-order checkout saga state, durable retry timers, and orchestration history.
+owners:
+  - commerce-fulfillment-team
+container_type: database
+badges:
+  - content: State Store
+    backgroundColor: blue
+    textColor: blue
+technology: azure-durable-task-scheduler
+authoritative: true
+access_mode: readWrite
+classification: confidential
+retention: persistent
+residency: eastasia
+purpose: Persist deterministic per-order orchestration state, 30-minute retry timers, and LIFO compensation progress for Order Orchestration.
+styles:
+  icon: /icons/database/taskhub.svg
+---
+
+## Purpose & Ownership Boundary
+
+Finance Durable Task Hub is the orchestration state store owned exclusively by [[service|order-orchestration]] in the [[domain|ordering]] bounded context. It persists one durable workflow instance per Order ID in Azure Durable Task Scheduler (`finance-taskhub`), tracking basket-cleanup retry timers and compensation steps without requiring a PostgreSQL database.
+
+:::warning
+**Authoritative for workflow state only:** Finance Durable Task Hub is authoritative for coordination saga state (`Placed`, `BasketDeletionFailed`, `Completed`, `Cancelled`, `Failed`), not for commercial Order status. [[container|order-database]] remains the sole system of record for Order aggregates (`New`, `Completed`, `Cancelled`).
+:::
+
+## Data Store Profile
+
+| Property                            | Value                                                                                            |
+| :---------------------------------- | :----------------------------------------------------------------------------------------------- |
+| **Bounded Context / Owner**         | [[domain\|ordering]] — [[team\|commerce-fulfillment-team]]                                       |
+| **Engine / Technology**             | Azure Durable Task Scheduler (Durable Task Scheduler emulator locally, Consumption SKU in Azure) |
+| **Store Type**                      | Database / Durable Orchestration State Store                                                     |
+| **Primary Writer(s)**               | [[service\|order-orchestration]]                                                                 |
+| **Primary Reader(s)**               | [[service\|order-orchestration]]                                                                 |
+| **Authoritative / Source of Truth** | Authoritative for coordination saga state (derived from [[service\|order-api]] events)           |
+| **Data Classification**             | Confidential (orchestration input carries customer full name and email address)                  |
+| **Retention / TTL Policy**          | Persistent per-order orchestration history                                                       |
+
+## Logical Data Layout & Key Patterns
+
+| Entity / Key Pattern          | Stored Data                                                                                 | Retention / Lifecycle           | Update Trigger                                                                                            |
+| :---------------------------- | :------------------------------------------------------------------------------------------ | :------------------------------ | :-------------------------------------------------------------------------------------------------------- |
+| Instance ID (`{OrderId}`)     | Deterministic order coordination saga instance keyed by Order ID                            | Persistent                      | Created on [[event\|UserCheckedOutIntegrationEvent]]. Duplicate checkout events target the same instance. |
+| Custom status (`OrderStatus`) | Workflow phase (`Placed`, `BasketDeletionFailed`, `Completed`, `Cancelled`, `Failed`)       | Updated per transition          | Updated on external events, retry attempts, and terminal outcomes.                                        |
+| Orchestration input & history | Order ID, Basket ID, customer name/email, total amount, attempt count, and activity history | Persistent                      | Written at start and appended on each replay-safe activity or external event.                             |
+| Durable timers (`30 minutes`) | Bounded retry schedule (up to `3` attempts) for [[command\|PlaceOrderCommand]]              | Cleared on completion or cancel | Fires when neither [[event\|BasketDeletedCompleteIntegrationEvent]] nor failure arrives before timeout.   |
+
+## Consistency, Isolation & Security Guardrails
+
+- **Deterministic instance keying:** Using `OrderId` as the Durable Functions instance ID prevents duplicate checkout events from starting parallel sagas for the same order.
+- **Dedicated task hub isolation:** Only [[service|order-orchestration]] connects to `finance-taskhub`. No other BookWorm service reads or mutates this task hub.
+- **Least-privilege identity & PII:** Cloud deployments authenticate via Azure Managed Identity RBAC (`DTS_CONNECTION_STRING` and `TASKHUB_NAME`). Because orchestration inputs carry customer email and name, restrict task hub inspection access to authorized operators.
+
+## Operational & Resilience Notes
+
+<AccordionGroup>
+<Accordion title="Hosting, scaling, and environment parity">
+
+- **Local vs. Cloud:** Local development runs the Aspire Durable Task Scheduler emulator with persistent container lifetime. Cloud deployments provision an Azure Durable Task Scheduler resource (`finance-taskhub`) via Bicep alongside Azure Functions host storage.
+- **Replay safety:** Orchestrator code must remain deterministic across replays. External side effects (such as publishing Kafka commands) execute strictly inside Durable Activities rather than directly in the orchestrator loop.
+
+</Accordion>
+</AccordionGroup>
+
+## Architecture Visualizations
+
+<NodeGraph />
+
+## Related Documentation
+
+- [[service|order-orchestration]] — Owning Durable Functions orchestrator and Kafka triggers.
+- [[container|order-database]] — Authoritative PostgreSQL store for commercial Order state.
+- [[adr|adr-bw-020-durable-functions-order-saga]] — Decision to coordinate checkout sagas with Azure Durable Functions.
+- [[adr|adr-bw-025-durable-task-scheduler-managed-state]] — Decision to persist Finance orchestration state in Azure Durable Task Scheduler.
+- [[adr|adr-001-finance-persisted-order-saga]] — Finance saga persistence and deterministic keying decision.
+- [Understand Order and Finance Status](/BookWorm/docs/domains/ordering/1.0.0/guides/understand-order-and-finance-status) — Separation between Order status and Finance orchestration.

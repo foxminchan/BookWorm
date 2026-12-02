@@ -78,16 +78,23 @@ az containerapp revision restart --name "<APP_NAME>" --resource-group "<RESOURCE
 		title="Scaling & Cost Guardrails"
 		description="Manual replica overrides, concurrency/KEDA limits, and pausing non-production environments."
 	/>
+	<Tile
+		icon="ShieldCheckIcon"
+		href="/docs/custom/operational/008-cicd-security-and-automation"
+		title="CI/CD, Security Gates & Automation"
+		description="Pipeline quality gates, SAST/Sonar/SBOM guardrails, agentic triage boundaries, and gh CLI triage."
+	/>
 </Tiles>
 
 ### By Operational Domain
 
-| Guide                                                             | Primary Role   | When to Use                                                                                       |
-| :---------------------------------------------------------------- | :------------- | :------------------------------------------------------------------------------------------------ |
-| [[doc\|operational/003-incident-response-and-runbooks]]           | SRE / Incident | During an active outage, `5xx` spike, stalled checkout, search lag, or AI/PII degradation         |
-| [[doc\|operational/002-observability-and-diagnostics]]            | SRE / Incident | When investigating alerts, tracing requests, checking saturation, or querying KQL logs            |
-| [[doc\|operational/005-backup-restore-and-dr]]                    | SRE / Incident | During data corruption, accidental deletion, regional outage, or scheduled DR drills              |
-| [[doc\|operational/001-azure-deployment-guide]]                   | Cloud / DevOps | When deploying releases, promoting environments, shifting revision traffic, or rolling back       |
-| [[doc\|operational/007-scaling-and-cost-guardrails]]              | Cloud / DevOps | During traffic spikes requiring manual scale overrides or when pausing non-prod spend             |
-| [[doc\|operational/004-security-hardening-checklist]]             | SecOps         | Before promoting an environment to Production or during periodic posture audits                   |
-| [[doc\|operational/006-secrets-certificates-and-secops-rotation]] | SecOps         | When rotating credentials, inspecting certificates, revoking compromised keys, or auditing access |
+| Guide                                                             | Primary Role    | When to Use                                                                                       |
+| :---------------------------------------------------------------- | :-------------- | :------------------------------------------------------------------------------------------------ |
+| [[doc\|operational/003-incident-response-and-runbooks]]           | SRE / Incident  | During an active outage, `5xx` spike, stalled checkout, search lag, or AI/PII degradation         |
+| [[doc\|operational/002-observability-and-diagnostics]]            | SRE / Incident  | When investigating alerts, tracing requests, checking saturation, or querying KQL logs            |
+| [[doc\|operational/005-backup-restore-and-dr]]                    | SRE / Incident  | During data corruption, accidental deletion, regional outage, or scheduled DR drills              |
+| [[doc\|operational/001-azure-deployment-guide]]                   | Cloud / DevOps  | When deploying releases, promoting environments, shifting revision traffic, or rolling back       |
+| [[doc\|operational/007-scaling-and-cost-guardrails]]              | Cloud / DevOps  | During traffic spikes requiring manual scale overrides or when pausing non-prod spend             |
+| [[doc\|operational/004-security-hardening-checklist]]             | SecOps          | Before promoting an environment to Production or during periodic posture audits                   |
+| [[doc\|operational/006-secrets-certificates-and-secops-rotation]] | SecOps          | When rotating credentials, inspecting certificates, revoking compromised keys, or auditing access |
+| [[doc\|operational/008-cicd-security-and-automation]]             | SecOps / DevOps | When triaging CI/CD failures, checking SAST/SBOM gates, or auditing agentic workflows             |

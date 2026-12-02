@@ -3,7 +3,7 @@ id: adr-bw-007-derived-eventually-consistent-views
 name: "ADR-BW-007: Distinguish authoritative state from derived views"
 version: 1.0.0
 summary: Treat search and rating projections as derived information with explicit consistency limits rather than alternative sources of truth.
-status: proposed
+status: accepted
 date: 2026-11-07
 owners:
   - architecture-enabling-team
@@ -24,13 +24,16 @@ decisionMakers:
 x-scope: "Whole system (especially Catalog and Reviews)"
 ---
 
-| Field                  | Value                                                                                                                                                                                                               |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Status**             | Proposed                                                                                                                                                                                                            |
-| **Date**               | 2026-11-07                                                                                                                                                                                                          |
-| **Owners**             | [[team\|architecture-enabling-team]]                                                                                                                                                                                |
-| **Affected Resources** | [[domain\|bookworm]], [[system\|product-catalog-system]], [[system\|rating-system]]                                                                                                                                 |
-| **Related ADRs**       | [[adr\|adr-bw-006-service-owned-business-state]], [[adr\|adr-002-hybrid-vector-search-qdrant]], [[adr\|adr-006-reviews-rating-projection-on-book]], [[adr\|adr-002-publish-feedback-events-for-catalog-projection]] |
+| Field | Value |
+| :---- | :---- |
+
+    param($m)
+    $m.Value -replace "Proposed", "Accepted"
+
+| **Date** | 2026-11-07 |
+| **Owners** | [[team\|architecture-enabling-team]] |
+| **Affected Resources** | [[domain\|bookworm]], [[system\|product-catalog-system]], [[system\|rating-system]] |
+| **Related ADRs** | [[adr\|adr-bw-006-service-owned-business-state]], [[adr\|adr-002-hybrid-vector-search-qdrant]], [[adr\|adr-006-reviews-rating-projection-on-book]], [[adr\|adr-002-publish-feedback-events-for-catalog-projection]] |
 
 ## Context & Problem Statement
 

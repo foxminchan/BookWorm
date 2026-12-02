@@ -3,7 +3,7 @@ id: adr-bw-014-composable-ai-governance
 name: "ADR-BW-014: Compose shared governance on each enabled AI path"
 version: 1.0.0
 summary: Reuse privacy, guardrail, and policy mechanisms across Chat and Rating while verifying registration and permissions on each model and tool path.
-status: proposed
+status: accepted
 date: 2026-11-07
 owners:
   - ai-capabilities-team
@@ -25,13 +25,16 @@ decisionMakers:
 x-scope: "Whole system (Chat API, Rating API, MCP Tools)"
 ---
 
-| Field                  | Value                                                                                                                                                                                                                                                    |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**             | Proposed                                                                                                                                                                                                                                                 |
-| **Date**               | 2026-11-07                                                                                                                                                                                                                                               |
-| **Owners**             | [[team\|ai-capabilities-team]]                                                                                                                                                                                                                           |
-| **Affected Resources** | [[domain\|bookworm]], [[system\|chat-system]], [[system\|rating-system]], [[service\|chat-api]], [[service\|rating-api]], [[service\|mcp-server]], [[service\|presidio-api]]                                                                             |
-| **Related ADRs**       | [[adr\|adr-002-fail-closed-pii-middleware]], [[adr\|adr-005-govern-agent-tools-per-agent]], [[adr\|adr-004-read-only-governed-feedback-summarization]], [[adr\|adr-001-use-presidio-analyze-for-pii-detection]], [[adr\|adr-002-anonymize-detected-pii]] |
+| Field | Value |
+| :---- | :---- |
+
+    param($m)
+    $m.Value -replace "Proposed", "Accepted"
+
+| **Date** | 2026-11-07 |
+| **Owners** | [[team\|ai-capabilities-team]] |
+| **Affected Resources** | [[domain\|bookworm]], [[system\|chat-system]], [[system\|rating-system]], [[service\|chat-api]], [[service\|rating-api]], [[service\|mcp-server]], [[service\|presidio-api]] |
+| **Related ADRs** | [[adr\|adr-002-fail-closed-pii-middleware]], [[adr\|adr-005-govern-agent-tools-per-agent]], [[adr\|adr-004-read-only-governed-feedback-summarization]], [[adr\|adr-001-use-presidio-analyze-for-pii-detection]], [[adr\|adr-002-anonymize-detected-pii]] |
 
 ## Context & Problem Statement
 

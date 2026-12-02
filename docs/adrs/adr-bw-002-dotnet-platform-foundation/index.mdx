@@ -3,7 +3,7 @@ id: adr-bw-002-dotnet-platform-foundation
 name: "ADR-BW-002: Retain the established .NET platform foundation"
 version: 1.0.0
 summary: Use the repository's .NET and C# baseline and centralized dependency practices for application services.
-status: proposed
+status: accepted
 date: 2026-11-07
 owners:
   - architecture-enabling-team
@@ -18,13 +18,16 @@ decisionMakers:
 x-scope: "Whole system (backend services)"
 ---
 
-| Field                  | Value                                                                                              |
-| :--------------------- | :------------------------------------------------------------------------------------------------- |
-| **Status**             | Proposed                                                                                           |
-| **Date**               | 2026-11-07                                                                                         |
-| **Owners**             | [[team\|architecture-enabling-team]]                                                               |
-| **Affected Resources** | [[domain\|bookworm]]                                                                               |
-| **Related ADRs**       | [[adr\|adr-bw-003-aspire-shared-service-defaults]], [[adr\|adr-bw-009-local-cqrs-building-blocks]] |
+| Field | Value |
+| :---- | :---- |
+
+    param($m)
+    $m.Value -replace "Proposed", "Accepted"
+
+| **Date** | 2026-11-07 |
+| **Owners** | [[team\|architecture-enabling-team]] |
+| **Affected Resources** | [[domain\|bookworm]] |
+| **Related ADRs** | [[adr\|adr-bw-003-aspire-shared-service-defaults]], [[adr\|adr-bw-009-local-cqrs-building-blocks]] |
 
 ## Context & Problem Statement
 

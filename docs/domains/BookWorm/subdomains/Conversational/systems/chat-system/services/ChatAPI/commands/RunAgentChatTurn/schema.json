@@ -1,0 +1,80 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "RunAgentChatTurn",
+	"type": "object",
+	"required": ["threadId", "runId", "messages"],
+	"properties": {
+		"threadId": {
+			"type": "string",
+			"minLength": 1
+		},
+		"runId": {
+			"type": "string",
+			"minLength": 1
+		},
+		"state": {
+			"type": ["object", "null"]
+		},
+		"messages": {
+			"type": "array",
+			"minItems": 1,
+			"items": {
+				"type": "object",
+				"required": ["id", "role"],
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1
+					},
+					"role": {
+						"type": "string",
+						"enum": ["user", "assistant", "system", "tool", "developer"]
+					},
+					"name": {
+						"type": ["string", "null"]
+					},
+					"content": {
+						"type": ["string", "array", "null"],
+						"maxLength": 2000
+					}
+				}
+			}
+		},
+		"tools": {
+			"type": ["array", "null"],
+			"items": {
+				"type": "object",
+				"required": ["name", "description", "parameters"],
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"description": {
+						"type": "string"
+					},
+					"parameters": {
+						"type": "object"
+					}
+				}
+			}
+		},
+		"context": {
+			"type": ["array", "null"],
+			"items": {
+				"type": "object",
+				"required": ["description", "value"],
+				"properties": {
+					"description": {
+						"type": "string"
+					},
+					"value": {
+						"type": "string"
+					}
+				}
+			}
+		},
+		"forwardedProps": {
+			"type": ["object", "null"]
+		}
+	}
+}

@@ -1,0 +1,19 @@
+---
+createdAt: 2026-12-03
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+  - content: Data migration
+    backgroundColor: amber
+    textColor: amber
+---
+
+### 2026-12-03 — Azure Durable Task Scheduler Managed State
+
+- Configured `[[service|order-orchestration]]` to persist orchestration state, 30-minute durable retry timers, and execution history in Azure Durable Task Scheduler (`[[container|finance-taskhub]]`) using the `azureManaged` storage provider and `DefaultAzure` Managed Identity ([[adr|adr-bw-025-durable-task-scheduler-managed-state]]).
+
+### 2026-11-19 — Azure Durable Functions Saga Migration
+
+- Replaced the PostgreSQL/Wolverine saga state machine (`[[adr|adr-002-finance-postgresql-message-persistence]]`, superseded) with an Azure Durable Functions orchestrator (`OrderOrchestrator`) keyed by `OrderId` in commit `4cd31e716` ([[adr|adr-bw-020-durable-functions-order-saga]]).
+- Retired `PlaceOrderTimeoutIntegrationEvent` and introduced LIFO compensation handling for `[[event|BasketDeletedFailedIntegrationEvent]]` via `[[command|DeleteBasketFailedCommand]]`.

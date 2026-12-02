@@ -3,7 +3,7 @@ id: adr-bw-018-single-source-decision-documentation
 name: "ADR-BW-018: Maintain one authoritative resource per architecture decision"
 version: 1.0.0
 summary: Store whole-system ADRs at the catalog root, preserve existing system ADRs, and make arc42 section 9 a reference register.
-status: proposed
+status: accepted
 date: 2026-11-07
 owners:
   - architecture-enabling-team
@@ -18,13 +18,16 @@ decisionMakers:
 x-scope: "Whole system (documentation and governance)"
 ---
 
-| Field                  | Value                                                                                                    |
-| :--------------------- | :------------------------------------------------------------------------------------------------------- |
-| **Status**             | Proposed                                                                                                 |
-| **Date**               | 2026-11-07                                                                                               |
-| **Owners**             | [[team\|architecture-enabling-team]]                                                                     |
-| **Affected Resources** | [[domain\|bookworm]]                                                                                     |
-| **Related ADRs**       | [[adr\|adr-bw-016-layered-architecture-verification]], [[adr\|adr-bw-017-compatible-contract-evolution]] |
+| Field | Value |
+| :---- | :---- |
+
+    param($m)
+    $m.Value -replace "Proposed", "Accepted"
+
+| **Date** | 2026-11-07 |
+| **Owners** | [[team\|architecture-enabling-team]] |
+| **Affected Resources** | [[domain\|bookworm]] |
+| **Related ADRs** | [[adr\|adr-bw-016-layered-architecture-verification]], [[adr\|adr-bw-017-compatible-contract-evolution]] |
 
 ## Context & Problem Statement
 

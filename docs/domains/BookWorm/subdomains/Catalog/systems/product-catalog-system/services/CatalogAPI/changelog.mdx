@@ -1,0 +1,26 @@
+---
+createdAt: 2026-11-28
+badges:
+  - content: Architecture change
+    backgroundColor: blue
+    textColor: blue
+  - content: Contract update
+    backgroundColor: amber
+    textColor: amber
+---
+
+### 2026-11-28 — Book & Rating Failure Schema Alignment
+
+- Updated `[[command|CreateBook]]`, `[[command|UpdateBook]]`, and `[[event|BookUpdatedRatingFailedIntegrationEvent]]` schemas to align required authoring properties and inherited `IntegrationEvent` fields in commit `94a255663`.
+
+### 2026-11-23 — Rating Projection Idempotency Guard
+
+- Added Redis-backed integration event idempotency guards for `[[event|FeedbackCreatedIntegrationEvent]]` and `[[event|FeedbackDeletedIntegrationEvent]]` consumers in commit `9412e794d`.
+
+### 2026-11-22 — ETag OpenAPI Concurrency Support
+
+- Integrated the ETag OpenAPI transformer and conditional request headers across Catalog read endpoints in commit `27cb486eb`.
+
+### 2026-10-05 — Offloaded Vector Indexing to Catalog Ingestion
+
+- Separated asynchronous Qdrant vector indexing from `[[service|catalog-api]]` into `[[service|catalog-ingestion]]` in commit `ec6d56cb0`.

@@ -1,0 +1,72 @@
+---
+id: adr-bw-026-entra-agent-identities-isolation
+name: "ADR-BW-026: Isolate AI agent permissions with Microsoft Entra Agent Identities"
+version: 1.0.0
+summary: Provision dedicated Microsoft Entra Agent Identities with federated identity credentials for On-Behalf-Of (OBO) token exchange instead of sharing parent service credentials.
+status: accepted
+date: 2026-12-03
+owners:
+  - platform-engineering-team
+appliesTo:
+  - type: service
+    id: chat-api
+  - type: service
+    id: rating-api
+  - type: service
+    id: mcp-server
+  - type: service
+    id: oauth-api
+  - type: agent
+    id: book-agent
+  - type: agent
+    id: book-catalog-researcher
+  - type: agent
+    id: book-recommendation-researcher
+  - type: agent
+    id: qa-agent
+  - type: agent
+    id: rating-agent
+related:
+  - id: adr-bw-014-composable-ai-governance
+  - id: adr-005-govern-agent-tools-per-agent
+decisionMakers:
+  - platform-engineering-team
+  - ai-capabilities-team
+  - architecture-enabling-team
+x-scope: "AI agent identity and token delegation"
+---
+
+| Field                  | Value                                                                                                                                                                                                                                               |
+| :--------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                                                                                                                                                            |
+| **Date**               | 2026-12-03                                                                                                                                                                                                                                          |
+| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                                                                                                                 |
+| **Affected Resources** | [[service\|chat-api]], [[service\|rating-api]], [[service\|mcp-server]], [[service\|oauth-api]], [[agent\|book-agent]], [[agent\|book-catalog-researcher]], [[agent\|book-recommendation-researcher]], [[agent\|qa-agent]], [[agent\|rating-agent]] |
+| **Related ADRs**       | [[adr\|adr-bw-014-composable-ai-governance]], [[adr\|adr-005-govern-agent-tools-per-agent]]                                                                                                                                                         |
+
+## Context & Problem Statement
+
+BookWorm AI agents execute downstream calls across [[service|chat-api]], [[service|rating-api]], and [[service|mcp-server]] on behalf of signed-in customers. Sharing a single parent service principal or forwarding raw user tokens across agent hops blurs audit attribution and prevents least-privilege identity isolation between user actions and autonomous or delegated agent actions.
+
+## Decision Drivers
+
+- **Identity isolation:** Separate agent identities from end-user identities and parent service principals in [[service|oauth-api]] audit logs and token claims.
+- **Least-privilege OBO delegation:** Exchange caller assertions via On-Behalf-Of (OBO) with explicit agent identity bindings and scoped downstream tokens (`api://<clientId>/.default`).
+- **Zero static secrets:** Use Microsoft Entra Federated Identity Credentials (FICs) trusting the parent Entra ID service principal (`api://AzureADTokenExchange`) in Azure deployments.
+- **Local developer ergonomics:** Allow local development to run without provisioning Microsoft Graph agent applications.
+
+## Options Considered
+
+| Option                                           | Pros                                                                                   | Cons                                                                                               |
+| :----------------------------------------------- | :------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| **Entra Agent Identities with OBO FIC (Chosen)** | Distinct agent principal attribution, secretless federated OBO exchange, per-agent IDs | Provisioned in Azure publish mode only; local run mode falls back to parent app user OBO           |
+| **Shared parent service principal (app-only)**   | Simple single-app setup                                                                | Loses caller user context and grants every agent the parent service's full permissions             |
+| **Raw user bearer token passthrough**            | Zero token exchange overhead                                                           | Cannot distinguish direct user calls from agent-initiated calls or apply per-agent identity policy |
+
+## Decision & Consequences
+
+**Chosen Option:** Provision an Entra Agent Identity Blueprint alongside dedicated `BookWorm Chat Agent` and `BookWorm Rating Agent` registrations in Azure publish mode, each bound via a Federated Identity Credential trusting the parent Entra ID service principal. [[service|chat-api]] and [[service|rating-api]] attach the resolved agent identity during outbound OBO token exchange to [[service|mcp-server]] and A2A targets, while local run mode omits agent identity overrides and falls back to standard user OBO using the local developer certificate credential.
+
+- **Positive:** Downstream services (`[[service|mcp-server]]`, `[[service|rating-api]]`) validate standard JWT bearer tokens while preserving distinct agent and user delegation boundaries.
+- **Positive:** No client secrets are stored or rotated for agent OBO token exchange in Azure.
+- **Negative:** Local development does not exercise distinct Entra Agent Identity claims, so operators must verify FIC bindings and `AgentIdentities` environment outputs in Azure deployments.
