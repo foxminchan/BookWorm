@@ -11,7 +11,7 @@ const basketsMap = new Map<string, CustomerBasket>(
 );
 
 function loadFromStorage(): Map<string, CustomerBasket> {
-  if (typeof globalThis.sessionStorage === "undefined") {
+  if (globalThis.sessionStorage === undefined) {
     return basketsMap;
   }
   try {
@@ -27,7 +27,7 @@ function loadFromStorage(): Map<string, CustomerBasket> {
 }
 
 function saveToStorage(map: Map<string, CustomerBasket>): void {
-  if (typeof globalThis.sessionStorage === "undefined") {
+  if (globalThis.sessionStorage === undefined) {
     return;
   }
   try {
@@ -80,7 +80,7 @@ export const basketStore = {
         basketsMap.set(basket.id, basket);
       }
     });
-    if (typeof globalThis.sessionStorage !== "undefined") {
+    if (globalThis.sessionStorage !== undefined) {
       try {
         globalThis.sessionStorage.removeItem(STORAGE_KEY);
       } catch {

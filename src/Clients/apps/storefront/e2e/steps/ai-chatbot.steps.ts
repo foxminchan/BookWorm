@@ -23,12 +23,14 @@ Given("AI features are enabled", async ({ page }) => {
 
     const origFetch = globalThis.fetch.bind(globalThis);
     globalThis.fetch = async (input, init) => {
-      const url =
-        typeof input === "string"
-          ? input
-          : input instanceof Request
-            ? input.url
-            : String(input);
+      let url: string;
+      if (typeof input === "string") {
+        url = input;
+      } else if (input instanceof Request) {
+        url = input.url;
+      } else {
+        url = String(input);
+      }
 
       if (url.includes("/api/copilotkit")) {
         const mockStatus = (

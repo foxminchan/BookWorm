@@ -178,7 +178,7 @@ jobs:
 
       - name: 🌐 Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: bun x playwright install chromium
+        run: bun run playwright:install:browser
 
   e2e-backoffice:
     name: 🎭 E2E (Backoffice)
@@ -216,7 +216,7 @@ jobs:
 
       - name: 🌐 Install Playwright Chromium Dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: bun x playwright install-deps chromium
+        run: bun run playwright:install:deps
 
       - name: 🌐 Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
@@ -292,7 +292,7 @@ jobs:
 
       - name: 🌐 Install Playwright Chromium Dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: bun x playwright install-deps chromium
+        run: bun run playwright:install:deps
 
       - name: 🌐 Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'

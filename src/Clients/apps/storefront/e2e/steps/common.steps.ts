@@ -124,7 +124,7 @@ When("I click {string}", async ({ page }, buttonText: string) => {
 // URL assertions
 Then("the URL should contain {string}", async ({ page }, urlPart: string) => {
   await expect(page).toHaveURL(
-    new RegExp(urlPart.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+    new RegExp(urlPart.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)),
   );
 });
 
