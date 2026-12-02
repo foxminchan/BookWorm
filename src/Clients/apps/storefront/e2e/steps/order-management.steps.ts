@@ -18,8 +18,7 @@ Given("I have placed multiple orders", async ({ ordersPage }) => {
 
 Given("I have an order in my history", async ({ ordersPage }) => {
   await ordersPage.navigate();
-  const count = await ordersPage.getOrdersCount();
-  expect(count).toBeGreaterThan(0);
+  await ordersPage.assertNotEmpty();
 });
 
 Given("I have orders with different statuses", async ({ ordersPage }) => {
@@ -34,13 +33,35 @@ Given(
 );
 
 Given("I am a new customer with no orders", async ({ page }) => {
-  await page.route("**/api/v1/orders*", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ items: [], totalCount: 0 }),
-    }),
-  );
+  await page.addInitScript(() => {
+    const origOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (
+      method: string,
+      url: string | URL,
+      async?: boolean,
+      username?: string | null,
+      password?: string | null,
+    ) {
+      let targetUrl = typeof url === "string" ? url : url.toString();
+      if (
+        method.toUpperCase() === "GET" &&
+        targetUrl.includes("/ordering/api/v1/orders") &&
+        !/\/ordering\/api\/v1\/orders\/[^?]/.test(targetUrl)
+      ) {
+        const parsed = new URL(targetUrl, globalThis.location.origin);
+        parsed.searchParams.set("pageIndex", "9999");
+        targetUrl = parsed.toString();
+      }
+      return origOpen.call(
+        this,
+        method,
+        targetUrl,
+        async ?? true,
+        username ?? null,
+        password ?? null,
+      );
+    };
+  });
 });
 
 When("I navigate to my orders page", async ({ ordersPage }) => {
@@ -136,6 +157,9 @@ Then("I should only see completed orders", async ({ ordersPage }) => {
 Given(
   "I have just completed a purchase",
   async ({ checkoutConfirmationPage }) => {
+    await checkoutConfirmationPage.navigateWithOrderId(
+      "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
+    );
     await checkoutConfirmationPage.assertConfirmationVisible();
   },
 );

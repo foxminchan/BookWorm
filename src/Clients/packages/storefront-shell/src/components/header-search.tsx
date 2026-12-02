@@ -57,6 +57,7 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
   const router = useRouter();
   const { isOpen, close, toggle, handleMouseEnter, handleMouseLeave } =
     useDelayedToggle({ closeDelay: 150 });
+  const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const form = useForm({
     schema: searchFormSchema,
@@ -64,10 +65,34 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
   });
 
   useEffect(() => {
-    if (isOpen) {
-      searchInputRef.current?.focus();
+    const container = containerRef.current;
+    if (!container) {
+      return;
     }
-  }, [isOpen]);
+
+    container.addEventListener("mouseenter", handleMouseEnter);
+    container.addEventListener("mouseleave", handleMouseLeave);
+    return () => {
+      container.removeEventListener("mouseenter", handleMouseEnter);
+      container.removeEventListener("mouseleave", handleMouseLeave);
+    };
+  }, [handleMouseEnter, handleMouseLeave]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+
+    searchInputRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        close();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, close]);
 
   const handleSearch = (data: SearchFormValues) => {
     if (data.search.trim()) {
@@ -78,23 +103,13 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
   };
 
   return (
-    <div
-      className="relative"
-      role="search"
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-    >
+    <div ref={containerRef} className="relative" role="search">
       <Button
         type="button"
         variant="ghost"
         size="icon"
         className="size-9 rounded-full"
         onClick={toggle}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && isOpen) {
-            close();
-          }
-        }}
         aria-label="Search books"
         aria-expanded={isOpen}
         aria-haspopup="true"

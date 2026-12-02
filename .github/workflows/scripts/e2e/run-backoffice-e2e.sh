@@ -6,7 +6,7 @@ url="${BACKOFFICE_URL:-http://localhost:${port}/backoffice}"
 max_wait="${BACKOFFICE_WAIT_SECONDS:-60}"
 log_file="$(mktemp "${RUNNER_TEMP:-/tmp}/backoffice-dev.XXXXXX.log")"
 
-bun run dev -- --port "$port" > "$log_file" 2>&1 &
+./node_modules/.bin/turbo run dev --filter=@bookworm/backoffice -- --port "$port" > "$log_file" 2>&1 &
 dev_pid=$!
 
 cleanup() {
@@ -38,4 +38,4 @@ if [[ "$ready" != "true" ]]; then
   exit 1
 fi
 
-bun run test:e2e:ci
+./node_modules/.bin/turbo run test:e2e:ci --filter=@bookworm/backoffice

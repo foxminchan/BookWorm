@@ -58,16 +58,27 @@ export const basketHandlers = [
         );
       }
 
-      const basket = basketStore.createOrUpdate(
-        MOCK_USER_ID,
-        result.output.items.map((item) => ({
-          id: item.id,
-          quantity: item.quantity,
-          name: `Book ${item.id.substring(0, 8)}`,
-          price: 29.99,
-          priceSale: null,
-        })),
-      );
+      const existing = basketStore.get(MOCK_USER_ID);
+      const mergedItems = [...(existing?.items ?? [])];
+      for (const item of result.output.items) {
+        const existingIdx = mergedItems.findIndex((i) => i.id === item.id);
+        if (existingIdx >= 0) {
+          mergedItems[existingIdx] = {
+            ...mergedItems[existingIdx]!,
+            quantity: item.quantity,
+          };
+        } else {
+          mergedItems.push({
+            id: item.id,
+            quantity: item.quantity,
+            name: `Book ${item.id.substring(0, 8)}`,
+            price: 29.99,
+            priceSale: null,
+          });
+        }
+      }
+
+      const basket = basketStore.createOrUpdate(MOCK_USER_ID, mergedItems);
 
       const headers = new Headers();
       headers.set(HttpHeaders.Location, mockUrl(API_ENDPOINTS.basket.root));
@@ -96,18 +107,23 @@ export const basketHandlers = [
         return new HttpResponse(null, { status: 404 });
       }
 
-      basketStore.createOrUpdate(
+      const updatedBasket = basketStore.createOrUpdate(
         MOCK_USER_ID,
-        result.output.items.map((item) => ({
-          id: item.id,
-          quantity: item.quantity,
-          name: `Book ${item.id.substring(0, 8)}`,
-          price: 29.99,
-          priceSale: null,
-        })),
+        result.output.items.map((item) => {
+          const existingItem = existingBasket.items.find(
+            (i) => i.id === item.id,
+          );
+          return {
+            id: item.id,
+            quantity: item.quantity,
+            name: existingItem?.name || `Book ${item.id.substring(0, 8)}`,
+            price: existingItem?.price ?? 29.99,
+            priceSale: existingItem?.priceSale ?? null,
+          };
+        }),
       );
 
-      return new HttpResponse(null, { status: 204 });
+      return HttpResponse.json(updatedBasket, { status: 200 });
     }),
   ),
 

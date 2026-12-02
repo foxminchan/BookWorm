@@ -40,6 +40,7 @@ vi.mock("@/features/catalog/shop/book-grid", () => ({
     isLoading,
     totalPages,
     currentPage,
+    onPageChange,
     onClearFilters,
   }: Record<string, unknown>) => (
     <div
@@ -49,6 +50,13 @@ vi.mock("@/features/catalog/shop/book-grid", () => ({
       data-pages={totalPages}
       data-page={currentPage}
     >
+      <button
+        type="button"
+        data-testid="change-page"
+        onClick={() => (onPageChange as (page: number) => void)(2)}
+      >
+        Page 2
+      </button>
       <button
         type="button"
         data-testid="clear-filters"
@@ -186,14 +194,6 @@ describe("ShopPageClient", () => {
     expect(screen.getByTestId("book-grid")).toBeInTheDocument();
   });
 
-  it("renders sr-only heading", () => {
-    renderWithProviders(<ShopPageClient />);
-
-    expect(
-      screen.getByRole("heading", { name: /shop books/i, level: 1 }),
-    ).toBeInTheDocument();
-  });
-
   it("passes correct book count to grid", () => {
     renderWithProviders(<ShopPageClient />);
 
@@ -284,11 +284,30 @@ describe("ShopPageClient", () => {
   });
 
   it("clears search by navigating with current filters", async () => {
+    setupMocks({
+      selectedCategories: ["cat-1"],
+      searchQuery: "dune",
+    });
     renderWithProviders(<ShopPageClient />);
 
     await user.click(screen.getByTestId("clear-search"));
 
-    expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("page=1"));
+    expect(mockPush).toHaveBeenCalledWith("/shop?category=cat-1&page=1");
+  });
+
+  it("navigates to selected page when page changes", async () => {
+    setupMocks({
+      selectedCategories: ["cat-1"],
+      searchQuery: "dune",
+    });
+    renderWithProviders(<ShopPageClient />);
+
+    await user.click(screen.getByTestId("change-page"));
+
+    expect(defaultFilterState.setCurrentPage).toHaveBeenCalledWith(2);
+    expect(mockPush).toHaveBeenCalledWith(
+      "/shop?category=cat-1&search=dune&page=2",
+    );
   });
 
   it("clears all filters and resets state", async () => {

@@ -42,6 +42,7 @@
     "test:e2e:ui": "npx bddgen && npx playwright test --ui",
     "test:e2e:ci": "npx bddgen && npx playwright test --workers=4",
     "playwright:install": "playwright install --with-deps chromium",
+    "playwright:install:deps": "playwright install-deps chromium",
     "playwright:install:all": "playwright install --with-deps",
     "allure:generate": "allure generate --clean --config ./allurerc.mjs --output allure-report allure-results",
     "allure:open": "allure open --config ./allurerc.mjs allure-report",
@@ -85,7 +86,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@faker-js/faker": "^10.6.0",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

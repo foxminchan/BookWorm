@@ -4,7 +4,7 @@ import { type UseMutationOptions, useQueryClient } from "@tanstack/react-query";
 
 import ordersApiClient from "@workspace/api-client/ordering/orders";
 
-import { orderingKeys } from "../../keys";
+import { basketKeys, orderingKeys } from "../../keys";
 import { useMutationFromOptions } from "../../use-mutation-from-options";
 
 export default function useCreateOrder(
@@ -18,6 +18,9 @@ export default function useCreateOrder(
       onSuccess: () => {
         queryClient.invalidateQueries({
           queryKey: orderingKeys.orders.lists(),
+        });
+        queryClient.invalidateQueries({
+          queryKey: basketKeys.all,
         });
       },
     },

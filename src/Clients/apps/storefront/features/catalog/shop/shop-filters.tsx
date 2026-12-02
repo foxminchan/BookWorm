@@ -93,6 +93,7 @@ export default function ShopFilters({
         className="hidden w-64 shrink-0 space-y-6 md:block"
         aria-label="Filters"
       >
+        <h2 className="sr-only">Filters</h2>
         <PriceRangeFilter
           priceRange={priceRange}
           setPriceRange={setPriceRange}

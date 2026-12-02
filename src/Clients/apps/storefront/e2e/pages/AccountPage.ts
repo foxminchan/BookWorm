@@ -24,7 +24,7 @@ export class AccountPage extends BasePage {
 
   get deliveryAddressSection(): Locator {
     return this.page
-      .locator('[data-slot="card"]:has(h3:has-text("Delivery Address"))')
+      .locator('main div:has(> div h3:has-text("Delivery Address"))')
       .first();
   }
 
@@ -33,15 +33,15 @@ export class AccountPage extends BasePage {
   }
 
   get streetInput(): Locator {
-    return this.page.locator('input[name="street"]');
+    return this.page.locator("#address-street");
   }
 
   get cityInput(): Locator {
-    return this.page.locator('input[name="city"]');
+    return this.page.locator("#address-city");
   }
 
   get provinceInput(): Locator {
-    return this.page.locator('input[name="province"]');
+    return this.page.locator("#address-province");
   }
 
   get saveAddressButton(): Locator {

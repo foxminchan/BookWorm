@@ -2,23 +2,56 @@ import type { CustomerBasket } from "@workspace/types/basket";
 
 import basketsData from "../data/baskets.json";
 
+const STORAGE_KEY = "__msw_baskets__";
+
 const mockBaskets: CustomerBasket[] = basketsData;
 
 const basketsMap = new Map<string, CustomerBasket>(
   mockBaskets.map((basket) => [basket.id!, basket]),
 );
 
+function loadFromStorage(): Map<string, CustomerBasket> {
+  if (globalThis.sessionStorage === undefined) {
+    return basketsMap;
+  }
+  try {
+    const raw = globalThis.sessionStorage.getItem(STORAGE_KEY);
+    if (raw !== null) {
+      const entries = JSON.parse(raw) as Array<[string, CustomerBasket]>;
+      return new Map(entries);
+    }
+  } catch {
+    // Ignore storage errors and fall back to in-memory map
+  }
+  return basketsMap;
+}
+
+function saveToStorage(map: Map<string, CustomerBasket>): void {
+  if (globalThis.sessionStorage === undefined) {
+    return;
+  }
+  try {
+    globalThis.sessionStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(Array.from(map.entries())),
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export const MOCK_USER_ID = mockBaskets[0]?.id || "";
 
 export const basketStore = {
   get: (userId: string = MOCK_USER_ID): CustomerBasket | undefined => {
-    return basketsMap.get(userId);
+    return loadFromStorage().get(userId);
   },
 
   createOrUpdate: (
     userId: string,
     items: CustomerBasket["items"],
   ): CustomerBasket => {
+    const map = loadFromStorage();
     const basket: CustomerBasket = {
       id: userId,
       items: items.map((item) => ({
@@ -28,12 +61,16 @@ export const basketStore = {
         priceSale: item.priceSale,
       })),
     };
-    basketsMap.set(userId, basket);
+    map.set(userId, basket);
+    saveToStorage(map);
     return basket;
   },
 
   delete: (userId: string = MOCK_USER_ID): boolean => {
-    return basketsMap.delete(userId);
+    const map = loadFromStorage();
+    const deleted = map.delete(userId);
+    saveToStorage(map);
+    return deleted;
   },
 
   reset: () => {
@@ -43,5 +80,12 @@ export const basketStore = {
         basketsMap.set(basket.id, basket);
       }
     });
+    if (globalThis.sessionStorage !== undefined) {
+      try {
+        globalThis.sessionStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
+    }
   },
 };

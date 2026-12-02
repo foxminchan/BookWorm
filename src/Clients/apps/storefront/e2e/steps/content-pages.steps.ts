@@ -44,8 +44,8 @@ Given("I am on the about page", async ({ aboutPage }) => {
   await aboutPage.navigate();
 });
 
-Then("I should be on the about page", ({ aboutPage }) => {
-  expect(aboutPage.isOnAboutPage()).toBe(true);
+Then("I should be on the about page", async ({ aboutPage }) => {
+  await aboutPage.assertUrlContains("/about");
 });
 
 When("I scroll through the page", async ({ page }) => {
@@ -98,8 +98,8 @@ Given("I am on the shipping page", async ({ shippingPage }) => {
   await shippingPage.navigate();
 });
 
-Then("I should be on the shipping page", ({ shippingPage }) => {
-  expect(shippingPage.isOnShippingPage()).toBe(true);
+Then("I should be on the shipping page", async ({ shippingPage }) => {
+  await shippingPage.assertUrlContains("/shipping");
 });
 
 Then("I should see shipping methods", async ({ shippingPage }) => {
@@ -119,8 +119,8 @@ Given("I am on the returns page", async ({ returnsPage }) => {
   await returnsPage.navigate();
 });
 
-Then("I should be on the returns page", ({ returnsPage }) => {
-  expect(returnsPage.isOnReturnsPage()).toBe(true);
+Then("I should be on the returns page", async ({ returnsPage }) => {
+  await returnsPage.assertUrlContains("/returns");
 });
 
 Then("I should see the return policy", async ({ returnsPage }) => {
@@ -137,20 +137,20 @@ Then("I should see the time window for returns", async ({ returnsPage }) => {
 
 // Policy dialogs
 Then("a privacy policy dialog should open", async ({ page }) => {
-  const dialog = page.locator('[role="dialog"]');
+  const dialog = page.getByRole("dialog", { name: /Privacy/i });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(/Privacy/i);
 });
 
 Then("a terms of service dialog should open", async ({ page }) => {
-  const dialog = page.locator('[role="dialog"]');
+  const dialog = page.getByRole("dialog", { name: /Terms/i });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText(/Terms/i);
 });
 
 Then("I should be able to close the policy dialog", async ({ page }) => {
   await page.keyboard.press("Escape");
-  await expect(page.locator('[role="dialog"]')).not.toBeVisible();
+  await expect(page.locator('[data-slot="dialog-content"]')).not.toBeVisible();
 });
 
 // Keyboard & Accessibility

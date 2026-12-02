@@ -17,9 +17,10 @@ When(
 Then(
   "I should see books matching {string} in the results",
   async ({ page, shopPage }, query: string) => {
+    await expect(page).toHaveURL(
+      new RegExp(`search=${encodeURIComponent(query)}`),
+    );
     await shopPage.assertBooksDisplayed();
-    const url = page.url();
-    expect(url).toContain(`search=${query}`);
   },
 );
 
@@ -79,11 +80,19 @@ Then("the results should be filtered accordingly", async ({ shopPage }) => {
 Then(
   "only {string} books should be displayed",
   async ({ page, shopPage }, filterValue: string) => {
+    await expect(page).toHaveURL(/category=/);
     await shopPage.assertBooksDisplayed();
-    expect(page.url()).toContain("category=");
     const checkbox = shopPage.filterSection
       .getByRole("checkbox", { name: filterValue })
       .first();
+    if (!(await checkbox.isVisible())) {
+      const showMore = shopPage.filterSection
+        .locator('button:has-text("Show More")')
+        .first();
+      if (await showMore.isVisible()) {
+        await showMore.click();
+      }
+    }
     await expect(checkbox).toBeChecked();
   },
 );
@@ -109,13 +118,12 @@ Then(
 );
 
 Given("I have applied category and price filters", async ({ shopPage }) => {
-  await shopPage.selectCategoryFilter("Fiction");
+  await shopPage.selectCategoryFilter("Dystopian");
   await shopPage.setPriceRange(20, 50);
 });
 
-Then("all filters should be reset", ({ page }) => {
-  const url = page.url();
-  expect(url).not.toContain("category=");
+Then("all filters should be reset", async ({ page }) => {
+  await expect(page).not.toHaveURL(/category=/);
 });
 
 Then("I should see all available books", async ({ shopPage }) => {
@@ -231,8 +239,8 @@ Then(
 Then(
   "only books from {string} should be displayed",
   async ({ page, shopPage }, publisherName: string) => {
+    await expect(page).toHaveURL(/publisher=/);
     await shopPage.assertBooksDisplayed();
-    expect(page.url()).toContain("publisher=");
     const checkbox = shopPage.filterSection
       .getByRole("checkbox", { name: publisherName })
       .first();

@@ -60,7 +60,11 @@ Given("my basket is empty", async ({ basketPage }) => {
 
 Given(
   "I have added {int} different books to my basket",
-  async ({ shopPage, productDetailPage }, bookCount: number) => {
+  async ({ basketPage, shopPage, productDetailPage }, bookCount: number) => {
+    await basketPage.navigate();
+    if ((await basketPage.getItemCount()) > 0) {
+      await basketPage.clearBasket();
+    }
     await shopPage.navigate();
     await forEachSequentially(
       Array.from({ length: bookCount }),
@@ -75,7 +79,11 @@ Given(
 
 Given(
   "I have added {int} books to my basket",
-  async ({ shopPage, productDetailPage }, bookCount: number) => {
+  async ({ basketPage, shopPage, productDetailPage }, bookCount: number) => {
+    await basketPage.navigate();
+    if ((await basketPage.getItemCount()) > 0) {
+      await basketPage.clearBasket();
+    }
     await shopPage.navigate();
     await shopPage.clickBook(0);
     await productDetailPage.setQuantity(bookCount);
@@ -84,7 +92,11 @@ Given(
 
 Given(
   "I have added {int} book to my basket",
-  async ({ shopPage, productDetailPage }, _bookCount: number) => {
+  async ({ basketPage, shopPage, productDetailPage }, _bookCount: number) => {
+    await basketPage.navigate();
+    if ((await basketPage.getItemCount()) > 0) {
+      await basketPage.clearBasket();
+    }
     await shopPage.navigate();
     await shopPage.clickBook(0);
     await productDetailPage.addToBasket();
@@ -96,8 +108,7 @@ Then(
   "I should see the basket page with {int} items",
   async ({ basketPage }, itemCount: number) => {
     await basketPage.assertUrlContains("/basket");
-    const actualCount = await basketPage.getItemCount();
-    expect(actualCount).toBe(itemCount);
+    await basketPage.assertItemsCount(itemCount);
   },
 );
 

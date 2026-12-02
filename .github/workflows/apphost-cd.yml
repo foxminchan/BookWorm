@@ -98,10 +98,10 @@ jobs:
           EMAIL_SENDER_ADDRESS: ${{ vars.EMAIL_SENDER_ADDRESS }}
           KAFKA_BROKER: ${{ secrets.KAFKA_BROKER }}
           QDRANT_CLOUD_CONNECTION: ${{ secrets.QDRANT_CLOUD_CONNECTION }}
-        run: bash .github/workflows/scripts/validate-apphost-env.sh
+        run: bash .github/workflows/scripts/deploy/validate-apphost-env.sh
 
       - name: 🚀 Deploy with Aspire
-        run: bash .github/workflows/scripts/deploy-apphost.sh
+        run: bash .github/workflows/scripts/deploy/deploy-apphost.sh
         env:
           CLEAR_CACHE: ${{ inputs.clear_cache }}
           ASPIRE_ENVIRONMENT: ${{ inputs.environment }}

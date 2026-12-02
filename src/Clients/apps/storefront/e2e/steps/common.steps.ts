@@ -43,7 +43,7 @@ Given("I am on the basket page", async ({ basketPage }) => {
 
 Given("I am on a product detail page", async ({ shopPage }) => {
   await shopPage.navigate();
-  await shopPage.clickBook(0);
+  await shopPage.clickBookByTitle("The Hobbit");
 });
 
 Given(
@@ -69,7 +69,7 @@ When("I go to the basket page", async ({ basketPage }) => {
 // Header interactions
 When("I click the basket icon", async ({ page }) => {
   await page.locator('header a[href="/basket"]').first().click();
-  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveURL(/\/basket/);
 });
 
 When("I click the user icon", async ({ page }) => {
@@ -80,10 +80,13 @@ Then(
   "the basket icon should show {string} items",
   async ({ page }, itemCount: string) => {
     const basketLink = page.locator('header a[href="/basket"]').first();
-    const text = await basketLink.textContent();
-    const numberMatch = text?.match(/\d+/);
-    const actualCount = numberMatch ? numberMatch[0] : "0";
-    expect(actualCount).toBe(itemCount);
+    await expect
+      .poll(async () => {
+        const text = await basketLink.textContent();
+        const numberMatch = text?.match(/\d+/);
+        return numberMatch ? numberMatch[0] : "0";
+      })
+      .toBe(itemCount);
   },
 );
 
@@ -99,10 +102,13 @@ Then(
   "the basket count should show {int} items",
   async ({ page }, expectedCount: number) => {
     const basketLink = page.locator('header a[href="/basket"]').first();
-    const text = await basketLink.textContent();
-    const numberMatch = text?.match(/\d+/);
-    const actualCount = numberMatch ? Number.parseInt(numberMatch[0]) : 0;
-    expect(actualCount).toBe(expectedCount);
+    await expect
+      .poll(async () => {
+        const text = await basketLink.textContent();
+        const numberMatch = text?.match(/\d+/);
+        return numberMatch ? Number.parseInt(numberMatch[0], 10) : 0;
+      })
+      .toBe(expectedCount);
   },
 );
 
@@ -117,15 +123,17 @@ When("I click {string}", async ({ page }, buttonText: string) => {
 
 // URL assertions
 Then("the URL should contain {string}", async ({ page }, urlPart: string) => {
-  await page.waitForTimeout(500);
-  const url = page.url();
-  expect(url).toContain(urlPart);
+  await expect(page).toHaveURL(
+    new RegExp(urlPart.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)),
+  );
 });
 
-Then("I should see page {int} in the URL", ({ page }, pageNumber: number) => {
-  const url = page.url();
-  expect(url).toContain(`page=${pageNumber}`);
-});
+Then(
+  "I should see page {int} in the URL",
+  async ({ page }, pageNumber: number) => {
+    await expect(page).toHaveURL(new RegExp(`page=${pageNumber}`));
+  },
+);
 
 // Visibility assertions
 Then("I should see {string} message", async ({ page }, message: string) => {

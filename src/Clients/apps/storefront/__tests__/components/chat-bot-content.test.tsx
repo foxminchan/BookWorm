@@ -175,8 +175,27 @@ describe("ChatBotContent", () => {
     expect(document.activeElement).toBe(lastBtn);
 
     // Non-Tab key should not change focus
-    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.keyDown(document, { key: "ArrowDown" });
     expect(document.activeElement).toBe(lastBtn);
+  });
+
+  it("closes chat and restores focus to trigger button on Escape key", () => {
+    const ref = createRef<ChatBotRef>();
+    renderWithProviders(<ChatBotContent ref={ref} />);
+
+    act(() => {
+      ref.current?.openChat();
+    });
+
+    expect(screen.getByTestId("copilot-sidebar")).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(screen.queryByTestId("copilot-sidebar")).not.toBeInTheDocument();
+    const triggerButton = screen.getByRole("button", {
+      name: "Open BookWorm Literary Guide chat",
+    });
+    expect(document.activeElement).toBe(triggerButton);
   });
 
   it("ignores Tab keydown when no dialog role element is present", () => {

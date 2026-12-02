@@ -203,7 +203,7 @@ jobs:
           ALLURE_REPORT_NAME: Backend Test Report
           ALLURE_REPORT_SCOPE: backend
           ALLURE_HISTORY_PATH: ./.allure/history-backend.jsonl
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/generate-backend-allure-report.sh"
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-backend-allure-report.sh"
 
       - name: ⬆️ Upload Allure Report (Backend)
         if: ${{ !cancelled() }}

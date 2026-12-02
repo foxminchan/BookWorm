@@ -164,13 +164,42 @@ const UnavailableChatUI = ({
 };
 
 export const ChatBot = forwardRef<ChatBotRef>(function ChatBot(_, ref) {
-  const isCopilotEnabled = useAtomValue(isCopilotEnabledAtom);
+  const isCopilotEnabledAtomValue = useAtomValue(isCopilotEnabledAtom);
   const { data: session } = useSession();
   const isAuthenticated = !!session?.user;
+  const [isMounted, setIsMounted] = useState(false);
+  const [copilotOverride, setCopilotOverride] = useState<boolean | null>(null);
+  const [hasFeatureGatewayOverride, setHasFeatureGatewayOverride] =
+    useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+    try {
+      const storedFlags = localStorage.getItem("feature-flags");
+      if (storedFlags) {
+        const parsed = JSON.parse(storedFlags) as {
+          copilotEnabled?: boolean;
+          gatewayAvailable?: boolean;
+        };
+        if (typeof parsed.copilotEnabled === "boolean") {
+          setCopilotOverride(parsed.copilotEnabled);
+        }
+        setHasFeatureGatewayOverride(
+          Boolean(parsed.copilotEnabled && parsed.gatewayAvailable !== false),
+        );
+      }
+    } catch {
+      // Ignore invalid localStorage feature-flags
+    }
+  }, [isCopilotEnabledAtomValue]);
+
+  const isCopilotEnabled = copilotOverride ?? isCopilotEnabledAtomValue;
+
   const hasGateway = Boolean(
     env.NEXT_PUBLIC_GATEWAY_HTTPS ||
     env.NEXT_PUBLIC_GATEWAY_HTTP ||
-    process.env.NODE_ENV === "production",
+    process.env.NODE_ENV === "production" ||
+    hasFeatureGatewayOverride,
   );
   const [isUnavailableChatOpen, setIsUnavailableChatOpen] = useState(false);
 
@@ -198,8 +227,12 @@ export const ChatBot = forwardRef<ChatBotRef>(function ChatBot(_, ref) {
     },
   }));
 
+  if (!isMounted) {
+    return null;
+  }
+
   if (canShowChat) {
-    return <ChatBotContent ref={ref} />;
+    return <ChatBotContent />;
   }
 
   return (

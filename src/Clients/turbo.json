@@ -164,6 +164,14 @@
       "cache": false,
       "passThroughEnv": ["PLAYWRIGHT_*"]
     },
+    "playwright:install:browser": {
+      "cache": false,
+      "passThroughEnv": ["PLAYWRIGHT_*"]
+    },
+    "playwright:install:deps": {
+      "cache": false,
+      "passThroughEnv": ["PLAYWRIGHT_*"]
+    },
     "dev": {
       "cache": false,
       "persistent": true

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PrefetchCrossZoneLinksProvider } from "@vercel/microfrontends/next/client";
@@ -40,16 +40,30 @@ function ProvidersContent({
   const { data: session } = useSession();
   const gatewayUrl =
     env.NEXT_PUBLIC_GATEWAY_HTTPS || env.NEXT_PUBLIC_GATEWAY_HTTP;
+  const shouldMock = !gatewayUrl && process.env.NODE_ENV === "development";
+  const [isMocksReady, setIsMocksReady] = useState(!shouldMock);
 
   useEffect(() => {
-    if (!gatewayUrl && process.env.NODE_ENV === "development") {
-      void import("@workspace/mocks/init")
-        .then(({ initMocks }) => initMocks())
-        .catch((error: unknown) => {
-          console.error("Failed to initialize commerce mocks:", error);
-        });
+    if (!shouldMock) {
+      return;
     }
-  }, [gatewayUrl]);
+
+    let isMounted = true;
+    void import("@workspace/mocks/init")
+      .then(({ initMocks }) => initMocks())
+      .catch((error: unknown) => {
+        console.error("Failed to initialize commerce mocks:", error);
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsMocksReady(true);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [shouldMock]);
 
   useEffect(() => {
     setIsAuthenticated(!!session?.user);
@@ -66,7 +80,7 @@ function ProvidersContent({
         enableColorScheme
       >
         <PrefetchCrossZoneLinksProvider>
-          <div className="pb-16 md:pb-0">{children}</div>
+          <div className="pb-16 md:pb-0">{isMocksReady ? children : null}</div>
           <BackToTop />
         </PrefetchCrossZoneLinksProvider>
       </NextThemesProvider>

@@ -41,20 +41,13 @@ Then("I should see the product image", async ({ productDetailPage }) => {
 });
 
 // Sale price
-Given("I am on a product detail page for a book on sale", async ({ page }) => {
-  await page.goto("/shop");
-  await page.waitForLoadState("networkidle");
-
-  const saleBook = page
-    .locator('ul[aria-label="Book catalog"] article:has(span.line-through)')
-    .first();
-  if (await saleBook.isVisible()) {
-    await saleBook.click();
-  } else {
-    await page.locator('ul[aria-label="Book catalog"] article').first().click();
-  }
-  await page.waitForLoadState("networkidle");
-});
+Given(
+  "I am on a product detail page for a book on sale",
+  async ({ shopPage }) => {
+    await shopPage.navigate();
+    await shopPage.clickBookByTitle("The Great Gatsby");
+  },
+);
 
 Then("I should see the original price", async ({ productDetailPage }) => {
   await expect(productDetailPage.originalPrice).toBeVisible();
@@ -70,33 +63,39 @@ Then("the book should be added to my basket", async ({ productDetailPage }) => {
   await expect(productDetailPage.quantityInput).toBeVisible();
 });
 
+Then(
+  "the product quantity should be {int}",
+  async ({ productDetailPage }, expectedQty: number) => {
+    await expect(productDetailPage.quantityInput).toHaveValue(
+      String(expectedQty),
+    );
+  },
+);
+
 // Reviews
 Given(
   "I am on a product detail page with {int} reviews",
-  async ({ page }, _reviewCount: number) => {
-    await page.goto("/shop");
-    await page.waitForLoadState("networkidle");
-    await page.locator('ul[aria-label="Book catalog"] article').first().click();
-    await page.waitForLoadState("networkidle");
+  async ({ shopPage }, _reviewCount: number) => {
+    await shopPage.navigate();
+    await shopPage.clickBookByTitle("The Great Gatsby");
   },
 );
 
 Given(
   "I am on a product detail page with multiple reviews",
-  async ({ page }) => {
-    await page.goto("/shop");
-    await page.waitForLoadState("networkidle");
-    await page.locator('ul[aria-label="Book catalog"] article').first().click();
-    await page.waitForLoadState("networkidle");
+  async ({ shopPage }) => {
+    await shopPage.navigate();
+    await shopPage.clickBookByTitle("The Great Gatsby");
   },
 );
 
-Given("I am on a product detail page with no reviews", async ({ page }) => {
-  await page.goto("/shop");
-  await page.waitForLoadState("networkidle");
-  await page.locator('ul[aria-label="Book catalog"] article').first().click();
-  await page.waitForLoadState("networkidle");
-});
+Given(
+  "I am on a product detail page with no reviews",
+  async ({ page, shopPage }) => {
+    await page.goto("/shop?search=Norwegian%20Wood");
+    await shopPage.clickBookByTitle("Norwegian Wood");
+  },
+);
 
 When("I scroll to the reviews section", async ({ productDetailPage }) => {
   await productDetailPage.scrollToReviews();
@@ -209,32 +208,17 @@ Then(
 // Stock status
 Given(
   "I am on a product detail page for an in-stock book",
-  async ({ page }) => {
-    await page.goto("/shop");
-    await page.waitForLoadState("networkidle");
-    await page.locator('ul[aria-label="Book catalog"] article').first().click();
-    await page.waitForLoadState("networkidle");
+  async ({ shopPage }) => {
+    await shopPage.navigate();
+    await shopPage.clickBookByTitle("The Hobbit");
   },
 );
 
 Given(
   "I am on a product detail page for an out-of-stock book",
-  async ({ page }) => {
-    await page.goto("/shop");
-    await page.waitForLoadState("networkidle");
-
-    const outOfStockBook = page
-      .locator('ul[aria-label="Book catalog"] article:has-text("Out of Stock")')
-      .first();
-    if (await outOfStockBook.isVisible()) {
-      await outOfStockBook.click();
-    } else {
-      await page
-        .locator('ul[aria-label="Book catalog"] article')
-        .first()
-        .click();
-    }
-    await page.waitForLoadState("networkidle");
+  async ({ page, shopPage }) => {
+    await page.goto("/shop?search=Wuthering%20Heights");
+    await shopPage.clickBookByTitle("Wuthering Heights");
   },
 );
 

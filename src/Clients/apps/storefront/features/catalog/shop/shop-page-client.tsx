@@ -43,12 +43,19 @@ export default function ShopPageClient() {
     },
   );
 
-  const buildFilterUrl = (cats: string[], pubs: string[], auths: string[]) => {
+  const buildFilterUrl = (
+    cats: string[],
+    pubs: string[],
+    auths: string[],
+    page = 1,
+    search = searchQuery,
+  ) => {
     const params = new URLSearchParams();
     if (cats[0]) params.set("category", cats[0]);
     if (pubs[0]) params.set("publisher", pubs[0]);
     if (auths[0]) params.set("author", auths[0]);
-    params.set("page", "1");
+    if (search) params.set("search", search);
+    params.set("page", String(page));
     return `/shop?${params.toString()}`;
   };
 
@@ -80,7 +87,25 @@ export default function ShopPageClient() {
 
   const handleClearSearch = () => {
     router.push(
-      buildFilterUrl(selectedCategories, selectedPublishers, selectedAuthors),
+      buildFilterUrl(
+        selectedCategories,
+        selectedPublishers,
+        selectedAuthors,
+        1,
+        "",
+      ),
+    );
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    router.push(
+      buildFilterUrl(
+        selectedCategories,
+        selectedPublishers,
+        selectedAuthors,
+        page,
+      ),
     );
   };
 
@@ -99,7 +124,6 @@ export default function ShopPageClient() {
 
   return (
     <div className="container mx-auto grow px-4 py-8">
-      <h1 className="sr-only">Shop Books - Browse Our Collection</h1>
       <div className="flex flex-col gap-8 md:flex-row">
         <ShopFilters
           priceRange={priceRange}
@@ -134,7 +158,7 @@ export default function ShopPageClient() {
             isLoading={isLoading}
             totalPages={totalPages}
             currentPage={currentPage}
-            onPageChange={setCurrentPage}
+            onPageChange={handlePageChange}
             onClearFilters={handleClearAllFilters}
           />
         </section>

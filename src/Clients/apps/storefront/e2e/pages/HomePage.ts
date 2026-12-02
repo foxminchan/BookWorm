@@ -40,7 +40,7 @@ export class HomePage extends BasePage {
 
   get categoriesSection(): Locator {
     return this.page.locator(
-      '[data-testid="categories-section"], section:has-text("Categories")',
+      'section[aria-labelledby="category-heading"], section:has-text("Browse by Category")',
     );
   }
 
@@ -69,7 +69,9 @@ export class HomePage extends BasePage {
   }
 
   async clickCategory(categoryName: string): Promise<void> {
-    const category = this.page.locator(`a:has-text("${categoryName}")`).first();
+    const category = this.categoriesSection
+      .locator(`a:has-text("${categoryName}")`)
+      .first();
     await category.click();
     await this.waitForPageLoad();
   }

@@ -6,12 +6,12 @@ import ValuesSection from "@/features/content/about/values-section";
 
 export default function AboutPage() {
   return (
-    <main className="grow">
+    <div className="grow">
       <HeroSection />
       <MissionSection />
       <ValuesSection />
       <TimelineSection />
       <ContactSection />
-    </main>
+    </div>
   );
 }

@@ -23,6 +23,7 @@ Feature: Accessibility and Keyboard Navigation
   @keyboard-nav
   Scenario: Complete checkout using keyboard only
     Given I am logged in as a customer
+    And my basket is empty
     And I am on the homepage
     When I navigate to shop using keyboard
     And I select first book using keyboard

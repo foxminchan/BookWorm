@@ -79,7 +79,9 @@ export class ProductDetailPage extends BasePage {
 
   get reviewsSection(): Locator {
     return this.page
-      .locator('section:has(h2:has-text("Customer Feedback"))')
+      .locator(
+        'section[aria-label="Customer Reviews"], section:has(h2:has-text("Customer Feedback"))',
+      )
       .first();
   }
 
@@ -98,15 +100,15 @@ export class ProductDetailPage extends BasePage {
   }
 
   get reviewFirstNameInput(): Locator {
-    return this.reviewForm.locator('input[name="firstName"]');
+    return this.reviewForm.locator("#review-first-name");
   }
 
   get reviewLastNameInput(): Locator {
-    return this.reviewForm.locator('input[name="lastName"]');
+    return this.reviewForm.locator("#review-last-name");
   }
 
   get reviewCommentInput(): Locator {
-    return this.reviewForm.locator('textarea[name="comment"]');
+    return this.reviewForm.locator("#review-comment");
   }
 
   get submitReviewButton(): Locator {
@@ -136,7 +138,9 @@ export class ProductDetailPage extends BasePage {
   }
 
   get reviewPagination(): Locator {
-    return this.page.locator('nav[aria-label="Pagination navigation"]');
+    return this.reviewsSection.locator(
+      'nav[aria-label="Pagination navigation"]',
+    );
   }
 
   // Actions
@@ -153,10 +157,8 @@ export class ProductDetailPage extends BasePage {
   }
 
   async getSalePrice(): Promise<string | null> {
-    if (await this.salePrice.isVisible()) {
-      return await this.salePrice.textContent();
-    }
-    return null;
+    await this.salePrice.waitFor({ state: "visible" });
+    return await this.salePrice.textContent();
   }
 
   async getQuantity(): Promise<number> {
@@ -171,26 +173,46 @@ export class ProductDetailPage extends BasePage {
     if ((await this.getQuantity()) === 0) {
       await this.addToBasket();
     }
-    await this.quantityInput.fill(quantity.toString());
+    const current = await this.getQuantity();
+    if (quantity > current) {
+      await this.increaseQuantity(quantity - current);
+    } else if (quantity < current) {
+      await this.decreaseQuantity(current - quantity);
+    }
+    if (quantity > 0) {
+      await expect(
+        this.page.locator('header a[href="/basket"]').first(),
+      ).toContainText(/\d+/);
+    }
+    await this.page.waitForLoadState("networkidle");
   }
 
   async increaseQuantity(times: number = 1): Promise<void> {
     await forEachSequentially(Array.from({ length: times }), async () => {
       await this.increaseQuantityButton.click();
-      await this.page.waitForTimeout(200);
+      await this.page.waitForTimeout(400);
     });
   }
 
   async decreaseQuantity(times: number = 1): Promise<void> {
     await forEachSequentially(Array.from({ length: times }), async () => {
       await this.decreaseQuantityButton.click();
-      await this.page.waitForTimeout(200);
+      await this.page.waitForTimeout(400);
     });
   }
 
   async addToBasket(): Promise<void> {
-    await this.addToBasketButton.click();
-    await this.page.waitForTimeout(1000);
+    await Promise.all([
+      this.page.waitForResponse(
+        (res) =>
+          res.url().includes("/api/v1/baskets") &&
+          res.ok() &&
+          (res.request().method() === "POST" ||
+            res.request().method() === "PUT"),
+      ),
+      this.addToBasketButton.click(),
+    ]);
+    await this.quantityInput.waitFor({ state: "visible" });
   }
 
   async isInStock(): Promise<boolean> {
@@ -244,7 +266,7 @@ export class ProductDetailPage extends BasePage {
       `button[aria-label*="page ${pageNumber} of"]`,
     );
     await pageButton.click();
-    await this.waitForPageLoad();
+    await expect(this.reviewItems.first()).toBeVisible();
   }
 
   async generateAISummary(): Promise<void> {

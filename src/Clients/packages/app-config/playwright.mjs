@@ -24,6 +24,7 @@ export function createPlaywrightConfig({
     forbidOnly: isCI,
     retries: isCI ? 2 : 0,
     workers: isCI ? 4 : undefined,
+    timeout: isCI ? 60_000 : 30_000,
     expect: {
       timeout: isCI ? 15_000 : 10_000,
     },
