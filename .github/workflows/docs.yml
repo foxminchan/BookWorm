@@ -7,8 +7,7 @@ on:
       - main
     paths:
       - .github/workflows/docs.yml
-      - .github/workflows/scripts/reports/generate-backoffice-combined-allure-report.sh
-      - .github/workflows/scripts/reports/generate-storefront-combined-allure-report.sh
+      - .github/workflows/scripts/reports/generate-combined-allure-report.sh
       - .github/workflows/scripts/reports/generate-tunit-manifest.sh
       - .github/workflows/scripts/reports/generate-unified-allure-report.sh
       - .github/workflows/scripts/lib/**
@@ -18,8 +17,7 @@ on:
       - main
     paths:
       - .github/workflows/docs.yml
-      - .github/workflows/scripts/reports/generate-backoffice-combined-allure-report.sh
-      - .github/workflows/scripts/reports/generate-storefront-combined-allure-report.sh
+      - .github/workflows/scripts/reports/generate-combined-allure-report.sh
       - .github/workflows/scripts/reports/generate-tunit-manifest.sh
       - .github/workflows/scripts/reports/generate-unified-allure-report.sh
       - .github/workflows/scripts/lib/**
@@ -191,6 +189,32 @@ jobs:
           search_artifacts: true
           if_no_artifact_found: warn
 
+      - name: ⬇️ Download Allure Results (Commerce)
+        if: github.event_name != 'pull_request'
+        uses: dawidd6/action-download-artifact@v28
+        with:
+          name: allure-results-fe-cm
+          path: allure-results-all/fe-cm/allure-results
+          workflow: frontend-ci.yml
+          workflow_search: true
+          branch: main
+          event: push
+          search_artifacts: true
+          if_no_artifact_found: warn
+
+      - name: ⬇️ Download Allure Results (Commerce E2E)
+        if: github.event_name != 'pull_request'
+        uses: dawidd6/action-download-artifact@v28
+        with:
+          name: allure-results-fe-cm-e2e
+          path: allure-results-all/fe-cm-e2e/allure-results
+          workflow: frontend-ci.yml
+          workflow_search: true
+          branch: main
+          event: push
+          search_artifacts: true
+          if_no_artifact_found: warn
+
       - name: 💾 Cache Clients Bun dependencies
         if: github.event_name != 'pull_request'
         uses: actions/cache@v6.1.0
@@ -239,7 +263,7 @@ jobs:
       - name: 📊 Generate Backoffice Combined Allure Report
         if: github.event_name != 'pull_request'
         working-directory: src/Clients
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-backoffice-combined-allure-report.sh"
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-combined-allure-report.sh" backoffice fe-bo
 
       - name: ⬇️ Download Allure Report (Storefront)
         if: github.event_name != 'pull_request'
@@ -257,7 +281,7 @@ jobs:
       - name: 📊 Generate Storefront Combined Allure Report
         if: github.event_name != 'pull_request'
         working-directory: src/Clients
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-storefront-combined-allure-report.sh"
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-combined-allure-report.sh" storefront fe-sf
 
       - name: ⬇️ Download Allure Report (Commerce)
         if: github.event_name != 'pull_request'
@@ -271,6 +295,11 @@ jobs:
           event: push
           search_artifacts: true
           if_no_artifact_found: warn
+
+      - name: 📊 Generate Commerce Combined Allure Report
+        if: github.event_name != 'pull_request'
+        working-directory: src/Clients
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-combined-allure-report.sh" commerce fe-cm
 
       - name: ⬇️ Download TUnit HTML Reports (Backend)
         if: github.event_name != 'pull_request'

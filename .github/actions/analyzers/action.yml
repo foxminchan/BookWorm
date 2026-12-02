@@ -20,6 +20,9 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Cache NuGet Packages
+      uses: $/.github/actions/nuget-cache
+
     - name: Setup Environment
       uses: $/.github/actions/setup
       with:

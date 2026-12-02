@@ -180,16 +180,33 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: ./node_modules/.bin/turbo run playwright:install:browser --filter=@bookworm/backoffice
 
-  e2e-backoffice:
-    name: 🎭 E2E (Backoffice)
+  e2e:
+    name: 🎭 E2E (${{ matrix.display }})
     needs: install-chromium
-    timeout-minutes: 15
+    timeout-minutes: ${{ matrix.timeout }}
     runs-on: ubuntu-26.04
     permissions:
       contents: read
       checks: write
       pull-requests: write
       id-token: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: backoffice
+            display: Backoffice
+            short: bo
+            timeout: 15
+          - app: storefront
+            display: Storefront
+            short: sf
+            timeout: 20
+          - app: commerce
+            display: Commerce
+            short: cm
+            timeout: 20
 
     env:
       FRONTEND_APPS_DIR: src/Clients/apps
@@ -216,118 +233,42 @@ jobs:
 
       - name: 🌐 Install Playwright Chromium Dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: ./node_modules/.bin/turbo run playwright:install:deps --filter=@bookworm/backoffice
+        run: ./node_modules/.bin/turbo run playwright:install:deps --filter=@bookworm/${{ matrix.app }}
 
       - name: 🌐 Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: ./node_modules/.bin/turbo run playwright:install --filter=@bookworm/backoffice
+        run: ./node_modules/.bin/turbo run playwright:install --filter=@bookworm/${{ matrix.app }}
 
-      - name: 🎭 Run Backoffice E2E Tests (Mocked)
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/e2e/run-backoffice-e2e.sh"
+      - name: 🎭 Run ${{ matrix.display }} E2E Tests (Mocked)
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/e2e/run-e2e.sh" "${{ matrix.app }}"
 
-      - name: 📊 Generate Allure Report (Backoffice E2E)
+      - name: 📊 Generate Allure Report (${{ matrix.display }} E2E)
         if: ${{ !cancelled() }}
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-backoffice-e2e-allure-report.sh"
+        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-e2e-allure-report.sh" "${{ matrix.app }}"
 
-      - name: ⬆️ Upload Allure Results (Backoffice E2E)
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: allure-results-fe-bo-e2e
-          path: ${{ env.FRONTEND_APPS_DIR }}/backoffice/allure-results/
-          retention-days: ${{ inputs.retention-days }}
-          if-no-files-found: ignore
-
-      - name: ⬆️ Upload Allure Report (Backoffice E2E)
+      - name: ⬆️ Upload Allure Results (${{ matrix.display }} E2E)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: allure-report-backoffice-e2e
-          path: ${{ env.FRONTEND_APPS_DIR }}/backoffice/allure-report/
+          name: allure-results-fe-${{ matrix.short }}-e2e
+          path: ${{ env.FRONTEND_APPS_DIR }}/${{ matrix.app }}/allure-results/
           retention-days: ${{ inputs.retention-days }}
           if-no-files-found: ignore
 
-      - name: 📊 Post Allure Summary (Backoffice E2E)
+      - name: ⬆️ Upload Allure Report (${{ matrix.display }} E2E)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: allure-report-${{ matrix.app }}-e2e
+          path: ${{ env.FRONTEND_APPS_DIR }}/${{ matrix.app }}/allure-report/
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: ignore
+
+      - name: 📊 Post Allure Summary (${{ matrix.display }} E2E)
         if: |
-          ${{ !cancelled() && hashFiles('src/Clients/apps/backoffice/allure-report/index.html') != '' }}
+          ${{ !cancelled() && hashFiles(format('src/Clients/apps/{0}/allure-report/index.html', matrix.app)) != '' }}
         uses: allure-framework/allure-action@v0.13.0
         with:
-          report-directory: ${{ env.FRONTEND_APPS_DIR }}/backoffice/allure-report
-          remote-href: https://foxminchan.github.io/BookWorm/reports/backoffice
-          github-token: ${{ github.token }}
-
-  e2e-storefront:
-    name: 🎭 E2E (Storefront)
-    needs: install-chromium
-    timeout-minutes: 20
-    runs-on: ubuntu-26.04
-    permissions:
-      contents: read
-      checks: write
-      pull-requests: write
-      id-token: write
-
-    env:
-      FRONTEND_APPS_DIR: src/Clients/apps
-
-    defaults:
-      run:
-        working-directory: src/Clients
-
-    steps:
-      - name: 📥 Check out code
-        uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: 🎨 Setup Frontend
-        uses: $/.github/actions/frontend-setup
-
-      - name: 📦 Restore Playwright Chromium
-        id: playwright-cache
-        uses: actions/cache/restore@v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-chromium-${{ hashFiles('src/Clients/bun.lock') }}
-
-      - name: 🌐 Install Playwright Chromium Dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: ./node_modules/.bin/turbo run playwright:install:deps --filter=@bookworm/storefront
-
-      - name: 🌐 Install Playwright Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: ./node_modules/.bin/turbo run playwright:install --filter=@bookworm/storefront
-
-      - name: 🎭 Run Storefront E2E Tests (Mocked)
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/e2e/run-storefront-e2e.sh"
-
-      - name: 📊 Generate Allure Report (Storefront E2E)
-        if: ${{ !cancelled() }}
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-storefront-e2e-allure-report.sh"
-
-      - name: ⬆️ Upload Allure Results (Storefront E2E)
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: allure-results-fe-sf-e2e
-          path: ${{ env.FRONTEND_APPS_DIR }}/storefront/allure-results/
-          retention-days: ${{ inputs.retention-days }}
-          if-no-files-found: ignore
-
-      - name: ⬆️ Upload Allure Report (Storefront E2E)
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: allure-report-storefront-e2e
-          path: ${{ env.FRONTEND_APPS_DIR }}/storefront/allure-report/
-          retention-days: ${{ inputs.retention-days }}
-          if-no-files-found: ignore
-
-      - name: 📊 Post Allure Summary (Storefront E2E)
-        if: |
-          ${{ !cancelled() && hashFiles('src/Clients/apps/storefront/allure-report/index.html') != '' }}
-        uses: allure-framework/allure-action@v0.13.0
-        with:
-          report-directory: ${{ env.FRONTEND_APPS_DIR }}/storefront/allure-report
-          remote-href: https://foxminchan.github.io/BookWorm/reports/storefront
+          report-directory: ${{ env.FRONTEND_APPS_DIR }}/${{ matrix.app }}/allure-report
+          remote-href: https://foxminchan.github.io/BookWorm/reports/${{ matrix.app }}
           github-token: ${{ github.token }}

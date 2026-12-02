@@ -44,19 +44,27 @@ jobs:
       backend: ${{ steps.detect.outputs.backend }}
       frontend: ${{ steps.detect.outputs.frontend }}
     steps:
-      - name: 📥 Checkout scripts
-        uses: actions/checkout@v7.0.1
-        with:
-          sparse-checkout: .github/workflows/scripts
-          persist-credentials: false
-
       - name: 🔍 Detect changed paths
         id: detect
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: bash .github/workflows/scripts/ci/detect-pr-changes.sh
+        uses: dorny/paths-filter@v4.0.3
+        with:
+          filters: |
+            backend:
+              - 'src/**'
+              - '!src/Clients/**'
+              - 'tests/**'
+              - '.github/workflows/**'
+              - '.github/actions/**'
+              - 'Directory.*'
+              - 'global.json'
+              - 'Versions.props'
+              - '.config/**'
+              - 'BookWorm.slnx'
+              - 'aspire.config.json'
+            frontend:
+              - 'src/Clients/**'
+              - '.github/workflows/**'
+              - '.github/actions/**'
 
   backend:
     name: ⚙️ Backend CI

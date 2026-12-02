@@ -64,6 +64,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/dependency-review-action@v5.0.1'
         - 'advanced-security/component-detection-dependency-submission-action@v0.2.1'
+        - 'dorny/paths-filter@v4.0.3'
     '.github/workflows/release.yml':
         - 'actions/attest-build-provenance@v4.2.2'
         - 'actions/checkout@v7.0.1'
@@ -231,6 +232,11 @@ dependencies:
         commit: 'sha1-3f1ab1ab0e29231562e4db4ca600c1a49653bac6'
         owner_id: 5429470
         repo_id: 398780917
+    'dorny/paths-filter@v4.0.3':
+        ref: 'v4.0.3'
+        commit: 'sha1-ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d'
+        owner_id: 1588572
+        repo_id: 265601040
     'github/codeql-action@v4.39.5':
         ref: 'v4.39.5'
         commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'

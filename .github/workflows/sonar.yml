@@ -49,6 +49,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
 env:
   JAVA_VERSION: "25"
   GLOBAL_JSON_PATH: global.json

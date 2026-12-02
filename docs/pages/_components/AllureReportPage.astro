@@ -11,6 +11,7 @@ type Props = {
 const { suite, isDefault = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const reportUrl = `${base}${suite.reportUrl}`;
+const isTunit = suite.kind === "tunit";
 ---
 
 <Layout title={suite.name} description={suite.description} sidebar={false} fullWidth={true}>
@@ -23,73 +24,131 @@ const reportUrl = `${base}${suite.reportUrl}`;
 						<p class="text-xs text-[rgb(var(--ec-page-text-muted))]">{suite.description}</p>
 					</div>
 					<div class="flex items-center gap-2">
-						<button
-							id="allure-back-summary"
-							type="button"
-							class="hidden cursor-pointer items-center gap-1 rounded-lg border border-[rgb(var(--ec-page-border))] bg-[rgb(var(--ec-card-bg))] px-3 py-1.5 text-xs font-medium text-[rgb(var(--ec-page-text))] transition-colors hover:border-[rgb(var(--ec-accent))]"
-						>
-							← Back to summary
-						</button>
+						{
+							!isTunit && (
+								<button
+									id="allure-back-summary"
+									type="button"
+									class="hidden cursor-pointer items-center gap-1 rounded-lg border border-[rgb(var(--ec-page-border))] bg-[rgb(var(--ec-card-bg))] px-3 py-1.5 text-xs font-medium text-[rgb(var(--ec-page-text))] transition-colors hover:border-[rgb(var(--ec-accent))]"
+								>
+									← Back to summary
+								</button>
+							)
+						}
 						<a
-							id="allure-standalone-link"
+							id={isTunit ? "tunit-standalone-link" : "allure-standalone-link"}
 							href={reportUrl}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="inline-flex items-center gap-1 rounded-lg border border-[rgb(var(--ec-page-border))] bg-[rgb(var(--ec-card-bg))] px-3 py-1.5 text-xs font-medium text-[rgb(var(--ec-page-text))] transition-colors hover:border-[rgb(var(--ec-accent))]"
+							class={`${isTunit ? "hidden" : "inline-flex"} items-center gap-1 rounded-lg border border-[rgb(var(--ec-page-border))] bg-[rgb(var(--ec-card-bg))] px-3 py-1.5 text-xs font-medium text-[rgb(var(--ec-page-text))] transition-colors hover:border-[rgb(var(--ec-accent))]`}
 						>
 							Open standalone ↗
 						</a>
 					</div>
 				</div>
-				<ReportsNav />
+				<ReportsNav activeSection={suite.section} />
 			</div>
 		</div>
 
-		<div class="relative flex-1 bg-[rgb(var(--ec-page-bg))]">
-			<iframe
-				id="allure-frame"
-				title={suite.name}
-				data-report-url={reportUrl}
-				class="hidden h-full w-full border-0"
-			></iframe>
+		{
+			isTunit ? (
+				<div class="flex min-h-0 flex-1 bg-[rgb(var(--ec-page-bg))]">
+					<aside
+						id="tunit-sidebar"
+						class="hidden w-72 shrink-0 overflow-y-auto border-r border-[rgb(var(--ec-page-border))] bg-[rgb(var(--ec-card-bg))] p-3"
+					>
+						<p class="mb-2 px-2 text-xs font-semibold tracking-wider text-[rgb(var(--ec-page-text-muted))] uppercase">
+							Test Projects
+						</p>
+						<ul id="tunit-project-list" class="space-y-1 text-sm" />
+					</aside>
 
-			<div
-				id="allure-loading"
-				class="flex h-full flex-col items-center justify-center p-8 text-center text-sm text-[rgb(var(--ec-page-text-muted))]"
-			>
-				Loading report...
-			</div>
+					<div class="relative flex-1">
+						<iframe
+							id="tunit-frame"
+							title={suite.name}
+							data-base-url={base}
+							class="hidden h-full w-full border-0"
+						/>
 
-			<div
-				id="allure-fallback"
-				class="hidden h-full flex-col items-center justify-center p-8 text-center"
-			>
-				<div
-					class="max-w-md rounded-xl border border-[rgb(var(--ec-page-border))] bg-[rgb(var(--ec-card-bg))] p-6"
-				>
-					<h2 class="text-lg font-semibold text-[rgb(var(--ec-page-text))]">
-						Report not generated locally
-					</h2>
-					<p class="mt-2 text-sm text-[rgb(var(--ec-page-text-muted))]">
-						Allure static HTML reports are built in CI (<code class="text-xs">docs.yml</code>) and
-						deployed to <code class="text-xs">{suite.reportUrl}</code> on GitHub Pages.
-					</p>
-					{
-						!isDefault && (
-							<a
-								href={`${base}/custom/reports`}
-								class="mt-4 inline-block rounded-lg bg-[rgb(var(--ec-button-bg))] px-4 py-2 text-sm font-medium text-[rgb(var(--ec-button-text))] transition-colors hover:bg-[rgb(var(--ec-button-bg-hover))]"
-							>
-								Back to Overview Report
-							</a>
-						)
-					}
+						<div
+							id="tunit-loading"
+							class="flex h-full flex-col items-center justify-center p-8 text-center text-sm text-[rgb(var(--ec-page-text-muted))]"
+						>
+							Loading TUnit reports...
+						</div>
+
+						<div
+							id="tunit-fallback"
+							class="hidden h-full flex-col items-center justify-center p-8 text-center"
+						>
+							<div class="max-w-md rounded-xl border border-[rgb(var(--ec-page-border))] bg-[rgb(var(--ec-card-bg))] p-6">
+								<h2 class="text-lg font-semibold text-[rgb(var(--ec-page-text))]">
+									TUnit reports not generated locally
+								</h2>
+								<p class="mt-2 text-sm text-[rgb(var(--ec-page-text-muted))]">
+									Backend TUnit HTML reports are uploaded as{" "}
+									<code class="text-xs">{suite.artifact}</code> in CI (
+									<code class="text-xs">{suite.workflow}</code>) and published to{" "}
+									<code class="text-xs">/reports/tunit/</code> on GitHub Pages.
+								</p>
+								{!isDefault && (
+									<a
+										href={`${base}/custom/reports`}
+										class="mt-4 inline-block rounded-lg bg-[rgb(var(--ec-button-bg))] px-4 py-2 text-sm font-medium text-[rgb(var(--ec-button-text))] transition-colors hover:bg-[rgb(var(--ec-button-bg-hover))]"
+									>
+										Back to Overview Report
+									</a>
+								)}
+							</div>
+						</div>
+					</div>
 				</div>
-			</div>
-		</div>
+			) : (
+				<div class="relative flex-1 bg-[rgb(var(--ec-page-bg))]">
+					<iframe
+						id="allure-frame"
+						title={suite.name}
+						data-report-url={reportUrl}
+						class="hidden h-full w-full border-0"
+					/>
+
+					<div
+						id="allure-loading"
+						class="flex h-full flex-col items-center justify-center p-8 text-center text-sm text-[rgb(var(--ec-page-text-muted))]"
+					>
+						Loading report...
+					</div>
+
+					<div
+						id="allure-fallback"
+						class="hidden h-full flex-col items-center justify-center p-8 text-center"
+					>
+						<div class="max-w-md rounded-xl border border-[rgb(var(--ec-page-border))] bg-[rgb(var(--ec-card-bg))] p-6">
+							<h2 class="text-lg font-semibold text-[rgb(var(--ec-page-text))]">
+								Report not generated locally
+							</h2>
+							<p class="mt-2 text-sm text-[rgb(var(--ec-page-text-muted))]">
+								Allure static HTML reports are built in CI (<code class="text-xs">docs.yml</code>)
+								and deployed to <code class="text-xs">{suite.reportUrl}</code> on GitHub Pages.
+							</p>
+							{!isDefault && (
+								<a
+									href={`${base}/custom/reports`}
+									class="mt-4 inline-block rounded-lg bg-[rgb(var(--ec-button-bg))] px-4 py-2 text-sm font-medium text-[rgb(var(--ec-button-text))] transition-colors hover:bg-[rgb(var(--ec-button-bg-hover))]"
+								>
+									Back to Overview Report
+								</a>
+							)}
+						</div>
+					</div>
+				</div>
+			)
+		}
 	</div>
 
 	<script>
 		import "../_scripts/allure-report";
+		import "../_scripts/tunit-reports";
 	</script>
 </Layout>

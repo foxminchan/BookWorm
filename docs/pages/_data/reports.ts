@@ -1,5 +1,25 @@
+export type ReportSectionId = "overview" | "frontend" | "backend";
+export type ReportSuiteKind = "allure" | "tunit";
+
+export type ReportSubTab = {
+	id: string;
+	label: string;
+	href: string;
+	matches: string[];
+};
+
+export type ReportSection = {
+	id: ReportSectionId;
+	label: string;
+	href: string;
+	matches: string[];
+	subTabs?: ReportSubTab[];
+};
+
 export type AllureReportSuite = {
 	id: string;
+	section: ReportSectionId;
+	kind: ReportSuiteKind;
 	name: string;
 	category: string;
 	badge: string;
@@ -12,14 +32,76 @@ export type AllureReportSuite = {
 
 export const DEFAULT_REPORT_SUITE_ID = "unified";
 
+export const REPORT_SECTIONS: ReportSection[] = [
+	{
+		id: "overview",
+		label: "Overview Report",
+		href: "/custom/reports",
+		matches: ["/custom/reports", "/custom/reports/unified", "/custom/reports/overview"],
+	},
+	{
+		id: "frontend",
+		label: "Frontend Report",
+		href: "/custom/reports/frontend",
+		matches: [
+			"/custom/reports/frontend",
+			"/custom/reports/storefront",
+			"/custom/reports/commerce",
+			"/custom/reports/backoffice",
+		],
+		subTabs: [
+			{
+				id: "storefront",
+				label: "Storefront",
+				href: "/custom/reports/storefront",
+				matches: ["/custom/reports/frontend", "/custom/reports/storefront"],
+			},
+			{
+				id: "commerce",
+				label: "Commerce",
+				href: "/custom/reports/commerce",
+				matches: ["/custom/reports/commerce"],
+			},
+			{
+				id: "backoffice",
+				label: "Backoffice",
+				href: "/custom/reports/backoffice",
+				matches: ["/custom/reports/backoffice"],
+			},
+		],
+	},
+	{
+		id: "backend",
+		label: "Backend Report",
+		href: "/custom/reports/backend",
+		matches: ["/custom/reports/backend", "/custom/reports/tunit"],
+		subTabs: [
+			{
+				id: "backend",
+				label: "Allure",
+				href: "/custom/reports/backend",
+				matches: ["/custom/reports/backend"],
+			},
+			{
+				id: "tunit",
+				label: "TUnit",
+				href: "/custom/reports/tunit",
+				matches: ["/custom/reports/tunit"],
+			},
+		],
+	},
+];
+
 export const REPORT_SUITES: AllureReportSuite[] = [
 	{
 		id: "unified",
+		section: "overview",
+		kind: "allure",
 		name: "Overview Report",
 		category: "All Suites",
-		badge: "Unified",
+		badge: "BE + FE",
 		description:
-			"Combined Allure report merging Backend Unit, Backend Architecture, Backend Contract, Backoffice, and Storefront test results.",
+			"Combined Allure report merging all Backend (Unit, Architecture, Contract & Integration) and Frontend (Storefront, Commerce, Backoffice) test results.",
 		reportUrl: "/reports/index.html",
 		workflow: "docs.yml",
 		artifact: "Merged via allure generate",
@@ -27,13 +109,16 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 			"Backend Unit",
 			"Backend Architecture",
 			"Backend Contract & Integration",
-			"Backoffice (FE)",
 			"Storefront (FE)",
+			"Commerce (FE)",
+			"Backoffice (FE)",
 		],
 	},
 	{
 		id: "storefront",
-		name: "Storefront Report",
+		section: "frontend",
+		kind: "allure",
+		name: "Frontend Report — Storefront",
 		category: "Frontend",
 		badge: "FE",
 		description:
@@ -51,7 +136,9 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 	},
 	{
 		id: "commerce",
-		name: "Commerce Report",
+		section: "frontend",
+		kind: "allure",
+		name: "Frontend Report — Commerce",
 		category: "Frontend",
 		badge: "FE",
 		description:
@@ -63,7 +150,9 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 	},
 	{
 		id: "backoffice",
-		name: "Backoffice Report",
+		section: "frontend",
+		kind: "allure",
+		name: "Frontend Report — Backoffice",
 		category: "Frontend",
 		badge: "FE",
 		description:
@@ -80,7 +169,9 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 	},
 	{
 		id: "backend",
-		name: "Backend Report",
+		section: "backend",
+		kind: "allure",
+		name: "Backend Report — Allure",
 		category: "Backend",
 		badge: "BE",
 		description:
@@ -94,4 +185,23 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 			"Contract & Integration Tests",
 		],
 	},
+	{
+		id: "tunit",
+		section: "backend",
+		kind: "tunit",
+		name: "Backend Report — TUnit",
+		category: "Backend",
+		badge: "BE",
+		description:
+			"Per-project self-contained TUnit HTML test reports generated for BookWorm backend test projects in CI.",
+		reportUrl: "/reports/tunit/manifest.json",
+		workflow: "sonar.yml",
+		artifact: "tunit-report-backend",
+		environments: ["Microservice Unit Tests", "Architecture Fitness Tests", "Contract Tests"],
+	},
 ];
+
+export const REPORT_SUITE_ALIASES: Record<string, string> = {
+	overview: "unified",
+	frontend: "storefront",
+};

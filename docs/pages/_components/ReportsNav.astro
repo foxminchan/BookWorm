@@ -1,38 +1,44 @@
 ---
-import { DEFAULT_REPORT_SUITE_ID, REPORT_SUITES } from "../_data/reports";
+import { REPORT_SECTIONS, type ReportSectionId } from "../_data/reports";
 
+type Props = {
+	activeSection?: ReportSectionId;
+};
+
+const { activeSection } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const currentPath = Astro.url.pathname.replace(/\/$/, "");
-const links = [
-	...REPORT_SUITES.map((suite) => ({
-		href:
-			suite.id === DEFAULT_REPORT_SUITE_ID
-				? `${base}/custom/reports`
-				: `${base}/custom/reports/${suite.id}`,
-		matches:
-			suite.id === DEFAULT_REPORT_SUITE_ID
-				? [`${base}/custom/reports`, `${base}/custom/reports/${suite.id}`]
-				: [`${base}/custom/reports/${suite.id}`],
-		label: suite.name,
-	})),
-	{
-		href: `${base}/custom/reports/tunit`,
-		matches: [`${base}/custom/reports/tunit`],
-		label: "Backend TUnit",
-	},
-];
+const withBase = (path: string) => `${base}${path}`;
+
+const sections = REPORT_SECTIONS.map((section) => {
+	const matches = section.matches.map(withBase);
+	const isActive = activeSection ? section.id === activeSection : matches.includes(currentPath);
+	return {
+		...section,
+		href: withBase(section.href),
+		isActive,
+		subTabs: section.subTabs?.map((subTab) => ({
+			...subTab,
+			href: withBase(subTab.href),
+			isActive: subTab.matches.map(withBase).includes(currentPath),
+		})),
+	};
+});
+
+const currentSection = sections.find((section) => section.isActive);
+const activeSubTabs = currentSection?.subTabs ?? [];
 ---
 
-<nav
-	aria-label="Test Reports Navigation"
-	class="flex flex-wrap items-center gap-2 border-b border-[rgb(var(--ec-page-border))] pb-3"
->
-	{
-		links.map(({ href, matches, label }) => {
-			const isActive = matches.includes(currentPath);
-			return (
+<div class="flex flex-col gap-2.5">
+	<nav
+		aria-label="Test Reports Navigation"
+		class="flex flex-wrap items-center gap-2 border-b border-[rgb(var(--ec-page-border))] pb-3"
+	>
+		{
+			sections.map(({ href, label, isActive }) => (
 				<a
 					href={href}
+					aria-current={isActive ? "page" : undefined}
 					class={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
 						isActive
 							? "border border-[rgb(var(--ec-accent)/0.4)] bg-[rgb(var(--ec-accent-subtle))] text-[rgb(var(--ec-accent-text))]"
@@ -41,7 +47,27 @@ const links = [
 				>
 					{label}
 				</a>
-			);
-		})
+			))
+		}
+	</nav>
+
+	{
+		activeSubTabs.length > 0 && (
+			<nav aria-label={`${currentSection?.label} Sub-navigation`} class="flex flex-wrap items-center gap-1.5">
+				{activeSubTabs.map(({ href, label, isActive }) => (
+					<a
+						href={href}
+						aria-current={isActive ? "page" : undefined}
+						class={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+							isActive
+								? "bg-[rgb(var(--ec-button-bg))] text-[rgb(var(--ec-button-text))]"
+								: "border border-[rgb(var(--ec-page-border))] bg-[rgb(var(--ec-card-bg))] text-[rgb(var(--ec-page-text-muted))] hover:border-[rgb(var(--ec-accent))] hover:text-[rgb(var(--ec-page-text))]"
+						}`}
+					>
+						{label}
+					</a>
+				))}
+			</nav>
+		)
 	}
-</nav>
+</div>
