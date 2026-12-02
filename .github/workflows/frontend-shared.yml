@@ -157,7 +157,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: src/Clients/apps/backoffice
+        working-directory: src/Clients
 
     steps:
       - name: 📥 Check out code
@@ -178,7 +178,7 @@ jobs:
 
       - name: 🌐 Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: bun run playwright:install:browser
+        run: ./node_modules/.bin/turbo run playwright:install:browser --filter=@bookworm/backoffice
 
   e2e-backoffice:
     name: 🎭 E2E (Backoffice)
@@ -196,7 +196,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: src/Clients/apps/backoffice
+        working-directory: src/Clients
 
     steps:
       - name: 📥 Check out code
@@ -216,11 +216,11 @@ jobs:
 
       - name: 🌐 Install Playwright Chromium Dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: bun run playwright:install:deps
+        run: ./node_modules/.bin/turbo run playwright:install:deps --filter=@bookworm/backoffice
 
       - name: 🌐 Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: bun run playwright:install
+        run: ./node_modules/.bin/turbo run playwright:install --filter=@bookworm/backoffice
 
       - name: 🎭 Run Backoffice E2E Tests (Mocked)
         run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/e2e/run-backoffice-e2e.sh"
@@ -272,7 +272,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: src/Clients/apps/storefront
+        working-directory: src/Clients
 
     steps:
       - name: 📥 Check out code
@@ -292,11 +292,11 @@ jobs:
 
       - name: 🌐 Install Playwright Chromium Dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: bun run playwright:install:deps
+        run: ./node_modules/.bin/turbo run playwright:install:deps --filter=@bookworm/storefront
 
       - name: 🌐 Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: bun run playwright:install
+        run: ./node_modules/.bin/turbo run playwright:install --filter=@bookworm/storefront
 
       - name: 🎭 Run Storefront E2E Tests (Mocked)
         run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/e2e/run-storefront-e2e.sh"
