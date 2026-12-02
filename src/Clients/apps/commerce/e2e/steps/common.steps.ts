@@ -103,7 +103,7 @@ Then(
   async ({ page }, route: string) => {
     const encodedRoute = encodeURIComponent(route);
     await expect(page).toHaveURL(
-      new RegExp(`/login\\?callbackUrl=${encodedRoute}`),
+      new RegExp(String.raw`/login\?callbackUrl=${encodedRoute}`),
     );
   },
 );

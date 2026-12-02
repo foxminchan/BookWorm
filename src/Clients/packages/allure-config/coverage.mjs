@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 const formatPct = (pct) => `${Number(pct).toFixed(1)}%`;
@@ -119,6 +119,52 @@ const collectFilesRecursive = (dir, predicate, results = []) => {
   return results;
 };
 
+const parseReportGeneratorSummaryFile = (file) => {
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    const summary = parsed?.summary;
+    if (!summary || typeof summary !== "object") {
+      return null;
+    }
+
+    const coveredLines = Number(summary.coveredlines);
+    const totalLines = Number(summary.coverablelines);
+    if (!Number.isFinite(totalLines) || totalLines <= 0) {
+      return null;
+    }
+
+    const coveredBranches = Number(summary.coveredbranches);
+    const totalBranches = Number(summary.totalbranches);
+
+    const linesPct =
+      typeof summary.linecoverage === "number"
+        ? summary.linecoverage
+        : (coveredLines / totalLines) * 100;
+
+    let branchesPct = null;
+    if (Number.isFinite(totalBranches) && totalBranches > 0) {
+      branchesPct =
+        typeof summary.branchcoverage === "number"
+          ? summary.branchcoverage
+          : (coveredBranches / totalBranches) * 100;
+    }
+
+    return {
+      linesPct,
+      coveredLines,
+      totalLines,
+      branchesPct,
+      coveredBranches: Number.isFinite(coveredBranches)
+        ? coveredBranches
+        : null,
+      totalBranches: Number.isFinite(totalBranches) ? totalBranches : null,
+    };
+  } catch {
+    // Ignore malformed summary files and try fallback
+    return null;
+  }
+};
+
 const readReportGeneratorSummary = (searchDir) => {
   const summaryFiles = collectFilesRecursive(
     searchDir,
@@ -126,40 +172,9 @@ const readReportGeneratorSummary = (searchDir) => {
   );
 
   for (const file of summaryFiles) {
-    try {
-      const parsed = JSON.parse(readFileSync(file, "utf8"));
-      const summary = parsed?.summary;
-      if (!summary || typeof summary !== "object") {
-        continue;
-      }
-
-      const coveredLines = Number(summary.coveredlines);
-      const totalLines = Number(summary.coverablelines);
-      const coveredBranches = Number(summary.coveredbranches);
-      const totalBranches = Number(summary.totalbranches);
-
-      if (Number.isFinite(totalLines) && totalLines > 0) {
-        return {
-          linesPct:
-            typeof summary.linecoverage === "number"
-              ? summary.linecoverage
-              : (coveredLines / totalLines) * 100,
-          coveredLines,
-          totalLines,
-          branchesPct:
-            Number.isFinite(totalBranches) && totalBranches > 0
-              ? typeof summary.branchcoverage === "number"
-                ? summary.branchcoverage
-                : (coveredBranches / totalBranches) * 100
-              : null,
-          coveredBranches: Number.isFinite(coveredBranches)
-            ? coveredBranches
-            : null,
-          totalBranches: Number.isFinite(totalBranches) ? totalBranches : null,
-        };
-      }
-    } catch {
-      // Ignore malformed summary files and try fallback
+    const result = parseReportGeneratorSummaryFile(file);
+    if (result) {
+      return result;
     }
   }
 
@@ -167,7 +182,7 @@ const readReportGeneratorSummary = (searchDir) => {
 };
 
 const parseAttribute = (tag, name) => {
-  const match = new RegExp(`\\b${name}="(\\d+)"`).exec(tag);
+  const match = new RegExp(String.raw`\b${name}="(\d+)"`).exec(tag);
   return match ? Number(match[1]) : 0;
 };
 
@@ -234,10 +249,7 @@ export const readBackendCoverageSummary = (searchDir) =>
 /**
  * Formats backend coverage summary into Allure `variables` entries.
  */
-export const getBackendCoverageVariables = (
-  searchDir,
-  { reportUrl } = {},
-) => {
+export const getBackendCoverageVariables = (searchDir, { reportUrl } = {}) => {
   const summary = readBackendCoverageSummary(searchDir);
   if (!summary) {
     return {};
