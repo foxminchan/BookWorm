@@ -1,0 +1,79 @@
+import { Locator, Page } from "@playwright/test";
+
+import { BasePage } from "./BasePage";
+
+/**
+ * Account Page Object Model
+ * Represents the user account page at '/account'
+ */
+export class AccountPage extends BasePage {
+  readonly path = "/account";
+
+  constructor(page: Page) {
+    super(page);
+  }
+
+  get pageHeading(): Locator {
+    return this.page.locator('h1:has-text("Your Account")');
+  }
+
+  get profileSection(): Locator {
+    return this.page.locator("main h3").first();
+  }
+
+  get deliveryAddressSection(): Locator {
+    return this.page
+      .locator('main div:has(> div h3:has-text("Delivery Address"))')
+      .first();
+  }
+
+  get editAddressButton(): Locator {
+    return this.deliveryAddressSection.locator('button:has-text("Edit")');
+  }
+
+  get streetInput(): Locator {
+    return this.page.locator("#address-street");
+  }
+
+  get cityInput(): Locator {
+    return this.page.locator("#address-city");
+  }
+
+  get provinceInput(): Locator {
+    return this.page.locator("#address-province");
+  }
+
+  get saveAddressButton(): Locator {
+    return this.page.locator('button[type="submit"]:has-text("Save Address")');
+  }
+
+  get cancelEditButton(): Locator {
+    return this.page.locator('button:has-text("Cancel")');
+  }
+
+  get ordersLink(): Locator {
+    return this.page.locator('a[href="/account/orders"]');
+  }
+
+  get logoutButton(): Locator {
+    return this.page.locator('main button:has-text("Logout")');
+  }
+
+  async navigate(): Promise<void> {
+    await this.goto(this.path);
+  }
+
+  async openEditAddress(): Promise<void> {
+    await this.editAddressButton.click();
+  }
+
+  async goToOrders(): Promise<void> {
+    await this.ordersLink.click();
+    await this.waitForPageLoad();
+  }
+
+  async logout(): Promise<void> {
+    await this.logoutButton.click();
+    await this.waitForPageLoad();
+  }
+}

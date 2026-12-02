@@ -2,23 +2,33 @@
 import AllureReportPage from "../_components/AllureReportPage.astro";
 import {
 	DEFAULT_REPORT_SUITE_ID,
+	REPORT_SUITE_ALIASES,
 	REPORT_SUITES,
 	type AllureReportSuite,
 } from "../_data/reports";
 
 export function getStaticPaths() {
-	return REPORT_SUITES.map((suite) => ({
+	const suitePaths = REPORT_SUITES.map((suite) => ({
 		params: { suite: suite.id },
 		props: { suite },
 	}));
+
+	const aliasPaths = Object.entries(REPORT_SUITE_ALIASES).flatMap(([alias, targetId]) => {
+		const target = REPORT_SUITES.find((suite) => suite.id === targetId);
+		return target ? [{ params: { suite: alias }, props: { suite: target } }] : [];
+	});
+
+	return [...suitePaths, ...aliasPaths];
 }
 
 type Props = {
 	suite: AllureReportSuite;
 };
 
+const resolvedSuiteId =
+	REPORT_SUITE_ALIASES[Astro.params.suite ?? ""] ?? Astro.params.suite ?? "";
 const suite =
-	Astro.props.suite ?? REPORT_SUITES.find((item) => item.id === Astro.params.suite);
+	Astro.props.suite ?? REPORT_SUITES.find((item) => item.id === resolvedSuiteId);
 
 if (!suite) {
 	return new Response(null, { status: 404 });

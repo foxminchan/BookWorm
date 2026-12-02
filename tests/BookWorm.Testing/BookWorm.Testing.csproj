@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <IsTestProject>false</IsTestProject>
+    <SonarQubeTestProject>true</SonarQubeTestProject>
     <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
     <IsTestingPlatformEnabled>false</IsTestingPlatformEnabled>
     <EnableTUnitSourceGeneration>false</EnableTUnitSourceGeneration>

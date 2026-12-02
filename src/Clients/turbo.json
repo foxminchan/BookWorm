@@ -66,7 +66,7 @@
     },
     "test:coverage": {
       "dependsOn": ["^build"],
-      "outputs": ["coverage/**"],
+      "outputs": ["coverage/**", "allure-results/**"],
       "inputs": ["$TURBO_DEFAULT$", "!e2e/**", "!playwright.config.*"],
       "passThroughEnv": ["FAKER_SEED", "MSW_COOKIE_STORE_PATH"]
     },
@@ -148,8 +148,10 @@
       "cache": false,
       "inputs": [
         "allure-results/**",
+        "coverage/coverage-summary.json",
         "allurerc.mjs",
-        "$TURBO_ROOT$/packages/allure-config/allure-enricher.mjs"
+        "$TURBO_ROOT$/packages/allure-config/allure-enricher.mjs",
+        "$TURBO_ROOT$/packages/allure-config/coverage.mjs"
       ],
       "outputs": ["allure-report/**"]
     },
