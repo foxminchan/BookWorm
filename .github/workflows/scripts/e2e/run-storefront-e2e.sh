@@ -11,13 +11,13 @@ sf_log="$(mktemp "${RUNNER_TEMP:-/tmp}/storefront-dev.XXXXXX.log")"
 cm_log="$(mktemp "${RUNNER_TEMP:-/tmp}/commerce-dev.XXXXXX.log")"
 px_log="$(mktemp "${RUNNER_TEMP:-/tmp}/microfrontends-proxy.XXXXXX.log")"
 
-bun --cwd apps/storefront run dev -- --port "$storefront_port" > "$sf_log" 2>&1 &
+bun run --cwd apps/storefront dev -- --port "$storefront_port" > "$sf_log" 2>&1 &
 sf_pid=$!
 
-bun --cwd apps/commerce run dev -- --port "$commerce_port" > "$cm_log" 2>&1 &
+bun run --cwd apps/commerce dev -- --port "$commerce_port" > "$cm_log" 2>&1 &
 cm_pid=$!
 
-bun x microfrontends proxy apps/storefront/microfrontends.json --local-apps storefront commerce --port "$proxy_port" > "$px_log" 2>&1 &
+bun run --cwd apps/storefront microfrontends proxy microfrontends.json --local-apps storefront commerce --port "$proxy_port" > "$px_log" 2>&1 &
 px_pid=$!
 
 cleanup() {
