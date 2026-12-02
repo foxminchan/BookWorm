@@ -93,7 +93,6 @@ async function setupAuthenticatedSession(
     signOutPromise;
 
   await page.reload();
-  await page.waitForLoadState("networkidle");
 }
 
 // Background / OAuth mocks
@@ -138,7 +137,6 @@ Given("I am not logged in", async ({ page }) => {
     });
   });
   await page.reload();
-  await page.waitForLoadState("networkidle");
 });
 
 When("I navigate to {string}", async ({ page }, path: string) => {

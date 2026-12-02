@@ -69,7 +69,7 @@ When("I go to the basket page", async ({ basketPage }) => {
 // Header interactions
 When("I click the basket icon", async ({ page }) => {
   await page.locator('header a[href="/basket"]').first().click();
-  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveURL(/\/basket/);
 });
 
 When("I click the user icon", async ({ page }) => {

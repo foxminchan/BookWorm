@@ -94,7 +94,6 @@ Then("focus should move to main content area", async ({ page }) => {
 // Keyboard navigation flow
 When("I navigate to shop using keyboard", async ({ page }) => {
   await page.goto("/shop");
-  await page.waitForLoadState("networkidle");
 });
 
 When("I select first book using keyboard", async ({ page }) => {
@@ -116,14 +115,14 @@ When("I navigate to basket using keyboard", async ({ page }) => {
   const basketLink = page.locator('header a[href="/basket"]').first();
   await basketLink.focus();
   await page.keyboard.press("Enter");
-  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveURL(/\/basket/);
 });
 
 When("I proceed to checkout using keyboard", async ({ page }) => {
   const checkoutBtn = page.locator('button:has-text("Checkout")');
   await checkoutBtn.focus();
   await page.keyboard.press("Enter");
-  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveURL(/\/checkout/);
 });
 
 Then("I should complete the checkout successfully", async ({ page }) => {

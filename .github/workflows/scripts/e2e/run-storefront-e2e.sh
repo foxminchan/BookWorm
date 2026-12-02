@@ -66,4 +66,9 @@ if [[ "$ready" != "true" ]]; then
   exit 1
 fi
 
+echo "Warming up Storefront & Commerce routes..."
+for route in /shop /about /shipping /returns /categories /publishers /account /account/orders /checkout /checkout/confirmation; do
+  curl -sf "${url}${route}" >/dev/null || true
+done
+
 BASE_URL="$url" bun run test:e2e:ci

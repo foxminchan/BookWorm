@@ -28,7 +28,9 @@ export class ShopPage extends BasePage {
   }
 
   get searchInput(): Locator {
-    return this.page.locator("#header-search-input, #mobile-search-input");
+    return this.page.locator(
+      "#header-search-input:visible, #mobile-search-input:visible",
+    );
   }
 
   get sortDropdown(): Locator {

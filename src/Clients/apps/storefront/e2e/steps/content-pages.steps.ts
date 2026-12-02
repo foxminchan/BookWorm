@@ -44,8 +44,8 @@ Given("I am on the about page", async ({ aboutPage }) => {
   await aboutPage.navigate();
 });
 
-Then("I should be on the about page", ({ aboutPage }) => {
-  expect(aboutPage.isOnAboutPage()).toBe(true);
+Then("I should be on the about page", async ({ aboutPage }) => {
+  await aboutPage.assertUrlContains("/about");
 });
 
 When("I scroll through the page", async ({ page }) => {
@@ -98,8 +98,8 @@ Given("I am on the shipping page", async ({ shippingPage }) => {
   await shippingPage.navigate();
 });
 
-Then("I should be on the shipping page", ({ shippingPage }) => {
-  expect(shippingPage.isOnShippingPage()).toBe(true);
+Then("I should be on the shipping page", async ({ shippingPage }) => {
+  await shippingPage.assertUrlContains("/shipping");
 });
 
 Then("I should see shipping methods", async ({ shippingPage }) => {
@@ -119,8 +119,8 @@ Given("I am on the returns page", async ({ returnsPage }) => {
   await returnsPage.navigate();
 });
 
-Then("I should be on the returns page", ({ returnsPage }) => {
-  expect(returnsPage.isOnReturnsPage()).toBe(true);
+Then("I should be on the returns page", async ({ returnsPage }) => {
+  await returnsPage.assertUrlContains("/returns");
 });
 
 Then("I should see the return policy", async ({ returnsPage }) => {
