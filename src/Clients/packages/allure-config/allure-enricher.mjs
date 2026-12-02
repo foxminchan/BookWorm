@@ -1,4 +1,7 @@
+import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { getFrontendCoverageVariables } from "./coverage.mjs";
 
 const SPECIAL_TOKENS = new Map([
   ["a11y", "Accessibility"],
@@ -673,3 +676,36 @@ export const createAppAllureConfig = ({
     use: [...qualityGateRules],
   },
 });
+
+export const createFrontendAppAllureConfig = ({
+  configUrl,
+  scope,
+  reportName,
+  defaultEpic,
+  variables,
+  environments,
+  qualityGateRules,
+}) => {
+  const configDir = path.dirname(fileURLToPath(configUrl));
+  const coverageVariables = getFrontendCoverageVariables(
+    path.join(configDir, "coverage", "coverage-summary.json"),
+    {
+      reportUrl: `https://foxminchan.github.io/BookWorm/reports/coverage/${scope}/`,
+    },
+  );
+
+  return createAppAllureConfig({
+    reportName,
+    enricherOptions: {
+      scope,
+      defaultEpic,
+    },
+    variables: {
+      Application: `@bookworm/${scope}`,
+      ...variables,
+      ...coverageVariables,
+    },
+    environments: createFrontendEnvironments(environments),
+    qualityGateRules,
+  });
+};
