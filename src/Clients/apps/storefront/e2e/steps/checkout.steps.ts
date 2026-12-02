@@ -108,8 +108,7 @@ Then(
   "I should see the basket page with {int} items",
   async ({ basketPage }, itemCount: number) => {
     await basketPage.assertUrlContains("/basket");
-    const actualCount = await basketPage.getItemCount();
-    expect(actualCount).toBe(itemCount);
+    await basketPage.assertItemsCount(itemCount);
   },
 );
 
