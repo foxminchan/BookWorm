@@ -133,7 +133,7 @@
     <PackageVersion Include="Microsoft.Azure.Functions.Worker" Version="2.52.0" />
     <PackageVersion
       Include="Microsoft.Azure.Functions.Worker.Extensions.DurableTask"
-      Version="1.22.0"
+      Version="1.23.0"
     />
     <PackageVersion
       Include="Microsoft.Azure.Functions.Worker.Extensions.DurableTask.AzureManaged"
@@ -186,6 +186,6 @@
     <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
     <PackageVersion Include="TUnit" Version="1.90.2" />
     <!-- Contract Testing -->
-    <PackageVersion Include="PactNet" Version="5.0.1" />
+    <PackageVersion Include="PactNet" Version="5.1.0" />
   </ItemGroup>
 </Project>

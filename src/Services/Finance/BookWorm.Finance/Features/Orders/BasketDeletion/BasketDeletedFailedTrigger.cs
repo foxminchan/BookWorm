@@ -1,3 +1,4 @@
+using BookWorm.Contracts;
 using Microsoft.Azure.Functions.Worker;
 
 namespace BookWorm.Finance.Features.Orders.BasketDeletion;
@@ -21,6 +22,15 @@ public sealed class BasketDeletedFailedTrigger
             FinanceEventSerializationContext.Default.BasketDeletedFailedIntegrationEvent
         );
 
+        return HandleAsync(@event, client, cancellationToken);
+    }
+
+    internal Task HandleAsync(
+        BasketDeletedFailedIntegrationEvent @event,
+        DurableTaskClient client,
+        CancellationToken cancellationToken
+    )
+    {
         return client.RaiseEventAsync(
             @event.OrderId.ToString(),
             OrderOrchestrationExternalEvents.BasketDeletedFailed,

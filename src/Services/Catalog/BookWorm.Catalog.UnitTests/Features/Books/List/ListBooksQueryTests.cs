@@ -485,7 +485,7 @@ public sealed class ListBooksQueryTests
     {
         // Arrange
         const string searchTerm = "clean architecture";
-        var query = new ListBooksQuery(PageIndex: 2, PageSize: 20, Search: searchTerm);
+        var query = new ListBooksQuery(2, Search: searchTerm);
         const int expectedTopK = 40;
 
         _mockHybridSearch

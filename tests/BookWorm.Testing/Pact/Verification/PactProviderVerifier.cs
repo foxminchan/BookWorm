@@ -7,47 +7,55 @@ namespace BookWorm.Testing.Pact.Verification;
 
 internal sealed class PactProviderVerifier(PactOptions options)
 {
-    private const string ProviderVerificationMutexName = "BookWorm.PactNet.ProviderVerification";
-
-    public void Verify<T>(string consumer, string provider, T message)
+    public void Verify(string provider, IReadOnlyDictionary<string, Func<object>> messageFactories)
     {
-        ArgumentNullException.ThrowIfNull(message);
+        ArgumentException.ThrowIfNullOrWhiteSpace(provider);
+        ArgumentNullException.ThrowIfNull(messageFactories);
 
-        var messageType = PactMessageConventions.GetMessageType(message.GetType());
-        var description = PactMessageConventions.GetMessageDescription(messageType);
-        var pactPath = Path.Combine(
-            PactDirectoryResolver.GetPactDirectory(),
-            $"{consumer}-{provider}.json"
-        );
+        var pactDirectory = PactDirectoryResolver.GetPactDirectory();
+        var pactFiles = Directory.GetFiles(pactDirectory, $"*-{provider}.json");
 
-        using var scopedPact = ScopedPactFile.Create(pactPath, description);
-        using var mutex = new Mutex(false, ProviderVerificationMutexName);
-        mutex.WaitOne();
+        if (pactFiles.Length == 0)
+        {
+            throw new FileNotFoundException(
+                $"No Pact files found for provider '{provider}' in '{pactDirectory}'."
+            );
+        }
 
-        try
+        foreach (var pactFile in pactFiles.OrderBy(static path => path, StringComparer.Ordinal))
         {
             using var verifier = new PactVerifier(provider);
             verifier
-                // PactNet 5.x requires an HTTP transport before configuring message verification.
-                .WithHttpEndpoint(new("http://localhost"))
-                .WithMessages(scenarios => scenarios.Add(description, builder =>
+                .WithMessages(
+                    scenarios =>
+                    {
+                        foreach (var (description, messageFactory) in messageFactories)
                         {
-                            builder
-                                .WithMetadata(
-                                    new PactMessageMetadata(
-                                        MediaTypeNames.Application.Json,
-                                        messageType,
-                                        PactMessageConventions.GetMessageSource(provider)
+                            scenarios.Add(description, builder =>
+                            {
+                                var message = messageFactory();
+                                ArgumentNullException.ThrowIfNull(message);
+
+                                var messageType = PactMessageConventions.GetMessageType(
+                                    message.GetType()
+                                );
+
+                                builder
+                                    .WithMetadata(
+                                        new PactMessageMetadata(
+                                            MediaTypeNames.Application.Json,
+                                            messageType,
+                                            PactMessageConventions.GetMessageSource(provider)
+                                        )
                                     )
-                                )
-                                .WithContent(() => message, options.MessageJsonOptions);
-                        }), options.ProviderJsonSettings)
-                .WithFileSource(new(scopedPact.FilePath))
+                                    .WithContent(() => message, options.MessageJsonOptions);
+                            });
+                        }
+                    },
+                    options.ProviderJsonSettings
+                )
+                .WithFileSource(new(pactFile))
                 .Verify();
-        }
-        finally
-        {
-            mutex.ReleaseMutex();
         }
     }
 }

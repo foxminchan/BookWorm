@@ -37,6 +37,8 @@ internal sealed class InputValidationExecutor(
         true
     )
 {
+    private const int MaxHistoryMessages = 50;
+
     public InputValidationExecutor(GovernanceKernel? governanceKernel = null)
         : this(new PromptValidationService(new GovernancePromptSafetyEvaluator(governanceKernel)))
     { }
@@ -75,8 +77,6 @@ internal sealed class InputValidationExecutor(
             && messages[^1].Role == ChatRole.Tool
             && messages[^1].Contents.OfType<FunctionResultContent>().Any();
     }
-
-    private const int MaxHistoryMessages = 50;
 
     private InputValidationResult ValidateMessages(IReadOnlyList<ChatMessage> messages)
     {

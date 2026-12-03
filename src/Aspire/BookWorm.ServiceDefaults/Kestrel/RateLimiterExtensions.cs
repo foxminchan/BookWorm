@@ -193,7 +193,7 @@ public static class RateLimiterExtensions
                 var problemDetails = problemDetailsFactory.CreateProblemDetails(
                     httpContext,
                     StatusCodes.Status429TooManyRequests,
-                    title: "Rate limit exceeded",
+                    "Rate limit exceeded",
                     detail: detail
                 );
 

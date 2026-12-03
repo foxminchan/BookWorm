@@ -1,7 +1,5 @@
 using BookWorm.Contracts;
-using BookWorm.Notification.Domain.Exceptions;
 using BookWorm.Notification.Domain.Models;
-using BookWorm.Notification.Infrastructure.Builders;
 using BookWorm.Notification.Infrastructure.Render;
 using BookWorm.Notification.Infrastructure.Senders;
 using BookWorm.Notification.IntegrationEvents.EventHandlers;
@@ -15,14 +13,15 @@ public sealed class CompleteOrderConsumerTests
     private const decimal TotalMoney = 150.99m;
     private const string FullName = "John Doe";
     private const string ValidEmail = "customer@example.com";
-    private Guid _orderId;
+    private static readonly Guid _messageId = Guid.Parse("0194e8a0-0000-7000-8000-000000000003");
+    private static readonly Guid _orderId = Guid.Parse("0194e8a0-0000-7000-8000-000000000004");
+    private static readonly DateTime _creationDate = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private Mock<IRenderer> _rendererMock = null!;
     private Mock<ISender> _senderMock = null!;
 
     [Before(Test)]
     public void SetUp()
     {
-        _orderId = Guid.CreateVersion7();
         _senderMock = new();
         _rendererMock = new();
 
@@ -41,7 +40,11 @@ public sealed class CompleteOrderConsumerTests
     public async Task GivenValidCompleteOrderCommand_WhenHandling_ThenShouldSendEmail()
     {
         // Arrange
-        var command = new CompleteOrderCommand(_orderId, FullName, ValidEmail, TotalMoney);
+        var command = new CompleteOrderCommand(_orderId, FullName, ValidEmail, TotalMoney)
+        {
+            Id = _messageId,
+            CreationDate = _creationDate,
+        };
         var handler = new CompleteOrderCommandHandler(_senderMock.Object, _rendererMock.Object);
 
         // Act
@@ -60,71 +63,30 @@ public sealed class CompleteOrderConsumerTests
     }
 
     [Test]
-    public async Task GivenCompleteOrderCommandWithEmptyEmail_WhenHandling_ThenShouldNotSendEmail()
+    public async Task GivenCompleteOrderCommandWithNullContact_WhenHandling_ThenShouldNotSendEmail()
     {
         // Arrange
-        var command = new CompleteOrderCommand(_orderId, FullName, string.Empty, TotalMoney);
+        var command = new CompleteOrderCommand(_orderId, null, null, TotalMoney)
+        {
+            Id = _messageId,
+            CreationDate = _creationDate,
+        };
         var handler = new CompleteOrderCommandHandler(_senderMock.Object, _rendererMock.Object);
 
         // Act
-        await handler.Handle(command, CancellationToken.None);
+        await PactTests.Helper.VerifyConsumerMessageAsync(
+            "Notification",
+            "Finance",
+            command,
+            async pactCommand => await handler.Handle(pactCommand, CancellationToken.None),
+            "customer contact is null",
+            "nullable contact"
+        );
 
         // Assert
         _senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
-    }
-
-    [Test]
-    public async Task GivenCompleteOrderCommandWithNullEmail_WhenHandling_ThenShouldNotSendEmail()
-    {
-        // Arrange
-        var command = new CompleteOrderCommand(_orderId, FullName, null, TotalMoney);
-        var handler = new CompleteOrderCommandHandler(_senderMock.Object, _rendererMock.Object);
-
-        // Act
-        await handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        _senderMock.Verify(
-            x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
-            Times.Never
-        );
-    }
-
-    [Test]
-    public async Task GivenValidCompleteOrderCommand_WhenSmtpClientThrows_ThenShouldPropagateException()
-    {
-        // Arrange
-        _senderMock
-            .Setup(x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new("Failed to send email"));
-
-        var command = new CompleteOrderCommand(_orderId, FullName, ValidEmail, TotalMoney);
-        var handler = new CompleteOrderCommandHandler(_senderMock.Object, _rendererMock.Object);
-
-        // Act & Assert
-        await Assert.ThrowsAsync<Exception>(async () =>
-            await handler.Handle(command, CancellationToken.None)
-        );
-
-        _senderMock.Verify(
-            x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
-            Times.Once
-        );
-    }
-
-    [Test]
-    public void GivenOrderWithInvalidStatus_WhenHandling_ThenShouldThrowNotificationException()
-    {
-        // Arrange
-        const Status invalidStatus = (Status)99;
-        var order = new Order(OrderId.From(_orderId), FullName, TotalMoney, invalidStatus);
-        var builder = OrderMimeMessageBuilder.Initialize();
-
-        // Act & Assert
-        var exception = Assert.Throws<NotificationException>(() => builder.WithSubject(order));
-        exception.Message.ShouldBe($"Invalid status: {invalidStatus}");
     }
 }

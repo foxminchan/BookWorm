@@ -10,15 +10,16 @@ namespace BookWorm.Catalog.ContractTests.Consumers;
 public sealed class FeedbackCreatedConsumerTests
 {
     private const int Rating = 4;
+    private static readonly Guid _messageId = Guid.Parse("0194e8a0-0000-7000-8000-000000000040");
+    private static readonly Guid _feedbackId = Guid.Parse("0194e8a0-0000-7000-8000-000000000041");
+    private static readonly DateTime _creationDate = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private Book _book = null!;
-    private Guid _feedbackId;
     private Mock<IBookRepository> _repositoryMock = null!;
     private Mock<IUnitOfWork> _unitOfWorkMock = null!;
 
     [Before(Test)]
     public void SetUp()
     {
-        _feedbackId = Guid.CreateVersion7();
         _book = new BookFaker().Generate(1)[0];
 
         _unitOfWorkMock = new();
@@ -38,7 +39,11 @@ public sealed class FeedbackCreatedConsumerTests
             .Setup(x => x.GetByIdAsync((Guid)_book.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(_book);
 
-        var @event = new FeedbackCreatedIntegrationEvent((Guid)_book.Id, Rating, _feedbackId);
+        var @event = new FeedbackCreatedIntegrationEvent((Guid)_book.Id, Rating, _feedbackId)
+        {
+            Id = _messageId,
+            CreationDate = _creationDate,
+        };
         var handler = new FeedbackCreatedIntegrationEventHandler(_repositoryMock.Object);
 
         // Act

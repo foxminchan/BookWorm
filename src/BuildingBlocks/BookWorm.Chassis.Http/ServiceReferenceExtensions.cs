@@ -41,7 +41,7 @@ public static class ServiceReferenceExtensions
         services
             .AddHealthChecks()
             .Add(
-                new HealthCheckRegistration(
+                new(
                     healthCheckName,
                     sp => new GrpcServiceHealthCheck(
                         sp.GetRequiredService<GrpcClientFactory>()

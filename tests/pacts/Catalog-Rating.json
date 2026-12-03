@@ -2,14 +2,18 @@
   "consumer": {
     "name": "Catalog"
   },
-  "messages": [
+  "interactions": [
     {
       "contents": {
-        "bookId": "01a1e92b-d8e6-7515-8fcc-d55a001bb617",
-        "creationDate": "2026-11-17T11:02:07.3564186Z",
-        "feedbackId": "01a1e92b-d832-7a2e-b622-7c4a628cffd1",
-        "id": "01a1e92b-d8fc-7e75-ba8c-25707c4b635c",
-        "rating": 4
+        "content": {
+          "bookId": "01a23bb7-314a-73fb-9333-1b619fead0cc",
+          "creationDate": "2026-01-01T00:00:00Z",
+          "feedbackId": "0194e8a0-0000-7000-8000-000000000041",
+          "id": "0194e8a0-0000-7000-8000-000000000040",
+          "rating": 4
+        },
+        "contentType": "application/json",
+        "encoded": false
       },
       "description": "BookWorm.Contracts.FeedbackCreatedIntegrationEvent message",
       "matchingRules": {
@@ -18,7 +22,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -26,7 +31,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
               }
             ]
           },
@@ -34,7 +40,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -42,7 +49,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -50,7 +58,7 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "integer"
               }
             ]
           }
@@ -58,17 +66,23 @@
       },
       "metadata": {
         "contentType": "application/json",
-        "source": "urn:bookworm:book-worm-rating",
+        "source": "urn:bookworm:book-worm.rating",
         "type": "BookWorm.Contracts.FeedbackCreatedIntegrationEvent"
-      }
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
     },
     {
       "contents": {
-        "bookId": "01a1e92b-d8e4-7b82-b5ac-be81202058f2",
-        "creationDate": "2026-11-17T11:02:07.3564383Z",
-        "feedbackId": "01a1e92b-d832-784a-b5fa-1157ff3d70c2",
-        "id": "01a1e92b-d8fc-78b4-876a-d665f7ba970d",
-        "rating": 4
+        "content": {
+          "bookId": "01a23bb7-3149-7036-8dd1-b8f18d4e2ef6",
+          "creationDate": "2026-01-01T00:00:00Z",
+          "feedbackId": "0194e8a0-0000-7000-8000-000000000043",
+          "id": "0194e8a0-0000-7000-8000-000000000042",
+          "rating": 4
+        },
+        "contentType": "application/json",
+        "encoded": false
       },
       "description": "BookWorm.Contracts.FeedbackDeletedIntegrationEvent message",
       "matchingRules": {
@@ -77,7 +91,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -85,7 +100,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
               }
             ]
           },
@@ -93,7 +109,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -101,7 +118,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -109,7 +127,7 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "integer"
               }
             ]
           }
@@ -117,18 +135,20 @@
       },
       "metadata": {
         "contentType": "application/json",
-        "source": "urn:bookworm:book-worm-rating",
+        "source": "urn:bookworm:book-worm.rating",
         "type": "BookWorm.Contracts.FeedbackDeletedIntegrationEvent"
-      }
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
     }
   ],
   "metadata": {
     "pactRust": {
-      "ffi": "0.4.27",
-      "models": "1.2.8"
+      "ffi": "0.5.13",
+      "models": "1.3.18"
     },
     "pactSpecification": {
-      "version": "3.0.0"
+      "version": "4.0"
     }
   },
   "provider": {

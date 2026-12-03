@@ -384,6 +384,7 @@ public sealed class OrderOrchestratorTests
 
     private sealed class OrchestratorTestHarness
     {
+        private readonly SemaphoreSlim _activityCalled = new(0);
         private readonly Dictionary<string, TaskCompletionSource<object>> _externalEvents = [];
         private readonly Dictionary<string, Exception> _failingActivities = [];
         private readonly Queue<TaskCompletionSource> _timers = [];
@@ -416,6 +417,7 @@ public sealed class OrderOrchestratorTests
                     (name, payload, _) =>
                     {
                         CalledActivities.Add((name.Name, payload));
+                        _activityCalled.Release();
                         if (_failingActivities.TryGetValue(name.Name, out var ex))
                         {
                             return Task.FromException(ex);
@@ -471,23 +473,26 @@ public sealed class OrderOrchestratorTests
         public async Task WaitForActivityCountAsync(int count)
         {
             var deadline = DateTime.UtcNow.AddSeconds(5);
-            while (CalledActivities.Count < count)
+            while (true)
             {
-                if (DateTime.UtcNow > deadline)
+                if (CalledActivities.Count >= count)
+                {
+                    return;
+                }
+
+                var remaining = deadline - DateTime.UtcNow;
+                if (remaining <= TimeSpan.Zero || !await _activityCalled.WaitAsync(remaining))
                 {
                     throw new TimeoutException($"Timed out waiting for {count} activities.");
                 }
-
-                await Task.Yield();
             }
         }
 
         public async Task FireNextTimerAsync(Task? orchestrationTask = null)
         {
             var deadline = DateTime.UtcNow.AddSeconds(5);
-            TaskCompletionSource? nextTimer = null;
 
-            while (nextTimer is null)
+            while (true)
             {
                 while (_timers.Count > 0 && _timers.Peek().Task.IsCompleted)
                 {
@@ -496,8 +501,10 @@ public sealed class OrderOrchestratorTests
 
                 if (_timers.Count > 0)
                 {
-                    nextTimer = _timers.Dequeue();
-                    break;
+                    var nextTimer = _timers.Dequeue();
+                    nextTimer.TrySetResult();
+                    await Task.Yield();
+                    return;
                 }
 
                 if (orchestrationTask?.IsCompleted == true)
@@ -515,9 +522,6 @@ public sealed class OrderOrchestratorTests
 
                 await Task.Yield();
             }
-
-            nextTimer.TrySetResult();
-            await Task.Yield();
         }
 
         private void SetupExternalEvent<T>(string eventName)

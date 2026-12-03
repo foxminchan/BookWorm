@@ -1,3 +1,4 @@
+using BookWorm.Contracts;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Options;
 
@@ -9,7 +10,7 @@ public sealed class UserCheckedOutTrigger(
 )
 {
     [Function(nameof(UserCheckedOutTrigger))]
-    public async Task RunAsync(
+    public Task RunAsync(
         [KafkaTrigger(
             "%BrokerList%",
             "%KafkaTopics:UserCheckedOut%",
@@ -24,6 +25,16 @@ public sealed class UserCheckedOutTrigger(
             message,
             FinanceEventSerializationContext.Default.UserCheckedOutIntegrationEvent
         );
+
+        return HandleAsync(@event, client, cancellationToken);
+    }
+
+    internal async Task HandleAsync(
+        UserCheckedOutIntegrationEvent @event,
+        DurableTaskClient client,
+        CancellationToken cancellationToken
+    )
+    {
         var instanceId = @event.OrderId.ToString();
 
         var existing = await client.GetInstanceAsync(instanceId, cancellationToken);

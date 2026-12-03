@@ -1,5 +1,4 @@
 using BookWorm.Chassis.Security.TokenExchange;
-using Microsoft.Extensions.Http.Resilience;
 using A2AClientFactory = BookWorm.Chassis.AI.Agents.A2AClientFactory;
 
 namespace BookWorm.Chat.Agents.Rating;

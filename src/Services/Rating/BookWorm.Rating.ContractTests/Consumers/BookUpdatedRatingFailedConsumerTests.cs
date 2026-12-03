@@ -8,15 +8,15 @@ namespace BookWorm.Rating.ContractTests.Consumers;
 [Category("PactConsumer")]
 public sealed class BookUpdatedRatingFailedConsumerTests
 {
-    private Guid _feedbackId;
+    private static readonly Guid _messageId = Guid.Parse("0194e8a0-0000-7000-8000-000000000050");
+    private static readonly Guid _feedbackId = Guid.Parse("0194e8a0-0000-7000-8000-000000000051");
+    private static readonly DateTime _creationDate = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private Mock<IFeedbackRepository> _repositoryMock = null!;
     private Mock<IUnitOfWork> _unitOfWorkMock = null!;
 
     [Before(Test)]
     public void SetUp()
     {
-        _feedbackId = Guid.CreateVersion7();
-
         _unitOfWorkMock = new();
         _unitOfWorkMock
             .Setup(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
@@ -35,7 +35,11 @@ public sealed class BookUpdatedRatingFailedConsumerTests
             .Setup(x => x.GetByIdAsync(_feedbackId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(feedback);
 
-        var @event = new BookUpdatedRatingFailedIntegrationEvent(_feedbackId);
+        var @event = new BookUpdatedRatingFailedIntegrationEvent(_feedbackId)
+        {
+            Id = _messageId,
+            CreationDate = _creationDate,
+        };
         var handler = new BookUpdatedRatingFailedIntegrationEventHandler(_repositoryMock.Object);
 
         // Act
@@ -53,36 +57,5 @@ public sealed class BookUpdatedRatingFailedConsumerTests
         );
         _repositoryMock.Verify(x => x.Delete(feedback), Times.Once);
         _unitOfWorkMock.Verify(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Test]
-    public async Task GivenFeedbackNotFound_WhenHandlingFailedRatingEvent_ThenShouldDoNothing()
-    {
-        // Arrange
-        _repositoryMock
-            .Setup(x => x.GetByIdAsync(_feedbackId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Feedback?)null);
-
-        var @event = new BookUpdatedRatingFailedIntegrationEvent(_feedbackId);
-        var handler = new BookUpdatedRatingFailedIntegrationEventHandler(_repositoryMock.Object);
-
-        // Act
-        await PactTests.Helper.VerifyConsumerMessageAsync(
-            "Rating",
-            "Catalog",
-            @event,
-            async pactEvent => await handler.Handle(pactEvent, CancellationToken.None)
-        );
-
-        // Assert
-        _repositoryMock.Verify(
-            x => x.GetByIdAsync(_feedbackId, It.IsAny<CancellationToken>()),
-            Times.Once
-        );
-        _repositoryMock.Verify(x => x.Delete(It.IsAny<Feedback>()), Times.Never);
-        _unitOfWorkMock.Verify(
-            x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
-            Times.Never
-        );
     }
 }

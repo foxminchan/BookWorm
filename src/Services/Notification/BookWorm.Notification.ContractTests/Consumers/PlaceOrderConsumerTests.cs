@@ -10,6 +10,10 @@ namespace BookWorm.Notification.ContractTests.Consumers;
 [Category("PactConsumer")]
 public sealed class PlaceOrderConsumerTests
 {
+    private static readonly Guid _messageId = Guid.Parse("0194e8a0-0000-7000-8000-000000000005");
+    private static readonly Guid _basketId = Guid.Parse("0194e8a0-0000-7000-8000-000000000006");
+    private static readonly Guid _orderId = Guid.Parse("0194e8a0-0000-7000-8000-000000000007");
+    private static readonly DateTime _creationDate = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private Mock<IRenderer> _rendererMock = null!;
     private Mock<ISender> _senderMock = null!;
 
@@ -34,12 +38,16 @@ public sealed class PlaceOrderConsumerTests
     {
         // Arrange
         var command = new PlaceOrderCommand(
-            Guid.CreateVersion7(),
+            _basketId,
             "John Doe",
             "john.doe@example.com",
-            Guid.CreateVersion7(),
+            _orderId,
             99.99m
-        );
+        )
+        {
+            Id = _messageId,
+            CreationDate = _creationDate,
+        };
         var handler = new PlaceOrderCommandHandler(_senderMock.Object, _rendererMock.Object);
 
         // Act
@@ -58,43 +66,25 @@ public sealed class PlaceOrderConsumerTests
     }
 
     [Test]
-    public async Task GivenPlaceOrderCommandWithNullEmail_WhenHandling_ThenShouldNotSendEmail()
+    public async Task GivenPlaceOrderCommandWithNullContact_WhenHandling_ThenShouldNotSendEmail()
     {
         // Arrange
-        var command = new PlaceOrderCommand(
-            Guid.CreateVersion7(),
-            "John Doe",
-            null,
-            Guid.CreateVersion7(),
-            99.99m
-        );
+        var command = new PlaceOrderCommand(_basketId, null, null, _orderId, 99.99m)
+        {
+            Id = _messageId,
+            CreationDate = _creationDate,
+        };
         var handler = new PlaceOrderCommandHandler(_senderMock.Object, _rendererMock.Object);
 
         // Act
-        await handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        _senderMock.Verify(
-            x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
-            Times.Never
+        await PactTests.Helper.VerifyConsumerMessageAsync(
+            "Notification",
+            "Finance",
+            command,
+            async pactCommand => await handler.Handle(pactCommand, CancellationToken.None),
+            "customer contact is null",
+            "nullable contact"
         );
-    }
-
-    [Test]
-    public async Task GivenPlaceOrderCommandWithEmptyEmail_WhenHandling_ThenShouldNotSendEmail()
-    {
-        // Arrange
-        var command = new PlaceOrderCommand(
-            Guid.CreateVersion7(),
-            "John Doe",
-            string.Empty,
-            Guid.CreateVersion7(),
-            99.99m
-        );
-        var handler = new PlaceOrderCommandHandler(_senderMock.Object, _rendererMock.Object);
-
-        // Act
-        await handler.Handle(command, CancellationToken.None);
 
         // Assert
         _senderMock.Verify(

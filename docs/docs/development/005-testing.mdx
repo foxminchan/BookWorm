@@ -27,24 +27,37 @@ To run one project directly, replace `<test-project>` with the relevant test pro
 </Step>
 <Step title="Run message contract tests">
 
-Run consumer generation followed by provider verification:
+Run consumer generation followed by provider verification directly on the `*.ContractTests.csproj` projects with Microsoft.Testing.Platform category filters:
 
 ```bash
-mise run test:contracts
+dotnet test <contract-test-project> --treenode-filter '/*/*/*/*[Category=PactConsumer]'
+dotnet test <contract-test-project> --treenode-filter '/*/*/*/*[Category=PactProvider]'
 ```
 
-The task runs the consumer phase before the provider phase. Do not run provider verification against stale or missing consumer contracts.
+Run the consumer phase before the provider phase. Do not run provider verification against stale or missing consumer contracts.
+
+By default, provider verification reads local pact files from `tests/pacts/` (offline fallback). To verify against a local or self-hosted open-source Pact Broker backed by PostgreSQL:
+
+```bash
+docker compose -f docker-compose.pact-broker.yml up -d
+export PACT_BROKER_BASE_URL="http://localhost:9292"
+export PACT_BROKER_USERNAME="pactbroker"
+export PACT_BROKER_PASSWORD="pactbroker"
+dotnet test <contract-test-project> --treenode-filter '/*/*/*/*[Category=PactProvider]'
+```
+
+You can also enable the Pact Broker container inside Aspire local runs by setting `PactBroker:Enabled=true` in AppHost configuration.
 
 </Step>
-<Step title="Run the backend suite">
+<Step title="Run the unit test suite">
 
-Run unit, architecture, and contract tasks together:
+Run backend and frontend unit tests together:
 
 ```bash
 mise run test
 ```
 
-For coverage, run `mise run test:coverage`.
+For backend coverage, run `mise run test:coverage`. To run only frontend unit tests via mise, run `mise run test:fe`.
 
 </Step>
 <Step title="Filter a test run">
@@ -85,7 +98,7 @@ bun run build
 
 - A passing run exits successfully with **zero failed tests**. Review skipped tests and confirm each skip is intentional.
 - TUnit reports the discovered, passed, failed, and skipped test counts. Use the failed test name and assertion output to locate the first failure.
-- If provider verification reports a missing or outdated contract, rerun `mise run test:contracts` to regenerate consumer contracts first.
+- If provider verification reports a missing or outdated contract, rerun the consumer contract tests (`Category=PactConsumer`) to regenerate consumer contracts first.
 - CI publishes test and coverage reports as artifacts when the corresponding workflow produces them.
 - No backend `.IntegrationTests` projects currently exist. Do not treat the absence of that layer as a failed or skipped suite.
 
