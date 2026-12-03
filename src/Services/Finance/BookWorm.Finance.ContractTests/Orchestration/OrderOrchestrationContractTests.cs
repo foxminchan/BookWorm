@@ -141,7 +141,7 @@ public sealed class OrderOrchestrationContractTests
         };
 
         await PactTests.Helper.VerifyConsumerMessageAsync("Finance", "Basket", @event, pactEvent =>
-            new BasketDeletedCompleteTrigger().HandleAsync(
+            BasketDeletedCompleteTrigger.HandleAsync(
                 pactEvent,
                 _clientMock.Object,
                 CancellationToken.None
@@ -175,7 +175,7 @@ public sealed class OrderOrchestrationContractTests
         };
 
         await PactTests.Helper.VerifyConsumerMessageAsync("Finance", "Basket", @event, pactEvent =>
-            new BasketDeletedFailedTrigger().HandleAsync(
+            BasketDeletedFailedTrigger.HandleAsync(
                 pactEvent,
                 _clientMock.Object,
                 CancellationToken.None
@@ -214,7 +214,7 @@ public sealed class OrderOrchestrationContractTests
             "Ordering",
             @event,
             pactEvent =>
-                new OrderCompletedTrigger().HandleAsync(
+                OrderCompletedTrigger.HandleAsync(
                     pactEvent,
                     _clientMock.Object,
                     CancellationToken.None
@@ -253,7 +253,7 @@ public sealed class OrderOrchestrationContractTests
             "Ordering",
             @event,
             pactEvent =>
-                new OrderCompletedTrigger().HandleAsync(
+                OrderCompletedTrigger.HandleAsync(
                     pactEvent,
                     _clientMock.Object,
                     CancellationToken.None
@@ -294,7 +294,7 @@ public sealed class OrderOrchestrationContractTests
             "Ordering",
             @event,
             pactEvent =>
-                new OrderCancelledTrigger().HandleAsync(
+                OrderCancelledTrigger.HandleAsync(
                     pactEvent,
                     _clientMock.Object,
                     CancellationToken.None
@@ -333,7 +333,7 @@ public sealed class OrderOrchestrationContractTests
             "Ordering",
             @event,
             pactEvent =>
-                new OrderCancelledTrigger().HandleAsync(
+                OrderCancelledTrigger.HandleAsync(
                     pactEvent,
                     _clientMock.Object,
                     CancellationToken.None

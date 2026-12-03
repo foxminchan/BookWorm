@@ -25,7 +25,7 @@ public sealed class OrderCancelledTrigger
         return HandleAsync(@event, client, cancellationToken);
     }
 
-    internal Task HandleAsync(
+    internal static Task HandleAsync(
         OrderStatusChangedToCancelIntegrationEvent @event,
         DurableTaskClient client,
         CancellationToken cancellationToken

@@ -25,7 +25,7 @@ public sealed class BasketDeletedFailedTrigger
         return HandleAsync(@event, client, cancellationToken);
     }
 
-    internal Task HandleAsync(
+    internal static Task HandleAsync(
         BasketDeletedFailedIntegrationEvent @event,
         DurableTaskClient client,
         CancellationToken cancellationToken
