@@ -1,7 +1,6 @@
 using Azure.AI.Projects;
 using Azure.Core;
 using Azure.Identity;
-using BookWorm.Chassis.AI.Middlewares;
 using BookWorm.Constants.Aspire;
 using ElBruno.AI.Decisions;
 using ElBruno.AI.Decisions.Foundry;
@@ -52,7 +51,7 @@ public static class ModelExtensions
         {
             var clientBuilder = builder.AddAzureProjectOpenAIClient(Components.Foundry.Project);
 
-            clientBuilder.AddChatClient(Components.Foundry.Chat).UseModelLogging();
+            clientBuilder.AddChatClient(Components.Foundry.Chat);
 
             clientBuilder.AddEmbeddingGenerator(Components.Foundry.Embedding);
 

@@ -12,10 +12,13 @@ internal static class CorsExtensions
     private static readonly string[] _allowedMethods =
     [
         HttpMethod.Get.Method,
+        HttpMethod.Query.Method,
         HttpMethod.Post.Method,
         HttpMethod.Put.Method,
         HttpMethod.Patch.Method,
         HttpMethod.Delete.Method,
+        HttpMethod.Head.Method,
+        HttpMethod.Options.Method,
     ];
 
     extension(IResourceBuilder<DotnetProjectResource> builder)

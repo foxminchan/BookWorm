@@ -3,7 +3,6 @@ using System.Text;
 using ElBruno.AI.Decisions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.AI.Middlewares;
 
@@ -29,13 +28,12 @@ public sealed class DecisionToolSelectionOptions
     }
 }
 
-internal static partial class DecisionToolSelectionMiddleware
+internal static class DecisionToolSelectionMiddleware
 {
     public static ChatClientBuilder UseDecisionToolSelection(
         ChatClientBuilder builder,
         IDecisionClient decisionClient,
-        DecisionToolSelectionOptions? options = null,
-        ILogger? logger = null
+        DecisionToolSelectionOptions? options = null
     )
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -47,16 +45,14 @@ internal static partial class DecisionToolSelectionMiddleware
         return builder.Use(innerClient => new DecisionToolSelectionChatClient(
             innerClient,
             decisionClient,
-            resolvedOptions,
-            logger
+            resolvedOptions
         ));
     }
 
-    private sealed partial class DecisionToolSelectionChatClient(
+    private sealed class DecisionToolSelectionChatClient(
         IChatClient innerClient,
         IDecisionClient decisionClient,
-        DecisionToolSelectionOptions selectionOptions,
-        ILogger? logger
+        DecisionToolSelectionOptions selectionOptions
     ) : DelegatingChatClient(innerClient)
     {
         public override async Task<ChatResponse> GetResponseAsync(
@@ -123,12 +119,7 @@ internal static partial class DecisionToolSelectionMiddleware
                 return options;
             }
 
-            var assessments = await AssessCandidatesAsync(
-                    state,
-                    candidates,
-                    options.Tools.Count,
-                    cancellationToken
-                )
+            var assessments = await AssessCandidatesAsync(state, candidates, cancellationToken)
                 .ConfigureAwait(false);
 
             var selectedTools = ResolveSelectedTools(
@@ -137,16 +128,6 @@ internal static partial class DecisionToolSelectionMiddleware
                 candidates,
                 assessments
             );
-
-            if (logger is not null)
-            {
-                LogToolsSelected(
-                    logger,
-                    selectedTools.Count,
-                    options.Tools.Count,
-                    selectionOptions.ProbabilityThreshold
-                );
-            }
 
             var filteredOptions = options.Clone();
             filteredOptions.Tools = selectedTools;
@@ -195,7 +176,6 @@ internal static partial class DecisionToolSelectionMiddleware
         private async ValueTask<double?[]> AssessCandidatesAsync(
             string state,
             List<(AITool Tool, string Proposition)> candidates,
-            int totalToolCount,
             CancellationToken cancellationToken
         )
         {
@@ -218,14 +198,6 @@ internal static partial class DecisionToolSelectionMiddleware
             });
 
             var outcomes = await Task.WhenAll(tasks).ConfigureAwait(false);
-            var firstError = outcomes
-                .Select(static o => o.Error)
-                .FirstOrDefault(static e => e is not null);
-
-            if (firstError is not null && logger is not null)
-            {
-                LogSelectionFailed(logger, firstError, totalToolCount);
-            }
 
             return [.. outcomes.Select(static o => o.Probability)];
         }
@@ -293,31 +265,6 @@ internal static partial class DecisionToolSelectionMiddleware
 
             return sb.ToString();
         }
-
-        [LoggerMessage(
-            EventId = 0,
-            EventName = nameof(LogSelectionFailed),
-            Level = LogLevel.Warning,
-            Message = "Decision tool selection failed; falling back to all {ToolCount} tools."
-        )]
-        private static partial void LogSelectionFailed(
-            ILogger logger,
-            Exception exception,
-            int toolCount
-        );
-
-        [LoggerMessage(
-            EventId = 1,
-            EventName = nameof(LogToolsSelected),
-            Level = LogLevel.Debug,
-            Message = "Decision tool selection retained {SelectedCount}/{TotalCount} tools (threshold={Threshold:F2})."
-        )]
-        private static partial void LogToolsSelected(
-            ILogger logger,
-            int selectedCount,
-            int totalCount,
-            double threshold
-        );
     }
 }
 
@@ -340,14 +287,11 @@ public static class DecisionToolSelectionMiddlewareExtensions
             ArgumentNullException.ThrowIfNull(sp);
 
             var decisionClient = sp.GetRequiredService<IDecisionClient>();
-            var logger = sp.GetService<ILoggerFactory>()
-                ?.CreateLogger("BookWorm.Chassis.AI.Middlewares.DecisionToolSelection");
 
             return DecisionToolSelectionMiddleware.UseDecisionToolSelection(
                 builder,
                 decisionClient,
-                options,
-                logger
+                options
             );
         }
     }

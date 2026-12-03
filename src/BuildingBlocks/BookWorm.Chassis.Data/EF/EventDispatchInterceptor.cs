@@ -21,17 +21,19 @@ internal sealed class EventDispatchInterceptor(IDomainEventDispatcher dispatcher
         CancellationToken cancellationToken = default
     )
     {
-        if (eventData.Context is { } ctx)
+        if (eventData.Context is not { } ctx)
         {
-            var entitiesWithEvents = CollectEntitiesWithEvents(ctx);
-            if (!entitiesWithEvents.IsEmpty)
-            {
-                _pendingEntities[ctx] = entitiesWithEvents;
-            }
-            else
-            {
-                _pendingEntities.TryRemove(ctx, out _);
-            }
+            return base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
+
+        var entitiesWithEvents = CollectEntitiesWithEvents(ctx);
+        if (!entitiesWithEvents.IsEmpty)
+        {
+            _pendingEntities[ctx] = entitiesWithEvents;
+        }
+        else
+        {
+            _pendingEntities.TryRemove(ctx, out _);
         }
 
         return base.SavingChangesAsync(eventData, result, cancellationToken);
@@ -77,11 +79,13 @@ internal sealed class EventDispatchInterceptor(IDomainEventDispatcher dispatcher
 
     private static ImmutableList<IHasDomainEvents> CollectEntitiesWithEvents(DbContext ctx)
     {
-        return ctx
-            .ChangeTracker.Entries<IHasDomainEvents>()
-            .Where(static entry => entry.Entity.DomainEvents.Count != 0)
-            .Select(static entry => entry.Entity)
-            .ToImmutableList();
+        return
+        [
+            .. ctx
+                .ChangeTracker.Entries<IHasDomainEvents>()
+                .Where(static entry => entry.Entity.DomainEvents.Count != 0)
+                .Select(static entry => entry.Entity),
+        ];
     }
 
     private static ImmutableList<IHasDomainEvents> MergeEntities(
