@@ -1,8 +1,8 @@
 ﻿using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
+using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Endpoints;
 using BookWorm.Chassis.EventBus;
-using BookWorm.Chassis.Repository;
 using FluentValidation;
 using Mediator;
 using Microsoft.EntityFrameworkCore;

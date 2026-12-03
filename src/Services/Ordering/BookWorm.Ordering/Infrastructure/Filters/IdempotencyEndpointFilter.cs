@@ -37,7 +37,9 @@ internal sealed class IdempotencyEndpointFilter : IEndpointFilter
             return await next(context);
         }
 
-        var idempotencyKey = $"{requestMethod}:{requestPath}:{requestId}";
+        var userId = context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? "anonymous";
+        var idempotencyKey = $"{userId}:{requestMethod}:{requestPath}:{requestId}";
         var cancellationToken = context.HttpContext.RequestAborted;
 
         var clientRequest = new ClientRequest

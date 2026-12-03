@@ -5,7 +5,7 @@ using BookWorm.SharedKernel.SeedWork;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
-namespace BookWorm.Chassis.EF;
+namespace BookWorm.Chassis.Data.EF;
 
 internal sealed class EventDispatchInterceptor(IDomainEventDispatcher dispatcher)
     : SaveChangesInterceptor

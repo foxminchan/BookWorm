@@ -1,4 +1,4 @@
-namespace BookWorm.Chassis.Mapper;
+namespace BookWorm.Chassis.Data.Mapper;
 
 public interface IMapper<in TSource, out TDestination>
     where TSource : class

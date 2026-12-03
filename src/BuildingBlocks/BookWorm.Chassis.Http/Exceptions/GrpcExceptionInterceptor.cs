@@ -2,7 +2,7 @@
 using Grpc.Core.Interceptors;
 using Microsoft.Extensions.Logging;
 
-namespace BookWorm.Chassis.Exceptions;
+namespace BookWorm.Chassis.Http.Exceptions;
 
 public sealed class GrpcExceptionInterceptor(ILogger<GrpcExceptionInterceptor> logger) : Interceptor
 {

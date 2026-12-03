@@ -26,6 +26,7 @@ internal sealed class CreateOrderEndpoint : IEndpoint<Created<OrderId>, ISender,
             .WithDescription("Create a new order")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization()
+            .RequireAuthorization(Authorization.Policies.Write)
             .RequirePerUserRateLimit();
     }
 

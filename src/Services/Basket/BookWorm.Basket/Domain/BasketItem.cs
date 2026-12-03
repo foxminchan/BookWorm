@@ -2,7 +2,6 @@
 
 namespace BookWorm.Basket.Domain;
 
-[method: JsonConstructor]
 public sealed class BasketItem() : IValidatableObject
 {
     public BasketItem([StringSyntax(StringSyntaxAttribute.GuidFormat)] string id, int quantity)

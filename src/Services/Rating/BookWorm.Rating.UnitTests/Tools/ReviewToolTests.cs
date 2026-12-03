@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using BookWorm.Constants.Core;
 using BookWorm.Rating.Features;
 using BookWorm.Rating.Features.List;
 using BookWorm.Rating.Tools;
@@ -36,7 +37,7 @@ public sealed class ReviewToolTests
 
         _senderMock
             .Setup(x => x.Send(It.IsAny<ListFeedbacksQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([with([], 1, int.MaxValue, 0)]);
+            .ReturnsAsync([with([], 1, Pagination.DefaultQueryLimit, 0)]);
 
         var reviewTool = new ReviewTool(scopeFactoryMock.Object);
 
@@ -66,7 +67,10 @@ public sealed class ReviewToolTests
             new(Guid.CreateVersion7(), "Jane", "Smith", "Good read", 4, _validBookId),
         ];
 
-        PagedResult<FeedbackDto> pagedResult = [with(feedbackDtos, 1, int.MaxValue, 2)];
+        PagedResult<FeedbackDto> pagedResult =
+        [
+            with(feedbackDtos, 1, Pagination.DefaultQueryLimit, 2),
+        ];
 
         _senderMock
             .Setup(x => x.Send(It.IsAny<ListFeedbacksQuery>(), It.IsAny<CancellationToken>()))
@@ -90,7 +94,9 @@ public sealed class ReviewToolTests
             x =>
                 x.Send(
                     It.Is<ListFeedbacksQuery>(q =>
-                        q.BookId == _validBookId && q.PageIndex == 1 && q.PageSize == int.MaxValue
+                        q.BookId == _validBookId
+                        && q.PageIndex == 1
+                        && q.PageSize == Pagination.DefaultQueryLimit
                     ),
                     It.IsAny<CancellationToken>()
                 ),
@@ -102,7 +108,7 @@ public sealed class ReviewToolTests
     public async Task GivenValidBookIdWithNoReviews_WhenGetCustomerReviews_ThenShouldReturnNoReviewsMessage()
     {
         // Arrange
-        PagedResult<FeedbackDto> emptyResult = [with([], 1, int.MaxValue, 0)];
+        PagedResult<FeedbackDto> emptyResult = [with([], 1, Pagination.DefaultQueryLimit, 0)];
 
         _senderMock
             .Setup(x => x.Send(It.IsAny<ListFeedbacksQuery>(), It.IsAny<CancellationToken>()))
@@ -129,7 +135,7 @@ public sealed class ReviewToolTests
     {
         // Arrange
         var emptyBookId = Guid.Empty;
-        PagedResult<FeedbackDto> emptyResult = [with([], 1, int.MaxValue, 0)];
+        PagedResult<FeedbackDto> emptyResult = [with([], 1, Pagination.DefaultQueryLimit, 0)];
 
         _senderMock
             .Setup(x => x.Send(It.IsAny<ListFeedbacksQuery>(), It.IsAny<CancellationToken>()))
@@ -193,7 +199,10 @@ public sealed class ReviewToolTests
             );
         }
 
-        PagedResult<FeedbackDto> pagedResult = [with(feedbackDtos, 1, int.MaxValue, 5)];
+        PagedResult<FeedbackDto> pagedResult =
+        [
+            with(feedbackDtos, 1, Pagination.DefaultQueryLimit, 5),
+        ];
 
         _senderMock
             .Setup(x => x.Send(It.IsAny<ListFeedbacksQuery>(), It.IsAny<CancellationToken>()))
@@ -228,7 +237,10 @@ public sealed class ReviewToolTests
             new(Guid.CreateVersion7(), string.Empty, string.Empty, string.Empty, 3, _validBookId),
         ];
 
-        PagedResult<FeedbackDto> pagedResult = [with(feedbackDtos, 1, int.MaxValue, 3)];
+        PagedResult<FeedbackDto> pagedResult =
+        [
+            with(feedbackDtos, 1, Pagination.DefaultQueryLimit, 3),
+        ];
 
         _senderMock
             .Setup(x => x.Send(It.IsAny<ListFeedbacksQuery>(), It.IsAny<CancellationToken>()))
@@ -254,7 +266,7 @@ public sealed class ReviewToolTests
     public async Task GivenValidBookId_WhenGetCustomerReviews_ThenShouldUseCorrectQueryParameters()
     {
         // Arrange
-        PagedResult<FeedbackDto> pagedResult = [with([], 1, int.MaxValue, 0)];
+        PagedResult<FeedbackDto> pagedResult = [with([], 1, Pagination.DefaultQueryLimit, 0)];
 
         _senderMock
             .Setup(x => x.Send(It.IsAny<ListFeedbacksQuery>(), It.IsAny<CancellationToken>()))
@@ -270,7 +282,7 @@ public sealed class ReviewToolTests
                     It.Is<ListFeedbacksQuery>(q =>
                         q.BookId == _validBookId
                         && q.PageIndex == 1
-                        && q.PageSize == int.MaxValue
+                        && q.PageSize == Pagination.DefaultQueryLimit
                         && q.OrderBy == "Rating"
                         && !q.IsDescending
                     ),
@@ -289,7 +301,10 @@ public sealed class ReviewToolTests
             new(Guid.CreateVersion7(), "John", "Doe", "Great book!", 5, _validBookId),
         ];
 
-        PagedResult<FeedbackDto> pagedResult = [with(feedbackDtos, 1, int.MaxValue, 1)];
+        PagedResult<FeedbackDto> pagedResult =
+        [
+            with(feedbackDtos, 1, Pagination.DefaultQueryLimit, 1),
+        ];
 
         _senderMock
             .Setup(x => x.Send(It.IsAny<ListFeedbacksQuery>(), It.IsAny<CancellationToken>()))
@@ -326,7 +341,10 @@ public sealed class ReviewToolTests
             new(Guid.CreateVersion7(), "John", "Doe", "Great book!", 5, _validBookId),
         ];
 
-        PagedResult<FeedbackDto> pagedResult = [with(feedbackDtos, 1, int.MaxValue, 1)];
+        PagedResult<FeedbackDto> pagedResult =
+        [
+            with(feedbackDtos, 1, Pagination.DefaultQueryLimit, 1),
+        ];
 
         _senderMock
             .Setup(x => x.Send(It.IsAny<ListFeedbacksQuery>(), It.IsAny<CancellationToken>()))
@@ -367,7 +385,10 @@ public sealed class ReviewToolTests
             new(feedbackId, "John", "Doe", "Great book!", 5, _validBookId),
         ];
 
-        PagedResult<FeedbackDto> pagedResult = [with(feedbackDtos, 1, int.MaxValue, 1)];
+        PagedResult<FeedbackDto> pagedResult =
+        [
+            with(feedbackDtos, 1, Pagination.DefaultQueryLimit, 1),
+        ];
 
         _senderMock
             .Setup(x => x.Send(It.IsAny<ListFeedbacksQuery>(), It.IsAny<CancellationToken>()))

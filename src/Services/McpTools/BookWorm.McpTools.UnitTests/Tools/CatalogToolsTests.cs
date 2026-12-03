@@ -298,4 +298,140 @@ public sealed class CatalogToolsTests
         result.ShouldContain("Robert C. Martin");
         result.ShouldContain("Martin Fowler");
     }
+
+    [Test]
+    public async Task GivenCancelledRpcException_WhenSearchCatalog_ThenShouldRethrowRpcException()
+    {
+        // Arrange
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        _bookService
+            .Setup(x => x.ListBooksAsync("clean", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new RpcException(new(StatusCode.Cancelled, "Cancelled")));
+
+        // Act & Assert
+        await Should.ThrowAsync<RpcException>(() => _sut.SearchCatalogAsync("clean", cts.Token));
+    }
+
+    [Test]
+    public async Task GivenMoreThanTwentyBooks_WhenSearchCatalog_ThenShouldCapResultsAtTwenty()
+    {
+        // Arrange
+        var books = Enumerable
+            .Range(1, 25)
+            .Select(i => new Book(
+                BookId.From(Guid.CreateVersion7()),
+                $"Book {i}",
+                "Description",
+                null,
+                10m,
+                null,
+                null,
+                null,
+                [],
+                4.0,
+                1
+            ))
+            .ToArray();
+
+        _bookService
+            .Setup(x => x.ListBooksAsync("book", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(books);
+
+        // Act
+        var result = await _sut.SearchCatalogAsync("book");
+
+        // Assert
+        result.ShouldContain("Book 20");
+        result.ShouldNotContain("Book 21");
+    }
+
+    [Test]
+    public async Task GivenMoreThanFiftyAuthors_WhenListAuthors_ThenShouldCapResultsAtFifty()
+    {
+        // Arrange
+        var authors = Enumerable
+            .Range(1, 60)
+            .Select(i => new Author(AuthorId.From(Guid.CreateVersion7()), $"Author {i}"))
+            .ToArray();
+
+        _bookService
+            .Setup(x => x.ListAuthorsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(authors);
+
+        // Act
+        var result = await _sut.ListAuthorsAsync();
+
+        // Assert
+        result.ShouldContain("Author 50");
+        result.ShouldNotContain("Author 51");
+    }
+
+    [Test]
+    public async Task GivenCancelledRpcException_WhenGetBook_ThenShouldRethrowRpcException()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        _bookService
+            .Setup(x => x.GetBookByIdAsync(id, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new RpcException(new(StatusCode.Cancelled, "Cancelled")));
+
+        // Act & Assert
+        await Should.ThrowAsync<RpcException>(() => _sut.GetBookAsync(id, cts.Token));
+    }
+
+    [Test]
+    public async Task GivenMoreThanFiftyCategories_WhenListCategories_ThenShouldCapResultsAtFifty()
+    {
+        // Arrange
+        var categories = Enumerable
+            .Range(1, 60)
+            .Select(i => new Category(CategoryId.From(Guid.CreateVersion7()), $"Category {i}"))
+            .ToArray();
+
+        _bookService
+            .Setup(x => x.ListCategoriesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(categories);
+
+        // Act
+        var result = await _sut.ListCategoriesAsync();
+
+        // Assert
+        result.ShouldContain("Category 50");
+        result.ShouldNotContain("Category 51");
+    }
+
+    [Test]
+    public async Task GivenCancelledRpcException_WhenListCategories_ThenShouldRethrowRpcException()
+    {
+        // Arrange
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        _bookService
+            .Setup(x => x.ListCategoriesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new RpcException(new(StatusCode.Cancelled, "Cancelled")));
+
+        // Act & Assert
+        await Should.ThrowAsync<RpcException>(() => _sut.ListCategoriesAsync(cts.Token));
+    }
+
+    [Test]
+    public async Task GivenCancelledRpcException_WhenListAuthors_ThenShouldRethrowRpcException()
+    {
+        // Arrange
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        _bookService
+            .Setup(x => x.ListAuthorsAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new RpcException(new(StatusCode.Cancelled, "Cancelled")));
+
+        // Act & Assert
+        await Should.ThrowAsync<RpcException>(() => _sut.ListAuthorsAsync(cts.Token));
+    }
 }

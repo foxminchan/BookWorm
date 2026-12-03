@@ -1,4 +1,4 @@
-﻿namespace BookWorm.Chassis.Repository;
+﻿namespace BookWorm.Chassis.Data.Repository;
 
 public interface IUnitOfWork : IDisposable
 {

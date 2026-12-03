@@ -29,8 +29,7 @@ function stripTrailingSlashes(value: string): string {
   return end === value.length ? value : value.slice(0, end);
 }
 
-/** Creates a Better Auth instance configured with Microsoft Entra ID OAuth. */
-export function createEntraAuth({
+function buildEntraAuth({
   env,
   defaultBaseUrl,
   scopes,
@@ -111,5 +110,19 @@ export function createEntraAuth({
         ],
       }),
     ],
+  });
+}
+
+/** Creates a lazily initialized Better Auth instance configured with Microsoft Entra ID OAuth. */
+export function createEntraAuth(options: CreateEntraAuthOptions) {
+  let instance: ReturnType<typeof buildEntraAuth> | undefined;
+  const getInstance = () => (instance ??= buildEntraAuth(options));
+
+  return new Proxy({} as ReturnType<typeof buildEntraAuth>, {
+    get(_target, prop) {
+      const resolved = getInstance();
+      const value: unknown = Reflect.get(resolved, prop, resolved);
+      return typeof value === "function" ? value.bind(resolved) : value;
+    },
   });
 }

@@ -1,6 +1,6 @@
 ﻿using BookWorm.SharedKernel.SeedWork;
 
-namespace BookWorm.Chassis.Repository;
+namespace BookWorm.Chassis.Data.Repository;
 
 public interface IRepository<T>
     where T : IAggregateRoot

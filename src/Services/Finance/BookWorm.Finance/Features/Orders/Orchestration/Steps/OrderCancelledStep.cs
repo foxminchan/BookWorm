@@ -29,7 +29,7 @@ internal sealed class OrderCancelledStep : IOrderWorkflowStep
         {
             await stepContext.OrchestrationContext.PublishActivityAsync(
                 nameof(PublishCancelOrderActivity),
-                order.ToCancelOrderCommand()
+                order.ToCancelOrderCommand(stepContext.OrchestrationContext)
             );
         }
 

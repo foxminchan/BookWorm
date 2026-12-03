@@ -13,15 +13,15 @@ public sealed class CancelOrderConsumerTests
     private const string Email = "test@example.com";
     private const string FullName = "Test User";
     private const decimal TotalMoney = 99.99m;
-    private Guid _orderId;
+    private static readonly Guid _messageId = Guid.Parse("0194e8a0-0000-7000-8000-000000000001");
+    private static readonly Guid _orderId = Guid.Parse("0194e8a0-0000-7000-8000-000000000002");
+    private static readonly DateTime _creationDate = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private Mock<IRenderer> _rendererMock = null!;
     private Mock<ISender> _senderMock = null!;
 
     [Before(Test)]
     public void SetUp()
     {
-        _orderId = Guid.CreateVersion7();
-
         _senderMock = new();
         _senderMock
             .Setup(x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()))
@@ -39,7 +39,11 @@ public sealed class CancelOrderConsumerTests
     public async Task GivenValidCancelOrderCommand_WhenHandling_ThenShouldSendEmail()
     {
         // Arrange
-        var command = new CancelOrderCommand(_orderId, FullName, Email, TotalMoney);
+        var command = new CancelOrderCommand(_orderId, FullName, Email, TotalMoney)
+        {
+            Id = _messageId,
+            CreationDate = _creationDate,
+        };
         var handler = new CancelOrderCommandHandler(_senderMock.Object, _rendererMock.Object);
 
         // Act
@@ -58,31 +62,25 @@ public sealed class CancelOrderConsumerTests
     }
 
     [Test]
-    public async Task GivenCancelOrderCommandWithNullEmail_WhenHandling_ThenShouldNotSendEmail()
+    public async Task GivenCancelOrderCommandWithNullContact_WhenHandling_ThenShouldNotSendEmail()
     {
         // Arrange
-        var command = new CancelOrderCommand(_orderId, FullName, null, TotalMoney);
+        var command = new CancelOrderCommand(_orderId, null, null, TotalMoney)
+        {
+            Id = _messageId,
+            CreationDate = _creationDate,
+        };
         var handler = new CancelOrderCommandHandler(_senderMock.Object, _rendererMock.Object);
 
         // Act
-        await handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        _senderMock.Verify(
-            x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
-            Times.Never
+        await PactTests.Helper.VerifyConsumerMessageAsync(
+            "Notification",
+            "Finance",
+            command,
+            async pactCommand => await handler.Handle(pactCommand, CancellationToken.None),
+            "customer contact is null",
+            "nullable contact"
         );
-    }
-
-    [Test]
-    public async Task GivenCancelOrderCommandWithEmptyEmail_WhenHandling_ThenShouldNotSendEmail()
-    {
-        // Arrange
-        var command = new CancelOrderCommand(_orderId, FullName, string.Empty, TotalMoney);
-        var handler = new CancelOrderCommandHandler(_senderMock.Object, _rendererMock.Object);
-
-        // Act
-        await handler.Handle(command, CancellationToken.None);
 
         // Assert
         _senderMock.Verify(

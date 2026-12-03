@@ -1,3 +1,5 @@
+using BookWorm.Chassis.Data.Mapper;
+
 namespace BookWorm.Catalog.Features.Books;
 
 [ExcludeFromCodeCoverage]

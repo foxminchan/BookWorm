@@ -1,0 +1,60 @@
+name: Contract Tests
+description: >-
+  Run gRPC proto compatibility checks and Pact consumer/provider contract tests
+author: BookWorm Team
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  global-json-file:
+    description: Path to the global.json file that specifies the .NET SDK version
+    required: false
+    default: ./global.json
+  bun-version-file:
+    description: Path to the .bun-version file specifying the Bun runtime version
+    required: false
+    default: .bun-version
+  before-sha:
+    description: Base commit SHA for push-triggered gRPC breaking change checks
+    required: false
+    default: ""
+  base-ref:
+    description: Target branch name for pull-request gRPC breaking change checks
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Cache NuGet Packages
+      uses: $/.github/actions/nuget-cache
+
+    - name: Setup Environment
+      uses: $/.github/actions/setup
+      with:
+        global-json-file: ${{ inputs.global-json-file }}
+        bun-version-file: ${{ inputs.bun-version-file }}
+
+    - name: Restore dependencies
+      shell: bash
+      run: dotnet restore BookWorm.slnx
+
+    - name: Setup Buf
+      uses: bufbuild/buf-action@v1
+      with:
+        setup_only: true
+
+    - name: Check gRPC Proto Compatibility
+      shell: bash
+      env:
+        BEFORE_SHA: ${{ inputs.before-sha }}
+        BASE_REF: ${{ inputs.base-ref }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash "$ACTION_PATH/scripts/check-grpc-breaking.sh"
+
+    - name: Run Pact Consumer & Provider Tests
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash "$ACTION_PATH/scripts/run-contract-tests.sh"

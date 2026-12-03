@@ -60,13 +60,13 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "outputs": ["allure-results/**"],
+      "outputs": ["allure-results/**", ".vitest/**"],
       "inputs": ["$TURBO_DEFAULT$", "!e2e/**", "!playwright.config.*"],
       "passThroughEnv": ["FAKER_SEED", "MSW_COOKIE_STORE_PATH"]
     },
     "test:coverage": {
       "dependsOn": ["^build"],
-      "outputs": ["coverage/**", "allure-results/**"],
+      "outputs": ["coverage/**", "allure-results/**", ".vitest/**"],
       "inputs": ["$TURBO_DEFAULT$", "!e2e/**", "!playwright.config.*"],
       "passThroughEnv": ["FAKER_SEED", "MSW_COOKIE_STORE_PATH"]
     },

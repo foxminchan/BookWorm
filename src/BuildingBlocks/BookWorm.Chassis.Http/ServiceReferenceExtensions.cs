@@ -1,5 +1,6 @@
 using Grpc.Core;
 using Grpc.Health.V1;
+using Grpc.Net.ClientFactory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Http.Resilience;
@@ -15,6 +16,7 @@ public static class ServiceReferenceExtensions
     {
         return new()
         {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
             PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan,
             KeepAlivePingDelay = TimeSpan.FromSeconds(60),
             KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
@@ -30,11 +32,25 @@ public static class ServiceReferenceExtensions
     )
     {
         services
-            .AddGrpcClient<Health.HealthClient>(o => o.Address = uri)
+            .AddGrpcClient<Health.HealthClient>(healthCheckName, o => o.Address = uri)
             .ConfigurePrimaryHttpMessageHandler(CreateSocketsHttpHandler)
+            .RemoveAllResilienceHandlers()
             .AddStandardResilienceHandler()
             .UseBudgetedRetries();
-        services.AddHealthChecks().AddCheck<GrpcServiceHealthCheck>(healthCheckName, failureStatus);
+
+        services
+            .AddHealthChecks()
+            .Add(
+                new(
+                    healthCheckName,
+                    sp => new GrpcServiceHealthCheck(
+                        sp.GetRequiredService<GrpcClientFactory>()
+                            .CreateClient<Health.HealthClient>(healthCheckName)
+                    ),
+                    failureStatus,
+                    null
+                )
+            );
     }
 
     extension(IServiceCollection services)
@@ -85,6 +101,7 @@ public static class ServiceReferenceExtensions
                 .ConfigurePrimaryHttpMessageHandler(CreateSocketsHttpHandler);
 
             builder
+                .RemoveAllResilienceHandlers()
                 .AddStandardResilienceHandler(options =>
                 {
                     options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(3);
@@ -121,17 +138,23 @@ public static class ServiceReferenceExtensions
                 return response.Status switch
                 {
                     HealthCheckResponse.Types.ServingStatus.Serving => HealthCheckResult.Healthy(),
-                    _ => HealthCheckResult.Unhealthy(),
+                    _ => new(
+                        context.Registration.FailureStatus,
+                        $"gRPC health check returned status {response.Status}."
+                    ),
                 };
             }
             catch (RpcException exception)
-                when (exception.StatusCode is StatusCode.Cancelled or StatusCode.DeadlineExceeded)
             {
-                return HealthCheckResult.Unhealthy(exception.Status.Detail, exception);
+                return new(context.Registration.FailureStatus, exception.Status.Detail, exception);
+            }
+            catch (HttpRequestException exception)
+            {
+                return new(context.Registration.FailureStatus, exception.Message, exception);
             }
             catch (TimeoutRejectedException exception)
             {
-                return HealthCheckResult.Unhealthy(exception.Message, exception);
+                return new(context.Registration.FailureStatus, exception.Message, exception);
             }
         }
     }

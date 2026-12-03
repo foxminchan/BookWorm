@@ -12,6 +12,9 @@ public sealed class UpdateBookCommand : ICommand, IHasExpectedVersion, IBookInpu
     [JsonIgnore]
     public string? ImageUrn { get; set; }
 
+    [JsonIgnore]
+    public string? OldImageUrn { get; set; }
+
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
     public IFormFile? Image { get; init; }
@@ -25,40 +28,72 @@ public sealed class UpdateBookCommand : ICommand, IHasExpectedVersion, IBookInpu
     public uint? ExpectedVersion { get; set; }
 }
 
-internal sealed class UpdateBookHandler(IBookRepository repository)
-    : ICommandHandler<UpdateBookCommand>
+internal sealed class UpdateBookHandler(
+    IBookRepository repository,
+    IBlobService? blobService = null
+) : ICommandHandler<UpdateBookCommand>
 {
     public async ValueTask<Unit> Handle(
         UpdateBookCommand request,
         CancellationToken cancellationToken
     )
     {
-        var book = await repository.GetByIdAsync(request.Id, cancellationToken);
-
-        Guard.Against.NotFound(book, request.Id);
-
-        if (request.ExpectedVersion is { } expectedVersion && book.RowVersion != expectedVersion)
+        try
         {
-            throw new DbUpdateConcurrencyException(
-                $"Book '{request.Id}' was modified by another request (expected version {expectedVersion}, actual {book.RowVersion})."
+            var book = await repository.GetByIdAsync(request.Id, cancellationToken);
+
+            Guard.Against.NotFound(book, request.Id);
+
+            if (
+                request.ExpectedVersion is { } expectedVersion
+                && book.RowVersion != expectedVersion
+            )
+            {
+                throw new DbUpdateConcurrencyException(
+                    $"Book '{request.Id}' was modified by another request (expected version {expectedVersion}, actual {book.RowVersion})."
+                );
+            }
+
+            var previousImage = book.Image;
+            var imageName = request.IsRemoveImage ? null : request.ImageUrn ?? previousImage;
+
+            book.Update(
+                request.Name,
+                request.Description,
+                request.Price,
+                request.PriceSale,
+                imageName,
+                CategoryId.From(request.CategoryId),
+                PublisherId.From(request.PublisherId),
+                [.. request.AuthorIds.Select(AuthorId.From)]
             );
+
+            await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+
+            if (
+                previousImage is not null
+                && (
+                    request.IsRemoveImage
+                    || (
+                        request.ImageUrn is not null
+                        && !string.Equals(previousImage, request.ImageUrn, StringComparison.Ordinal)
+                    )
+                )
+            )
+            {
+                request.OldImageUrn = previousImage;
+            }
+
+            return Unit.Value;
         }
+        catch
+        {
+            if (request.ImageUrn is not null && blobService is not null)
+            {
+                await blobService.DeleteFileAsync(request.ImageUrn, CancellationToken.None);
+            }
 
-        var imageName = request.IsRemoveImage ? null : request.ImageUrn ?? book.Image;
-
-        book.Update(
-            request.Name,
-            request.Description,
-            request.Price,
-            request.PriceSale,
-            imageName,
-            CategoryId.From(request.CategoryId),
-            PublisherId.From(request.PublisherId),
-            [.. request.AuthorIds.Select(AuthorId.From)]
-        );
-
-        await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
-
-        return Unit.Value;
+            throw;
+        }
     }
 }

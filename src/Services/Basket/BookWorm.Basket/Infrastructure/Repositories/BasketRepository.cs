@@ -8,6 +8,8 @@ internal sealed class BasketRepository(
     IConnectionMultiplexer redis
 ) : IBasketRepository
 {
+    private static readonly TimeSpan _basketTtl = TimeSpan.FromDays(30);
+
     public async Task<CustomerBasket?> GetBasketAsync(
         [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id
     )
@@ -15,20 +17,42 @@ internal sealed class BasketRepository(
         var database = redis.GetDatabase();
         var data = await database.StringGetAsync(GetBasketKey(id));
 
-        return data.IsNullOrEmpty || (byte[]?)data is not { } bytes
+        if (data.IsNullOrEmpty || (byte[]?)data is not { } bytes)
+        {
+            return null;
+        }
+
+        var snapshot = JsonSerializer.Deserialize(
+            bytes,
+            BasketSerializationContext.Default.CustomerBasketSnapshot
+        );
+
+        return snapshot is null
             ? null
-            : JsonSerializer.Deserialize(bytes, BasketSerializationContext.Default.CustomerBasket);
+            : CustomerBasket.Rehydrate(
+                snapshot.Id,
+                [.. snapshot.Items.Select(i => new BasketItem(i.Id, i.Quantity))]
+            );
     }
 
     public async Task<CustomerBasket?> CreateOrUpdateBasketAsync(CustomerBasket basket)
     {
         var database = redis.GetDatabase();
-        var json = JsonSerializer.Serialize(
-            basket,
-            BasketSerializationContext.Default.CustomerBasket
+        var snapshot = new CustomerBasketSnapshot(
+            (string)basket.Id,
+            [.. basket.Items.Select(i => new BasketItemSnapshot(i.Id!, i.Quantity))]
         );
 
-        var created = await database.StringSetAsync(GetBasketKey((string)basket.Id), json);
+        var json = JsonSerializer.Serialize(
+            snapshot,
+            BasketSerializationContext.Default.CustomerBasketSnapshot
+        );
+
+        var created = await database.StringSetAsync(
+            GetBasketKey((string)basket.Id),
+            json,
+            _basketTtl
+        );
 
         if (created)
         {
@@ -51,9 +75,16 @@ internal sealed class BasketRepository(
     {
         return $"basket:{userId}";
     }
+
+    internal sealed record BasketItemSnapshot(string Id, int Quantity);
+
+    internal sealed record CustomerBasketSnapshot(
+        string Id,
+        IReadOnlyList<BasketItemSnapshot> Items
+    );
 }
 
-[JsonSerializable(typeof(CustomerBasket))]
+[JsonSerializable(typeof(BasketRepository.CustomerBasketSnapshot))]
 [JsonSourceGenerationOptions(
     PropertyNameCaseInsensitive = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase

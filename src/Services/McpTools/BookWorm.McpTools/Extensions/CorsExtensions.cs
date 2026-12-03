@@ -45,6 +45,7 @@ internal static class CorsExtensions
                         // Browsers can send Accept without extra CORS configuration. These are the MCP-specific
                         // and non-safe listed headers the browser-based client needs for stateful Streamable HTTP.
                         .WithHeaders(
+                            HeaderNames.Authorization,
                             HeaderNames.ContentType,
                             "MCP-Protocol-Version",
                             "Mcp-Session-Id"

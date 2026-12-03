@@ -4,6 +4,21 @@ namespace BookWorm.AppHost.Extensions.Security;
 
 internal static class SecretExtensions
 {
+    extension(IDistributedApplicationBuilder builder)
+    {
+        /// <summary>
+        ///     Creates a generated secret parameter with minimum length 32 and no special characters.
+        /// </summary>
+        /// <param name="secretName">The parameter resource name.</param>
+        /// <returns>The created <see cref="IResourceBuilder{ParameterResource}" />.</returns>
+        public IResourceBuilder<ParameterResource> AddSecret(string secretName)
+        {
+            return builder
+                .AddParameter(secretName, true)
+                .WithGeneratedDefault(new() { MinLength = 32, Special = false });
+        }
+    }
+
     extension(IResourceBuilder<DotnetProjectResource> builder)
     {
         /// <summary>
@@ -31,9 +46,9 @@ internal static class SecretExtensions
             string environmentVariableName
         )
         {
-            var secret = builder
-                .ApplicationBuilder.AddParameter($"{builder.Resource.Name}-{secretName}", true)
-                .WithGeneratedDefault(new() { MinLength = 32, Special = false });
+            var secret = builder.ApplicationBuilder.AddSecret(
+                $"{builder.Resource.Name}-{secretName}"
+            );
 
             return builder.WithEnvironment(environmentVariableName, secret);
         }

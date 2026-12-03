@@ -1,4 +1,4 @@
-namespace BookWorm.Chassis.Specification.Builders;
+namespace BookWorm.Chassis.Data.Specification.Builders;
 
 internal sealed class IncludeSpecificationBuilder<T, TProperty>(Specification<T> specification)
     : SpecificationBuilder<T>(specification),

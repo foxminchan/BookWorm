@@ -47,4 +47,40 @@ describe("commerce auth proxy", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("location")).toBeNull();
   });
+
+  it("ignores invalid x-forwarded-proto and rejects spoofed x-forwarded-host", () => {
+    const previousAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+    process.env.NEXT_PUBLIC_APP_URL = "https://bookworm.example.com";
+
+    try {
+      const invalidProtoReq = new NextRequest(
+        "https://bookworm.example.com/checkout",
+        {
+          headers: {
+            "x-forwarded-proto": "data",
+            "x-forwarded-host": "evil.example.com",
+          },
+        },
+      );
+      expect(proxy(invalidProtoReq).headers.get("location")).toBe(
+        "https://bookworm.example.com/login?callbackUrl=%2Fcheckout",
+      );
+
+      const spoofedHostReq = new NextRequest("http://commerce:3000/checkout", {
+        headers: {
+          "x-forwarded-proto": "https",
+          "x-forwarded-host": "evil.example.com",
+        },
+      });
+      expect(proxy(spoofedHostReq).headers.get("location")).toBe(
+        "https://bookworm.example.com/login?callbackUrl=%2Fcheckout",
+      );
+    } finally {
+      if (previousAppUrl === undefined) {
+        delete process.env.NEXT_PUBLIC_APP_URL;
+      } else {
+        process.env.NEXT_PUBLIC_APP_URL = previousAppUrl;
+      }
+    }
+  });
 });

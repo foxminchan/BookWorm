@@ -1,3 +1,4 @@
+using BookWorm.Chassis.Data.Mapper;
 using BookWorm.Chassis.Utilities.Guards;
 using ZiggyCreatures.Caching.Fusion;
 

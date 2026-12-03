@@ -126,4 +126,38 @@ public sealed class CompleteOrderCommandHandlerTests
             Times.Never
         );
     }
+
+    [Test]
+    public async Task GivenValidCompleteOrderCommand_WhenSmtpClientThrows_ThenShouldPropagateException()
+    {
+        _senderMock
+            .Setup(x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new("Failed to send email"));
+
+        _rendererMock
+            .Setup(x =>
+                x.RenderAsync(
+                    It.IsAny<object>(),
+                    "Orders/OrderEmail",
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync("<html>rendered</html>");
+
+        var command = new CompleteOrderCommand(
+            Guid.CreateVersion7(),
+            "Jane Smith",
+            "jane@example.com",
+            150.00m
+        );
+
+        await Assert.ThrowsAsync<Exception>(async () =>
+            await _handler.Handle(command, CancellationToken.None)
+        );
+
+        _senderMock.Verify(
+            x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+    }
 }

@@ -31,14 +31,18 @@ internal static class Extensions
 
             services
                 .AddAuthorizationBuilder()
+                .AddPolicy(Authorization.Policies.Write, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireRole(Authorization.Roles.Customer)
+                        .RequireScope($"{Services.Basket}_{Authorization.Actions.Write}");
+                })
                 .SetDefaultPolicy(
                     new AuthorizationPolicyBuilder()
                         .RequireAuthenticatedUser()
                         .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope(
-                            $"{Services.Basket}_{Authorization.Actions.Read}",
-                            $"{Services.Basket}_{Authorization.Actions.Write}"
-                        )
+                        .RequireScope($"{Services.Basket}_{Authorization.Actions.Read}")
                         .Build()
                 );
 

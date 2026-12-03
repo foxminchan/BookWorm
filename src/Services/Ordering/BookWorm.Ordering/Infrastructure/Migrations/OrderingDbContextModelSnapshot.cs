@@ -264,7 +264,7 @@ namespace BookWorm.Ordering.Infrastructure.Migrations
                     b.HasOne("BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate.Buyer", "Buyer")
                         .WithMany("Orders")
                         .HasForeignKey("BuyerId")
-                        .OnDelete(DeleteBehavior.SetNull)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_orders_buyers_buyer_id");
 

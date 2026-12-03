@@ -1,6 +1,6 @@
 using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
-using BookWorm.Chassis.Repository;
+using BookWorm.Chassis.Data.Repository;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 namespace BookWorm.ArchTests.Domain;

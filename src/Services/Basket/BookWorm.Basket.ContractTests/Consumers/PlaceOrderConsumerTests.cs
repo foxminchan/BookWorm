@@ -9,15 +9,15 @@ public sealed class PlaceOrderConsumerTests
 {
     private const string Email = "test@example.com";
     private const decimal TotalMoney = 99.99m;
-    private Guid _basketId;
-    private Guid _orderId;
+    private static readonly Guid _messageId = Guid.Parse("0194e8a0-0000-7000-8000-000000000030");
+    private static readonly Guid _basketId = Guid.Parse("0194e8a0-0000-7000-8000-000000000031");
+    private static readonly Guid _orderId = Guid.Parse("0194e8a0-0000-7000-8000-000000000032");
+    private static readonly DateTime _creationDate = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private Mock<IBasketRepository> _repositoryMock = null!;
 
     [Before(Test)]
     public void SetUp()
     {
-        _basketId = Guid.CreateVersion7();
-        _orderId = Guid.CreateVersion7();
         _repositoryMock = new();
     }
 
@@ -27,7 +27,11 @@ public sealed class PlaceOrderConsumerTests
         // Arrange
         _repositoryMock.Setup(x => x.DeleteBasketAsync(_basketId.ToString())).ReturnsAsync(true);
 
-        var command = new PlaceOrderCommand(_basketId, "Test User", Email, _orderId, TotalMoney);
+        var command = new PlaceOrderCommand(_basketId, "Test User", Email, _orderId, TotalMoney)
+        {
+            Id = _messageId,
+            CreationDate = _creationDate,
+        };
         var handler = new PlaceOrderCommandHandler(_repositoryMock.Object);
 
         // Act

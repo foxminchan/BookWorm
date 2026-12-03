@@ -20,13 +20,21 @@ internal sealed class GetDashboardHandler(
             OrderingCacheKeys.Dashboard,
             async ct =>
             {
-                var catalog = await bookService.GetDashboardAsync(ct);
+                var catalogTask = bookService.GetDashboardAsync(ct);
                 var now = DateTimeOffset.UtcNow;
                 var today = DateOnly.FromDateTime(now.UtcDateTime);
                 var start = today.AddDays(-6).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
                 var end = today.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-                var orders = await orderRepository.GetDashboardAsync(start, end, ct);
-                var totalCustomers = await buyerRepository.CountAsync(ct);
+                var dbTask = LoadDatabaseMetricsAsync(
+                    orderRepository,
+                    buyerRepository,
+                    start,
+                    end,
+                    ct
+                );
+                await Task.WhenAll(catalogTask, dbTask);
+                var catalog = await catalogTask;
+                var (orders, totalCustomers) = await dbTask;
 
                 return new DashboardDto(
                     orders.TotalOrders,
@@ -54,6 +62,22 @@ internal sealed class GetDashboardHandler(
             new FusionCacheEntryOptions { Duration = TimeSpan.FromSeconds(15) },
             cancellationToken
         );
+    }
+
+    private static async Task<(
+        OrderDashboardSummary Orders,
+        long TotalCustomers
+    )> LoadDatabaseMetricsAsync(
+        IOrderRepository orderRepository,
+        IBuyerRepository buyerRepository,
+        DateTime start,
+        DateTime end,
+        CancellationToken ct
+    )
+    {
+        var orders = await orderRepository.GetDashboardAsync(start, end, ct);
+        var totalCustomers = await buyerRepository.CountAsync(ct);
+        return (orders, totalCustomers);
     }
 
     private static IReadOnlyList<DailyOrdersDto> FillDailyOrders(

@@ -84,37 +84,39 @@ internal static class PIIMiddleware
         CancellationToken cancellationToken
     )
     {
-        List<ChatMessage> result = [];
-
-        foreach (var message in messages)
-        {
-            var anonymizedMessage = message.Clone();
-            List<AIContent> contents = [with(message.Contents.Count)];
-
-            foreach (var content in message.Contents)
+        return await Task.WhenAll(
+            messages.Select(async message =>
             {
-                if (content is TextContent textContent)
+                if (message.Role == ChatRole.System)
                 {
-                    var anonymizedText = await presidioService.AnonymizeAsync(
-                        textContent.Text,
-                        cancellationToken
-                    );
-
-                    contents.Add(
-                        GuardrailMiddleware.CreateTextContent(textContent, anonymizedText)
-                    );
+                    return message;
                 }
-                else
-                {
-                    contents.Add(content);
-                }
-            }
 
-            anonymizedMessage.Contents = contents;
-            result.Add(anonymizedMessage);
-        }
+                var anonymizedMessage = message.Clone();
+                var contents = await Task.WhenAll(
+                    message.Contents.Select(async content =>
+                    {
+                        if (content is TextContent textContent)
+                        {
+                            var anonymizedText = await presidioService.AnonymizeAsync(
+                                textContent.Text,
+                                cancellationToken
+                            );
 
-        return result;
+                            return GuardrailMiddleware.CreateTextContent(
+                                textContent,
+                                anonymizedText
+                            );
+                        }
+
+                        return content;
+                    })
+                );
+
+                anonymizedMessage.Contents = [.. contents];
+                return anonymizedMessage;
+            })
+        );
     }
 }
 

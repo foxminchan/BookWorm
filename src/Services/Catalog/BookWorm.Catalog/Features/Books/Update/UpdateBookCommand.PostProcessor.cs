@@ -9,8 +9,8 @@ internal sealed class UpdateBookPostProcessor(IBlobService blobService)
         CancellationToken cancellationToken
     )
     {
-        return request is { IsRemoveImage: true, ImageUrn: not null }
-            ? new(blobService.DeleteFileAsync(request.ImageUrn, cancellationToken))
+        return request.OldImageUrn is not null
+            ? new(blobService.DeleteFileAsync(request.OldImageUrn, cancellationToken))
             : ValueTask.CompletedTask;
     }
 }

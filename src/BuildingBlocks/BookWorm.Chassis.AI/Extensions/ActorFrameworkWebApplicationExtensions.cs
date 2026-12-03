@@ -17,7 +17,7 @@ public static class ActorFrameworkWebApplicationExtensions
         ///     Maps an AI agent discovery endpoint for all keyed <see cref="AIAgent" /> registrations.
         /// </summary>
         /// <param name="path">The route prefix used for the discovery endpoint.</param>
-        public void MapAgentDiscovery([StringSyntax("Route")] string path)
+        public RouteGroupBuilder MapAgentDiscovery([StringSyntax("Route")] string path)
         {
             // Resolve all keyed AI agents from the container so they can be exposed via discovery.
             var registeredAIAgents = endpoints.ServiceProvider.GetKeyedServices<AIAgent>(
@@ -28,7 +28,7 @@ public static class ActorFrameworkWebApplicationExtensions
             var routeGroup = endpoints.MapGroup(path);
 
             routeGroup
-                .MapGet("/", [ShortCircuit] Ok<List<AgentDiscoveryCard>> () =>
+                .MapGet("/", Ok<List<AgentDiscoveryCard>> () =>
                 {
                     // Project internal agent instances into a discovery-safe response model.
                     var results = registeredAIAgents
@@ -43,6 +43,8 @@ public static class ActorFrameworkWebApplicationExtensions
                     return TypedResults.Ok(results);
                 })
                 .WithName("GetAgents");
+
+            return routeGroup;
         }
     }
 

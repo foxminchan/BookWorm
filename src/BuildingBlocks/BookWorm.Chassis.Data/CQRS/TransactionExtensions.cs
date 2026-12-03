@@ -1,9 +1,8 @@
-using BookWorm.Chassis.CQRS.Pipelines;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace BookWorm.Chassis.CQRS;
+namespace BookWorm.Chassis.Data.CQRS;
 
 public static class TransactionExtensions
 {

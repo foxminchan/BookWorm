@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace BookWorm.Chassis.EF;
+namespace BookWorm.Chassis.Data.EF;
 
 public static class MigrateDbContextExtensions
 {

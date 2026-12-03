@@ -15,6 +15,7 @@ public static class Authorization
         public const string BusinessUser = Roles.BusinessUser;
         public const string Customer = Roles.Customer;
         public const string Read = Actions.Read;
+        public const string Write = Actions.Write;
     }
 
     public static class Actions

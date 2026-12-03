@@ -1,10 +1,10 @@
 using System.Reflection;
-using System.Text.RegularExpressions;
+using System.Text.Json;
 using Wolverine.Attributes;
 
 namespace BookWorm.Testing.Pact.Messaging;
 
-internal static partial class PactMessageConventions
+internal static class PactMessageConventions
 {
     public static string GetMessageType(Type messageType)
     {
@@ -13,19 +13,19 @@ internal static partial class PactMessageConventions
             ?? messageType.Name;
     }
 
-    public static string GetMessageDescription(string messageType)
+    public static string GetMessageDescription(string messageType, string? scenario = null)
     {
-        return $"{messageType} message";
+        return string.IsNullOrWhiteSpace(scenario)
+            ? $"{messageType} message"
+            : $"{messageType} message ({scenario})";
     }
 
     public static string GetMessageSource(string provider)
     {
-        var kebabCase = MessageSourceRegex()
-            .Replace($"BookWorm.{provider}".Replace('.', '-'), "$1-$2");
+        ArgumentException.ThrowIfNullOrWhiteSpace(provider);
 
-        return $"urn:bookworm:{kebabCase.ToLowerInvariant()}";
+        var kebabCase = JsonNamingPolicy.KebabCaseLower.ConvertName($"BookWorm.{provider}");
+
+        return $"urn:bookworm:{kebabCase}";
     }
-
-    [GeneratedRegex("([a-z0-9])([A-Z])")]
-    private static partial Regex MessageSourceRegex();
 }

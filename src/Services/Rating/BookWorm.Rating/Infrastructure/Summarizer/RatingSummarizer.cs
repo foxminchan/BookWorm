@@ -14,7 +14,13 @@ internal sealed class RatingSummarizer(
     )
     {
         var feedback = await feedbackRepository.ListAsync(
-            new FeedbackFilterSpec(bookId),
+            new FeedbackFilterSpec(
+                bookId,
+                nameof(Feedback.CreatedAt),
+                true,
+                Pagination.DefaultPageIndex,
+                Pagination.DefaultQueryLimit
+            ),
             cancellationToken
         );
         var reviewCount = feedback.Count;

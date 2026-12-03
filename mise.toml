@@ -16,8 +16,6 @@ idiomatic_version_file_enable_tools = ["bun", "dotnet"]
 [vars]
 solution = "BookWorm.slnx"
 coverage_args = "--no-build --coverage --coverage-output-format xml --coverage-settings coverage.settings --results-directory ./test-results"
-pact_consumer_filter = "--treenode-filter '/*/*/*/*[Category=PactConsumer]'"
-pact_provider_filter = "--treenode-filter '/*/*/*/*[Category=PactProvider]'"
 
 # ==============================================================================
 # Setup & Lifecycle
@@ -65,11 +63,11 @@ run = "dotnet build {{ vars.solution }}"
 # ==============================================================================
 
 [tasks.test]
-description = "Run unit, architecture, and contract tests"
-depends = ["test:unit", "test:contracts"]
+description = "Run backend and frontend unit tests"
+depends = ["test:unit", "test:fe"]
 
 [tasks."test:unit"]
-description = "Run unit and architecture tests"
+description = "Run backend unit and architecture tests"
 depends = ["build"]
 run = [
   "dotnet test src/Services/Basket/BookWorm.Basket.UnitTests/BookWorm.Basket.UnitTests.csproj",
@@ -84,6 +82,11 @@ run = [
   "dotnet test tests/BookWorm.ArchTests/BookWorm.ArchTests.csproj",
 ]
 
+[tasks."test:fe"]
+description = "Run frontend unit tests"
+dir = "src/Clients"
+run = "bun run test"
+
 [tasks."test:coverage"]
 description = "Run unit tests with MTP code coverage matching SonarCloud"
 depends = ["build"]
@@ -97,36 +100,6 @@ run = [
   "dotnet test --project src/Services/Ordering/BookWorm.Ordering.UnitTests/BookWorm.Ordering.UnitTests.csproj {{ vars.coverage_args }}",
   "dotnet test --project src/Services/Rating/BookWorm.Rating.UnitTests/BookWorm.Rating.UnitTests.csproj {{ vars.coverage_args }}",
   "dotnet test --project src/Services/Scheduler/BookWorm.Scheduler.UnitTests/BookWorm.Scheduler.UnitTests.csproj {{ vars.coverage_args }}",
-]
-
-[tasks."test:contracts"]
-description = "Generate consumer pacts and verify provider messages"
-depends = ["test:contracts:provider"]
-wait_for = ["test:unit"]
-
-[tasks."test:contracts:consumer"]
-description = "Generate consumer pact contracts"
-depends = ["build"]
-wait_for = ["test:unit"]
-run = [
-  "dotnet test src/Services/Basket/BookWorm.Basket.ContractTests/BookWorm.Basket.ContractTests.csproj {{ vars.pact_consumer_filter }}",
-  "dotnet test src/Services/Catalog/BookWorm.Catalog.ContractTests/BookWorm.Catalog.ContractTests.csproj {{ vars.pact_consumer_filter }}",
-  "dotnet test src/Services/Finance/BookWorm.Finance.ContractTests/BookWorm.Finance.ContractTests.csproj {{ vars.pact_consumer_filter }}",
-  "dotnet test src/Services/Notification/BookWorm.Notification.ContractTests/BookWorm.Notification.ContractTests.csproj {{ vars.pact_consumer_filter }}",
-  "dotnet test src/Services/Ordering/BookWorm.Ordering.ContractTests/BookWorm.Ordering.ContractTests.csproj {{ vars.pact_consumer_filter }}",
-  "dotnet test src/Services/Rating/BookWorm.Rating.ContractTests/BookWorm.Rating.ContractTests.csproj {{ vars.pact_consumer_filter }}",
-]
-
-[tasks."test:contracts:provider"]
-description = "Verify provider messages against consumer pacts"
-depends = ["test:contracts:consumer"]
-run = [
-  "dotnet test src/Services/Basket/BookWorm.Basket.ContractTests/BookWorm.Basket.ContractTests.csproj {{ vars.pact_provider_filter }}",
-  "dotnet test src/Services/Catalog/BookWorm.Catalog.ContractTests/BookWorm.Catalog.ContractTests.csproj {{ vars.pact_provider_filter }}",
-  "dotnet test src/Services/Finance/BookWorm.Finance.ContractTests/BookWorm.Finance.ContractTests.csproj {{ vars.pact_provider_filter }}",
-  "dotnet test src/Services/Ordering/BookWorm.Ordering.ContractTests/BookWorm.Ordering.ContractTests.csproj {{ vars.pact_provider_filter }}",
-  "dotnet test src/Services/Rating/BookWorm.Rating.ContractTests/BookWorm.Rating.ContractTests.csproj {{ vars.pact_provider_filter }}",
-  "dotnet test src/Services/Scheduler/BookWorm.Scheduler.ContractTests/BookWorm.Scheduler.ContractTests.csproj {{ vars.pact_provider_filter }}",
 ]
 
 # ==============================================================================

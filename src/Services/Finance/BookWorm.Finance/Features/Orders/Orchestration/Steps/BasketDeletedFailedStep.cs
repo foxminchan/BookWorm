@@ -23,7 +23,7 @@ internal sealed class BasketDeletedFailedStep : IOrderWorkflowStep
 
         await stepContext.OrchestrationContext.PublishActivityAsync(
             nameof(PublishDeleteBasketFailedActivity),
-            order.ToDeleteBasketFailedCommand()
+            order.ToDeleteBasketFailedCommand(stepContext.OrchestrationContext)
         );
 
         return OrderStepOutcome.Complete(order.ToOrchestrationResult());

@@ -1,3 +1,4 @@
+using BookWorm.Contracts;
 using Microsoft.Azure.Functions.Worker;
 
 namespace BookWorm.Finance.Features.Orders.OrderCompletion;
@@ -21,6 +22,15 @@ public sealed class OrderCompletedTrigger
             FinanceEventSerializationContext.Default.OrderStatusChangedToCompleteIntegrationEvent
         );
 
+        return HandleAsync(@event, client, cancellationToken);
+    }
+
+    internal static Task HandleAsync(
+        OrderStatusChangedToCompleteIntegrationEvent @event,
+        DurableTaskClient client,
+        CancellationToken cancellationToken
+    )
+    {
         return client.RaiseEventAsync(
             @event.OrderId.ToString(),
             OrderOrchestrationExternalEvents.OrderCompleted,

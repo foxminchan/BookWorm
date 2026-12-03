@@ -1,4 +1,4 @@
-﻿namespace BookWorm.Chassis.Specification.Builders;
+﻿namespace BookWorm.Chassis.Data.Specification.Builders;
 
 public interface ISpecificationBuilder<T>
     where T : class

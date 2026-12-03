@@ -8,6 +8,8 @@ builder.AddApplicationServices();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
@@ -21,12 +23,10 @@ app.UseStatusCodePages();
 
 app.MapDefaultEndpoints();
 
-app.UseForwardedHeaders();
-
 app.UseMcpCors();
 
 app.UseRateLimiter();
 
-app.MapMcp("/mcp").RequireAuthorization();
+app.MapMcp("/mcp").RequireAuthorization().RequirePerUserRateLimit();
 
 await app.RunAsync();

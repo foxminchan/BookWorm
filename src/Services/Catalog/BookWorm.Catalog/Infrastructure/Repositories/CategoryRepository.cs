@@ -1,3 +1,5 @@
+using BookWorm.Chassis.Data.Repository;
+
 namespace BookWorm.Catalog.Infrastructure.Repositories;
 
 internal sealed class CategoryRepository(CatalogDbContext context) : ICategoryRepository
@@ -28,7 +30,7 @@ internal sealed class CategoryRepository(CatalogDbContext context) : ICategoryRe
         CancellationToken cancellationToken = default
     )
     {
-        return await context.Categories.FindAsync([id], cancellationToken);
+        return await context.Categories.FindAsync([CategoryId.From(id)], cancellationToken);
     }
 
     public void Delete(Category category)

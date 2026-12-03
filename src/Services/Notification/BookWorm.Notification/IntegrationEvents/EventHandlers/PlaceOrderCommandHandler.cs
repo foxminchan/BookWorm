@@ -12,7 +12,7 @@ internal sealed class PlaceOrderCommandHandler(
     public async Task Handle(PlaceOrderCommand message, CancellationToken cancellationToken)
     {
         await idempotencyGuard.ExecuteAsync(
-            message.Id,
+            message.OrderId,
             nameof(PlaceOrderCommandHandler),
             ct =>
                 OrderNotificationHelper.SendAsync(

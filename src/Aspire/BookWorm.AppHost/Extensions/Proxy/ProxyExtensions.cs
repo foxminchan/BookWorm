@@ -31,6 +31,8 @@ internal static class ProxyExtensions
             IReadOnlyList<FrontendRoute> frontends
         )
         {
+            var isRunMode = yarp.ApplicationBuilder.ExecutionContext.IsRunMode;
+
             return yarp.WithConfiguration(yarpBuilder =>
             {
                 for (var routeIndex = 0; routeIndex < services.Count; routeIndex++)
@@ -45,13 +47,9 @@ internal static class ProxyExtensions
                         .WithOrder(service.Order ?? routeIndex)
                         .WithMaxRequestBodySize(service.MaxRequestBodySize)
                         .WithTransformPathPrefix("/")
-                        .WithTransformUseOriginalHostHeader()
+                        .WithTransformUseOriginalHostHeader(isRunMode)
                         .WithTransformPathRemovePrefix($"/{service.Name}")
-                        .WithTransformXForwarded()
-                        .WithTransformResponseHeader(
-                            "X-Powered-By",
-                            $"{nameof(BookWorm)} {nameof(Services.Gateway)}"
-                        );
+                        .WithTransformXForwarded();
                 }
 
                 var nextOrder = services.Count;
@@ -82,7 +80,7 @@ internal static class ProxyExtensions
                     var routeBuilder = yarpBuilder
                         .AddRoute(pattern, frontend.Resource.GetEndpoint(Uri.UriSchemeHttp))
                         .WithOrder(order)
-                        .WithTransformUseOriginalHostHeader()
+                        .WithTransformUseOriginalHostHeader(isRunMode)
                         .WithTransformXForwarded();
 
                     if (!string.IsNullOrWhiteSpace(frontend.ZoneName))

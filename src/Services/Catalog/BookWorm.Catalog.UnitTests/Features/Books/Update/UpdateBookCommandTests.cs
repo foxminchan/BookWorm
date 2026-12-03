@@ -2,6 +2,7 @@ using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
 using BookWorm.Catalog.Features.Books.Update;
+using BookWorm.Catalog.Infrastructure.Blob;
 using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -266,6 +267,87 @@ public sealed class UpdateBookCommandTests
         repository.Verify(
             x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GivenIsRemoveImageTrueWithExistingImage_WhenHandling_ThenShouldSetOldImageUrn()
+    {
+        // Arrange
+        var book = new BookFaker().Generate(1)[0];
+        book.Update(
+            book.Name!,
+            book.Description,
+            book.Price?.OriginalPrice ?? 0,
+            book.Price?.DiscountPrice,
+            "existing-image.jpg",
+            CategoryId.From((Guid)(CategoryId)book.CategoryId!),
+            PublisherId.From((Guid)(PublisherId)book.PublisherId!),
+            [.. book.BookAuthors.Select(x => x.AuthorId)]
+        );
+
+        var repository = new Mock<IBookRepository>();
+        repository
+            .Setup(x => x.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(book);
+        repository
+            .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var command = new UpdateBookCommand
+        {
+            Id = (Guid)book.Id,
+            Name = book.Name!,
+            Description = book.Description!,
+            Price = book.Price?.OriginalPrice ?? 0,
+            CategoryId = (Guid)(CategoryId)book.CategoryId!,
+            PublisherId = (Guid)(PublisherId)book.PublisherId!,
+            AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
+            IsRemoveImage = true,
+        };
+
+        var handler = new UpdateBookHandler(repository.Object);
+
+        // Act
+        await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        command.OldImageUrn.ShouldBe("existing-image.jpg");
+        book.Image.ShouldBeNull();
+    }
+
+    [Test]
+    public async Task GivenNewImageWhenHandlingFails_WhenHandling_ThenShouldDeleteOrphanedNewImage()
+    {
+        // Arrange
+        var repository = new Mock<IBookRepository>();
+        repository
+            .Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Book?)null);
+
+        var blobService = new Mock<IBlobService>();
+        var command = new UpdateBookCommand
+        {
+            Id = Guid.CreateVersion7(),
+            Name = "Test Book",
+            Description = "Description",
+            Price = 10.99m,
+            CategoryId = Guid.CreateVersion7(),
+            PublisherId = Guid.CreateVersion7(),
+            AuthorIds = [Guid.CreateVersion7()],
+            ImageUrn = "orphaned-new-image.jpg",
+        };
+
+        var handler = new UpdateBookHandler(repository.Object, blobService.Object);
+
+        // Act & Assert
+        await Should.ThrowAsync<NotFoundException>(async () =>
+            await handler.Handle(command, CancellationToken.None)
+        );
+
+        blobService.Verify(
+            x => x.DeleteFileAsync("orphaned-new-image.jpg", CancellationToken.None),
+            Times.Once
         );
     }
 }

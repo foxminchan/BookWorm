@@ -304,6 +304,65 @@ public sealed class OrderOrchestratorTests
             ]);
     }
 
+    [Test]
+    public async Task GivenTimeoutAfterBasketDeleted_WhenMaxRetriesExceeded_ThenShouldNotRepublishPlaceOrderAndShouldCompensateInLifoOrder()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var input = CreateInput(orderId, basketId, maxAttempts: 2);
+        var harness = new OrchestratorTestHarness(input);
+
+        var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
+
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.BasketDeletedComplete,
+            new BasketDeletedCompleteIntegrationEvent(orderId, basketId, 99.99m)
+        );
+        await harness.WaitForActivityCountAsync(2);
+
+        for (var i = 0; i < input.MaxAttempts; i++)
+        {
+            await harness.FireNextTimerAsync(runTask);
+        }
+
+        var result = await runTask;
+
+        result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Cancelled);
+        result.TimeoutRetryCount.ShouldBe(2);
+
+        harness
+            .CalledActivities.Select(a => a.Name)
+            .ShouldBe([
+                nameof(PublishPlaceOrderActivity),
+                nameof(PublishDeleteBasketCompleteActivity),
+                nameof(PublishDeleteBasketFailedActivity),
+                nameof(PublishCancelOrderActivity),
+            ]);
+    }
+
+    [Test]
+    public async Task GivenPlaceOrderActivityFailure_WhenTaskFailedExceptionThrown_ThenShouldFailWithoutSendingCancelOrder()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var input = CreateInput(orderId, basketId);
+        var harness = new OrchestratorTestHarness(input);
+
+        harness.FailActivity(
+            nameof(PublishPlaceOrderActivity),
+            new TaskFailedException(
+                nameof(PublishPlaceOrderActivity),
+                1,
+                new InvalidOperationException("Kafka broker unavailable")
+            )
+        );
+
+        var result = await new OrderOrchestrator().RunAsync(harness.Context.Object, input);
+
+        result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Failed);
+        harness.CalledActivities.Select(a => a.Name).ShouldBe([nameof(PublishPlaceOrderActivity)]);
+    }
+
     private static OrderOrchestrationInput CreateInput(
         Guid orderId,
         Guid basketId,
@@ -325,14 +384,19 @@ public sealed class OrderOrchestratorTests
 
     private sealed class OrchestratorTestHarness
     {
+        private readonly SemaphoreSlim _activityCalled = new(0);
         private readonly Dictionary<string, TaskCompletionSource<object>> _externalEvents = [];
         private readonly Dictionary<string, Exception> _failingActivities = [];
         private readonly Queue<TaskCompletionSource> _timers = [];
 
         public OrchestratorTestHarness(OrderOrchestrationInput input)
         {
+            var nextGuidSequence = 0;
             Context.Setup(c => c.InstanceId).Returns(input.OrderId.ToString());
             Context.Setup(c => c.CurrentUtcDateTime).Returns(_fixedUtcNow);
+            Context
+                .Setup(c => c.NewGuid())
+                .Returns(() => Guid.Parse($"00000000-0000-0000-0000-{++nextGuidSequence:d12}"));
             Context.Setup(c => c.GetInput<OrderOrchestrationInput>()).Returns(input);
             Context
                 .Setup(c => c.CreateReplaySafeLogger<OrderOrchestrator>())
@@ -353,6 +417,7 @@ public sealed class OrderOrchestratorTests
                     (name, payload, _) =>
                     {
                         CalledActivities.Add((name.Name, payload));
+                        _activityCalled.Release();
                         if (_failingActivities.TryGetValue(name.Name, out var ex))
                         {
                             return Task.FromException(ex);
@@ -408,22 +473,40 @@ public sealed class OrderOrchestratorTests
         public async Task WaitForActivityCountAsync(int count)
         {
             var deadline = DateTime.UtcNow.AddSeconds(5);
-            while (CalledActivities.Count < count)
+            while (true)
             {
-                if (DateTime.UtcNow > deadline)
+                if (CalledActivities.Count >= count)
+                {
+                    return;
+                }
+
+                var remaining = deadline - DateTime.UtcNow;
+                if (remaining <= TimeSpan.Zero || !await _activityCalled.WaitAsync(remaining))
                 {
                     throw new TimeoutException($"Timed out waiting for {count} activities.");
                 }
-
-                await Task.Yield();
             }
         }
 
         public async Task FireNextTimerAsync(Task? orchestrationTask = null)
         {
             var deadline = DateTime.UtcNow.AddSeconds(5);
-            while (_timers.Count == 0)
+
+            while (true)
             {
+                while (_timers.Count > 0 && _timers.Peek().Task.IsCompleted)
+                {
+                    _timers.Dequeue();
+                }
+
+                if (_timers.Count > 0)
+                {
+                    var nextTimer = _timers.Dequeue();
+                    nextTimer.TrySetResult();
+                    await Task.Yield();
+                    return;
+                }
+
                 if (orchestrationTask?.IsCompleted == true)
                 {
                     await orchestrationTask;
@@ -439,9 +522,6 @@ public sealed class OrderOrchestratorTests
 
                 await Task.Yield();
             }
-
-            _timers.Dequeue().TrySetResult();
-            await Task.Yield();
         }
 
         private void SetupExternalEvent<T>(string eventName)

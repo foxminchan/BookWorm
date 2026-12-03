@@ -1,7 +1,7 @@
 ﻿namespace BookWorm.Catalog.Features.Books.Create;
 
 internal sealed class CreateBookPreProcessor(IBlobService blobService)
-    : MessagePreProcessor<CreateBookCommand, Guid>
+    : MessagePreProcessor<CreateBookCommand, BookId>
 {
     protected override async ValueTask Handle(
         CreateBookCommand request,

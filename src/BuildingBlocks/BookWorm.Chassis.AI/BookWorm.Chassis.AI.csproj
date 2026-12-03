@@ -1,11 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <NoWarn>$(NoWarn);MAAI001;MCPEXP005;OPENAI001</NoWarn>
+    <NoWarn>$(NoWarn);EXTEXP0001;MAAI001;MCPEXP005;OPENAI001</NoWarn>
   </PropertyGroup>
   <ItemGroup Label="Framework">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup Label="Integration">
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
     <PackageReference Include="Refit.HttpClientFactory" />
   </ItemGroup>
   <ItemGroup Label="Data">

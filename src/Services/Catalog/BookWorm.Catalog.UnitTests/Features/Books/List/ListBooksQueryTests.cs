@@ -4,7 +4,7 @@ using BookWorm.Catalog.Features.Books;
 using BookWorm.Catalog.Features.Books.List;
 using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.AI.Search;
-using BookWorm.Chassis.Mapper;
+using BookWorm.Chassis.Data.Mapper;
 using ZiggyCreatures.Caching.Fusion;
 using ZiggyCreatures.Caching.Fusion.Serialization.SystemTextJson;
 
@@ -478,5 +478,48 @@ public sealed class ListBooksQueryTests
         deserialized.Items.Count.ShouldBe(1);
         deserialized.Items[0].Id.ShouldBe(_books[0].Id);
         deserialized.Items[0].Name.ShouldBe(_books[0].Name);
+    }
+
+    [Test]
+    public async Task GivenSearchTermWithSecondPage_WhenHandlingListBooksQuery_ThenShouldRequestExpandedTopK()
+    {
+        // Arrange
+        const string searchTerm = "clean architecture";
+        var query = new ListBooksQuery(2, Search: searchTerm);
+        const int expectedTopK = 40;
+
+        _mockHybridSearch
+            .Setup(s =>
+                s.SearchAsync(
+                    searchTerm,
+                    new[] { nameof(Book), searchTerm },
+                    expectedTopK,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync([new() { Id = Guid.CreateVersion7(), Content = "Book 1" }]);
+
+        _mockRepository
+            .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_books);
+
+        _mockRepository
+            .Setup(r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(25L);
+
+        // Act
+        await _handler.Handle(query, CancellationToken.None);
+
+        // Assert
+        _mockHybridSearch.Verify(
+            s =>
+                s.SearchAsync(
+                    searchTerm,
+                    new[] { nameof(Book), searchTerm },
+                    expectedTopK,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
     }
 }

@@ -46,15 +46,7 @@ internal static class OrderWorkflowStepExtensions
                 order.Id
             );
 
-            if (order.CanSendNotification)
-            {
-                await context.PublishActivityAsync(
-                    nameof(PublishCancelOrderActivity),
-                    order.ToCancelOrderCommand()
-                );
-            }
-
-            compensations.Clear();
+            await compensations.CompensateAsync();
             return order.ToOrchestrationResult();
         }
     }

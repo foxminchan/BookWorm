@@ -28,6 +28,8 @@ internal static partial class AzureExtensions
                 )
                 .WithParameter("schedulerName", schedulerName)
                 .WithParameter("taskHubName", taskHubName)
+                .WithParameter(AzureBicepResource.KnownParameters.PrincipalId)
+                .WithParameter(AzureBicepResource.KnownParameters.PrincipalType)
                 .InGroup(ResourceGroups.Functions);
 
             return builder

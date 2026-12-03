@@ -1,5 +1,6 @@
-using BookWorm.Chassis.Specification;
-using BookWorm.Chassis.Specification.Evaluators;
+using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.Data.Specification;
+using BookWorm.Chassis.Data.Specification.Evaluators;
 
 namespace BookWorm.Rating.Infrastructure.Repositories;
 
@@ -25,6 +26,18 @@ internal sealed class FeedbackRepository(RatingDbContext context) : IFeedbackRep
     {
         return await context
             .Feedbacks.AsTracking()
+            .FirstOrDefaultAsync(f => f.Id == FeedbackId.From(id), cancellationToken);
+    }
+
+    public async Task<Feedback?> GetByIdAsync(
+        Guid id,
+        Guid bookId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await context
+            .Feedbacks.AsTracking()
+            .WithPartitionKey(BookId.From(bookId))
             .FirstOrDefaultAsync(f => f.Id == FeedbackId.From(id), cancellationToken);
     }
 

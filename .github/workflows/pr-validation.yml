@@ -80,6 +80,30 @@ jobs:
       pull-requests: write
       checks: write
 
+  contract-tests:
+    name: 📜 Contract Tests
+    needs:
+      - changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: 📜 Run Contract Tests
+        uses: $/.github/actions/contract-tests
+        with:
+          global-json-file: global.json
+          bun-version-file: .bun-version
+          base-ref: ${{ github.base_ref }}
+
   frontend:
     name: 🎨 Frontend CI
     needs:

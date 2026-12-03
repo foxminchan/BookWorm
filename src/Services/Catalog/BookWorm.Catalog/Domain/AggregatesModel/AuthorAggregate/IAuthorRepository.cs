@@ -1,4 +1,7 @@
-﻿namespace BookWorm.Catalog.Domain.AggregatesModel.AuthorAggregate;
+﻿using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.Data.Specification;
+
+namespace BookWorm.Catalog.Domain.AggregatesModel.AuthorAggregate;
 
 public interface IAuthorRepository : IRepository<Author>
 {

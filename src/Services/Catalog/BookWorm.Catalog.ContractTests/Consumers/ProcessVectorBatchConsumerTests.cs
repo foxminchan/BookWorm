@@ -8,6 +8,9 @@ namespace BookWorm.Catalog.ContractTests.Consumers;
 [Category("PactConsumer")]
 public sealed class ProcessVectorBatchConsumerTests
 {
+    private static readonly Guid _messageId = Guid.Parse("0194e8a0-0000-7000-8000-000000000044");
+    private static readonly DateTime _creationDate = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
     [Test]
     public async Task GivenProcessVectorBatchEvent_WhenPublished_ThenConsumerShouldConsumeItAndProcessVectorBatch()
     {
@@ -19,7 +22,11 @@ public sealed class ProcessVectorBatchConsumerTests
             processorMock.Object,
             Mock.Of<ILogger<ProcessVectorBatchFunction>>()
         );
-        var @event = new ProcessVectorBatchIntegrationEvent();
+        var @event = new ProcessVectorBatchIntegrationEvent
+        {
+            Id = _messageId,
+            CreationDate = _creationDate,
+        };
 
         // Act
         await PactTests.Helper.VerifyConsumerMessageAsync(

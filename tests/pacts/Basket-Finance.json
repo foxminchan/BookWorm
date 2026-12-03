@@ -2,16 +2,20 @@
   "consumer": {
     "name": "Basket"
   },
-  "messages": [
+  "interactions": [
     {
       "contents": {
-        "basketId": "01a1e92b-a791-76be-afac-2d63a59b9092",
-        "creationDate": "2026-11-17T11:01:54.8518735Z",
-        "email": "test@example.com",
-        "fullName": "Test User",
-        "id": "01a1e92b-a823-73b5-9f61-3f782b257990",
-        "orderId": "01a1e92b-a791-708c-ac7e-a23c459c009e",
-        "totalMoney": 99.99
+        "content": {
+          "basketId": "0194e8a0-0000-7000-8000-000000000031",
+          "creationDate": "2026-01-01T00:00:00Z",
+          "email": "test@example.com",
+          "fullName": "Test User",
+          "id": "0194e8a0-0000-7000-8000-000000000030",
+          "orderId": "0194e8a0-0000-7000-8000-000000000032",
+          "totalMoney": 99.99
+        },
+        "contentType": "application/json",
+        "encoded": false
       },
       "description": "BookWorm.Contracts.PlaceOrderCommand message",
       "matchingRules": {
@@ -20,7 +24,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -28,7 +33,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
               }
             ]
           },
@@ -52,7 +58,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -60,7 +67,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -68,7 +76,7 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "decimal"
               }
             ]
           }
@@ -76,18 +84,20 @@
       },
       "metadata": {
         "contentType": "application/json",
-        "source": "urn:bookworm:book-worm-finance",
+        "source": "urn:bookworm:book-worm.finance",
         "type": "BookWorm.Contracts.PlaceOrderCommand"
-      }
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
     }
   ],
   "metadata": {
     "pactRust": {
-      "ffi": "0.4.27",
-      "models": "1.2.8"
+      "ffi": "0.5.13",
+      "models": "1.3.18"
     },
     "pactSpecification": {
-      "version": "3.0.0"
+      "version": "4.0"
     }
   },
   "provider": {

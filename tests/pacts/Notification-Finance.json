@@ -2,15 +2,19 @@
   "consumer": {
     "name": "Notification"
   },
-  "messages": [
+  "interactions": [
     {
       "contents": {
-        "creationDate": "2026-11-17T11:02:21.349969Z",
-        "email": "test@example.com",
-        "fullName": "Test User",
-        "id": "01a1e92c-0fa5-793e-90dd-44cda3be1c21",
-        "orderId": "01a1e92c-0f28-7ca0-9eee-cffca4574c89",
-        "totalMoney": 99.99
+        "content": {
+          "creationDate": "2026-01-01T00:00:00Z",
+          "email": "test@example.com",
+          "fullName": "Test User",
+          "id": "0194e8a0-0000-7000-8000-000000000001",
+          "orderId": "0194e8a0-0000-7000-8000-000000000002",
+          "totalMoney": 99.99
+        },
+        "contentType": "application/json",
+        "encoded": false
       },
       "description": "BookWorm.Contracts.CancelOrderCommand message",
       "matchingRules": {
@@ -19,7 +23,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
               }
             ]
           },
@@ -43,7 +48,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -51,7 +57,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -59,7 +66,7 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "decimal"
               }
             ]
           }
@@ -67,18 +74,90 @@
       },
       "metadata": {
         "contentType": "application/json",
-        "source": "urn:bookworm:book-worm-finance",
+        "source": "urn:bookworm:book-worm.finance",
         "type": "BookWorm.Contracts.CancelOrderCommand"
-      }
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
     },
     {
       "contents": {
-        "creationDate": "2026-11-17T11:02:21.3498506Z",
-        "email": "customer@example.com",
-        "fullName": "John Doe",
-        "id": "01a1e92c-0fa5-78c0-86a0-5f40e207ac69",
-        "orderId": "01a1e92c-0f28-786b-8610-30bdd17b3e3e",
-        "totalMoney": 150.99
+        "content": {
+          "creationDate": "2026-01-01T00:00:00Z",
+          "email": null,
+          "fullName": null,
+          "id": "0194e8a0-0000-7000-8000-000000000001",
+          "orderId": "0194e8a0-0000-7000-8000-000000000002",
+          "totalMoney": 99.99
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "BookWorm.Contracts.CancelOrderCommand message (nullable contact)",
+      "matchingRules": {
+        "body": {
+          "$.creationDate": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
+              }
+            ]
+          },
+          "$.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.totalMoney": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "source": "urn:bookworm:book-worm.finance",
+        "type": "BookWorm.Contracts.CancelOrderCommand"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "customer contact is null"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "creationDate": "2026-01-01T00:00:00Z",
+          "email": "customer@example.com",
+          "fullName": "John Doe",
+          "id": "0194e8a0-0000-7000-8000-000000000003",
+          "orderId": "0194e8a0-0000-7000-8000-000000000004",
+          "totalMoney": 150.99
+        },
+        "contentType": "application/json",
+        "encoded": false
       },
       "description": "BookWorm.Contracts.CompleteOrderCommand message",
       "matchingRules": {
@@ -87,7 +166,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
               }
             ]
           },
@@ -111,7 +191,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -119,7 +200,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -127,7 +209,7 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "decimal"
               }
             ]
           }
@@ -135,19 +217,91 @@
       },
       "metadata": {
         "contentType": "application/json",
-        "source": "urn:bookworm:book-worm-finance",
+        "source": "urn:bookworm:book-worm.finance",
         "type": "BookWorm.Contracts.CompleteOrderCommand"
-      }
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
     },
     {
       "contents": {
-        "basketId": "01a1e92c-0fa5-7e91-896c-92e171c3d7d0",
-        "creationDate": "2026-11-17T11:02:21.3498387Z",
-        "email": "john.doe@example.com",
-        "fullName": "John Doe",
-        "id": "01a1e92c-0fa5-7976-a71b-1e153089d650",
-        "orderId": "01a1e92c-0fa5-7591-8cbb-c0629031afe9",
-        "totalMoney": 99.99
+        "content": {
+          "creationDate": "2026-01-01T00:00:00Z",
+          "email": null,
+          "fullName": null,
+          "id": "0194e8a0-0000-7000-8000-000000000003",
+          "orderId": "0194e8a0-0000-7000-8000-000000000004",
+          "totalMoney": 150.99
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "BookWorm.Contracts.CompleteOrderCommand message (nullable contact)",
+      "matchingRules": {
+        "body": {
+          "$.creationDate": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
+              }
+            ]
+          },
+          "$.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.totalMoney": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "source": "urn:bookworm:book-worm.finance",
+        "type": "BookWorm.Contracts.CompleteOrderCommand"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "customer contact is null"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "basketId": "0194e8a0-0000-7000-8000-000000000006",
+          "creationDate": "2026-01-01T00:00:00Z",
+          "email": "john.doe@example.com",
+          "fullName": "John Doe",
+          "id": "0194e8a0-0000-7000-8000-000000000005",
+          "orderId": "0194e8a0-0000-7000-8000-000000000007",
+          "totalMoney": 99.99
+        },
+        "contentType": "application/json",
+        "encoded": false
       },
       "description": "BookWorm.Contracts.PlaceOrderCommand message",
       "matchingRules": {
@@ -156,7 +310,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -164,7 +319,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
               }
             ]
           },
@@ -188,7 +344,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -196,7 +353,8 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               }
             ]
           },
@@ -204,7 +362,7 @@
             "combine": "AND",
             "matchers": [
               {
-                "match": "type"
+                "match": "decimal"
               }
             ]
           }
@@ -212,18 +370,96 @@
       },
       "metadata": {
         "contentType": "application/json",
-        "source": "urn:bookworm:book-worm-finance",
+        "source": "urn:bookworm:book-worm.finance",
         "type": "BookWorm.Contracts.PlaceOrderCommand"
-      }
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "basketId": "0194e8a0-0000-7000-8000-000000000006",
+          "creationDate": "2026-01-01T00:00:00Z",
+          "email": null,
+          "fullName": null,
+          "id": "0194e8a0-0000-7000-8000-000000000005",
+          "orderId": "0194e8a0-0000-7000-8000-000000000007",
+          "totalMoney": 99.99
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "BookWorm.Contracts.PlaceOrderCommand message (nullable contact)",
+      "matchingRules": {
+        "body": {
+          "$.basketId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.creationDate": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
+              }
+            ]
+          },
+          "$.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.totalMoney": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "source": "urn:bookworm:book-worm.finance",
+        "type": "BookWorm.Contracts.PlaceOrderCommand"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "customer contact is null"
+        }
+      ],
+      "type": "Asynchronous/Messages"
     }
   ],
   "metadata": {
     "pactRust": {
-      "ffi": "0.4.27",
-      "models": "1.2.8"
+      "ffi": "0.5.13",
+      "models": "1.3.18"
     },
     "pactSpecification": {
-      "version": "3.0.0"
+      "version": "4.0"
     }
   },
   "provider": {

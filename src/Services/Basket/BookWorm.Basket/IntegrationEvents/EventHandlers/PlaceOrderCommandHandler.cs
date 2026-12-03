@@ -35,18 +35,30 @@ internal sealed class PlaceOrderCommandHandler(
         {
             var basketDeleted = await repository.DeleteBasketAsync(command.BasketId.ToString());
 
-            return basketDeleted
-                ? new BasketDeletedCompleteIntegrationEvent(
+            if (basketDeleted)
+            {
+                return new BasketDeletedCompleteIntegrationEvent(
                     command.OrderId,
                     command.BasketId,
-                    command.TotalMoney
-                )
-                : new BasketDeletedFailedIntegrationEvent(
-                    command.OrderId,
-                    command.BasketId,
-                    command.Email,
                     command.TotalMoney
                 );
+            }
+
+            if (idempotencyGuard is not null)
+            {
+                await idempotencyGuard.ReleaseAsync(
+                    command.OrderId,
+                    nameof(PlaceOrderCommandHandler),
+                    CancellationToken.None
+                );
+            }
+
+            return new BasketDeletedFailedIntegrationEvent(
+                command.OrderId,
+                command.BasketId,
+                command.Email,
+                command.TotalMoney
+            );
         }
         catch
         {

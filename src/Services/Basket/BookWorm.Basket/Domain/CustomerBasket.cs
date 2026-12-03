@@ -2,7 +2,6 @@ using BookWorm.SharedKernel.SeedWork;
 
 namespace BookWorm.Basket.Domain;
 
-[method: JsonConstructor]
 public sealed class CustomerBasket() : AuditableEntity<CustomerId>
 {
     private readonly List<BasketItem> _basketItems = [];
@@ -21,6 +20,16 @@ public sealed class CustomerBasket() : AuditableEntity<CustomerId>
     }
 
     public IReadOnlyCollection<BasketItem> Items => _basketItems.AsReadOnly();
+
+    public static CustomerBasket Rehydrate(
+        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id,
+        IReadOnlyList<BasketItem> items
+    )
+    {
+        var basket = new CustomerBasket { Id = CustomerId.From(id) };
+        basket._basketItems.AddRange(items);
+        return basket;
+    }
 
     /// <summary>
     ///     Updates the customer basket by replacing all existing items with the provided items.

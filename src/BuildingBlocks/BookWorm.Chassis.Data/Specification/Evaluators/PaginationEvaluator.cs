@@ -1,4 +1,4 @@
-﻿namespace BookWorm.Chassis.Specification.Evaluators;
+﻿namespace BookWorm.Chassis.Data.Specification.Evaluators;
 
 internal sealed class PaginationEvaluator : IEvaluator
 {

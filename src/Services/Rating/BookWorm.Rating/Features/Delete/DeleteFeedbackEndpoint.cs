@@ -1,6 +1,6 @@
 ﻿namespace BookWorm.Rating.Features.Delete;
 
-internal sealed class DeleteFeedbackEndpoint : IEndpoint<NoContent, FeedbackId, ISender>
+internal sealed class DeleteFeedbackEndpoint : IEndpoint<NoContent, FeedbackId, Guid?, ISender>
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -9,9 +9,11 @@ internal sealed class DeleteFeedbackEndpoint : IEndpoint<NoContent, FeedbackId, 
                 async (
                     [Description("The unique identifier of the feedback to be deleted")]
                         FeedbackId id,
+                    [Description("Optional book identifier partition key to scope the lookup")]
+                        Guid? bookId,
                     ISender sender,
                     CancellationToken cancellationToken
-                ) => await HandleAsync(id, sender, cancellationToken)
+                ) => await HandleAsync(id, bookId, sender, cancellationToken)
             )
             .ProducesDelete()
             .WithTags(nameof(Feedback))
@@ -25,11 +27,12 @@ internal sealed class DeleteFeedbackEndpoint : IEndpoint<NoContent, FeedbackId, 
 
     public async Task<NoContent> HandleAsync(
         FeedbackId id,
+        Guid? bookId,
         ISender sender,
         CancellationToken cancellationToken = default
     )
     {
-        await sender.Send(new DeleteFeedbackCommand(id), cancellationToken);
+        await sender.Send(new DeleteFeedbackCommand(id, bookId), cancellationToken);
 
         return TypedResults.NoContent();
     }

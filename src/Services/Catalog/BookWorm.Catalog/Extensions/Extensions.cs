@@ -2,8 +2,11 @@ using BookWorm.Catalog.Configurations;
 using BookWorm.Catalog.Features.Books.Create;
 using BookWorm.Catalog.Features.Books.Update;
 using BookWorm.Chassis.CQRS;
+using BookWorm.Chassis.Data.CQRS;
+using BookWorm.Chassis.Data.Mapper;
 using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 using BookWorm.Chassis.EventBus.Wolverine;
+using BookWorm.Chassis.Http.Exceptions;
 using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chassis.Utilities.Configurations;
@@ -36,20 +39,14 @@ internal static class Extensions
                     policy
                         .RequireAuthenticatedUser()
                         .RequireRole(Authorization.Roles.Admin)
-                        .RequireScope(
-                            $"{Services.Catalog}_{Authorization.Actions.Read}",
-                            $"{Services.Catalog}_{Authorization.Actions.Write}"
-                        );
+                        .RequireScope($"{Services.Catalog}_{Authorization.Actions.Write}");
                 })
                 .AddPolicy(Authorization.Policies.BusinessUser, policy =>
                 {
                     policy
                         .RequireAuthenticatedUser()
                         .RequireRole(Authorization.Roles.BusinessUser, Authorization.Roles.Admin)
-                        .RequireScope(
-                            $"{Services.Catalog}_{Authorization.Actions.Read}",
-                            $"{Services.Catalog}_{Authorization.Actions.Write}"
-                        );
+                        .RequireScope($"{Services.Catalog}_{Authorization.Actions.Write}");
                 })
                 .SetDefaultPolicy(
                     new AuthorizationPolicyBuilder()
@@ -71,7 +68,7 @@ internal static class Extensions
                 .ApplyActivityBehavior()
                 .ApplyValidationBehavior()
                 .ApplyTransactionBehavior<CatalogDbContext>()
-                .AddScoped<IPipelineBehavior<CreateBookCommand, Guid>, CreateBookPreProcessor>()
+                .AddScoped<IPipelineBehavior<CreateBookCommand, BookId>, CreateBookPreProcessor>()
                 .AddScoped<IPipelineBehavior<UpdateBookCommand, Unit>, UpdateBookPreProcessor>()
                 .AddScoped<IPipelineBehavior<UpdateBookCommand, Unit>, UpdateBookPostProcessor>();
 

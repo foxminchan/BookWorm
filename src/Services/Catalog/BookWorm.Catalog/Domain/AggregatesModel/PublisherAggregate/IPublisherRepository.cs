@@ -1,4 +1,6 @@
-﻿namespace BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
+﻿using BookWorm.Chassis.Data.Repository;
+
+namespace BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
 
 public interface IPublisherRepository : IRepository<Publisher>
 {

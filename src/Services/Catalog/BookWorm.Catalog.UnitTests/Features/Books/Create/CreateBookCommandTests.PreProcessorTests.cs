@@ -1,4 +1,5 @@
-﻿using BookWorm.Catalog.Features.Books.Create;
+﻿using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
+using BookWorm.Catalog.Features.Books.Create;
 using BookWorm.Catalog.Infrastructure.Blob;
 using Microsoft.AspNetCore.Http;
 
@@ -32,7 +33,11 @@ public sealed class CreateBookPreProcessorTests
         var handler = new CreateBookPreProcessor(mockBlobService.Object);
 
         // Act
-        await handler.Handle(command, (_, _) => new(Guid.Empty), CancellationToken.None);
+        await handler.Handle(
+            command,
+            (_, _) => new(BookId.From(Guid.Empty)),
+            CancellationToken.None
+        );
 
         // Assert
         command.ImageName.ShouldBe(imageName);
@@ -61,7 +66,11 @@ public sealed class CreateBookPreProcessorTests
         var handler = new CreateBookPreProcessor(mockBlobService.Object);
 
         // Act
-        await handler.Handle(command, (_, _) => new(Guid.Empty), CancellationToken.None);
+        await handler.Handle(
+            command,
+            (_, _) => new(BookId.From(Guid.Empty)),
+            CancellationToken.None
+        );
 
         // Assert
         command.ImageName.ShouldBeNull();

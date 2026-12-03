@@ -4,7 +4,7 @@ using BookWorm.Chassis.Utilities.Guards;
 namespace BookWorm.Rating.Features.Delete;
 
 [Transactional]
-public sealed record DeleteFeedbackCommand(FeedbackId Id) : ICommand;
+public sealed record DeleteFeedbackCommand(FeedbackId Id, Guid? BookId = null) : ICommand;
 
 internal sealed class DeleteFeedbackHandler(IFeedbackRepository repository)
     : ICommandHandler<DeleteFeedbackCommand>
@@ -14,7 +14,13 @@ internal sealed class DeleteFeedbackHandler(IFeedbackRepository repository)
         CancellationToken cancellationToken
     )
     {
-        var feedback = await repository.GetByIdAsync((Guid)request.Id, cancellationToken);
+        var feedback = request.BookId.HasValue
+            ? await repository.GetByIdAsync(
+                (Guid)request.Id,
+                request.BookId.Value,
+                cancellationToken
+            )
+            : await repository.GetByIdAsync((Guid)request.Id, cancellationToken);
 
         Guard.Against.NotFound(feedback, (Guid)request.Id);
 

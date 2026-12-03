@@ -20,29 +20,26 @@ internal static class AuthorizationExtensions
                     policy
                         .RequireAuthenticatedUser()
                         .RequireRole(Authorization.Roles.Admin)
-                        .RequireScope(
-                            $"{Services.Ordering}_{Authorization.Actions.Read}",
-                            $"{Services.Ordering}_{Authorization.Actions.Write}"
-                        );
+                        .RequireScope($"{Services.Ordering}_{Authorization.Actions.Read}");
                 })
                 .AddPolicy(Authorization.Policies.Customer, policy =>
                 {
                     policy
                         .RequireAuthenticatedUser()
                         .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope(
-                            $"{Services.Ordering}_{Authorization.Actions.Read}",
-                            $"{Services.Ordering}_{Authorization.Actions.Write}"
-                        );
+                        .RequireScope($"{Services.Ordering}_{Authorization.Actions.Read}");
+                })
+                .AddPolicy(Authorization.Policies.Write, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireScope($"{Services.Ordering}_{Authorization.Actions.Write}");
                 })
                 .SetDefaultPolicy(
                     new AuthorizationPolicyBuilder()
                         .RequireAuthenticatedUser()
                         .RequireRole(Authorization.Roles.Customer, Authorization.Roles.Admin)
-                        .RequireScope(
-                            $"{Services.Ordering}_{Authorization.Actions.Read}",
-                            $"{Services.Ordering}_{Authorization.Actions.Write}"
-                        )
+                        .RequireScope($"{Services.Ordering}_{Authorization.Actions.Read}")
                         .Build()
                 );
 

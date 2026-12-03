@@ -5,7 +5,7 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
 
-namespace BookWorm.Chassis.Specification.Evaluators;
+namespace BookWorm.Chassis.Data.Specification.Evaluators;
 
 internal sealed class IncludeEvaluator : IEvaluator
 {

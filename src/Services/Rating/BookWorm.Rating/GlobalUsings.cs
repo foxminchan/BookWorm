@@ -1,12 +1,10 @@
 global using System.ComponentModel;
 global using System.Diagnostics.CodeAnalysis;
-global using BookWorm.Chassis.EF;
 global using BookWorm.Chassis.Endpoints;
 global using BookWorm.Chassis.Endpoints.OpenApi;
 global using BookWorm.Chassis.EventBus;
 global using BookWorm.Chassis.EventBus.Dispatcher;
 global using BookWorm.Chassis.Exceptions;
-global using BookWorm.Chassis.Repository;
 global using BookWorm.Constants.Aspire;
 global using BookWorm.Constants.Core;
 global using BookWorm.Rating.Domain.FeedbackAggregator;

@@ -115,6 +115,8 @@ var mcp = builder
     .WithDisplayUrls()
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
+var hmacKey = builder.AddSecret("hmac-key");
+
 var basketApi = builder
     .AddDotnetProject(Services.Basket, RepositoryPaths.ServiceProjectPath("Basket"))
     .WithReference(redis)
@@ -123,7 +125,7 @@ var basketApi = builder
     .WaitFor(broker)
     .WithReference(catalogApi)
     .WithEntraId(entraId)
-    .WithSecret("hmac-key", "HMAC__Key")
+    .WithEnvironment("HMAC__Key", hmacKey)
     .WithDisplayUrls()
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
@@ -139,7 +141,7 @@ var orderingApi = builder
     .WithReference(catalogApi)
     .WaitFor(catalogApi)
     .WithReference(basketApi)
-    .WithSecret("hmac-key", "HMAC__Key")
+    .WithEnvironment("HMAC__Key", hmacKey)
     .WithDisplayUrls()
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
@@ -174,6 +176,7 @@ var ratingApi = builder
     .WithEntraId(entraId)
     .WithEntraAgentIdentity(entraAgentIdentities, "ratingAgentId")
     .WithReference(presidioAnalyzer)
+    .WaitFor(presidioAnalyzer)
     .WithReference(presidioAnonymizer)
     .WaitFor(presidioAnonymizer)
     .WithRoleAssignments(foundry, CognitiveServicesBuiltInRole.CognitiveServicesUser)
@@ -189,15 +192,19 @@ builder
     .WaitFor(broker)
     .WithReference(redis)
     .WaitFor(redis)
-    .WithSecret("hmac-key", "HMAC__Key")
+    .WithEnvironment("HMAC__Key", hmacKey)
     .WithDisplayUrls(path: Http.Endpoints.AlivenessEndpointPath)
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
 var quartzDashboard = builder
     .AddQuartzDashboard(Components.QuartzDashboard)
-    .WithExternalHttpEndpoints()
     .WithEntraId(entraId)
     .InGroup(ResourceGroups.Tooling, ResourceDisplayOrder.Tooling);
+
+if (builder.ExecutionContext.IsRunMode)
+{
+    quartzDashboard.WithExternalHttpEndpoints();
+}
 
 builder
     .AddDotnetProject(Services.Scheduler, RepositoryPaths.ServiceProjectPath("Scheduler"))

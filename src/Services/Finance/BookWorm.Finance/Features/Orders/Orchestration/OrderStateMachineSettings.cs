@@ -14,5 +14,11 @@ public sealed partial class OrderStateMachineSettings : IValidateOptions<OrderSt
     public int MaxAttempts { get; init; }
 
     [Required]
+    [Range(
+        typeof(TimeSpan),
+        "00:00:01",
+        "30.00:00:00",
+        ErrorMessage = "Max retry timeout must be between 1 second and 30 days."
+    )]
     public TimeSpan MaxRetryTimeout { get; init; }
 }

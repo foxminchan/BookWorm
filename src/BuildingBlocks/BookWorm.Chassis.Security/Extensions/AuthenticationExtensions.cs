@@ -17,10 +17,12 @@ public static class AuthenticationExtensions
         /// <returns>The same <see cref="IHostApplicationBuilder" /> instance for fluent configuration.</returns>
         public IHostApplicationBuilder AddDefaultAuthentication()
         {
+            builder.Services.AddDistributedMemoryCache();
+
             builder
                 .Services.AddMicrosoftIdentityWebApiAuthentication(builder.Configuration)
                 .EnableTokenAcquisitionToCallDownstreamApi()
-                .AddInMemoryTokenCaches();
+                .AddDistributedTokenCaches();
 
             builder.Services.AddAgentIdentities();
             builder

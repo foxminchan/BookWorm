@@ -2,7 +2,7 @@
 
 namespace BookWorm.Chassis.Logging;
 
-internal static class DataTaxonomy
+public static class DataTaxonomy
 {
     private static string TaxonomyName { get; } = typeof(DataTaxonomy).FullName!;
 

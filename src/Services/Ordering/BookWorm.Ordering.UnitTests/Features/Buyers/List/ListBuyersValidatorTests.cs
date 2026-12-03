@@ -1,4 +1,5 @@
-﻿using BookWorm.Ordering.Features.Buyers.List;
+﻿using BookWorm.Constants.Core;
+using BookWorm.Ordering.Features.Buyers.List;
 using FluentValidation.TestHelper;
 
 namespace BookWorm.Ordering.UnitTests.Features.Buyers.List;
@@ -61,6 +62,24 @@ public sealed class ListBuyersValidatorTests
         result
             .ShouldHaveValidationErrorFor(x => x.PageSize)
             .WithErrorMessage("'Page Size' must be greater than '0'.");
+    }
+
+    [Test]
+    public void GivenPageSizeExceedingLimit_WhenValidatingListBuyersQuery_ThenShouldHaveValidationError()
+    {
+        // Arrange
+        var query = new ListBuyersQuery(1, Pagination.DefaultQueryLimit + 1);
+
+        // Act
+        var result = _validator.TestValidate(query);
+
+        // Assert
+        result.IsValid.ShouldBeFalse();
+        result
+            .ShouldHaveValidationErrorFor(x => x.PageSize)
+            .WithErrorMessage(
+                $"'Page Size' must be less than or equal to '{Pagination.DefaultQueryLimit}'."
+            );
     }
 
     [Test]

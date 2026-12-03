@@ -1,6 +1,7 @@
 using BookWorm.Basket.Domain;
 using BookWorm.Basket.IntegrationEvents.EventHandlers;
 using BookWorm.Contracts;
+using BookWorm.Testing.Pact;
 
 namespace BookWorm.Basket.ContractTests.Publishers;
 
@@ -9,55 +10,67 @@ public sealed class BasketDeletedEventPublisherTests
 {
     private const string Email = "test@example.com";
     private const decimal TotalMoney = 99.99m;
-    private Guid _basketId;
-    private Guid _orderId;
+    private static readonly Guid _messageId = Guid.Parse("0194e8a0-0000-7000-8000-000000000033");
+    private static readonly Guid _basketId = Guid.Parse("0194e8a0-0000-7000-8000-000000000034");
+    private static readonly Guid _orderId = Guid.Parse("0194e8a0-0000-7000-8000-000000000035");
+    private static readonly DateTime _creationDate = new(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     private Mock<IBasketRepository> _repositoryMock = null!;
 
     [Before(Test)]
     public void SetUp()
     {
-        _basketId = Guid.CreateVersion7();
-        _orderId = Guid.CreateVersion7();
         _repositoryMock = new();
     }
 
     [Test]
-    public async Task GivenBasketDeleteSucceeds_WhenHandlingPlaceOrder_ThenShouldPublishCompleteEvent()
+    public async Task GivenPlaceOrderCommand_WhenHandlingBasketDeletion_ThenShouldMatchProviderContracts()
     {
         // Arrange
-        _repositoryMock.Setup(x => x.DeleteBasketAsync(_basketId.ToString())).ReturnsAsync(true);
-
-        var command = new PlaceOrderCommand(_basketId, "Test User", Email, _orderId, TotalMoney);
+        var command = new PlaceOrderCommand(_basketId, "Test User", Email, _orderId, TotalMoney)
+        {
+            Id = _messageId,
+            CreationDate = _creationDate,
+        };
         var handler = new PlaceOrderCommandHandler(_repositoryMock.Object);
 
-        // Act
-        var outgoingMessage = await handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        var publishedEvent =
-            outgoingMessage as BasketDeletedCompleteIntegrationEvent
-            ?? throw new InvalidOperationException("Expected basket deletion completion event.");
-        PactTests.Helper.VerifyProviderMessage("Finance", "Basket", publishedEvent);
-        _repositoryMock.Verify(x => x.DeleteBasketAsync(_basketId.ToString()), Times.Once);
-    }
-
-    [Test]
-    public async Task GivenBasketDeleteFails_WhenHandlingPlaceOrder_ThenShouldPublishFailedEvent()
-    {
-        // Arrange
-        _repositoryMock.Setup(x => x.DeleteBasketAsync(_basketId.ToString())).ReturnsAsync(false);
-
-        var command = new PlaceOrderCommand(_basketId, "Test User", Email, _orderId, TotalMoney);
-        var handler = new PlaceOrderCommandHandler(_repositoryMock.Object);
+        _repositoryMock
+            .SetupSequence(x => x.DeleteBasketAsync(_basketId.ToString()))
+            .ReturnsAsync(true)
+            .ReturnsAsync(false);
 
         // Act
-        var outgoingMessage = await handler.Handle(command, CancellationToken.None);
+        var completedMessage = await handler.Handle(command, CancellationToken.None);
+        var failedMessage = await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        var publishedEvent =
-            outgoingMessage as BasketDeletedFailedIntegrationEvent
-            ?? throw new InvalidOperationException("Expected basket deletion failure event.");
-        PactTests.Helper.VerifyProviderMessage("Finance", "Basket", publishedEvent);
-        _repositoryMock.Verify(x => x.DeleteBasketAsync(_basketId.ToString()), Times.Once);
+        var completedEvent = (
+            completedMessage as BasketDeletedCompleteIntegrationEvent
+            ?? throw new InvalidOperationException("Expected basket deletion completion event.")
+        ) with
+        {
+            Id = _messageId,
+            CreationDate = _creationDate,
+        };
+        var failedEvent = (
+            failedMessage as BasketDeletedFailedIntegrationEvent
+            ?? throw new InvalidOperationException("Expected basket deletion failure event.")
+        ) with
+        {
+            Id = _messageId,
+            CreationDate = _creationDate,
+        };
+
+        PactTests.Helper.VerifyProviderMessages(
+            "Basket",
+            new Dictionary<string, Func<object>>
+            {
+                [PactTestHelper.GetMessageDescription<BasketDeletedCompleteIntegrationEvent>()] =
+                    () => completedEvent,
+                [PactTestHelper.GetMessageDescription<BasketDeletedFailedIntegrationEvent>()] =
+                    () => failedEvent,
+            }
+        );
+
+        _repositoryMock.Verify(x => x.DeleteBasketAsync(_basketId.ToString()), Times.Exactly(2));
     }
 }

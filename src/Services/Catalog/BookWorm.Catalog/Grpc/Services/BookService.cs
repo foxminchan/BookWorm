@@ -107,13 +107,17 @@ internal sealed class BookService(
         Dictionary<Guid, BookSummary> summaries = new(bookIds.Length);
         List<Guid> missingIds = [];
 
-        foreach (var bookId in bookIds)
+        var cacheLookups = bookIds.Select(async bookId =>
         {
             var cached = await cache.TryGetAsync<BookSummary>(
                 CatalogCacheKeys.BookSummary(bookId),
                 token: context.CancellationToken
             );
+            return (bookId, cached);
+        });
 
+        foreach (var (bookId, cached) in await Task.WhenAll(cacheLookups))
+        {
             if (cached is { HasValue: true, Value: not null })
             {
                 summaries[bookId] = cached.Value;
@@ -131,16 +135,23 @@ internal sealed class BookService(
                 context.CancellationToken
             );
 
+            List<Task> cacheWrites = new(fetched.Count);
             foreach (var summary in fetched)
             {
                 summaries[(Guid)summary.Id] = summary;
-                await cache.SetAsync(
-                    CatalogCacheKeys.BookSummary(summary.Id),
-                    summary,
-                    tags: [CatalogCacheKeys.BookTag],
-                    token: context.CancellationToken
+                cacheWrites.Add(
+                    cache
+                        .SetAsync(
+                            CatalogCacheKeys.BookSummary(summary.Id),
+                            summary,
+                            tags: [CatalogCacheKeys.BookTag],
+                            token: context.CancellationToken
+                        )
+                        .AsTask()
                 );
             }
+
+            await Task.WhenAll(cacheWrites);
         }
 
         var ordered = bookIds.Where(summaries.ContainsKey).Select(id => summaries[id]).ToArray();

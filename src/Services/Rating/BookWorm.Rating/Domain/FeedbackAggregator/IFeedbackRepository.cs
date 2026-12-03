@@ -1,4 +1,5 @@
-﻿using BookWorm.Chassis.Specification;
+﻿using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.Data.Specification;
 
 namespace BookWorm.Rating.Domain.FeedbackAggregator;
 
@@ -6,6 +7,12 @@ public interface IFeedbackRepository : IRepository<Feedback>
 {
     Task<Feedback> AddAsync(Feedback feedback, CancellationToken cancellationToken = default);
     Task<Feedback?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
+    Task<Feedback?> GetByIdAsync(
+        Guid id,
+        Guid bookId,
+        CancellationToken cancellationToken = default
+    );
 
     Task<IReadOnlyList<Feedback>> ListAsync(
         ISpecification<Feedback> spec,

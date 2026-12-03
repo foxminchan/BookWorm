@@ -11,6 +11,8 @@ builder.AddApplicationServices();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
@@ -21,8 +23,6 @@ app.UseDefaultDiagnostics();
 app.UseExceptionHandler();
 
 app.UseStatusCodePages();
-
-app.UseForwardedHeaders();
 
 app.UseDefaultCors();
 

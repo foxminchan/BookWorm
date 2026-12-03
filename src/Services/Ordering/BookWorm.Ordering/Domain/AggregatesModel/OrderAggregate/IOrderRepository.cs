@@ -1,3 +1,6 @@
+using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.Data.Specification;
+
 namespace BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 
 public interface IOrderRepository : IRepository<Order>

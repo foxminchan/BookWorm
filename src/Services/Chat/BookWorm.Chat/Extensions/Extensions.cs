@@ -29,29 +29,26 @@ internal static class Extensions
                     policy
                         .RequireAuthenticatedUser()
                         .RequireRole(Authorization.Roles.Admin)
-                        .RequireScope(
-                            $"{Services.Chatting}_{Authorization.Actions.Read}",
-                            $"{Services.Chatting}_{Authorization.Actions.Write}"
-                        );
+                        .RequireScope($"{Services.Chatting}_{Authorization.Actions.Write}");
                 })
                 .AddPolicy(Authorization.Policies.Customer, policy =>
                 {
                     policy
                         .RequireAuthenticatedUser()
                         .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope(
-                            $"{Services.Chatting}_{Authorization.Actions.Read}",
-                            $"{Services.Chatting}_{Authorization.Actions.Write}"
-                        );
+                        .RequireScope($"{Services.Chatting}_{Authorization.Actions.Write}");
+                })
+                .AddPolicy(Authorization.Policies.Read, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireScope($"{Services.Chatting}_{Authorization.Actions.Read}");
                 })
                 .SetDefaultPolicy(
                     new AuthorizationPolicyBuilder()
                         .RequireAuthenticatedUser()
                         .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope(
-                            $"{Services.Chatting}_{Authorization.Actions.Read}",
-                            $"{Services.Chatting}_{Authorization.Actions.Write}"
-                        )
+                        .RequireScope($"{Services.Chatting}_{Authorization.Actions.Write}")
                         .Build()
                 );
 

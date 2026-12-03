@@ -15,7 +15,12 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'azure/login@v3.1.0'
         - 'timheuer/setup-aspire@v0.1.0'
-    '.github/workflows/backend-ci.yml': []
+    '.github/workflows/backend-ci.yml':
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-dotnet@v6.1.0'
+        - 'bufbuild/buf-action@v1'
+        - 'oven-sh/setup-bun@v2.2.0'
     '.github/workflows/backend-shared.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
@@ -61,10 +66,14 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'github/gh-aw-actions@v1.2.2'
     '.github/workflows/pr-validation.yml':
+        - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/dependency-review-action@v5.0.1'
+        - 'actions/setup-dotnet@v6.1.0'
         - 'advanced-security/component-detection-dependency-submission-action@v0.2.1'
+        - 'bufbuild/buf-action@v1'
         - 'dorny/paths-filter@v4.0.3'
+        - 'oven-sh/setup-bun@v2.2.0'
     '.github/workflows/release.yml':
         - 'actions/attest-build-provenance@v4.2.2'
         - 'actions/checkout@v7.0.1'
@@ -222,6 +231,11 @@ dependencies:
         commit: 'sha1-a641126d1b8aa4d1fa005f4f92df94a3a4c4c906'
         owner_id: 6844498
         repo_id: 210798615
+    'bufbuild/buf-action@v1':
+        ref: 'v1'
+        commit: 'sha1-37ac33d8960807670a6e9719080e885197b09cc6'
+        owner_id: 54191850
+        repo_id: 805538056
     'dawidd6/action-download-artifact@v28':
         ref: 'v28'
         commit: 'sha1-a92c7ae74cf1df8810783758581e485ac3aaa309'

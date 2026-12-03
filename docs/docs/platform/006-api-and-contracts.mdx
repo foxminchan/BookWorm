@@ -119,10 +119,11 @@ Topics follow `bookworm.{env}.{owner}.{topic}` (exception: `scheduler.process-ve
 
 ## Guardrails & Constraints
 
-<Admonition type="info" title="Development-Only Endpoints">
-	BookWorm maps OpenAPI specification endpoints (`/openapi/v1.json`), interactive Scalar testing,
-	and default health/liveness endpoints (`/health`, `/alive`) only in the `Development` environment.
-	Staging and Production do not expose these endpoints.
+<Admonition type="info" title="Development-Only OpenAPI & Probe Endpoints">
+	BookWorm maps OpenAPI specification endpoints (`/openapi/v1.json`) and interactive Scalar testing
+	only in the `Development` environment; Staging and Production do not expose them. Default
+	readiness/liveness probe endpoints (`/health`, `/alive`) are mapped in all environments for
+	container orchestrator health probing.
 </Admonition>
 
 ## Related Documentation

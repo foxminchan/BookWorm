@@ -58,6 +58,7 @@ run_contract_tests() {
   for project in "$@"; do
     project_name=$(basename "$project" .csproj)
     run_test "$project" \
+      --ignore-exit-code 8 \
       --treenode-filter "/*/*/*/*[Category=${category}]" \
       --allure-results-directory ./allure-results/contract/allure-results \
       --report-html-filename "./test-results/${project_name}.${category}.html"
@@ -76,22 +77,11 @@ for project in "${unit_projects[@]}"; do
     --report-html-filename "./test-results/${project_name}.html"
 done
 
-consumer_projects=(
-  src/Services/Basket/BookWorm.Basket.ContractTests/BookWorm.Basket.ContractTests.csproj
-  src/Services/Catalog/BookWorm.Catalog.ContractTests/BookWorm.Catalog.ContractTests.csproj
-  src/Services/Finance/BookWorm.Finance.ContractTests/BookWorm.Finance.ContractTests.csproj
-  src/Services/Notification/BookWorm.Notification.ContractTests/BookWorm.Notification.ContractTests.csproj
-  src/Services/Ordering/BookWorm.Ordering.ContractTests/BookWorm.Ordering.ContractTests.csproj
-  src/Services/Rating/BookWorm.Rating.ContractTests/BookWorm.Rating.ContractTests.csproj
-)
-run_contract_tests "PactConsumer" "${consumer_projects[@]}"
+rm -rf tests/pacts
+mkdir -p tests/pacts
 
-provider_projects=(
-  src/Services/Basket/BookWorm.Basket.ContractTests/BookWorm.Basket.ContractTests.csproj
-  src/Services/Catalog/BookWorm.Catalog.ContractTests/BookWorm.Catalog.ContractTests.csproj
-  src/Services/Finance/BookWorm.Finance.ContractTests/BookWorm.Finance.ContractTests.csproj
-  src/Services/Ordering/BookWorm.Ordering.ContractTests/BookWorm.Ordering.ContractTests.csproj
-  src/Services/Rating/BookWorm.Rating.ContractTests/BookWorm.Rating.ContractTests.csproj
-  src/Services/Scheduler/BookWorm.Scheduler.ContractTests/BookWorm.Scheduler.ContractTests.csproj
+mapfile -d '' contract_projects < <(
+  find src/Services -type f -name '*.ContractTests.csproj' -print0 | sort -z
 )
-run_contract_tests "PactProvider" "${provider_projects[@]}"
+run_contract_tests "PactConsumer" "${contract_projects[@]}"
+run_contract_tests "PactProvider" "${contract_projects[@]}"

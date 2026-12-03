@@ -1,8 +1,8 @@
 ﻿using System.Runtime.InteropServices;
-using BookWorm.Chassis.Specification.Expressions;
-using BookWorm.Chassis.Specification.Extensions;
+using BookWorm.Chassis.Data.Specification.Expressions;
+using BookWorm.Chassis.Data.Specification.Extensions;
 
-namespace BookWorm.Chassis.Specification.Evaluators;
+namespace BookWorm.Chassis.Data.Specification.Evaluators;
 
 internal sealed class SearchEvaluator : IEvaluator
 {

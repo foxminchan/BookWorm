@@ -18,7 +18,7 @@ internal sealed class UpdateBasketEndpoint : IEndpoint<NoContent, UpdateBasketCo
             .WithSummary("Update Basket")
             .WithDescription("Update a basket by its unique identifier")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization()
+            .RequireAuthorization(Authorization.Policies.Write)
             .RequirePerUserRateLimit();
     }
 

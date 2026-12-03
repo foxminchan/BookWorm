@@ -30,7 +30,7 @@ public static class Extensions
     extension(WebApplication app)
     {
         /// <summary>
-        ///     Maps development-only health check endpoints for readiness and liveness probing.
+        ///     Maps health check endpoints for readiness and liveness probing.
         /// </summary>
         /// <remarks>
         ///     The readiness endpoint requires all checks to pass, while the liveness endpoint
@@ -38,11 +38,6 @@ public static class Extensions
         /// </remarks>
         public void MapDefaultEndpoints()
         {
-            if (!app.Environment.IsDevelopment())
-            {
-                return;
-            }
-
             // All health checks must pass for app to be considered ready to accept traffic after starting.
             app.MapHealthChecks(Http.Endpoints.HealthEndpointPath).ShortCircuit();
 

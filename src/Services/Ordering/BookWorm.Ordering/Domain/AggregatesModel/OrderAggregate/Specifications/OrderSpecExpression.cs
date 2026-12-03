@@ -1,4 +1,4 @@
-﻿using BookWorm.Chassis.Specification.Builders;
+﻿using BookWorm.Chassis.Data.Specification.Builders;
 
 namespace BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate.Specifications;
 

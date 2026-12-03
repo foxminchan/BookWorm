@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel;
 
-namespace BookWorm.Chassis.Specification;
+namespace BookWorm.Chassis.Data.Specification;
 
 public enum OrderType : byte
 {

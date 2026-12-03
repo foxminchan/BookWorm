@@ -1,5 +1,5 @@
-using BookWorm.Chassis.Specification;
-using BookWorm.Chassis.Specification.Evaluators;
+using BookWorm.Chassis.Data.Specification;
+using BookWorm.Chassis.Data.Specification.Evaluators;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate.Specifications;
 

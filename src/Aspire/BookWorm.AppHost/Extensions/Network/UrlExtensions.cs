@@ -13,11 +13,6 @@ internal static class UrlExtensions
             string? path = null
         )
         {
-            if (builder.ApplicationBuilder.ExecutionContext.IsPublishMode)
-            {
-                return builder;
-            }
-
             switch (builder)
             {
                 case IResourceBuilder<ProjectResource> projectBuilder:
@@ -26,6 +21,11 @@ internal static class UrlExtensions
                 case IResourceBuilder<DotnetProjectResource> dotnetProjectBuilder:
                     dotnetProjectBuilder.WithHttpHealthCheck(Http.Endpoints.HealthEndpointPath);
                     break;
+            }
+
+            if (builder.ApplicationBuilder.ExecutionContext.IsPublishMode)
+            {
+                return builder;
             }
 
             return builder.WithUrls(c =>

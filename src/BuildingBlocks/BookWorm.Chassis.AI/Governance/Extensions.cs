@@ -32,17 +32,24 @@ public static class Extensions
             {
                 var options = sp.GetRequiredService<IOptions<AgentGovernanceOptions>>().Value;
 
-                var policyPaths = options
+                var candidatePaths = options
                     .PolicyPaths.Concat(paths)
                     .Select(p => Path.Combine(AppContext.BaseDirectory, p))
-                    .Where(File.Exists)
                     .Distinct()
                     .ToList();
+
+                if (candidatePaths.FirstOrDefault(p => !File.Exists(p)) is { } missingPath)
+                {
+                    throw new FileNotFoundException(
+                        $"Agent governance policy file not found: '{missingPath}'.",
+                        missingPath
+                    );
+                }
 
                 return new GovernanceKernel(
                     new()
                     {
-                        PolicyPaths = policyPaths,
+                        PolicyPaths = candidatePaths,
                         ConflictStrategy = ConflictResolutionStrategy.DenyOverrides,
                         EnableRings = options.EnableRings,
                         EnablePromptInjectionDetection = options.EnablePromptInjectionDetection,

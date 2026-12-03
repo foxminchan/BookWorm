@@ -1,4 +1,6 @@
+using BookWorm.Notification.Domain.Exceptions;
 using BookWorm.Notification.Domain.Models;
+using BookWorm.Notification.Infrastructure.Builders;
 
 namespace BookWorm.Notification.UnitTests.Domain;
 
@@ -90,5 +92,23 @@ public sealed class OrderTests
 
         // Act & Assert
         order1.ShouldNotBe(order2);
+    }
+
+    [Test]
+    public void GivenOrderWithInvalidStatus_WhenBuildingSubject_ThenShouldThrowNotificationException()
+    {
+        // Arrange
+        const Status invalidStatus = (Status)99;
+        var order = new Order(
+            OrderId.From(Guid.CreateVersion7()),
+            "Test User",
+            99.99m,
+            invalidStatus
+        );
+        var builder = OrderMimeMessageBuilder.Initialize();
+
+        // Act & Assert
+        var exception = Assert.Throws<NotificationException>(() => builder.WithSubject(order));
+        exception.Message.ShouldBe($"Invalid status: {invalidStatus}");
     }
 }

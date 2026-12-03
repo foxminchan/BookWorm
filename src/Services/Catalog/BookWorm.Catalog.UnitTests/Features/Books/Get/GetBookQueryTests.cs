@@ -5,8 +5,8 @@ using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
 using BookWorm.Catalog.Features.Books;
 using BookWorm.Catalog.Features.Books.Get;
 using BookWorm.Catalog.UnitTests.Fakers;
+using BookWorm.Chassis.Data.Mapper;
 using BookWorm.Chassis.Exceptions;
-using BookWorm.Chassis.Mapper;
 using ZiggyCreatures.Caching.Fusion;
 using ZiggyCreatures.Caching.Fusion.Serialization.SystemTextJson;
 

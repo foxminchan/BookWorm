@@ -15,7 +15,10 @@ internal static partial class EntraIdExtensions
             IResourceBuilder<EntraIdApplicationResource> entraId
         )
         {
-            entraId.WithRedirectUris(builder.GetEndpoint(Uri.UriSchemeHttp), "/signin-oidc");
+            if (builder.ApplicationBuilder.ExecutionContext.IsRunMode)
+            {
+                entraId.WithRedirectUris(builder.GetEndpoint(Uri.UriSchemeHttp), "/signin-oidc");
+            }
 
             return builder
                 .WithEnvironment(context =>

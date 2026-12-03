@@ -7,7 +7,7 @@ internal static class OrderIntegrationExtensions
 {
     extension(Order order)
     {
-        public PlaceOrderCommand ToPlaceOrderCommand()
+        public PlaceOrderCommand ToPlaceOrderCommand(TaskOrchestrationContext context)
         {
             return new(
                 order.BasketId,
@@ -15,37 +15,61 @@ internal static class OrderIntegrationExtensions
                 order.Customer.Email,
                 order.Id,
                 order.TotalMoney.Amount
-            );
+            )
+            {
+                Id = context.NewGuid(),
+                CreationDate = context.CurrentUtcDateTime,
+            };
         }
 
-        public DeleteBasketCompleteCommand ToDeleteBasketCompleteCommand()
+        public DeleteBasketCompleteCommand ToDeleteBasketCompleteCommand(
+            TaskOrchestrationContext context
+        )
         {
-            return new(order.Id, order.TotalMoney.Amount);
+            return new(order.Id, order.TotalMoney.Amount)
+            {
+                Id = context.NewGuid(),
+                CreationDate = context.CurrentUtcDateTime,
+            };
         }
 
-        public DeleteBasketFailedCommand ToDeleteBasketFailedCommand()
+        public DeleteBasketFailedCommand ToDeleteBasketFailedCommand(
+            TaskOrchestrationContext context
+        )
         {
-            return new(order.BasketId, order.Customer.Email, order.Id, order.TotalMoney.Amount);
+            return new(order.BasketId, order.Customer.Email, order.Id, order.TotalMoney.Amount)
+            {
+                Id = context.NewGuid(),
+                CreationDate = context.CurrentUtcDateTime,
+            };
         }
 
-        public CompleteOrderCommand ToCompleteOrderCommand()
+        public CompleteOrderCommand ToCompleteOrderCommand(TaskOrchestrationContext context)
         {
             return new(
                 order.Id,
                 order.Customer.FullName!,
                 order.Customer.Email!,
                 order.TotalMoney.Amount
-            );
+            )
+            {
+                Id = context.NewGuid(),
+                CreationDate = context.CurrentUtcDateTime,
+            };
         }
 
-        public CancelOrderCommand ToCancelOrderCommand()
+        public CancelOrderCommand ToCancelOrderCommand(TaskOrchestrationContext context)
         {
             return new(
                 order.Id,
                 order.Customer.FullName!,
                 order.Customer.Email!,
                 order.TotalMoney.Amount
-            );
+            )
+            {
+                Id = context.NewGuid(),
+                CreationDate = context.CurrentUtcDateTime,
+            };
         }
 
         public OrderOrchestrationResult ToOrchestrationResult()

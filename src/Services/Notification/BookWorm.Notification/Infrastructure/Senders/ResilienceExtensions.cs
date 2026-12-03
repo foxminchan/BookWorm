@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using Polly.CircuitBreaker;
 using Polly.Retry;
 using Polly.Timeout;
@@ -65,8 +66,8 @@ internal static class ResilienceExtensions
                     .GetRequiredService<IOptionsMonitor<TimeoutStrategyOptions>>()
                     .Get(nameof(TimeoutStrategyOptions));
 
-                pipelineBuilder.AddCircuitBreaker(circuitBreakerOptions);
                 pipelineBuilder.AddRetry(retryOptions);
+                pipelineBuilder.AddCircuitBreaker(circuitBreakerOptions);
                 pipelineBuilder.AddTimeout(timeoutOptions);
             });
         }
@@ -77,6 +78,7 @@ internal static class ResilienceExtensions
         return new PredicateBuilder()
             .Handle<CommandException>(ex => ex.IsTransient)
             .Handle<ProtocolException>()
+            .Handle<SocketException>()
             .Handle<IOException>()
             .Handle<TimeoutException>()
             .Handle<TimeoutRejectedException>();
