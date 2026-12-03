@@ -3,12 +3,20 @@ using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.Constants.Aspire;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Http.Resilience;
 using Refit;
 
 namespace BookWorm.Chassis.AI.Presidio;
 
 public static class PresidioExtensions
 {
+    private static void ConfigurePresidioResilience(HttpStandardResilienceOptions options)
+    {
+        options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
+        options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(10);
+        options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(10);
+    }
+
     extension(IHostApplicationBuilder builder)
     {
         /// <summary>
@@ -34,7 +42,9 @@ public static class PresidioExtensions
                 .ConfigureHttpClient(client => client.BaseAddress = new(analyzerConnectionString))
                 .ConfigurePrimaryHttpMessageHandler(() =>
                     new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }
-                );
+                )
+                .RemoveAllResilienceHandlers()
+                .AddStandardResilienceHandler(ConfigurePresidioResilience);
 
             services
                 .AddRefitGeneratedClient<IPresidioAnonymizer>(
@@ -44,7 +54,9 @@ public static class PresidioExtensions
                 .ConfigureHttpClient(client => client.BaseAddress = new(anonymizerConnectionString))
                 .ConfigurePrimaryHttpMessageHandler(() =>
                     new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }
-                );
+                )
+                .RemoveAllResilienceHandlers()
+                .AddStandardResilienceHandler(ConfigurePresidioResilience);
 
             services.AddTransient<IPresidioService, PresidioService>();
 

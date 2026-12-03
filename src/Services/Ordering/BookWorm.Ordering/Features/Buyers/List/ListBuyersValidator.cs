@@ -6,6 +6,6 @@ internal sealed class ListBuyersValidator : AbstractValidator<ListBuyersQuery>
     {
         RuleFor(x => x.PageIndex).GreaterThan(0);
 
-        RuleFor(x => x.PageSize).GreaterThan(0);
+        RuleFor(x => x.PageSize).GreaterThan(0).LessThanOrEqualTo(Pagination.DefaultQueryLimit);
     }
 }

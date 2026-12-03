@@ -8,6 +8,8 @@ internal sealed class BasketRepository(
     IConnectionMultiplexer redis
 ) : IBasketRepository
 {
+    private static readonly TimeSpan _basketTtl = TimeSpan.FromDays(30);
+
     public async Task<CustomerBasket?> GetBasketAsync(
         [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id
     )
@@ -46,7 +48,11 @@ internal sealed class BasketRepository(
             BasketSerializationContext.Default.CustomerBasketSnapshot
         );
 
-        var created = await database.StringSetAsync(GetBasketKey((string)basket.Id), json);
+        var created = await database.StringSetAsync(
+            GetBasketKey((string)basket.Id),
+            json,
+            _basketTtl
+        );
 
         if (created)
         {

@@ -7,7 +7,7 @@ namespace BookWorm.Basket.UnitTests.Infrastructure;
 
 public sealed class BasketRepositoryTests
 {
-    private static BasketRepository CreateRepository()
+    private static BasketRepository CreateRepository(Action<Expiration>? onExpiration = null)
     {
         byte[]? storedBytes = null;
         var databaseMock = new Mock<IDatabase>();
@@ -22,7 +22,11 @@ public sealed class BasketRepositoryTests
                 )
             )
             .Callback<RedisKey, RedisValue, Expiration, ValueCondition, CommandFlags>(
-                (_, val, _, _, _) => storedBytes = (byte[]?)val
+                (_, val, expiry, _, _) =>
+                {
+                    storedBytes = (byte[]?)val;
+                    onExpiration?.Invoke(expiry);
+                }
             )
             .ReturnsAsync(true);
         databaseMock
@@ -65,7 +69,8 @@ public sealed class BasketRepositoryTests
         var customerId = Guid.CreateVersion7().ToString();
         var basket = new CustomerBasket(customerId, [new(Guid.CreateVersion7().ToString(), 1)]);
         basket.Update([]);
-        var repository = CreateRepository();
+        Expiration? capturedExpiration = null;
+        var repository = CreateRepository(expiry => capturedExpiration = expiry);
 
         // Act
         var result = await repository.CreateOrUpdateBasketAsync(basket);
@@ -74,5 +79,6 @@ public sealed class BasketRepositoryTests
         result.ShouldNotBeNull();
         ((string)result.Id).ShouldBe(customerId);
         result.Items.ShouldBeEmpty();
+        capturedExpiration.ShouldBe((Expiration)TimeSpan.FromDays(30));
     }
 }

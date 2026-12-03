@@ -46,11 +46,11 @@ internal sealed class PlaceOrderCommandHandler(
 
             if (idempotencyGuard is not null)
             {
-                    await idempotencyGuard.ReleaseAsync(
-                        command.OrderId,
-                        nameof(PlaceOrderCommandHandler),
-                        CancellationToken.None
-                    );
+                await idempotencyGuard.ReleaseAsync(
+                    command.OrderId,
+                    nameof(PlaceOrderCommandHandler),
+                    CancellationToken.None
+                );
             }
 
             return new BasketDeletedFailedIntegrationEvent(
@@ -64,11 +64,11 @@ internal sealed class PlaceOrderCommandHandler(
         {
             if (idempotencyGuard is not null)
             {
-                    await idempotencyGuard.ReleaseAsync(
-                        command.OrderId,
-                        nameof(PlaceOrderCommandHandler),
-                        CancellationToken.None
-                    );
+                await idempotencyGuard.ReleaseAsync(
+                    command.OrderId,
+                    nameof(PlaceOrderCommandHandler),
+                    CancellationToken.None
+                );
             }
 
             throw;

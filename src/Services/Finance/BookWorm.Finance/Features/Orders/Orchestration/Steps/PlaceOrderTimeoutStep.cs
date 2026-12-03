@@ -26,10 +26,13 @@ internal sealed class PlaceOrderTimeoutStep : IOrderWorkflowStep
             order.MaxAttempts
         );
 
-        await stepContext.OrchestrationContext.PublishActivityAsync(
-            nameof(PublishPlaceOrderActivity),
-            order.ToPlaceOrderCommand()
-        );
+        if (!order.BasketDeleted)
+        {
+            await stepContext.OrchestrationContext.PublishActivityAsync(
+                nameof(PublishPlaceOrderActivity),
+                order.ToPlaceOrderCommand(stepContext.OrchestrationContext)
+            );
+        }
 
         return OrderStepOutcome.Continue;
     }

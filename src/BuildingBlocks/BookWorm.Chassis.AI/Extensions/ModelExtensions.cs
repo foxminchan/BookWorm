@@ -74,7 +74,11 @@ public static class ModelExtensions
             builder
                 .Services.AddHttpClient(FoundryServiceCollectionExtensions.HttpClientName)
                 .ConfigurePrimaryHttpMessageHandler(() =>
-                    new SocketsHttpHandler { AllowAutoRedirect = false }
+                    new SocketsHttpHandler
+                    {
+                        AllowAutoRedirect = false,
+                        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+                    }
                 );
 
             builder.Services.AddSingleton<IDecisionClient>(sp =>

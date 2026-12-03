@@ -44,7 +44,7 @@ public sealed class ReviewTool
     )
     {
         var reviews = await sender.Send(
-            new ListFeedbacksQuery(bookId, 1, int.MaxValue),
+            new ListFeedbacksQuery(bookId, 1, Pagination.DefaultQueryLimit),
             cancellationToken
         );
 

@@ -15,6 +15,7 @@ internal sealed class VectorBatchProcessor(
 ) : IVectorBatchProcessor, IIngestionSource<VectorUpdateBatch>
 {
     private const int BatchSize = 200;
+    private const int MaxBatchesPerRun = 10;
     private const long LockId = 740031001;
 
     public async Task IngestDataAsync(
@@ -40,12 +41,13 @@ internal sealed class VectorBatchProcessor(
         }
 
         var index = 0;
+        List<Guid> idsToDelete = [];
         List<TextSnippet> snippetsToUpsert = [];
         foreach (var item in batch.Updates)
         {
             if (item.Content is null)
             {
-                await collection.DeleteAsync(item.BookId, cancellationToken);
+                idsToDelete.Add(item.BookId);
             }
             else
             {
@@ -58,6 +60,11 @@ internal sealed class VectorBatchProcessor(
                     }
                 );
             }
+        }
+
+        if (idsToDelete.Count > 0)
+        {
+            await collection.DeleteAsync(idsToDelete, cancellationToken);
         }
 
         if (snippetsToUpsert.Count > 0)
@@ -75,42 +82,71 @@ internal sealed class VectorBatchProcessor(
         );
 
         acquireLock.Parameters.AddWithValue(LockId);
-        if (await acquireLock.ExecuteScalarAsync(cancellationToken) is not true)
+        var lockAcquired = await acquireLock.ExecuteScalarAsync(cancellationToken) is true;
+        if (!lockAcquired)
         {
             return 0;
         }
 
         try
         {
-            var pending = await ReadBatchAsync(connection, cancellationToken);
-            if (pending.Count == 0)
+            var totalProcessed = 0;
+
+            for (var iteration = 0; iteration < MaxBatchesPerRun; iteration++)
             {
-                return 0;
+                var pending = await ReadBatchAsync(connection, cancellationToken);
+                if (pending.Count == 0)
+                {
+                    break;
+                }
+
+                var batch = new VectorUpdateBatch(pending);
+                await IngestDataAsync(batch, cancellationToken);
+
+                // Concurrent edits change revision and must survive this acknowledgement.
+                await using var acknowledge = new NpgsqlCommand(
+                    "DELETE FROM pending_vector_updates AS p USING unnest($1::uuid[], $2::uuid[]) AS u(book_id, revision) WHERE p.book_id = u.book_id AND p.revision = u.revision",
+                    connection
+                );
+                acknowledge.Parameters.AddWithValue(pending.Select(item => item.BookId).ToArray());
+                acknowledge.Parameters.AddWithValue(
+                    pending.Select(item => item.Revision).ToArray()
+                );
+                await acknowledge.ExecuteNonQueryAsync(cancellationToken);
+
+                totalProcessed += pending.Count;
+                logger.LogInformation("Processed {Count} pending vector updates", pending.Count);
+
+                if (pending.Count < BatchSize)
+                {
+                    break;
+                }
             }
 
-            var batch = new VectorUpdateBatch(pending);
-            await IngestDataAsync(batch, cancellationToken);
-
-            // Concurrent edits change revision and must survive this acknowledgement.
-            await using var acknowledge = new NpgsqlCommand(
-                "DELETE FROM pending_vector_updates AS p USING unnest($1::uuid[], $2::uuid[]) AS u(book_id, revision) WHERE p.book_id = u.book_id AND p.revision = u.revision",
-                connection
-            );
-            acknowledge.Parameters.AddWithValue(pending.Select(item => item.BookId).ToArray());
-            acknowledge.Parameters.AddWithValue(pending.Select(item => item.Revision).ToArray());
-            await acknowledge.ExecuteNonQueryAsync(cancellationToken);
-
-            logger.LogInformation("Processed {Count} pending vector updates", pending.Count);
-            return pending.Count;
+            return totalProcessed;
         }
         finally
         {
-            await using var releaseLock = new NpgsqlCommand(
-                "SELECT pg_advisory_unlock($1)",
-                connection
-            );
-            releaseLock.Parameters.AddWithValue(LockId);
-            await releaseLock.ExecuteScalarAsync(CancellationToken.None);
+            if (lockAcquired)
+            {
+                try
+                {
+                    await using var releaseLock = new NpgsqlCommand(
+                        "SELECT pg_advisory_unlock($1)",
+                        connection
+                    );
+                    releaseLock.Parameters.AddWithValue(LockId);
+                    await releaseLock.ExecuteScalarAsync(CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(
+                        ex,
+                        "Failed to release PostgreSQL advisory lock {LockId}",
+                        LockId
+                    );
+                }
+            }
         }
     }
 

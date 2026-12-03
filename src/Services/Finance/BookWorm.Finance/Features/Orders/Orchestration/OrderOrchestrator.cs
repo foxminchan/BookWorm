@@ -35,18 +35,18 @@ public sealed class OrderOrchestrator
 
         try
         {
+            await context.PublishActivityAsync(
+                nameof(PublishPlaceOrderActivity),
+                order.ToPlaceOrderCommand(context)
+            );
+
             if (order.CanSendNotification)
             {
                 compensations.AddCompensation(
                     nameof(PublishCancelOrderActivity),
-                    order.ToCancelOrderCommand()
+                    order.ToCancelOrderCommand(context)
                 );
             }
-
-            await context.PublishActivityAsync(
-                nameof(PublishPlaceOrderActivity),
-                order.ToPlaceOrderCommand()
-            );
 
             var events = context.CreateOrderExternalEventTasks();
 

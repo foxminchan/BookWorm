@@ -104,7 +104,7 @@ public sealed class PlaceOrderCommandHandlerTests
         guardMock
             .Setup(x =>
                 x.TryAcquireAsync(
-                    command.Id,
+                    command.OrderId,
                     nameof(PlaceOrderCommandHandler),
                     null,
                     It.IsAny<CancellationToken>()

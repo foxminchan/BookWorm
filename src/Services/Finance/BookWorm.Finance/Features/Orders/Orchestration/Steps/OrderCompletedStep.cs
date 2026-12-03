@@ -29,7 +29,7 @@ internal sealed class OrderCompletedStep : IOrderWorkflowStep
         {
             await stepContext.OrchestrationContext.PublishActivityAsync(
                 nameof(PublishCompleteOrderActivity),
-                order.ToCompleteOrderCommand()
+                order.ToCompleteOrderCommand(stepContext.OrchestrationContext)
             );
         }
 

@@ -12,7 +12,7 @@ import { HttpHeaders } from "./headers";
 
 export { HttpHeaders } from "./headers";
 
-const DEFAULT_MAX_RETRIES = Number(process.env.NEXT_PUBLIC_MAX_RETRIES) || 5;
+const DEFAULT_MAX_RETRIES = Number(process.env.NEXT_PUBLIC_MAX_RETRIES) || 2;
 const MAX_RETRY_AFTER_MS = 60_000;
 const IDEMPOTENT_HTTP_METHODS = new Set([
   "get",
@@ -218,6 +218,10 @@ export default class ApiClient {
    * Called on every request to attach the Bearer header.
    */
   public setTokenProvider(provider: AccessTokenProvider): void {
+    if (typeof window === "undefined") {
+      return;
+    }
+
     this.tokenProvider = provider;
   }
 

@@ -6,7 +6,7 @@ import {
 
 const isServerEnvironment = () => typeof window === "undefined";
 
-const MAX_CLIENT_QUERY_RETRIES = 2;
+const MAX_CLIENT_QUERY_RETRIES = 0;
 
 function getErrorStatus(error: unknown): number | undefined {
   if (!error || typeof error !== "object") {

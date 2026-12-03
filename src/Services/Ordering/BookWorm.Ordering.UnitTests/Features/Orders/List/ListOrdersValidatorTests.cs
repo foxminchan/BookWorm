@@ -1,4 +1,5 @@
-﻿using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
+﻿using BookWorm.Constants.Core;
+using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Features.Orders.List;
 using FluentValidation.TestHelper;
 
@@ -68,6 +69,23 @@ public sealed class ListOrdersValidatorTests
         result
             .ShouldHaveValidationErrorFor(x => x.PageSize)
             .WithErrorMessage("'Page Size' must be greater than '0'.");
+    }
+
+    [Test]
+    public void GivenPageSizeExceedingLimit_WhenValidating_ThenShouldHaveError()
+    {
+        // Arrange
+        var query = new ListOrdersQuery(1, Pagination.DefaultQueryLimit + 1);
+
+        // Act
+        var result = _validator.TestValidate(query);
+
+        // Assert
+        result
+            .ShouldHaveValidationErrorFor(x => x.PageSize)
+            .WithErrorMessage(
+                $"'Page Size' must be less than or equal to '{Pagination.DefaultQueryLimit}'."
+            );
     }
 
     [Test]

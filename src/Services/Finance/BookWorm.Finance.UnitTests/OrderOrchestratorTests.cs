@@ -304,6 +304,65 @@ public sealed class OrderOrchestratorTests
             ]);
     }
 
+    [Test]
+    public async Task GivenTimeoutAfterBasketDeleted_WhenMaxRetriesExceeded_ThenShouldNotRepublishPlaceOrderAndShouldCompensateInLifoOrder()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var input = CreateInput(orderId, basketId, maxAttempts: 2);
+        var harness = new OrchestratorTestHarness(input);
+
+        var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
+
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.BasketDeletedComplete,
+            new BasketDeletedCompleteIntegrationEvent(orderId, basketId, 99.99m)
+        );
+        await harness.WaitForActivityCountAsync(2);
+
+        for (var i = 0; i < input.MaxAttempts; i++)
+        {
+            await harness.FireNextTimerAsync(runTask);
+        }
+
+        var result = await runTask;
+
+        result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Cancelled);
+        result.TimeoutRetryCount.ShouldBe(2);
+
+        harness
+            .CalledActivities.Select(a => a.Name)
+            .ShouldBe([
+                nameof(PublishPlaceOrderActivity),
+                nameof(PublishDeleteBasketCompleteActivity),
+                nameof(PublishDeleteBasketFailedActivity),
+                nameof(PublishCancelOrderActivity),
+            ]);
+    }
+
+    [Test]
+    public async Task GivenPlaceOrderActivityFailure_WhenTaskFailedExceptionThrown_ThenShouldFailWithoutSendingCancelOrder()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var input = CreateInput(orderId, basketId);
+        var harness = new OrchestratorTestHarness(input);
+
+        harness.FailActivity(
+            nameof(PublishPlaceOrderActivity),
+            new TaskFailedException(
+                nameof(PublishPlaceOrderActivity),
+                1,
+                new InvalidOperationException("Kafka broker unavailable")
+            )
+        );
+
+        var result = await new OrderOrchestrator().RunAsync(harness.Context.Object, input);
+
+        result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Failed);
+        harness.CalledActivities.Select(a => a.Name).ShouldBe([nameof(PublishPlaceOrderActivity)]);
+    }
+
     private static OrderOrchestrationInput CreateInput(
         Guid orderId,
         Guid basketId,
@@ -331,8 +390,12 @@ public sealed class OrderOrchestratorTests
 
         public OrchestratorTestHarness(OrderOrchestrationInput input)
         {
+            var nextGuidSequence = 0;
             Context.Setup(c => c.InstanceId).Returns(input.OrderId.ToString());
             Context.Setup(c => c.CurrentUtcDateTime).Returns(_fixedUtcNow);
+            Context
+                .Setup(c => c.NewGuid())
+                .Returns(() => Guid.Parse($"00000000-0000-0000-0000-{++nextGuidSequence:d12}"));
             Context.Setup(c => c.GetInput<OrderOrchestrationInput>()).Returns(input);
             Context
                 .Setup(c => c.CreateReplaySafeLogger<OrderOrchestrator>())
@@ -422,8 +485,21 @@ public sealed class OrderOrchestratorTests
         public async Task FireNextTimerAsync(Task? orchestrationTask = null)
         {
             var deadline = DateTime.UtcNow.AddSeconds(5);
-            while (_timers.Count == 0)
+            TaskCompletionSource? nextTimer = null;
+
+            while (nextTimer is null)
             {
+                while (_timers.Count > 0 && _timers.Peek().Task.IsCompleted)
+                {
+                    _timers.Dequeue();
+                }
+
+                if (_timers.Count > 0)
+                {
+                    nextTimer = _timers.Dequeue();
+                    break;
+                }
+
                 if (orchestrationTask?.IsCompleted == true)
                 {
                     await orchestrationTask;
@@ -440,7 +516,7 @@ public sealed class OrderOrchestratorTests
                 await Task.Yield();
             }
 
-            _timers.Dequeue().TrySetResult();
+            nextTimer.TrySetResult();
             await Task.Yield();
         }
 

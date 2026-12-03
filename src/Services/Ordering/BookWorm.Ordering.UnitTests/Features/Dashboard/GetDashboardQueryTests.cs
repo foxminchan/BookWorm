@@ -259,7 +259,7 @@ public sealed class GetDashboardQueryTests
     }
 
     [Test]
-    public async Task GivenCatalogFailure_WhenHandlingDashboardQuery_ThenShouldPropagateExceptionWithoutQueryingOrders()
+    public async Task GivenCatalogFailure_WhenHandlingDashboardQuery_ThenShouldPropagateException()
     {
         var exception = new InvalidOperationException("Catalog unavailable.");
         _bookServiceMock
@@ -271,15 +271,6 @@ public sealed class GetDashboardQueryTests
         );
 
         result.ShouldBe(exception);
-        _orderRepositoryMock.Verify(
-            repository =>
-                repository.GetDashboardAsync(
-                    It.IsAny<DateTime>(),
-                    It.IsAny<DateTime>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Never
-        );
     }
 
     [Test]

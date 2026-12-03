@@ -4,9 +4,8 @@ using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.Data.EF;
 
-internal sealed class QueryPerformanceInterceptor(
-    ILogger<QueryPerformanceInterceptor> logger
-) : DbCommandInterceptor
+internal sealed class QueryPerformanceInterceptor(ILogger<QueryPerformanceInterceptor> logger)
+    : DbCommandInterceptor
 {
     private const long QueryThreshold = 100;
 
@@ -45,7 +44,11 @@ internal sealed class QueryPerformanceInterceptor(
             var paramNames = command.Parameters.Cast<DbParameter>().Select(p => p.ParameterName);
             commandText += " | Parameters: " + string.Join(", ", paramNames);
         }
-        
-        logger.LogWarning("Slow query detected: {CommandText} | Elapsed time: {ElapsedMilliseconds} ms", commandText, elapsedMilliseconds);
+
+        logger.LogWarning(
+            "Slow query detected: {CommandText} | Elapsed time: {ElapsedMilliseconds} ms",
+            commandText,
+            elapsedMilliseconds
+        );
     }
 }

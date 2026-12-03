@@ -56,15 +56,16 @@ internal sealed class ListBooksHandler(
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var normalizedSearch = request.Search.Trim().ToLowerInvariant();
+            var topK = Math.Clamp(request.PageIndex * request.PageSize, 1, 200);
 
             ids = await cache.GetOrSetAsync(
-                CatalogCacheKeys.BookSearch(normalizedSearch, request.PageSize),
+                CatalogCacheKeys.BookSearch(normalizedSearch, topK),
                 async ct =>
                 {
                     var response = await search.SearchAsync(
                         request.Search,
                         [nameof(Book), request.Search],
-                        request.PageSize,
+                        topK,
                         ct
                     );
 

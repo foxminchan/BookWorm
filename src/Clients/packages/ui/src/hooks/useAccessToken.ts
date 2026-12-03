@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { apiClient } from "@workspace/api-client/client";
 import { AUTH } from "@workspace/utils/constants";
@@ -24,13 +24,36 @@ type AuthClientLike = {
  */
 type UseSessionHook = () => { data: { user?: unknown } | null };
 
+type CachedToken = {
+  token: string;
+  expiresAtMs: number;
+};
+
+const TOKEN_EXPIRY_BUFFER_MS = 60_000;
+
+function decodeJwtExpiryMs(token: string): number | null {
+  try {
+    const [, payload] = token.split(".");
+    if (!payload) {
+      return null;
+    }
+
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const decoded = JSON.parse(atob(padded)) as { exp?: unknown };
+
+    return typeof decoded.exp === "number" ? decoded.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Registers an async token provider with the shared API client so every
  * outgoing request includes an `Authorization: Bearer <token>` header.
  *
- * Leverages Better Auth's built-in token refresh — `getAccessToken` will
- * automatically refresh an expired token before returning, so no custom
- * expiration tracking or timer logic is required.
+ * Caches the resolved account ID and JWT expiration in refs and deduplicates
+ * concurrent calls to avoid redundant Better Auth lookups.
  *
  * @param authClient - The Better Auth client instance (app-specific).
  * @param useSessionHook - The `useSession` hook from the app's auth client.
@@ -42,29 +65,74 @@ export function useAccessToken(
   const { data: session } = useSessionHook();
   const isAuthenticated = !!session?.user;
 
+  const accountIdRef = useRef<string | null>(null);
+  const tokenCacheRef = useRef<CachedToken | null>(null);
+  const inFlightRef = useRef<Promise<string | null> | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      accountIdRef.current = null;
+      tokenCacheRef.current = null;
+    }
+  }, [isAuthenticated]);
+
   const getToken = useCallback(async (): Promise<string | null> => {
     if (!isAuthenticated) {
+      accountIdRef.current = null;
+      tokenCacheRef.current = null;
       return null;
     }
 
-    try {
-      const { data: accounts } = await authClient.listAccounts();
-      const account = accounts?.find(
-        (account) => account.providerId === AUTH.PROVIDER,
-      );
+    const cached = tokenCacheRef.current;
+    if (cached && Date.now() + TOKEN_EXPIRY_BUFFER_MS < cached.expiresAtMs) {
+      return cached.token;
+    }
 
-      if (!account) {
+    if (inFlightRef.current) {
+      return inFlightRef.current;
+    }
+
+    const promise = (async () => {
+      try {
+        let accountId = accountIdRef.current;
+        if (!accountId) {
+          const { data: accounts } = await authClient.listAccounts();
+          const account = accounts?.find(
+            (account) => account.providerId === AUTH.PROVIDER,
+          );
+
+          if (!account) {
+            return null;
+          }
+
+          accountId = account.id;
+          accountIdRef.current = accountId;
+        }
+
+        const { data } = await authClient.getAccessToken({
+          accountId,
+        });
+
+        const token = data?.accessToken ?? null;
+        if (token) {
+          const expiresAtMs = decodeJwtExpiryMs(token);
+          tokenCacheRef.current =
+            expiresAtMs !== null ? { token, expiresAtMs } : null;
+        } else {
+          tokenCacheRef.current = null;
+        }
+
+        return token;
+      } catch {
+        tokenCacheRef.current = null;
         return null;
+      } finally {
+        inFlightRef.current = null;
       }
+    })();
 
-      const { data } = await authClient.getAccessToken({
-        accountId: account.id,
-      });
-
-      return data?.accessToken ?? null;
-    } catch {
-      return null;
-    }
+    inFlightRef.current = promise;
+    return promise;
   }, [isAuthenticated, authClient]);
 
   useEffect(() => {

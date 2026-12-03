@@ -45,7 +45,7 @@ describe("api-hooks TanStack Query enhancements", () => {
     );
   });
 
-  it("configures QueryClient retry to skip permanent 4xx errors and cap transient retries", () => {
+  it("disables QueryClient retries so api-client owns transient retry budget", () => {
     const client = getQueryClient();
     const retry = client.getDefaultOptions().queries?.retry;
 
@@ -61,10 +61,9 @@ describe("api-hooks TanStack Query enhancements", () => {
     expect(retry(0, withStatus(400))).toBe(false);
     expect(retry(0, withAxiosStatus(412))).toBe(false);
 
-    expect(retry(0, withStatus(408))).toBe(true);
-    expect(retry(0, withStatus(429))).toBe(true);
-    expect(retry(0, withAxiosStatus(503))).toBe(true);
-    expect(retry(1, new Error("Network Error"))).toBe(true);
-    expect(retry(2, new Error("Network Error"))).toBe(false);
+    expect(retry(0, withStatus(408))).toBe(false);
+    expect(retry(0, withStatus(429))).toBe(false);
+    expect(retry(0, withAxiosStatus(503))).toBe(false);
+    expect(retry(0, new Error("Network Error"))).toBe(false);
   });
 });

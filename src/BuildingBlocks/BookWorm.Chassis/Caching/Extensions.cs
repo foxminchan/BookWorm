@@ -63,7 +63,11 @@ public static class CachingExtensions
                         options.DefaultEntryOptions.DistributedCacheDuration =
                             cachingOptions.Expiration;
                         options.DefaultEntryOptions.IsFailSafeEnabled = true;
-                        options.DefaultEntryOptions.FailSafeMaxDuration = TimeSpan.FromHours(2);
+                        var failSafeMaxDuration = cachingOptions.Expiration * 2;
+                        options.DefaultEntryOptions.FailSafeMaxDuration =
+                            failSafeMaxDuration > TimeSpan.FromHours(2)
+                                ? failSafeMaxDuration
+                                : TimeSpan.FromHours(2);
                         options.DefaultEntryOptions.FailSafeThrottleDuration = TimeSpan.FromSeconds(
                             30
                         );
@@ -82,7 +86,8 @@ public static class CachingExtensions
 
             if (services.Any(d => d.ServiceType == typeof(IConnectionMultiplexer)))
             {
-                services.TryAddSingleton<IDistributedCache>(sp => new RedisCache(
+                services.RemoveAll<IDistributedCache>();
+                services.AddSingleton<IDistributedCache>(sp => new RedisCache(
                     new RedisCacheOptions
                     {
                         ConnectionMultiplexerFactory = () =>
@@ -99,6 +104,8 @@ public static class CachingExtensions
                             Task.FromResult(sp.GetRequiredService<IConnectionMultiplexer>()),
                     }
                 ));
+
+                fusionBuilder.TryWithRegisteredDistributedLocker();
             }
             else
             {

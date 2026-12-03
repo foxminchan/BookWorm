@@ -37,6 +37,7 @@ public sealed class ListFeedbacksValidatorTests
     [Arguments(0)]
     [Arguments(-1)]
     [Arguments(-101)]
+    [Arguments(101)]
     public void GivenInvalidPageSize_WhenValidating_ThenShouldHaveValidationError(int pageSize)
     {
         // Arrange

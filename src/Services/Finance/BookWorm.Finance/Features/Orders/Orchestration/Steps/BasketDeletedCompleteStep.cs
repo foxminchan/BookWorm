@@ -19,12 +19,12 @@ internal sealed class BasketDeletedCompleteStep : IOrderWorkflowStep
         // Register compensation before publishing the forward basket-completion command
         stepContext.Compensations.AddCompensation(
             nameof(PublishDeleteBasketFailedActivity),
-            order.ToDeleteBasketFailedCommand()
+            order.ToDeleteBasketFailedCommand(stepContext.OrchestrationContext)
         );
 
         await stepContext.OrchestrationContext.PublishActivityAsync(
             nameof(PublishDeleteBasketCompleteActivity),
-            order.ToDeleteBasketCompleteCommand()
+            order.ToDeleteBasketCompleteCommand(stepContext.OrchestrationContext)
         );
 
         return OrderStepOutcome.Continue;

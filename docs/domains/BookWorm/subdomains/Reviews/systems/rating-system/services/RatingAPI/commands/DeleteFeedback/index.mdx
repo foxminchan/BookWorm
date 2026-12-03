@@ -26,7 +26,7 @@ sidebar:
 | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Bounded Context**                | Reviews                                                                                                                                                                         |
 | **Owner Service**                  | [[service\|rating-api]]                                                                                                                                                         |
-| **Protocol / Format**              | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                                                                                                           |
+| **Protocol / Format**              | HTTP `DELETE`, path parameter plus optional `bookId` query parameter, empty response (`204 No Content`)                                                                         |
 | **Gateway Endpoint**               | `DELETE /rating/api/v1/feedbacks/{id}` (service path `/api/v1/feedbacks/{id}`)                                                                                                  |
 | **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` policy (role `admin` and scopes `rating_read`, `rating_write`)                                                                                 |
 | **Idempotency / Concurrency**      | Not idempotent across retries. Repeat calls return `404 Not Found`. Uses Cosmos DB ETag optimistic concurrency                                                                  |
@@ -35,13 +35,14 @@ sidebar:
 
 ## Request & Response Contract
 
-### Path Parameters
+### Path & Query Parameters
 
 Accepts no request body.
 
-| Name | Type              | Required | Constraints | Description                                        |
-| :--- | :---------------- | :------- | :---------- | :------------------------------------------------- |
-| `id` | `string` (`uuid`) | Yes      | Valid UUID  | Unique identifier of the feedback record to delete |
+| Name     | Type              | Required | Constraints | Description                                                               |
+| :------- | :---------------- | :------- | :---------- | :------------------------------------------------------------------------ |
+| `id`     | `string` (`uuid`) | Yes      | Valid UUID  | Unique identifier of the feedback record to delete                        |
+| `bookId` | `string` (`uuid`) | No       | Valid UUID  | Optional book partition key to scope the Cosmos DB point/partition lookup |
 
 ### Success Response (`204 No Content`)
 

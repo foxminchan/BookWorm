@@ -20,13 +20,36 @@ public sealed class DeleteFeedbackEndpointTests
             .ReturnsAsync(Unit.Value);
 
         // Act
-        await _endpoint.HandleAsync(_feedbackId, _senderMock.Object);
+        await _endpoint.HandleAsync(_feedbackId, null, _senderMock.Object);
 
         // Assert
         _senderMock.Verify(
             s =>
                 s.Send(
-                    It.Is<DeleteFeedbackCommand>(c => c.Id == _feedbackId),
+                    It.Is<DeleteFeedbackCommand>(c => c.Id == _feedbackId && c.BookId == null),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenValidIdAndBookId_WhenHandlingEndpointRequest_ThenShouldPassBookIdToCommand()
+    {
+        // Arrange
+        var bookId = Guid.CreateVersion7();
+        _senderMock
+            .Setup(s => s.Send(It.IsAny<DeleteFeedbackCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Unit.Value);
+
+        // Act
+        await _endpoint.HandleAsync(_feedbackId, bookId, _senderMock.Object);
+
+        // Assert
+        _senderMock.Verify(
+            s =>
+                s.Send(
+                    It.Is<DeleteFeedbackCommand>(c => c.Id == _feedbackId && c.BookId == bookId),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once
@@ -42,7 +65,7 @@ public sealed class DeleteFeedbackEndpointTests
             .ReturnsAsync(Unit.Value);
 
         // Act
-        var result = await _endpoint.HandleAsync(_feedbackId, _senderMock.Object);
+        var result = await _endpoint.HandleAsync(_feedbackId, null, _senderMock.Object);
 
         // Assert
         result.ShouldBeOfType<NoContent>();

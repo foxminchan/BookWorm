@@ -3,8 +3,11 @@ using Grpc.Core;
 namespace BookWorm.McpTools.Tools;
 
 [McpServerToolType]
-public sealed class CatalogTools(IBookService bookService)
+public sealed class CatalogTools(IBookService bookService, ILogger<CatalogTools>? logger = null)
 {
+    private const int MaxBookResults = 20;
+    private const int MaxMetadataResults = 50;
+
     [McpMeta("category", "catalog")]
     [McpServerTool(Name = "search_catalog", Title = "Search BookWorm Catalog")]
     [Description("Searches the BookWorm catalog for a provided book description")]
@@ -23,15 +26,30 @@ public sealed class CatalogTools(IBookService bookService)
         {
             var books = await bookService.ListBooksAsync(description, cancellationToken);
 
-            return books.Count == 0
-                ? "We couldn't find any books matching your description. Please try again with a different description."
-                : JsonSerializer.Serialize(
-                    books,
-                    BookSerializationContext.Default.IReadOnlyListBook
-                );
+            if (books.Count == 0)
+            {
+                return "We couldn't find any books matching your description. Please try again with a different description.";
+            }
+
+            if (books.Count > MaxBookResults)
+            {
+                books = [.. books.Take(MaxBookResults)];
+            }
+
+            return JsonSerializer.Serialize(
+                books,
+                BookSerializationContext.Default.IReadOnlyListBook
+            );
         }
-        catch (RpcException)
+        catch (RpcException ex)
+            when (ex.StatusCode == StatusCode.Cancelled || cancellationToken.IsCancellationRequested
+            )
         {
+            throw;
+        }
+        catch (RpcException ex)
+        {
+            logger?.LogWarning(ex, "gRPC call failed while searching catalog");
             return "There was an error while searching the catalog. Please try again later.";
         }
     }
@@ -62,8 +80,15 @@ public sealed class CatalogTools(IBookService bookService)
         {
             return $"No book found with ID {id}.";
         }
-        catch (RpcException)
+        catch (RpcException ex)
+            when (ex.StatusCode == StatusCode.Cancelled || cancellationToken.IsCancellationRequested
+            )
         {
+            throw;
+        }
+        catch (RpcException ex)
+        {
+            logger?.LogWarning(ex, "gRPC call failed while retrieving book {BookId}", id);
             return "There was an error retrieving the book. Please try again later.";
         }
     }
@@ -78,15 +103,30 @@ public sealed class CatalogTools(IBookService bookService)
         {
             var categories = await bookService.ListCategoriesAsync(cancellationToken);
 
-            return categories.Count == 0
-                ? "No categories are currently available."
-                : JsonSerializer.Serialize(
-                    categories,
-                    BookSerializationContext.Default.IReadOnlyListCategory
-                );
+            if (categories.Count == 0)
+            {
+                return "No categories are currently available.";
+            }
+
+            if (categories.Count > MaxMetadataResults)
+            {
+                categories = [.. categories.Take(MaxMetadataResults)];
+            }
+
+            return JsonSerializer.Serialize(
+                categories,
+                BookSerializationContext.Default.IReadOnlyListCategory
+            );
         }
-        catch (RpcException)
+        catch (RpcException ex)
+            when (ex.StatusCode == StatusCode.Cancelled || cancellationToken.IsCancellationRequested
+            )
         {
+            throw;
+        }
+        catch (RpcException ex)
+        {
+            logger?.LogWarning(ex, "gRPC call failed while listing categories");
             return "There was an error retrieving categories. Please try again later.";
         }
     }
@@ -101,15 +141,30 @@ public sealed class CatalogTools(IBookService bookService)
         {
             var authors = await bookService.ListAuthorsAsync(cancellationToken);
 
-            return authors.Count == 0
-                ? "No authors are currently available."
-                : JsonSerializer.Serialize(
-                    authors,
-                    BookSerializationContext.Default.IReadOnlyListAuthor
-                );
+            if (authors.Count == 0)
+            {
+                return "No authors are currently available.";
+            }
+
+            if (authors.Count > MaxMetadataResults)
+            {
+                authors = [.. authors.Take(MaxMetadataResults)];
+            }
+
+            return JsonSerializer.Serialize(
+                authors,
+                BookSerializationContext.Default.IReadOnlyListAuthor
+            );
         }
-        catch (RpcException)
+        catch (RpcException ex)
+            when (ex.StatusCode == StatusCode.Cancelled || cancellationToken.IsCancellationRequested
+            )
         {
+            throw;
+        }
+        catch (RpcException ex)
+        {
+            logger?.LogWarning(ex, "gRPC call failed while listing authors");
             return "There was an error retrieving authors. Please try again later.";
         }
     }

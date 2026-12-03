@@ -1,4 +1,5 @@
 using BookWorm.Chassis.Security.TokenExchange;
+using Microsoft.Extensions.Http.Resilience;
 using A2AClientFactory = BookWorm.Chassis.AI.Agents.A2AClientFactory;
 
 namespace BookWorm.Chat.Agents.Rating;
@@ -20,7 +21,15 @@ internal static class RatingAgentRegistration
                     );
                     client.Timeout = TimeSpan.FromMinutes(2);
                 })
-                .AddAgentTokenExchange(Services.Rating);
+                .AddAgentTokenExchange(Services.Rating)
+                .RemoveAllResilienceHandlers()
+                .AddStandardResilienceHandler(options =>
+                {
+                    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(60);
+                    options.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(2);
+                    options.CircuitBreaker.SamplingDuration = TimeSpan.FromMinutes(2);
+                    options.Retry.MaxRetryAttempts = 1;
+                });
 
             builder.AddAIAgent(Constants.Other.Agents.RatingAgent, (sp, _) =>
             {
