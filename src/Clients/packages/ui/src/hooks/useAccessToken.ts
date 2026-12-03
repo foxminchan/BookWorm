@@ -38,7 +38,7 @@ function decodeJwtExpiryMs(token: string): number | null {
       return null;
     }
 
-    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const base64 = payload.replaceAll("-", "+").replaceAll("_", "/");
     const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
     const decoded = JSON.parse(atob(padded)) as { exp?: unknown };
 

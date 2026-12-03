@@ -367,4 +367,71 @@ public sealed class CatalogToolsTests
         result.ShouldContain("Author 50");
         result.ShouldNotContain("Author 51");
     }
+
+    [Test]
+    public async Task GivenCancelledRpcException_WhenGetBook_ThenShouldRethrowRpcException()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        _bookService
+            .Setup(x => x.GetBookByIdAsync(id, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new RpcException(new(StatusCode.Cancelled, "Cancelled")));
+
+        // Act & Assert
+        await Should.ThrowAsync<RpcException>(() => _sut.GetBookAsync(id, cts.Token));
+    }
+
+    [Test]
+    public async Task GivenMoreThanFiftyCategories_WhenListCategories_ThenShouldCapResultsAtFifty()
+    {
+        // Arrange
+        var categories = Enumerable
+            .Range(1, 60)
+            .Select(i => new Category(CategoryId.From(Guid.CreateVersion7()), $"Category {i}"))
+            .ToArray();
+
+        _bookService
+            .Setup(x => x.ListCategoriesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(categories);
+
+        // Act
+        var result = await _sut.ListCategoriesAsync();
+
+        // Assert
+        result.ShouldContain("Category 50");
+        result.ShouldNotContain("Category 51");
+    }
+
+    [Test]
+    public async Task GivenCancelledRpcException_WhenListCategories_ThenShouldRethrowRpcException()
+    {
+        // Arrange
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        _bookService
+            .Setup(x => x.ListCategoriesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new RpcException(new(StatusCode.Cancelled, "Cancelled")));
+
+        // Act & Assert
+        await Should.ThrowAsync<RpcException>(() => _sut.ListCategoriesAsync(cts.Token));
+    }
+
+    [Test]
+    public async Task GivenCancelledRpcException_WhenListAuthors_ThenShouldRethrowRpcException()
+    {
+        // Arrange
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        _bookService
+            .Setup(x => x.ListAuthorsAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new RpcException(new(StatusCode.Cancelled, "Cancelled")));
+
+        // Act & Assert
+        await Should.ThrowAsync<RpcException>(() => _sut.ListAuthorsAsync(cts.Token));
+    }
 }

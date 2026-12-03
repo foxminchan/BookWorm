@@ -26,10 +26,6 @@ app.UseStatusCodePages();
 
 app.UseDefaultCors();
 
-app.UseAuthentication();
-
-app.UseAuthorization();
-
 app.UseRateLimiter();
 
 var apiVersionSet = app.NewApiVersionSet()

@@ -127,25 +127,22 @@ internal sealed class VectorBatchProcessor(
         }
         finally
         {
-            if (lockAcquired)
+            try
             {
-                try
-                {
-                    await using var releaseLock = new NpgsqlCommand(
-                        "SELECT pg_advisory_unlock($1)",
-                        connection
-                    );
-                    releaseLock.Parameters.AddWithValue(LockId);
-                    await releaseLock.ExecuteScalarAsync(CancellationToken.None);
-                }
-                catch (Exception ex)
-                {
-                    logger.LogWarning(
-                        ex,
-                        "Failed to release PostgreSQL advisory lock {LockId}",
-                        LockId
-                    );
-                }
+                await using var releaseLock = new NpgsqlCommand(
+                    "SELECT pg_advisory_unlock($1)",
+                    connection
+                );
+                releaseLock.Parameters.AddWithValue(LockId);
+                await releaseLock.ExecuteScalarAsync(CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(
+                    ex,
+                    "Failed to release PostgreSQL advisory lock {LockId}",
+                    LockId
+                );
             }
         }
     }

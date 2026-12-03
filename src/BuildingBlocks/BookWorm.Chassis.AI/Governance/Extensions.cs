@@ -38,23 +38,18 @@ public static class Extensions
                     .Distinct()
                     .ToList();
 
-                foreach (var policyPath in candidatePaths)
+                if (candidatePaths.FirstOrDefault(p => !File.Exists(p)) is { } missingPath)
                 {
-                    if (!File.Exists(policyPath))
-                    {
-                        throw new FileNotFoundException(
-                            $"Agent governance policy file not found: '{policyPath}'.",
-                            policyPath
-                        );
-                    }
+                    throw new FileNotFoundException(
+                        $"Agent governance policy file not found: '{missingPath}'.",
+                        missingPath
+                    );
                 }
-
-                var policyPaths = candidatePaths;
 
                 return new GovernanceKernel(
                     new()
                     {
-                        PolicyPaths = policyPaths,
+                        PolicyPaths = candidatePaths,
                         ConflictStrategy = ConflictResolutionStrategy.DenyOverrides,
                         EnableRings = options.EnableRings,
                         EnablePromptInjectionDetection = options.EnablePromptInjectionDetection,

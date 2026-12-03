@@ -25,10 +25,6 @@ app.MapDefaultEndpoints();
 
 app.UseMcpCors();
 
-app.UseAuthentication();
-
-app.UseAuthorization();
-
 app.UseRateLimiter();
 
 app.MapMcp("/mcp").RequireAuthorization().RequirePerUserRateLimit();

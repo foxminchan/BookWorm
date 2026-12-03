@@ -92,7 +92,6 @@ internal sealed class InputValidationExecutor(
         }
 
         ChatMessage? lastValidatedUserMessage = null;
-        var hasUserMessages = false;
 
         for (var i = 0; i < filtered.Count; i++)
         {
@@ -101,7 +100,6 @@ internal sealed class InputValidationExecutor(
                 continue;
             }
 
-            hasUserMessages = true;
             var outcome = validationService.Validate(filtered[i].Text);
 
             if (!outcome.IsAccepted)
@@ -114,7 +112,7 @@ internal sealed class InputValidationExecutor(
             lastValidatedUserMessage = sanitizedMessage;
         }
 
-        if (hasUserMessages && lastValidatedUserMessage is not null)
+        if (lastValidatedUserMessage is not null)
         {
             return new AcceptedInput(lastValidatedUserMessage, filtered);
         }
