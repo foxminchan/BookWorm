@@ -95,6 +95,7 @@ export function createVitestConfig({
       environment: "happy-dom",
       reporters: [
         "default",
+        "html",
         [
           "allure-vitest/reporter",
           {
