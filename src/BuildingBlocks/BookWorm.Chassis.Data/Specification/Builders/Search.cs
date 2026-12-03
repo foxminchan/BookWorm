@@ -1,7 +1,7 @@
 ﻿using System.Linq.Expressions;
-using BookWorm.Chassis.Specification.Expressions;
+using BookWorm.Chassis.Data.Specification.Expressions;
 
-namespace BookWorm.Chassis.Specification.Builders;
+namespace BookWorm.Chassis.Data.Specification.Builders;
 
 public static partial class SpecificationBuilderExtensions
 {

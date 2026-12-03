@@ -1,9 +1,10 @@
 using System.Reflection;
+using BookWorm.Chassis.CQRS;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
-namespace BookWorm.Chassis.CQRS.Pipelines;
+namespace BookWorm.Chassis.Data.CQRS;
 
 internal sealed class TransactionBehavior<TMessage, TResponse>(
     DbContext dbContext,
@@ -62,7 +63,7 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
                 }
                 catch
                 {
-                    await transaction.RollbackAsync(ct);
+                    await transaction.RollbackAsync(CancellationToken.None);
                     throw;
                 }
             },

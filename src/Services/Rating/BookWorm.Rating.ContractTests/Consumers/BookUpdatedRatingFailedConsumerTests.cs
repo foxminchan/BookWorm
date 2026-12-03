@@ -1,4 +1,4 @@
-﻿using BookWorm.Chassis.Repository;
+﻿using BookWorm.Chassis.Data.Repository;
 using BookWorm.Contracts;
 using BookWorm.Rating.Domain.FeedbackAggregator;
 using BookWorm.Rating.IntegrationEvents.EventHandlers;

@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using BookWorm.Chassis.Caching;
 using BookWorm.Chassis.CQRS;
+using BookWorm.Chassis.Data.EF;
+using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Chassis.OpenTelemetry;
@@ -37,16 +39,19 @@ internal static class Extensions
                     policy
                         .RequireAuthenticatedUser()
                         .RequireRole(Authorization.Roles.Admin)
-                        .RequireScope(
-                            $"{Services.Rating}_{Authorization.Actions.Read}",
-                            $"{Services.Rating}_{Authorization.Actions.Write}"
-                        );
+                        .RequireScope($"{Services.Rating}_{Authorization.Actions.Write}");
                 })
                 .AddPolicy(Authorization.Policies.Read, policy =>
                 {
                     policy
                         .RequireAuthenticatedUser()
                         .RequireScope($"{Services.Rating}_{Authorization.Actions.Read}");
+                })
+                .AddPolicy(Authorization.Policies.Write, policy =>
+                {
+                    policy
+                        .RequireAuthenticatedUser()
+                        .RequireScope($"{Services.Rating}_{Authorization.Actions.Write}");
                 });
 
             // Add exception handlers

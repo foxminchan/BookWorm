@@ -1,4 +1,5 @@
 using BookWorm.Chassis.CQRS;
+using BookWorm.Chassis.Data.CQRS;
 using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Ordering.Features.Orders;
 using BookWorm.Ordering.Features.Orders.GetHistory;

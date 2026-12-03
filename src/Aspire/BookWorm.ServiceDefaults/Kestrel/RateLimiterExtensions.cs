@@ -46,6 +46,7 @@ public static class RateLimiterExtensions
             {
                 options.ForwardedHeaders =
                     ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                options.ForwardLimit = 2;
                 options.KnownIPNetworks.Clear();
                 options.KnownProxies.Clear();
             });
@@ -192,8 +193,8 @@ public static class RateLimiterExtensions
                 var problemDetails = problemDetailsFactory.CreateProblemDetails(
                     httpContext,
                     StatusCodes.Status429TooManyRequests,
-                    "Rate limit exceeded",
-                    detail
+                    title: "Rate limit exceeded",
+                    detail: detail
                 );
 
                 await httpContext.Response.WriteAsJsonAsync(

@@ -19,6 +19,7 @@ internal sealed class DeleteBuyerEndpoint : IEndpoint<NoContent, BuyerId, ISende
             .WithDescription("Delete a buyer by ID if it exists")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
+            .RequireAuthorization(Authorization.Policies.Write)
             .RequirePerUserRateLimit();
     }
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate.Specifications;
 using BookWorm.Chassis.AI.Search;
+using BookWorm.Chassis.Data.Mapper;
 using BookWorm.SharedKernel.Results;
 using ZiggyCreatures.Caching.Fusion;
 

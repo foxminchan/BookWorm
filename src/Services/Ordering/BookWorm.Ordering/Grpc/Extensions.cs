@@ -1,5 +1,6 @@
 using BookWorm.Catalog.Grpc.Services;
 using BookWorm.Chassis.Http;
+using BookWorm.Chassis.Http.Exceptions;
 using BookWorm.Chassis.Security.TokenExchange;
 using BookWorm.Chassis.Utilities;
 using BookWorm.Chassis.Utilities.Configurations;

@@ -1,7 +1,7 @@
 ﻿using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.IntegrationEvents.EventHandlers;
 using BookWorm.Catalog.UnitTests.Fakers;
-using BookWorm.Chassis.Repository;
+using BookWorm.Chassis.Data.Repository;
 using BookWorm.Contracts;
 
 namespace BookWorm.Catalog.ContractTests.Consumers;

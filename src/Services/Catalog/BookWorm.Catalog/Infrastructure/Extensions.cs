@@ -1,6 +1,8 @@
 using BookWorm.Chassis.AI.Extensions;
 using BookWorm.Chassis.AI.Search;
 using BookWorm.Chassis.Caching;
+using BookWorm.Chassis.Data.EF;
+using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Constants.Aspire;
 

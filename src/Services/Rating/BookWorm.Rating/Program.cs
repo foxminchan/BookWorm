@@ -12,6 +12,8 @@ builder.AddApplicationServices();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
@@ -23,9 +25,11 @@ app.UseExceptionHandler();
 
 app.UseStatusCodePages();
 
-app.UseForwardedHeaders();
-
 app.UseDefaultCors();
+
+app.UseAuthentication();
+
+app.UseAuthorization();
 
 app.UseRateLimiter();
 
@@ -36,7 +40,9 @@ var apiVersionSet = app.NewApiVersionSet()
 
 app.MapEndpoints(apiVersionSet, "feedbacks");
 
-app.MapAgentDiscovery("/agents");
+app.MapAgentDiscovery("/agents")
+    .RequireAuthorization(Authorization.Policies.Read)
+    .RequirePerUserRateLimit();
 
 app.MapGrpcA2A().RequireAuthorization(Authorization.Policies.Read);
 

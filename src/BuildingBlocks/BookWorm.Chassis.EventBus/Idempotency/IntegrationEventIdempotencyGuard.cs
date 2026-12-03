@@ -26,23 +26,7 @@ internal sealed class FusionCacheIdempotencyGuard(
 
         if (redis is not null)
         {
-            var acquired = await redis
-                .GetDatabase()
-                .StringSetAsync(key, "1", effectiveTtl, When.NotExists);
-
-            if (!acquired)
-            {
-                return false;
-            }
-
-            await cache.SetAsync(
-                key,
-                true,
-                new FusionCacheEntryOptions(effectiveTtl) { SkipDistributedCacheWrite = true },
-                cancellationToken
-            );
-
-            return true;
+            return await redis.GetDatabase().StringSetAsync(key, "1", effectiveTtl, When.NotExists);
         }
 
         await _inMemoryLock.WaitAsync(cancellationToken);
@@ -82,6 +66,7 @@ internal sealed class FusionCacheIdempotencyGuard(
         if (redis is not null)
         {
             await redis.GetDatabase().KeyDeleteAsync(key);
+            return;
         }
 
         await cache.RemoveAsync(key, token: cancellationToken);

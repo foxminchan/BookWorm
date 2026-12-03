@@ -4,7 +4,7 @@ using BookWorm.Catalog.Features.Books;
 using BookWorm.Catalog.Features.Books.List;
 using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.AI.Search;
-using BookWorm.Chassis.Mapper;
+using BookWorm.Chassis.Data.Mapper;
 using ZiggyCreatures.Caching.Fusion;
 using ZiggyCreatures.Caching.Fusion.Serialization.SystemTextJson;
 

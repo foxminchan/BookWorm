@@ -97,6 +97,20 @@ public sealed class CreateOrderCommandTests
         // Assert
         var exception = await act.ShouldThrowAsync<InvalidOperationException>();
         exception.Message.ShouldBe("Other process is already creating an order");
+        _distributedLockerMock.Verify(
+            x =>
+                x.ReleaseLockAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<object?>(),
+                    It.IsAny<ILogger>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
     }
 
     [Test]
@@ -140,7 +154,8 @@ public sealed class CreateOrderCommandTests
             .ReturnsAsync(true);
 
         // Act
-        var result = await _handler.Handle(_command, CancellationToken.None);
+        using var cts = new CancellationTokenSource();
+        var result = await _handler.Handle(_command, cts.Token);
 
         // Assert
         result.ShouldBe(expectedOrder.Id);
@@ -166,7 +181,7 @@ public sealed class CreateOrderCommandTests
                     It.IsAny<string>(),
                     lockHandle,
                     It.IsAny<ILogger>(),
-                    It.IsAny<CancellationToken>()
+                    CancellationToken.None
                 ),
             Times.Once
         );

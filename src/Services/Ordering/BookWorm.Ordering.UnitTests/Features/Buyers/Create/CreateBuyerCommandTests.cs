@@ -1,6 +1,6 @@
 ﻿using System.Reflection;
 using System.Security.Claims;
-using BookWorm.Chassis.Repository;
+using BookWorm.Chassis.Data.Repository;
 using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
 using BookWorm.Ordering.Features.Buyers.Create;
 using BookWorm.SharedKernel.SeedWork;

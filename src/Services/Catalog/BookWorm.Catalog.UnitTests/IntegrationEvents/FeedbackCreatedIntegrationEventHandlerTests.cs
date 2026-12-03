@@ -3,8 +3,8 @@ using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
 using BookWorm.Catalog.IntegrationEvents.EventHandlers;
+using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.EventBus.Idempotency;
-using BookWorm.Chassis.Repository;
 using BookWorm.Contracts;
 
 namespace BookWorm.Catalog.UnitTests.IntegrationEvents;

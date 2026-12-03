@@ -1,4 +1,6 @@
-﻿namespace BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
+﻿using BookWorm.Chassis.Data.Repository;
+
+namespace BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 
 public interface ICategoryRepository : IRepository<Category>
 {

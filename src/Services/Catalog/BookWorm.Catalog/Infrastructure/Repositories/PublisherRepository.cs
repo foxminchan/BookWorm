@@ -1,3 +1,5 @@
+using BookWorm.Chassis.Data.Repository;
+
 namespace BookWorm.Catalog.Infrastructure.Repositories;
 
 internal sealed class PublisherRepository(CatalogDbContext context) : IPublisherRepository
@@ -21,7 +23,7 @@ internal sealed class PublisherRepository(CatalogDbContext context) : IPublisher
 
     public async Task<Publisher?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
-        return await context.Publishers.FindAsync([id], cancellationToken);
+        return await context.Publishers.FindAsync([PublisherId.From(id)], cancellationToken);
     }
 
     public void Delete(Publisher publisher)

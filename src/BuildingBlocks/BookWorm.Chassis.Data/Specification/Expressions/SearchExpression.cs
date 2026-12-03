@@ -1,6 +1,6 @@
 ﻿using System.Linq.Expressions;
 
-namespace BookWorm.Chassis.Specification.Expressions;
+namespace BookWorm.Chassis.Data.Specification.Expressions;
 
 public sealed class SearchExpression<T>
     where T : class

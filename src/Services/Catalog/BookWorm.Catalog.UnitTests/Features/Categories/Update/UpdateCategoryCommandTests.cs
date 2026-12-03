@@ -1,7 +1,7 @@
 using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Catalog.Features.Categories.Update;
+using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Exceptions;
-using BookWorm.Chassis.Repository;
 using Mediator;
 
 namespace BookWorm.Catalog.UnitTests.Features.Categories.Update;

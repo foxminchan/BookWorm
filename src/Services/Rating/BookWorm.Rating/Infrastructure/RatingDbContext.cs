@@ -1,4 +1,5 @@
 using System.Net;
+using BookWorm.Chassis.Data.Repository;
 using Microsoft.Azure.Cosmos;
 
 namespace BookWorm.Rating.Infrastructure;

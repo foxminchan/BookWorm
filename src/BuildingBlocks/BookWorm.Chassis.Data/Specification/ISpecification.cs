@@ -1,6 +1,6 @@
-﻿using BookWorm.Chassis.Specification.Expressions;
+﻿using BookWorm.Chassis.Data.Specification.Expressions;
 
-namespace BookWorm.Chassis.Specification;
+namespace BookWorm.Chassis.Data.Specification;
 
 public interface ISpecification<T>
     where T : class

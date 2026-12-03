@@ -1,50 +1,51 @@
 using System.Data.Common;
-using System.Diagnostics;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging;
 
-namespace BookWorm.Chassis.EF;
+namespace BookWorm.Chassis.Data.EF;
 
-internal sealed partial class QueryPerformanceInterceptor(
+internal sealed class QueryPerformanceInterceptor(
     ILogger<QueryPerformanceInterceptor> logger
 ) : DbCommandInterceptor
 {
     private const long QueryThreshold = 100;
 
-    public override InterceptionResult<DbDataReader> ReaderExecuting(
+    public override DbDataReader ReaderExecuted(
         DbCommand command,
-        CommandEventData eventData,
-        InterceptionResult<DbDataReader> result
+        CommandExecutedEventData eventData,
+        DbDataReader result
     )
     {
-        var start = Stopwatch.GetTimestamp();
+        LogIfSlow(command, eventData.Duration.TotalMilliseconds);
+        return base.ReaderExecuted(command, eventData, result);
+    }
 
-        var interceptionResult = base.ReaderExecuting(command, eventData, result);
+    public override ValueTask<DbDataReader> ReaderExecutedAsync(
+        DbCommand command,
+        CommandExecutedEventData eventData,
+        DbDataReader result,
+        CancellationToken cancellationToken = default
+    )
+    {
+        LogIfSlow(command, eventData.Duration.TotalMilliseconds);
+        return base.ReaderExecutedAsync(command, eventData, result, cancellationToken);
+    }
 
-        var elapsedMilliseconds = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+    private void LogIfSlow(DbCommand command, double elapsedMilliseconds)
+    {
         if (elapsedMilliseconds <= QueryThreshold)
         {
-            return interceptionResult;
+            return;
         }
 
         var commandText = command.CommandText;
+
         if (command.Parameters.Count > 0)
         {
-            commandText += " | Parameters: " + string.Join(", ", command.Parameters);
+            var paramNames = command.Parameters.Cast<DbParameter>().Select(p => p.ParameterName);
+            commandText += " | Parameters: " + string.Join(", ", paramNames);
         }
-
-        LogSlowQuery(logger, commandText, elapsedMilliseconds);
-
-        return interceptionResult;
+        
+        logger.LogWarning("Slow query detected: {CommandText} | Elapsed time: {ElapsedMilliseconds} ms", commandText, elapsedMilliseconds);
     }
-
-    [LoggerMessage(
-        Level = LogLevel.Warning,
-        Message = "Slow query detected: {CommandText} | Elapsed time: {ElapsedMilliseconds} ms"
-    )]
-    private static partial void LogSlowQuery(
-        ILogger logger,
-        string commandText,
-        double elapsedMilliseconds
-    );
 }

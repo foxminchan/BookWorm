@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using BookWorm.Chassis.Data.EF;
 using Microsoft.Agents.AI;
 using Npgsql;
 

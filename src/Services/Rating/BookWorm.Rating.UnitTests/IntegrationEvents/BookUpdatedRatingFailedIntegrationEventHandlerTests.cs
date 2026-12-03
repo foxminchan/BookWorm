@@ -1,5 +1,5 @@
+using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.EventBus.Idempotency;
-using BookWorm.Chassis.Repository;
 using BookWorm.Contracts;
 using BookWorm.Rating.Domain.Events;
 using BookWorm.Rating.Domain.FeedbackAggregator;

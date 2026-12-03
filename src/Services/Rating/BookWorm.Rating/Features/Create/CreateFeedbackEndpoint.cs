@@ -19,7 +19,7 @@ internal sealed class CreateFeedbackEndpoint
             .WithSummary("Create Feedback")
             .WithDescription("Create a new feedback")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization()
+            .RequireAuthorization(Authorization.Policies.Write)
             .RequirePerUserRateLimit();
     }
 

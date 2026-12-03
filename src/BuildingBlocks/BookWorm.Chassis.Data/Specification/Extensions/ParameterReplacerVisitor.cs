@@ -1,6 +1,6 @@
 ﻿using System.Linq.Expressions;
 
-namespace BookWorm.Chassis.Specification.Extensions;
+namespace BookWorm.Chassis.Data.Specification.Extensions;
 
 internal sealed class ParameterReplacerVisitor(
     ParameterExpression oldParameter,

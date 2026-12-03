@@ -1,4 +1,5 @@
-using BookWorm.Chassis.Specification.Builders;
+using BookWorm.Chassis.Data.Specification;
+using BookWorm.Chassis.Data.Specification.Builders;
 
 namespace BookWorm.Catalog.Domain.AggregatesModel.BookAggregate.Specifications;
 

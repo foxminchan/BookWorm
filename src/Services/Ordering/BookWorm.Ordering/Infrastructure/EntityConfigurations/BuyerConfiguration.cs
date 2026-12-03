@@ -34,6 +34,6 @@ internal sealed class BuyerConfiguration : IEntityTypeConfiguration<Buyer>
             .HasMany(e => e.Orders)
             .WithOne(e => e.Buyer)
             .HasForeignKey(e => e.BuyerId)
-            .OnDelete(DeleteBehavior.SetNull);
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

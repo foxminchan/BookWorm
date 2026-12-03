@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
-namespace BookWorm.Chassis.Mapper;
+namespace BookWorm.Chassis.Data.Mapper;
 
 public static class Extensions
 {

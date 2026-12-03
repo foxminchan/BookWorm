@@ -1,4 +1,5 @@
-﻿using BookWorm.Chassis.Specification;
+﻿using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.Data.Specification;
 
 namespace BookWorm.Rating.Domain.FeedbackAggregator;
 

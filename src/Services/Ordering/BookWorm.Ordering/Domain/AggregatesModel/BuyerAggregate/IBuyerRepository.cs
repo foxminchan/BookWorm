@@ -1,4 +1,7 @@
-﻿namespace BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
+﻿using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.Data.Specification;
+
+namespace BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
 
 public interface IBuyerRepository : IRepository<Buyer>
 {

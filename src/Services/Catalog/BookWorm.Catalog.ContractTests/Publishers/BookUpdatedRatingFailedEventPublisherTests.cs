@@ -1,6 +1,6 @@
 using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.IntegrationEvents.EventHandlers;
-using BookWorm.Chassis.Repository;
+using BookWorm.Chassis.Data.Repository;
 using BookWorm.Contracts;
 
 namespace BookWorm.Catalog.ContractTests.Publishers;

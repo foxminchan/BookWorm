@@ -1,4 +1,4 @@
-﻿using BookWorm.Chassis.Repository;
+﻿using BookWorm.Chassis.Data.Repository;
 using BookWorm.Contracts;
 using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;

@@ -1,3 +1,5 @@
+using BookWorm.Chassis.Logging;
+using Microsoft.Extensions.Compliance.Redaction;
 using Polly.Registry;
 
 namespace BookWorm.Notification.Infrastructure.Senders.MailKit;
@@ -6,7 +8,8 @@ internal sealed class MailKitSender(
     MailKitClientFactory factory,
     ILogger<MailKitSender> logger,
     MailKitSettings settings,
-    ResiliencePipelineProvider<string> provider
+    ResiliencePipelineProvider<string> provider,
+    IRedactorProvider? redactorProvider = null
 ) : ISender
 {
     public async Task SendAsync(
@@ -29,15 +32,34 @@ internal sealed class MailKitSender(
                 {
                     await using var client = await factory.CreateClientAsync(ct);
                     var sendResult = (SmtpSendResult)await client.SendAsync(request, ct);
-                    await client.DisconnectAsync(true, ct);
+                    try
+                    {
+                        await client.DisconnectAsync(true, CancellationToken.None);
+                    }
+                    catch (Exception ex)
+                    {
+                        logger.LogWarning(
+                            ex,
+                            "Failed to cleanly disconnect SMTP client after email delivery"
+                        );
+                    }
+
                     return sendResult;
                 },
                 cancellationToken
             );
 
+            var redactor = redactorProvider?.GetRedactor(DataTaxonomy.PIIData);
+            var recipients = redactor is not null
+                ? string.Join(
+                    ", ",
+                    result.AcceptedRecipients.Select(r => redactor.Redact(r.Address))
+                )
+                : $"{result.AcceptedRecipients.Count} recipient(s)";
+
             logger.LogInformation(
                 "Email sent to {Recipients} with subject {Subject} (status {StatusCode}: {Response})",
-                string.Join(", ", result.AcceptedRecipients.Select(r => r.Address)),
+                recipients,
                 mailMessage.Subject,
                 (int)result.StatusCode,
                 result.ResponseText

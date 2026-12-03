@@ -28,6 +28,7 @@ internal sealed class CreateBuyerEndpoint
             .WithDescription("Create a new buyer in the system")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization()
+            .RequireAuthorization(Authorization.Policies.Write)
             .RequirePerUserRateLimit();
     }
 

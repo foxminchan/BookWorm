@@ -39,4 +39,47 @@ describe("storefront auth proxy", () => {
     expect(proxy(loginRequest).status).toBe(200);
     expect(proxy(shopRequest).status).toBe(200);
   });
+
+  it("ignores invalid x-forwarded-proto and falls back to request origin", () => {
+    const request = new NextRequest("https://bookworm.example.com/login", {
+      headers: {
+        "x-forwarded-proto": "javascript",
+        "x-forwarded-host": "evil.example.com",
+      },
+    });
+    request.cookies.set("__Secure-better-auth.session_token", "secure-token");
+    const response = proxy(request);
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "https://bookworm.example.com/",
+    );
+  });
+
+  it("rejects spoofed x-forwarded-host when NEXT_PUBLIC_APP_URL is configured", () => {
+    const previousAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+    process.env.NEXT_PUBLIC_APP_URL = "https://bookworm.example.com";
+
+    try {
+      const request = new NextRequest("http://storefront:3000/login", {
+        headers: {
+          "x-forwarded-proto": "https",
+          "x-forwarded-host": "evil.example.com",
+        },
+      });
+      request.cookies.set("__Secure-better-auth.session_token", "secure-token");
+      const response = proxy(request);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe(
+        "https://bookworm.example.com/",
+      );
+    } finally {
+      if (previousAppUrl === undefined) {
+        delete process.env.NEXT_PUBLIC_APP_URL;
+      } else {
+        process.env.NEXT_PUBLIC_APP_URL = previousAppUrl;
+      }
+    }
+  });
 });

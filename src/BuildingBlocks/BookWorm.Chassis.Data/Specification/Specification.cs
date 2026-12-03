@@ -1,7 +1,7 @@
-﻿using BookWorm.Chassis.Specification.Builders;
-using BookWorm.Chassis.Specification.Expressions;
+﻿using BookWorm.Chassis.Data.Specification.Builders;
+using BookWorm.Chassis.Data.Specification.Expressions;
 
-namespace BookWorm.Chassis.Specification;
+namespace BookWorm.Chassis.Data.Specification;
 
 public class Specification<T> : ISpecification<T>
     where T : class

@@ -22,7 +22,7 @@ internal sealed class CreateBasketEndpoint
             .WithSummary("Create Basket")
             .WithDescription("Create a new basket for a user")
             .MapToApiVersion(ApiVersions.V1)
-            .RequireAuthorization()
+            .RequireAuthorization(Authorization.Policies.Write)
             .RequirePerUserRateLimit();
     }
 

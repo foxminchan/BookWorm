@@ -12,16 +12,23 @@ const nextConfig = createNextConfig({
   ],
 });
 
+const baseHeaders = nextConfig.headers;
+
 nextConfig.headers = async () => [
-  {
-    source: "/mockServiceWorker.js",
-    headers: [
-      {
-        key: "Service-Worker-Allowed",
-        value: "/",
-      },
-    ],
-  },
+  ...(baseHeaders ? await baseHeaders() : []),
+  ...(process.env.NODE_ENV === "development"
+    ? [
+        {
+          source: "/mockServiceWorker.js",
+          headers: [
+            {
+              key: "Service-Worker-Allowed",
+              value: "/",
+            },
+          ],
+        },
+      ]
+    : []),
 ];
 
 export default nextConfig;

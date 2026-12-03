@@ -1,3 +1,4 @@
+using BookWorm.Chassis.Data.Repository;
 using Wolverine.EntityFrameworkCore;
 
 namespace BookWorm.Ordering.Infrastructure;

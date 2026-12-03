@@ -95,16 +95,19 @@ internal sealed class CreateOrderHandler(
         }
         finally
         {
-            await distributedLocker.ReleaseLockAsync(
-                CacheName,
-                string.Empty,
-                string.Empty,
-                userIdStr,
-                lockName,
-                locker,
-                logger,
-                cancellationToken
-            );
+            if (locker is not null)
+            {
+                await distributedLocker.ReleaseLockAsync(
+                    CacheName,
+                    string.Empty,
+                    string.Empty,
+                    userIdStr,
+                    lockName,
+                    locker,
+                    logger,
+                    CancellationToken.None
+                );
+            }
         }
     }
 }

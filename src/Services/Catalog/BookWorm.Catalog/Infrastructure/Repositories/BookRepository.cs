@@ -1,4 +1,6 @@
-using BookWorm.Chassis.Specification.Evaluators;
+using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.Data.Specification;
+using BookWorm.Chassis.Data.Specification.Evaluators;
 
 namespace BookWorm.Catalog.Infrastructure.Repositories;
 
@@ -16,7 +18,12 @@ internal sealed class BookRepository(CatalogDbContext context) : IBookRepository
 
     public async Task<Book?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await context.Books.FindAsync([id], cancellationToken);
+        var bookId = BookId.From(id);
+        return await context
+            .Books.Include(b => b.BookAuthors)
+                .ThenInclude(ba => ba.Author)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(b => b.Id == bookId, cancellationToken);
     }
 
     public async Task<BookSummary?> GetSummaryByIdAsync(

@@ -7,11 +7,12 @@ namespace BookWorm.Catalog.UnitTests.Features.Books.Update;
 public sealed class UpdateBookPostProcessorTests
 {
     [Test]
-    public async Task GivenIsRemoveImageTrueAndImageNameExists_WhenProcessing_ThenShouldDeleteFile()
+    public async Task GivenOldImageUrnExists_WhenProcessing_ThenShouldDeleteOldFileAndKeepNewImageUrn()
     {
         // Arrange
         var blobService = new Mock<IBlobService>();
-        const string imageName = "image-to-delete.jpg";
+        const string oldImageName = "old-image-to-delete.jpg";
+        const string newImageName = "new-image-to-keep.jpg";
 
         var command = new UpdateBookCommand
         {
@@ -23,7 +24,8 @@ public sealed class UpdateBookPostProcessorTests
             PublisherId = Guid.CreateVersion7(),
             AuthorIds = [Guid.CreateVersion7()],
             IsRemoveImage = true,
-            ImageUrn = imageName,
+            ImageUrn = newImageName,
+            OldImageUrn = oldImageName,
         };
 
         var handler = new UpdateBookPostProcessor(blobService.Object);
@@ -33,13 +35,17 @@ public sealed class UpdateBookPostProcessorTests
 
         // Assert
         blobService.Verify(
-            x => x.DeleteFileAsync(imageName, It.IsAny<CancellationToken>()),
+            x => x.DeleteFileAsync(oldImageName, It.IsAny<CancellationToken>()),
             Times.Once
+        );
+        blobService.Verify(
+            x => x.DeleteFileAsync(newImageName, It.IsAny<CancellationToken>()),
+            Times.Never
         );
     }
 
     [Test]
-    public async Task GivenIsRemoveImageFalse_WhenProcessing_ThenShouldNotCallBlobService()
+    public async Task GivenOldImageUrnIsNull_WhenProcessing_ThenShouldNotCallBlobService()
     {
         // Arrange
         var blobService = new Mock<IBlobService>();
@@ -70,7 +76,7 @@ public sealed class UpdateBookPostProcessorTests
     }
 
     [Test]
-    public async Task GivenIsRemoveImageTrueButNoImageName_WhenProcessing_ThenShouldNotCallBlobService()
+    public async Task GivenIsRemoveImageTrueButNoOldImageUrn_WhenProcessing_ThenShouldNotCallBlobService()
     {
         // Arrange
         var blobService = new Mock<IBlobService>();

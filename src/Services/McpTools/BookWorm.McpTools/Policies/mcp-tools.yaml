@@ -31,11 +31,12 @@ rules:
     action: allow
     priority: 50
 
-  # ── Rate limiting (priority 30) ─────────────────────────────────
+  # ── Rate limiting (priority 75) ─────────────────────────────────
   - name: rate-limit-all
-    condition: "tool_name == 'http_request'"
+    condition: "tool_name in allowed_tools"
     action: rate_limit
     limit: "100/minute"
+    priority: 75
 
 # ── MCP security detection patterns ────────────────────────────────
 # Adapted from AGT mcp-security.yaml — patterns for detecting tool

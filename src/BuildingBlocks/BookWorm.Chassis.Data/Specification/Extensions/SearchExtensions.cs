@@ -1,9 +1,9 @@
 ﻿using System.Linq.Expressions;
 using System.Reflection;
-using BookWorm.Chassis.Specification.Expressions;
+using BookWorm.Chassis.Data.Specification.Expressions;
 using Microsoft.EntityFrameworkCore;
 
-namespace BookWorm.Chassis.Specification.Extensions;
+namespace BookWorm.Chassis.Data.Specification.Extensions;
 
 internal static class SearchExtension
 {

@@ -76,40 +76,60 @@ internal sealed class InputValidationExecutor(
             && messages[^1].Contents.OfType<FunctionResultContent>().Any();
     }
 
+    private const int MaxHistoryMessages = 50;
+
     private InputValidationResult ValidateMessages(IReadOnlyList<ChatMessage> messages)
     {
-        if (messages.Count == 0)
+        List<ChatMessage> filtered =
+        [
+            .. messages.Where(m => m.Role != ChatRole.System).TakeLast(MaxHistoryMessages),
+        ];
+
+        if (filtered.Count == 0)
         {
             var emptyOutcome = validationService.Validate(string.Empty);
             return new RejectedInput(new(ChatRole.Assistant, emptyOutcome.RejectionReason!));
         }
 
-        var targetIndex = FindLastUserMessageIndex(messages);
-        var targetMessage = messages[targetIndex];
-        var outcome = validationService.Validate(targetMessage.Text);
+        ChatMessage? lastValidatedUserMessage = null;
+        var hasUserMessages = false;
 
-        if (!outcome.IsAccepted)
+        for (var i = 0; i < filtered.Count; i++)
         {
-            return new RejectedInput(new(ChatRole.Assistant, outcome.RejectionReason!));
-        }
-
-        var sanitizedMessage = new ChatMessage(ChatRole.User, outcome.Prompt!.Value);
-        List<ChatMessage> updatedMessages = [.. messages];
-        updatedMessages[targetIndex] = sanitizedMessage;
-
-        return new AcceptedInput(sanitizedMessage, updatedMessages);
-    }
-
-    private static int FindLastUserMessageIndex(IReadOnlyList<ChatMessage> messages)
-    {
-        for (var i = messages.Count - 1; i >= 0; i--)
-        {
-            if (messages[i].Role == ChatRole.User)
+            if (filtered[i].Role != ChatRole.User)
             {
-                return i;
+                continue;
             }
+
+            hasUserMessages = true;
+            var outcome = validationService.Validate(filtered[i].Text);
+
+            if (!outcome.IsAccepted)
+            {
+                return new RejectedInput(new(ChatRole.Assistant, outcome.RejectionReason!));
+            }
+
+            var sanitizedMessage = new ChatMessage(ChatRole.User, outcome.Prompt!.Value);
+            filtered[i] = sanitizedMessage;
+            lastValidatedUserMessage = sanitizedMessage;
         }
 
-        return messages.Count - 1;
+        if (hasUserMessages && lastValidatedUserMessage is not null)
+        {
+            return new AcceptedInput(lastValidatedUserMessage, filtered);
+        }
+
+        var lastIndex = filtered.Count - 1;
+        var fallbackOutcome = validationService.Validate(filtered[lastIndex].Text);
+
+        if (!fallbackOutcome.IsAccepted)
+        {
+            return new RejectedInput(new(ChatRole.Assistant, fallbackOutcome.RejectionReason!));
+        }
+
+        var sanitizedFallback = new ChatMessage(ChatRole.User, fallbackOutcome.Prompt!.Value);
+        filtered[lastIndex] = sanitizedFallback;
+
+        return new AcceptedInput(sanitizedFallback, filtered);
     }
 }

@@ -1,6 +1,6 @@
-using BookWorm.Chassis.Specification.Expressions;
+using BookWorm.Chassis.Data.Specification.Expressions;
 
-namespace BookWorm.Chassis.Specification.Evaluators;
+namespace BookWorm.Chassis.Data.Specification.Evaluators;
 
 internal sealed class OrderEvaluator : IEvaluator
 {

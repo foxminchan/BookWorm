@@ -3,8 +3,8 @@ using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Catalog.Domain.Events;
 using BookWorm.Catalog.Features.Categories.Delete;
 using BookWorm.Catalog.UnitTests.Fakers;
+using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Exceptions;
-using BookWorm.Chassis.Repository;
 using BookWorm.SharedKernel.SeedWork;
 using Mediator;
 

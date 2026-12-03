@@ -9,7 +9,9 @@ internal static class EndpointMapping
     {
         public void MapAgentsDiscovery()
         {
-            app.MapAgentDiscovery("/agents");
+            app.MapAgentDiscovery("/agents")
+                .RequireAuthorization(Authorization.Policies.Read)
+                .RequirePerUserRateLimit();
 
             app.MapAGUIServer("/ag-ui", ctx =>
                 {
