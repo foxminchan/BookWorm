@@ -47,8 +47,8 @@
     "@workspace/utils": "workspace:*",
     "jotai": "^3.1.0",
     "jotai-tanstack-query": "^0.11.0",
-    "lucide-react": "^1.86.0",
-    "valibot": "^1.5.0"
+    "lucide-react": "^1.87.0",
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
@@ -57,7 +57,7 @@
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
     "eslint": "^10.16.0",
-    "next": "^16.4.6",
+    "next": "^16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "npm:typescript@^6.0.3"

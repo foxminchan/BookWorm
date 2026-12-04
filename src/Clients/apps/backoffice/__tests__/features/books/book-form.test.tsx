@@ -5,6 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HTTPError } from "@workspace/api-client/client";
+
 import {
   createMockAuthor,
   createMockBook,
@@ -563,10 +565,11 @@ describe("BookForm", () => {
     const user = userEvent.setup();
     const toastErrorSpy = vi.spyOn(toast, "error").mockImplementation(() => "");
     const refetchMock = vi.fn().mockResolvedValue({});
-    const conflictError = Object.assign(new Error("Precondition Failed"), {
-      isAxiosError: true,
-      response: { status: 412 },
-    });
+    const conflictError = new HTTPError(
+      new Response(null, { status: 412, statusText: "Precondition Failed" }),
+      new Request("https://api.example.com/catalog/api/v1/books"),
+      {} as never,
+    );
     const updateMutate = vi.fn((_vars, options) => {
       options?.onError?.(conflictError);
     });

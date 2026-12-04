@@ -5,6 +5,7 @@ import { useCallback, useReducer } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useTable } from "@tanstack/react-table";
 import { toast } from "sonner";
+import { match } from "ts-pattern";
 
 import {
   Card,
@@ -71,27 +72,35 @@ export function tableReducer(
   state: TableState,
   action: TableAction,
 ): TableState {
-  switch (action.type) {
-    case "START_EDIT":
-      return { ...state, editingId: action.id, editValue: action.name };
-    case "SET_EDIT_VALUE":
-      return { ...state, editValue: action.value };
-    case "CANCEL_EDIT":
-    case "FINISH_EDIT":
-      return { ...state, editingId: null };
-    case "REQUEST_DELETE":
-      return {
-        ...state,
-        deleteConfirmId: action.id,
-        deleteConfirmName: action.name,
-      };
-    case "START_DELETING":
-      return { ...state, deletingId: state.deleteConfirmId };
-    case "FINISH_DELETE":
-      return { ...state, deletingId: null, deleteConfirmId: null };
-    default:
-      return state;
-  }
+  return match(action)
+    .with({ type: "START_EDIT" }, ({ id, name }) => ({
+      ...state,
+      editingId: id,
+      editValue: name,
+    }))
+    .with({ type: "SET_EDIT_VALUE" }, ({ value }) => ({
+      ...state,
+      editValue: value,
+    }))
+    .with({ type: "CANCEL_EDIT" }, { type: "FINISH_EDIT" }, () => ({
+      ...state,
+      editingId: null,
+    }))
+    .with({ type: "REQUEST_DELETE" }, ({ id, name }) => ({
+      ...state,
+      deleteConfirmId: id,
+      deleteConfirmName: name,
+    }))
+    .with({ type: "START_DELETING" }, () => ({
+      ...state,
+      deletingId: state.deleteConfirmId,
+    }))
+    .with({ type: "FINISH_DELETE" }, () => ({
+      ...state,
+      deletingId: null,
+      deleteConfirmId: null,
+    }))
+    .otherwise(() => state);
 }
 
 export function SimpleTable<T extends BaseItem>({

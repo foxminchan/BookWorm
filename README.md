@@ -89,7 +89,7 @@
 **Optional** — install with `mise run setup:<tool>`:
 
 - `mise run setup:buf` — [Buf CLI](https://docs.buf.build/installation) for gRPC schema & codegen
-- `mise run setup:copilot` — [GitHub Copilot CLI](https://github.com/github/copilot-cli) for AI-assisted development
+- `mise run setup:sonar` — [SonarQube CLI](https://docs.sonarsource.com/sonarqube-cli) for SonarCloud analysis
 
 > [!NOTE]
 >

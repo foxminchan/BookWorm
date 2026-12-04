@@ -1,5 +1,3 @@
-import { AxiosHeaders } from "axios";
-
 import type {
   Book,
   CreateBookRequest,
@@ -86,14 +84,9 @@ class BooksApiClient {
   }
 
   public async create(request: CreateBookRequest): Promise<Book> {
-    const headers = new AxiosHeaders().setContentType("multipart/form-data");
-
     const response = await this.client.post<Book>(
       API_ENDPOINTS.catalog.books.root,
       this.buildFormData(request),
-      {
-        headers,
-      },
     );
     return response.data;
   }
@@ -102,7 +95,7 @@ class BooksApiClient {
     request: UpdateBookRequest,
     options?: { ifMatch?: string },
   ): Promise<void> {
-    const headers = new AxiosHeaders().setContentType("multipart/form-data");
+    const headers = new Headers();
 
     if (options?.ifMatch) {
       headers.set(HttpHeaders.IfMatch, options.ifMatch);

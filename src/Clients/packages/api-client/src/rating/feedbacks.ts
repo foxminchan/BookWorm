@@ -24,7 +24,7 @@ class RatingApiClient {
     const response = await this.client.get<Feedback[]>(
       API_ENDPOINTS.rating.feedbacks.root,
       {
-        params: query,
+        searchParams: query,
         signal,
       },
     );

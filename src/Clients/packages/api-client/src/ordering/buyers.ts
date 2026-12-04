@@ -24,7 +24,7 @@ class BuyersApiClient {
     const response = await this.client.get<Buyer[]>(
       API_ENDPOINTS.ordering.buyers.root,
       {
-        params: query,
+        searchParams: query,
         signal,
       },
     );

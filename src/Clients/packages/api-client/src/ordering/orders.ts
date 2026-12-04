@@ -31,7 +31,7 @@ class OrdersApiClient {
     const response = await this.client.get<Order[]>(
       API_ENDPOINTS.ordering.orders.root,
       {
-        params: query,
+        searchParams: query,
         signal,
       },
     );
@@ -71,7 +71,7 @@ class OrdersApiClient {
   ): Promise<OrderSummarySnapshot> {
     const response = await this.client.get<OrderSummarySnapshot>(
       API_ENDPOINTS.ordering.orders.summary(id),
-      { params: query, signal },
+      { searchParams: query, signal },
     );
     return response.data;
   }
@@ -84,7 +84,7 @@ class OrdersApiClient {
     return this.client.getConditional<OrderSummarySnapshot>(
       API_ENDPOINTS.ordering.orders.summary(id),
       {
-        params: query,
+        searchParams: query,
         ifNoneMatch: options?.ifNoneMatch,
         signal: options?.signal,
       },

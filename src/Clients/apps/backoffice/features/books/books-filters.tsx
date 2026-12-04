@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useReducer, useState } from "react";
 
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { match } from "ts-pattern";
 
 import type { ListBooksQuery } from "@workspace/types/catalog/books";
 import { Button } from "@workspace/ui/components/button";
@@ -74,30 +75,46 @@ export function filterReducer(
   state: FilterState,
   action: FilterAction,
 ): FilterState {
-  switch (action.type) {
-    case "SET_SEARCH_TERM":
-      return { ...state, searchTerm: action.payload };
-    case "SET_DEBOUNCED_SEARCH":
-      return { ...state, debouncedSearch: action.payload };
-    case "SET_PRICE_RANGE":
-      return { ...state, priceRange: action.payload };
-    case "SET_DEBOUNCED_PRICE_RANGE":
-      return { ...state, debouncedPriceRange: action.payload };
-    case "SET_CATEGORY":
-      return { ...state, selectedCategory: action.payload };
-    case "SET_AUTHORS":
-      return { ...state, selectedAuthors: action.payload };
-    case "SET_DEBOUNCED_AUTHORS":
-      return { ...state, debouncedAuthors: action.payload };
-    case "SET_PUBLISHER":
-      return { ...state, selectedPublisher: action.payload };
-    case "CLEAR_AUTHORS":
-      return { ...state, selectedAuthors: [], debouncedAuthors: [] };
-    case "RESET":
-      return initialFilterState;
-    default:
-      return state;
-  }
+  return match(action)
+    .with({ type: "SET_SEARCH_TERM" }, ({ payload }) => ({
+      ...state,
+      searchTerm: payload,
+    }))
+    .with({ type: "SET_DEBOUNCED_SEARCH" }, ({ payload }) => ({
+      ...state,
+      debouncedSearch: payload,
+    }))
+    .with({ type: "SET_PRICE_RANGE" }, ({ payload }) => ({
+      ...state,
+      priceRange: payload,
+    }))
+    .with({ type: "SET_DEBOUNCED_PRICE_RANGE" }, ({ payload }) => ({
+      ...state,
+      debouncedPriceRange: payload,
+    }))
+    .with({ type: "SET_CATEGORY" }, ({ payload }) => ({
+      ...state,
+      selectedCategory: payload,
+    }))
+    .with({ type: "SET_AUTHORS" }, ({ payload }) => ({
+      ...state,
+      selectedAuthors: payload,
+    }))
+    .with({ type: "SET_DEBOUNCED_AUTHORS" }, ({ payload }) => ({
+      ...state,
+      debouncedAuthors: payload,
+    }))
+    .with({ type: "SET_PUBLISHER" }, ({ payload }) => ({
+      ...state,
+      selectedPublisher: payload,
+    }))
+    .with({ type: "CLEAR_AUTHORS" }, () => ({
+      ...state,
+      selectedAuthors: [],
+      debouncedAuthors: [],
+    }))
+    .with({ type: "RESET" }, () => initialFilterState)
+    .otherwise(() => state);
 }
 
 export function BooksFilters({ onFiltersChange }: BooksFiltersProps) {

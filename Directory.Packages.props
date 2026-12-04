@@ -122,7 +122,7 @@
     />
     <!-- Miscellaneous -->
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
-    <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2" PrivateAssets="All" />
+    <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2" />
     <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />
     <PackageVersion Include="Refit.HttpClientFactory" Version="17.1.0" />
     <PackageVersion Include="Scrutor" Version="7.0.0" />
@@ -144,7 +144,7 @@
     <!-- gRPC -->
     <PackageVersion Include="Grpc.AspNetCore.HealthChecks" Version="$(GrpcVersion)" />
     <PackageVersion Include="Grpc.AspNetCore.Server.ClientFactory" Version="$(GrpcVersion)" />
-    <PackageVersion Include="Grpc.Tools" Version="2.86.0" PrivateAssets="All" />
+    <PackageVersion Include="Grpc.Tools" Version="2.86.0" />
     <!-- WolverineFx -->
     <PackageVersion Include="WolverineFx.Kafka" Version="$(WolverineVersion)" />
     <PackageVersion Include="WolverineFx.HealthChecks" Version="$(WolverineVersion)" />
