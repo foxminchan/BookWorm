@@ -37,9 +37,9 @@ run = "git config core.hooksPath .husky"
 description = "Install Buf CLI for gRPC schema & codegen (optional)"
 run = "mise use --pin buf@latest"
 
-[tasks."setup:copilot"]
-description = "Install GitHub Copilot CLI extension (optional)"
-run = "gh extension install github/gh-copilot"
+[tasks."setup:sonar"]
+description = "Install SonarScanner CLI for SonarCloud analysis (optional)"
+run = "mise use --pin sonarqube-cli@latest"
 
 [tasks.clean]
 description = "Clean build artifacts"

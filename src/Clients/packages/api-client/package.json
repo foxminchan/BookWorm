@@ -1,7 +1,7 @@
 {
   "name": "@workspace/api-client",
   "version": "1.0.0",
-  "description": "Axios-based API client for BookWorm services",
+  "description": "Ky-based API client for BookWorm services",
   "author": "Nhan Nguyen <nguyenxuannhan407@gmail.com> (https://github.com/foxminchan)",
   "licenses": [
     {
@@ -25,12 +25,13 @@
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
-    "check-types": "bun ../../node_modules/@typescript/native/bin/tsc --noEmit"
+    "check-types": "bun ../../node_modules/@typescript/native/bin/tsc --noEmit",
+    "test": "bun test"
   },
   "dependencies": {
     "@workspace/utils": "workspace:*",
-    "axios": "^1.21.1",
-    "p-retry": "^9.0.0"
+    "ky": "^2.2.0",
+    "undici": "^8.14.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

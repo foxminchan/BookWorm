@@ -18,32 +18,32 @@ Given("I am viewing an order detail page", async ({ ordersPage }) => {
 
 Given("I am a new customer with no orders", async ({ page }) => {
   await page.addInitScript(() => {
-    const origOpen = XMLHttpRequest.prototype.open;
-    XMLHttpRequest.prototype.open = function (
-      method: string,
-      url: string | URL,
-      async?: boolean,
-      username?: string | null,
-      password?: string | null,
-    ) {
-      let targetUrl = typeof url === "string" ? url : url.toString();
+    const origFetch = globalThis.fetch.bind(globalThis);
+    globalThis.fetch = function (input: RequestInfo | URL, init?: RequestInit) {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+      const method = (
+        init?.method ?? (input instanceof Request ? input.method : "GET")
+      ).toUpperCase();
+
       if (
-        method.toUpperCase() === "GET" &&
-        targetUrl.includes("/ordering/api/v1/orders") &&
-        !/\/ordering\/api\/v1\/orders\/[^?]/.test(targetUrl)
+        method === "GET" &&
+        url.includes("/ordering/api/v1/orders") &&
+        !/\/ordering\/api\/v1\/orders\/[^?]/.test(url)
       ) {
-        const parsed = new URL(targetUrl, globalThis.location.origin);
+        const parsed = new URL(url, globalThis.location.origin);
         parsed.searchParams.set("pageIndex", "9999");
-        targetUrl = parsed.toString();
+        const targetUrl = parsed.toString();
+        const nextInput =
+          input instanceof Request ? new Request(targetUrl, input) : targetUrl;
+        return origFetch(nextInput, init);
       }
-      return origOpen.call(
-        this,
-        method,
-        targetUrl,
-        async ?? true,
-        username ?? null,
-        password ?? null,
-      );
+
+      return origFetch(input, init);
     };
   });
 });

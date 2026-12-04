@@ -1,6 +1,7 @@
+import type { Options } from "ky";
+
 import { DEFAULT_GATEWAY_URL } from "@workspace/utils/constants";
 
-import type { AxiosRequestConfig } from "./global";
 import { HttpHeaders } from "./headers";
 
 const getBrowserOrigin = (): string | undefined => {
@@ -12,7 +13,7 @@ const getBrowserOrigin = (): string | undefined => {
   return origin && origin !== "null" ? origin : undefined;
 };
 
-const getBaseURL = (): string => {
+const getBaseUrl = (): string => {
   return (
     process.env.NEXT_PUBLIC_GATEWAY_HTTPS ||
     process.env.NEXT_PUBLIC_GATEWAY_HTTP ||
@@ -21,31 +22,32 @@ const getBaseURL = (): string => {
   );
 };
 
-const defaultConfig: AxiosRequestConfig = {
-  baseURL: getBaseURL(),
-  withCredentials: true,
-  timeout: 30000,
+export type ApiClientConfig = Options & {
+  baseUrl: string;
+};
+
+const defaultConfig: ApiClientConfig = {
+  baseUrl: getBaseUrl(),
+  credentials: "include",
+  timeout: 30_000,
   headers: {
     [HttpHeaders.Accept]: "application/json",
   },
-  paramsSerializer: {
-    indexes: null,
-  },
 };
 
-const axiosConfigs: Record<string, AxiosRequestConfig> = {
+const apiConfigs: Record<string, ApiClientConfig> = {
   default: defaultConfig,
   test: {
     ...defaultConfig,
-    timeout: 10000,
+    timeout: 10_000,
   },
 };
 
-const getAxiosConfig = (): AxiosRequestConfig => {
+const getApiConfig = (): ApiClientConfig => {
   const nodeEnv: string = process.env.NODE_ENV || "development";
-  return axiosConfigs[nodeEnv] ?? defaultConfig;
+  return apiConfigs[nodeEnv] ?? defaultConfig;
 };
 
-const axiosConfig = getAxiosConfig();
+const apiConfig = getApiConfig();
 
-export default axiosConfig;
+export default apiConfig;

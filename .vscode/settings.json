@@ -3,9 +3,5 @@
   "dotnet.defaultSolution": "BookWorm.slnx",
   "js/ts.tsdk.path": "src/Clients/node_modules/typescript/lib",
   "js/ts.tsdk.promptToUseWorkspaceVersion": true,
-  "sonarlint.connectedMode.project": {
-    "connectionId": "foxminchan",
-    "projectKey": "foxminchan_BookWorm"
-  },
   "tailwindCSS.experimental.configFile": "src/Clients/packages/ui/src/styles/globals.css"
 }

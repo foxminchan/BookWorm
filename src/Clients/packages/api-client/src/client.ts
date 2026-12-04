@@ -1,38 +1,48 @@
-import axios, {
-  AxiosHeaders,
-  type AxiosInstance,
-  type AxiosResponse,
-  HttpStatusCode,
-} from "axios";
-import pRetry from "p-retry";
+import ky, {
+  type KyInstance,
+  type Options,
+  type ResponsePromise,
+  type SearchParamsOption,
+  isHTTPError,
+} from "ky";
 
-import axiosConfig from "./config";
-import type { AxiosRequestConfig } from "./global";
+import apiConfig, { type ApiClientConfig } from "./config";
 import { HttpHeaders } from "./headers";
 
+export { HTTPError } from "ky";
 export { HttpHeaders } from "./headers";
 
 const DEFAULT_MAX_RETRIES = Number(process.env.NEXT_PUBLIC_MAX_RETRIES) || 2;
 const MAX_RETRY_AFTER_MS = 60_000;
-const IDEMPOTENT_HTTP_METHODS = new Set([
-  "get",
-  "head",
-  "options",
-  "put",
-  "delete",
-  "query",
-]);
 
 /**
  * A function that resolves the current access token, or `null` if unavailable.
- * May be synchronous or asynchronous — the request interceptor awaits the result.
- * Used by the request interceptor to attach `Authorization: Bearer <token>`.
+ * May be synchronous or asynchronous — the request hook awaits the result.
+ * Used by the `beforeRequest` hook to attach `Authorization: Bearer <token>`.
  */
 export type AccessTokenProvider = () => Promise<string | null> | string | null;
 
 export type ConditionalResponse<T> =
   | { data: T; etag?: string; notModified: false }
   | { data: null; etag?: string; notModified: true };
+
+export type NextFetchRequestConfig = {
+  revalidate?: number | false;
+  tags?: string[];
+};
+
+export type ApiResponse<T> = {
+  data: T;
+  status: number;
+  headers: Headers;
+};
+
+export type ApiRequestOptions = Omit<
+  Options,
+  "prefixUrl" | "baseUrl" | "body" | "json" | "method"
+> & {
+  next?: NextFetchRequestConfig;
+};
 
 export function formatETag(version?: number | null): string | undefined {
   if (version === undefined || version === null || !Number.isFinite(version)) {
@@ -43,178 +53,90 @@ export function formatETag(version?: number | null): string | undefined {
 }
 
 export function getHeaderValue(
-  headers: AxiosResponse["headers"],
+  headers: Headers,
   name: string,
 ): string | undefined {
-  const raw =
-    headers instanceof AxiosHeaders
-      ? headers.get(name)
-      : (headers[name] ?? headers[name.toLowerCase()]);
-
-  if (typeof raw !== "string") {
-    return undefined;
-  }
-
-  const trimmed = raw.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
+  return headers.get(name)?.trim() || undefined;
 }
 
-function extractETag(headers: AxiosResponse["headers"]): string | undefined {
+function extractETag(headers: Headers): string | undefined {
   return getHeaderValue(headers, HttpHeaders.ETag);
 }
 
-/**
- * Parses an HTTP `Retry-After` header (delay-seconds or HTTP-date) into
- * milliseconds, clamped to {@link MAX_RETRY_AFTER_MS}.
- */
-function parseRetryAfterMs(
-  headers: AxiosResponse["headers"],
-  now = Date.now(),
-): number | undefined {
-  const value = getHeaderValue(headers, HttpHeaders.RetryAfter);
-  if (!value) {
-    return undefined;
+async function parseResponseData<T>(response: Response): Promise<T> {
+  if (
+    response.status === 204 ||
+    response.status === 205 ||
+    response.status === 304
+  ) {
+    return undefined as T;
   }
 
-  if (/^\d+$/.test(value)) {
-    const seconds = Number(value);
-    return Math.min(seconds * 1000, MAX_RETRY_AFTER_MS);
+  const text = await response.text();
+  if (!text) {
+    return undefined as T;
   }
 
-  const retryAtMs = Date.parse(value);
-  if (Number.isNaN(retryAtMs)) {
-    return undefined;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return text as T;
   }
-
-  return Math.min(Math.max(0, retryAtMs - now), MAX_RETRY_AFTER_MS);
 }
 
-function waitForDelay(ms: number, signal?: AbortSignal): Promise<void> {
-  if (ms <= 0) {
-    return Promise.resolve();
+function hasHeader(headers: Options["headers"], name: string): boolean {
+  if (!headers) {
+    return false;
   }
 
-  signal?.throwIfAborted();
+  if (headers instanceof Headers) {
+    return headers.has(name);
+  }
 
-  return new Promise((resolve, reject) => {
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(signal?.reason);
-    };
-
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
-export function isPreconditionFailedError(error: unknown): boolean {
-  return (
-    axios.isAxiosError(error) &&
-    error.response?.status === HttpStatusCode.PreconditionFailed
+  const target = name.toLowerCase();
+  const entries = Array.isArray(headers) ? headers : Object.entries(headers);
+  return entries.some(
+    ([key, value]) => key.toLowerCase() === target && Boolean(value),
   );
 }
 
+export function isPreconditionFailedError(error: unknown): boolean {
+  return isHTTPError(error) && error.response.status === 412;
+}
+
 export default class ApiClient {
-  private readonly client: AxiosInstance;
-  private readonly maxRetries: number;
+  private readonly client: KyInstance;
   private tokenProvider: AccessTokenProvider | null = null;
 
-  constructor(config = axiosConfig, maxRetries = DEFAULT_MAX_RETRIES) {
-    const axiosConfigs = "baseURL" in config ? config : axiosConfig;
-    this.maxRetries = maxRetries;
-
-    this.client = axios.create({
-      ...axiosConfigs,
-      headers: {
-        ...(axiosConfigs.headers as Record<string, string>),
+  constructor(
+    config: Partial<ApiClientConfig> = apiConfig,
+    maxRetries = DEFAULT_MAX_RETRIES,
+  ) {
+    const baseClient = ky.create({
+      ...apiConfig,
+      retry: {
+        limit: maxRetries,
+        maxRetryAfter: MAX_RETRY_AFTER_MS,
+        jitter: true,
+      },
+      hooks: {
+        beforeRequest: [
+          async ({ request }) => {
+            const token = await this.tokenProvider?.();
+            if (token) {
+              request.headers.set(HttpHeaders.Authorization, `Bearer ${token}`);
+            }
+          },
+        ],
       },
     });
 
-    this.client.interceptors.request.use(async (requestConfig) => {
-      const token = await this.tokenProvider?.();
-      if (token) {
-        requestConfig.headers.setAuthorization(`Bearer ${token}`);
-      }
-      return requestConfig;
-    });
-  }
-
-  private shouldRetryRequest(error: unknown): boolean {
-    if (!axios.isAxiosError(error) || axios.isCancel(error)) {
-      return false;
-    }
-
-    if (!error.response) {
-      return Boolean(error.code) && error.code !== "ECONNABORTED";
-    }
-
-    const status = error.response.status;
-
-    if (
-      status === HttpStatusCode.RequestTimeout ||
-      status === HttpStatusCode.TooManyRequests
-    ) {
-      return true;
-    }
-
-    // Never retry permanent client errors (4xx except 408 and 429)
-    if (
-      status >= HttpStatusCode.BadRequest &&
-      status < HttpStatusCode.InternalServerError
-    ) {
-      return false;
-    }
-
-    const method = error.config?.method?.toLowerCase();
-    if (method !== undefined && IDEMPOTENT_HTTP_METHODS.has(method)) {
-      return true;
-    }
-
-    const headers = error.config?.headers;
-    const hasIdempotencyKey =
-      headers instanceof AxiosHeaders
-        ? Boolean(headers.get(HttpHeaders.RequestId))
-        : Boolean(
-            headers?.[HttpHeaders.RequestId] ??
-            headers?.[HttpHeaders.RequestId.toLowerCase()],
-          );
-
-    return hasIdempotencyKey;
-  }
-
-  private requestWithRetry<T>(
-    operation: () => Promise<AxiosResponse<T>>,
-    signal?: AxiosRequestConfig["signal"],
-  ): Promise<AxiosResponse<T>> {
-    const abortSignal = signal instanceof AbortSignal ? signal : undefined;
-
-    return pRetry(operation, {
-      retries: this.maxRetries,
-      signal: abortSignal,
-      shouldRetry: async ({ error, retryDelay }) => {
-        if (!this.shouldRetryRequest(error)) {
-          return false;
-        }
-
-        if (axios.isAxiosError(error) && error.response) {
-          const retryAfterMs = parseRetryAfterMs(error.response.headers);
-          if (retryAfterMs !== undefined && retryAfterMs > retryDelay) {
-            await waitForDelay(retryAfterMs - retryDelay, abortSignal);
-          }
-        }
-
-        return true;
-      },
-    });
+    this.client = config === apiConfig ? baseClient : baseClient.extend(config);
   }
 
   /**
    * Register a provider function that returns the current access token.
-   * The provider may be sync or async — the interceptor awaits the result.
+   * The provider may be sync or async — the `beforeRequest` hook awaits the result.
    * Called on every request to attach the Bearer header.
    */
   public setTokenProvider(provider: AccessTokenProvider): void {
@@ -229,21 +151,58 @@ export default class ApiClient {
     return (await this.tokenProvider?.()) ?? null;
   }
 
+  private async toApiResponse<T>(
+    responsePromise: ResponsePromise<T>,
+  ): Promise<ApiResponse<T>> {
+    const response = await responsePromise;
+    const data = await parseResponseData<T>(response);
+    return {
+      data,
+      status: response.status,
+      headers: response.headers,
+    };
+  }
+
+  private buildPayloadOptions(
+    data?: unknown,
+    options?: ApiRequestOptions,
+  ): Options | undefined {
+    if (data === undefined) {
+      return options;
+    }
+
+    if (data instanceof FormData) {
+      return {
+        ...options,
+        body: data,
+      };
+    }
+
+    return {
+      ...options,
+      json: data,
+    };
+  }
+
   public get<T>(
     url: string,
-    config?: AxiosRequestConfig,
-  ): Promise<AxiosResponse<T>> {
-    return this.requestWithRetry(
-      () => this.client.get<T>(url, config),
-      config?.signal,
-    );
+    options?: ApiRequestOptions,
+  ): Promise<ApiResponse<T>> {
+    return this.toApiResponse(this.client.get<T>(url, options));
   }
 
   public async getConditional<T>(
     url: string,
-    options?: { ifNoneMatch?: string; params?: unknown; signal?: AbortSignal },
+    options?: {
+      ifNoneMatch?: string;
+      searchParams?: SearchParamsOption;
+      signal?: AbortSignal;
+      cache?: RequestCache;
+      next?: NextFetchRequestConfig;
+      timeout?: number | false;
+    },
   ): Promise<ConditionalResponse<T>> {
-    const headers = new AxiosHeaders({
+    const headers = new Headers({
       [HttpHeaders.CacheControl]: "no-cache",
     });
 
@@ -252,18 +211,18 @@ export default class ApiClient {
     }
 
     const response = await this.get<T>(url, {
-      params: options?.params,
+      searchParams: options?.searchParams,
       headers,
       signal: options?.signal,
-      validateStatus: (status) =>
-        (status >= HttpStatusCode.Ok &&
-          status < HttpStatusCode.MultipleChoices) ||
-        status === HttpStatusCode.NotModified,
+      cache: options?.cache,
+      next: options?.next,
+      timeout: options?.timeout,
+      throwHttpErrors: (status) => status !== 304,
     });
 
     const etag = extractETag(response.headers);
 
-    if (response.status === HttpStatusCode.NotModified) {
+    if (response.status === 304) {
       return { data: null, etag, notModified: true };
     }
 
@@ -273,61 +232,52 @@ export default class ApiClient {
   public query<T>(
     url: string,
     data?: unknown,
-    config?: AxiosRequestConfig,
-  ): Promise<AxiosResponse<T>> {
-    return this.requestWithRetry(
-      () =>
-        this.client.request<T>({
-          ...config,
-          method: "QUERY",
-          url,
-          data,
-        }),
-      config?.signal,
+    options?: ApiRequestOptions,
+  ): Promise<ApiResponse<T>> {
+    return this.toApiResponse(
+      this.client.query<T>(url, this.buildPayloadOptions(data, options)),
     );
   }
 
   public post<T>(
     url: string,
     data?: unknown,
-    config?: AxiosRequestConfig,
-  ): Promise<AxiosResponse<T>> {
-    return this.requestWithRetry(
-      () => this.client.post<T>(url, data, config),
-      config?.signal,
+    options?: ApiRequestOptions,
+  ): Promise<ApiResponse<T>> {
+    const postOptions = hasHeader(options?.headers, HttpHeaders.RequestId)
+      ? { ...options, retry: { methods: ["post"] } }
+      : options;
+
+    return this.toApiResponse(
+      this.client.post<T>(url, this.buildPayloadOptions(data, postOptions)),
     );
   }
 
   public put<T>(
     url: string,
     data?: unknown,
-    config?: AxiosRequestConfig,
-  ): Promise<AxiosResponse<T>> {
-    return this.requestWithRetry(
-      () => this.client.put<T>(url, data, config),
-      config?.signal,
+    options?: ApiRequestOptions,
+  ): Promise<ApiResponse<T>> {
+    return this.toApiResponse(
+      this.client.put<T>(url, this.buildPayloadOptions(data, options)),
     );
   }
 
   public patch<T>(
     url: string,
     data?: unknown,
-    config?: AxiosRequestConfig,
-  ): Promise<AxiosResponse<T>> {
-    return this.requestWithRetry(
-      () => this.client.patch<T>(url, data, config),
-      config?.signal,
+    options?: ApiRequestOptions,
+  ): Promise<ApiResponse<T>> {
+    return this.toApiResponse(
+      this.client.patch<T>(url, this.buildPayloadOptions(data, options)),
     );
   }
 
   public delete<T>(
     url: string,
-    config?: AxiosRequestConfig,
-  ): Promise<AxiosResponse<T>> {
-    return this.requestWithRetry(
-      () => this.client.delete<T>(url, config),
-      config?.signal,
-    );
+    options?: ApiRequestOptions,
+  ): Promise<ApiResponse<T>> {
+    return this.toApiResponse(this.client.delete<T>(url, options));
   }
 }
 

@@ -1,7 +1,7 @@
 import type { Dashboard } from "@workspace/types/ordering/dashboard";
 
 import { HttpHeaders, apiClient } from "../client";
-import axiosConfig from "../config";
+import apiConfig from "../config";
 import { API_ENDPOINTS } from "../endpoints";
 
 /** Consume complete SSE frames, including frames split across network chunks. */
@@ -102,7 +102,7 @@ const dashboardApiClient = {
         const token = await apiClient.getAccessToken();
         if (signal.aborted) return;
         const response = await fetch(
-          new URL(API_ENDPOINTS.ordering.dashboard.stream, axiosConfig.baseURL),
+          new URL(API_ENDPOINTS.ordering.dashboard.stream, apiConfig.baseUrl),
           {
             headers: {
               [HttpHeaders.Accept]: "text/event-stream",

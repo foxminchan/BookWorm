@@ -10,14 +10,6 @@
       "type": "http",
       "url": "https://mcp.context7.com/mcp/oauth",
       "tools": ["*"]
-    },
-    "sonarqube": {
-      "type": "http",
-      "url": "https://api.sonarcloud.io/mcp",
-      "headers": {
-        "SONARQUBE_TOKEN": "Bearer ${env:SONARQUBE_TOKEN}",
-        "SONARQUBE_ORG": "foxminchan"
-      }
     }
   }
 }

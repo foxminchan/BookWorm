@@ -9,6 +9,7 @@ const nextConfig = createNextConfig({
     "recharts",
     "date-fns",
     "@tanstack/react-table",
+    "ts-pattern",
   ],
 });
 

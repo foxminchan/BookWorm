@@ -1,3 +1,5 @@
+import { match } from "ts-pattern";
+
 import type { CreateFeedbackRequest } from "@workspace/types/rating";
 
 export const INITIAL_REVIEW: Omit<CreateFeedbackRequest, "bookId"> = {
@@ -37,31 +39,40 @@ export function bookDetailReducer(
   state: BookDetailState,
   action: BookDetailAction,
 ): BookDetailState {
-  switch (action.type) {
-    case "TOGGLE_REVIEW_FORM":
-      return { ...state, showReviewForm: !state.showReviewForm };
-    case "HIDE_REVIEW_FORM":
-      return { ...state, showReviewForm: false };
-    case "SET_PAGE":
-      return { ...state, currentPage: action.page };
-    case "SHOW_REMOVE_DIALOG":
-      return { ...state, showRemoveDialog: true };
-    case "HIDE_REMOVE_DIALOG":
-      return { ...state, showRemoveDialog: false };
-    case "SET_SORT":
-      return { ...state, sortBy: action.sortBy, currentPage: 1 };
-    case "UPDATE_REVIEW":
-      return {
-        ...state,
-        newReview: { ...state.newReview, [action.field]: action.value },
-      };
-    case "RESET_REVIEW":
-      return {
-        ...state,
-        newReview: INITIAL_REVIEW,
-        showReviewForm: false,
-      };
-    default:
-      return state;
-  }
+  return match(action)
+    .with({ type: "TOGGLE_REVIEW_FORM" }, () => ({
+      ...state,
+      showReviewForm: !state.showReviewForm,
+    }))
+    .with({ type: "HIDE_REVIEW_FORM" }, () => ({
+      ...state,
+      showReviewForm: false,
+    }))
+    .with({ type: "SET_PAGE" }, ({ page }) => ({
+      ...state,
+      currentPage: page,
+    }))
+    .with({ type: "SHOW_REMOVE_DIALOG" }, () => ({
+      ...state,
+      showRemoveDialog: true,
+    }))
+    .with({ type: "HIDE_REMOVE_DIALOG" }, () => ({
+      ...state,
+      showRemoveDialog: false,
+    }))
+    .with({ type: "SET_SORT" }, ({ sortBy }) => ({
+      ...state,
+      sortBy,
+      currentPage: 1,
+    }))
+    .with({ type: "UPDATE_REVIEW" }, ({ field, value }) => ({
+      ...state,
+      newReview: { ...state.newReview, [field]: value },
+    }))
+    .with({ type: "RESET_REVIEW" }, () => ({
+      ...state,
+      newReview: INITIAL_REVIEW,
+      showReviewForm: false,
+    }))
+    .otherwise(() => state);
 }
