@@ -105,4 +105,35 @@ public sealed class CustomerBasketTests
             .Throw<BasketDomainException>(() => new CustomerBasket(id, []))
             .Message.ShouldBe("Basket must contain at least one item.");
     }
+
+    [Test]
+    public void GivenIdAndItems_WhenRehydratingCustomerBasket_ThenPropertiesShouldBeSet()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7().ToString();
+        List<BasketItem> items = [new("book-1", 2), new("book-2", 1)];
+
+        // Act
+        var basket = CustomerBasket.Rehydrate(id, items);
+
+        // Assert
+        basket.Id.ShouldBe(CustomerId.From(id));
+        basket.Items.Count.ShouldBe(2);
+        basket.Items.ShouldContain(i => i.Id == "book-1" && i.Quantity == 2);
+        basket.Items.ShouldContain(i => i.Id == "book-2" && i.Quantity == 1);
+    }
+
+    [Test]
+    public void GivenEmptyItems_WhenRehydratingCustomerBasket_ThenShouldCreateEmptyBasketWithoutThrowing()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7().ToString();
+
+        // Act
+        var basket = CustomerBasket.Rehydrate(id, []);
+
+        // Assert
+        basket.Id.ShouldBe(CustomerId.From(id));
+        basket.Items.ShouldBeEmpty();
+    }
 }

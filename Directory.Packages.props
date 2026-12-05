@@ -54,7 +54,7 @@
       Version="$(ToolKitVersion)"
     />
     <!-- Extra -->
-    <PackageVersion Include="Scalar.Aspire" Version="1.4.1" />
+    <PackageVersion Include="Scalar.Aspire" Version="1.4.3" />
     <PackageVersion Include="Quartz.Aspire.Hosting" Version="$(QuartzVersion)" />
   </ItemGroup>
   <ItemGroup Label="Core Packages">
@@ -184,7 +184,7 @@
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
-    <PackageVersion Include="TUnit" Version="1.90.2" />
+    <PackageVersion Include="TUnit" Version="1.90.5" />
     <!-- Contract Testing -->
     <PackageVersion Include="PactNet" Version="5.1.0" />
   </ItemGroup>

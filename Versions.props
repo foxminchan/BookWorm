@@ -1,15 +1,15 @@
 <Project>
   <PropertyGroup Label="Package Versions">
     <!-- Core Libraries -->
-    <AspireVersion>17.0.0</AspireVersion>
-    <AspireUnstableVersion>$(AspireVersion)-preview.1.26567.5</AspireUnstableVersion>
+    <AspireVersion>17.0.1</AspireVersion>
+    <AspireUnstableVersion>$(AspireVersion)-preview.1.26602.2</AspireUnstableVersion>
     <DotnetPackagesVersion>11.0.0</DotnetPackagesVersion>
     <GrpcVersion>2.85.0</GrpcVersion>
     <!-- Integration Libraries -->
     <WolverineVersion>6.67.0</WolverineVersion>
     <QuartzVersion>4.9.2</QuartzVersion>
     <FusionCacheVersion>2.10.0</FusionCacheVersion>
-    <McpVersion>2.4.0</McpVersion>
+    <McpVersion>2.4.1</McpVersion>
     <!-- Microsoft Packages -->
     <MsExtVersion>11.0.1</MsExtVersion>
     <ToolKitVersion>17.0.0</ToolKitVersion>
