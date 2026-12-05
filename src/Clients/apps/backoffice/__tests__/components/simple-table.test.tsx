@@ -167,6 +167,27 @@ describe("SimpleTable", () => {
     });
   });
 
+  it("should close confirm dialog without calling onDelete when canceling delete", async () => {
+    const user = userEvent.setup();
+    render(<SimpleTable {...defaultProps} />);
+
+    const deleteButtons = screen.getAllByRole("button", { name: /delete/i });
+    await user.click(deleteButtons[0]!);
+
+    expect(
+      screen.getByText(/are you sure you want to delete/i),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/are you sure you want to delete/i),
+      ).not.toBeInTheDocument();
+    });
+    expect(mockOnDelete).not.toHaveBeenCalled();
+  });
+
   it("should show empty state when no items", () => {
     render(<SimpleTable {...defaultProps} items={[]} />);
 

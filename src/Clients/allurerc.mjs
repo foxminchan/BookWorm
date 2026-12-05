@@ -1,9 +1,8 @@
+import { defineConfig } from "allure";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-
-import { defineConfig } from "allure";
 
 import { defaultCategoriesConfig } from "@workspace/allure-config";
 import {
@@ -148,6 +147,20 @@ const unifiedEnvironments = {
           (name === "epic" && value?.toLowerCase() === "backoffice"),
       ),
   },
+  commerce: {
+    name: "Commerce (FE)",
+    variables: {
+      Stack: "Next.js 16 / React 19",
+      Runner: "Vitest + Playwright BDD",
+      Application: "@bookworm/commerce",
+    },
+    matcher: ({ labels }) =>
+      labels.some(
+        ({ name, value }) =>
+          (name === "package" && value?.includes("commerce")) ||
+          (name === "epic" && value?.toLowerCase() === "commerce"),
+      ),
+  },
   storefront: {
     name: "Storefront (FE)",
     variables: {
@@ -168,7 +181,8 @@ const backendCoverageDir = resolveBackendCoverageDir();
 const backendCoverageVariables = getBackendCoverageVariables(
   backendCoverageDir,
   {
-    reportUrl: "https://foxminchan.github.io/BookWorm/reports/coverage/backend/",
+    reportUrl:
+      "https://foxminchan.github.io/BookWorm/reports/coverage/backend/",
   },
 );
 

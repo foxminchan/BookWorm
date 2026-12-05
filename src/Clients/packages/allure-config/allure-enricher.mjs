@@ -206,11 +206,28 @@ const enrichDotNetTestLabels = (
   );
 };
 
-const resolveFrontendLayer = (isE2E, topFolder) => {
+const FEATURE_UNIT_FILE_PATTERN =
+  /(?:\.test\.ts$|-(?:card|cards|header|button|chart|slider|filter|select|input|image|state|summary|timeline|navigation|item|actions)\.test\.tsx$|\/(?:columns|cell-action)\.test\.tsx$)/i;
+
+const isExplicitIntegrationPath = (normalizedParent) =>
+  normalizedParent.includes("/integration/") ||
+  /\.integration\.(test|spec)\.[a-z0-9]+$/i.test(normalizedParent);
+
+const isFeatureIntegrationPath = (normalizedParent) => {
+  const lower = normalizedParent.replaceAll("\\", "/").toLowerCase();
+  if (isExplicitIntegrationPath(lower)) {
+    return true;
+  }
+  const cleaned = lower.replace(/^(@[^/]+\/[^/]+\/)?(__tests__|e2e)\//, "");
+  const topFolder = cleaned.split("/")[0] || "";
+  return topFolder === "features" && !FEATURE_UNIT_FILE_PATTERN.test(lower);
+};
+
+const resolveFrontendLayer = (isE2E, normalizedParent) => {
   if (isE2E) {
     return "e2e";
   }
-  if (topFolder === "features") {
+  if (isFeatureIntegrationPath(normalizedParent)) {
     return "integration";
   }
   return "unit";
@@ -222,6 +239,9 @@ const resolveFrontendAppName = (defaultEpic, pkg, fullName) => {
   }
   if (pkg.includes("backoffice") || fullName.includes("backoffice")) {
     return "Backoffice";
+  }
+  if (pkg.includes("commerce") || fullName.includes("commerce")) {
+    return "Commerce";
   }
   if (pkg.includes("storefront") || fullName.includes("storefront")) {
     return "Storefront";
@@ -301,7 +321,7 @@ const enrichFrontendTestLabels = (
     normalizedParent.includes("/e2e/") ||
     normalizedParent.endsWith(".feature");
 
-  setLabel(labels, "layer", resolveFrontendLayer(isE2E, topFolder));
+  setLabel(labels, "layer", resolveFrontendLayer(isE2E, normalizedParent));
   ensureLabel(labels, "framework", isE2E ? "playwright" : "vitest");
 
   const fullName = testResult.fullName ?? "";
@@ -316,7 +336,7 @@ const enrichFrontendTestLabels = (
 
   const scope = options.scope || "unified";
   const isIndividualFrontendScope =
-    scope === "backoffice" || scope === "storefront";
+    scope === "backoffice" || scope === "commerce" || scope === "storefront";
   const labelContext = {
     appName,
     domainSegment,
@@ -552,6 +572,21 @@ export const isE2ETest = (labels) =>
         (value?.startsWith("e2e/") || value?.endsWith(".feature"))),
   );
 
+const normalizePackageLabelPath = (pkg) =>
+  pkg
+    .replace(/\.(test|spec|fuzz)\.(ts|tsx|js|jsx)$/i, "__EXT__$1.$2")
+    .replaceAll(".", "/")
+    .replace("__EXT__", ".");
+
+const hasFeatureIntegrationSegment = (labels) => {
+  const parentSuite = getLabel(labels, "parentSuite");
+  if (parentSuite) {
+    return isFeatureIntegrationPath(parentSuite);
+  }
+  const pkg = getLabel(labels, "package");
+  return pkg ? isFeatureIntegrationPath(normalizePackageLabelPath(pkg)) : false;
+};
+
 export const createFrontendEnvironments = ({
   featuresScope,
   componentsScope,
@@ -570,7 +605,9 @@ export const createFrontendEnvironments = ({
         Runner: "Vitest + MSW + TanStack Query",
       },
       matcher: ({ labels }) =>
-        !isE2ETest(labels) && hasPathSegment(labels, "features"),
+        !isE2ETest(labels) &&
+        hasPathSegment(labels, "features") &&
+        hasFeatureIntegrationSegment(labels),
     },
     components: {
       name: "UI Components",
@@ -580,7 +617,10 @@ export const createFrontendEnvironments = ({
         Runner: "Vitest + Testing Library",
       },
       matcher: ({ labels }) =>
-        !isE2ETest(labels) && hasPathSegment(labels, "components"),
+        !isE2ETest(labels) &&
+        (hasPathSegment(labels, "components") ||
+          (hasPathSegment(labels, "features") &&
+            !hasFeatureIntegrationSegment(labels))),
     },
     core: {
       name: coreName,

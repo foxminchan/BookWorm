@@ -62,6 +62,28 @@ describe("ReviewList", () => {
     expect(screen.getByText("Bob Johnson")).toBeInTheDocument();
   });
 
+  it("should handle reviews with null firstName and lastName", () => {
+    const reviews = [
+      {
+        ...mockReviews[0]!,
+        firstName: null,
+        lastName: null,
+        comment: "Anonymous review",
+      },
+    ];
+
+    renderWithProviders(
+      <ReviewList
+        reviews={reviews}
+        currentPage={1}
+        totalPages={1}
+        onPageChange={mockOnPageChange}
+      />,
+    );
+
+    expect(screen.getByText("Anonymous review")).toBeInTheDocument();
+  });
+
   it("should display review comments", () => {
     const reviews = [
       { ...mockReviews[0]!, comment: "Excellent book! Highly recommended." },
