@@ -45,7 +45,13 @@ public static class Components
     {
         public const string ContainerApp = "aca";
         public const string EntraId = "entra";
-        public const string EntraAgentIdentities = "entra-agent-identities";
+
+        public static class AgentIdentities
+        {
+            public const string Blueprint = "entra-agent-blueprint";
+            public const string Chat = "entra-chat-agent";
+            public const string Rating = "entra-rating-agent";
+        }
 
         public static class DurableTask
         {

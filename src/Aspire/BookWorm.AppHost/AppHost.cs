@@ -83,10 +83,7 @@ var presidioAnonymizer = builder
 
 // Add Azure Entra ID and Agent Identities
 var entraId = builder.AddEntraId(Components.Azure.EntraId).InGroup(ResourceGroups.Security);
-var entraAgentIdentities = builder.AddEntraAgentIdentities(
-    Components.Azure.EntraAgentIdentities,
-    entraId
-);
+var entraAgentIdentities = builder.AddEntraAgentIdentities(entraId);
 
 // Add services and their dependencies
 var catalogApi = builder
@@ -151,7 +148,10 @@ var chatApi = builder
     .WithReference(mcp)
     .WaitFor(mcp)
     .WithEntraId(entraId)
-    .WithEntraAgentIdentity(entraAgentIdentities, "chatAgentId", (Services.Rating, "ratingAgentId"))
+    .WithEntraAgentIdentity(
+        entraAgentIdentities?.Chat,
+        (Services.Rating, entraAgentIdentities?.Rating)
+    )
     .WithReference(presidioAnalyzer)
     .WaitFor(presidioAnalyzer)
     .WithReference(presidioAnonymizer)
@@ -174,7 +174,7 @@ var ratingApi = builder
     .WithReference(broker)
     .WaitFor(broker)
     .WithEntraId(entraId)
-    .WithEntraAgentIdentity(entraAgentIdentities, "ratingAgentId")
+    .WithEntraAgentIdentity(entraAgentIdentities?.Rating)
     .WithReference(presidioAnalyzer)
     .WaitFor(presidioAnalyzer)
     .WithReference(presidioAnonymizer)
