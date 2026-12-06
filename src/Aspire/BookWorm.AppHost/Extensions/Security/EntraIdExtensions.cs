@@ -1,20 +1,30 @@
+using Aspire.Hosting.Azure.EntraId.Provisioning;
+using Azure.Provisioning.Expressions;
+
 namespace BookWorm.AppHost.Extensions.Security;
+
+internal sealed record EntraAgentIdentities(
+    IResourceBuilder<EntraIdApplicationResource> Chat,
+    IResourceBuilder<EntraIdApplicationResource> Rating
+);
 
 internal static partial class EntraIdExtensions
 {
+    private const string TokenExchangeAudience = "api://AzureADTokenExchange";
+
     extension(IDistributedApplicationBuilder builder)
     {
         /// <summary>
-        ///     Adds a Bicep-provisioned Microsoft Graph deployment for Entra Agent Identity
-        ///     registrations (blueprint, Chat agent, and Rating agent) when publishing to Azure.
+        ///     Adds Microsoft Entra ID application registrations for Agent Identities
+        ///     (blueprint, Chat agent, and Rating agent) with federated identity credentials
+        ///     trusting the parent Entra ID service principal when publishing to Azure.
         /// </summary>
-        /// <param name="name">The name of the Bicep template resource.</param>
         /// <param name="entraId">The parent Entra ID application resource builder.</param>
         /// <returns>
-        ///     An <see cref="IResourceBuilder{AzureBicepResource}" /> when in publish mode; otherwise, <see langword="null" />.
+        ///     An <see cref="EntraAgentIdentities" /> record containing the provisioned agent identity
+        ///     resources when in publish mode; otherwise, <see langword="null" />.
         /// </returns>
-        public IResourceBuilder<AzureBicepResource>? AddEntraAgentIdentities(
-            [ResourceName] string name,
+        public EntraAgentIdentities? AddEntraAgentIdentities(
             IResourceBuilder<EntraIdApplicationResource> entraId
         )
         {
@@ -23,14 +33,75 @@ internal static partial class EntraIdExtensions
                 return null;
             }
 
+            var parentServicePrincipalId = entraId.GetOutput("servicePrincipalId");
+
+            builder
+                .AddAgentIdentityApplication(
+                    Components.Azure.AgentIdentities.Blueprint,
+                    "BookWorm Agent Identity Blueprint",
+                    "bookworm-parent-blueprint-fic",
+                    parentServicePrincipalId
+                )
+                .InGroup(ResourceGroups.Security);
+
+            var chat = builder
+                .AddAgentIdentityApplication(
+                    Components.Azure.AgentIdentities.Chat,
+                    "BookWorm Chat Agent",
+                    "bookworm-chat-agent-fic",
+                    parentServicePrincipalId
+                )
+                .InGroup(ResourceGroups.Security);
+
+            var rating = builder
+                .AddAgentIdentityApplication(
+                    Components.Azure.AgentIdentities.Rating,
+                    "BookWorm Rating Agent",
+                    "bookworm-rating-agent-fic",
+                    parentServicePrincipalId
+                )
+                .InGroup(ResourceGroups.Security);
+
+            return new(chat, rating);
+        }
+
+        private IResourceBuilder<EntraIdApplicationResource> AddAgentIdentityApplication(
+            [ResourceName] string name,
+            string displayName,
+            string federatedCredentialName,
+            BicepOutputReference parentServicePrincipalId
+        )
+        {
             return builder
-                .AddBicepTemplate(name, "Infra/entra-agent-identities.bicep")
-                .WithParameter("tenantId", entraId.Resource.TenantIdOutputReference)
-                .WithParameter("parentServicePrincipalId", entraId.GetOutput("servicePrincipalId"))
-                .WithParameter(
-                    "uniqueSuffix",
-                    $"{builder.Environment.EnvironmentName.ToLowerInvariant()}-{name}"
-                );
+                .AddEntraIdApplication(name)
+                .ConfigureInfrastructure(infrastructure =>
+                {
+                    var parentSpIdParameter = parentServicePrincipalId.AsProvisioningParameter(
+                        infrastructure
+                    );
+
+                    var application = infrastructure
+                        .GetProvisionableResources()
+                        .OfType<MicrosoftGraphApplication>()
+                        .Single(r => r.BicepIdentifier == "application");
+
+                    application.DisplayName = displayName;
+
+                    var fic = new MicrosoftGraphFederatedIdentityCredential("parentFic")
+                    {
+                        Name = BicepFunction.Interpolate(
+                            $"{application.UniqueName}/{federatedCredentialName}"
+                        ),
+                        Issuer = BicepFunction.Interpolate(
+                            $"https://login.microsoftonline.com/{BicepFunction.GetTenant().TenantId}/v2.0"
+                        ),
+                        Subject = parentSpIdParameter,
+                        Audiences = { TokenExchangeAudience },
+                    };
+                    fic.DependsOn.Add(application);
+
+                    infrastructure.Add(fic);
+                });
         }
 
         /// <summary>

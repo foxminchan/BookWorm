@@ -32,35 +32,42 @@ internal static partial class EntraIdExtensions
         }
 
         /// <summary>
-        ///     Injects <c>AgentIdentities</c> configuration outputs from the Bicep-provisioned
-        ///     Entra Agent Identities resource into the .NET resource.
+        ///     Injects <c>AgentIdentities</c> configuration outputs from the provisioned
+        ///     Entra Agent Identity resources into the .NET resource.
         /// </summary>
-        /// <param name="agentIdentities">The Bicep agent identities resource builder, or <see langword="null" /> in run mode.</param>
-        /// <param name="defaultAgentOutputName">The Bicep output name for <c>AgentIdentities:DefaultAgentId</c>.</param>
-        /// <param name="agentOverrides">Optional per-service agent ID overrides mapped to Bicep output names.</param>
+        /// <param name="defaultAgentIdentity">
+        ///     The default agent identity resource builder for <c>AgentIdentities:DefaultAgentId</c>,
+        ///     or <see langword="null" /> in run mode.
+        /// </param>
+        /// <param name="agentOverrides">Optional per-service agent identity overrides.</param>
         /// <returns>The resource builder for method chaining.</returns>
         public IResourceBuilder<TResource> WithEntraAgentIdentity(
-            IResourceBuilder<AzureBicepResource>? agentIdentities,
-            string defaultAgentOutputName,
-            params (string ServiceKey, string OutputName)[] agentOverrides
+            IResourceBuilder<EntraIdApplicationResource>? defaultAgentIdentity,
+            params (
+                string ServiceKey,
+                IResourceBuilder<EntraIdApplicationResource>? AgentIdentity
+            )[] agentOverrides
         )
         {
-            if (agentIdentities is null)
+            if (defaultAgentIdentity is null)
             {
                 return builder;
             }
 
             builder.WithEnvironment(
                 "AgentIdentities__DefaultAgentId",
-                agentIdentities.GetOutput(defaultAgentOutputName)
+                defaultAgentIdentity.Resource.ClientIdOutputReference
             );
 
-            foreach (var (serviceKey, outputName) in agentOverrides)
+            foreach (var (serviceKey, agentIdentity) in agentOverrides)
             {
-                builder.WithEnvironment(
-                    $"AgentIdentities__Agents__{serviceKey}",
-                    agentIdentities.GetOutput(outputName)
-                );
+                if (agentIdentity is not null)
+                {
+                    builder.WithEnvironment(
+                        $"AgentIdentities__Agents__{serviceKey}",
+                        agentIdentity.Resource.ClientIdOutputReference
+                    );
+                }
             }
 
             return builder;
