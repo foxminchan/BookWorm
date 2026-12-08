@@ -78,7 +78,7 @@ case "$app" in
       proxy_port="${STOREFRONT_PROXY_PORT:-3024}"
       url="${STOREFRONT_URL:-http://localhost:${proxy_port}}"
       max_wait="${STOREFRONT_WAIT_SECONDS:-60}"
-      routes=(/shop /about /shipping /returns /categories /publishers /account /account/orders /checkout /checkout/confirmation)
+      routes=(/shop /shop/18f918e7-8b9a-4e8c-a1d2-0e3f4a5b6c7d /about /shipping /returns /categories /publishers /account /account/orders /checkout /checkout/confirmation)
     else
       proxy_port="${COMMERCE_PROXY_PORT:-3024}"
       url="${COMMERCE_URL:-http://localhost:${proxy_port}}"

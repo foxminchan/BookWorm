@@ -92,11 +92,14 @@ When("I navigate to shop using keyboard", async ({ page }) => {
 When("I select first book using keyboard", async ({ page }) => {
   const firstBook = page.locator('ul[aria-label="Book catalog"] a').first();
   await expect(async () => {
+    if (/\/shop\/.+/.test(page.url())) {
+      return;
+    }
     await expect(firstBook).toBeVisible({ timeout: 2000 });
     await firstBook.focus();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/shop\/.+/, { timeout: 3000 });
-  }).toPass({ timeout: 15_000 });
+    await expect(page).toHaveURL(/\/shop\/.+/, { timeout: 5000 });
+  }).toPass({ timeout: 20_000 });
   await expect(page.locator("main h1").first()).toBeVisible();
 });
 

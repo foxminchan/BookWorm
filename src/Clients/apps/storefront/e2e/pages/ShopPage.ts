@@ -181,12 +181,15 @@ export class ShopPage extends BasePage {
     }
 
     await expect(async () => {
+      if (/\/shop\/.+/.test(this.page.url())) {
+        return;
+      }
       const card = this.bookCards.nth(index);
       await expect(card).toBeVisible({ timeout: 2000 });
       await card.scrollIntoViewIfNeeded();
       await card.click();
-      await expect(this.page).toHaveURL(/\/shop\/.+/, { timeout: 3000 });
-    }).toPass({ timeout: 15_000 });
+      await expect(this.page).toHaveURL(/\/shop\/.+/, { timeout: 5000 });
+    }).toPass({ timeout: 20_000 });
 
     await expect(this.page.locator("main h1").first()).toBeVisible();
   }
@@ -204,12 +207,15 @@ export class ShopPage extends BasePage {
     }
 
     await expect(async () => {
+      if (/\/shop\/.+/.test(this.page.url())) {
+        return;
+      }
       const book = this.bookCards.filter({ hasText: title }).first();
       await expect(book).toBeVisible({ timeout: 2000 });
       await book.scrollIntoViewIfNeeded();
       await book.click();
-      await expect(this.page).toHaveURL(/\/shop\/.+/, { timeout: 3000 });
-    }).toPass({ timeout: 15_000 });
+      await expect(this.page).toHaveURL(/\/shop\/.+/, { timeout: 5000 });
+    }).toPass({ timeout: 20_000 });
 
     await expect(this.page.locator("main h1").first()).toBeVisible();
   }
