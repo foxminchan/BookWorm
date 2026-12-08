@@ -7,7 +7,7 @@ workflows:
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/github-script@v9.0.0'
-        - 'github/gh-aw-actions@v1.2.2'
+        - 'github/gh-aw-actions@v1.4.8'
     '.github/workflows/apphost-cd.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
@@ -34,7 +34,7 @@ workflows:
         - 'actions/github-script@v9.0.0'
         - 'actions/setup-node@v7.1.0'
         - 'actions/upload-artifact@v7.0.2'
-        - 'github/gh-aw-actions@v1.2.2'
+        - 'github/gh-aw-actions@v1.4.8'
     '.github/workflows/copilot-setup-steps.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-dotnet@v6.1.0'
@@ -64,7 +64,7 @@ workflows:
         - 'actions/github-script@v9.0.0'
         - 'actions/setup-node@v7.1.0'
         - 'actions/upload-artifact@v7.0.2'
-        - 'github/gh-aw-actions@v1.2.2'
+        - 'github/gh-aw-actions@v1.4.8'
     '.github/workflows/pr-validation.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
@@ -256,9 +256,9 @@ dependencies:
         commit: 'sha1-915412ff23e8b7659517e607487dbeae018f2934'
         owner_id: 9919
         repo_id: 259445878
-    'github/gh-aw-actions@v1.2.2':
-        ref: 'v1.2.2'
-        commit: 'sha1-53d0749e19424a918acd82b4d140264ce48f2f14'
+    'github/gh-aw-actions@v1.4.8':
+        ref: 'v1.4.8'
+        commit: 'sha1-77d9990c6365a3aec005be071518ac236abafce5'
         owner_id: 9919
         repo_id: 1156386970
     'jdx/mise-action@v5.3.0':
