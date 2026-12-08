@@ -105,9 +105,7 @@ export function FilterSection({
       <FieldSet
         id={`${sectionId}-filter-list`}
         className={`gap-1 border-none p-0 transition-all duration-300 ease-in-out ${
-          isExpanded
-            ? "max-h-96 overflow-y-auto"
-            : "max-h-56 overflow-hidden"
+          isExpanded ? "max-h-96 overflow-y-auto" : "max-h-56 overflow-hidden"
         }`}
       >
         <FieldLegend className="sr-only">{title} filters</FieldLegend>

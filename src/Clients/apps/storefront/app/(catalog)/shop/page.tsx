@@ -131,7 +131,8 @@ export async function generateMetadata({
       orderBy: sortParams.orderBy,
       isDescending: sortParams.isDescending,
     });
-    hasNextPage = (booksData?.totalCount ?? 0) > currentPage * SHOP_ITEMS_PER_PAGE;
+    hasNextPage =
+      (booksData?.totalCount ?? 0) > currentPage * SHOP_ITEMS_PER_PAGE;
   } catch {
     hasNextPage = false;
   }

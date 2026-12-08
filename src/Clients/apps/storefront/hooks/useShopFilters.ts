@@ -34,10 +34,7 @@ export function useShopFilters() {
     parsePageParam(searchParams.get("page")),
   );
   const [priceRange, setPriceRange] = useState<number[]>(() =>
-    parsePriceRange(
-      searchParams.get("minPrice"),
-      searchParams.get("maxPrice"),
-    ),
+    parsePriceRange(searchParams.get("minPrice"), searchParams.get("maxPrice")),
   );
   const [selectedAuthors, setSelectedAuthors] = useState<string[]>(() => {
     const authorParam = searchParams.get("author");
