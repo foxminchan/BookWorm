@@ -9,6 +9,7 @@ import {
   LoginPage,
   OrdersPage,
   ReviewsPage,
+  SimpleCatalogPage,
 } from "../pages";
 
 /**
@@ -21,6 +22,7 @@ type BddFixtures = {
   ordersPage: OrdersPage;
   customersPage: CustomersPage;
   reviewsPage: ReviewsPage;
+  simpleCatalogPage: SimpleCatalogPage;
   testData: typeof testData;
   urls: typeof urls;
   scenarioData: Record<string, unknown>;
@@ -48,6 +50,9 @@ export const test = base.extend<BddFixtures>({
   },
   reviewsPage: async ({ page }, use) => {
     await use(new ReviewsPage(page));
+  },
+  simpleCatalogPage: async ({ page }, use) => {
+    await use(new SimpleCatalogPage(page));
   },
   testData: async ({}, use) => {
     await use(testData);

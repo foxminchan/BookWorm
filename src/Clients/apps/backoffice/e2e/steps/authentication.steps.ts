@@ -39,3 +39,14 @@ Then("my session should be cleared", async ({ scenarioData }) => {
     .poll(() => scenarioData.isAuthenticated, { timeout: 5000 })
     .toBeFalsy();
 });
+
+Then("I should see the access denied alert", async ({ page }) => {
+  const alert = page.getByRole("alert");
+  await expect(alert).toBeVisible();
+  await expect(alert.getByText("Access Denied")).toBeVisible();
+  await expect(
+    alert.getByText(
+      "Your account does not have administrator or business user permissions to access BookWorm Backoffice.",
+    ),
+  ).toBeVisible();
+});

@@ -93,6 +93,7 @@ async function setupAuthenticatedSession(
     signOutPromise;
 
   await page.reload();
+  await expect(page.locator('header a[href="/basket"]').first()).toBeVisible();
 }
 
 // Background / OAuth mocks
@@ -141,7 +142,7 @@ Given("I am not logged in", async ({ page }) => {
 
 When("I navigate to {string}", async ({ page }, path: string) => {
   await page.goto(path);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
 });
 
 Then("the basket icon should not be visible in header", async ({ page }) => {
@@ -182,7 +183,7 @@ When("I select {string}", async ({ page }, option: string) => {
     .first();
   await menuItem.click();
   if (!isAuthRedirect) {
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
   }
 });
 
@@ -219,7 +220,6 @@ Then("I should be logged out", async ({ page }) => {
 
 Then("I should be redirected to homepage", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
-  await page.waitForLoadState("networkidle");
 });
 
 Then("I should be redirected to the homepage", async ({ page }) => {

@@ -78,16 +78,16 @@ export class ShopPage extends BasePage {
   // Actions
   async navigate(): Promise<void> {
     await this.goto(this.path);
+    await expect(this.bookCards.first()).toBeVisible();
   }
 
   async search(query: string): Promise<void> {
-    if (!(await this.searchInput.first().isVisible())) {
-      await this.searchButton.hover();
+    await expect(async () => {
       if (!(await this.searchInput.first().isVisible())) {
         await this.searchButton.click();
       }
-      await this.searchInput.first().waitFor({ state: "visible" });
-    }
+      await expect(this.searchInput.first()).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
     await this.searchInput.first().fill(query);
     await this.searchInput.first().press("Enter");
     await this.waitForPageLoad();
@@ -105,14 +105,15 @@ export class ShopPage extends BasePage {
       .first();
     if (!(await checkbox.isVisible())) {
       const showMore = this.filterSection
-        .locator('button:has-text("Show More")')
+        .getByRole("button", { name: "Show More" })
         .first();
       if (await showMore.isVisible()) {
         await showMore.click();
       }
     }
     await checkbox.click();
-    await this.waitForPageLoad();
+    await expect(checkbox).toBeChecked();
+    await expect(this.page).toHaveURL(/category=/);
   }
 
   async selectPublisherFilter(publisherName: string): Promise<void> {
@@ -120,7 +121,8 @@ export class ShopPage extends BasePage {
       .getByRole("checkbox", { name: publisherName })
       .first();
     await checkbox.click();
-    await this.waitForPageLoad();
+    await expect(checkbox).toBeChecked();
+    await expect(this.page).toHaveURL(/publisher=/);
   }
 
   async setPriceRange(min: number, max: number): Promise<void> {
@@ -165,36 +167,56 @@ export class ShopPage extends BasePage {
   async clearFilters(): Promise<void> {
     if (await this.clearFiltersButton.isVisible()) {
       await this.clearFiltersButton.click();
-      await this.waitForPageLoad();
+      await expect(this.page).not.toHaveURL(/category=|publisher=/);
     }
   }
 
   async clickBook(index: number = 0): Promise<void> {
-    await this.bookCards.first().waitFor({ state: "visible" });
-    const cards = await this.bookCards.all();
-    if (cards.length > index) {
-      await cards[index]!.click();
-      await expect(this.page).toHaveURL(/\/shop\/.+/);
-      await expect(this.page.locator("main h1").first()).toBeVisible();
-    } else {
+    await expect(this.bookCards.first()).toBeVisible();
+    const count = await this.bookCards.count();
+    if (count <= index) {
       throw new Error(
-        `Book card at index ${index} not found. Total cards: ${cards.length}.`,
+        `Book card at index ${index} not found. Total cards: ${count}.`,
       );
     }
+
+    await expect(async () => {
+      if (/\/shop\/.+/.test(this.page.url())) {
+        return;
+      }
+      const card = this.bookCards.nth(index);
+      await expect(card).toBeVisible({ timeout: 2000 });
+      await card.scrollIntoViewIfNeeded();
+      await card.click();
+      await expect(this.page).toHaveURL(/\/shop\/.+/, { timeout: 5000 });
+    }).toPass({ timeout: 20_000 });
+
+    await expect(this.page.locator("main h1").first()).toBeVisible();
   }
 
   async clickBookByTitle(title: string): Promise<void> {
-    await this.bookCards.first().waitFor({ state: "visible" });
-    let book = this.bookCards.filter({ hasText: title }).first();
-    if (!(await book.isVisible())) {
-      await this.page.goto(`/shop?search=${encodeURIComponent(title)}`);
-      await this.page.waitForLoadState("networkidle");
-      await this.bookCards.first().waitFor({ state: "visible" });
-      book = this.bookCards.filter({ hasText: title }).first();
+    await expect(this.bookCards.first()).toBeVisible();
+    const initialBook = this.bookCards.filter({ hasText: title }).first();
+    if (!(await initialBook.isVisible())) {
+      const searchPath = `/shop?search=${encodeURIComponent(title)}`;
+      try {
+        await this.page.goto(searchPath);
+      } catch {
+        await this.page.goto(searchPath);
+      }
     }
-    await book.scrollIntoViewIfNeeded();
-    await book.click();
-    await expect(this.page).toHaveURL(/\/shop\/.+/);
+
+    await expect(async () => {
+      if (/\/shop\/.+/.test(this.page.url())) {
+        return;
+      }
+      const book = this.bookCards.filter({ hasText: title }).first();
+      await expect(book).toBeVisible({ timeout: 2000 });
+      await book.scrollIntoViewIfNeeded();
+      await book.click();
+      await expect(this.page).toHaveURL(/\/shop\/.+/, { timeout: 5000 });
+    }).toPass({ timeout: 20_000 });
+
     await expect(this.page.locator("main h1").first()).toBeVisible();
   }
 

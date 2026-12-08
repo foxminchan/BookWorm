@@ -2,15 +2,16 @@ import { expect } from "@playwright/test";
 
 import { Given, Then, When } from "./fixtures";
 
-let previousItemCount = 0;
-
 Given("I am on the basket page", async ({ basketPage }) => {
   await basketPage.navigate();
 });
 
-Given("I note the current basket item count", async ({ basketPage }) => {
-  previousItemCount = await basketPage.getItemCount();
-});
+Given(
+  "I note the current basket item count",
+  async ({ basketPage, scenarioData }) => {
+    scenarioData.previousItemCount = await basketPage.getItemCount();
+  },
+);
 
 Then(
   "I should see at least {int} item in the basket",
@@ -52,20 +53,21 @@ When("I cancel the removal", async ({ basketPage }) => {
   await basketPage.cancelRemoveButton.click();
 });
 
-When("I confirm the removal", async ({ page, basketPage }) => {
+When("I confirm the removal", async ({ basketPage }) => {
   await basketPage.confirmRemoveButton.click();
-  await page.waitForTimeout(500);
+  await expect(basketPage.removeItemDialog).toBeHidden();
 });
 
 Then("the item should remain in the basket", async ({ basketPage }) => {
-  await expect(basketPage.removeItemDialog).not.toBeVisible();
+  await expect(basketPage.removeItemDialog).toBeHidden();
   const count = await basketPage.getItemCount();
   expect(count).toBeGreaterThan(0);
 });
 
 Then(
   "the basket item count should decrease by {int}",
-  async ({ basketPage }, decrement: number) => {
+  async ({ basketPage, scenarioData }, decrement: number) => {
+    const previousItemCount = Number(scenarioData.previousItemCount ?? 0);
     await expect(basketPage.basketItems).toHaveCount(
       previousItemCount - decrement,
     );

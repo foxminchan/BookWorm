@@ -10,7 +10,7 @@ import { Given, Then, When } from "./fixtures";
 // Background steps
 Given("the storefront application is running", async ({ page }) => {
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
+  await expect(page.locator("main")).toBeVisible();
 });
 
 Given("the catalog has available books", async ({ shopPage }) => {
@@ -114,11 +114,13 @@ Then(
 
 // Button clicks — canonical "I click {string}" step
 When("I click {string}", async ({ page }, buttonText: string) => {
-  const button = page
-    .locator(`button:has-text("${buttonText}"), a:has-text("${buttonText}")`)
+  const control = page
+    .getByRole("button", { name: buttonText })
+    .or(page.getByRole("link", { name: buttonText }))
+    .or(page.getByRole("button").filter({ hasText: buttonText }))
+    .or(page.getByRole("link").filter({ hasText: buttonText }))
     .first();
-  await button.click();
-  await page.waitForTimeout(500);
+  await control.click();
 });
 
 // URL assertions
@@ -175,13 +177,8 @@ Then(
 );
 
 Then("there should be no checkout button visible", async ({ page }) => {
-  const checkoutButton = page.locator(
-    'button:has-text("Checkout"), button:has-text("Proceed to Checkout")',
-  );
-  await expect(checkoutButton).not.toBeVisible();
-});
-
-// Wait for elements
-When("I wait for {int} seconds", async ({ page }, seconds: number) => {
-  await page.waitForTimeout(seconds * 1000);
+  const checkoutButton = page.getByRole("button", {
+    name: /Checkout|Proceed to Checkout/,
+  });
+  await expect(checkoutButton).toBeHidden();
 });

@@ -152,27 +152,28 @@ Given("the API gateway is not configured", async ({ page }) => {
 
 Given("I am on any page", async ({ page }) => {
   await page.goto("/shop");
-  await page.waitForLoadState("networkidle");
+  await expect(page.locator("main")).toBeVisible();
 });
 
 // Opening chatbot
 When("I click {string} button", async ({ page }, buttonText: string) => {
+  const chatTrigger = page.locator("[data-copilot-chat-trigger]");
+  await expect(chatTrigger).toBeVisible();
   await page
-    .locator("[data-copilot-chat-trigger]")
-    .waitFor({ state: "visible" });
-  await page.locator(`button:has-text("${buttonText}")`).first().click();
-  await page.waitForTimeout(500);
+    .getByRole("button", { name: buttonText })
+    .or(page.getByRole("button").filter({ hasText: buttonText }))
+    .first()
+    .click();
 });
 
 When(
   "I click the floating chat button with label {string}",
   async ({ page }, ariaLabel: string) => {
     const btn = page
-      .locator(`button[aria-label="${ariaLabel}"]`)
+      .getByRole("button", { name: ariaLabel })
       .or(page.locator("[data-copilot-chat-trigger]"))
       .first();
     await btn.click();
-    await page.waitForTimeout(500);
   },
 );
 
@@ -183,30 +184,26 @@ When("I click the floating chat button", async ({ page }) => {
     )
     .first()
     .click();
-  await page.waitForTimeout(500);
 });
 
 When("I click the unauthenticated chat button", async ({ page }) => {
   await page
-    .locator('button[aria-label="Open chat - sign in required"]')
+    .getByRole("button", { name: "Open chat - sign in required" })
     .click();
-  await page.waitForTimeout(300);
 });
 
 When("I click the disabled chat button", async ({ page }) => {
   await page
-    .locator(
-      'button[aria-label="Chat feature coming soon - click to learn more"]',
-    )
+    .getByRole("button", {
+      name: "Chat feature coming soon - click to learn more",
+    })
     .click();
-  await page.waitForTimeout(300);
 });
 
 When("I click the gateway-unavailable chat button", async ({ page }) => {
   await page
-    .locator('button[aria-label="Open chat - feature currently unavailable"]')
+    .getByRole("button", { name: "Open chat - feature currently unavailable" })
     .click();
-  await page.waitForTimeout(300);
 });
 
 Then("the AI chatbot dialog should open", async ({ page }) => {
@@ -282,7 +279,7 @@ When("I send the message", async ({ page }) => {
     )
     .last()
     .click();
-  await page.waitForTimeout(1000);
+  await expect(page.locator("dialog[open]").first()).toBeVisible();
 });
 
 When("I send a message", async ({ page }) => {
@@ -296,7 +293,7 @@ When("I send a message", async ({ page }) => {
     )
     .last()
     .click();
-  await page.waitForTimeout(1000);
+  await expect(page.locator("dialog[open]").first()).toBeVisible();
 });
 
 Then("I should receive AI-generated book recommendations", async ({ page }) => {
@@ -316,7 +313,7 @@ Given("I have sent multiple messages", async ({ page }) => {
     .last();
   await input.fill("Hello");
   await input.press("Enter");
-  await page.waitForTimeout(300);
+  await expect(page.locator("dialog[open]").getByText("Hello")).toBeVisible();
 });
 
 When("I scroll up in the chat", async ({ page }) => {
@@ -412,7 +409,6 @@ When("I send another message", async ({ page }) => {
     )
     .last()
     .click();
-  await page.waitForTimeout(500);
 });
 
 Then("I should see a rate limit message", async ({ page }) => {

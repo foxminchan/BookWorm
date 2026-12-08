@@ -6,8 +6,9 @@ import { Then, When } from "./fixtures";
  * Catalog/Books management step definitions
  */
 
-When("the books page loads", async ({ page }) => {
-  await page.waitForLoadState("networkidle");
+When("the books page loads", async ({ booksPage }) => {
+  await booksPage.assertIsBooksPage();
+  await expect(booksPage.tableRows.first()).toBeVisible();
 });
 
 When("I click the {string} button", async ({ page }, buttonText: string) => {
@@ -15,7 +16,6 @@ When("I click the {string} button", async ({ page }, buttonText: string) => {
     .getByRole("button", { name: buttonText })
     .or(page.getByRole("link", { name: buttonText }));
   await buttonOrLink.click();
-  await page.waitForLoadState("networkidle");
 });
 
 When("I expand the book filters", async ({ booksPage }) => {
@@ -38,7 +38,8 @@ When(
 );
 
 When("I search for a book by title", async ({ booksPage, scenarioData }) => {
-  const searchQuery = (scenarioData.searchQuery as string) || "Test";
+  const searchQuery = (scenarioData.searchQuery as string) || "Great";
+  scenarioData.searchQuery = searchQuery;
   await booksPage.searchBooks(searchQuery);
 });
 
@@ -50,11 +51,14 @@ When("I click the edit button for the first book", async ({ booksPage }) => {
   await booksPage.editFirstBook();
 });
 
-When("I update the book name", async ({ page, testData, scenarioData }) => {
-  const newName = testData.book.name();
-  scenarioData.updatedName = newName;
-  await page.fill("#book-name", newName);
-});
+When(
+  "I update the book name",
+  async ({ booksPage, testData, scenarioData }) => {
+    const newName = testData.book.name();
+    scenarioData.updatedName = newName;
+    await booksPage.nameInput.fill(newName);
+  },
+);
 
 When("I click the delete button for the first book", async ({ booksPage }) => {
   await booksPage.deleteFirstBook();
@@ -72,8 +76,8 @@ When("I leave required fields empty", async () => {
   // Leave form fields at default empty state
 });
 
-Then("I should see the books table", async ({ page }) => {
-  await expect(page.locator("table")).toBeVisible();
+Then("I should see the books table", async ({ booksPage }) => {
+  await expect(booksPage.booksTable).toBeVisible();
 });
 
 Then("I should see the filter toggle button", async ({ page }) => {
@@ -92,26 +96,29 @@ Then(
     const createdBook = scenarioData.createdBook as
       { name: string } | undefined;
     if (createdBook) {
-      const exists = await booksPage.bookExists(createdBook.name);
-      expect(exists).toBeTruthy();
+      await booksPage.assertBookVisible(createdBook.name);
     }
   },
 );
 
 Then("I should see only matching books", async ({ booksPage }) => {
+  await expect(booksPage.tableRows.first()).toBeVisible();
   const count = await booksPage.getBooksCount();
-  expect(count).toBeGreaterThanOrEqual(0);
+  expect(count).toBeGreaterThan(0);
 });
 
-Then("the results should be filtered", async ({ page }) => {
-  await page.waitForLoadState("networkidle");
+Then("the results should be filtered", async ({ booksPage, scenarioData }) => {
+  const searchQuery = (scenarioData.searchQuery as string) || "Great";
+  await expect(booksPage.searchInput).toHaveValue(searchQuery);
+  await expect(booksPage.tableRows.first()).toBeVisible();
 });
 
 Then("I should see {string} message", async ({ page }, message: string) => {
-  await expect(page.locator(`text=${message}`).first()).toBeVisible();
+  await expect(page.getByText(message).first()).toBeVisible();
 });
 
 Then("the books table should be empty", async ({ booksPage }) => {
+  await expect(booksPage.emptyStateCell).toBeVisible();
   const count = await booksPage.getBooksCount();
   expect(count).toBe(0);
 });
@@ -126,14 +133,14 @@ Then(
     const updatedName = scenarioData.updatedName as string | undefined;
     if (updatedName) {
       await booksPage.searchBooks(updatedName);
-      const exists = await booksPage.bookExists(updatedName);
-      expect(exists).toBeTruthy();
+      await booksPage.assertBookVisible(updatedName);
     }
   },
 );
 
-Then("the book should be removed from the list", async ({ page }) => {
-  await page.waitForLoadState("networkidle");
+Then("the book should be removed from the list", async ({ booksPage }) => {
+  await expect(booksPage.confirmDialog).toBeHidden();
+  await expect(booksPage.booksTable).toBeVisible();
 });
 
 Then("the book should remain in the list", async ({ booksPage }) => {

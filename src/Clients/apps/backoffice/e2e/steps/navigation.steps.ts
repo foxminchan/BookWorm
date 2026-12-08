@@ -8,8 +8,7 @@ import { Given, Then, When } from "./fixtures";
  */
 
 Then("I should see the dashboard statistics", async ({ dashboardPage }) => {
-  const statsCount = await dashboardPage.getStatsCount();
-  expect(statsCount).toBe(4);
+  await dashboardPage.assertDashboardStatsVisible();
 });
 
 Given("I am using a mobile device", async ({ page }) => {
@@ -18,7 +17,6 @@ Given("I am using a mobile device", async ({ page }) => {
 
 When("I access the backoffice", async ({ page }) => {
   await page.goto(BASE_PATH);
-  await page.waitForLoadState("networkidle");
 });
 
 Then("I should see a mobile blocker message", async ({ page }) => {
@@ -31,8 +29,7 @@ Then("I should see a mobile blocker message", async ({ page }) => {
 });
 
 Then("I should not see the main content", async ({ page }) => {
-  const isNavVisible = await page
-    .locator('nav[aria-label="Main navigation"]')
-    .isVisible();
-  expect(isNavVisible).toBeFalsy();
+  await expect(
+    page.getByRole("navigation", { name: "Main navigation" }),
+  ).toBeHidden();
 });

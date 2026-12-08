@@ -109,21 +109,21 @@ Then(
 );
 
 When("I click {string}", async ({ page }, buttonText: string) => {
-  const button = page
-    .locator(`button:has-text("${buttonText}"), a:has-text("${buttonText}")`)
+  const control = page
+    .getByRole("button", { name: buttonText })
+    .or(page.getByRole("link", { name: buttonText }))
     .first();
-  await button.click();
-  await page.waitForTimeout(300);
+  await control.click();
 });
 
 Then("I should see {string} message", async ({ page }, message: string) => {
-  const element = page.locator(`:has-text("${message}")`).first();
-  await expect(element).toBeVisible();
+  await expect(page.getByText(message).first()).toBeVisible();
 });
 
 Then("I should see {string} link", async ({ page }, linkText: string) => {
-  const link = page.locator(`a:has-text("${linkText}")`).first();
-  await expect(link).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: linkText }).first(),
+  ).toBeVisible();
 });
 
 Then("I should be logged out", async ({ page }) => {

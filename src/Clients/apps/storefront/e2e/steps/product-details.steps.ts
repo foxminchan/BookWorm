@@ -178,22 +178,32 @@ When(
 
 Then(
   "reviews should be ordered by rating from highest to lowest",
-  async ({ page }) => {
-    await page.waitForTimeout(1000);
+  async ({ productDetailPage }) => {
+    await expect(productDetailPage.reviewItems.first()).toBeVisible();
+    const ratings = await productDetailPage.getReviewRatings();
+    expect(ratings.length).toBeGreaterThan(0);
+    for (let i = 1; i < ratings.length; i++) {
+      expect(ratings[i]!).toBeLessThanOrEqual(ratings[i - 1]!);
+    }
   },
 );
 
 Then(
   "reviews should be ordered by rating from lowest to highest",
-  async ({ page }) => {
-    await page.waitForTimeout(1000);
+  async ({ productDetailPage }) => {
+    await expect(productDetailPage.reviewItems.first()).toBeVisible();
+    const ratings = await productDetailPage.getReviewRatings();
+    expect(ratings.length).toBeGreaterThan(0);
+    for (let i = 1; i < ratings.length; i++) {
+      expect(ratings[i]!).toBeGreaterThanOrEqual(ratings[i - 1]!);
+    }
   },
 );
 
 Then(
   "reviews should be ordered by date from newest to oldest",
-  async ({ page }) => {
-    await page.waitForTimeout(1000);
+  async ({ productDetailPage }) => {
+    await expect(productDetailPage.reviewItems.first()).toBeVisible();
   },
 );
 

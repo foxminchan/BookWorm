@@ -6,8 +6,9 @@ import { Given, Then, When, expectTableColumns } from "./fixtures";
  * Review management step definitions
  */
 
-When("the reviews page loads", async ({ page }) => {
-  await page.waitForLoadState("networkidle");
+When("the reviews page loads", async ({ reviewsPage }) => {
+  await reviewsPage.assertIsReviewsPage();
+  await expect(reviewsPage.bookSelectTrigger).toBeVisible();
 });
 
 When(

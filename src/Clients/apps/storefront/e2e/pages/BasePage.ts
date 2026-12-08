@@ -14,7 +14,18 @@ export abstract class BasePage {
    * Navigate to specific URL
    */
   async goto(path: string): Promise<void> {
-    await this.page.goto(path);
+    try {
+      await this.page.goto(path);
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message.includes("net::ERR_ABORTED")
+      ) {
+        await this.page.goto(path);
+      } else {
+        throw error;
+      }
+    }
     await this.waitForPageLoad();
   }
 
@@ -50,29 +61,30 @@ export abstract class BasePage {
    * Wait for selector
    */
   async waitForSelector(selector: string, timeout = 10000): Promise<void> {
-    await this.page.waitForSelector(selector, { state: "visible", timeout });
+    await expect(this.page.locator(selector).first()).toBeVisible({ timeout });
   }
 
   /**
    * Click element
    */
   async click(selector: string): Promise<void> {
-    await this.page.click(selector);
+    await this.page.locator(selector).click();
   }
 
   /**
    * Fill input field
    */
   async fill(selector: string, text: string): Promise<void> {
-    await this.page.fill(selector, text);
+    await this.page.locator(selector).fill(text);
   }
 
   /**
    * Get text content
    */
   async getTextContent(selector: string): Promise<string> {
-    const element = await this.page.waitForSelector(selector);
-    const text = await element?.textContent();
+    const locator = this.page.locator(selector).first();
+    await expect(locator).toBeVisible();
+    const text = await locator.textContent();
     return text?.trim() || "";
   }
 
@@ -81,8 +93,7 @@ export abstract class BasePage {
    */
   async isVisible(selector: string): Promise<boolean> {
     try {
-      await this.page.waitForSelector(selector, {
-        state: "visible",
+      await expect(this.page.locator(selector).first()).toBeVisible({
         timeout: 3000,
       });
       return true;
@@ -147,7 +158,9 @@ export class HeaderComponent {
   }
 
   get searchButton(): Locator {
-    return this.page.locator('header button[aria-label="Search books"]');
+    return this.page
+      .locator("header")
+      .getByRole("button", { name: "Search books" });
   }
 
   get searchInput(): Locator {
@@ -163,17 +176,21 @@ export class HeaderComponent {
   }
 
   get accountNav(): Locator {
-    return this.page.locator('header nav[aria-label="Account"]').first();
+    return this.page
+      .locator("header")
+      .getByRole("navigation", { name: "Account" })
+      .first();
   }
 
   get userIcon(): Locator {
     return this.page
-      .locator('header button[aria-label="Account menu"]')
+      .locator("header")
+      .getByRole("button", { name: "Account menu" })
       .first();
   }
 
   get accountMenu(): Locator {
-    return this.page.locator('[role="menu"][aria-label="Account menu"]');
+    return this.page.getByRole("menu", { name: "Account menu" });
   }
 
   // Actions
@@ -200,8 +217,11 @@ export class HeaderComponent {
   }
 
   async openAccountMenu(): Promise<void> {
-    await this.accountNav.hover();
-    await this.accountMenu.waitFor({ state: "visible", timeout: 3000 });
+    await expect(async () => {
+      await this.page.mouse.move(0, 0);
+      await this.accountNav.hover();
+      await expect(this.accountMenu).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
   }
 
   async clickUserIcon(): Promise<void> {
@@ -210,7 +230,7 @@ export class HeaderComponent {
 
   async isLoggedIn(): Promise<boolean> {
     try {
-      await this.basketIcon.waitFor({ state: "visible", timeout: 3000 });
+      await expect(this.basketIcon).toBeVisible({ timeout: 3000 });
       return true;
     } catch {
       return false;
@@ -229,9 +249,9 @@ export class FooterComponent {
   }
 
   get backToTopButton(): Locator {
-    return this.page.locator(
-      'button[aria-label="Scroll to top of page"], button:has-text("Back to top")',
-    );
+    return this.page
+      .getByRole("button", { name: "Scroll to top of page" })
+      .or(this.page.getByRole("button", { name: "Back to top" }));
   }
 
   async clickBackToTop(): Promise<void> {
