@@ -15,6 +15,7 @@ import {
 
 type ShopToolbarProps = {
   searchQuery: string;
+  categoryName?: string;
   onClearSearch: () => void;
   totalCount: number;
   itemsPerPage: number;
@@ -26,6 +27,7 @@ type ShopToolbarProps = {
 
 export default function ShopToolbar({
   searchQuery,
+  categoryName,
   onClearSearch,
   totalCount,
   itemsPerPage,
@@ -34,6 +36,12 @@ export default function ShopToolbar({
   onSortChange,
   onOpenFilters,
 }: Readonly<ShopToolbarProps>) {
+  const headingText = searchQuery
+    ? "Search Results"
+    : categoryName
+      ? `${categoryName} Books`
+      : "Shop All Books";
+
   return (
     <section
       className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center"
@@ -41,7 +49,7 @@ export default function ShopToolbar({
     >
       <div>
         <h1 id="shop-title" className="font-serif text-3xl font-medium">
-          Shop All Books
+          {headingText}
         </h1>
         {searchQuery ? (
           <div className="mt-2 flex items-center gap-2">
@@ -55,7 +63,7 @@ export default function ShopToolbar({
                 variant="ghost"
                 size="icon"
                 onClick={onClearSearch}
-                className="hover:bg-secondary-foreground/10 ml-1 size-5 rounded-full p-0"
+                className="hover:bg-secondary-foreground/10 ml-1 size-6 rounded-full p-0"
                 aria-label="Clear search"
               >
                 <X className="size-3" aria-hidden="true" />
@@ -67,9 +75,12 @@ export default function ShopToolbar({
           </div>
         ) : (
           <p className="text-muted-foreground text-sm tabular-nums">
-            Showing {(currentPage - 1) * itemsPerPage + 1}–
-            {Math.min(currentPage * itemsPerPage, totalCount)} of {totalCount}{" "}
-            results
+            {totalCount === 0
+              ? "Showing 0 results"
+              : `Showing ${(currentPage - 1) * itemsPerPage + 1}–${Math.min(
+                  currentPage * itemsPerPage,
+                  totalCount,
+                )} of ${totalCount} ${totalCount === 1 ? "result" : "results"}`}
           </p>
         )}
       </div>

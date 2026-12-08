@@ -81,6 +81,22 @@ describe("ShopToolbar", () => {
     expect(screen.getByRole("combobox")).toBeInTheDocument();
   });
 
+  it("should display 'Showing 0 results' when totalCount is 0", () => {
+    renderWithProviders(<ShopToolbar {...defaultProps} totalCount={0} />);
+
+    expect(screen.getByText("Showing 0 results")).toBeInTheDocument();
+  });
+
+  it("should display category heading when categoryName is provided", () => {
+    renderWithProviders(
+      <ShopToolbar {...defaultProps} categoryName="Fiction" />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Fiction Books" }),
+    ).toBeInTheDocument();
+  });
+
   it("should call onSortChange when sort option is selected", async () => {
     const user = userEvent.setup();
     renderWithProviders(<ShopToolbar {...defaultProps} />);

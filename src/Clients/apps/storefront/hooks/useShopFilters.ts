@@ -4,13 +4,41 @@ import { useEffect, useState } from "react";
 
 import { useSearchParams } from "next/navigation";
 
+import { PRICE_RANGE } from "@workspace/utils/constants";
+
+function parsePageParam(pageParam: string | null): number {
+  if (!pageParam) return 1;
+  const parsed = Number.parseInt(pageParam, 10);
+  return Number.isNaN(parsed) || parsed < 1 ? 1 : parsed;
+}
+
+function parsePriceParam(value: string | null, fallback: number): number {
+  if (value === null || value === "") return fallback;
+  const parsed = Number.parseInt(value, 10);
+  if (Number.isNaN(parsed)) return fallback;
+  return Math.min(PRICE_RANGE.max, Math.max(PRICE_RANGE.min, parsed));
+}
+
+function parsePriceRange(
+  minParam: string | null,
+  maxParam: string | null,
+): [number, number] {
+  const min = parsePriceParam(minParam, PRICE_RANGE.min);
+  const max = parsePriceParam(maxParam, PRICE_RANGE.max);
+  return min <= max ? [min, max] : [max, min];
+}
+
 export function useShopFilters() {
   const searchParams = useSearchParams();
-  const [currentPage, setCurrentPage] = useState(() => {
-    const pageParam = searchParams.get("page");
-    return pageParam ? Number.parseInt(pageParam, 10) : 1;
-  });
-  const [priceRange, setPriceRange] = useState([0, 100]);
+  const [currentPage, setCurrentPage] = useState(() =>
+    parsePageParam(searchParams.get("page")),
+  );
+  const [priceRange, setPriceRange] = useState<number[]>(() =>
+    parsePriceRange(
+      searchParams.get("minPrice"),
+      searchParams.get("maxPrice"),
+    ),
+  );
   const [selectedAuthors, setSelectedAuthors] = useState<string[]>(() => {
     const authorParam = searchParams.get("author");
     return authorParam ? [authorParam] : [];
@@ -26,7 +54,9 @@ export function useShopFilters() {
   const [searchQuery, setSearchQuery] = useState<string>(
     () => searchParams.get("search") ?? "",
   );
-  const [sortBy, setSortBy] = useState("name");
+  const [sortBy, setSortBy] = useState(
+    () => searchParams.get("sort") ?? "name",
+  );
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const searchParamsKey = searchParams.toString();
@@ -36,13 +66,20 @@ export function useShopFilters() {
     const publisherParam = searchParams.get("publisher");
     const authorParam = searchParams.get("author");
     const searchParam = searchParams.get("search");
-    const pageParam = searchParams.get("page");
+    const sortParam = searchParams.get("sort");
 
     setSelectedCategories(categoryParam ? [categoryParam] : []);
     setSelectedPublishers(publisherParam ? [publisherParam] : []);
     setSelectedAuthors(authorParam ? [authorParam] : []);
     setSearchQuery(searchParam ?? "");
-    setCurrentPage(pageParam ? Number.parseInt(pageParam, 10) : 1);
+    setSortBy(sortParam ?? "name");
+    setCurrentPage(parsePageParam(searchParams.get("page")));
+    setPriceRange(
+      parsePriceRange(
+        searchParams.get("minPrice"),
+        searchParams.get("maxPrice"),
+      ),
+    );
   }, [searchParamsKey, searchParams]);
 
   return {

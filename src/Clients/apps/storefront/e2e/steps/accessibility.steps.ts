@@ -273,8 +273,8 @@ Then("all form inputs should have associated labels", async ({ page }) => {
 Then("all images should have descriptive alt text", async ({ page }) => {
   const imgs = page.locator("img");
   const count = await imgs.count();
-  if (count > 0) {
-    const alt = await imgs.first().getAttribute("alt");
+  for (let i = 0; i < count; i++) {
+    const alt = await imgs.nth(i).getAttribute("alt");
     expect(alt).not.toBeNull();
   }
 });

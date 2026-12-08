@@ -360,4 +360,13 @@ describe("ShopPageClient", () => {
 
     expect(defaultFilterState.setIsFilterOpen).toHaveBeenCalledWith(true);
   });
+
+  it("updates URL when sort option changes", async () => {
+    renderWithProviders(<ShopPageClient />);
+
+    await user.click(screen.getByTestId("sort-change"));
+
+    expect(defaultFilterState.setSortBy).toHaveBeenCalledWith("price-low");
+    expect(mockPush).toHaveBeenCalledWith("/shop?sort=price-low&page=1");
+  });
 });

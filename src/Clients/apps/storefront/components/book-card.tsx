@@ -15,6 +15,7 @@ import { calculateDiscount, formatPrice } from "@workspace/utils/format";
 type BookCardProps = {
   book: Book;
   onClick?: () => void;
+  isPriority?: boolean;
 };
 
 const MAX_VISIBLE_AUTHORS = 3;
@@ -31,7 +32,11 @@ function formatAuthorList(authors: Book["authors"]): string {
   return `${names.slice(0, MAX_VISIBLE_AUTHORS).join(", ")} +${names.length - MAX_VISIBLE_AUTHORS} more`;
 }
 
-export function BookCard({ book, onClick }: Readonly<BookCardProps>) {
+export function BookCard({
+  book,
+  onClick,
+  isPriority = false,
+}: Readonly<BookCardProps>) {
   const [imgError, setImgError] = useState(false);
 
   const authorNames =
@@ -100,6 +105,8 @@ export function BookCard({ book, onClick }: Readonly<BookCardProps>) {
               }
               alt={altText}
               fill
+              loading={isPriority ? "eager" : undefined}
+              fetchPriority={isPriority ? "high" : undefined}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className="object-cover transition-transform duration-500 group-hover:scale-105"
               onError={() => setImgError(true)}
@@ -107,11 +114,14 @@ export function BookCard({ book, onClick }: Readonly<BookCardProps>) {
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <p className="text-muted-foreground text-[10px] font-bold tracking-widest uppercase">
+              <p className="text-muted-foreground text-xs font-bold tracking-widest uppercase">
                 {book.category?.name}
               </p>
               <div className="flex items-center gap-0.5 text-xs">
-                <Star className="fill-primary text-primary size-3" />
+                <Star
+                  className="fill-primary text-primary size-3"
+                  aria-hidden="true"
+                />
                 <span>{ratingText}</span>
               </div>
             </div>

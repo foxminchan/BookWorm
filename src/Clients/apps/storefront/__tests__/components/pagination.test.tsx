@@ -201,4 +201,27 @@ describe("Pagination", () => {
     const lastButton = screen.getByRole("button", { name: /last/i });
     expect(lastButton).toBeDisabled();
   });
+
+  it("should render links when getPageHref is provided", async () => {
+    const user = userEvent.setup();
+    const handlePageChange = vi.fn();
+
+    renderWithProviders(
+      <Pagination
+        currentPage={2}
+        totalPages={5}
+        onPageChange={handlePageChange}
+        getPageHref={(page) => `/shop?page=${page}`}
+      />,
+    );
+
+    const nextLink = screen.getByRole("link", { name: /next/i });
+    expect(nextLink).toHaveAttribute("href", "/shop?page=3");
+
+    await user.click(nextLink);
+    expect(handlePageChange).toHaveBeenCalledWith(3);
+
+    const page4Link = screen.getByRole("link", { name: /go to page 4 of 5/i });
+    expect(page4Link).toHaveAttribute("href", "/shop?page=4");
+  });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Search } from "lucide-react";
 
@@ -38,7 +38,8 @@ export function FilterSection({
   const [isExpanded, setIsExpanded] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const sectionId = title.toLowerCase().replaceAll(/\s+/g, "-");
+  const instanceId = useId();
+  const sectionId = `${title.toLowerCase().replaceAll(/\s+/g, "-")}-${instanceId}`;
   const filterInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -103,8 +104,10 @@ export function FilterSection({
 
       <FieldSet
         id={`${sectionId}-filter-list`}
-        className={`gap-1 overflow-hidden border-none p-0 transition-all duration-300 ease-in-out ${
-          isExpanded ? "max-h-96" : "max-h-56"
+        className={`gap-1 border-none p-0 transition-all duration-300 ease-in-out ${
+          isExpanded
+            ? "max-h-96 overflow-y-auto"
+            : "max-h-56 overflow-hidden"
         }`}
       >
         <FieldLegend className="sr-only">{title} filters</FieldLegend>

@@ -5,9 +5,8 @@ import useBooks from "@workspace/api-hooks/catalog/books/useBooks";
 import useCategories from "@workspace/api-hooks/catalog/categories/useCategories";
 import usePublishers from "@workspace/api-hooks/catalog/publishers/usePublishers";
 
+import { SHOP_ITEMS_PER_PAGE } from "@/config/app-config";
 import { getShopSortParams } from "@/lib/pattern";
-
-const ITEMS_PER_PAGE = 8;
 
 type UseShopDataParams = {
   currentPage: number;
@@ -32,7 +31,7 @@ export function useShopData({
 
   const { data: booksData, isLoading: isLoadingBooks } = useBooks({
     pageIndex: currentPage,
-    pageSize: ITEMS_PER_PAGE,
+    pageSize: SHOP_ITEMS_PER_PAGE,
     categoryId: selectedCategories[0],
     publisherId: selectedPublishers[0],
     authorId: selectedAuthors[0],

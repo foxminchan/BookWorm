@@ -126,13 +126,26 @@ describe("useShopFilters", () => {
     expect(typeof result.current.setIsFilterOpen).toBe("function");
   });
 
-  it("should handle invalid page number gracefully", () => {
+  it("should clamp invalid or non-positive page numbers to 1", () => {
     mockSearchParams.set("page", "invalid");
 
     const { result } = renderHook(() => useShopFilters());
+    expect(result.current.currentPage).toBe(1);
 
-    // parseInt returns NaN for invalid input
-    expect(Number.isNaN(result.current.currentPage)).toBe(true);
+    mockSearchParams.set("page", "0");
+    const { result: resultZero } = renderHook(() => useShopFilters());
+    expect(resultZero.current.currentPage).toBe(1);
+  });
+
+  it("should parse sort and price range from URL params", () => {
+    mockSearchParams.set("sort", "price-low");
+    mockSearchParams.set("minPrice", "15");
+    mockSearchParams.set("maxPrice", "75");
+
+    const { result } = renderHook(() => useShopFilters());
+
+    expect(result.current.sortBy).toBe("price-low");
+    expect(result.current.priceRange).toEqual([15, 75]);
   });
 
   it("should default to page 1 when page param is missing", () => {
