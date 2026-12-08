@@ -147,13 +147,17 @@ export class BooksPage extends BasePage {
     await this.descriptionInput.fill(bookData.description);
     await this.priceInput.fill(bookData.price);
 
+    const visibleOptions = this.page.locator('[role="option"]:visible');
+
     // Select first category
     await this.page.locator("#book-category").click();
-    await this.page.getByRole("option").first().click();
+    await visibleOptions.first().click();
+    await expect(visibleOptions).toHaveCount(0);
 
     // Select first publisher
     await this.page.locator("#book-publisher").click();
-    await this.page.getByRole("option").first().click();
+    await visibleOptions.first().click();
+    await expect(visibleOptions).toHaveCount(0);
 
     // Select first author checkbox
     const firstAuthor = this.page.getByRole("checkbox").first();

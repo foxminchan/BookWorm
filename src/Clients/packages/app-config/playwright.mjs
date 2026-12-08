@@ -67,7 +67,7 @@ export function createPlaywrightConfig({
       navigationTimeout: isCI ? 30_000 : 15_000,
       trace: "on-first-retry",
       screenshot: "only-on-failure",
-      video: "retain-on-failure",
+      video: "on-first-retry",
       viewport: { width: 1920, height: 1080 },
     },
     projects: [
