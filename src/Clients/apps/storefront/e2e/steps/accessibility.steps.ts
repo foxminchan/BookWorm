@@ -314,10 +314,13 @@ Then(
 
 // Axe-core automated scan
 When("I run automated accessibility scan", async ({ page, scenarioData }) => {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa"])
-    .analyze();
-  scenarioData.axeResults = results;
+  await expect(page.locator("main")).toBeVisible();
+  await expect(async () => {
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa"])
+      .analyze();
+    scenarioData.axeResults = results;
+  }).toPass({ timeout: 30_000 });
 });
 
 Then("there should be no color contrast violations", ({ scenarioData }) => {

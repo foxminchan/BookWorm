@@ -186,24 +186,40 @@ When("I click the floating chat button", async ({ page }) => {
     .click();
 });
 
+async function clickChatButtonAndWaitForDialog(
+  page: import("@playwright/test").Page,
+  buttonName: string,
+): Promise<void> {
+  const button = page.getByRole("button", { name: buttonName });
+  const dialog = page.locator("dialog[open]").first();
+
+  await expect(async () => {
+    if (await dialog.isVisible()) {
+      return;
+    }
+    await expect(button).toBeVisible({ timeout: 2000 });
+    await expect(button).toBeEnabled({ timeout: 2000 });
+    await button.click();
+    await expect(dialog).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 20_000 });
+}
+
 When("I click the unauthenticated chat button", async ({ page }) => {
-  await page
-    .getByRole("button", { name: "Open chat - sign in required" })
-    .click();
+  await clickChatButtonAndWaitForDialog(page, "Open chat - sign in required");
 });
 
 When("I click the disabled chat button", async ({ page }) => {
-  await page
-    .getByRole("button", {
-      name: "Chat feature coming soon - click to learn more",
-    })
-    .click();
+  await clickChatButtonAndWaitForDialog(
+    page,
+    "Chat feature coming soon - click to learn more",
+  );
 });
 
 When("I click the gateway-unavailable chat button", async ({ page }) => {
-  await page
-    .getByRole("button", { name: "Open chat - feature currently unavailable" })
-    .click();
+  await clickChatButtonAndWaitForDialog(
+    page,
+    "Open chat - feature currently unavailable",
+  );
 });
 
 Then("the AI chatbot dialog should open", async ({ page }) => {

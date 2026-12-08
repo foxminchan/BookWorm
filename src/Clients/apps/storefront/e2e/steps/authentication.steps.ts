@@ -138,6 +138,7 @@ Given("I am not logged in", async ({ page }) => {
     });
   });
   await page.reload();
+  await expect(page.locator("main")).toBeVisible();
 });
 
 When("I navigate to {string}", async ({ page }, path: string) => {
