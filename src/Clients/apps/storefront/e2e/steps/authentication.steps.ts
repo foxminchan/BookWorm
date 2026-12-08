@@ -26,6 +26,14 @@ const MOCK_SESSION = {
   updatedAt: new Date().toISOString(),
 };
 
+async function reloadPageSafely(
+  page: import("@playwright/test").Page,
+): Promise<void> {
+  await expect(async () => {
+    await page.reload({ waitUntil: "domcontentloaded" });
+  }).toPass({ timeout: 15_000 });
+}
+
 async function setupAuthenticatedSession(
   page: import("@playwright/test").Page,
 ): Promise<void> {
@@ -92,7 +100,7 @@ async function setupAuthenticatedSession(
   (page as unknown as { __signOutPromise?: Promise<void> }).__signOutPromise =
     signOutPromise;
 
-  await page.reload();
+  await reloadPageSafely(page);
   await expect(page.locator('header a[href="/basket"]').first()).toBeVisible();
 }
 
@@ -137,7 +145,7 @@ Given("I am not logged in", async ({ page }) => {
       body: JSON.stringify(null),
     });
   });
-  await page.reload();
+  await reloadPageSafely(page);
   await expect(page.locator("main")).toBeVisible();
 });
 
