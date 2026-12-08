@@ -1,61 +1,71 @@
-import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { NodeSDK } from "@opentelemetry/sdk-node";
-import { SimpleSpanProcessor } from "@opentelemetry/sdk-trace-node";
 
-/**
- * Parse OTLP headers from a comma-separated string format.
- * Example: "key1=value1,key2=value2"
- */
-function parseOtlpHeaders(headerString: string): Record<string, string> {
-  return headerString
-    .split(",")
-    .map((pair) => pair.trim())
-    .reduce(
-      (headers, pair) => {
-        const [key, value] = pair.split("=");
-        if (key && value) {
-          headers[key.trim()] = value.trim();
-        }
-        return headers;
-      },
-      {} as Record<string, string>,
-    );
+export interface OpenTelemetryOptions {
+  /**
+   * Fallback `service.name` resource attribute used only when neither
+   * `OTEL_SERVICE_NAME` nor `OTEL_RESOURCE_ATTRIBUTES` sets `service.name`.
+   */
+  serviceName?: string;
 }
 
+const OTEL_SDK_SYMBOL = Symbol.for("@workspace/otel/sdk");
+
+type GlobalWithOtel = typeof globalThis & {
+  [OTEL_SDK_SYMBOL]?: NodeSDK;
+};
+
 /**
- * Initialize OpenTelemetry SDK with OTLP exporter.
- * Reads configuration from environment variables:
- * - OTEL_EXPORTER_OTLP_ENDPOINT: The OTLP collector endpoint
- * - OTEL_EXPORTER_OTLP_HEADERS: Optional comma-separated headers (e.g., "Authorization=Bearer token,X-Custom=value")
+ * Initialize OpenTelemetry NodeSDK using standard `OTEL_*` environment variables.
+ *
+ * Configuration is read automatically by `@opentelemetry/sdk-node`:
+ * - `OTEL_EXPORTER_OTLP_ENDPOINT` / `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`
+ * - `OTEL_EXPORTER_OTLP_PROTOCOL` / `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL`
+ * - `OTEL_EXPORTER_OTLP_HEADERS` / `OTEL_EXPORTER_OTLP_TRACES_HEADERS`
+ * - `OTEL_SERVICE_NAME` / `OTEL_RESOURCE_ATTRIBUTES`
+ * - `OTEL_SDK_DISABLED`
  */
-export function initializeOpenTelemetry(): void {
-  const otlpBaseEndpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT;
+export function initializeOpenTelemetry(
+  options?: OpenTelemetryOptions,
+): NodeSDK | undefined {
+  if (process.env.OTEL_SDK_DISABLED?.toLowerCase() === "true") {
+    return undefined;
+  }
 
-  if (otlpBaseEndpoint) {
-    const otlpEndpoint = `${otlpBaseEndpoint}/v1/traces`;
+  const globalWithOtel = globalThis as GlobalWithOtel;
+  if (globalWithOtel[OTEL_SDK_SYMBOL]) {
+    return globalWithOtel[OTEL_SDK_SYMBOL];
+  }
 
-    const additionalHeaders = process.env.OTEL_EXPORTER_OTLP_HEADERS
-      ? parseOtlpHeaders(process.env.OTEL_EXPORTER_OTLP_HEADERS)
-      : {};
+  const otlpEndpoint =
+    process.env.OTEL_EXPORTER_OTLP_ENDPOINT ??
+    process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT;
 
-    const exporterHeaders = {
-      "Content-Type": "application/x-protobuf",
-      ...additionalHeaders,
-    };
-
-    const exporter = new OTLPTraceExporter({
-      url: otlpEndpoint,
-      headers: exporterHeaders,
-    });
-
-    const sdk = new NodeSDK({
-      spanProcessors: [new SimpleSpanProcessor(exporter)],
-    });
-
-    sdk.start();
-  } else {
+  if (!otlpEndpoint) {
     console.warn(
       "OTEL_EXPORTER_OTLP_ENDPOINT is not set. Skipping OpenTelemetry instrumentation.",
     );
+    return undefined;
   }
+
+  const hasEnvServiceName =
+    Boolean(process.env.OTEL_SERVICE_NAME) ||
+    Boolean(process.env.OTEL_RESOURCE_ATTRIBUTES?.includes("service.name="));
+
+  const sdk = new NodeSDK({
+    serviceName: hasEnvServiceName ? undefined : options?.serviceName,
+  });
+
+  sdk.start();
+  globalWithOtel[OTEL_SDK_SYMBOL] = sdk;
+
+  const shutdown = () => {
+    void sdk.shutdown().catch((error: unknown) => {
+      console.error("Error shutting down OpenTelemetry SDK:", error);
+    });
+  };
+
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
+
+  return sdk;
 }

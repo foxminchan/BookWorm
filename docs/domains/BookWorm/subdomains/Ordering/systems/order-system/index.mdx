@@ -25,18 +25,26 @@ containers:
 relationships:
   - id: cart-system
     version: 1.0.0
-    label: reads the current customer basket during checkout
+    edge:
+      label: reads persisted basket
+      description: Fetches authoritative customer-scoped basket quantities via GetBasketGrpc during checkout.
   - id: product-catalog-system
     version: 1.0.0
-    label: resolves books and their current prices during checkout
+    edge:
+      label: resolves book prices
+      description: Resolves current book details and active sale prices via GetBooksGrpc before persisting an order.
   - id: identity-provider
     version: 1.0.0
-    label: verifies customer identity for protected order and buyer requests
+    edge:
+      label: verifies customer identity
+      description: Validates Entra ID JWT tokens and buyer claims for protected order and buyer endpoints.
 actors:
   - id: customer
     name: Customer
-    label: creates and views their Orders
     direction: inbound
+    edge:
+      label: creates and views Orders
+      description: Authenticated storefront buyers submitting checkout and tracking their order history.
 entities:
   - id: order
     version: 1.0.0

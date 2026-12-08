@@ -12,6 +12,37 @@ badges:
   - content: Background Processing
     backgroundColor: blue
     textColor: blue
+annotations:
+  - title: Synchronous Catalog Write & Queue Coalescing
+    description: Catalog API persists changes in PostgreSQL while triggers coalesce affected book IDs with revision tokens.
+    color: blue
+    steps:
+      - maintain-product
+      - catalog-api
+      - persist-and-enqueue
+  - title: Scheduled Batch Trigger
+    description: Scheduler emits ProcessVectorBatchIntegrationEvent every five minutes independently of API traffic.
+    color: purple
+    steps:
+      - scheduler
+      - request-vector-batch
+      - batch-channel
+  - title: Advisory-Locked Vector Sync & Revision Ack
+    description: Catalog Ingestion locks the queue, generates embeddings for up to 200 books, updates Qdrant, and acknowledges unchanged revisions.
+    color: green
+    steps:
+      - read-pending-batch
+      - no-work
+      - process-batch
+      - upsert-vector
+      - delete-vector
+      - acknowledge-batch
+      - complete-batch
+  - title: Failure Preservation
+    description: Releases the advisory lock and retains unacknowledged rows for the next scheduled retry.
+    color: red
+    steps:
+      - processing-failed
 steps:
   - id: maintain-product
     title: Catalog administrator updates products

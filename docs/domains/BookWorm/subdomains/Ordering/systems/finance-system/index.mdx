@@ -22,13 +22,19 @@ proposals:
 relationships:
   - id: order-system
     version: 1.0.0
-    label: exchanges checkout and Order lifecycle messages with
+    edge:
+      label: coordinates checkout & status
+      description: Consumes checkout and order-status events and reports basket-cleanup outcomes back to Ordering.
   - id: cart-system
     version: 1.0.0
-    label: requests basket cleanup and receives deletion outcomes from
+    edge:
+      label: triggers basket cleanup
+      description: Issues PlaceOrderCommand to clear the submitted basket and consumes deletion success or failure events.
   - id: notification-system
     version: 1.0.0
-    label: publishes order email commands to
+    edge:
+      label: requests order emails
+      description: Dispatches PlaceOrderCommand, CompleteOrderCommand, and CancelOrderCommand for SMTP delivery.
 badges:
   - content: Internal
     backgroundColor: gray

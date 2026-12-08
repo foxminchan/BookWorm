@@ -20,6 +20,14 @@ internal static class RatingAgentRegistration
                     );
                     client.Timeout = TimeSpan.FromMinutes(2);
                 })
+                .ConfigurePrimaryHttpMessageHandler(() =>
+                    new SocketsHttpHandler
+                    {
+                        AllowAutoRedirect = false,
+                        UseCookies = false,
+                        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+                    }
+                )
                 .AddAgentTokenExchange(Services.Rating)
                 .RemoveAllResilienceHandlers()
                 .AddStandardResilienceHandler(options =>

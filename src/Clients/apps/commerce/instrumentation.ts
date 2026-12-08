@@ -1,7 +1,7 @@
 import { register as registerOtel } from "@workspace/otel/instrumentation";
 
 export async function register() {
-  registerOtel();
+  await registerOtel({ serviceName: "commerce" });
 
   if (
     process.env.NEXT_RUNTIME === "nodejs" &&

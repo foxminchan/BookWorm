@@ -15,6 +15,61 @@ badges:
   - content: Business Process
     backgroundColor: purple
     textColor: purple
+annotations:
+  - title: Synchronous Checkout Acceptance
+    description: Customer signs in, Ordering reads persisted basket and authoritative Catalog prices, and persists the New order with immediate confirmation.
+    color: blue
+    steps:
+      - customer
+      - authenticate
+      - review-basket
+      - submit-checkout
+      - create-order
+      - read-checkout-basket
+      - basket-checkout-read
+      - read-checkout-books
+      - catalog-pricing
+      - persist-order
+      - checkout-confirmation
+  - title: Finance Saga & Parallel Fan-Out
+    description: Ordering outbox triggers the durable Finance orchestration, which fans out PlaceOrderCommand to Basket and Notification.
+    color: purple
+    steps:
+      - checked-out
+      - start-finance-saga
+      - place-order
+      - placement-channel
+  - title: Basket Cleanup & Compensation
+    description: Basket API deletes the Redis basket; failure triggers Finance finalization and soft-deletion of the order.
+    color: teal
+    steps:
+      - delete-basket
+      - basket-deleted
+      - finance-cleanup-success
+      - report-cleanup-success
+      - ordering-cleanup-success
+      - basket-deletion-failed
+      - finance-cleanup-failure
+      - report-cleanup-failure
+      - ordering-cleanup-failure
+  - title: Email Delivery & Dead-Lettering
+    description: Notification applies 24-hour Redis idempotency and submits over SMTP with MailKit resilience, routing exhausted failures to DLQ.
+    color: green
+    steps:
+      - prepare-email
+      - skip-email
+      - submit-email
+      - email-submitted
+      - email-failed
+  - title: Bounded Timeout Retries
+    description: 30-minute orchestration timeouts allow up to two reissues (three total attempts) before cancelling the saga.
+    color: amber
+    steps:
+      - saga-timeout
+      - retry-placement
+      - timeout-exhausted
+      - request-cancellation-email
+      - saga-ended-without-email
 steps:
   - id: customer
     title: Customer starts checkout

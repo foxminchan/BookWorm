@@ -1,8 +1,11 @@
 using BookWorm.Chassis.AI.Agents;
 using BookWorm.Chassis.AI.Governance;
 using BookWorm.Chassis.AI.Middlewares;
+using BookWorm.Chassis.Security.Extensions;
 using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Compaction;
+using Microsoft.Agents.AI.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -155,6 +158,8 @@ public static class ChatClientAgentExtensions
             }
 
             options.AllowConcurrentInvocation = agentOptions.AllowConcurrentInvocation;
+            options.PersistPartialMessagesOnCancellation =
+                agentOptions.PersistPartialMessagesOnCancellation;
 
             return options;
         }
@@ -181,10 +186,19 @@ public static class ChatClientAgentExtensions
                         $"McpClient is required when SkillNames are configured for agent '{agentName}'."
                     );
 
+                var skillsOptions = agentOptions.McpSkillsOptions
+                    ?? new()
+                    {
+                        CacheIsolationKeySelector = CreateDefaultCacheIsolationKeySelector(
+                            services
+                        ),
+                    };
+
                 contextProviders.Add(
                     mcpClient.CreateSkillsProvider(
                         skillNames,
-                        services.GetService<ILoggerFactory>()
+                        services.GetService<ILoggerFactory>(),
+                        skillsOptions
                     )
                 );
             }
@@ -199,5 +213,35 @@ public static class ChatClientAgentExtensions
                 options.AIContextProviders = contextProviders;
             }
         }
+    }
+
+    private static Func<
+        AgentSkillsSourceContext,
+        CancellationToken,
+        ValueTask<string>
+    > CreateDefaultCacheIsolationKeySelector(IServiceProvider services)
+    {
+        var isolationKeyProvider = services.GetService<IsolationKeyProvider>();
+        var httpContextAccessor = services.GetService<IHttpContextAccessor>();
+
+        return async (_, cancellationToken) =>
+        {
+            if (isolationKeyProvider is not null)
+            {
+                var isolationKey = await isolationKeyProvider
+                    .GetIsolationKeyAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (!string.IsNullOrWhiteSpace(isolationKey))
+                {
+                    return isolationKey;
+                }
+            }
+
+            var user = httpContextAccessor?.HttpContext?.User;
+            var callerId = user?.Identity?.IsAuthenticated == true ? user.GetUserId() : null;
+
+            return string.IsNullOrWhiteSpace(callerId) ? "anonymous" : callerId;
+        };
     }
 }

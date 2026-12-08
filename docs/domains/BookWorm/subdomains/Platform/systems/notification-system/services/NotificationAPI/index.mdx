@@ -26,18 +26,27 @@ receives:
   - id: PlaceOrderCommand
     version: 1.0.0
     group: Order Email Requests
+    edge:
+      label: sends placement email
+      description: Deduplicates via 24-hour Redis guard, renders MJML template, and submits over SMTP.
     from:
       - id: bookworm.{env}.finance.place-order
         version: 1.0.0
   - id: CancelOrderCommand
     version: 1.0.0
     group: Order Email Requests
+    edge:
+      label: sends cancellation email
+      description: Renders cancellation email template and submits over SMTP with MailKit resilience.
     from:
       - id: bookworm.{env}.finance.cancel-order
         version: 1.0.0
   - id: CompleteOrderCommand
     version: 1.0.0
     group: Order Email Requests
+    edge:
+      label: sends completion email
+      description: Renders order completion email template and submits over SMTP without emitting callbacks.
     from:
       - id: bookworm.{env}.finance.complete-order
         version: 1.0.0

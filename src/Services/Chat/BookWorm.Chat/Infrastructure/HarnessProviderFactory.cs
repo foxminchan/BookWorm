@@ -1,7 +1,7 @@
 using Azure.AI.Projects;
+using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
 using Microsoft.Agents.AI.Foundry;
-using Microsoft.Identity.Web;
 
 namespace BookWorm.Chat.Infrastructure;
 
@@ -157,11 +157,7 @@ internal static class HarnessProviderFactory
     {
         private string ResolveUserScope()
         {
-            var user = httpContextAccessor.HttpContext?.User;
-            var userId = user?.FindFirst(ClaimConstants.NameIdentifierId)?.Value
-                ?? user?.FindFirst(ClaimConstants.Oid)?.Value
-                ?? user?.FindFirst(ClaimConstants.ObjectId)?.Value
-                ?? user?.FindFirst(ClaimConstants.Sub)?.Value;
+            var userId = httpContextAccessor.HttpContext?.User.GetUserId();
 
             return UserScope.FromUserIdOrAnonymous(userId).Value;
         }

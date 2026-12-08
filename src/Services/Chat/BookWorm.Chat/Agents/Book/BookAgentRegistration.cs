@@ -98,6 +98,7 @@ internal static class BookAgentRegistration
                         ),
                         AdditionalContextProviders = contextProviders,
                         AllowConcurrentInvocation = true,
+                        PersistPartialMessagesOnCancellation = true,
                         ConfigureAgent = agent =>
                             HarnessProviderFactory.WrapWithTodoLoop(
                                 agent,

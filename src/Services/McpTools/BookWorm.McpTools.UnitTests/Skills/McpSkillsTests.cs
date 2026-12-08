@@ -1,6 +1,5 @@
 using System.IO.Pipelines;
 using BookWorm.Chassis.AI.Extensions;
-using BookWorm.Chassis.AI.Skills;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
@@ -122,7 +121,10 @@ public sealed class McpSkillsTests
     {
         // Arrange
         await using var harness = await McpSkillsTestHarness.CreateAsync(SkillsDirectory);
-        using var source = new McpAgentSkillsSource(harness.Client);
+        using var source = new AgentMcpSkillsSource(
+            harness.Client,
+            new() { CacheIsolationKeySelector = (_, _) => ValueTask.FromResult("test-caller") }
+        );
 
         // Act
         var skills = await source.GetSkillsAsync(new(Mock.Of<AIAgent>(), null));
@@ -152,7 +154,10 @@ public sealed class McpSkillsTests
     {
         // Arrange
         await using var harness = await McpSkillsTestHarness.CreateAsync(null);
-        using var source = new McpAgentSkillsSource(harness.Client);
+        using var source = new AgentMcpSkillsSource(
+            harness.Client,
+            new() { CacheIsolationKeySelector = (_, _) => ValueTask.FromResult("test-caller") }
+        );
 
         // Act
         var supportsSkills = harness.Client.ServerCapabilities.SupportsSkills();
@@ -171,7 +176,11 @@ public sealed class McpSkillsTests
 
         // Act
         using var provider = harness.Client.CreateSkillsProvider(
-            new HashSet<string>(["book-catalog"], StringComparer.OrdinalIgnoreCase)
+            new HashSet<string>(["book-catalog"], StringComparer.OrdinalIgnoreCase),
+            options: new()
+            {
+                CacheIsolationKeySelector = (_, _) => ValueTask.FromResult("test-caller"),
+            }
         );
 
         // Assert

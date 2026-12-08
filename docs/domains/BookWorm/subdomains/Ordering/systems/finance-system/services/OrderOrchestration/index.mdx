@@ -22,6 +22,9 @@ diagrams:
 receives:
   - id: UserCheckedOutIntegrationEvent
     version: 1.0.0
+    edge:
+      label: starts checkout saga
+      description: Correlates a durable orchestration instance by Order ID and schedules a 30-minute timeout.
     from:
       - id: bookworm.{env}.ordering.user-checked-out
         version: 1.0.0
@@ -53,6 +56,9 @@ sends:
   - id: PlaceOrderCommand
     version: 1.0.0
     group: Basket Coordination
+    edge:
+      label: fans out placement
+      description: Dispatched to Basket API for cleanup and Notification API for order confirmation email.
     to:
       - id: bookworm.{env}.finance.place-order
         version: 1.0.0

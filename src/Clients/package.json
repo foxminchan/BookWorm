@@ -36,7 +36,7 @@
   },
   "devDependencies": {
     "@lavamoat/allow-scripts": "^5.1.1",
-    "@trivago/prettier-plugin-sort-imports": "^6.0.3",
+    "@trivago/prettier-plugin-sort-imports": "^6.1.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@workspace/allure-config": "workspace:*",
     "@workspace/eslint-config": "workspace:*",
@@ -45,7 +45,7 @@
     "prettier": "^3.10.2",
     "prettier-plugin-gherkin": "^4.0.0",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.14",
     "typescript": "npm:typescript@^6.0.3"
   },
   "packageManager": "bun@1.4.4",

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.Identity.Web;
 
 namespace BookWorm.Chassis.Security.Extensions;
 
@@ -16,6 +17,20 @@ public static class ClaimsPrincipalExtensions
         ///     The claim value when a matching claim exists; otherwise, <see langword="null" />.
         /// </returns>
         public string? this[string claimType] => claimsPrincipal.FindFirst(claimType)?.Value;
+
+        /// <summary>
+        ///     Gets the caller's unique identifier from standard OIDC and Microsoft Entra ID claims
+        ///     (<c>nameidentifier</c>, <c>objectidentifier</c>/<c>oid</c>, or <c>sub</c>).
+        /// </summary>
+        /// <returns>
+        ///     The user identifier when present; otherwise, <see langword="null" />.
+        /// </returns>
+        public string? GetUserId()
+        {
+            return claimsPrincipal.GetNameIdentifierId()
+                ?? claimsPrincipal.GetObjectId()
+                ?? claimsPrincipal[ClaimConstants.Sub];
+        }
 
         /// <summary>
         ///     Determines whether the current principal has the specified role.

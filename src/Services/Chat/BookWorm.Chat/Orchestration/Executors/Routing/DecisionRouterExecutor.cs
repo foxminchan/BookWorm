@@ -5,7 +5,10 @@ using ElBruno.AI.Decisions;
 namespace BookWorm.Chat.Orchestration.Executors.Routing;
 
 internal sealed class DecisionRouterExecutor(ChatRoutingDecisionService routingService)
-    : Executor<AcceptedInput, RoutingDecision>(nameof(DecisionRouterExecutor))
+    : Executor<AcceptedInput, RoutingDecision>(
+        nameof(DecisionRouterExecutor),
+        declareCrossRunShareable: true
+    )
 {
     public DecisionRouterExecutor(
         IDecisionClient decisionClient,

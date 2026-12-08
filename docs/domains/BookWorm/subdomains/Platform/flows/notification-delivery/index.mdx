@@ -12,6 +12,29 @@ badges:
   - content: Platform Capability
     backgroundColor: blue
     textColor: blue
+annotations:
+  - title: Command Ingress
+    description: Finance emits placement, completion, or cancellation commands partitioned by Order ID.
+    color: purple
+    steps:
+      - finance
+      - place-order
+      - complete-order
+      - cancel-order
+      - placement-channel
+  - title: Idempotency & Template Rendering
+    description: Applies a 24-hour Redis idempotency guard by message ID, skips blank recipients, and renders MJML templates.
+    color: blue
+    steps:
+      - notification-api
+      - notification-skipped
+  - title: Resilient SMTP Handoff & DLQ
+    description: Submits MIME messages over SMTP with MailKit resilience; exhausted failures route to the dead-letter queue.
+    color: green
+    steps:
+      - smtp-provider
+      - notification-sent
+      - notification-failed
 steps:
   - id: finance
     title: Finance emits order notification command

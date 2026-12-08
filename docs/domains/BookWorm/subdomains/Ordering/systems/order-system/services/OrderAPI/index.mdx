@@ -66,12 +66,18 @@ receives:
   - id: DeleteBasketCompleteCommand
     version: 1.0.0
     group: Basket Cleanup Outcomes
+    edge:
+      label: logs cleanup completion
+      description: Records successful basket cleanup for observability without altering the New order status.
     from:
       - id: bookworm.{env}.finance.delete-basket-complete
         version: 1.0.0
   - id: DeleteBasketFailedCommand
     version: 1.0.0
     group: Basket Cleanup Outcomes
+    edge:
+      label: soft-deletes order
+      description: Soft-deletes the order when basket cleanup fails while preserving its New business status.
     from:
       - id: bookworm.{env}.finance.delete-basket-failed
         version: 1.0.0
@@ -89,18 +95,27 @@ sends:
     version: 1.0.0
   - id: UserCheckedOutIntegrationEvent
     version: 1.0.0
+    edge:
+      label: queues checkout outbox
+      description: Atomically queued in the transactional outbox when a New order is persisted.
     to:
       - id: bookworm.{env}.ordering.user-checked-out
         version: 1.0.0
   - id: OrderStatusChangedToCompleteIntegrationEvent
     version: 1.0.0
     group: Order Status Changes
+    edge:
+      label: emits order completed
+      description: Published when an authorized operation transitions an order to Completed.
     to:
       - id: bookworm.{env}.ordering.order-status-change-to-complete
         version: 1.0.0
   - id: OrderStatusChangedToCancelIntegrationEvent
     version: 1.0.0
     group: Order Status Changes
+    edge:
+      label: emits order cancelled
+      description: Published when an authorized operation transitions an order to Cancelled.
     to:
       - id: bookworm.{env}.ordering.order-status-change-to-cancel
         version: 1.0.0

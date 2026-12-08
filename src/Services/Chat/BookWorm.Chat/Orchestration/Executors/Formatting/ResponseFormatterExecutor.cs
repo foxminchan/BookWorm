@@ -3,7 +3,10 @@ using BookWorm.Chat.Domain.Services;
 namespace BookWorm.Chat.Orchestration.Executors.Formatting;
 
 internal sealed class ResponseFormatterExecutor()
-    : Executor<List<ChatMessage>, string>(nameof(ResponseFormatterExecutor))
+    : Executor<List<ChatMessage>, string>(
+        nameof(ResponseFormatterExecutor),
+        declareCrossRunShareable: true
+    )
 {
     public override ValueTask<string> HandleAsync(
         List<ChatMessage> messages,
