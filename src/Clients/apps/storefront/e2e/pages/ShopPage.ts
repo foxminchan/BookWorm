@@ -172,17 +172,23 @@ export class ShopPage extends BasePage {
   }
 
   async clickBook(index: number = 0): Promise<void> {
-    await this.bookCards.first().waitFor({ state: "visible" });
-    const cards = await this.bookCards.all();
-    if (cards.length > index) {
-      await cards[index]!.click();
-      await expect(this.page).toHaveURL(/\/shop\/.+/);
-      await expect(this.page.locator("main h1").first()).toBeVisible();
-    } else {
+    await expect(this.bookCards.first()).toBeVisible();
+    const count = await this.bookCards.count();
+    if (count <= index) {
       throw new Error(
-        `Book card at index ${index} not found. Total cards: ${cards.length}.`,
+        `Book card at index ${index} not found. Total cards: ${count}.`,
       );
     }
+
+    await expect(async () => {
+      const card = this.bookCards.nth(index);
+      await expect(card).toBeVisible({ timeout: 2000 });
+      await card.scrollIntoViewIfNeeded();
+      await card.click();
+      await expect(this.page).toHaveURL(/\/shop\/.+/, { timeout: 3000 });
+    }).toPass({ timeout: 15_000 });
+
+    await expect(this.page.locator("main h1").first()).toBeVisible();
   }
 
   async clickBookByTitle(title: string): Promise<void> {
