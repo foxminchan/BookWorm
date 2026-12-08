@@ -39,7 +39,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-dotnet@v6.1.0'
         - 'docker/setup-docker-action@v5.7.0'
-        - 'jdx/mise-action@v5.3.0'
+        - 'jdx/mise-action@v5.5.0'
         - 'oven-sh/setup-bun@v2.2.0'
     '.github/workflows/docs.yml':
         - 'actions/cache@v6.1.0'
@@ -261,9 +261,9 @@ dependencies:
         commit: 'sha1-77d9990c6365a3aec005be071518ac236abafce5'
         owner_id: 9919
         repo_id: 1156386970
-    'jdx/mise-action@v5.3.0':
-        ref: 'v5.3.0'
-        commit: 'sha1-924e7c586e33d7d4bae9c14e26c5d22e2beb6e78'
+    'jdx/mise-action@v5.5.0':
+        ref: 'v5.5.0'
+        commit: 'sha1-7e2b3c3d1450331892809a84e22e30e3f52c1e92'
         owner_id: 216188
         repo_id: 738284564
     'ossf/scorecard-action@v2.6.0':
