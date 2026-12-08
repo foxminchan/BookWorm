@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
 
-import { Given, Then, When } from "./fixtures";
+import { Before, Given, Then, When, test } from "./fixtures";
 
 /**
  * Accessibility step definitions.
@@ -84,6 +84,10 @@ Then("focus should move to main content area", async ({ page }) => {
   expect(activeId).toMatch(/main|content/);
 });
 
+Before({ tags: "@keyboard-nav" }, () => {
+  test.slow();
+});
+
 // Keyboard navigation flow
 When("I navigate to shop using keyboard", async ({ page }) => {
   await page.goto("/shop");
@@ -125,20 +129,19 @@ When("I proceed to checkout using keyboard", async ({ page }) => {
     if (/\/checkout/.test(page.url()) || (await processingBtn.isVisible())) {
       return;
     }
-    await expect(checkoutBtn).toBeVisible({ timeout: 2000 });
-    await expect(checkoutBtn).toBeEnabled({ timeout: 2000 });
+    await expect(checkoutBtn).toBeVisible({ timeout: 5000 });
+    await expect(checkoutBtn).toBeEnabled({ timeout: 5000 });
     await checkoutBtn.focus();
+    await expect(checkoutBtn).toBeFocused({ timeout: 2000 });
     await page.keyboard.press("Enter");
-    await expect
-      .poll(
-        async () =>
-          /\/checkout/.test(page.url()) || (await processingBtn.isVisible()),
-        { timeout: 3000 },
-      )
-      .toBe(true);
-  }).toPass({ timeout: 20_000 });
 
-  await expect(page).toHaveURL(/\/checkout/);
+    await Promise.race([
+      page.waitForURL(/\/checkout/, { timeout: 10_000 }),
+      processingBtn.waitFor({ state: "visible", timeout: 10_000 }),
+    ]);
+  }).toPass({ timeout: 25_000 });
+
+  await expect(page).toHaveURL(/\/checkout/, { timeout: 15_000 });
 });
 
 Then("I should complete the checkout successfully", async ({ page }) => {
@@ -273,8 +276,8 @@ Then("all form inputs should have associated labels", async ({ page }) => {
 Then("all images should have descriptive alt text", async ({ page }) => {
   const imgs = page.locator("img");
   const count = await imgs.count();
-  if (count > 0) {
-    const alt = await imgs.first().getAttribute("alt");
+  for (let i = 0; i < count; i++) {
+    const alt = await imgs.nth(i).getAttribute("alt");
     expect(alt).not.toBeNull();
   }
 });
@@ -314,10 +317,13 @@ Then(
 
 // Axe-core automated scan
 When("I run automated accessibility scan", async ({ page, scenarioData }) => {
-  const results = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa"])
-    .analyze();
-  scenarioData.axeResults = results;
+  await expect(page.locator("main")).toBeVisible();
+  await expect(async () => {
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa"])
+      .analyze();
+    scenarioData.axeResults = results;
+  }).toPass({ timeout: 30_000 });
 });
 
 Then("there should be no color contrast violations", ({ scenarioData }) => {

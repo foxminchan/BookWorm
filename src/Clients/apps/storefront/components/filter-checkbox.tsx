@@ -1,5 +1,7 @@
 "use client";
 
+import { useId } from "react";
+
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Label } from "@workspace/ui/components/label";
 
@@ -14,16 +16,11 @@ export function FilterCheckbox({
   checked,
   onChange,
 }: Readonly<FilterCheckboxProps>) {
-  const id = `filter-${label.toLowerCase().replaceAll(/\s+/g, "-")}`;
+  const id = useId();
 
   return (
     <div className="flex items-center gap-2">
-      <Checkbox
-        id={id}
-        checked={checked}
-        onCheckedChange={onChange}
-        aria-checked={checked}
-      />
+      <Checkbox id={id} checked={checked} onCheckedChange={onChange} />
       <Label
         htmlFor={id}
         className="group-hover:text-primary cursor-pointer transition-colors"

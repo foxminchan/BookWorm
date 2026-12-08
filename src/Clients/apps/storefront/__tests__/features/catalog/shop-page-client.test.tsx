@@ -42,6 +42,7 @@ vi.mock("@/features/catalog/shop/book-grid", () => ({
     currentPage,
     onPageChange,
     onClearFilters,
+    getPageHref,
   }: Record<string, unknown>) => (
     <div
       data-testid="book-grid"
@@ -49,6 +50,7 @@ vi.mock("@/features/catalog/shop/book-grid", () => ({
       data-loading={String(isLoading)}
       data-pages={totalPages}
       data-page={currentPage}
+      data-page-href={(getPageHref as (page: number) => string)(2)}
     >
       <button
         type="button"
@@ -73,6 +75,7 @@ vi.mock("@/features/catalog/shop/shop-filters", () => ({
     onToggleCategory,
     onTogglePublisher,
     onToggleAuthor,
+    setPriceRange,
   }: Record<string, unknown>) => (
     <div data-testid="shop-filters">
       <button
@@ -96,17 +99,35 @@ vi.mock("@/features/catalog/shop/shop-filters", () => ({
       >
         Toggle Author
       </button>
+      <button
+        type="button"
+        data-testid="change-price-range"
+        onClick={() => (setPriceRange as (range: number[]) => void)([10, 50])}
+      >
+        Change Price
+      </button>
+      <button
+        type="button"
+        data-testid="change-price-range-empty"
+        onClick={() => (setPriceRange as (range: number[]) => void)([])}
+      >
+        Reset Price
+      </button>
     </div>
   ),
 }));
 
 vi.mock("@/features/catalog/shop/shop-toolbar", () => ({
   default: ({
+    categoryName,
     onClearSearch,
     onOpenFilters,
     onSortChange,
   }: Record<string, unknown>) => (
-    <div data-testid="shop-toolbar">
+    <div
+      data-testid="shop-toolbar"
+      data-category-name={String(categoryName ?? "")}
+    >
       <button
         type="button"
         data-testid="clear-search"
@@ -359,5 +380,55 @@ describe("ShopPageClient", () => {
     await user.click(screen.getByTestId("open-filters"));
 
     expect(defaultFilterState.setIsFilterOpen).toHaveBeenCalledWith(true);
+  });
+
+  it("updates URL when sort option changes", async () => {
+    renderWithProviders(<ShopPageClient />);
+
+    await user.click(screen.getByTestId("sort-change"));
+
+    expect(defaultFilterState.setSortBy).toHaveBeenCalledWith("price-low");
+    expect(mockPush).toHaveBeenCalledWith("/shop?sort=price-low&page=1");
+  });
+
+  it("updates URL and resets page when price range changes", async () => {
+    renderWithProviders(<ShopPageClient />);
+
+    await user.click(screen.getByTestId("change-price-range"));
+
+    expect(defaultFilterState.setPriceRange).toHaveBeenCalledWith([10, 50]);
+    expect(defaultFilterState.setCurrentPage).toHaveBeenCalledWith(1);
+    expect(mockPush).toHaveBeenCalledWith(
+      "/shop?minPrice=10&maxPrice=50&page=1",
+    );
+  });
+
+  it("falls back to default price bounds when range is empty", async () => {
+    renderWithProviders(<ShopPageClient />);
+
+    await user.click(screen.getByTestId("change-price-range-empty"));
+
+    expect(defaultFilterState.setPriceRange).toHaveBeenCalledWith([]);
+    expect(defaultFilterState.setCurrentPage).toHaveBeenCalledWith(1);
+    expect(mockPush).toHaveBeenCalledWith("/shop?page=1");
+  });
+
+  it("passes selected category name to toolbar and builds page href", () => {
+    setupMocks(
+      { selectedCategories: ["cat-1"] },
+      {
+        categories: [{ id: "cat-1", name: "Fiction" } as never],
+      },
+    );
+    renderWithProviders(<ShopPageClient />);
+
+    expect(screen.getByTestId("shop-toolbar")).toHaveAttribute(
+      "data-category-name",
+      "Fiction",
+    );
+    expect(screen.getByTestId("book-grid")).toHaveAttribute(
+      "data-page-href",
+      "/shop?category=cat-1&page=2",
+    );
   });
 });

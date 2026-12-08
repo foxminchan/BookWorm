@@ -2,14 +2,15 @@
 
 import { useRouter } from "next/navigation";
 
+import { PRICE_RANGE } from "@workspace/utils/constants";
+
+import { SHOP_ITEMS_PER_PAGE } from "@/config/app-config";
 import { useShopData } from "@/hooks/useShopData";
 import { useShopFilters } from "@/hooks/useShopFilters";
 
 import BookGrid from "./book-grid";
 import ShopFilters from "./shop-filters";
 import ShopToolbar from "./shop-toolbar";
-
-const ITEMS_PER_PAGE = 8;
 
 export default function ShopPageClient() {
   const router = useRouter();
@@ -43,18 +44,35 @@ export default function ShopPageClient() {
     },
   );
 
-  const buildFilterUrl = (
-    cats: string[],
-    pubs: string[],
-    auths: string[],
+  const buildFilterUrl = ({
+    cats = selectedCategories,
+    pubs = selectedPublishers,
+    auths = selectedAuthors,
     page = 1,
     search = searchQuery,
-  ) => {
+    sort = sortBy,
+    range = priceRange,
+  }: {
+    cats?: string[];
+    pubs?: string[];
+    auths?: string[];
+    page?: number;
+    search?: string;
+    sort?: string;
+    range?: number[];
+  } = {}) => {
     const params = new URLSearchParams();
     if (cats[0]) params.set("category", cats[0]);
     if (pubs[0]) params.set("publisher", pubs[0]);
     if (auths[0]) params.set("author", auths[0]);
     if (search) params.set("search", search);
+    if (sort && sort !== "name") params.set("sort", sort);
+    const min = range[0] ?? PRICE_RANGE.min;
+    const max = range[1] ?? PRICE_RANGE.max;
+    if (min !== PRICE_RANGE.min || max !== PRICE_RANGE.max) {
+      params.set("minPrice", String(min));
+      params.set("maxPrice", String(max));
+    }
     params.set("page", String(page));
     return `/shop?${params.toString()}`;
   };
@@ -64,7 +82,7 @@ export default function ShopPageClient() {
       ? selectedCategories.filter((id) => id !== categoryId)
       : [...selectedCategories, categoryId];
     setSelectedCategories(updated);
-    router.push(buildFilterUrl(updated, selectedPublishers, selectedAuthors));
+    router.push(buildFilterUrl({ cats: updated }));
   };
 
   const handleTogglePublisher = (publisherId: string) => {
@@ -72,7 +90,7 @@ export default function ShopPageClient() {
       ? selectedPublishers.filter((id) => id !== publisherId)
       : [...selectedPublishers, publisherId];
     setSelectedPublishers(updated);
-    router.push(buildFilterUrl(selectedCategories, updated, selectedAuthors));
+    router.push(buildFilterUrl({ pubs: updated }));
   };
 
   const handleToggleAuthor = (authorId: string) => {
@@ -80,54 +98,54 @@ export default function ShopPageClient() {
       ? selectedAuthors.filter((id) => id !== authorId)
       : [...selectedAuthors, authorId];
     setSelectedAuthors(updated);
-    router.push(
-      buildFilterUrl(selectedCategories, selectedPublishers, updated),
-    );
+    router.push(buildFilterUrl({ auths: updated }));
+  };
+
+  const handlePriceRangeChange = (range: number[]) => {
+    setPriceRange(range);
+    setCurrentPage(1);
+    router.push(buildFilterUrl({ range, page: 1 }));
+  };
+
+  const handleSortChange = (sort: string) => {
+    setSortBy(sort);
+    setCurrentPage(1);
+    router.push(buildFilterUrl({ sort, page: 1 }));
   };
 
   const handleClearSearch = () => {
-    router.push(
-      buildFilterUrl(
-        selectedCategories,
-        selectedPublishers,
-        selectedAuthors,
-        1,
-        "",
-      ),
-    );
+    router.push(buildFilterUrl({ search: "" }));
   };
 
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
-    router.push(
-      buildFilterUrl(
-        selectedCategories,
-        selectedPublishers,
-        selectedAuthors,
-        page,
-      ),
-    );
+    router.push(buildFilterUrl({ page }));
   };
 
   const handleClearAllFilters = () => {
     setSelectedCategories([]);
     setSelectedPublishers([]);
-    setPriceRange([0, 100]);
+    setPriceRange([PRICE_RANGE.min, PRICE_RANGE.max]);
     setSelectedAuthors([]);
+    setSortBy("name");
     setCurrentPage(1);
     router.push(`/shop?page=1`);
   };
 
   const books = Array.isArray(booksData?.items) ? booksData.items : [];
   const totalCount = booksData?.totalCount ?? 0;
-  const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(totalCount / SHOP_ITEMS_PER_PAGE);
+  const selectedCategoryName = selectedCategories[0]
+    ? (categories?.find((c) => c.id === selectedCategories[0])?.name ??
+      undefined)
+    : undefined;
 
   return (
     <div className="container mx-auto grow px-4 py-8">
       <div className="flex flex-col gap-8 md:flex-row">
         <ShopFilters
           priceRange={priceRange}
-          setPriceRange={setPriceRange}
+          setPriceRange={handlePriceRangeChange}
           categories={categories}
           selectedCategories={selectedCategories}
           onToggleCategory={handleToggleCategory}
@@ -144,12 +162,13 @@ export default function ShopPageClient() {
         <section className="grow">
           <ShopToolbar
             searchQuery={searchQuery}
+            categoryName={selectedCategoryName}
             onClearSearch={handleClearSearch}
             totalCount={totalCount}
-            itemsPerPage={ITEMS_PER_PAGE}
+            itemsPerPage={SHOP_ITEMS_PER_PAGE}
             currentPage={currentPage}
             sortBy={sortBy}
-            onSortChange={setSortBy}
+            onSortChange={handleSortChange}
             onOpenFilters={() => setIsFilterOpen(true)}
           />
 
@@ -160,6 +179,7 @@ export default function ShopPageClient() {
             currentPage={currentPage}
             onPageChange={handlePageChange}
             onClearFilters={handleClearAllFilters}
+            getPageHref={(page) => buildFilterUrl({ page })}
           />
         </section>
       </div>

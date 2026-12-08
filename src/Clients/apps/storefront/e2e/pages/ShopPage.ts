@@ -60,11 +60,11 @@ export class ShopPage extends BasePage {
   }
 
   get nextPageButton(): Locator {
-    return this.pagination.locator('button[aria-label="Go to next page"]');
+    return this.pagination.locator('[aria-label="Go to next page"]');
   }
 
   get previousPageButton(): Locator {
-    return this.pagination.locator('button[aria-label="Go to previous page"]');
+    return this.pagination.locator('[aria-label="Go to previous page"]');
   }
 
   get emptyState(): Locator {
@@ -232,7 +232,7 @@ export class ShopPage extends BasePage {
 
   async goToPage(pageNumber: number): Promise<void> {
     const pageButton = this.pagination.locator(
-      `button[aria-label*="page ${pageNumber} of"]`,
+      `[aria-label*="page ${pageNumber} of"]`,
     );
     await pageButton.click();
     await this.waitForPageLoad();

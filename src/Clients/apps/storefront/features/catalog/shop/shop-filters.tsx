@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import type { Author } from "@workspace/types/catalog/authors";
 import type { Category } from "@workspace/types/catalog/categories";
 import type { Publisher } from "@workspace/types/catalog/publishers";
@@ -10,6 +12,7 @@ import {
   SheetTitle,
 } from "@workspace/ui/components/sheet";
 import { Slider } from "@workspace/ui/components/slider";
+import { PRICE_RANGE } from "@workspace/utils/constants";
 import { formatPrice } from "@workspace/utils/format";
 
 import { FilterSection } from "@/components/filter-section";
@@ -48,20 +51,28 @@ function PriceRangeFilter({
   priceRange: number[];
   setPriceRange: (range: number[]) => void;
 }>) {
+  const [draftRange, setDraftRange] = useState<number[]>(priceRange);
+
+  useEffect(() => {
+    setDraftRange(priceRange);
+  }, [priceRange]);
+
   return (
     <div>
       <h3 className="mb-2 font-serif font-semibold">Price Range</h3>
       <Slider
-        value={priceRange}
-        onValueChange={(value) => setPriceRange(value as number[])}
-        max={100}
-        step={1}
+        value={draftRange}
+        onValueChange={(value) => setDraftRange(value as number[])}
+        onValueCommitted={(value) => setPriceRange(value as number[])}
+        min={PRICE_RANGE.min}
+        max={PRICE_RANGE.max}
+        step={PRICE_RANGE.step}
         aria-label="Price range"
         className="mb-2"
       />
       <div className="text-muted-foreground flex items-center justify-between text-sm tabular-nums">
-        <span>{formatPrice(priceRange[0] ?? 0)}</span>
-        <span>{formatPrice(priceRange[1] ?? 100)}+</span>
+        <span>{formatPrice(draftRange[0] ?? PRICE_RANGE.min)}</span>
+        <span>{formatPrice(draftRange[1] ?? PRICE_RANGE.max)}</span>
       </div>
     </div>
   );

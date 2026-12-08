@@ -96,7 +96,7 @@ describe("ShopFilters", () => {
     );
 
     expect(screen.getAllByText("$0.00")[0]).toBeInTheDocument();
-    expect(screen.getAllByText("$100.00+")[0]).toBeInTheDocument();
+    expect(screen.getAllByText("$100.00")[0]).toBeInTheDocument();
 
     rerender(<ShopFilters {...defaultProps} priceRange={[10, 80]} />);
     const sliders = screen.getAllByRole("slider");

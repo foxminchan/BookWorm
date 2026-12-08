@@ -18,6 +18,7 @@ type BookGridProps = {
   currentPage: number;
   onPageChange: (page: number) => void;
   onClearFilters: () => void;
+  getPageHref?: (page: number) => string;
 };
 
 export default function BookGrid({
@@ -27,6 +28,7 @@ export default function BookGrid({
   currentPage,
   onPageChange,
   onClearFilters,
+  getPageHref,
 }: Readonly<BookGridProps>) {
   if (isLoading) {
     return (
@@ -74,10 +76,10 @@ export default function BookGrid({
         className="mb-12 grid grid-cols-2 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
         aria-label="Book catalog"
       >
-        {books.map((book) => (
+        {books.map((book, index) => (
           <li key={book.id}>
-            <Link href={`/shop/${book.id}`} prefetch={true}>
-              <BookCard book={book} />
+            <Link href={`/shop/${book.id}`}>
+              <BookCard book={book} isPriority={index < 4} />
             </Link>
           </li>
         ))}
@@ -88,6 +90,7 @@ export default function BookGrid({
           currentPage={currentPage}
           totalPages={totalPages}
           onPageChange={onPageChange}
+          getPageHref={getPageHref}
         />
       )}
     </>

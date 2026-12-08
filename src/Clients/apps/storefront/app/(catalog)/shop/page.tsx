@@ -29,36 +29,52 @@ import { buildQueryString } from "@/lib/seo";
 import ShopLoading from "./loading";
 
 function parsePageNumber(page: string | undefined): number {
-  return Number.parseInt(page ?? "1", 10);
+  const parsed = Number.parseInt(page ?? "1", 10);
+  return Number.isNaN(parsed) || parsed < 1 ? 1 : parsed;
 }
 
-type ShopPageProps = {
-  searchParams: Promise<{
-    category?: string;
-    publisher?: string;
-    author?: string;
-    search?: string;
-    page?: string;
-    sort?: string;
-  }>;
+function parsePrice(value: string | undefined, fallback: number): number {
+  if (!value) return fallback;
+  const parsed = Number.parseInt(value, 10);
+  if (Number.isNaN(parsed)) return fallback;
+  return Math.min(PRICE_RANGE.max, Math.max(PRICE_RANGE.min, parsed));
+}
+
+function parsePriceRange(
+  minParam: string | undefined,
+  maxParam: string | undefined,
+): { minPrice: number; maxPrice: number } {
+  const min = parsePrice(minParam, PRICE_RANGE.min);
+  const max = parsePrice(maxParam, PRICE_RANGE.max);
+  return min <= max
+    ? { minPrice: min, maxPrice: max }
+    : { minPrice: max, maxPrice: min };
+}
+
+type ShopSearchParams = {
+  category?: string;
+  publisher?: string;
+  author?: string;
+  search?: string;
+  page?: string;
+  sort?: string;
+  minPrice?: string;
+  maxPrice?: string;
 };
 
-/**
- * Generates dynamic metadata for shop page based on filters.
- * Optimizes SEO for filtered and search result pages.
- */
-export async function generateMetadata({
-  searchParams,
-}: ShopPageProps): Promise<Metadata> {
-  const params = await searchParams;
-  const url = `${env.NEXT_PUBLIC_APP_URL || APP_CONFIG.defaultUrl}/shop`;
+type ShopPageProps = {
+  searchParams: Promise<ShopSearchParams>;
+};
 
+async function resolveShopMetadataText(
+  params: ShopSearchParams,
+  currentPage: number,
+): Promise<{ title: string; description: string; keywords: string[] }> {
   let title = "Shop Books";
   let description =
     "Browse our curated collection of books across various genres and categories.";
   const keywords = ["books", "online bookstore", "buy books", "literature"];
 
-  // Customize metadata based on filters
   if (params.search) {
     title = `Search: "${params.search}"`;
     description = `Search results for "${params.search}" in our book collection.`;
@@ -73,40 +89,112 @@ export async function generateMetadata({
     }
   }
 
-  if (params.page && params.page !== "1") {
-    title = `${title} - Page ${params.page}`;
+  if (currentPage > 1) {
+    title = `${title} - Page ${currentPage}`;
   }
 
-  // Build canonical URL with normalized query params
-  const queryString = buildQueryString({
-    category: params.category,
-    publisher: params.publisher,
-    author: params.author,
-    search: params.search,
-    sort: params.sort,
-    page: params.page,
-  });
+  return { title, description, keywords };
+}
 
-  const canonicalUrl = queryString ? `${url}?${queryString}` : url;
+async function checkHasNextPage(
+  params: ShopSearchParams,
+  currentPage: number,
+  minPrice: number,
+  maxPrice: number,
+  sortParams: ReturnType<typeof getShopSortParams>,
+): Promise<boolean> {
+  try {
+    const booksData = await getCachedBooks({
+      pageIndex: currentPage,
+      pageSize: SHOP_ITEMS_PER_PAGE,
+      categoryId: params.category,
+      publisherId: params.publisher,
+      authorId: params.author,
+      search: params.search,
+      minPrice,
+      maxPrice,
+      orderBy: sortParams.orderBy,
+      isDescending: sortParams.isDescending,
+    });
+    return (booksData?.totalCount ?? 0) > currentPage * SHOP_ITEMS_PER_PAGE;
+  } catch {
+    return false;
+  }
+}
 
-  // Generate prev/next pagination links
-  const currentPage = parsePageNumber(params.page);
+function buildPaginationUrls(
+  url: string,
+  queryString: string,
+  currentPage: number,
+  hasNextPage: boolean,
+): { prevUrl?: string; nextUrl?: string } {
   const searchParamsObj = new URLSearchParams(queryString);
   const prevParams = new URLSearchParams(searchParamsObj);
   const nextParams = new URLSearchParams(searchParamsObj);
 
+  let prevUrl: string | undefined;
   if (currentPage > 1) {
     if (currentPage === 2) {
       prevParams.delete("page");
     } else {
       prevParams.set("page", String(currentPage - 1));
     }
+    const prevQuery = prevParams.toString();
+    prevUrl = prevQuery ? `${url}?${prevQuery}` : url;
   }
-  nextParams.set("page", String(currentPage + 1));
 
-  const prevUrl =
-    currentPage > 1 ? `${url}?${prevParams.toString()}` : undefined;
-  const nextUrl = `${url}?${nextParams.toString()}`;
+  nextParams.set("page", String(currentPage + 1));
+  const nextUrl = hasNextPage ? `${url}?${nextParams.toString()}` : undefined;
+
+  return { prevUrl, nextUrl };
+}
+
+/**
+ * Generates dynamic metadata for shop page based on filters.
+ * Optimizes SEO for filtered and search result pages.
+ */
+export async function generateMetadata({
+  searchParams,
+}: ShopPageProps): Promise<Metadata> {
+  const params = await searchParams;
+  const url = `${env.NEXT_PUBLIC_APP_URL || APP_CONFIG.defaultUrl}/shop`;
+  const currentPage = parsePageNumber(params.page);
+  const sortBy = params.sort ?? "name";
+  const sortParams = getShopSortParams(sortBy);
+  const { minPrice, maxPrice } = parsePriceRange(
+    params.minPrice,
+    params.maxPrice,
+  );
+
+  const { title, description, keywords } = await resolveShopMetadataText(
+    params,
+    currentPage,
+  );
+
+  // Build canonical URL with normalized query params (excluding sort)
+  const queryString = buildQueryString({
+    category: params.category,
+    publisher: params.publisher,
+    author: params.author,
+    search: params.search,
+    page: currentPage > 1 ? String(currentPage) : undefined,
+  });
+
+  const canonicalUrl = queryString ? `${url}?${queryString}` : url;
+  const hasNextPage = await checkHasNextPage(
+    params,
+    currentPage,
+    minPrice,
+    maxPrice,
+    sortParams,
+  );
+  const { prevUrl, nextUrl } = buildPaginationUrls(
+    url,
+    queryString,
+    currentPage,
+    hasNextPage,
+  );
+  const shouldIndex = currentPage === 1 && !params.search;
 
   return {
     title,
@@ -128,16 +216,15 @@ export async function generateMetadata({
     alternates: {
       canonical: canonicalUrl,
     },
-    other: {
-      // Pagination links for SEO
-      ...(prevUrl && { prev: prevUrl }),
-      next: nextUrl,
+    pagination: {
+      ...(prevUrl && { previous: prevUrl }),
+      ...(nextUrl && { next: nextUrl }),
     },
     robots: {
-      index: currentPage === 1, // Only index first page to avoid duplicate content
+      index: shouldIndex, // Only index first non-search page to avoid duplicate content
       follow: true,
       googleBot: {
-        index: currentPage === 1,
+        index: shouldIndex,
         follow: true,
         "max-video-preview": -1,
         "max-image-preview": "large",
@@ -155,6 +242,10 @@ async function ShopContent({ searchParams }: Readonly<ShopPageProps>) {
   const currentPage = parsePageNumber(params.page);
   const sortBy = params.sort ?? "name";
   const sortParams = getShopSortParams(sortBy);
+  const { minPrice, maxPrice } = parsePriceRange(
+    params.minPrice,
+    params.maxPrice,
+  );
 
   const bookListParams = {
     pageIndex: currentPage,
@@ -163,8 +254,8 @@ async function ShopContent({ searchParams }: Readonly<ShopPageProps>) {
     publisherId: params.publisher,
     authorId: params.author,
     search: params.search,
-    minPrice: PRICE_RANGE.min,
-    maxPrice: PRICE_RANGE.max,
+    minPrice,
+    maxPrice,
     orderBy: sortParams.orderBy,
     isDescending: sortParams.isDescending,
   };
