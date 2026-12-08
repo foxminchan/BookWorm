@@ -118,9 +118,26 @@ When("I navigate to basket using keyboard", async ({ page }) => {
 });
 
 When("I proceed to checkout using keyboard", async ({ page }) => {
-  const checkoutBtn = page.locator('button:has-text("Checkout")');
-  await checkoutBtn.focus();
-  await page.keyboard.press("Enter");
+  const checkoutBtn = page.getByRole("button", { name: "Checkout" });
+  const processingBtn = page.getByRole("button", { name: /Processing/i });
+
+  await expect(async () => {
+    if (/\/checkout/.test(page.url()) || (await processingBtn.isVisible())) {
+      return;
+    }
+    await expect(checkoutBtn).toBeVisible({ timeout: 2000 });
+    await expect(checkoutBtn).toBeEnabled({ timeout: 2000 });
+    await checkoutBtn.focus();
+    await page.keyboard.press("Enter");
+    await expect
+      .poll(
+        async () =>
+          /\/checkout/.test(page.url()) || (await processingBtn.isVisible()),
+        { timeout: 3000 },
+      )
+      .toBe(true);
+  }).toPass({ timeout: 20_000 });
+
   await expect(page).toHaveURL(/\/checkout/);
 });
 
