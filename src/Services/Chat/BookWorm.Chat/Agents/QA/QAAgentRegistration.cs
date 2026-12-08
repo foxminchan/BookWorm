@@ -30,6 +30,7 @@ internal static class QAAgentRegistration
                     {
                         McpClient = sp.GetRequiredService<McpClient>(),
                         AllowMcpSkills = true,
+                        PersistPartialMessagesOnCancellation = true,
                         SkillNames = new HashSet<string>(
                             ["store-policies"],
                             StringComparer.OrdinalIgnoreCase

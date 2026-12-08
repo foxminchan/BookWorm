@@ -1,6 +1,7 @@
 using A2A;
 using A2A.Grpc;
 using Microsoft.Agents.AI;
+using Microsoft.Agents.AI.A2A;
 
 namespace BookWorm.Chassis.AI.Agents;
 
@@ -32,7 +33,18 @@ internal sealed class A2AAgentClient(Uri baseUri)
             ],
         };
 
+        A2AAgentOptions agentOptions = new()
+        {
+            AllowAgentCardHostsInsecureHttp = string.Equals(
+                baseUri.Scheme,
+                Uri.UriSchemeHttp,
+                StringComparison.OrdinalIgnoreCase
+            ),
+        };
+
         return card.AsAIAgent(
+            [baseUri.Authority],
+            agentOptions,
             httpClient,
             new() { PreferredBindings = [ProtocolBindingNames.Grpc] }
         );

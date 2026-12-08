@@ -4,7 +4,8 @@ namespace BookWorm.Chat.Orchestration.Executors.Disambiguation;
 
 internal sealed class RouteDisambiguationResolutionExecutor()
     : Executor<RouteDisambiguationResponse, RoutingDecision>(
-        nameof(RouteDisambiguationResolutionExecutor)
+        nameof(RouteDisambiguationResolutionExecutor),
+        declareCrossRunShareable: true
     )
 {
     public override ValueTask<RoutingDecision> HandleAsync(

@@ -1,4 +1,3 @@
-using BookWorm.Chassis.AI.Skills;
 using BookWorm.Chassis.Security.TokenExchange;
 using BookWorm.Chassis.Utilities;
 using Microsoft.Agents.AI;
@@ -60,17 +59,19 @@ public static class McpClientExtensions
         ///     published by the MCP server are exposed.
         /// </param>
         /// <param name="loggerFactory">Optional logger factory for skill discovery and loading diagnostics.</param>
+        /// <param name="options">Optional MCP skill source options for cache isolation, TTL overrides, and limits.</param>
         /// <returns>An <see cref="AgentSkillsProvider" /> that loads and verifies skills over MCP.</returns>
         public AgentSkillsProvider CreateSkillsProvider(
             IReadOnlySet<string>? skillNames = null,
-            ILoggerFactory? loggerFactory = null
+            ILoggerFactory? loggerFactory = null,
+            AgentMcpSkillsSourceOptions? options = null
         )
         {
             ArgumentNullException.ThrowIfNull(mcpClient);
 
-            var builder = new AgentSkillsProviderBuilder().UseSource(
-                new McpAgentSkillsSource(mcpClient, loggerFactory)
-            );
+            var builder = new AgentSkillsProviderBuilder()
+                .UseMcpSkills(mcpClient, options)
+                .DisableCaching();
 
             if (skillNames is { Count: > 0 })
             {

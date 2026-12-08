@@ -12,6 +12,30 @@ badges:
   - content: Event-Driven
     backgroundColor: purple
     textColor: purple
+annotations:
+  - title: Authoritative Feedback Persistence
+    description: Rating API validates and stores the feedback document in Cosmos DB and publishes FeedbackCreatedIntegrationEvent.
+    color: blue
+    steps:
+      - customer
+      - create-feedback
+      - rating-api
+      - rating-db
+      - feedback-created
+      - feedback-create-channel
+  - title: Derived Rating Projection
+    description: Catalog API deduplicates the event and updates the book's derived average rating and review count.
+    color: green
+    steps:
+      - catalog-api
+      - catalog-db
+  - title: Orphaned Feedback Compensation
+    description: When the referenced book is missing, Catalog emits a failure event so Rating API deletes the orphaned feedback.
+    color: orange
+    steps:
+      - feedback-compensation
+      - compensation-channel
+      - rating-api-cleanup
 steps:
   - id: customer
     title: Customer submits feedback for a book

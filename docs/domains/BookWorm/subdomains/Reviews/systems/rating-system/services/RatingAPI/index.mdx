@@ -45,6 +45,9 @@ receives:
     group: Feedback Queries
   - id: BookUpdatedRatingFailedIntegrationEvent
     version: 1.0.0
+    edge:
+      label: deletes orphaned feedback
+      description: Compensates when Catalog finds no active book for the submitted feedback ID.
     from:
       - id: "bookworm.{env}.catalog.book-update-rating-failed"
         parameters:
@@ -53,6 +56,9 @@ sends:
   - id: FeedbackCreatedIntegrationEvent
     version: 1.0.0
     group: Feedback Events
+    edge:
+      label: publishes new feedback
+      description: Triggers asynchronous derived rating summary recalculation in Catalog API.
     to:
       - id: "bookworm.{env}.rating.feedback-create"
         parameters:

@@ -15,6 +15,32 @@ badges:
   - content: Business Process
     backgroundColor: purple
     textColor: purple
+annotations:
+  - title: Order Acceptance
+    description: Ordering API validates the request, creates the New order snapshot, and persists it in Order Database.
+    color: blue
+    steps:
+      - customer
+      - create-order
+      - order-api
+      - order-db
+  - title: Post-Checkout Coordination
+    description: Finance tracks post-checkout basket cleanup and awaits terminal order status events.
+    color: purple
+    steps:
+      - finance-saga
+  - title: Terminal Transitions & Notifications
+    description: Explicit Completed or Cancelled transitions finalize Finance orchestration and trigger customer status emails.
+    color: green
+    steps:
+      - order-complete
+      - order-cancel
+      - finance-complete
+      - complete-order-command
+      - finance-cancel
+      - cancel-order-command
+      - notification-complete
+      - notification-cancel
 steps:
   - id: customer
     title: Customer submits checkout

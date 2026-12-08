@@ -54,7 +54,7 @@
       Version="$(ToolKitVersion)"
     />
     <!-- Extra -->
-    <PackageVersion Include="Scalar.Aspire" Version="1.4.3" />
+    <PackageVersion Include="Scalar.Aspire" Version="1.5.0" />
     <PackageVersion Include="Quartz.Aspire.Hosting" Version="$(QuartzVersion)" />
   </ItemGroup>
   <ItemGroup Label="Core Packages">
@@ -99,7 +99,7 @@
       Include="Microsoft.Agents.AI.Foundry"
       Version="$(AgentFrameworkUnstableVersion)"
     />
-    <PackageVersion Include="Microsoft.Agents.AI.A2A" Version="$(AgentFrameworkUnstableVersion)" />
+    <PackageVersion Include="Microsoft.Agents.AI.A2A" Version="$(AgentFrameworkVersion)-rc1" />
     <PackageVersion
       Include="Microsoft.Agents.AI.Hosting.A2A.AspNetCore"
       Version="$(AgentFrameworkUnstableVersion)"
@@ -112,6 +112,7 @@
       Include="Microsoft.Agents.AI.Hosting.AzureStorage"
       Version="$(AgentFrameworkUnstableVersion)"
     />
+    <PackageVersion Include="Microsoft.Agents.AI.Mcp" Version="$(AgentFrameworkAlphaVersion)" />
     <PackageVersion
       Include="Microsoft.AgentGovernance.Extensions.Microsoft.Agents"
       Version="5.0.0"
@@ -124,7 +125,7 @@
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2" />
     <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />
-    <PackageVersion Include="Refit.HttpClientFactory" Version="17.1.0" />
+    <PackageVersion Include="Refit.HttpClientFactory" Version="18.0.0" />
     <PackageVersion Include="Scrutor" Version="7.0.0" />
     <PackageVersion Include="Vogen" Version="8.0.7" />
   </ItemGroup>
@@ -184,7 +185,7 @@
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
-    <PackageVersion Include="TUnit" Version="1.90.5" />
+    <PackageVersion Include="TUnit" Version="1.90.6" />
     <!-- Contract Testing -->
     <PackageVersion Include="PactNet" Version="5.1.0" />
   </ItemGroup>

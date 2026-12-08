@@ -3,7 +3,10 @@ using BookWorm.Chat.Infrastructure.Decisions;
 namespace BookWorm.Chat.Orchestration.Executors.Disambiguation;
 
 internal sealed class RouteDisambiguationPrepExecutor()
-    : Executor<RoutingDecision, RouteDisambiguationRequest>(nameof(RouteDisambiguationPrepExecutor))
+    : Executor<RoutingDecision, RouteDisambiguationRequest>(
+        nameof(RouteDisambiguationPrepExecutor),
+        declareCrossRunShareable: true
+    )
 {
     public override ValueTask<RouteDisambiguationRequest> HandleAsync(
         RoutingDecision message,

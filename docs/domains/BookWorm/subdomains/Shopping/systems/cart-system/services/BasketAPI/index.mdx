@@ -46,6 +46,9 @@ receives:
     group: Basket Queries
   - id: PlaceOrderCommand
     version: 1.0.0
+    edge:
+      label: clears submitted basket
+      description: Deletes the customer's persisted basket from Redis and reports completion or failure.
     from:
       - id: bookworm.{env}.finance.place-order
         version: 1.0.0

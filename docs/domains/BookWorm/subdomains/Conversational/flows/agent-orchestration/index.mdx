@@ -12,6 +12,40 @@ badges:
   - content: AI Agent Orchestration
     backgroundColor: purple
     textColor: purple
+annotations:
+  - title: Ingress, Session & PII Screening
+    description: Chat API enforces auth and rate limits, loads session history, screens prompt injection, and redacts PII via Presidio.
+    color: blue
+    steps:
+      - CustomerSubmitsChat
+      - InvokeChatWorkflow
+      - SessionStore
+      - InputScreening
+      - RejectedBoundary
+  - title: Non-LLM Intent Routing & Disambiguation
+    description: Lightweight decision model checks language and BookWorm scope, pausing for customer disambiguation on low-confidence routes.
+    color: amber
+    steps:
+      - DecisionRouter
+      - RouteDisambiguation
+      - OutOfScopeBoundary
+  - title: Specialist & Parallel Research Execution
+    description: Routes to Book, QA, or Rating specialists, with optional parallel fan-out to catalog and recommendation sub-researchers.
+    color: purple
+    steps:
+      - BookAgent
+      - MCPTools
+      - QAAgent
+      - RatingAgent
+      - ParallelBookResearch
+      - BookCatalogResearcher
+      - BookRecommendationResearcher
+      - SynthesizeBookResearch
+  - title: Response Hygiene
+    description: Trims output, strips leaked prompt fragments, and normalizes punctuation before returning to Storefront.
+    color: green
+    steps:
+      - ResponseFormatter
 steps:
   - id: CustomerSubmitsChat
     title: Customer sends a chat message

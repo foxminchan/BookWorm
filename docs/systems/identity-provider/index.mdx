@@ -19,16 +19,22 @@ flows:
 actors:
   - id: customer
     name: Customer
-    label: signs in and presents an access token to BookWorm
     direction: inbound
+    edge:
+      label: signs in via Entra ID
+      description: Authenticates with PKCE in Storefront and presents a customer-scoped JWT access token.
   - id: administrator
     name: Administrator
-    label: signs in to access protected administrative operations
     direction: inbound
+    edge:
+      label: signs in for admin ops
+      description: Authenticates in Backoffice with administrator role claims to manage catalog and order operations.
   - id: business-user
     name: Business User
-    label: signs in to access protected business operations
     direction: inbound
+    edge:
+      label: signs in for business ops
+      description: Authenticates with business-user role claims for protected operational workflows.
 badges:
   - content: External
     backgroundColor: purple

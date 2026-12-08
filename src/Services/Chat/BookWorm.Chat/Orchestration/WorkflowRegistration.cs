@@ -92,9 +92,15 @@ internal static class WorkflowRegistration
 
         // Bind lambda executors for type extraction from validation and routing results
         Func<InputValidationResult, AcceptedInput> extractAccepted = r => (AcceptedInput)r.Value;
-        var acceptedExtractor = extractAccepted.BindAsExecutor("AcceptedInputExtractor");
+        var acceptedExtractor = extractAccepted.BindAsExecutor(
+            "AcceptedInputExtractor",
+            threadsafe: true
+        );
         Func<InputValidationResult, string> extractRejected = r => r.Message.Text;
-        var rejectedExtractor = extractRejected.BindAsExecutor("RejectedOutputExtractor");
+        var rejectedExtractor = extractRejected.BindAsExecutor(
+            "RejectedOutputExtractor",
+            threadsafe: true
+        );
 
         var bookRouteForwarder = new RouteForwarderExecutor("BookRouteForwarder");
         var qaRouteForwarder = new RouteForwarderExecutor("QARouteForwarder");
@@ -102,7 +108,8 @@ internal static class WorkflowRegistration
         Func<RoutingDecision, string> extractDecisionRejection = r =>
             r.RejectionReason ?? ChatRoutingDecisionService.OutOfScopeMessage;
         var decisionRejectedExtractor = extractDecisionRejection.BindAsExecutor(
-            "DecisionRejectedOutputExtractor"
+            "DecisionRejectedOutputExtractor",
+            threadsafe: true
         );
 
         // Create custom executors and human in the loop disambiguation port
@@ -193,7 +200,8 @@ internal static class WorkflowRegistration
 
     [SendsMessage(typeof(List<ChatMessage>))]
     [SendsMessage(typeof(TurnToken))]
-    private sealed class RouteForwarderExecutor(string id) : Executor<RoutingDecision>(id)
+    private sealed class RouteForwarderExecutor(string id)
+        : Executor<RoutingDecision>(id, declareCrossRunShareable: true)
     {
         public override async ValueTask HandleAsync(
             RoutingDecision message,
