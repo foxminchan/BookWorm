@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@opentelemetry/exporter-trace-otlp-proto": "^0.301.2",
-    "@opentelemetry/sdk-node": "^0.301.2",
+    "@opentelemetry/sdk-node": "^0.302.0",
     "@opentelemetry/sdk-trace-node": "^2.12.1",
     "@workspace/env": "workspace:*"
   },
