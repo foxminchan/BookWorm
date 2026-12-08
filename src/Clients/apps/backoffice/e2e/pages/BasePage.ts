@@ -77,7 +77,7 @@ export abstract class BasePage {
    */
   async waitForElement(selector: string, timeout = 10000): Promise<Locator> {
     const locator = this.page.locator(selector);
-    await locator.waitFor({ state: "visible", timeout });
+    await expect(locator).toBeVisible({ timeout });
     return locator;
   }
 
@@ -85,7 +85,7 @@ export abstract class BasePage {
    * Click element
    */
   async click(selector: string): Promise<void> {
-    await this.page.click(selector);
+    await this.page.locator(selector).click();
   }
 
   /**
@@ -106,7 +106,7 @@ export abstract class BasePage {
    * Fill input field
    */
   async fill(selector: string, value: string): Promise<void> {
-    await this.page.fill(selector, value);
+    await this.page.locator(selector).fill(value);
   }
 
   /**
@@ -127,7 +127,7 @@ export abstract class BasePage {
    * Get text content from element
    */
   async getText(selector: string): Promise<string> {
-    return (await this.page.textContent(selector)) || "";
+    return (await this.page.locator(selector).textContent()) || "";
   }
 
   /**

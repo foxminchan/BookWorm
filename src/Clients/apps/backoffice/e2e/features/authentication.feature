@@ -56,3 +56,12 @@ Feature: Admin Authentication
     And I navigate to the orders page
     Then I should remain authenticated
     And I should see the navigation menu
+
+  @security
+  @unauthorized
+  Scenario: Unauthorized page displays access denied and allows sign out
+    Given I am logged in as an admin
+    When I navigate to "/unauthorized"
+    Then I should see the access denied alert
+    When I click "Sign out"
+    Then my session should be cleared

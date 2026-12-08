@@ -20,13 +20,11 @@ export class BasketPage extends BasePage {
   }
 
   get emptyState(): Locator {
-    return this.page.locator(':has-text("Your basket is empty")').first();
+    return this.page.getByText("Your basket is empty").first();
   }
 
   get exploreCollectionLink(): Locator {
-    return this.page.locator(
-      'a:has-text("Explore the Collection"), a[href="/shop"]',
-    );
+    return this.page.getByRole("link", { name: "Explore the Collection" });
   }
 
   get subtotalAmount(): Locator {
@@ -42,35 +40,33 @@ export class BasketPage extends BasePage {
   }
 
   get checkoutButton(): Locator {
-    return this.page.locator('button:has-text("Checkout")');
+    return this.page.getByRole("button", { name: "Checkout" });
   }
 
   get clearBasketButton(): Locator {
-    return this.page.locator('button:has-text("Clear Basket")');
+    return this.page.getByRole("button", { name: /Clear Basket|Clear/ });
   }
 
   get saveChangesButton(): Locator {
-    return this.page.locator('button:has-text("Save Changes")');
+    return this.page.getByRole("button", { name: /Save Changes|Save/ });
   }
 
   get removeItemDialog(): Locator {
-    return this.page.locator('[role="alertdialog"]');
+    return this.page.getByRole("alertdialog");
   }
 
   get confirmRemoveButton(): Locator {
-    return this.removeItemDialog.locator('button:has-text("Remove")');
+    return this.removeItemDialog.getByRole("button", { name: /Remove/ });
   }
 
   get cancelRemoveButton(): Locator {
-    return this.removeItemDialog.locator(
-      'button:has-text("Keep in Basket"), button:has-text("Keep Item")',
-    );
+    return this.removeItemDialog.getByRole("button", {
+      name: /Keep in Basket|Keep Item/,
+    });
   }
 
   get confirmClearBasketButton(): Locator {
-    return this.page.locator(
-      '[role="alertdialog"] button:has-text("Clear Basket")',
-    );
+    return this.removeItemDialog.getByRole("button", { name: "Clear Basket" });
   }
 
   // Actions
@@ -126,30 +122,37 @@ export class BasketPage extends BasePage {
 
   async increaseItemQuantity(index: number, times: number = 1): Promise<void> {
     const item = this.basketItems.nth(index);
-    const increaseButton = item.locator(
-      'button[aria-label="Increase quantity"]',
-    );
+    const increaseButton = item.getByRole("button", {
+      name: "Increase quantity",
+    });
+    const output = item.locator("output");
+    let expectedQty = await this.getItemQuantity(index);
 
     await forEachSequentially(Array.from({ length: times }), async () => {
+      expectedQty += 1;
       await increaseButton.click();
-      await this.page.waitForTimeout(150);
+      await expect(output).toHaveText(String(expectedQty));
     });
   }
 
   async decreaseItemQuantity(index: number, times: number = 1): Promise<void> {
     const item = this.basketItems.nth(index);
-    const decreaseButton = item.locator(
-      'button[aria-label="Decrease quantity"]',
-    );
+    const decreaseButton = item.getByRole("button", {
+      name: "Decrease quantity",
+    });
+    const output = item.locator("output");
+    let expectedQty = await this.getItemQuantity(index);
 
     await forEachSequentially(Array.from({ length: times }), async () => {
+      expectedQty = Math.max(0, expectedQty - 1);
       await decreaseButton.click();
-      await this.page.waitForTimeout(150);
+      await expect(output).toHaveText(String(expectedQty));
     });
   }
 
   async removeItem(index: number, confirm: boolean = true): Promise<void> {
     const item = this.basketItems.nth(index);
+    const initialCount = await this.getItemCount();
     const removeButton = item.locator(
       'button[aria-label*="Remove"][aria-label*="from basket"]',
     );
@@ -159,16 +162,23 @@ export class BasketPage extends BasePage {
 
     if (confirm) {
       await this.confirmRemoveButton.click();
+      await expect(this.removeItemDialog).toBeHidden();
+      await expect(this.basketItems).toHaveCount(initialCount - 1);
     } else {
       await this.cancelRemoveButton.click();
+      await expect(this.removeItemDialog).toBeHidden();
     }
-
-    await this.page.waitForTimeout(1000);
   }
 
   async saveChanges(): Promise<void> {
     await this.saveChangesButton.click();
-    await this.page.waitForTimeout(1000);
+    await expect
+      .poll(
+        async () =>
+          (await this.removeItemDialog.isVisible()) ||
+          !(await this.saveChangesButton.isVisible()),
+      )
+      .toBe(true);
   }
 
   async clearBasket(): Promise<void> {

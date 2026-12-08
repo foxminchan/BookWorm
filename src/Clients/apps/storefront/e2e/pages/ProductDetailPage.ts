@@ -180,24 +180,36 @@ export class ProductDetailPage extends BasePage {
       await this.decreaseQuantity(current - quantity);
     }
     if (quantity > 0) {
+      await expect(this.quantityInput).toHaveValue(String(quantity));
       await expect(
         this.page.locator('header a[href="/basket"]').first(),
       ).toContainText(/\d+/);
     }
-    await this.page.waitForLoadState("networkidle");
   }
 
   async increaseQuantity(times: number = 1): Promise<void> {
+    let expectedQty = await this.getQuantity();
     await forEachSequentially(Array.from({ length: times }), async () => {
-      await this.increaseQuantityButton.click();
-      await this.page.waitForTimeout(400);
+      expectedQty += 1;
+      await expect(async () => {
+        await this.increaseQuantityButton.click();
+        await expect(this.quantityInput).toHaveValue(String(expectedQty), {
+          timeout: 600,
+        });
+      }).toPass({ timeout: 5000 });
     });
   }
 
   async decreaseQuantity(times: number = 1): Promise<void> {
+    let expectedQty = await this.getQuantity();
     await forEachSequentially(Array.from({ length: times }), async () => {
-      await this.decreaseQuantityButton.click();
-      await this.page.waitForTimeout(400);
+      expectedQty = Math.max(0, expectedQty - 1);
+      await expect(async () => {
+        await this.decreaseQuantityButton.click();
+        await expect(this.quantityInput).toHaveValue(String(expectedQty), {
+          timeout: 600,
+        });
+      }).toPass({ timeout: 5000 });
     });
   }
 
@@ -247,14 +259,29 @@ export class ProductDetailPage extends BasePage {
     await this.reviewFirstNameInput.fill(firstName);
     await this.reviewLastNameInput.fill(lastName);
     await this.reviewCommentInput.fill(comment);
-    await this.submitReviewButton.click();
-    await this.page.waitForTimeout(2000);
+    await Promise.all([
+      this.page.waitForResponse(
+        (res) =>
+          res.url().includes("/feedbacks") &&
+          res.request().method() === "POST" &&
+          res.ok(),
+      ),
+      this.submitReviewButton.click(),
+    ]);
+    await expect(this.reviewItems.first()).toBeVisible();
   }
 
   async sortReviewsBy(option: string): Promise<void> {
     await this.reviewSortDropdown.click();
-    await this.page.locator(`[role="menuitem"]:has-text("${option}")`).click();
-    await this.waitForPageLoad();
+    await this.page.getByRole("menuitem", { name: option }).click();
+    await expect(this.reviewItems.first()).toBeVisible();
+  }
+
+  async getReviewRatings(): Promise<number[]> {
+    const items = await this.reviewItems.all();
+    return Promise.all(
+      items.map((item) => item.locator("svg.fill-primary").count()),
+    );
   }
 
   async getReviewsCount(): Promise<number> {
@@ -271,7 +298,7 @@ export class ProductDetailPage extends BasePage {
 
   async generateAISummary(): Promise<void> {
     await this.generateSummaryButton.click();
-    await this.page.waitForTimeout(2000);
+    await expect(this.reviewSummaryCard).toBeVisible();
   }
 
   // Assertions

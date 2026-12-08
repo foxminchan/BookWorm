@@ -1,4 +1,4 @@
-import { Page } from "@playwright/test";
+import { Locator, Page, expect } from "@playwright/test";
 
 import { BasePage } from "./BasePage";
 
@@ -7,29 +7,72 @@ import { BasePage } from "./BasePage";
  * Handles /backoffice/books, /backoffice/books/new, and /backoffice/books/[id]
  */
 export class BooksPage extends BasePage {
-  private readonly pageHeading = 'h1:has-text("Books Management")';
-  private readonly addBookLink = 'a:has-text("Add New Book")';
-  private readonly expandFiltersButton = 'button:has-text("Expand filters")';
-  private readonly searchInput = "#book-search";
-  private readonly booksTable = "table";
-  private readonly tableRows = "table tbody tr";
-  private readonly editLinks = 'a[aria-label^="Edit "]';
-  private readonly deleteButtons = 'button[aria-label^="Delete "]';
-  private readonly confirmDialog = '[role="alertdialog"]';
-  private readonly confirmDeleteButton =
-    '[role="alertdialog"] button:has-text("Delete")';
-  private readonly cancelDialogButton =
-    '[role="alertdialog"] button:has-text("Cancel")';
-
-  // Form selectors (book-form.tsx, book-info-card.tsx, classification-card.tsx)
-  private readonly nameInput = "#book-name";
-  private readonly descriptionInput = "#book-description";
-  private readonly priceInput = "#book-price";
-  private readonly authorCheckboxes = '[role="checkbox"][id^="author-"]';
-  private readonly submitButton = 'button[type="submit"]';
-
   constructor(page: Page) {
     super(page);
+  }
+
+  get pageHeading(): Locator {
+    return this.page.getByRole("heading", { name: "Books Management" });
+  }
+
+  get addBookLink(): Locator {
+    return this.page.getByRole("link", { name: "Add New Book" });
+  }
+
+  get expandFiltersButton(): Locator {
+    return this.page.getByRole("button", { name: "Expand filters" });
+  }
+
+  get searchInput(): Locator {
+    return this.page.getByLabel("Search books by title or author");
+  }
+
+  get booksTable(): Locator {
+    return this.page.getByRole("table");
+  }
+
+  get tableRows(): Locator {
+    return this.booksTable.locator("tbody tr");
+  }
+
+  get emptyStateCell(): Locator {
+    return this.booksTable.getByRole("cell", { name: "No data found" });
+  }
+
+  get editLinks(): Locator {
+    return this.page.locator('a[aria-label^="Edit "]');
+  }
+
+  get deleteButtons(): Locator {
+    return this.page.locator('button[aria-label^="Delete "]');
+  }
+
+  get confirmDialog(): Locator {
+    return this.page.getByRole("alertdialog");
+  }
+
+  get confirmDeleteButton(): Locator {
+    return this.confirmDialog.getByRole("button", { name: "Delete" });
+  }
+
+  get cancelDialogButton(): Locator {
+    return this.confirmDialog.getByRole("button", { name: "Cancel" });
+  }
+
+  get nameInput(): Locator {
+    return this.page.locator("#book-name");
+  }
+
+  get descriptionInput(): Locator {
+    return this.page.locator("#book-description");
+  }
+
+  get priceInput(): Locator {
+    return this.page.locator("#book-price");
+  }
+
+  get submitButton(): Locator {
+    return this.page.locator('button[type="submit"]');
   }
 
   /**
@@ -37,21 +80,22 @@ export class BooksPage extends BasePage {
    */
   async navigate(): Promise<void> {
     await this.goto("/books");
+    await expect(this.pageHeading).toBeVisible();
   }
 
   /**
    * Assert books page is loaded
    */
   async assertIsBooksPage(): Promise<void> {
-    await this.assertVisible(this.pageHeading);
-    await this.assertVisible(this.booksTable);
+    await expect(this.pageHeading).toBeVisible();
+    await expect(this.booksTable).toBeVisible();
   }
 
   /**
    * Click Add New Book link
    */
   async clickAddBook(): Promise<void> {
-    await this.click(this.addBookLink);
+    await this.addBookLink.click();
     await this.waitForNavigation();
   }
 
@@ -59,40 +103,36 @@ export class BooksPage extends BasePage {
    * Expand the collapsible filter panel if collapsed
    */
   async expandFilters(): Promise<void> {
-    const searchVisible = await this.isVisible(this.searchInput);
-    if (!searchVisible) {
-      await this.click(this.expandFiltersButton);
-      await this.waitForElement(this.searchInput);
+    if (!(await this.searchInput.isVisible())) {
+      await this.expandFiltersButton.click();
+      await expect(this.searchInput).toBeVisible();
     }
   }
 
   /**
-   * Search for books (expands filters if needed, then types into debounced search input)
+   * Search for books (expands filters if needed, then fills debounced search input and waits for API response)
    */
   async searchBooks(query: string): Promise<void> {
+    await expect(this.tableRows.first()).toBeVisible();
     await this.expandFilters();
-    await this.fill(this.searchInput, query);
-    // BooksFilters debounces search by 500ms
-    await this.page.waitForTimeout(600);
-    await this.waitForPageLoad();
+    const searchResponsePromise = this.page.waitForResponse(
+      (response) =>
+        response.url().includes("/catalog/api/v1/books") && response.ok(),
+    );
+    await this.searchInput.fill(query);
+    await searchResponsePromise;
+    await expect(this.tableRows.first()).toBeVisible();
   }
 
   /**
    * Get number of book data rows in table (excludes "No data found" empty state row)
    */
   async getBooksCount(): Promise<number> {
-    await this.page
-      .locator("table tbody tr")
-      .first()
-      .waitFor({ state: "visible", timeout: 10000 })
-      .catch(() => {});
-    const emptyCell = this.page.locator(
-      'table tbody td:has-text("No data found")',
-    );
-    if (await emptyCell.isVisible()) {
+    await expect(this.tableRows.first()).toBeVisible();
+    if (await this.emptyStateCell.isVisible()) {
       return 0;
     }
-    return await this.page.locator(this.tableRows).count();
+    return await this.tableRows.count();
   }
 
   /**
@@ -103,9 +143,9 @@ export class BooksPage extends BasePage {
     price: string;
     description: string;
   }): Promise<void> {
-    await this.fill(this.nameInput, bookData.name);
-    await this.fill(this.descriptionInput, bookData.description);
-    await this.fill(this.priceInput, bookData.price);
+    await this.nameInput.fill(bookData.name);
+    await this.descriptionInput.fill(bookData.description);
+    await this.priceInput.fill(bookData.price);
 
     // Select first category
     await this.page.locator("#book-category").click();
@@ -126,7 +166,7 @@ export class BooksPage extends BasePage {
    * Submit book form (Create Book / Update Book)
    */
   async submitBookForm(): Promise<void> {
-    await this.click(this.submitButton);
+    await this.submitButton.click();
     await this.waitForNavigation();
   }
 
@@ -134,7 +174,7 @@ export class BooksPage extends BasePage {
    * Edit first book in table
    */
   async editFirstBook(): Promise<void> {
-    await this.page.locator(this.editLinks).first().click();
+    await this.editLinks.first().click();
     await this.waitForPageLoad();
   }
 
@@ -142,31 +182,37 @@ export class BooksPage extends BasePage {
    * Delete first book in table
    */
   async deleteFirstBook(): Promise<void> {
-    await this.page.locator(this.deleteButtons).first().click();
-    await this.waitForElement(this.confirmDialog);
+    await this.deleteButtons.first().click();
+    await expect(this.confirmDialog).toBeVisible();
   }
 
   /**
    * Confirm deletion dialog
    */
   async confirmDelete(): Promise<void> {
-    await this.click(this.confirmDeleteButton);
-    await this.waitForPageLoad();
+    await this.confirmDeleteButton.click();
+    await expect(this.confirmDialog).toBeHidden();
   }
 
   /**
    * Cancel deletion dialog
    */
   async cancelDelete(): Promise<void> {
-    await this.click(this.cancelDialogButton);
+    await this.cancelDialogButton.click();
+    await expect(this.confirmDialog).toBeHidden();
   }
 
   /**
-   * Check if book exists in table by title
+   * Locator for a book cell matching the title
    */
-  async bookExists(title: string): Promise<boolean> {
-    const cell = this.page.locator(`td:has-text("${title}")`).first();
-    await cell.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
-    return await cell.isVisible();
+  bookCell(title: string): Locator {
+    return this.booksTable.getByRole("cell", { name: title }).first();
+  }
+
+  /**
+   * Assert that a book with the given title is visible in the table
+   */
+  async assertBookVisible(title: string): Promise<void> {
+    await expect(this.bookCell(title)).toBeVisible();
   }
 }

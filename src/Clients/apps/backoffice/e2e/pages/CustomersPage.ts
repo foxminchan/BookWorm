@@ -1,4 +1,4 @@
-import { Page } from "@playwright/test";
+import { Locator, Page, expect } from "@playwright/test";
 
 import { BasePage } from "./BasePage";
 
@@ -7,18 +7,40 @@ import { BasePage } from "./BasePage";
  * Handles /backoffice/customers
  */
 export class CustomersPage extends BasePage {
-  private readonly pageHeading = 'h1:has-text("Customers Management")';
-  private readonly customersTable = "table";
-  private readonly tableRows = "table tbody tr";
-  private readonly deleteButtons = 'button[aria-label^="Delete "]';
-  private readonly confirmDialog = '[role="alertdialog"]';
-  private readonly confirmDeleteButton =
-    '[role="alertdialog"] button:has-text("Delete")';
-  private readonly cancelDialogButton =
-    '[role="alertdialog"] button:has-text("Cancel")';
-
   constructor(page: Page) {
     super(page);
+  }
+
+  get pageHeading(): Locator {
+    return this.page.getByRole("heading", { name: "Customers Management" });
+  }
+
+  get customersTable(): Locator {
+    return this.page.getByRole("table");
+  }
+
+  get tableRows(): Locator {
+    return this.customersTable.locator("tbody tr");
+  }
+
+  get emptyStateCell(): Locator {
+    return this.customersTable.getByRole("cell", { name: "No data found" });
+  }
+
+  get deleteButtons(): Locator {
+    return this.page.locator('button[aria-label^="Delete "]');
+  }
+
+  get confirmDialog(): Locator {
+    return this.page.getByRole("alertdialog");
+  }
+
+  get confirmDeleteButton(): Locator {
+    return this.confirmDialog.getByRole("button", { name: "Delete" });
+  }
+
+  get cancelDialogButton(): Locator {
+    return this.confirmDialog.getByRole("button", { name: "Cancel" });
   }
 
   /**
@@ -26,54 +48,49 @@ export class CustomersPage extends BasePage {
    */
   async navigate(): Promise<void> {
     await this.goto("/customers");
+    await expect(this.pageHeading).toBeVisible();
   }
 
   /**
    * Assert customers page is loaded
    */
   async assertIsCustomersPage(): Promise<void> {
-    await this.assertVisible(this.pageHeading);
-    await this.assertVisible(this.customersTable);
+    await expect(this.pageHeading).toBeVisible();
+    await expect(this.customersTable).toBeVisible();
   }
 
   /**
    * Get customers count
    */
   async getCustomersCount(): Promise<number> {
-    await this.page
-      .locator("table tbody tr")
-      .first()
-      .waitFor({ state: "visible", timeout: 10000 })
-      .catch(() => {});
-    const emptyCell = this.page.locator(
-      'table tbody td:has-text("No data found")',
-    );
-    if (await emptyCell.isVisible()) {
+    await expect(this.tableRows.first()).toBeVisible();
+    if (await this.emptyStateCell.isVisible()) {
       return 0;
     }
-    return await this.page.locator(this.tableRows).count();
+    return await this.tableRows.count();
   }
 
   /**
    * Click delete button on the first customer
    */
   async deleteFirstCustomer(): Promise<void> {
-    await this.page.locator(this.deleteButtons).first().click();
-    await this.waitForElement(this.confirmDialog);
+    await this.deleteButtons.first().click();
+    await expect(this.confirmDialog).toBeVisible();
   }
 
   /**
    * Confirm customer deletion
    */
   async confirmDelete(): Promise<void> {
-    await this.click(this.confirmDeleteButton);
-    await this.waitForPageLoad();
+    await this.confirmDeleteButton.click();
+    await expect(this.confirmDialog).toBeHidden();
   }
 
   /**
    * Cancel customer deletion
    */
   async cancelDelete(): Promise<void> {
-    await this.click(this.cancelDialogButton);
+    await this.cancelDialogButton.click();
+    await expect(this.confirmDialog).toBeHidden();
   }
 }

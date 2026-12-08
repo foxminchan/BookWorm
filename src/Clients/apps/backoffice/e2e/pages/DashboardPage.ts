@@ -1,4 +1,4 @@
-import { Page } from "@playwright/test";
+import { Locator, Page, expect } from "@playwright/test";
 
 import { BasePage } from "./BasePage";
 
@@ -7,24 +7,32 @@ import { BasePage } from "./BasePage";
  * Main landing page at /backoffice
  */
 export class DashboardPage extends BasePage {
-  private readonly portalHeading = 'h2:has-text("Admin Portal")';
-  private readonly brandHeading = 'h1:has-text("BookWorm")';
-  private readonly navigationMenu = 'nav[aria-label="Main navigation"]';
-  private readonly overviewLink = 'a:has-text("Overview")';
-  private readonly booksLink = 'a:has-text("Books")';
-  private readonly categoriesLink = 'a:has-text("Categories")';
-  private readonly authorsLink = 'a:has-text("Authors")';
-  private readonly publishersLink = 'a:has-text("Publishers")';
-  private readonly ordersLink = 'a:has-text("Orders")';
-  private readonly customersLink = 'a:has-text("Customers")';
-  private readonly reviewsLink = 'a:has-text("Reviews")';
-  private readonly userMenu = 'button[aria-label="User menu"]';
-  private readonly logoutMenuItem = '[role="menuitem"]:has-text("Log out")';
-  private readonly sidebarLogoutButton =
-    'button[aria-label="Logout from admin portal"]';
-
   constructor(page: Page) {
     super(page);
+  }
+
+  get portalHeading(): Locator {
+    return this.page.getByRole("heading", { name: "Admin Portal", level: 2 });
+  }
+
+  get brandHeading(): Locator {
+    return this.page.getByRole("heading", { name: "BookWorm", level: 1 });
+  }
+
+  get navigationMenu(): Locator {
+    return this.page.getByRole("navigation", { name: "Main navigation" });
+  }
+
+  get userMenu(): Locator {
+    return this.page.getByRole("button", { name: "User menu" });
+  }
+
+  get logoutMenuItem(): Locator {
+    return this.page.getByRole("menuitem", { name: "Log out" });
+  }
+
+  get sidebarLogoutButton(): Locator {
+    return this.page.getByRole("button", { name: "Logout from admin portal" });
   }
 
   /**
@@ -38,17 +46,16 @@ export class DashboardPage extends BasePage {
    * Assert dashboard page is loaded
    */
   async assertIsDashboardPage(): Promise<void> {
-    await this.assertVisible(this.brandHeading);
-    await this.assertVisible(this.portalHeading);
-    await this.assertVisible(this.navigationMenu);
-    await this.waitForPageLoad();
+    await expect(this.brandHeading).toBeVisible();
+    await expect(this.portalHeading).toBeVisible();
+    await expect(this.navigationMenu).toBeVisible();
   }
 
   /**
    * Navigate to overview section
    */
   async navigateToOverview(): Promise<void> {
-    await this.click(this.overviewLink);
+    await this.navigationMenu.getByRole("link", { name: "Overview" }).click();
     await this.waitForNavigation();
   }
 
@@ -56,7 +63,7 @@ export class DashboardPage extends BasePage {
    * Navigate to books section
    */
   async navigateToBooks(): Promise<void> {
-    await this.click(this.booksLink);
+    await this.navigationMenu.getByRole("link", { name: "Books" }).click();
     await this.waitForNavigation();
   }
 
@@ -64,7 +71,7 @@ export class DashboardPage extends BasePage {
    * Navigate to categories section
    */
   async navigateToCategories(): Promise<void> {
-    await this.click(this.categoriesLink);
+    await this.navigationMenu.getByRole("link", { name: "Categories" }).click();
     await this.waitForNavigation();
   }
 
@@ -72,7 +79,7 @@ export class DashboardPage extends BasePage {
    * Navigate to authors section
    */
   async navigateToAuthors(): Promise<void> {
-    await this.click(this.authorsLink);
+    await this.navigationMenu.getByRole("link", { name: "Authors" }).click();
     await this.waitForNavigation();
   }
 
@@ -80,7 +87,7 @@ export class DashboardPage extends BasePage {
    * Navigate to publishers section
    */
   async navigateToPublishers(): Promise<void> {
-    await this.click(this.publishersLink);
+    await this.navigationMenu.getByRole("link", { name: "Publishers" }).click();
     await this.waitForNavigation();
   }
 
@@ -88,7 +95,7 @@ export class DashboardPage extends BasePage {
    * Navigate to orders section
    */
   async navigateToOrders(): Promise<void> {
-    await this.click(this.ordersLink);
+    await this.navigationMenu.getByRole("link", { name: "Orders" }).click();
     await this.waitForNavigation();
   }
 
@@ -96,7 +103,7 @@ export class DashboardPage extends BasePage {
    * Navigate to customers section
    */
   async navigateToCustomers(): Promise<void> {
-    await this.click(this.customersLink);
+    await this.navigationMenu.getByRole("link", { name: "Customers" }).click();
     await this.waitForNavigation();
   }
 
@@ -104,7 +111,7 @@ export class DashboardPage extends BasePage {
    * Navigate to reviews section
    */
   async navigateToReviews(): Promise<void> {
-    await this.click(this.reviewsLink);
+    await this.navigationMenu.getByRole("link", { name: "Reviews" }).click();
     await this.waitForNavigation();
   }
 
@@ -112,14 +119,15 @@ export class DashboardPage extends BasePage {
    * Open user menu in header
    */
   async openUserMenu(): Promise<void> {
-    await this.click(this.userMenu);
+    await this.userMenu.click();
+    await expect(this.logoutMenuItem).toBeVisible();
   }
 
   /**
    * Click "Log out" inside the user dropdown menu
    */
   async clickLogoutMenuItem(): Promise<void> {
-    await this.click(this.logoutMenuItem);
+    await this.logoutMenuItem.click();
     await this.waitForNavigation();
   }
 
@@ -135,18 +143,32 @@ export class DashboardPage extends BasePage {
    * Logout via sidebar button
    */
   async logoutFromSidebar(): Promise<void> {
-    await this.click(this.sidebarLogoutButton);
+    await this.sidebarLogoutButton.click();
     await this.waitForNavigation();
+  }
+
+  /**
+   * Assert all 4 KPI cards are visible on overview page
+   */
+  async assertDashboardStatsVisible(): Promise<void> {
+    const kpiTitles = [
+      "Total Revenue",
+      "Total Orders",
+      "Registered Customers",
+      "Books in Catalog",
+    ];
+    await Promise.all(
+      kpiTitles.map((title) =>
+        expect(this.page.getByText(title)).toBeVisible(),
+      ),
+    );
   }
 
   /**
    * Get count of visible KPI cards on overview page
    */
   async getStatsCount(): Promise<number> {
-    await this.page
-      .getByText("Total Revenue")
-      .waitFor({ state: "visible", timeout: 10000 })
-      .catch(() => {});
+    await expect(this.page.getByText("Total Revenue")).toBeVisible();
     const kpiTitles = [
       "Total Revenue",
       "Total Orders",
@@ -163,6 +185,6 @@ export class DashboardPage extends BasePage {
    * Check if navigation menu is visible
    */
   async isNavigationVisible(): Promise<boolean> {
-    return await this.isVisible(this.navigationMenu);
+    return await this.navigationMenu.isVisible();
   }
 }

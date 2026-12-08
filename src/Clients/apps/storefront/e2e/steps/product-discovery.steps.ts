@@ -203,8 +203,8 @@ Then("I should be redirected to shop page", async ({ shopPage }) => {
 
 // Categories page
 Then("I should see all available categories", async ({ page }) => {
-  await page.waitForLoadState("networkidle");
   const categories = page.locator('a[href*="/shop?category="]');
+  await expect(categories.first()).toBeVisible();
   const count = await categories.count();
   expect(count).toBeGreaterThan(0);
 });
@@ -220,8 +220,8 @@ Then(
 
 // Publishers page
 Then("I should see all available publishers", async ({ page }) => {
-  await page.waitForLoadState("networkidle");
   const publishers = page.locator('a[href*="/shop?publisher="]');
+  await expect(publishers.first()).toBeVisible();
   const count = await publishers.count();
   expect(count).toBeGreaterThan(0);
 });

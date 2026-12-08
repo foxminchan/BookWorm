@@ -191,20 +191,20 @@ Then("I should see a removal confirmation dialog", async ({ basketPage }) => {
   await basketPage.assertRemoveDialogVisible();
 });
 
-When("I confirm the removal", async ({ basketPage, page }) => {
+When("I confirm the removal", async ({ basketPage }) => {
   await basketPage.confirmRemoveButton.click();
-  await page.waitForTimeout(1000);
+  await expect(basketPage.removeItemDialog).toBeHidden();
 });
 
-When("I cancel the removal", async ({ basketPage, page }) => {
+When("I cancel the removal", async ({ basketPage }) => {
   await basketPage.cancelRemoveButton.click();
-  await page.waitForTimeout(500);
+  await expect(basketPage.removeItemDialog).toBeHidden();
 });
 
 Then(
   "item {int} should be removed from the basket",
-  async ({ page }, _itemIndex: number) => {
-    await page.waitForTimeout(1000);
+  async ({ basketPage }, _itemIndex: number) => {
+    await expect(basketPage.removeItemDialog).toBeHidden();
   },
 );
 

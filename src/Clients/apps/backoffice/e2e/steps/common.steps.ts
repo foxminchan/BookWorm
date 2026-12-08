@@ -209,7 +209,7 @@ When(
   "I click on {string} in the navigation",
   async ({ page }, linkText: string) => {
     await page
-      .locator('nav[aria-label="Main navigation"]')
+      .getByRole("navigation", { name: "Main navigation" })
       .getByRole("link", { name: linkText, exact: true })
       .click();
     await page.waitForLoadState("load");
@@ -220,7 +220,8 @@ When(
   "I click on {string} in the breadcrumb",
   async ({ page }, linkText: string) => {
     await page
-      .locator(`nav[aria-label="Breadcrumb"] a:has-text("${linkText}")`)
+      .getByRole("navigation", { name: "Breadcrumb" })
+      .getByRole("link", { name: linkText })
       .click();
     await page.waitForLoadState("load");
   },
@@ -228,7 +229,7 @@ When(
 
 // Assertion steps
 Then("I should see {string}", async ({ page }, text: string) => {
-  await expect(page.locator(`text=${text}`).first()).toBeVisible();
+  await expect(page.getByText(text).first()).toBeVisible();
 });
 
 Then(
@@ -243,7 +244,9 @@ Then(
 );
 
 Then("I should see the navigation menu", async ({ page }) => {
-  await expect(page.locator('nav[aria-label="Main navigation"]')).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Main navigation" }),
+  ).toBeVisible();
 });
 
 Then("I should be on the dashboard", async ({ page }) => {
@@ -279,7 +282,9 @@ Then("I should be on the reviews page", async ({ page }) => {
 });
 
 Then("I should remain authenticated", async ({ page }) => {
-  await expect(page.locator('nav[aria-label="Main navigation"]')).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Main navigation" }),
+  ).toBeVisible();
 });
 
 Then("I should see a success message", async ({ page }) => {
@@ -287,11 +292,13 @@ Then("I should see a success message", async ({ page }) => {
 });
 
 Then("I should see a confirmation dialog", async ({ page }) => {
-  await expect(page.locator('[role="alertdialog"]')).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
 });
 
 Then("the pagination should update", async ({ page }) => {
-  await page.waitForLoadState("load");
+  await expect(
+    page.getByRole("navigation", { name: "Table pagination" }),
+  ).toContainText(/Page 2 of/);
 });
 
 // Data existence checks

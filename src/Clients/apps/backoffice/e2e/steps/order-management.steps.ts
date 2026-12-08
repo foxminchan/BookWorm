@@ -6,8 +6,9 @@ import { Given, Then, When, expectTableColumns } from "./fixtures";
  * Order management step definitions
  */
 
-When("the orders page loads", async ({ page }) => {
-  await page.waitForLoadState("networkidle");
+When("the orders page loads", async ({ ordersPage }) => {
+  await ordersPage.assertIsOrdersPage();
+  await expect(ordersPage.tableRows.first()).toBeVisible();
 });
 
 Given("there is at least one order", async ({ ordersPage }) => {
@@ -87,15 +88,19 @@ Then("I should see the order event history", async ({ page }) => {
   await expect(page.getByText("Event Stream & Time-Travel")).toBeVisible();
 });
 
-Then("I should see only {string} orders", async ({ page }, status: string) => {
-  await expect(
-    page.getByRole("button", { name: status, exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await page.waitForLoadState("networkidle");
-});
+Then(
+  "I should see only {string} orders",
+  async ({ page, ordersPage }, status: string) => {
+    await expect(
+      page.getByRole("button", { name: status, exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(ordersPage.tableRows.first()).toBeVisible();
+  },
+);
 
-Then("the order status should be updated", async ({ page }) => {
-  await page.waitForLoadState("networkidle");
+Then("the order status should be updated", async ({ ordersPage }) => {
+  await expect(ordersPage.confirmDialog).toBeHidden();
+  await expect(ordersPage.ordersTable).toBeVisible();
 });
 
 Then("I should see different orders", async ({ ordersPage }) => {

@@ -18,10 +18,10 @@ When("I click {string} in the footer", async ({ page }, linkText: string) => {
   const footer = page.locator("footer");
   await footer.scrollIntoViewIfNeeded();
   await footer
-    .locator(`a:has-text("${linkText}"), button:has-text("${linkText}")`)
+    .getByRole("link", { name: linkText })
+    .or(footer.getByRole("button", { name: linkText }))
     .first()
     .click();
-  await page.waitForLoadState("networkidle");
 });
 
 Then("I should see links to {string}", async ({ page }, linkText: string) => {
@@ -50,7 +50,7 @@ Then("I should be on the about page", async ({ aboutPage }) => {
 
 When("I scroll through the page", async ({ page }) => {
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await page.waitForTimeout(300);
+  await expect(page.locator("footer")).toBeInViewport();
 });
 
 When("I scroll to the contact section", async ({ aboutPage }) => {
@@ -156,7 +156,6 @@ Then("I should be able to close the policy dialog", async ({ page }) => {
 // Keyboard & Accessibility
 When("I navigate using Tab key", async ({ page }) => {
   await page.keyboard.press("Tab");
-  await page.waitForTimeout(200);
 });
 
 Then("all interactive elements should be focusable", async ({ page }) => {
@@ -165,8 +164,7 @@ Then("all interactive elements should be focusable", async ({ page }) => {
 });
 
 Then("section headings should be properly structured", async ({ page }) => {
-  const h1Count = await page.locator("h1").count();
-  expect(h1Count).toBe(1);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 });
 
 // SEO
@@ -183,8 +181,7 @@ Then("the page should have meta description", async ({ page }) => {
 });
 
 Then("the page should have proper heading hierarchy", async ({ page }) => {
-  const h1Count = await page.locator("h1").count();
-  expect(h1Count).toBe(1);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 });
 
 // Mobile

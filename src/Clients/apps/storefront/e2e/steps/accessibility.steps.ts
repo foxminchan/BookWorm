@@ -11,27 +11,22 @@ import { Given, Then, When } from "./fixtures";
 // Keyboard navigation
 When("I press Tab", async ({ page }) => {
   await page.keyboard.press("Tab");
-  await page.waitForTimeout(200);
 });
 
 When("I press Enter", async ({ page }) => {
   await page.keyboard.press("Enter");
-  await page.waitForTimeout(300);
 });
 
 When("I press Escape", async ({ page }) => {
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(300);
 });
 
 When("I press Shift+Tab", async ({ page }) => {
   await page.keyboard.press("Shift+Tab");
-  await page.waitForTimeout(200);
 });
 
 When("I press {string} key", async ({ page }, key: string) => {
   await page.keyboard.press(key);
-  await page.waitForTimeout(200);
 });
 
 // Heading structure
@@ -52,8 +47,7 @@ Then(
 );
 
 Then("there should be only one h1 per page", async ({ page }) => {
-  const h1Count = await page.locator("h1").count();
-  expect(h1Count).toBe(1);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 });
 
 Then("no heading levels should be skipped", async ({ page }) => {
@@ -71,7 +65,6 @@ Then("no heading levels should be skipped", async ({ page }) => {
 // Skip link
 When("I press Tab key once", async ({ page }) => {
   await page.keyboard.press("Tab");
-  await page.waitForTimeout(200);
 });
 
 Then('the "Skip to main content" link should be focused', async ({ page }) => {
@@ -105,10 +98,10 @@ When("I select first book using keyboard", async ({ page }) => {
 });
 
 When("I add to basket using keyboard", async ({ page }) => {
-  const addBtn = page.locator('button:has-text("Add to Basket")');
+  const addBtn = page.getByRole("button", { name: "Add to Basket" });
   await addBtn.focus();
   await page.keyboard.press("Enter");
-  await page.waitForTimeout(500);
+  await expect(page.getByLabel("Book quantity")).toBeVisible();
 });
 
 When("I navigate to basket using keyboard", async ({ page }) => {
@@ -270,8 +263,8 @@ Then('the basket icon should announce "Shopping basket"', async ({ page }) => {
 });
 
 // Loading states
-When("books finish loading", async ({ page }) => {
-  await page.waitForLoadState("networkidle");
+When("books finish loading", async ({ shopPage }) => {
+  await expect(shopPage.bookCards.first()).toBeVisible();
 });
 
 Then("the content should have proper semantic structure", async ({ page }) => {

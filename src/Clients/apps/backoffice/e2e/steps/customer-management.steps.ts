@@ -6,8 +6,9 @@ import { Given, Then, When } from "./fixtures";
  * Customer management step definitions
  */
 
-When("the customers page loads", async ({ page }) => {
-  await page.waitForLoadState("networkidle");
+When("the customers page loads", async ({ customersPage }) => {
+  await customersPage.assertIsCustomersPage();
+  await expect(customersPage.tableRows.first()).toBeVisible();
 });
 
 Given("there is at least one customer", async ({ customersPage }) => {

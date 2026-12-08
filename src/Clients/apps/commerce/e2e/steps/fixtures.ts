@@ -14,6 +14,7 @@ type BddFixtures = {
   ordersPage: OrdersPage;
   orderDetailPage: OrderDetailPage;
   accountPage: AccountPage;
+  scenarioData: Record<string, unknown>;
 };
 
 export const test = base.extend<BddFixtures>({
@@ -31,6 +32,9 @@ export const test = base.extend<BddFixtures>({
   },
   accountPage: async ({ page }, use) => {
     await use(new AccountPage(page));
+  },
+  scenarioData: async ({}, use) => {
+    await use({});
   },
 });
 

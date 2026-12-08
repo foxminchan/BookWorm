@@ -1,4 +1,4 @@
-import { Page, expect } from "@playwright/test";
+import { Locator, Page, expect } from "@playwright/test";
 
 import { BasePage } from "./BasePage";
 
@@ -7,22 +7,24 @@ import { BasePage } from "./BasePage";
  * Backoffice uses better-auth with Microsoft Entra ID OAuth via AuthGuard.
  */
 export class LoginPage extends BasePage {
-  private readonly authStatusHeading = 'h1:has-text("Authentication Required")';
-  private readonly authRedirectDescription =
-    'text="Redirecting to secure login..."';
-
   constructor(page: Page) {
     super(page);
+  }
+
+  get authStatusHeading(): Locator {
+    return this.page.getByRole("heading", { name: "Authentication Required" });
+  }
+
+  get authRedirectDescription(): Locator {
+    return this.page.getByText("Redirecting to secure login...");
   }
 
   /**
    * Assert AuthGuard authentication required card is displayed
    */
   async assertAuthRequiredDisplayed(): Promise<void> {
-    await expect(this.page.locator(this.authStatusHeading)).toBeVisible({
-      timeout: 15000,
-    });
-    await expect(this.page.locator(this.authRedirectDescription)).toBeVisible();
+    await expect(this.authStatusHeading).toBeVisible({ timeout: 15000 });
+    await expect(this.authRedirectDescription).toBeVisible();
   }
 
   /**

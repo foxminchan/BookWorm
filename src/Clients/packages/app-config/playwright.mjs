@@ -63,8 +63,11 @@ export function createPlaywrightConfig({
     ],
     use: {
       baseURL: process.env.BASE_URL || `http://localhost:${defaultPort}`,
+      actionTimeout: isCI ? 15_000 : 10_000,
+      navigationTimeout: isCI ? 30_000 : 15_000,
       trace: "on-first-retry",
       screenshot: "only-on-failure",
+      video: "retain-on-failure",
       viewport: { width: 1920, height: 1080 },
     },
     projects: [
