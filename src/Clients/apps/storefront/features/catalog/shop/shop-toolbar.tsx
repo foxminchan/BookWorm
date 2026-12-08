@@ -25,6 +25,24 @@ type ShopToolbarProps = {
   onOpenFilters: () => void;
 };
 
+function getHeadingText(searchQuery: string, categoryName?: string): string {
+  if (searchQuery) return "Search Results";
+  if (categoryName) return `${categoryName} Books`;
+  return "Shop All Books";
+}
+
+function formatResultsSummary(
+  currentPage: number,
+  itemsPerPage: number,
+  totalCount: number,
+): string {
+  if (totalCount === 0) return "Showing 0 results";
+  const start = (currentPage - 1) * itemsPerPage + 1;
+  const end = Math.min(currentPage * itemsPerPage, totalCount);
+  const label = totalCount === 1 ? "result" : "results";
+  return `Showing ${start}–${end} of ${totalCount} ${label}`;
+}
+
 export default function ShopToolbar({
   searchQuery,
   categoryName,
@@ -36,11 +54,12 @@ export default function ShopToolbar({
   onSortChange,
   onOpenFilters,
 }: Readonly<ShopToolbarProps>) {
-  const headingText = searchQuery
-    ? "Search Results"
-    : categoryName
-      ? `${categoryName} Books`
-      : "Shop All Books";
+  const headingText = getHeadingText(searchQuery, categoryName);
+  const resultsSummary = formatResultsSummary(
+    currentPage,
+    itemsPerPage,
+    totalCount,
+  );
 
   return (
     <section
@@ -75,12 +94,7 @@ export default function ShopToolbar({
           </div>
         ) : (
           <p className="text-muted-foreground text-sm tabular-nums">
-            {totalCount === 0
-              ? "Showing 0 results"
-              : `Showing ${(currentPage - 1) * itemsPerPage + 1}–${Math.min(
-                  currentPage * itemsPerPage,
-                  totalCount,
-                )} of ${totalCount} ${totalCount === 1 ? "result" : "results"}`}
+            {resultsSummary}
           </p>
         )}
       </div>

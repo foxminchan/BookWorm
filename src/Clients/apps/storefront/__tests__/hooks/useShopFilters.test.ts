@@ -165,4 +165,22 @@ describe("useShopFilters", () => {
 
     expect(result2.current.searchQuery).toBe("new search");
   });
+
+  it("should fall back when price params are empty or non-numeric", () => {
+    mockSearchParams.set("minPrice", "");
+    mockSearchParams.set("maxPrice", "abc");
+
+    const { result } = renderHook(() => useShopFilters());
+
+    expect(result.current.priceRange).toEqual([0, 100]);
+  });
+
+  it("should clamp and normalize inverted price range params", () => {
+    mockSearchParams.set("minPrice", "80");
+    mockSearchParams.set("maxPrice", "20");
+
+    const { result } = renderHook(() => useShopFilters());
+
+    expect(result.current.priceRange).toEqual([20, 80]);
+  });
 });

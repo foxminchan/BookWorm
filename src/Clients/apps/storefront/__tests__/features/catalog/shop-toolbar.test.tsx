@@ -106,4 +106,18 @@ describe("ShopToolbar", () => {
 
     expect(mockOnSortChange).toHaveBeenCalledWith("rating");
   });
+
+  it("should display singular result label when totalCount is 1", () => {
+    renderWithProviders(<ShopToolbar {...defaultProps} totalCount={1} />);
+
+    expect(screen.getByText(/showing 1–1 of 1 result$/i)).toBeInTheDocument();
+  });
+
+  it("should display singular result label in search mode when totalCount is 1", () => {
+    renderWithProviders(
+      <ShopToolbar {...defaultProps} searchQuery="dune" totalCount={1} />,
+    );
+
+    expect(screen.getByText("(1 result)")).toBeInTheDocument();
+  });
 });
