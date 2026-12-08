@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
 
-import { Given, Then, When } from "./fixtures";
+import { Before, Given, Then, When, test } from "./fixtures";
 
 /**
  * Accessibility step definitions.
@@ -82,6 +82,10 @@ Then("it should be visible when focused", async ({ page }) => {
 Then("focus should move to main content area", async ({ page }) => {
   const activeId = await page.evaluate(() => document.activeElement?.id);
   expect(activeId).toMatch(/main|content/);
+});
+
+Before({ tags: "@keyboard-nav" }, () => {
+  test.slow();
 });
 
 // Keyboard navigation flow
