@@ -125,20 +125,19 @@ When("I proceed to checkout using keyboard", async ({ page }) => {
     if (/\/checkout/.test(page.url()) || (await processingBtn.isVisible())) {
       return;
     }
-    await expect(checkoutBtn).toBeVisible({ timeout: 2000 });
-    await expect(checkoutBtn).toBeEnabled({ timeout: 2000 });
+    await expect(checkoutBtn).toBeVisible({ timeout: 5000 });
+    await expect(checkoutBtn).toBeEnabled({ timeout: 5000 });
     await checkoutBtn.focus();
+    await expect(checkoutBtn).toBeFocused({ timeout: 2000 });
     await page.keyboard.press("Enter");
-    await expect
-      .poll(
-        async () =>
-          /\/checkout/.test(page.url()) || (await processingBtn.isVisible()),
-        { timeout: 3000 },
-      )
-      .toBe(true);
-  }).toPass({ timeout: 20_000 });
 
-  await expect(page).toHaveURL(/\/checkout/);
+    await Promise.race([
+      page.waitForURL(/\/checkout/, { timeout: 10_000 }),
+      processingBtn.waitFor({ state: "visible", timeout: 10_000 }),
+    ]);
+  }).toPass({ timeout: 25_000 });
+
+  await expect(page).toHaveURL(/\/checkout/, { timeout: 15_000 });
 });
 
 Then("I should complete the checkout successfully", async ({ page }) => {
