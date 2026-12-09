@@ -188,7 +188,7 @@ jobs:
           for script in "${scripts[@]}"; do
             bash -n "$script"
           done
-          shellcheck -x "${scripts[@]}"
+          shellcheck -x --source-path=SCRIPTDIR "${scripts[@]}"
 
   status:
     name: ✅ PR Status
