@@ -67,7 +67,6 @@ public static class Extensions
         {
             var logger = builder.Logging;
             var services = builder.Services;
-            var loggerSection = builder.Configuration.GetSection("Logging");
 
             logger.EnableEnrichment();
             builder.AddApplicationEnricher();
@@ -77,23 +76,13 @@ public static class Extensions
             services.AddRequestLatencyTelemetry();
             services.AddHttpServerLatencyTelemetry();
 
-            logger.AddGlobalBuffer(loggerSection);
-            logger.AddPerIncomingRequestBuffer(loggerSection);
-
             logger.AddOpenTelemetry(logging =>
             {
                 logging.IncludeFormattedMessage = true;
                 logging.IncludeScopes = true;
             });
 
-            if (builder.Environment.IsDevelopment())
-            {
-                logger.AddTraceBasedSampler();
-            }
-            else
-            {
-                logger.AddRandomProbabilisticSampler(loggerSection);
-            }
+            logger.AddTraceBasedSampler();
         }
     }
 

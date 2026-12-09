@@ -2,15 +2,12 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Diagnostics.Buffering;
 using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.Exceptions;
 
-internal sealed class GlobalExceptionHandler(
-    ILogger<GlobalExceptionHandler> logger,
-    PerRequestLogBuffer logBuffer
-) : IExceptionHandler
+internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger)
+    : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
@@ -27,8 +24,6 @@ internal sealed class GlobalExceptionHandler(
             Environment.MachineName,
             traceId
         );
-
-        logBuffer.Flush();
 
         var (statusCode, title) = MapException(exception);
 

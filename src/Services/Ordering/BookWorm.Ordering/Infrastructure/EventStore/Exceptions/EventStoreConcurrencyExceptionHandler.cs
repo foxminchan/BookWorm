@@ -1,13 +1,11 @@
 using JasperFx.Events;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Diagnostics.Buffering;
 
 namespace BookWorm.Ordering.Infrastructure.EventStore.Exceptions;
 
 internal sealed class EventStoreConcurrencyExceptionHandler(
-    ILogger<EventStoreConcurrencyExceptionHandler> logger,
-    PerRequestLogBuffer logBuffer
+    ILogger<EventStoreConcurrencyExceptionHandler> logger
 ) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
@@ -45,8 +43,6 @@ internal sealed class EventStoreConcurrencyExceptionHandler(
             problemDetails.Status,
             exception.Message
         );
-
-        logBuffer.Flush();
 
         httpContext.Response.StatusCode = problemDetails.Status!.Value;
         await httpContext.Response.WriteAsJsonAsync(

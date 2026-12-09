@@ -101,7 +101,7 @@
     "@workspace/app-config": "workspace:*",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
-    "allure": "^3.33.0",
+    "allure": "^3.34.1",
     "allure-playwright": "^3.16.0",
     "allure-vitest": "^3.16.0",
     "eslint": "^10.16.0",
