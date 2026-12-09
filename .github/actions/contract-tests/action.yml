@@ -10,7 +10,7 @@ inputs:
   global-json-file:
     description: Path to the global.json file that specifies the .NET SDK version
     required: false
-    default: ./global.json
+    default: global.json
   bun-version-file:
     description: Path to the .bun-version file specifying the Bun runtime version
     required: false
@@ -41,7 +41,7 @@ runs:
       run: dotnet restore BookWorm.slnx
 
     - name: Setup Buf
-      uses: bufbuild/buf-action@v1
+      uses: bufbuild/buf-action@v1.7.0
       with:
         setup_only: true
 

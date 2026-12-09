@@ -11,7 +11,7 @@ inputs:
   global-json-file:
     description: Path to the global.json file that specifies the .NET SDK version
     required: false
-    default: ./global.json
+    default: global.json
   bun-version-file:
     description: Path to the .bun-version file specifying the Bun runtime version
     required: false
@@ -54,7 +54,6 @@ runs:
 
     - name: Test
       shell: bash
-      if: success()
       env:
         TEST_SESSION_TIMEOUT: ${{ inputs.testSessionTimeout }}
         NO_BUILD: ${{ inputs.no-build }}

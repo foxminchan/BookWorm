@@ -77,11 +77,14 @@ for project in "${unit_projects[@]}"; do
     --report-html-filename "./test-results/${project_name}.html"
 done
 
-rm -rf tests/pacts
-mkdir -p tests/pacts
-
 mapfile -d '' contract_projects < <(
   find src/Services -type f -name '*.ContractTests.csproj' -print0 | sort -z
 )
-run_contract_tests "PactConsumer" "${contract_projects[@]}"
-run_contract_tests "PactProvider" "${contract_projects[@]}"
+if (( ${#contract_projects[@]} > 0 )); then
+  rm -rf tests/pacts
+  mkdir -p tests/pacts
+  run_contract_tests "PactConsumer" "${contract_projects[@]}"
+  run_contract_tests "PactProvider" "${contract_projects[@]}"
+else
+  echo "No contract test projects found."
+fi

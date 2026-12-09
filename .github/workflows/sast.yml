@@ -71,13 +71,7 @@ jobs:
 
       - name: 💾 Cache NuGet Packages
         if: matrix.build-mode == 'manual'
-        uses: actions/cache@v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: |
-            ${{ runner.os }}-nuget-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
+        uses: $/.github/actions/nuget-cache
 
       - name: 🔨 Build .NET solution
         if: matrix.build-mode == 'manual'

@@ -22,11 +22,6 @@ on:
       - "!src/Aspire/BookWorm.AppHost/Container/**"
       - "!src/Clients/**"
   workflow_dispatch:
-    inputs:
-      environment:
-        description: The environment to deploy to
-        required: true
-        type: environment
 
 permissions: {}
 
@@ -49,8 +44,6 @@ jobs:
       run-build-and-test: ${{ github.event_name == 'workflow_dispatch' }}
     permissions:
       contents: read
-      security-events: write
-      pull-requests: write
       checks: write
 
   contract-tests:
@@ -71,6 +64,6 @@ jobs:
       - name: 📜 Run Contract Tests
         uses: $/.github/actions/contract-tests
         with:
-          global-json-file: global.json
-          bun-version-file: .bun-version
+          global-json-file: ${{ env.GLOBAL_JSON_PATH }}
+          bun-version-file: ${{ env.BUN_VERSION_FILE }}
           before-sha: ${{ github.event.before }}

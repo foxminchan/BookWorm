@@ -231,6 +231,7 @@ jobs:
       - name: 📥 Check out code
         uses: actions/checkout@v7.0.1
         with:
+          fetch-depth: 1
           persist-credentials: false
 
       - name: 🎨 Setup Frontend

@@ -8,7 +8,7 @@ fetch_allure_history() {
   local dest_file="$2"
 
   mkdir -p "$(dirname "$dest_file")"
-  if ! curl -sfL --proto '=https' --tlsv1.2 "${ALLURE_REPORTS_BASE_URL}/${history_subpath}" -o "$dest_file" || [[ ! -s "$dest_file" ]]; then
+  if ! curl -sfL --proto '=https' --tlsv1.2 --connect-timeout 10 --max-time 30 "${ALLURE_REPORTS_BASE_URL}/${history_subpath}" -o "$dest_file" || [[ ! -s "$dest_file" ]]; then
     rm -f "$dest_file"
   fi
 }

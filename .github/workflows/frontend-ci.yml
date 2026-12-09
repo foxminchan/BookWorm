@@ -15,11 +15,6 @@ on:
       - src/Clients/**
       - "!**.md"
   workflow_dispatch:
-    inputs:
-      environment:
-        description: The environment to deploy to
-        required: true
-        type: environment
 
 permissions: {}
 
