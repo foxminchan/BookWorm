@@ -155,8 +155,7 @@
         "allure-results/**",
         "coverage/coverage-summary.json",
         "allurerc.mjs",
-        "$TURBO_ROOT$/packages/allure-config/allure-enricher.mjs",
-        "$TURBO_ROOT$/packages/allure-config/coverage.mjs"
+        "$TURBO_ROOT$/packages/allure-config/**/*.mjs"
       ],
       "outputs": ["allure-report/**"]
     },

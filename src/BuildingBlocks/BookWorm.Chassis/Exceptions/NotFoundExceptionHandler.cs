@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Diagnostics.Buffering;
 using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.Exceptions;
@@ -19,10 +18,8 @@ public sealed class NotFoundException(string message) : Exception(message)
     }
 }
 
-internal sealed class NotFoundExceptionHandler(
-    ILogger<NotFoundExceptionHandler> logger,
-    PerRequestLogBuffer logBuffer
-) : IExceptionHandler
+internal sealed class NotFoundExceptionHandler(ILogger<NotFoundExceptionHandler> logger)
+    : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
@@ -41,8 +38,6 @@ internal sealed class NotFoundExceptionHandler(
             nameof(NotFoundExceptionHandler),
             notFoundException.Message
         );
-
-        logBuffer.Flush();
 
         await TypedResults
             .NotFound(new { Detail = "The requested resource was not found." })

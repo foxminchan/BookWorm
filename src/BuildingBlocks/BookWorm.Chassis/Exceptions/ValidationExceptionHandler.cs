@@ -2,15 +2,12 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Diagnostics.Buffering;
 using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.Exceptions;
 
-internal sealed class ValidationExceptionHandler(
-    ILogger<ValidationExceptionHandler> logger,
-    PerRequestLogBuffer logBuffer
-) : IExceptionHandler
+internal sealed class ValidationExceptionHandler(ILogger<ValidationExceptionHandler> logger)
+    : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
@@ -32,8 +29,6 @@ internal sealed class ValidationExceptionHandler(
             nameof(ValidationExceptionHandler),
             string.Join(", ", failedFields)
         );
-
-        logBuffer.Flush();
 
         var errors = validationException
             .Errors.GroupBy(e => e.PropertyName)

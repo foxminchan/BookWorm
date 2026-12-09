@@ -1,0 +1,94 @@
+import { existsSync, readFileSync } from "node:fs";
+
+import { formatPct, formatRatio } from "./utils.mjs";
+
+/**
+ * Reads Vitest's `coverage/coverage-summary.json` and returns structured totals.
+ * Returns `null` when the file is missing or malformed.
+ */
+export const readVitestCoverageSummary = (summaryPath) => {
+  if (!summaryPath || !existsSync(summaryPath)) {
+    return null;
+  }
+
+  try {
+    const raw = JSON.parse(readFileSync(summaryPath, "utf8"));
+    const total = raw?.total;
+    if (!total || typeof total !== "object") {
+      return null;
+    }
+
+    return {
+      lines: total.lines,
+      branches: total.branches,
+      functions: total.functions,
+      statements: total.statements,
+    };
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Formats a Vitest coverage summary into Allure `variables` entries.
+ */
+export const getFrontendCoverageVariables = (
+  summaryPath,
+  { reportUrl } = {},
+) => {
+  const summary = readVitestCoverageSummary(summaryPath);
+  if (!summary) {
+    return {};
+  }
+
+  const variables = {};
+
+  if (summary.lines) {
+    variables["Coverage (Lines)"] =
+      formatRatio(summary.lines.covered, summary.lines.total) ??
+      formatPct(summary.lines.pct);
+  }
+  if (summary.branches) {
+    variables["Coverage (Branches)"] =
+      formatRatio(summary.branches.covered, summary.branches.total) ??
+      formatPct(summary.branches.pct);
+  }
+  if (summary.functions) {
+    variables["Coverage (Functions)"] =
+      formatRatio(summary.functions.covered, summary.functions.total) ??
+      formatPct(summary.functions.pct);
+  }
+  if (summary.statements) {
+    variables["Coverage (Statements)"] =
+      formatRatio(summary.statements.covered, summary.statements.total) ??
+      formatPct(summary.statements.pct);
+  }
+  if (reportUrl) {
+    variables["Coverage Report"] = reportUrl;
+  }
+
+  return variables;
+};
+
+/**
+ * Formats a compact one-line summary for unified reports.
+ */
+export const formatVitestCoverageLine = (summaryPath) => {
+  const summary = readVitestCoverageSummary(summaryPath);
+  if (!summary) {
+    return null;
+  }
+
+  const parts = [];
+  if (typeof summary.lines?.pct === "number") {
+    parts.push(`Lines ${formatPct(summary.lines.pct)}`);
+  }
+  if (typeof summary.branches?.pct === "number") {
+    parts.push(`Branches ${formatPct(summary.branches.pct)}`);
+  }
+  if (typeof summary.functions?.pct === "number") {
+    parts.push(`Functions ${formatPct(summary.functions.pct)}`);
+  }
+
+  return parts.length > 0 ? parts.join(" | ") : null;
+};

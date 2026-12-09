@@ -41,7 +41,7 @@
     "@workspace/allure-config": "workspace:*",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
-    "allure": "^3.33.0",
+    "allure": "^3.34.1",
     "prettier": "^3.10.2",
     "prettier-plugin-gherkin": "^4.0.0",
     "prettier-plugin-tailwindcss": "^0.8.1",

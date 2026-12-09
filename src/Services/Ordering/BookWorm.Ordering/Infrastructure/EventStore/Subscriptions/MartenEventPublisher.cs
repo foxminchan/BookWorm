@@ -2,15 +2,13 @@ using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Chassis.OpenTelemetry.ActivityScope;
 using JasperFx.Events.Daemon;
 using Marten.Subscriptions;
-using Microsoft.Extensions.Diagnostics.Buffering;
 
 namespace BookWorm.Ordering.Infrastructure.EventStore.Subscriptions;
 
 internal sealed class MartenEventPublisher(
     IServiceScopeFactory scopeFactory,
     IActivityScope activityScope,
-    ILogger<MartenEventPublisher> logger,
-    GlobalLogBuffer logBuffer
+    ILogger<MartenEventPublisher> logger
 ) : SubscriptionBase
 {
     private const string ProcessEventsActivityName =
@@ -80,8 +78,6 @@ internal sealed class MartenEventPublisher(
 
             await controller.ReportCriticalFailureAsync(exc, lastProcessed);
 
-            logBuffer.Flush();
-
             throw new InvalidOperationException(
                 $"Failed to process events in Marten subscription at sequence {lastProcessed}. See inner exception for details.",
                 exc
@@ -112,8 +108,6 @@ internal sealed class MartenEventPublisher(
                 "Failed to extract trace context from event metadata for key '{Key}'",
                 key
             );
-
-            logBuffer.Flush();
 
             return [];
         }
