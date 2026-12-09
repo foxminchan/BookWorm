@@ -21,10 +21,10 @@ wait_for_url() {
   local max_wait="$1"
   shift
   local ready=false
-  for i in $(seq 1 "$max_wait"); do
+  for ((i = 1; i <= max_wait; i++)); do
     local all_ok=true
     for check_url in "$@"; do
-      if ! curl -sf "$check_url" >/dev/null; then
+      if ! curl -sf --max-time 2 "$check_url" >/dev/null; then
         all_ok=false
         break
       fi
@@ -105,7 +105,7 @@ case "$app" in
 
     echo "Warming up ${app} routes..."
     for route in "${routes[@]}"; do
-      curl -sf "${url}${route}" >/dev/null || true
+      curl -sf --max-time 15 "${url}${route}" >/dev/null || true
     done
 
     BASE_URL="$url" ./node_modules/.bin/turbo run test:e2e:ci --filter="@bookworm/${app}"

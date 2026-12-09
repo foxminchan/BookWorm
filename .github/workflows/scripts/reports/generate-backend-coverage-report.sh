@@ -9,7 +9,7 @@ if (( ${#xml_files[@]} == 0 )); then
   exit 0
 fi
 
-dotnet tool install --global dotnet-reportgenerator-globaltool
+dotnet tool update --global dotnet-reportgenerator-globaltool
 export PATH="$PATH:$HOME/.dotnet/tools"
 
 reportgenerator \

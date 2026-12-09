@@ -11,7 +11,7 @@ inputs:
   global-json-file:
     description: Path to the global.json file that specifies the .NET SDK version
     required: false
-    default: ./global.json
+    default: global.json
   bun-version-file:
     description: Path to the .bun-version file specifying the Bun runtime version
     required: false
@@ -28,5 +28,4 @@ runs:
 
     - name: Run Style Task
       shell: bash
-      if: success()
       run: dnx husky run --name style

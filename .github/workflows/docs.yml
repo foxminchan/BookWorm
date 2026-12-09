@@ -109,8 +109,8 @@ jobs:
 
       - name: 🔨 Build documentation
         run: |
+          trap 'rm -f license.jwt' EXIT
           bun run build
-          rm -f license.jwt
         working-directory: docs
 
       - name: ⬇️ Download Allure Results (Backend Unit)
