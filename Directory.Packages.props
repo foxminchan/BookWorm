@@ -54,7 +54,7 @@
       Version="$(ToolKitVersion)"
     />
     <!-- Extra -->
-    <PackageVersion Include="Scalar.Aspire" Version="1.5.0" />
+    <PackageVersion Include="Scalar.Aspire" Version="1.6.0" />
     <PackageVersion Include="Quartz.Aspire.Hosting" Version="$(QuartzVersion)" />
   </ItemGroup>
   <ItemGroup Label="Core Packages">
