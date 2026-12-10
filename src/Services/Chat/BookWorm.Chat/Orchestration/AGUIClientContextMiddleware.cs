@@ -51,11 +51,10 @@ internal static class AGUIClientContextMiddleware
 
             await foreach (
                 var update in base.GetStreamingResponseAsync(
-                        enrichedMessages,
-                        enrichedOptions,
-                        cancellationToken
-                    )
-                    .ConfigureAwait(false)
+                    enrichedMessages,
+                    enrichedOptions,
+                    cancellationToken
+                )
             )
             {
                 yield return update;

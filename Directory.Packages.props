@@ -185,8 +185,12 @@
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
-    <PackageVersion Include="TUnit" Version="1.90.6" />
+    <PackageVersion Include="TUnit" Version="1.91.0" />
     <!-- Contract Testing -->
     <PackageVersion Include="PactNet" Version="5.1.0" />
+  </ItemGroup>
+  <ItemGroup Label="Transitive Security Pins">
+    <!-- Temporary pin for GHSA-jhxf-6qff-p2jg (CVE-2026-128145) until upstream packages (e.g. Microsoft.IdentityModel.Tokens) update Microsoft.Bcl.Cryptography -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(DotnetPackagesVersion)" />
   </ItemGroup>
 </Project>

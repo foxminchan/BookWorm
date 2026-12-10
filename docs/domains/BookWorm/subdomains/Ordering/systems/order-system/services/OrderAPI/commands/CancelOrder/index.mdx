@@ -13,7 +13,9 @@ schemaPath: schema.json
 operation:
   method: PATCH
   path: /api/v1/orders/{orderId}/cancel
-  statusCodes: ["200", "404"]
+  statusCodes:
+    - "200"
+    - "404"
 sidebar:
   badge: "PATCH"
 ---

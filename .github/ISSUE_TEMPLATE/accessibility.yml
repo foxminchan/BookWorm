@@ -1,7 +1,8 @@
 name: Accessibility issue
 description: Report an accessibility barrier or suggest an accessibility improvement
 title: "[ACCESSIBILITY] "
-labels: ["accessibility"]
+labels:
+  - "accessibility"
 body:
   - type: markdown
     attributes:

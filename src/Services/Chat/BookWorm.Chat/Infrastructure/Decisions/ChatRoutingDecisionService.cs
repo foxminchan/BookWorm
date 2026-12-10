@@ -84,11 +84,11 @@ internal sealed class ChatRoutingDecisionService(
         );
         var choiceTask = TryChooseRouteAsync(decisionInput, cancellationToken);
 
-        await Task.WhenAll(isSafeTask, isEnglishTask, isInScopeTask).ConfigureAwait(false);
+        await Task.WhenAll(isSafeTask, isEnglishTask, isInScopeTask);
 
-        var isSafe = (await isSafeTask.ConfigureAwait(false)).Probability;
-        var isEnglish = (await isEnglishTask.ConfigureAwait(false)).Probability;
-        var isInScope = (await isInScopeTask.ConfigureAwait(false)).Probability;
+        var isSafe = (await isSafeTask).Probability;
+        var isEnglish = (await isEnglishTask).Probability;
+        var isInScope = (await isInScopeTask).Probability;
 
         if (
             ChatRoutingGuardrailEvaluator.Evaluate(
@@ -102,11 +102,11 @@ internal sealed class ChatRoutingDecisionService(
             { } rejected
         )
         {
-            _ = await choiceTask.ConfigureAwait(false);
+            _ = await choiceTask;
             return rejected;
         }
 
-        var choiceDecision = await choiceTask.ConfigureAwait(false);
+        var choiceDecision = await choiceTask;
         var target = RouteTarget.Book;
         var confidence = 1.0;
         if (choiceDecision is not null)
@@ -152,9 +152,12 @@ internal sealed class ChatRoutingDecisionService(
     {
         try
         {
-            return await decisionClient
-                .ChooseAsync(decisionInput, RouteInstructions, _routeOptions, cancellationToken)
-                .ConfigureAwait(false);
+            return await decisionClient.ChooseAsync(
+                decisionInput,
+                RouteInstructions,
+                _routeOptions,
+                cancellationToken
+            );
         }
         catch (DecisionException ex)
         {

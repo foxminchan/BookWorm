@@ -1,0 +1,3 @@
+{
+  "install": "dotnet restore && dotnet tool restore && (cd src/Clients && bun install) && (cd docs && bun install)"
+}

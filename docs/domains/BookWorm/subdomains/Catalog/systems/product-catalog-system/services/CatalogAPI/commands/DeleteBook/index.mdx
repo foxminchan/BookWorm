@@ -13,7 +13,9 @@ schemaPath: schema.json
 operation:
   method: DELETE
   path: /api/v1/books/{id}
-  statusCodes: ["204", "404"]
+  statusCodes:
+    - "204"
+    - "404"
 sidebar:
   badge: "DELETE"
 ---

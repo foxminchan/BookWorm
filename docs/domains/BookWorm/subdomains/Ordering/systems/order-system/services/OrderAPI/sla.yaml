@@ -40,7 +40,12 @@ carriers:
     collection:
       window: "17:00-19:00"
       timeZone: BookWorm warehouse local time
-      days: [MON, TUE, WED, THU, FRI]
+      days:
+        - MON
+        - TUE
+        - WED
+        - THU
+        - FRI
       targetStatus: proposed
     penalties:
       lateDeliveryCreditPercent: 15
