@@ -9,16 +9,19 @@ internal static class ScalarExtensions
     extension(IDistributedApplicationBuilder builder)
     {
         /// <summary>
-        ///     Adds a Scalar API reference to the distributed application builder with predefined theme and font settings.
+        ///     Adds a Scalar API reference to the distributed application builder with predefined HTTPS, certificate, and form-naming settings.
         /// </summary>
         /// <param name="entraId">The Entra ID application resource builder to use for authentication.</param>
-        /// <returns>An <see cref="IResourceBuilder{ScalarResource}" /> configured with the specified theme and font settings.</returns>
+        /// <returns>An <see cref="IResourceBuilder{ScalarResource}" /> configured with the specified settings.</returns>
         public IResourceBuilder<ScalarResource> AddScalar(
             IResourceBuilder<EntraIdApplicationResource>? entraId = null
         )
         {
             var scalar = builder.AddScalarApiReference(options =>
-                options.DisableDefaultFonts().PreferHttpsEndpoint().AllowSelfSignedCertificates()
+                options
+                    .PreferHttpsEndpoint()
+                    .AllowSelfSignedCertificates()
+                    .WithMultipartNaming(ScalarMultipartNaming.IndexedDot)
             );
 
             return entraId is null ? scalar : scalar.WithReference(entraId);

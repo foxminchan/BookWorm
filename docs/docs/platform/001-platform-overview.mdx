@@ -17,15 +17,16 @@ BookWorm runs on an Azure Container Apps environment per resource group across `
 
 ## Component & Responsibility
 
-| Component                        | Role                                                                                       | Protocol / Interface             | Persistence / State                                                        | Notes                                                         |
-| :------------------------------- | :----------------------------------------------------------------------------------------- | :------------------------------- | :------------------------------------------------------------------------- | :------------------------------------------------------------ |
-| **Container Apps Environment**   | Managed `Consumption` runtime hosting all 16 application workloads and operational tooling | Internal & external HTTP/gRPC    | Stateless orchestration                                                    | Resource group-isolated                                       |
-| **API Gateway**                  | Sole public entry point for customer/staff frontends and capability APIs                   | External HTTPS (port `5000`)     | Stateless                                                                  | YARP reverse proxy. Proxies identity routes and enforces CORS |
-| **Quartz Dashboard**             | Administrative UI for scheduled job inspection and manual triggering                       | External HTTPS (port `8080`)     | Reads [[container\|scheduler-database]] via [[service\|scheduler-service]] | Protected by [[service\|oauth-api]] OIDC (`admin` role)       |
-| **Azure Container Registry**     | Stores .NET and Next.js container images                                                   | HTTPS (registry pull)            | Container image artifacts                                                  | `Basic` SKU. Pulled via shared environment identity           |
-| **Environment Managed Identity** | Shared user-assigned identity for registry image pulls                                     | Azure RBAC (`AcrPull`)           | Stateless identity                                                         | Bound to Container Apps Environment                           |
-| **Log Analytics Workspace**      | Centralized platform and application telemetry sink                                        | OTLP / Azure Monitor             | 30 days (Dev/Staging), 90 days (Prod)                                      | Shared across all hosted workloads                            |
-| **Aspire Dashboard**             | Live OpenTelemetry logs, distributed traces, and metrics console                           | Managed Container Apps component | Ephemeral live stream                                                      | Provisioned per environment                                   |
+| Component                        | Role                                                                                       | Protocol / Interface                    | Persistence / State                                                        | Notes                                                         |
+| :------------------------------- | :----------------------------------------------------------------------------------------- | :-------------------------------------- | :------------------------------------------------------------------------- | :------------------------------------------------------------ |
+| **Container Apps Environment**   | Managed `Consumption` runtime hosting all 16 application workloads and operational tooling | Internal & external HTTP/gRPC           | Stateless orchestration                                                    | Resource group-isolated                                       |
+| **API Gateway**                  | Sole public entry point for customer/staff frontends and capability APIs                   | External HTTPS (port `5000`)            | Stateless                                                                  | YARP reverse proxy. Proxies identity routes and enforces CORS |
+| **Quartz Dashboard**             | Administrative UI for scheduled job inspection and manual triggering                       | External HTTPS (port `8080`)            | Reads [[container\|scheduler-database]] via [[service\|scheduler-service]] | Protected by [[service\|oauth-api]] OIDC (`admin` role)       |
+| **Azure Container Registry**     | Stores .NET and Next.js container images                                                   | HTTPS (registry pull)                   | Container image artifacts                                                  | `Basic` SKU. Pulled via shared environment identity           |
+| **Environment Managed Identity** | Shared user-assigned identity for registry image pulls                                     | Azure RBAC (`AcrPull`)                  | Stateless identity                                                         | Bound to Container Apps Environment                           |
+| **Log Analytics Workspace**      | Centralized platform and application telemetry sink                                        | OTLP / Azure Monitor                    | 30 days (Dev/Staging), 90 days (Prod)                                      | Shared across all hosted workloads                            |
+| **Application Insights**         | Application-level APM, distributed tracing, and exception telemetry                        | `APPLICATIONINSIGHTS_CONNECTION_STRING` | Backed by Log Analytics Workspace                                          | Provisioned in publish mode and referenced by .NET services   |
+| **Aspire Dashboard**             | Live OpenTelemetry logs, distributed traces, and metrics console                           | Managed Container Apps component        | Ephemeral live stream                                                      | Provisioned per environment                                   |
 
 ## Configuration & Operational Defaults
 
@@ -69,13 +70,14 @@ Resource names use deterministic per-resource-group tokens. Deploy each environm
 </Accordion>
     <Accordion title="Local Run Mode vs. Azure Publish Mode">
 
-| Concern                    | Local Run Mode                                                                                 | Azure Publish Mode              |
-| :------------------------- | :--------------------------------------------------------------------------------------------- | :------------------------------ |
-| **Data stores**            | Local containers and emulators (PostgreSQL, Redis, Cosmos DB, Azurite, Durable Task Scheduler) | Azure-managed services          |
-| **Kafka and Qdrant**       | Local containers with Kafka UI                                                                 | External managed providers      |
-| **Email**                  | Mailpit container (SMTP port `587`)                                                            | SendGrid SMTP relay             |
-| **Developer tooling**      | Scalar API explorer and MCP inspector                                                          | Not provisioned                 |
-| **Entra Agent Identities** | Not provisioned                                                                                | Provisioned via Microsoft Graph |
+| Concern                    | Local Run Mode                                                                                 | Azure Publish Mode                           |
+| :------------------------- | :--------------------------------------------------------------------------------------------- | :------------------------------------------- |
+| **Data stores**            | Local containers and emulators (PostgreSQL, Redis, Cosmos DB, Azurite, Durable Task Scheduler) | Azure-managed services                       |
+| **Kafka and Qdrant**       | Local containers with Kafka UI                                                                 | External managed providers                   |
+| **Email**                  | Mailpit container (SMTP port `587`)                                                            | SendGrid SMTP relay                          |
+| **Developer tooling**      | Scalar API explorer and MCP inspector                                                          | Not provisioned                              |
+| **Entra Agent Identities** | Not provisioned                                                                                | Provisioned via Microsoft Graph              |
+| **Application Insights**   | Not provisioned (telemetry sent to Aspire Dashboard)                                           | Provisioned and referenced by .NET workloads |
 
 </Accordion>
 </AccordionGroup>

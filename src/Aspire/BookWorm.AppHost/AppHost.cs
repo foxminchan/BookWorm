@@ -6,6 +6,8 @@ var containerAppEnvironment = builder
     .AddAzureContainerAppEnvironment(Components.Azure.ContainerApp)
     .ProvisionAsService(builder.Environment);
 
+var appInsights = builder.AddApplicationInsights(Components.Azure.ApplicationInsights);
+
 // Add Azure Managed Redis, Qdrant, and Kafka
 var redis = builder
     .AddAzureManagedRedis(Components.Redis)
@@ -97,6 +99,7 @@ var catalogApi = builder
     .WithReference(qdrant)
     .WaitFor(qdrant)
     .WithEntraId(entraId)
+    .WithApplicationInsights(appInsights)
     .WithReference(catalogContainer)
     .WaitFor(catalogContainer)
     .WithReference(project)
@@ -109,6 +112,7 @@ var mcp = builder
     .AddDotnetProject(Services.McpTools, RepositoryPaths.ServiceProjectPath("McpTools"))
     .WithReference(catalogApi)
     .WithEntraId(entraId)
+    .WithApplicationInsights(appInsights)
     .WithDisplayUrls()
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
@@ -122,6 +126,7 @@ var basketApi = builder
     .WaitFor(broker)
     .WithReference(catalogApi)
     .WithEntraId(entraId)
+    .WithApplicationInsights(appInsights)
     .WithEnvironment("HMAC__Key", hmacKey)
     .WithDisplayUrls()
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
@@ -135,6 +140,7 @@ var orderingApi = builder
     .WithReference(redis)
     .WaitFor(redis)
     .WithEntraId(entraId)
+    .WithApplicationInsights(appInsights)
     .WithReference(catalogApi)
     .WaitFor(catalogApi)
     .WithReference(basketApi)
@@ -148,6 +154,7 @@ var chatApi = builder
     .WithReference(mcp)
     .WaitFor(mcp)
     .WithEntraId(entraId)
+    .WithApplicationInsights(appInsights)
     .WithEntraAgentIdentity(
         entraAgentIdentities?.Chat,
         (Services.Rating, entraAgentIdentities?.Rating)
@@ -174,6 +181,7 @@ var ratingApi = builder
     .WithReference(broker)
     .WaitFor(broker)
     .WithEntraId(entraId)
+    .WithApplicationInsights(appInsights)
     .WithEntraAgentIdentity(entraAgentIdentities?.Rating)
     .WithReference(presidioAnalyzer)
     .WaitFor(presidioAnalyzer)
@@ -192,6 +200,7 @@ builder
     .WaitFor(broker)
     .WithReference(redis)
     .WaitFor(redis)
+    .WithApplicationInsights(appInsights)
     .WithEnvironment("HMAC__Key", hmacKey)
     .WithDisplayUrls(path: Http.Endpoints.AlivenessEndpointPath)
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
@@ -199,6 +208,7 @@ builder
 var quartzDashboard = builder
     .AddQuartzDashboard(Components.QuartzDashboard)
     .WithEntraId(entraId)
+    .WithApplicationInsights(appInsights)
     .InGroup(ResourceGroups.Tooling, ResourceDisplayOrder.Tooling);
 
 if (builder.ExecutionContext.IsRunMode)
@@ -213,6 +223,7 @@ builder
     .WithReference(schedulerDb)
     .WaitFor(schedulerDb)
     .WithReference(quartzDashboard)
+    .WithApplicationInsights(appInsights)
     .WithDisplayUrls(path: Http.Endpoints.AlivenessEndpointPath)
     .WithExplicitStart()
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
@@ -228,6 +239,7 @@ builder
     .WithReference(broker)
     .WaitFor(broker)
     .WithEnvironment("BrokerList", broker.Resource.ConnectionStringExpression)
+    .WithApplicationInsights(appInsights)
     .WithRoleAssignments(storage, StorageBuiltInRole.StorageBlobDataOwner)
     .InGroup(ResourceGroups.Functions, ResourceDisplayOrder.Functions);
 
@@ -245,6 +257,7 @@ builder
     .WithReference(qdrant)
     .WaitFor(qdrant)
     .WithReference(project)
+    .WithApplicationInsights(appInsights)
     .WithRoleAssignments(foundry, CognitiveServicesBuiltInRole.CognitiveServicesUser)
     .WithRoleAssignments(storage, StorageBuiltInRole.StorageBlobDataOwner)
     .InGroup(ResourceGroups.Functions, ResourceDisplayOrder.Functions);
@@ -259,7 +272,9 @@ var gatewayBuilder = builder
     .WithService(catalogApi)
     .WithEntraProxy(entraId);
 
-gatewayBuilder.Resource.WithComputeEnvironment(containerAppEnvironment);
+gatewayBuilder
+    .Resource.WithComputeEnvironment(containerAppEnvironment)
+    .WithApplicationInsights(appInsights);
 
 var (storefront, commerce, backoffice) = builder.AddFrontendApps(gatewayBuilder.Resource, entraId);
 

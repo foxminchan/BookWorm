@@ -13,15 +13,21 @@ public static class Extensions
     {
         /// <summary>
         ///     Configures service-to-service token exchange using <c>Microsoft.Identity.Web</c> and
-        ///     <see cref="IAuthorizationHeaderProvider" /> for autonomous app-only flows.
+        ///     <see cref="IAuthorizationHeaderProvider" /> for user or app-only flows.
         /// </summary>
         /// <param name="serviceKey">Target service identifier used to name the handler configuration.</param>
+        /// <param name="configureOptions">Optional callback to further customize message handler options.</param>
         /// <returns>The same <see cref="IHttpClientBuilder" /> instance for fluent configuration.</returns>
-        public IHttpClientBuilder AddUserTokenExchange(string serviceKey)
+        public IHttpClientBuilder AddUserTokenExchange(
+            string serviceKey,
+            Action<MicrosoftIdentityAuthenticationMessageHandlerOptions>? configureOptions = null
+        )
         {
             builder.ConfigureScopes(serviceKey);
 
-            return builder.AddMicrosoftIdentityUserAuthenticationHandler(serviceKey, _ => { });
+            return builder.AddMicrosoftIdentityUserAuthenticationHandler(serviceKey, options =>
+                configureOptions?.Invoke(options)
+            );
         }
 
         /// <summary>

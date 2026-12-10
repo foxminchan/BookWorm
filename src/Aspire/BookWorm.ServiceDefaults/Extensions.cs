@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Azure.Monitor.OpenTelemetry.AspNetCore;
 using BookWorm.Chassis.Logging;
 using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Chassis.OpenTelemetry.ActivityScope;
@@ -193,6 +194,15 @@ public static class Extensions
             if (useOtlpExporter)
             {
                 builder.Services.AddOpenTelemetry().UseOtlpExporter();
+            }
+
+            if (
+                !string.IsNullOrWhiteSpace(
+                    builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]
+                )
+            )
+            {
+                builder.Services.AddOpenTelemetry().UseAzureMonitor();
             }
         }
     }

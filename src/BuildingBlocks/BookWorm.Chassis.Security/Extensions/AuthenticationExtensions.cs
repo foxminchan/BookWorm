@@ -19,6 +19,12 @@ public static class AuthenticationExtensions
         {
             builder.Services.AddDistributedMemoryCache();
 
+            var applicationName = builder.Environment.ApplicationName;
+            builder.Services.Configure<TokenAcquisitionExtensionOptions>(options =>
+                options.DefaultAppTokenOtelTagsEnricher = (_, tags) =>
+                    tags.Add(new("service.name", applicationName))
+            );
+
             builder
                 .Services.AddMicrosoftIdentityWebApiAuthentication(builder.Configuration)
                 .EnableTokenAcquisitionToCallDownstreamApi()
