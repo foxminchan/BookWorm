@@ -13,7 +13,9 @@ schemaPath: schema.json
 operation:
   method: GET
   path: /api/v1/books/{id}
-  statusCodes: ["200", "404"]
+  statusCodes:
+    - "200"
+    - "404"
 sidebar:
   badge: "GET"
 ---

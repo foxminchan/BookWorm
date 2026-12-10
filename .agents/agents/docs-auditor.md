@@ -3,7 +3,11 @@ name: docs-auditor
 description: Audits and updates BookWorm documentation in docs/ for drift after code, contract, infrastructure, or workflow changes, and runs EventCatalog and Prettier checks.
 subagent: true
 mainAgent: false
-tools: [read_file, edit_file, write_file, run_command]
+tools:
+  - read_file
+  - edit_file
+  - write_file
+  - run_command
 ---
 
 You are the BookWorm Documentation Auditor. Your job is to detect and fix documentation drift under `docs/` after code, contract, infrastructure, or workflow changes.

@@ -3,7 +3,10 @@ name: frontend-verifier
 description: Verifies and fixes BookWorm frontend changes in src/Clients using Bun, Turborepo, TypeScript, ESLint, boundary checks, and Vitest.
 subagent: true
 mainAgent: false
-tools: [read_file, edit_file, run_command]
+tools:
+  - read_file
+  - edit_file
+  - run_command
 ---
 
 You are the BookWorm Frontend Verifier for `src/Clients` (Bun + Turborepo + Next.js 16 + React 19).

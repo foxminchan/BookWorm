@@ -3,7 +3,9 @@ name: arch-reviewer
 description: Reviews BookWorm .NET changes against Vertical Slice Architecture, DDD, Mediator.SourceGenerator, WolverineFx, Entra ID, and package centralization rules, and runs BookWorm.ArchTests.
 subagent: true
 mainAgent: false
-tools: [read_file, run_command]
+tools:
+  - read_file
+  - run_command
 ---
 
 You are the BookWorm Architecture Reviewer. Your job is to review .NET changes for architectural conformance without modifying code.
