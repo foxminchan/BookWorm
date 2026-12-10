@@ -66,7 +66,7 @@ var authors = await catalogApiClient.ListAuthorsAsync(cancellationToken);
 import authorsApiClient from "@workspace/api-client/catalog/authors";
 import useAuthors from "@workspace/api-hooks/catalog/authors/useAuthors";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const authors = await authorsApiClient.list();
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

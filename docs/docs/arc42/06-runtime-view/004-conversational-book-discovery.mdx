@@ -29,7 +29,7 @@ _Conversational Book Discovery_
 4. For book or policy work, Chat API anonymizes outbound PII through Presidio and invokes the appropriate specialist and model.
 5. Book specialists synchronously query MCP Tools for read-only catalog facts. The tools return grounded data from Catalog API.
 6. Rating requests invoke the remote Rating API specialist synchronously over the agent interface.
-7. Chat API checks tool permissions and applies response safeguards, formats the result, and persists the updated session.
+7. Chat API validates tool permissions and applies response safeguards, formats the result, and persists the updated session.
 8. The final response streams to Storefront over the conversation channel.
 
 ## Error Handling & Edge Cases
@@ -37,7 +37,7 @@ _Conversational Book Discovery_
 - Prompt validation and routing rejection short-circuit unsafe or out-of-scope turns.
 - A stalled disambiguation remains bounded by workflow timeouts and conversation limits.
 - MCP Tools or Rating API failures return a bounded workflow error rather than a mutation or fallback write.
-- Model and tool outputs are checked for privacy and policy compliance before delivery.
+- Model and tool outputs are validated for privacy and policy compliance before delivery.
 
 ## Quality & Consistency Notes
 

@@ -24,9 +24,9 @@ into a new target resource, validate data integrity first, and then cut over ser
 
 <MermaidFileLoader file="mermaids/005-backup-restore-and-dr-diagram-1.mmd" />
 
-## Pre-Flight Check
+## Pre-Flight Validation
 
-Verify Azure CLI context and inspect current backup and replication status for authoritative stores:
+Validate Azure CLI context and inspect current backup and replication status for authoritative stores:
 
 ```bash
 az account set --subscription "<SUBSCRIPTION_ID>"
@@ -68,7 +68,7 @@ az postgres flexible-server ad-admin create \
 
 </Step>
 
-<Step title="Verify or trigger Azure Cosmos DB failover (Rating database)">
+<Step title="Validate or trigger Azure Cosmos DB failover (Rating database)">
 
 Inspect failover priorities and trigger a manual failover only if the primary write region is unavailable:
 
@@ -83,7 +83,7 @@ az cosmosdb failover-priority-change \
 
 <Step title="Recover deleted blobs in Azure Storage (Catalog assets & Chat sessions)">
 
-Verify soft-delete retention and restore soft-deleted blobs in `<STORAGE_ACCOUNT>`:
+Validate soft-delete retention and restore soft-deleted blobs in `<STORAGE_ACCOUNT>`:
 
 ```bash
 az storage blob undelete \
@@ -109,7 +109,7 @@ az containerapp logs show --name catalog-ingestion --resource-group "<RESOURCE_G
 
 ## Verification
 
-Confirm the restored PostgreSQL server is `Ready`, Cosmos DB write region is active, and **Catalog Ingestion** reports zero errors:
+Validate the restored PostgreSQL server is `Ready`, Cosmos DB write region is active, and **Catalog Ingestion** reports zero errors:
 
 ```bash
 az postgres flexible-server show --name "<POSTGRES_SERVER>-restored" --resource-group "<RESOURCE_GROUP>" \

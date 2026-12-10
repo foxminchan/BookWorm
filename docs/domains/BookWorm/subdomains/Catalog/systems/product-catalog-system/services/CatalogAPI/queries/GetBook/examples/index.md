@@ -104,7 +104,7 @@ import useBook from "@workspace/api-hooks/catalog/books/useBook";
 
 const bookId = "01960a1b-2c3d-7e4f-8a9b-0c1d2e3f4a10";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const book = await booksApiClient.get(bookId);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

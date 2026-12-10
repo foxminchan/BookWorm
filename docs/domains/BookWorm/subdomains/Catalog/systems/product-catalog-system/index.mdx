@@ -27,7 +27,9 @@ proposals:
 relationships:
   - id: identity-provider
     version: 1.0.0
-    label: introspects access tokens for protected API requests
+    edge:
+      label: verifies staff and customer tokens
+      description: Validates Entra ID JWT tokens and role claims for protected catalog authoring endpoints.
 containers:
   - id: catalog-database
     version: 1.0.0
@@ -49,12 +51,16 @@ entities:
 actors:
   - id: business-user
     name: Business user
-    label: maintains books and catalog reference data
     direction: inbound
+    edge:
+      label: maintains books and catalog data
+      description: Staff users creating and updating books, authors, categories, and publishers via Backoffice.
   - id: customer
     name: Customer
-    label: browses the product catalog
     direction: inbound
+    edge:
+      label: browses and searches catalog
+      description: Storefront shoppers discovering books via hybrid keyword and semantic search.
 badges:
   - content: Internal
     backgroundColor: gray

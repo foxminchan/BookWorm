@@ -30,7 +30,7 @@ Replace `<short-description>` with a concise lowercase-kebab-case name. Use `fea
 
 ## Implement and verify in small steps
 
-1. Confirm the owning service, frontend, or documentation area before editing.
+1. Verify the owning service, frontend, or documentation area before editing.
 2. Make one cohesive change and add or update focused tests when behavior changes.
 3. Run the smallest relevant build, test, and formatting tasks. See [[doc|development/005-testing]] for test commands and [[doc|development/004-engineering-standards]] for enforced rules.
 4. For rapid iteration, run `dotnet watch` in the .NET project or `bun run dev` in the frontend workspace.
@@ -46,10 +46,10 @@ git fetch upstream
 git merge upstream/main
 ```
 
-Resolve conflicts deliberately, rerun the affected checks, and push the branch to your fork. Do not reset a branch unless you confirm its work is safe to discard.
+Resolve conflicts deliberately, rerun the affected suites, and push the branch to your fork. Do not reset a branch unless you verify its work is safe to discard.
 
 ## Commit and hand off
 
-Use a Conventional Commit prefix (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, or `chore:`) and an imperative summary. Repository hooks run formatting, analyzers, and build checks on commit.
+Use a Conventional Commit prefix (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, or `chore:`) and an imperative summary. Repository hooks run formatting, analyzers, and build tasks on commit.
 
-When the change is ready, follow [[doc|development/006-pull-request-process]]. Do not start the full Aspire application for routine code or documentation checks.
+When the change is ready, follow [[doc|development/006-pull-request-process]]. Do not start the full Aspire application for routine code or documentation tasks.

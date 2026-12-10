@@ -63,7 +63,7 @@ var category = await catalogApiClient.CreateCategoryAsync(
 import categoriesApiClient from "@workspace/api-client/catalog/categories";
 import useCreateCategory from "@workspace/api-hooks/catalog/categories/useCreateCategory";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const category = await categoriesApiClient.create({
 	name: "Science Fiction",
 });

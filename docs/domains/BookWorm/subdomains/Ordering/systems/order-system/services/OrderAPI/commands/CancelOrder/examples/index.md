@@ -59,7 +59,7 @@ import useCancelOrder from "@workspace/api-hooks/ordering/orders/useCancelOrder"
 
 const orderId = "01960a1b-3c4d-7e00-8a9b-0c1d2e3f4a99";
 
-// 1. Direct @workspace/api-client (Axios) call (sets Request-Id automatically)
+// 1. Direct @workspace/api-client (Ky) call (sets Request-Id automatically)
 const cancelledOrder = await ordersApiClient.cancel(orderId);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

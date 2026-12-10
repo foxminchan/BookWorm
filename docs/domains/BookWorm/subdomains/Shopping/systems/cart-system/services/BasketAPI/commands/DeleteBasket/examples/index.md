@@ -48,7 +48,7 @@ await basketApiClient.DeleteBasketAsync(cancellationToken);
 import basketApiClient from "@workspace/api-client/basket/baskets";
 import useDeleteBasket from "@workspace/api-hooks/basket/useDeleteBasket";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 await basketApiClient.delete();
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

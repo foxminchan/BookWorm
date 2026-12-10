@@ -66,7 +66,7 @@ var categories = await catalogApiClient.ListCategoriesAsync(cancellationToken);
 import categoriesApiClient from "@workspace/api-client/catalog/categories";
 import useCategories from "@workspace/api-hooks/catalog/categories/useCategories";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const categories = await categoriesApiClient.list();
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

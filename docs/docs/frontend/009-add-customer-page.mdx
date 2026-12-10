@@ -26,7 +26,7 @@ Assign public, cacheable, and search-indexed capabilities (catalog, editorial co
 </Step>
 <Step title="Verify Gateway Prefix Reservation">
 
-Confirm that the URL segment does not collide with reserved backend prefixes (Catalog, Basket, Ordering, Rating, Chat, Identity) or the **Backoffice** base path.
+Verify that the URL segment does not collide with reserved backend prefixes (Catalog, Basket, Ordering, Rating, Chat, Identity) or the **Backoffice** base path.
 
 </Step>
 <Step title="Create Thin Route & Feature Slice">
@@ -64,6 +64,6 @@ Use the shared customer shell's zone-aware link component when linking between *
 
 ## Quality & Operational Impact
 
-- **Zero Routing Surprises:** Checking reserved prefixes and manifest registration upfront prevents `404` or backend JSON collision errors in production.
+- **Zero Routing Surprises:** Verifying reserved prefixes and manifest registration upfront prevents `404` or backend JSON collision errors in production.
 - **Security by Default:** Enforcing edge session guards on **Commerce** routes redirects unauthenticated users before private layouts render.
 - **Consistent UX:** Using the shared customer shell keeps navigation, basket state, and accessibility landmarks uniform across every new customer page.

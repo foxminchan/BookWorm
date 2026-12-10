@@ -29,7 +29,7 @@ _Catalog Search Index Refresh_
 4. Catalog Ingestion receives the trigger and attempts exclusive access to the catalog batch.
 5. If another run owns the batch or no work is pending, the run exits without changing data.
 6. Otherwise, Catalog Ingestion reads at most 200 revisions and synchronously requests embeddings from Microsoft Foundry for active books.
-7. Catalog Ingestion upserts active vectors and removes vectors for deleted or missing books in Qdrant.
+7. Catalog Ingestion upserts active vectors and removes vectors for removed or missing books in Qdrant.
 8. It acknowledges a revision only when it still matches the revision processed, preserving later edits for the next batch.
 
 ## Error Handling & Edge Cases

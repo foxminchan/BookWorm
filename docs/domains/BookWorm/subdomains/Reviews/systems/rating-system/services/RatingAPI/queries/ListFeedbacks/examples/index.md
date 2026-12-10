@@ -85,7 +85,7 @@ const query = {
 	isDescending: true,
 };
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const pagedFeedbacks = await ratingApiClient.list(query);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

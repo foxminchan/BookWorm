@@ -23,7 +23,7 @@ Every change to frontend surfaces or shared layers progresses through sequential
 <Steps>
 <Step title="Formatting & Static Boundary Enforcement">
 
-Automated checks verify uniform code formatting, strict workspace tier boundaries (preventing upward or circular imports), strict type checking, and zero-warning linting including static accessibility rules.
+Automated tools validate uniform code formatting, strict workspace tier boundaries (preventing upward or circular imports), strict type analysis, and zero-warning linting including static accessibility rules.
 
 </Step>
 <Step title="Isolated Unit & Component Verification">
@@ -44,7 +44,7 @@ Behavior-driven browser suites test customer journeys across **Storefront** and 
 </Steps>
 
 <Admonition type="warning" title="Zero-Warning Static Gate">
-	Linting and type-checking operate with zero tolerance for warnings. Any static accessibility
+	Linting and type analysis operate with zero tolerance for warnings. Any static accessibility
 	violation, illegal tier import, or type mismatch blocks pull request integration.
 </Admonition>
 
@@ -52,7 +52,7 @@ Behavior-driven browser suites test customer journeys across **Storefront** and 
 
 | Concern / Surface             | Architectural Approach                                                                    | Responsibility Boundary                                                                                                                                                              | Key Trade-off                                                                         |
 | :---------------------------- | :---------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
-| **Boundary & Type Gates**     | Workspace-wide tier validation and strict type checking with affected-task caching        | Shared config tier defines rules. CI enforces them across all surfaces and libraries.                                                                                                | Requires contributors to place shared abstractions in the proper tier upfront         |
+| **Boundary & Type Gates**     | Workspace-wide tier validation and strict type analysis with affected-task caching        | Shared config tier defines rules. CI enforces them across all surfaces and libraries.                                                                                                | Requires contributors to place shared abstractions in the proper tier upfront         |
 | **Isolated Component Tests**  | Deterministic mock API handlers with per-worker isolated storage                          | Feature slices own unit/component specs. Shared mock layer owns contract parity.                                                                                                     | Fast offline feedback, but cannot catch gateway routing or real session-cookie issues |
 | **End-to-End BDD Suites**     | Gherkin-backed browser journeys covering **Storefront**, **Commerce**, and **Backoffice** | **Storefront** suite covers cross-zone customer journeys. **Commerce** suite covers basket, checkout, account, orders, and route protection. **Backoffice** suite covers staff CRUD. | Higher execution cost. Requires running gateway and target surfaces.                  |
 | **Unified Quality Reporting** | Aggregated test and defect categorization across all three surfaces                       | Shared reporting config normalizes failures across unit and browser runs                                                                                                             | Adds post-test aggregation step in CI pipelines                                       |
@@ -60,13 +60,13 @@ Behavior-driven browser suites test customer journeys across **Storefront** and 
 <Accordion title="Coverage Boundaries by Surface">
 
 - **Storefront:** Covered by unit/component tests and 9 end-to-end behavioral suites spanning discovery, AI chat, authentication, accessibility, and cross-zone checkout.
-- **Commerce:** Covered by unit/component tests and 5 end-to-end behavioral suites covering route protection, basket and checkout, account management, order history, and accessibility, in addition to cross-zone journeys via the **Storefront** gateway suite.
-- **Backoffice:** Covered by unit/component tests and 6 end-to-end behavioral suites covering authentication, catalog, customers, orders, and review moderation.
+- **Commerce:** Covered by unit/component tests and 5 end-to-end behavioral suites covering route protection, basket and checkout, account management, order history, and accessibility. These complement cross-zone journeys via the **Storefront** gateway suite.
+- **Backoffice:** Covered by unit/component tests and 7 end-to-end behavioral suites covering authentication, catalog, taxonomy, customers, navigation, orders, and review moderation.
 
 </Accordion>
 
 ## Quality & Operational Impact
 
-- **Architectural Integrity:** Continuous boundary checks guarantee that the four-tier dependency model does not erode over time.
+- **Architectural Integrity:** Continuous boundary gates guarantee that the four-tier dependency model does not erode over time.
 - **Release Confidence:** Combining fast offline mock tests with real cross-zone browser journeys catches both logic regressions and gateway routing/auth integration defects.
-- **Accessibility Assurance:** Enforcing static accessibility rules alongside browser `axe-core` checks prevents common UI regressions from reaching production.
+- **Accessibility Assurance:** Enforcing static accessibility rules alongside browser `axe-core` audits prevents common UI regressions from reaching production.

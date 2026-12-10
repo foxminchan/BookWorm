@@ -48,19 +48,19 @@ Apply network isolation across the environment and edge ingress:
 Update compute limits, health probes, and quotas for production load:
 
 - Configure `maxReplicas` and scaling rules across all 16 application Container Apps.
-- Verify production liveness and readiness probes.
+- Check production liveness and readiness probes.
 - Set Production Cosmos DB autoscale RU/s.
 - Raise Microsoft Foundry RPM and TPM quotas above starter baselines.
 
 </Step>
-<Step title="Validate backups, restores, and disaster recovery">
+<Step title="Check backups, restores, and disaster recovery">
 
 Run recovery drills across all stateful stores:
 
 - Execute a PostgreSQL point-in-time restore drill.
-- Confirm Cosmos DB continuous backup and multi-region failover.
+- Check Cosmos DB continuous backup and multi-region failover.
 - Test a full **Qdrant Cloud** vector re-index through **Catalog Ingestion**.
-- Verify **Message Broker** retention and Blob Storage soft-delete.
+- Check **Message Broker** retention and Blob Storage soft-delete.
 
 </Step>
 <Step title="Establish secret rotation, alerting, and SLOs">
@@ -90,7 +90,7 @@ Finalize secrets management, alerting, and SLO documentation:
 <Accordion title="2. Compute Sizing, Probes & AI Quotas">
 
 - [ ] Define upper autoscaling limits (`maxReplicas`) alongside HTTP concurrency and KEDA message-lag rules across all 16 application Container Apps.
-- [ ] Verify Container Apps liveness/readiness probes target valid production endpoints.
+- [ ] Check Container Apps liveness/readiness probes target valid production endpoints.
 - [ ] Benchmark **Privacy Analyzer**, **Privacy Anonymizer**, **Catalog Ingestion**, and **Finance Orchestrator** under peak load.
 - [ ] Configure Production Cosmos DB autoscale Request Units (RU/s) on the Rating database.
 - [ ] Raise Microsoft Foundry RPM and TPM quotas for `chat`, `decision`, and `embedding` deployments above starter baselines.
@@ -100,10 +100,10 @@ Finalize secrets management, alerting, and SLO documentation:
 <Accordion title="3. Backups, Restores & Disaster Recovery">
 
 - [ ] Execute and time a PostgreSQL point-in-time restore drill covering Catalog, Ordering, and Scheduler databases.
-- [ ] Confirm Cosmos DB continuous backup mode and multi-region failover policy.
+- [ ] Check Cosmos DB continuous backup mode and multi-region failover policy.
 - [ ] Execute a full **Qdrant Cloud** vector re-index drill from PostgreSQL through **Catalog Ingestion**.
-- [ ] Verify external **Message Broker** topic retention, replication factor, and dead-letter replay procedures.
-- [ ] Confirm soft-delete and versioning settings on Azure Blob Storage.
+- [ ] Check external **Message Broker** topic retention, replication factor, and dead-letter replay procedures.
+- [ ] Check soft-delete and versioning settings on Azure Blob Storage.
 
 </Accordion>
 
@@ -153,4 +153,4 @@ gateway  <DOMAIN>              10
 
 ## Rollback / Escape Hatch
 
-Tightening a network perimeter or IP allowlist can block **Finance Orchestrator** or CI/CD runners. If that happens, retrieve the Container Apps outbound static IP (`az containerapp env show --name "<ENV_NAME>" --resource-group "<RESOURCE_GROUP>" --query properties.staticIp -o tsv`). Add it to the blocked resource's allowlist temporarily while you verify Private Endpoint DNS.
+Tightening a network perimeter or IP allowlist can block **Finance Orchestrator** or CI/CD runners. If that happens, retrieve the Container Apps outbound static IP (`az containerapp env show --name "<ENV_NAME>" --resource-group "<RESOURCE_GROUP>" --query properties.staticIp -o tsv`). Add it to the blocked resource's allowlist temporarily while you check Private Endpoint DNS.

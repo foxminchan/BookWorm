@@ -19,9 +19,15 @@ receives:
   - id: AnalyzeText
     version: 1.0.0
     group: PII Processing
+    edge:
+      label: detects PII entities
+      description: Analyzes agent prompts and responses for email addresses, phone numbers, and credit-card numbers.
   - id: AnonymizeText
     version: 1.0.0
     group: PII Processing
+    edge:
+      label: redacts detected PII
+      description: Replaces detected PII entities with anonymized placeholders in fail-closed AI pipelines.
   - id: GetRecognizers
     version: 1.0.0
     group: Presidio Configuration Queries

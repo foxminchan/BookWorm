@@ -47,7 +47,7 @@ This index lists all synchronous HTTP `v1`, gRPC, AG-UI, Model Context Protocol 
 | `400 Bad Request`       | Validation or domain-rule failure | Payload validation error, missing request ID header, or invalid Order transition   | Fix payload or preconditions. Do not retry unchanged |
 | `401 Unauthorized`      | Authentication failed             | Missing, expired, or invalid Microsoft Entra ID JWT                                | Re-authenticate and retry                            |
 | `403 Forbidden`         | Authorization denied              | Token lacks required Entra ID role or scope                                        | Request token with required role and scopes          |
-| `404 Not Found`         | Missing or out-of-scope resource  | Entity does not exist or belongs to another customer                               | Verify resource ID and ownership                     |
+| `404 Not Found`         | Missing or out-of-scope resource  | Entity does not exist or belongs to another customer                               | Check resource ID and ownership                      |
 | `409 Conflict`          | Concurrency or duplicate request  | Duplicate request ID (1-hour Redis window), lock contention, or duplicate feedback | Query current state before issuing a new request     |
 | `429 Too Many Requests` | Rate limit exceeded               | Global or per-user rate limit hit (`Retry-After` header included)                  | Back off for `Retry-After` seconds and retry         |
 | `500 / 502 / 503`       | Server or upstream failure        | Unhandled error or unavailable downstream dependency (e.g., fail-closed Presidio)  | Retry idempotent requests with exponential backoff   |
@@ -121,7 +121,7 @@ Topics follow `bookworm.{env}.{owner}.{topic}` (exception: `scheduler.process-ve
 
 <Admonition type="info" title="Development-Only OpenAPI & Probe Endpoints">
 	BookWorm maps OpenAPI specification endpoints (`/openapi/v1.json`) and interactive Scalar testing
-	only in the `Development` environment; Staging and Production do not expose them. Default
+	only in the `Development` environment. Staging and Production do not expose them. Default
 	readiness/liveness probe endpoints (`/health`, `/alive`) are mapped in all environments for
 	container orchestrator health probing.
 </Admonition>
@@ -130,4 +130,4 @@ Topics follow `bookworm.{env}.{owner}.{topic}` (exception: `scheduler.process-ve
 
 - [[doc|arc42/00-c4-overview]] — System context and container overview across frontends and backend services.
 - [[doc|platform/004-identity-and-rbac-matrix]] — Azure Managed Identity and Microsoft Entra ID permission matrix.
-- [[doc|development/008-testing-matrix]] — Backend, frontend, contract, and documentation verification matrix.
+- [[doc|development/008-testing-matrix]] — Backend, frontend, contract, and documentation testing matrix.

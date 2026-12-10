@@ -7,7 +7,7 @@ Use this playbook when auditing, rewriting, or standardizing schema usage exampl
 Before writing or editing any code example, inspect the target repository's real source packages to extract exact imports, types, DI patterns, and invocation conventions:
 
 1. **Messaging / EventBus:** Inspect the repository's shared messaging/chassis library (event record constructors, publisher/consumer abstractions, DI usage).
-2. **Frontend / TypeScript Clients:** Inspect the repository's real API client and hook packages (e.g., Axios client wrapper, exported functions, React/TanStack Query hooks).
+2. **Frontend / TypeScript Clients:** Inspect the repository's real API client and hook packages (e.g., Ky client wrapper, exported functions, React/TanStack Query hooks).
 3. **Backend Typed HTTP Clients:** Inspect the repository's real service-to-service HTTP client approach (e.g., Refit interfaces and DI clients).
 4. **gRPC / Protobuf Clients:** Inspect the repository's real gRPC client setup, generated request/response types, and async call conventions.
 
@@ -17,7 +17,7 @@ Never invent new SDK wrappers, ad-hoc `fetch`/`curl` snippets, or fictional help
 
 - **Async Events (and Broker Commands):** Backend EventBus / messaging library example following the repository's real publisher/consumer conventions.
 - **HTTP / REST Commands & Queries (JSON / OpenAPI):** Both Frontend TypeScript (`api-client` + `api-hooks` or equivalent repo package) and Backend typed HTTP client (e.g., Refit) examples matching the codebase.
-- **gRPC Commands & Queries (`.proto`):** Native gRPC client example matching the repository's real gRPC setup. Never attach HTTP/Axios/Refit examples to `.proto` messages.
+- **gRPC Commands & Queries (`.proto`):** Native gRPC client example matching the repository's real gRPC setup. Never attach HTTP/Ky/Refit examples to `.proto` messages.
 
 ## Uniform 4-Part Example Structure
 

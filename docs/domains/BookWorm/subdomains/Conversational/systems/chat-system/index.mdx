@@ -24,21 +24,31 @@ proposals:
 relationships:
   - id: mcp-tools
     version: 1.0.0
-    label: retrieves catalog data and reusable AI prompts through MCP
+    edge:
+      label: retrieves catalog tools and skills
+      description: Queries read-only book data, prompt templates, and Agent Skills over Streamable HTTP MCP.
   - id: rating-system
     version: 1.0.0
-    label: discovers and calls Rating agents through A2A
+    edge:
+      label: delegates review insights via A2A
+      description: Calls Rating Agent over Agent-to-Agent gRPC with OBO token exchange for review summaries.
   - id: data-privacy
     version: 1.0.0
-    label: analyzes and anonymizes agent input and output through Presidio
+    edge:
+      label: screens PII via Presidio
+      description: Runs fail-closed PII detection and anonymization on all agent inputs and buffered outputs.
   - id: identity-provider
     version: 1.0.0
-    label: validates tokens for protected agent-to-agent endpoints
+    edge:
+      label: validates user and agent tokens
+      description: Verifies Entra ID JWTs and performs OBO delegation for MCP and A2A calls.
 actors:
   - id: customer
     name: Customer
-    label: submits a bookstore or book-discovery request
     direction: inbound
+    edge:
+      label: asks bookstore or discovery questions
+      description: Authenticated storefront shoppers interacting with the streaming AG-UI chat assistant.
 repository:
   language: C#
   url: https://github.com/foxminchan/BookWorm

@@ -82,7 +82,7 @@ This repository follows a docs-as-code workflow:
 
 1. Update the relevant MDX or metadata file.
 2. Run the local catalog and review the rendered output.
-3. Validate the catalog with `bun run check` or `bun run fitness`.
+3. Check the catalog with `bun run check` or `bun run fitness`.
 4. Commit the documentation alongside any matching implementation change.
 
 When a change affects a business capability or contract, update the owning docs in the same review. The catalog is a source of truth for the architecture narrative, not a purely static reference.
@@ -91,7 +91,7 @@ When a change affects a business capability or contract, update the owning docs 
 
 1. A user searches or browses the catalog.
 2. Catalog provides a consistent product proposition with pricing and availability.
-3. Shopping adds items to a basket and validates purchase intent.
+3. Shopping adds items to a basket and records purchase intent.
 4. Ordering accepts the order and owns the lifecycle after acceptance.
 5. Reviews captures feedback and rating signals.
 6. Platform handles notifications, scheduled jobs, and cross-cutting infrastructure.
@@ -109,7 +109,7 @@ Avoid vague placeholders, duplicated descriptions, or undocumented assumptions a
 
 ## Architecture fitness and quality checks
 
-The project includes EventCatalog fitness rules to validate architecture quality. These checks help verify that services have owners and explicit boundaries. They also check that authors document message contracts and do not silently share operationally sensitive data stores across too many writers.
+The project includes EventCatalog fitness rules to check architecture quality. These checks help ensure that services have owners and explicit boundaries. They also check that authors document message contracts and do not silently share operationally sensitive data stores across too many writers.
 
 Run:
 

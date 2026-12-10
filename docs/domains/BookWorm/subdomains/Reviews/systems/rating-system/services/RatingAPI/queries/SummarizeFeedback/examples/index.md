@@ -82,7 +82,7 @@ import useSummaryFeedback from "@workspace/api-hooks/rating/useSummaryFeedback";
 
 const bookId = "01960a1b-2c3d-7e4f-8a9b-0c1d2e3f4a10";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const summary = await ratingApiClient.summary(bookId);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)
@@ -147,7 +147,7 @@ import useSummaryFeedback from "@workspace/api-hooks/rating/useSummaryFeedback";
 
 const bookId = "01960a1b-2c3d-7e4f-8a9b-0c1d2e3f4a99";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const summary = await ratingApiClient.summary(bookId);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

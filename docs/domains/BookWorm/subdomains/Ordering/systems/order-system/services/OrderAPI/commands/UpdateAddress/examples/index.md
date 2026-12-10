@@ -67,7 +67,7 @@ var buyer = await orderApiClient.UpdateAddressAsync(
 import buyersApiClient from "@workspace/api-client/ordering/buyers";
 import useUpdateBuyerAddress from "@workspace/api-hooks/ordering/buyers/useUpdateBuyerAddress";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const updatedBuyer = await buyersApiClient.updateAddress({
 	street: "120 Le Loi Blvd",
 	city: "Ho Chi Minh City",

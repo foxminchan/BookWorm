@@ -68,7 +68,7 @@ var buyer = await orderApiClient.CreateBuyerAsync(
 ```typescript api-client.ts
 import buyersApiClient from "@workspace/api-client/ordering/buyers";
 
-// Direct @workspace/api-client (Axios) call (sets Request-Id automatically)
+// Direct @workspace/api-client (Ky) call (sets Request-Id automatically)
 const buyer = await buyersApiClient.create({
 	street: "42 Nguyen Hue Blvd",
 	city: "Ho Chi Minh City",

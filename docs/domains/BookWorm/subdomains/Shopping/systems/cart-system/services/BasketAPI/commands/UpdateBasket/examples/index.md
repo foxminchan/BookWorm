@@ -78,7 +78,7 @@ var updated = await basketApiClient.UpdateBasketAsync(
 import basketApiClient from "@workspace/api-client/basket/baskets";
 import useUpdateBasket from "@workspace/api-hooks/basket/useUpdateBasket";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const updatedBasket = await basketApiClient.update({
 	items: [
 		{ id: "01960a1b-2c3d-7e4f-8a9b-0c1d2e3f4a10", quantity: 3 },

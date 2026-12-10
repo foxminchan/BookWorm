@@ -1,8 +1,11 @@
 blank_issues_enabled: true
 contact_links:
-  - name: BookWorm Architecture Documentation
-    url: https://bookwormdev.netlify.app/
-    about: For knowledge about the BookWorm project, please refer to the documentation.
-  - name: BookWorm Issue Tracker
-    url: https://github.com/foxminchan/bookworm/issues
-    about: For reporting issues with the BookWorm project, please use the issue tracker.
+  - name: BookWorm Documentation
+    url: https://foxminchan.github.io/BookWorm/
+    about: Architecture, developer guides, and operational runbooks.
+  - name: Questions & Ideas (Discussions)
+    url: https://github.com/foxminchan/BookWorm/discussions
+    about: Ask questions or discuss ideas before opening an issue.
+  - name: Security Vulnerability
+    url: https://github.com/foxminchan/BookWorm/blob/main/.github/SECURITY.md
+    about: Report security vulnerabilities privately—do not open a public issue.

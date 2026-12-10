@@ -53,7 +53,7 @@ import useDeleteAuthor from "@workspace/api-hooks/catalog/authors/useDeleteAutho
 
 const authorId = "01960a1b-3000-7000-8a9b-0c1d2e3f4a03";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 await authorsApiClient.delete(authorId);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

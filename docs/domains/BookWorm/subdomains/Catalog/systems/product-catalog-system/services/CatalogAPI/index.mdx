@@ -108,6 +108,9 @@ receives:
   - id: FeedbackCreatedIntegrationEvent
     version: 1.0.0
     group: Feedback Projection
+    edge:
+      label: updates derived book rating
+      description: Recalculates the book's derived average rating and review count when a new review is published.
     from:
       - id: "bookworm.{env}.rating.feedback-create"
         parameters:
@@ -115,6 +118,9 @@ receives:
   - id: FeedbackDeletedIntegrationEvent
     version: 1.0.0
     group: Feedback Projection
+    edge:
+      label: removes review from book rating
+      description: Recalculates the book's derived average rating and review count when a review is deleted.
     from:
       - id: "bookworm.{env}.rating.feedback-delete"
         parameters:
@@ -122,6 +128,9 @@ receives:
 sends:
   - id: BookUpdatedRatingFailedIntegrationEvent
     version: 1.0.0
+    edge:
+      label: reports rating projection failure
+      description: Notifies Rating API to compensate when updating a book's derived rating summary fails.
     to:
       - id: "bookworm.{env}.catalog.book-update-rating-failed"
         parameters:

@@ -20,12 +20,16 @@ flows:
 relationships:
   - id: identity-provider
     version: 1.0.0
-    label: verifies customer identity for protected basket requests
+    edge:
+      label: verifies customer identity
+      description: Validates Entra ID JWT tokens and derives buyer ownership for protected basket endpoints.
 actors:
   - id: customer
     name: Customer
-    label: creates and manages a shopping basket
     direction: inbound
+    edge:
+      label: manages active shopping basket
+      description: Authenticated shoppers creating, updating, and clearing their pre-order basket items.
 containers:
   - id: basket-database
     version: 1.0.0

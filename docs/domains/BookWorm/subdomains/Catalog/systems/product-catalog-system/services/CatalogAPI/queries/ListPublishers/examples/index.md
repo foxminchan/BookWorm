@@ -66,7 +66,7 @@ var publishers = await catalogApiClient.ListPublishersAsync(cancellationToken);
 import publishersApiClient from "@workspace/api-client/catalog/publishers";
 import usePublishers from "@workspace/api-hooks/catalog/publishers/usePublishers";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const publishers = await publishersApiClient.list();
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

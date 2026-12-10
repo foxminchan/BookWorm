@@ -31,7 +31,8 @@ Security and privacy govern every entry point, delegated identity, internal serv
 
 <Admonition type="warning">
 	The presence of a shared authentication or redaction helper is not evidence that a service enabled
-	it. Each host and endpoint must register and verify the controls required for its trust boundary.
+	it. Each host and endpoint must register and validate the controls required for its trust
+	boundary.
 </Admonition>
 
 ## Mechanism / How It Works
@@ -49,7 +50,7 @@ Security and privacy govern every entry point, delegated identity, internal serv
 | Concern                        | Required Mitigation                                                                                  |
 | :----------------------------- | :--------------------------------------------------------------------------------------------------- |
 | Spoofing or stolen credentials | Validate signatures, issuer, audience, lifetime, and required claims. Prefer short-lived credentials |
-| Payload or prompt tampering    | Validate inputs, separate instruction data from untrusted content, and verify tool schemas           |
+| Payload or prompt tampering    | Validate inputs, separate instruction data from untrusted content, and validate tool schemas         |
 | Unauthorized actions           | Enforce endpoint and tool policies independently of UI state                                         |
 | Data disclosure                | Minimize PII, redact logs, mask model prompts and results, and restrict storage or exports           |
 | Abuse and denial of service    | Apply per-source and per-user limits to expensive endpoints and model workflows                      |
@@ -59,7 +60,7 @@ Security and privacy govern every entry point, delegated identity, internal serv
 
 - Review the role, scope, resource, and secret requirements for every new endpoint, worker, model, or agent.
 - Exercise unauthorized, expired, malformed, and over-privileged requests in automated tests.
-- Audit secret, PII, and prompt handling. Verify managed credentials and log redaction in deployed environments.
+- Audit secret, PII, and prompt handling. Validate managed credentials and log redaction in deployed environments.
 - Treat a control as compliant only after you demonstrate runtime registration and an effective policy decision.
 
 ## Related Documentation

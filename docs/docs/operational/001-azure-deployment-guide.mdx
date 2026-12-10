@@ -26,7 +26,7 @@ mode before shifting production traffic.
 
 <MermaidFileLoader file="mermaids/001-azure-deployment-guide-diagram-1.mmd" />
 
-## Pre-Flight Check
+## Pre-Flight Verification
 
 Verify Azure authentication, target subscription, and current Container App health before deploying or shifting traffic:
 
@@ -113,7 +113,7 @@ az containerapp ingress traffic set \
 
 <Step title="Promote candidate revision to 100% traffic">
 
-Once smoke checks and error rates remain clean, shift full traffic to the new revision:
+Once smoke tests and error rates remain clean, shift full traffic to the new revision:
 
 ```bash
 az containerapp ingress traffic set \
@@ -128,7 +128,7 @@ az containerapp ingress traffic set \
 
 ## Verification
 
-Confirm all 16 application Container Apps report `Running` and the **API Gateway** serves HTTP `200`:
+Verify all 16 application Container Apps report `Running` and the **API Gateway** serves HTTP `200`:
 
 ```bash
 GATEWAY_FQDN=$(az containerapp show --name gateway --resource-group "<RESOURCE_GROUP>" --query "properties.configuration.ingress.fqdn" -o tsv)

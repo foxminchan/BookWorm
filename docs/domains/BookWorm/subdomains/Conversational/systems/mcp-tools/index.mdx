@@ -14,13 +14,19 @@ services:
 relationships:
   - id: product-catalog-system
     version: 1.0.0
-    label: reads book, category, and author data through Catalog API
+    edge:
+      label: queries catalog via gRPC
+      description: Translates MCP tool calls into read-only gRPC queries against Catalog API.
   - id: rating-system
     version: 1.0.0
-    label: supplies Rating agents with book data and analysis prompts
+    edge:
+      label: supplies review prompts and book data
+      description: Serves book details, summarization prompts, and the review-analysis skill to Rating API.
   - id: identity-provider
     version: 1.0.0
-    label: authenticates and authorizes MCP requests
+    edge:
+      label: authorizes MCP clients
+      description: Validates Entra ID OBO tokens and read scopes on Streamable HTTP MCP requests.
 repository:
   language: C#
   url: https://github.com/foxminchan/BookWorm

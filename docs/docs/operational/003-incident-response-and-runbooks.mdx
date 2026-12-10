@@ -25,7 +25,7 @@ Gateway** HTTP responses.
 
 <MermaidFileLoader file="mermaids/003-incident-response-and-runbooks-diagram-1.mmd" />
 
-## Pre-Flight Check
+## Pre-Flight Verification
 
 Set the active Azure subscription and list all Container Apps in `<RESOURCE_GROUP>` to identify unhealthy workloads:
 
@@ -40,7 +40,7 @@ az containerapp list --resource-group "<RESOURCE_GROUP>" \
 <Steps>
 <Step title="Inspect revision health and replica counts">
 
-Check whether the active revision of `<APP_NAME>` is `Healthy` or stuck in `Activating` / `Failed`:
+Verify whether the active revision of `<APP_NAME>` is `Healthy` or stuck in `Activating` / `Failed`:
 
 ```bash
 az containerapp revision list --name "<APP_NAME>" --resource-group "<RESOURCE_GROUP>" \
@@ -63,7 +63,7 @@ az containerapp logs show --name "<APP_NAME>" --resource-group "<RESOURCE_GROUP>
 
 <Step title="Inspect Message Broker dead-letter queue activity">
 
-Check whether **Ordering Service**, **Basket Service**, **Notification Service**, or **Finance Orchestrator** are routing poison messages to native dead-letter queues (`bookworm.<ENV>.<SERVICE>.dead-letter-queue`):
+Verify whether **Ordering Service**, **Basket Service**, **Notification Service**, or **Finance Orchestrator** are routing poison messages to native dead-letter queues (`bookworm.<ENV>.<SERVICE>.dead-letter-queue`):
 
 ```bash
 WORKSPACE_ID=$(az monitor log-analytics workspace list --resource-group "<RESOURCE_GROUP>" --query "[0].customerId" -o tsv)
@@ -120,13 +120,13 @@ az role assignment list --scope "${ACR_ID}" \
  --query "[?roleDefinitionName=='AcrPull'].{Principal:principalId, Role:roleDefinitionName}" -o table
 ```
 
-2. Confirm the target image tag exists in `<ACR_NAME>`:
+2. Verify the target image tag exists in `<ACR_NAME>`:
 
 ```bash
 az acr repository show-tags --name "<ACR_NAME>" --repository "<APP_NAME>" --orderby time_desc -o table
 ```
 
-3. Check console logs for missing external parameters (Message Broker, Vector Database, or SMTP relay), then redeploy via `aspire deploy --environment "<ENV>"`.
+3. Inspect console logs for missing external parameters (Message Broker, Vector Database, or SMTP relay), then redeploy via `aspire deploy --environment "<ENV>"`.
 
 </Accordion>
 
@@ -134,7 +134,7 @@ az acr repository show-tags --name "<ACR_NAME>" --repository "<APP_NAME>" --orde
 
 **Symptoms:** PostgreSQL token login failure, Redis `NOAUTH`/`NOPERM`, or `403 Forbidden` on Cosmos DB, Blob Storage, or Microsoft Foundry. Never re-enable static passwords or shared keys as a workaround.
 
-1. Confirm PostgreSQL Entra ID admin registration (**Catalog Service**, **Catalog Ingestion**, **Ordering Service**, **Scheduler Service** only):
+1. Verify PostgreSQL Entra ID admin registration (**Catalog Service**, **Catalog Ingestion**, **Ordering Service**, **Scheduler Service** only):
 
 ```bash
 az postgres flexible-server ad-admin list --resource-group "<RESOURCE_GROUP>" --server-name "<POSTGRES_SERVER>" -o table
@@ -167,7 +167,7 @@ az containerapp show --name finance --resource-group "<RESOURCE_GROUP>" \
  --query "properties.template.containers[0].env[?name=='DTS_CONNECTION_STRING' || name=='TASKHUB_NAME' || name=='BrokerList']" -o table
 ```
 
-2. Confirm **Finance Orchestrator** holds `Storage Blob Data Owner` on `<STORAGE_ACCOUNT>`. Verify that the Durable Task Scheduler allowlist includes the Container Apps outbound static IP.
+2. Verify **Finance Orchestrator** holds `Storage Blob Data Owner` on `<STORAGE_ACCOUNT>`. Verify that the Durable Task Scheduler allowlist includes the Container Apps outbound static IP.
 3. Inspect logs and dead-letter queues for **Ordering Service**, **Finance Orchestrator**, **Basket Service**, and **Notification Service**. For missing checkout emails, verify **Notification Service** connectivity to the Message Broker, Redis, and SMTP relay.
 
 </Accordion>
@@ -191,7 +191,7 @@ az containerapp logs show --name catalog-ingestion --resource-group "<RESOURCE_G
 
 **Symptoms:** **Chat Service** (`chatting`) or **Rating Service** (`rating`) returns HTTP `502`/`503`, `429`, or high latency.
 
-1. Check **Privacy Analyzer** and **Privacy Anonymizer** status:
+1. Verify **Privacy Analyzer** and **Privacy Anonymizer** status:
 
 ```bash
 az containerapp list --resource-group "<RESOURCE_GROUP>" \
@@ -205,7 +205,7 @@ az containerapp list --resource-group "<RESOURCE_GROUP>" \
 
 ## Verification
 
-Confirm the affected Container App revision is `Healthy` with active replicas and zero new errors in Log Analytics:
+Verify the affected Container App revision is `Healthy` with active replicas and zero new errors in Log Analytics:
 
 ```bash
 az containerapp revision list --name "<APP_NAME>" --resource-group "<RESOURCE_GROUP>" \

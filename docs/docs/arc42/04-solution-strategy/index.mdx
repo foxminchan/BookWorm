@@ -37,9 +37,9 @@ Shared infrastructure supplies identity, messaging, deployment, observability, a
 | Priority | Quality Goal         | Fundamental Strategy                                                                                                                                             | Primary Constraints or Verification                                            |
 | :------- | :------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
 | **1**    | **Correctness**      | Keep domain ownership separate, validate purchase information against authoritative data, and distinguish accepted orders from delivery or coordination outcomes | TC1, TC7, TC8, plus checkout and correctness scenarios                         |
-| **2**    | **Interoperability** | Use owned, versioned contracts and compatibility checks between business areas                                                                                   | TC2, TC3, plus contract and compatibility verification                         |
+| **2**    | **Interoperability** | Use owned, versioned contracts and compatibility validation between business areas                                                                               | TC2, TC3, plus contract and compatibility verification                         |
 | **3**    | **Deployability**    | Deploy compatible areas independently and require contract compatibility before release                                                                          | TC6, plus mixed-version and rollback verification                              |
-| **4**    | **Modifiability**    | Organize change around bounded areas and enforce architecture boundaries continuously                                                                            | TC1, TC6, TC7, plus architecture and change-safety checks                      |
+| **4**    | **Modifiability**    | Organize change around bounded areas and enforce architecture boundaries continuously                                                                            | TC1, TC6, TC7, plus architecture and change-safety tests                       |
 | **5**    | **Operability**      | Trace failed work to its owner, preserve actionable execution state, and use common diagnostics                                                                  | TC8, OC1, OC2, OC5, plus tracing, failed-work inspection, and restore evidence |
 
 The governing quality goals and detailed scenarios are in [[doc|arc42/01-introduction-and-goals/003-quality-goals]] and [[doc|arc42/10-quality-requirements]].
@@ -56,7 +56,7 @@ The governing quality goals and detailed scenarios are in [[doc|arc42/01-introdu
 
 - Bounded ownership and explicit contracts add integration and migration effort but reduce hidden coupling and release risk.
 - Asynchronous delivery and derived views improve isolation but require visible recovery, duplication, and freshness handling.
-- Teams may deploy independently only after they verify compatibility and operational readiness.
+- Teams may deploy independently only after they validate compatibility and operational readiness.
 
 ## Related Architecture Documentation
 

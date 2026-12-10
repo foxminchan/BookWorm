@@ -82,7 +82,7 @@ var basket = await basketApiClient.GetBasketAsync(cancellationToken);
 import basketApiClient from "@workspace/api-client/basket/baskets";
 import useBasket from "@workspace/api-hooks/basket/useBasket";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const basket = await basketApiClient.get();
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

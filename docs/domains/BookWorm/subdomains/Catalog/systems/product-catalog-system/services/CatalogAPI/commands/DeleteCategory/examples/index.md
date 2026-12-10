@@ -53,7 +53,7 @@ import useDeleteCategory from "@workspace/api-hooks/catalog/categories/useDelete
 
 const categoryId = "01960a1b-1000-7000-8a9b-0c1d2e3f4a01";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 await categoriesApiClient.delete(categoryId);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

@@ -30,11 +30,11 @@
   },
   "dependencies": {
     "@workspace/utils": "workspace:*",
-    "ky": "^2.2.0",
+    "ky": "^2.3.0",
     "undici": "^8.14.1"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/types": "workspace:*",
     "@workspace/typescript-config": "workspace:*",

@@ -27,11 +27,11 @@ Validation, error handling, and resilience protect public and internal boundarie
 4. **Bound overload controls.** Limit concurrency and request rate per source or user and shed work with a retry hint where appropriate.
 5. **Make mutations retry-safe.** Require an operation identifier for duplicate-sensitive writes and retain intent until the authoritative outcome is clear.
 6. **Classify retries.** Retry only bounded transient faults. Never retry validation, authorization, permanent deserialization, or destructive ambiguous work automatically.
-7. **Compensate or confirm.** After a timeout or partial failure, verify authoritative state or execute an explicitly approved compensating action.
+7. **Compensate or reconcile.** After a timeout or partial failure, validate authoritative state or execute an explicitly approved compensating action.
 
 <Admonition type="warning">
 	A retry, acknowledgement, or successful transport call does not prove business completion.
-	Consumers and callers must verify final state or receive a durable outcome.
+	Consumers and callers must validate final state or receive a durable outcome.
 </Admonition>
 
 ## Mechanism / How It Works
@@ -51,7 +51,7 @@ Validation, error handling, and resilience protect public and internal boundarie
 | Step        | Rule                                                                                 |
 | :---------- | :----------------------------------------------------------------------------------- |
 | Admission   | Enforce transport limits and request or user quotas                                  |
-| Idempotency | Create or confirm the operation key before executing side effects                    |
+| Idempotency | Create or validate the operation key before executing side effects                   |
 | Validation  | Run schema and domain preconditions before persistence                               |
 | Execution   | Apply operation-specific timeouts and cancellation                                   |
 | Retry       | Use bounded attempts, jitter, and backoff for classified transient faults            |
@@ -61,9 +61,9 @@ Validation, error handling, and resilience protect public and internal boundarie
 ## Verification and Governance
 
 - Test invalid, unauthorized, duplicate, concurrent, timed-out, and unavailable-dependency cases.
-- Verify that 429 responses include retry guidance and that retries do not amplify load.
-- Confirm that the service removes or releases idempotency keys only after a safe retry outcome.
-- Require a final-state check or compensation test for every distributed mutation.
+- Validate that 429 responses include retry guidance and that retries do not amplify load.
+- Validate that the service removes or releases idempotency keys only after a safe retry outcome.
+- Require a final-state validation or compensation test for every distributed mutation.
 
 ## Related Documentation
 

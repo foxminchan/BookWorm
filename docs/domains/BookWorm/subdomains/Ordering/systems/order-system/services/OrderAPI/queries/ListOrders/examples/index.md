@@ -78,7 +78,7 @@ import useOrders from "@workspace/api-hooks/ordering/orders/useOrders";
 
 const query = { pageIndex: 1, pageSize: 20, status: "New" as const };
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const pagedOrders = await ordersApiClient.list(query);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

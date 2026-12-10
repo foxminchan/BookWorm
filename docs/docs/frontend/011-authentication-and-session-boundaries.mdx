@@ -53,6 +53,6 @@ The visual below traces how an unauthenticated user transitions through the **AP
 
 ## Quality & Operational Impact
 
-- **Single Sign-In Customer Journey:** Origin-scoped session cookies allow shoppers to sign in on **Storefront** and immediately check out in **Commerce** without re-authenticating.
+- **Single Sign-In Customer Journey:** Origin-scoped session cookies allow shoppers to sign in on **Storefront** and immediately buy in **Commerce** without re-authenticating.
 - **Reduced Attack Surface:** Keeping OAuth2 callbacks and token exchanges server-side behind the **API Gateway** prevents exposing client secrets or OBO credentials to browser code.
 - **Zero Silent Auth Failures:** Failing `401` responses halt retries immediately and guide users cleanly through re-authentication.

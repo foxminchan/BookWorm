@@ -53,7 +53,7 @@ import useDeleteFeedback from "@workspace/api-hooks/rating/useDeleteFeedback";
 
 const feedbackId = "01960a1b-5e6f-7a01-8a9b-0c1d2e3f4c01";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 await ratingApiClient.delete(feedbackId);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

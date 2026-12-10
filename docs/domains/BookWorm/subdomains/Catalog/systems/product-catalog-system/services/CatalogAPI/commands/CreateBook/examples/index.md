@@ -86,7 +86,7 @@ const request = {
 	image: coverFile,
 };
 
-// 1. Direct @workspace/api-client (Axios multipart/form-data) call
+// 1. Direct @workspace/api-client (Ky multipart/form-data) call
 const createdBook = await booksApiClient.create(request);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

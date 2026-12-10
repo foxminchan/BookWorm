@@ -39,26 +39,26 @@ Contracts and messaging preserve service autonomy by preventing cross-service da
 | Contract Type            | Standard                                                                              | Evolution Rule                                                                             |
 | :----------------------- | :------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------- |
 | HTTP                     | Versioned resources and explicit media behavior                                       | Add optional fields and endpoints. Retire old behavior through a published transition      |
-| gRPC                     | Stable typed schemas and validated operations                                         | Use schema compatibility checks and avoid renaming or repurposing fields                   |
+| gRPC                     | Stable typed schemas and verified operations                                          | Use schema compatibility verification and avoid renaming or repurposing fields             |
 | Agent and tool protocols | Authenticated, least-privilege operations with machine-readable schemas               | Change permissions or tool behavior only through reviewed policy and consumer updates      |
 | Integration events       | Immutable intent, stable event identity, and self-contained enough data for consumers | Add fields without changing existing meaning. Publish new event types for semantic changes |
 
 ## Messaging Pipeline
 
-| Stage     | Responsibility                                                                                                  |
-| :-------- | :-------------------------------------------------------------------------------------------------------------- |
-| Publish   | Validate and serialize from the owner. Assign message identity and correlation                                  |
-| Transport | Preserve envelope metadata and delivery acknowledgement                                                         |
-| Persist   | Select outbox, inbox, or idempotency storage according to durability and duplicate needs                        |
-| Consume   | Validate compatibility, enforce authorization, execute idempotently, and commit state atomically where possible |
-| Fail      | Classify transient, permanent, and poison failures. Retry transient work. Route exhausted work for inspection   |
+| Stage     | Responsibility                                                                                                |
+| :-------- | :------------------------------------------------------------------------------------------------------------ |
+| Publish   | Verify and serialize from the owner. Assign message identity and correlation                                  |
+| Transport | Preserve envelope metadata and delivery acknowledgement                                                       |
+| Persist   | Select outbox, inbox, or idempotency storage according to durability and duplicate needs                      |
+| Consume   | Verify compatibility, enforce authorization, execute idempotently, and commit state atomically where possible |
+| Fail      | Classify transient, permanent, and poison failures. Retry transient work. Route exhausted work for inspection |
 
 ## Verification and Governance
 
-- Run consumer and provider contract checks before merging contract changes.
+- Run consumer and provider contract tests before merging contract changes.
 - Verify additive and breaking schema changes against published baselines.
 - Test duplicate delivery, replay, missing metadata, partial commit, and exhausted retries.
-- Confirm production partitioning, retention, access, and replay ownership with the broker operator.
+- Verify production partitioning, retention, access, and replay ownership with the broker operator.
 - Document event semantics and business effects, not only payload shape.
 
 ## Related Documentation

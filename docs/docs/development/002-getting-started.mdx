@@ -27,13 +27,13 @@ Git, mise, and the relevant language runtime are enough for most focused changes
 
 ## Optional tools
 
-| Tool or access                                  | Minimum or project version                      | Use it when                                           | Verify                                         |
-| :---------------------------------------------- | :---------------------------------------------- | :---------------------------------------------------- | :--------------------------------------------- |
-| Buf                                             | Current release                                 | Editing Protocol Buffer contracts                     | `buf --version`                                |
-| GitHub CLI                                      | Version `2` or newer                            | Creating or checking pull requests from a terminal    | `gh --version`                                 |
-| Azure CLI                                       | Version `2` or newer                            | Working directly with Azure resources                 | `az version`                                   |
-| `uv`                                            | Managed by mise                                 | A task explicitly requires Python tooling             | `uv --version`                                 |
-| Microsoft Entra ID and Microsoft Foundry access | Project and tenant access with no local version | Testing authenticated flows or hosted AI capabilities | Confirm access in the relevant provider portal |
+| Tool or access                                  | Minimum or project version                      | Use it when                                           | Verify                                        |
+| :---------------------------------------------- | :---------------------------------------------- | :---------------------------------------------------- | :-------------------------------------------- |
+| Buf                                             | Current release                                 | Editing Protocol Buffer contracts                     | `buf --version`                               |
+| GitHub CLI                                      | Version `2` or newer                            | Creating or reviewing pull requests from a terminal   | `gh --version`                                |
+| Azure CLI                                       | Version `2` or newer                            | Working directly with Azure resources                 | `az version`                                  |
+| `uv`                                            | Managed by mise                                 | A task explicitly requires Python tooling             | `uv --version`                                |
+| Microsoft Entra ID and Microsoft Foundry access | Project and tenant access with no local version | Testing authenticated flows or hosted AI capabilities | Verify access in the relevant provider portal |
 
 ## Editor and shell
 
@@ -84,6 +84,6 @@ Run repository tasks from the repository root. Run Bun commands from the relevan
 | `bun install`                       | Install dependencies in the current Bun workspace.              |
 | `bun run dev`                       | Start the current frontend or documentation development server. |
 | `bun run test`                      | Run frontend tests from the frontend workspace.                 |
-| `bun run check` / `bun run fitness` | Check documentation formatting and architecture rules.          |
+| `bun run check` / `bun run fitness` | Verify documentation formatting and architecture rules.         |
 
 For the execution sequence, filters, and result interpretation, see [[doc|development/005-testing]]. For startup failures, see [[doc|development/007-troubleshoot-local-dev]].

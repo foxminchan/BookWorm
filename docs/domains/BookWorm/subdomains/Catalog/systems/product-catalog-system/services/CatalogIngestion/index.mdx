@@ -24,6 +24,9 @@ badges:
 receives:
   - id: ProcessVectorBatchIntegrationEvent
     version: 1.0.0
+    edge:
+      label: triggers vector index sync
+      description: Processes coalesced pending book updates from PostgreSQL and upserts or deletes embeddings in Qdrant.
     from:
       - id: scheduler.process-vector-batch
         version: 1.0.0

@@ -20,6 +20,9 @@ sends:
   - id: ProcessVectorBatchIntegrationEvent
     version: 1.0.0
     group: Catalog Maintenance
+    edge:
+      label: triggers 5-minute vector sync
+      description: Publishes recurring batch triggers via the transactional outbox for Catalog Ingestion to consume.
     to:
       - id: scheduler.process-vector-batch
         version: 1.0.0

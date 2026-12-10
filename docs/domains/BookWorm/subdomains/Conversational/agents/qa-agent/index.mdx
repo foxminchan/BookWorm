@@ -11,10 +11,19 @@ repository:
 sends:
   - id: AnalyzeText
     version: 1.0.0
+    edge:
+      label: detects PII entities
+      description: Screens customer support prompts and policy answers for sensitive personal data via Presidio.
   - id: AnonymizeText
     version: 1.0.0
+    edge:
+      label: redacts detected PII
+      description: Anonymizes sensitive entities before returning support responses to the customer.
   - id: ReadMcpSkillResource
     version: 1.0.0
+    edge:
+      label: loads store-policies skill
+      description: Reads curated store-policy guidance from MCP Server without accessing live order data.
 flows:
   - id: agent-orchestration
     version: 1.0.0

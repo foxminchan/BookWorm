@@ -116,7 +116,7 @@ const query = {
 	authorIds: ["01960a1b-3000-7000-8a9b-0c1d2e3f4a03"],
 };
 
-// 1. Direct @workspace/api-client (Axios HTTP QUERY) call
+// 1. Direct @workspace/api-client (Ky HTTP QUERY) call
 const pagedBooks = await booksApiClient.list(query);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

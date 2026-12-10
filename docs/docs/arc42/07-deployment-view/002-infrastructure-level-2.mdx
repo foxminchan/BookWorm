@@ -36,7 +36,7 @@ The view highlights the public gateway and administrative endpoint, representati
 ## Resilience and Operational Notes
 
 - **Autoscaling:** The published baseline specifies a minimum of one replica but does not define workload-specific maximum replicas or scaling triggers. Confirm deployed values and establish limits and scale signals from HTTP load, CPU, and broker lag before production capacity commitments.
-- **Health checks:** Workloads expose health or liveness endpoints where applicable. Verify readiness probes and promotion criteria per app. Endpoint availability alone does not establish deployment health.
-- **Rollouts:** The published baseline describes single-revision mode and defines no canary or blue/green traffic-splitting strategy. Verify deployed revision behavior. Do not assume zero-downtime releases without validated rollout and rollback procedures.
+- **Readiness probes:** Workloads expose health or liveness endpoints where applicable. Confirm readiness probes and promotion criteria per app. Endpoint availability alone does not establish deployment health.
+- **Rollouts:** The published baseline describes single-revision mode and defines no canary or blue/green traffic-splitting strategy. Confirm deployed revision behavior. Do not assume zero-downtime releases without confirmed rollout and rollback procedures.
 - **Failure isolation:** Separate apps isolate process failures, but they share an environment and Azure region. Managed databases, messaging, AI, and external providers remain independent availability dependencies.
 - **Network boundary:** Gateway and admin UI are externally reachable, while business workloads use internal ingress. Internal ingress is not a private subnet, and the baseline declares no private endpoints or VNet perimeter.

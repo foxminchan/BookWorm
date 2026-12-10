@@ -63,7 +63,7 @@ var publisher = await catalogApiClient.CreatePublisherAsync(
 import publishersApiClient from "@workspace/api-client/catalog/publishers";
 import useCreatePublisher from "@workspace/api-hooks/catalog/publishers/useCreatePublisher";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const publisher = await publishersApiClient.create({
 	name: "Ace Books",
 });

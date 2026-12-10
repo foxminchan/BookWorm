@@ -25,11 +25,11 @@ _Feedback and Rating Projection_
 
 1. The caller submits feedback through API Gateway. Rating API validates and commits the change synchronously.
 2. Rating API publishes a feedback-created or feedback-deleted fact asynchronously to Kafka.
-3. Catalog API receives the event through its durable inbox and checks idempotency before processing it.
+3. Catalog API receives the event through its durable inbox and validates idempotency before processing it.
 4. For an existing book, Catalog API recalculates the derived summary and updates the catalog record.
 5. For a missing or deleted book, Catalog API publishes a failed-projection fact.
 6. Rating API consumes the failure and deletes the invalid feedback record as compensation.
-7. A feedback deletion follows the same event path and removes the review's contribution from the catalog summary.
+7. A feedback deletion follows the same event path and deletes the review's contribution from the catalog summary.
 
 ## Error Handling & Edge Cases
 

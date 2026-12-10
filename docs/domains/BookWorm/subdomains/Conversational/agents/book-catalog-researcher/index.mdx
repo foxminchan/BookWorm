@@ -11,8 +11,14 @@ repository:
 sends:
   - id: AnalyzeText
     version: 1.0.0
+    edge:
+      label: detects PII entities
+      description: Screens subagent prompts and outputs for sensitive personal data via Presidio.
   - id: AnonymizeText
     version: 1.0.0
+    edge:
+      label: redacts detected PII
+      description: Anonymizes sensitive entities in factual catalog research outputs.
   - id: SearchCatalogMcp
     version: 1.0.0
   - id: GetBookMcp

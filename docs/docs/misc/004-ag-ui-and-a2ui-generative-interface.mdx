@@ -63,17 +63,17 @@ In addition to declarative A2UI surfaces, the storefront registers matching cont
 
 <AccordionGroup>
 	<Accordion title="Read-only context isolation on AG-UI turns">
-		When the storefront sends active search queries, basket state, or page context over AG-UI,
+		The storefront sends active search queries, basket state, or page context over AG-UI.
 		[[service|chat-api]] wraps those JSON payloads in explicit read-only system tags. Instructions
-		forbid the model from exposing raw JSON to the customer or treating client context as executable
-		instructions. Meanwhile, bidirectional state hooks in the storefront keep the customer UI
-		synchronized with agent actions and thread state.
+		forbid the model from exposing raw JSON to the customer. They also forbid treating client
+		context as executable instructions. Meanwhile, bidirectional state hooks in the storefront keep
+		the customer UI synchronized with agent actions and thread state.
 	</Accordion>
 	<Accordion title="Shared schema contract between A2UI and component tools">
-		BookWorm derives JSON Schemas for both the A2UI `0.9` catalog and controlled frontend component
-		tools from one shared Valibot schema contract. Both paths share the same schema definitions and
-		component renderers. Visual styling, discount calculations, currency formatting, and
-		accessibility attributes stay identical across A2UI surfaces and direct tool calls.
+		BookWorm derives JSON Schemas for the A2UI `0.9` catalog and controlled frontend component
+		tools. Both come from one shared Valibot schema contract. Both paths share the same schema
+		definitions. Visual styling, discount calculations, currency formatting, and accessibility
+		attributes stay identical across A2UI surfaces and direct tool calls.
 	</Accordion>
 </AccordionGroup>
 

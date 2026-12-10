@@ -19,7 +19,9 @@ flows:
 relationships:
   - id: sendgrid
     version: 1.0.0
-    label: submits email delivery requests to
+    edge:
+      label: submits order emails via SMTP
+      description: Renders MIME templates and submits transactional emails over authenticated SMTP.
 badges:
   - content: Internal
     backgroundColor: gray

@@ -49,7 +49,7 @@ Get-NetTCPConnection -LocalPort <port> -State Listen |
 Get-Process -Id <process-id>
 ```
 
-Replace `<port>` with the reported port and `<process-id>` with the `OwningProcess` value. Stop only the confirmed conflicting process or container, then retry. Do not terminate an unknown process.
+Replace `<port>` with the reported port and `<process-id>` with the `OwningProcess` value. Stop only the confirmed conflicting process or container, then retry. Do not stop an unknown process.
 
 </Accordion>
 
@@ -73,7 +73,7 @@ Replace `<port>` with the reported port and `<process-id>` with the `OwningProce
 
 **Likely Cause:** The project tool version is not installed or mise is not active in the current shell.
 
-**Exact Fix:** Run `mise install` and reopen the terminal. Verify with `mise which dotnet`, `mise which bun`, and the relevant `--version` command. In PowerShell, activate mise for the current session with:
+**Exact Fix:** Run `mise install` and reopen the terminal. Confirm with `mise which dotnet`, `mise which bun`, and the relevant `--version` command. In PowerShell, activate mise for the current session with:
 
 ```powershell
 mise activate pwsh | Out-String | Invoke-Expression
@@ -99,7 +99,7 @@ mise activate pwsh | Out-String | Invoke-Expression
 
 **Likely Cause:** The local Entra application registration, client credentials, or callback URL does not match the application configuration.
 
-**Exact Fix:** Confirm that the configured tenant and client identify the intended Entra application. Verify that the client credential is current. Confirm that the registered redirect URL matches the URL reported by the running application. Store local credentials in user secrets or environment variables. Never commit credentials.
+**Exact Fix:** Confirm that the configured tenant and client identify the intended Entra application. Confirm that the client credential is current. Confirm that the registered redirect URL matches the URL reported by the running application. Store local credentials in user secrets or environment variables. Never commit credentials.
 
 </Accordion>
 

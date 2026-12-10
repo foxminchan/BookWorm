@@ -25,15 +25,15 @@ For commands, filters, and troubleshooting, see [[doc|development/005-testing]].
 
 ## Backend inventory and local CLI
 
-| Suite                   | Current scope                                                               | Local CLI command                                                           | Docker required |
-| :---------------------- | :-------------------------------------------------------------------------- | :-------------------------------------------------------------------------- | :-------------- |
-| Unit & architecture     | Nine service unit-test projects and one repository-wide architecture suite  | `mise run test:unit`                                                        | No              |
-| Backend coverage        | Nine service unit-test projects with XML coverage output                    | `mise run test:coverage`                                                    | No              |
-| Frontend unit           | Vitest unit and component suites across the frontend workspace              | `mise run test:fe`                                                          | No              |
-| Full unit suite         | Backend unit, architecture, and frontend unit suites                        | `mise run test`                                                             | No              |
-| Consumer contract phase | Six consumer contract-test projects generating Pact specifications          | `dotnet test <project> --treenode-filter '/*/*/*/*[Category=PactConsumer]'` | No              |
-| Provider contract phase | Six provider contract-test projects verifying generated Pact specifications | `dotnet test <project> --treenode-filter '/*/*/*/*[Category=PactProvider]'` | No              |
-| Integration tests       | No dedicated backend integration-test projects currently exist              | Not applicable                                                              | Not applicable  |
+| Suite                   | Current scope                                                              | Local CLI command                                                           | Docker required |
+| :---------------------- | :------------------------------------------------------------------------- | :-------------------------------------------------------------------------- | :-------------- |
+| Unit & architecture     | Nine service unit-test projects and one repository-wide architecture suite | `mise run test:unit`                                                        | No              |
+| Backend coverage        | Nine service unit-test projects with XML coverage output                   | `mise run test:coverage`                                                    | No              |
+| Frontend unit           | Vitest unit and component suites across the frontend workspace             | `mise run test:fe`                                                          | No              |
+| Full unit suite         | Backend unit, architecture, and frontend unit suites                       | `mise run test`                                                             | No              |
+| Consumer contract phase | Six consumer contract-test projects generating Pact specifications         | `dotnet test <project> --treenode-filter '/*/*/*/*[Category=PactConsumer]'` | No              |
+| Provider contract phase | Six provider contract-test projects checking generated Pact specifications | `dotnet test <project> --treenode-filter '/*/*/*/*[Category=PactProvider]'` | No              |
+| Integration tests       | No dedicated backend integration-test projects currently exist             | Not applicable                                                              | Not applicable  |
 
 ## Architecture governance coverage
 
@@ -44,18 +44,18 @@ The repository-wide architecture suite enforces structural boundaries across all
 | Dependencies   | No cross-service dependencies, no building-block-to-service references, and strict `Chassis.*` capability opt-in                        |
 | Non-DDD guards | Non-DDD services (`Scheduler`, `McpTools`) must not inherit DDD entities, value objects, domain events, or aggregate roots              |
 | Domain         | `sealed` auditable entities and domain services, immutable value objects and `*Event` records, and isolated domain layers               |
-| Features       | `sealed` endpoints, validators, command/query handlers, and integration event handlers; no handler-to-handler coupling                  |
-| Infrastructure | `sealed` DbContexts, repositories, and saga orchestrators; `internal sealed` entity configurations; no Infrastructure-to-Features links |
+| Features       | `sealed` endpoints, validators, command/query handlers, and integration event handlers. No handler-to-handler coupling                  |
+| Infrastructure | `sealed` DbContexts, repositories, and saga orchestrators. `internal sealed` entity configurations. No Infrastructure-to-Features links |
 
 ## Pact consumer–provider contract pairs
 
-All eight Pact contracts verify asynchronous event-driven message schemas (Pact v3 specification):
+All eight Pact contracts check asynchronous event-driven message schemas (Pact v3 specification):
 
 | Consumer Service                 | Provider Service                 | Verified contracts |
 | :------------------------------- | :------------------------------- | :----------------- |
 | [[service\|basket-api]]          | [[service\|order-orchestration]] | 1 message          |
 | [[service\|catalog-api]]         | [[service\|rating-api]]          | 2 messages         |
-| [[service\|catalog-api]]         | [[service\|scheduler-dashboard]] | 1 message          |
+| [[service\|catalog-api]]         | [[service\|scheduler-service]]   | 1 message          |
 | [[service\|order-orchestration]] | [[service\|basket-api]]          | 2 messages         |
 | [[service\|order-orchestration]] | [[service\|order-api]]           | 3 messages         |
 | [[service\|notification-api]]    | [[service\|order-orchestration]] | 3 messages         |

@@ -13,13 +13,13 @@ All quickstart, onboarding, environment setup, development workflow, engineering
 1. **[Run BookWorm locally](https://foxminchan.github.io/BookWorm/docs/custom/development/000-local-quickstart)** — The shortest path from a prepared machine to a responding local BookWorm application
 2. **[Getting Started](https://foxminchan.github.io/BookWorm/docs/custom/development/002-getting-started)** — Tool requirements, editor options, local configuration, and common commands
 3. **[Development Workflow](https://foxminchan.github.io/BookWorm/docs/custom/development/003-development-workflow)** — The daily branch, implementation, verification, formatting, and synchronization loop
-4. **[Engineering Standards](https://foxminchan.github.io/BookWorm/docs/custom/development/004-engineering-standards)** — Practical coding, API, contract, naming, formatting, and analysis rules and automated checks
-5. **[Testing Execution](https://foxminchan.github.io/BookWorm/docs/custom/development/005-testing)** — How to run backend, frontend, contract, browser, and documentation checks locally and interpret results
+4. **[Engineering Standards](https://foxminchan.github.io/BookWorm/docs/custom/development/004-engineering-standards)** — Practical coding, API, contract, naming, formatting, and analysis rules and automated gates
+5. **[Testing Execution](https://foxminchan.github.io/BookWorm/docs/custom/development/005-testing)** — How to run backend, frontend, contract, browser, and documentation suites locally and interpret results
 6. **[Testing Matrix](https://foxminchan.github.io/BookWorm/docs/custom/development/008-testing-matrix)** — Reference tables for test scope, dependencies, local and CI execution triggers, and passing criteria
-7. **[Pull Request Process](https://foxminchan.github.io/BookWorm/docs/custom/development/006-pull-request-process)** — Preparing a focused draft, satisfying automated checks and review, and merging safely
+7. **[Pull Request Process](https://foxminchan.github.io/BookWorm/docs/custom/development/006-pull-request-process)** — Preparing a focused draft, satisfying automated gates and review, and merging safely
 8. **[How to troubleshoot local development](https://foxminchan.github.io/BookWorm/docs/custom/development/007-troubleshoot-local-dev)** — Symptom-first fixes for local container, port, HTTPS, toolchain, and authentication failures
 
-Please follow the onboarding guide above before opening a pull request so your changes pass pre-commit hooks and CI validation smoothly.
+Please follow the onboarding guide above before opening a pull request so your changes pass pre-commit hooks and CI runs smoothly.
 
 ## Ways to Contribute
 
@@ -27,7 +27,7 @@ Please follow the onboarding guide above before opening a pull request so your c
 - **Request a feature:** Open a [Feature Request](https://github.com/foxminchan/BookWorm/issues/new?template=feature-request.yml).
 - **Report an accessibility issue:** Open an [Accessibility Issue](https://github.com/foxminchan/BookWorm/issues/new?template=accessibility.yml) (see [ACCESSIBILITY.md](ACCESSIBILITY.md)).
 - **Ask questions or share ideas:** Start a thread in [GitHub Discussions](https://github.com/foxminchan/BookWorm/discussions).
-- **Submit a pull request:** Fill out [pull_request_template.md](pull_request_template.md) with a clear title and description explaining *what* changed and *why*.
+- **Submit a pull request:** Fill out [pull_request_template.md](pull_request_template.md) with a clear title and description explaining _what_ changed and _why_.
 
 ## Community & Policies
 

@@ -19,7 +19,7 @@ Use this guide when an Azure Monitor alert fires or latency degrades. It also he
 
 ## Pre-Flight Check
 
-Verify your Azure CLI context and retrieve the Log Analytics workspace ID before running queries:
+Check your Azure CLI context and retrieve the Log Analytics workspace ID before running queries:
 
 ```bash
 az account set --subscription "<SUBSCRIPTION_ID>"
@@ -128,7 +128,7 @@ az monitor log-analytics query --workspace "${WORKSPACE_ID}" \
 
 <Accordion title="Alert: PostgreSQL or Redis Saturation">
 
-1. Verify `cpu_percent` and `storage_percent` on `<POSTGRES_SERVER>` and `usedmemorypercentage` on `<REDIS_NAME>` using Step 4.
+1. Check `cpu_percent` and `storage_percent` on `<POSTGRES_SERVER>` and `usedmemorypercentage` on `<REDIS_NAME>` using Step 4.
 2. Check for runaway batch jobs in **Quartz Dashboard** (`https://quartz-dashboard.<DOMAIN>/quartz`) or stuck sagas in **Finance Orchestrator**.
 3. Scale compute or storage SKUs temporarily, or pause non-critical batch ingestion until saturation subsides.
 
@@ -138,7 +138,7 @@ az monitor log-analytics query --workspace "${WORKSPACE_ID}" \
 
 An Azure Monitor alert can trigger an **Azure SRE Agent** incident workflow. The agent then correlates Application Insights failures, Log Analytics exceptions, and recent deployment history.
 
-1. Verify the `sre` Azure CLI extension is available (`az sre --help`) or query the agent's threads endpoint:
+1. Check the `sre` Azure CLI extension is available (`az sre --help`) or query the agent's threads endpoint:
 
 ```bash
    SRE_ENDPOINT=$(az rest -m GET \
@@ -154,7 +154,7 @@ An Azure Monitor alert can trigger an **Azure SRE Agent** incident workflow. The
 
 ## Verification
 
-Confirm log ingestion is active across all Container Apps within the last 15 minutes:
+Check log ingestion is active across all Container Apps within the last 15 minutes:
 
 ```bash
 az monitor log-analytics query --workspace "${WORKSPACE_ID}" \

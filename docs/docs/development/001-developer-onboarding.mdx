@@ -20,7 +20,7 @@ _Developer Onboarding Path_
 1. Read this roadmap, then skim [[doc|arc42/01-introduction-and-goals/001-introduction]].
 2. To run BookWorm immediately, follow [[doc|development/000-local-quickstart]]. For a more deliberate environment setup, use [[doc|development/002-getting-started]] instead.
 3. Identify the service or frontend that owns the behavior you want to understand. Keep changes inside that boundary and follow [[doc|development/004-engineering-standards]].
-4. Verify one local application endpoint and one relevant check before changing code. Use [[doc|development/007-troubleshoot-local-dev]] if setup blocks you.
+4. Verify one local application endpoint and one relevant suite before changing code. Use [[doc|development/007-troubleshoot-local-dev]] if setup blocks you.
 
 | Milestone            | Evidence                                                                        |
 | :------------------- | :------------------------------------------------------------------------------ |
@@ -57,7 +57,7 @@ _Developer Onboarding Path_
 	<Tile
 		icon="BeakerIcon"
 		href="/docs/custom/development/005-testing/"
-		title="Run checks"
+		title="Run suites"
 		description="Choose and execute the relevant test suites."
 	/>
 	<Tile
@@ -70,6 +70,6 @@ _Developer Onboarding Path_
 
 ## A good first contribution
 
-Choose a change with a clear owner, observable outcome, and testable acceptance criteria. Confirm the expected behavior with a maintainer when those criteria are unclear. Keep the patch focused, run the checks for the changed area, and describe both the change and its verification in the pull request.
+Choose a change with a clear owner, observable outcome, and testable acceptance criteria. Verify the expected behavior with a maintainer when those criteria are unclear. Keep the patch focused, run the suites for the changed area, and describe both the change and its verification in the pull request.
 
 For common startup failures, use [[doc|development/007-troubleshoot-local-dev]]. For production-only incidents, follow [[doc|operational/003-incident-response-and-runbooks]].

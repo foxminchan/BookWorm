@@ -8,10 +8,7 @@ body:
     attributes:
       value: |
         Thank you for helping make BookWorm more accessible.
-
-        Please search [existing issues](https://github.com/foxminchan/BookWorm/issues)
-        before submitting a new report. Do not include passwords, private data, or
-        security-sensitive information.
+        Search [existing issues](https://github.com/foxminchan/BookWorm/issues) first, and do not include passwords or private data.
   - type: textarea
     id: task
     attributes:
@@ -24,7 +21,7 @@ body:
     id: barrier
     attributes:
       label: Accessibility barrier
-      description: Describe what happened and what you expected to happen.
+      description: Describe what happened and what you expected.
       placeholder: |
         Actual behavior:
         Expected behavior:
@@ -33,40 +30,32 @@ body:
   - type: textarea
     id: steps
     attributes:
-      label: Steps to reproduce
+      label: Steps to reproduce (optional)
       description: List the steps needed to encounter the barrier.
       placeholder: |
         1. Go to...
         2. Navigate to...
         3. Observe...
-    validations:
-      required: true
   - type: textarea
     id: environment
     attributes:
-      label: Environment
+      label: Environment (optional)
       description: Include versions when possible. You do not need to disclose a diagnosis.
       placeholder: |
         - Operating system:
         - Browser and version:
-        - Device:
         - Assistive technology and version:
-    validations:
-      required: true
   - type: dropdown
     id: severity
     attributes:
-      label: Impact
-      description: Choose the option that best describes the impact.
+      label: Impact (optional)
       options:
         - Critical - a core task cannot be completed
         - Serious - significant difficulty, but a workaround exists
         - Moderate - recurring or inconsistent difficulty
         - Minor - small impact on usability
-    validations:
-      required: true
   - type: textarea
     id: additional
     attributes:
-      label: Additional context
-      description: Add optional screenshots, recordings, links, or possible workarounds.
+      label: Additional context (optional)
+      description: Add screenshots, recordings, links, or workarounds.

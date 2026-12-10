@@ -66,7 +66,7 @@ import useBuyer from "@workspace/api-hooks/ordering/buyers/useBuyer";
 
 const buyerId = "01960a1b-2c3d-7e4f-8a9b-0c1d2e3f4a01";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const buyer = await buyersApiClient.get(buyerId);
 const currentBuyer = await buyersApiClient.getCurrentBuyer();
 

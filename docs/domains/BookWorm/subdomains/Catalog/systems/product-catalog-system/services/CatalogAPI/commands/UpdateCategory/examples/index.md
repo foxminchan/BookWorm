@@ -70,7 +70,7 @@ const request = {
 	name: "Speculative & Science Fiction",
 };
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const updatedCategory = await categoriesApiClient.update(request);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

@@ -11,8 +11,14 @@ repository:
 sends:
   - id: AnalyzeText
     version: 1.0.0
+    edge:
+      label: detects PII entities
+      description: Screens agent prompts and responses for sensitive personal data via Presidio.
   - id: AnonymizeText
     version: 1.0.0
+    edge:
+      label: redacts detected PII
+      description: Anonymizes sensitive entities before returning responses to the customer.
   - id: SearchCatalogMcp
     version: 1.0.0
   - id: GetBookMcp
@@ -23,8 +29,14 @@ sends:
     version: 1.0.0
   - id: RecommendBooksPromptMcp
     version: 1.0.0
+    edge:
+      label: loads recommendation prompt
+      description: Fetches the curated recommendation prompt template from MCP Server.
   - id: ReadMcpSkillResource
     version: 1.0.0
+    edge:
+      label: loads book-catalog skill
+      description: Reads the scoped book-catalog skill guidance from MCP Server.
 flows:
   - id: agent-orchestration
     version: 1.0.0

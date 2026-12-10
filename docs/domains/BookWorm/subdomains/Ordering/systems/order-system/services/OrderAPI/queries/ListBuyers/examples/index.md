@@ -66,7 +66,7 @@ import useBuyers from "@workspace/api-hooks/ordering/buyers/useBuyers";
 
 const query = { pageIndex: 1, pageSize: 20 };
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const pagedBuyers = await buyersApiClient.list(query);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

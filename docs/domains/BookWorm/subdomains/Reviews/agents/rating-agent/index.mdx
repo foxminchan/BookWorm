@@ -20,8 +20,14 @@ tools:
 sends:
   - id: AnalyzeText
     version: 1.0.0
+    edge:
+      label: detects PII in reviews
+      description: Screens review batches and prompts for sensitive personal data via Presidio.
   - id: AnonymizeText
     version: 1.0.0
+    edge:
+      label: redacts PII in summaries
+      description: Anonymizes detected PII entities before returning review summaries.
 readsFrom:
   - id: rating-database
     version: 1.0.0

@@ -35,7 +35,7 @@ This view describes only the interfaces exposed across the BookWorm system bound
 
 ### Identity and AI
 
-- **Identity:** Microsoft Entra ID is the provider. Validate issuer, audience, signature, expiry, and role claims. Allow `10 s` for sign-in or token validation. Provider downtime and token lifetime follow the provider's tenant policy.
+- **Identity:** Microsoft Entra ID is the provider. Check issuer, audience, signature, expiry, and role claims. Allow `10 s` for sign-in or token validation. Provider downtime and token lifetime follow the provider's tenant policy.
 - **AI:** Microsoft Foundry is the provider. Allow `30 s` per request, use at most `3` attempts with capped backoff, and limit requests to `20/minute per IP` and `10` requests per `30 s` per user. Unsuitable or unavailable model output must use an explicit degraded result.
 
 ### Email

@@ -32,7 +32,7 @@ _Scheduled Platform Maintenance_
 3. A duplicate event identifier exits without rendering or sending email.
 4. For a new identifier with a usable recipient, Notification renders the email and submits it through the protected SMTP path.
 5. The SMTP relay's acceptance is a handoff result, not proof of mailbox delivery.
-6. Scheduler persists scheduled jobs and starts them independently on their cron intervals.
+6. Scheduler persists scheduled jobs and initiates them independently on their cron intervals.
 7. The catalog batch job publishes an asynchronous trigger for Catalog Ingestion.
 8. The heartbeat job records liveness independently of email delivery.
 

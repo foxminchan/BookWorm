@@ -20,18 +20,26 @@ containers:
 relationships:
   - id: product-catalog-system
     version: 1.0.0
-    label: triggers catalog ingestion work
+    edge:
+      label: triggers vector batch indexing
+      description: Publishes ProcessVectorBatchIntegrationEvent every 5 minutes UTC via transactional outbox.
   - id: notification-system
     version: 1.0.0
-    label: triggers notification maintenance jobs
+    edge:
+      label: triggers notification maintenance
+      description: Coordinates scheduled maintenance jobs for the notification subsystem.
   - id: identity-provider
     version: 1.0.0
-    label: authenticates administrative dashboard access
+    edge:
+      label: authenticates admin dashboard
+      description: Enforces Entra ID OIDC login with admin role claims for the Quartz operator dashboard.
 actors:
   - id: administrator
     name: Administrator
-    label: manages schedules and investigates executions
     direction: inbound
+    edge:
+      label: manages schedules and job history
+      description: Operators inspecting triggers, execution history, and pausing or resuming recurring jobs.
 badges:
   - content: Internal
     backgroundColor: gray

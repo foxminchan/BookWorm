@@ -56,7 +56,7 @@ import useCreateOrder from "@workspace/api-hooks/ordering/orders/useCreateOrder"
 
 const basketId = "01960a1b-2c3d-7e4f-8a9b-0c1d2e3f4a01";
 
-// 1. Direct @workspace/api-client (Axios) call (sets Request-Id automatically)
+// 1. Direct @workspace/api-client (Ky) call (sets Request-Id automatically)
 const orderId = await ordersApiClient.create(basketId);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

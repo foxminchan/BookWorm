@@ -23,9 +23,9 @@ Testing and change safety establish evidence that code, contracts, policies, dat
 
 1. **Test at the lowest useful boundary.** Use fast unit and component tests for local behavior and raise the test level only for interaction or deployment evidence.
 2. **Verify contracts independently.** Providers and consumers must prove compatibility for APIs and event schemas before deployment.
-3. **Protect architectural boundaries.** Automated checks must prevent forbidden dependencies and preserve capability ownership.
+3. **Protect architectural boundaries.** Automated verification must prevent forbidden dependencies and preserve capability ownership.
 4. **Test behavior, not implementation.** Assert domain outcomes, observable API effects, access decisions, and recoverable failure behavior.
-5. **Require quality gates.** Formatting, static analysis, tests, security checks, contract checks, and documentation checks must pass before promotion.
+5. **Require quality gates.** Formatting, static analysis, tests, security gates, contract tests, and documentation lint must pass before promotion.
 6. **Make releases reversible.** Deploy behind feature or traffic controls when rollback or staged observation is useful.
 7. **Use explicit rollback criteria.** A release halts or rolls back for health, error, latency, security, privacy, contract, or business-signal breaches agreed by the owner.
 
@@ -49,14 +49,14 @@ Testing and change safety establish evidence that code, contracts, policies, dat
 
 <Steps>
 	<Step title="Local evidence">
-		Run focused tests and formatting or static checks while code is still under development.
+		Run focused tests and formatting or static analysis while code is still under development.
 	</Step>
 	<Step title="Change evidence">
-		Run the relevant unit, contract, architecture, integration, and user-flow checks for the changed
+		Run the relevant unit, contract, architecture, integration, and user-flow tests for the changed
 		boundary.
 	</Step>
 	<Step title="Promotion gate">
-		Require security, privacy, schema, coverage, migration, and quality checks to pass before
+		Require security, privacy, schema, coverage, migration, and quality gates to pass before
 		deployment.
 	</Step>
 	<Step title="Controlled rollout">
@@ -75,7 +75,7 @@ Testing and change safety establish evidence that code, contracts, policies, dat
 | :------------------- | :------------------------------------------------------------- | :------------------------------------------------------------------------ |
 | Availability         | Readiness and liveness remain stable at the approved threshold | Health probes fail or traffic sheds unexpectedly                          |
 | Latency and errors   | Error and latency budgets remain within release limits         | Sustained breaches correlate with the change                              |
-| Contracts            | Consumers pass compatibility checks and replay remains safe    | Additive or breaking incompatibility appears                              |
+| Contracts            | Consumers pass compatibility tests and replay remains safe     | Additive or breaking incompatibility appears                              |
 | Privacy and security | Policy tests pass with no leaked secrets or PII                | Unauthorized access, PII exposure, or policy bypass occurs                |
 | Business outcome     | Authoritative state and key journeys complete correctly        | Reconciliation gaps, duplicate side effects, or incorrect outcomes appear |
 

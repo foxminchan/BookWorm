@@ -70,7 +70,7 @@ const request = {
 	name: "Ursula Kroeber Le Guin",
 };
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const updatedAuthor = await authorsApiClient.update(request);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

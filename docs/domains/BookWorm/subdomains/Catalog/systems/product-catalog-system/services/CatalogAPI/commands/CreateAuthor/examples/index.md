@@ -63,7 +63,7 @@ var author = await catalogApiClient.CreateAuthorAsync(
 import authorsApiClient from "@workspace/api-client/catalog/authors";
 import useCreateAuthor from "@workspace/api-hooks/catalog/authors/useCreateAuthor";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 const author = await authorsApiClient.create({
 	name: "Ursula K. Le Guin",
 });

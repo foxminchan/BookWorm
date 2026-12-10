@@ -53,7 +53,7 @@ import useDeleteOrder from "@workspace/api-hooks/ordering/orders/useDeleteOrder"
 
 const orderId = "01960a1b-3c4d-7e00-8a9b-0c1d2e3f4a99";
 
-// 1. Direct @workspace/api-client (Axios) call
+// 1. Direct @workspace/api-client (Ky) call
 await ordersApiClient.delete(orderId);
 
 // 2. React / TanStack Query hook (@workspace/api-hooks)

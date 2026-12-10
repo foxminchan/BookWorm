@@ -27,16 +27,16 @@ To run one project directly, replace `<test-project>` with the relevant test pro
 </Step>
 <Step title="Run message contract tests">
 
-Run consumer generation followed by provider verification directly on the `*.ContractTests.csproj` projects with Microsoft.Testing.Platform category filters:
+Run consumer generation followed by provider checks directly on the `*.ContractTests.csproj` projects with Microsoft.Testing.Platform category filters:
 
 ```bash
 dotnet test <contract-test-project> --treenode-filter '/*/*/*/*[Category=PactConsumer]'
 dotnet test <contract-test-project> --treenode-filter '/*/*/*/*[Category=PactProvider]'
 ```
 
-Run the consumer phase before the provider phase. Do not run provider verification against stale or missing consumer contracts.
+Run the consumer phase before the provider phase. Do not run provider checks against stale or missing consumer contracts.
 
-By default, provider verification reads local pact files from `tests/pacts/` (offline fallback). To verify against a local or self-hosted open-source Pact Broker backed by PostgreSQL:
+By default, provider checks read local pact files from `tests/pacts/` (offline fallback). To check against a local or self-hosted open-source Pact Broker backed by PostgreSQL:
 
 ```bash
 docker compose -f docker-compose.pact-broker.yml up -d
@@ -96,9 +96,9 @@ bun run build
 
 ## Understand results
 
-- A passing run exits successfully with **zero failed tests**. Review skipped tests and confirm each skip is intentional.
+- A passing run exits successfully with **zero failed tests**. Review skipped tests and check each skip is intentional.
 - TUnit reports the discovered, passed, failed, and skipped test counts. Use the failed test name and assertion output to locate the first failure.
-- If provider verification reports a missing or outdated contract, rerun the consumer contract tests (`Category=PactConsumer`) to regenerate consumer contracts first.
+- If provider checks report a missing or outdated contract, rerun the consumer contract tests (`Category=PactConsumer`) to regenerate consumer contracts first.
 - CI publishes test and coverage reports as artifacts when the corresponding workflow produces them.
 - No backend `.IntegrationTests` projects currently exist. Do not treat the absence of that layer as a failed or skipped suite.
 

@@ -23,25 +23,37 @@ flows:
 relationships:
   - id: product-catalog-system
     version: 1.0.0
-    label: updates the denormalized book rating summary through events
+    edge:
+      label: syncs derived book ratings
+      description: Publishes FeedbackCreated and FeedbackDeleted events so Catalog updates book rating summaries.
   - id: data-privacy
     version: 1.0.0
-    label: detects and redacts PII in feedback summarization via Presidio
+    edge:
+      label: redacts PII in review summaries
+      description: Screens customer feedback text via Presidio before and after AI summarization.
   - id: mcp-tools
     version: 1.0.0
-    label: provides book details and review-analysis prompts to the Rating agent
+    edge:
+      label: fetches book context and prompts
+      description: Retrieves book metadata, summarization prompts, and the review-analysis skill via MCP.
   - id: identity-provider
     version: 1.0.0
-    label: introspects access tokens for protected API requests
+    edge:
+      label: verifies user and agent tokens
+      description: Validates Entra ID JWT tokens and OBO delegation for feedback and A2A endpoints.
 actors:
   - id: customer
     name: Customer
-    label: submits and reads feedback
     direction: inbound
+    edge:
+      label: submits and reads book reviews
+      description: Authenticated shoppers posting ratings, reading feedback, and viewing AI review summaries.
   - id: administrator
     name: Administrator
-    label: can delete feedback
     direction: inbound
+    edge:
+      label: moderates and deletes feedback
+      description: Staff users removing inappropriate reviews and triggering rating recalculation.
 owners:
   - catalog-experience-team
 repository:
