@@ -1,0 +1,87 @@
+---
+title: Custom Agents
+summary: Purpose, use cases, capabilities, and guardrails for the repository custom subagents in .agents/.
+owners:
+  - architecture-enabling-team
+badges:
+  - content: Reference
+    backgroundColor: blue
+    textColor: blue
+---
+
+BookWorm defines specialized custom subagents in `.agents/agents/` to help contributors and primary coding agents review architecture, verify frontend changes, and prevent documentation drift.
+
+Each custom agent is configured as a non-interactive subagent (`subagent: true`, `mainAgent: false`) with scoped tools and checklist rules tailored to a specific area of the repository.
+
+## Custom agent inventory
+
+| Agent               | File                                  | Tools                                                 | Primary role                                                               |
+| :------------------ | :------------------------------------ | :---------------------------------------------------- | :------------------------------------------------------------------------- |
+| `arch-reviewer`     | `.agents/agents/arch-reviewer.md`     | `read_file`, `run_command`                            | Read-only .NET architecture review and `BookWorm.ArchTests` execution      |
+| `frontend-verifier` | `.agents/agents/frontend-verifier.md` | `read_file`, `edit_file`, `run_command`               | Frontend verification and minimal fixes in `src/Clients`                   |
+| `docs-auditor`      | `.agents/agents/docs-auditor.md`      | `read_file`, `edit_file`, `write_file`, `run_command` | Documentation drift detection, updates, and EventCatalog checks in `docs/` |
+
+## When to use each agent
+
+### `arch-reviewer`
+
+**Purpose:** Review .NET backend changes for architectural conformance without modifying source files.
+
+**Use it when:**
+
+- You add or modify a Vertical Slice, domain aggregate, endpoint, or integration event under `src/Services/**` or `src/BuildingBlocks/**`.
+- You want an automated pre-PR check against BookWorm's .NET conventions before requesting human review.
+
+**What it checks and runs:**
+
+- **Vertical Slice & DDD:** Features live under `Features/<Feature>/<Slice>`, domain models live under `Domain/AggregatesModel`, and service boundaries remain isolated.
+- **CQRS:** Uses `Mediator.SourceGenerator` (`ICommand<T>`, `IQuery<T>`, `ValueTask<T>`), never `MediatR`.
+- **Endpoints & APIs:** Minimal APIs via `IEndpoint` (no MVC controllers), explicit `ApiVersions.V1`, `TypedResults` or RFC 9457 `ProblemDetails`, and `.RequireAuthorization(...)` / `.RequirePerUserRateLimit()` at boundaries.
+- **C# & Async:** `sealed` by default on endpoints, handlers, validators, DbContexts, and tests; `is null` / `is not null`; `CancellationToken` propagation; `snake_case` for PostgreSQL and raw SQL.
+- **Messaging & Caching:** WolverineFx + Kafka with transactional outbox/inbox, and FusionCache for caching.
+- **Dependencies & Testing:** Package versions centralized in `Directory.Packages.props` and `Versions.props` (no versions pinned in `.csproj`), and test projects named `*.UnitTests`, `*.ContractTests`, or `*.IntegrationTests` using TUnit, Shouldly, Moq, Bogus, ArchUnitNET, or PactNet.
+- **Validation:** Runs `dotnet test tests/BookWorm.ArchTests/BookWorm.ArchTests.csproj` (or the smallest relevant `*.UnitTests` project) and reports exact findings with file paths, line numbers, and test output.
+
+### `frontend-verifier`
+
+**Purpose:** Verify frontend changes in `src/Clients` and fix failing lint, type, boundary, or unit-test checks with minimal edits.
+
+**Use it when:**
+
+- You modify any Next.js 16 / React 19 application (`storefront`, `backoffice`, `commerce`) or shared package (`packages/*`) under `src/Clients`.
+- You want automated diagnosis and resolution for TypeScript, ESLint/accessibility, Turborepo boundary, or Vitest failures.
+
+**What it enforces and runs:**
+
+- **Package manager:** Always runs `bun run` from `src/Clients` (never `npm`, `pnpm`, or `yarn`, and never creates non-Bun lockfiles).
+- **Turborepo boundaries:** Shared code belongs in `packages/*` (`@workspace/ui`, `@workspace/api-client`, `@workspace/api-hooks`, `@workspace/auth`, `@workspace/validations`, `@workspace/types`, `@workspace/utils`), and app-specific code belongs in `apps/*`.
+- **Frontend stack rules:** Strict TypeScript (`@typescript/native`, avoiding `any`), `valibot` + `@formisch/react`, `@tanstack/react-query` + `jotai`, `better-auth`, and `eslint-plugin-jsx-a11y`.
+- **Validation:** Runs `bun run lint`, `bun run check-types`, `bun run boundaries`, and `bun run test` (or targeted Vitest runs), fixes root causes if any fail, and re-runs the checks.
+
+### `docs-auditor`
+
+**Purpose:** Detect and reconcile documentation drift in `docs/` after code, contract, infrastructure, or workflow changes.
+
+**Use it when:**
+
+- You change services, endpoints, entities, events, frontend architecture, Aspire AppHost/infrastructure, CI/CD, or repository tooling (`mise.toml`, `Directory.Packages.props`, `Versions.props`, `tests/**`).
+- You want to verify that EventCatalog metadata, LikeC4/Mermaid diagrams, ADRs, and development guides stay aligned with the implementation before opening a pull request.
+
+**What it checks and runs:**
+
+- **Change mapping:** Maps modified paths to `docs/domains/BookWorm/subdomains/<Subdomain>/`, `docs/channels/`, `docs/flows/`, `docs/systems/`, `docs/likec4/`, `docs/docs/frontend/`, `docs/docs/platform/`, `docs/docs/operational/`, `docs/docs/development/`, `docs/adrs/`, and `docs/docs/arc42/`.
+- **Authoring rules:** Follows EventCatalog and LikeC4 skills in `docs/.agents/skills/` and applies ASD-STE100 rules.
+- **Validation:** Runs `bun run check` in `docs/` (and `bun run fitness` when services, messages, channels, specifications, or ownership metadata change).
+
+## Related `.agents/` configuration
+
+Alongside custom agents, `.agents/` contains shared rules, skills, and automated guardrails:
+
+| Path                                                  | Purpose                                                                                                                                                                                                           |
+| :---------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.agents/rules/`                                      | Workspace rules for C#, Next.js, Context7 documentation lookup, ASD-STE100 style, and documentation drift prevention (`docs-sync.md`).                                                                            |
+| `.agents/skills/` & `.agents/skills.json`             | Reusable skills (`agent-framework-builder-dotnet`, `tunit`) plus skill roots in `docs/.agents/skills` and `src/Clients/.agents/skills`.                                                                           |
+| `.agents/hooks.json` & `.agents/hooks/guardrails.mjs` | Pre-tool guardrails that block `npm`/`pnpm`/`yarn` and non-Bun lockfiles, and require confirmation before editing `global.json` / `NuGet.config` or starting the Aspire AppHost (`aspire start`, `mise run run`). |
+| `.agents/environment.json`                            | Defines the workspace dependency restore command (`dotnet restore`, `dotnet tool restore`, and `bun install` for `src/Clients` and `docs`).                                                                       |
+
+For coding standards and test execution details enforced by these agents, see [[doc|development/004-engineering-standards]] and [[doc|development/005-testing]].
