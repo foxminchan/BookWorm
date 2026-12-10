@@ -189,4 +189,8 @@
     <!-- Contract Testing -->
     <PackageVersion Include="PactNet" Version="5.1.0" />
   </ItemGroup>
+  <ItemGroup Label="Transitive Security Pins">
+    <!-- Temporary pin for GHSA-jhxf-6qff-p2jg (CVE-2026-128145) until upstream packages (e.g. Microsoft.IdentityModel.Tokens) update Microsoft.Bcl.Cryptography -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(DotnetPackagesVersion)" />
+  </ItemGroup>
 </Project>
