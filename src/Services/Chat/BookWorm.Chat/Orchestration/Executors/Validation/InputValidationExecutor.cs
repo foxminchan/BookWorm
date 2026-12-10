@@ -68,7 +68,7 @@ internal sealed class InputValidationExecutor(
         }
 
         var result = ValidateMessages(messages);
-        await context.SendMessageAsync(result, cancellationToken).ConfigureAwait(false);
+        await context.SendMessageAsync(result, cancellationToken);
     }
 
     private static bool IsPureToolResultResumeTurn(IReadOnlyList<ChatMessage> messages)

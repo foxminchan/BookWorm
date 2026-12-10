@@ -228,9 +228,9 @@ public static class ChatClientAgentExtensions
         {
             if (isolationKeyProvider is not null)
             {
-                var isolationKey = await isolationKeyProvider
-                    .GetIsolationKeyAsync(cancellationToken)
-                    .ConfigureAwait(false);
+                var isolationKey = await isolationKeyProvider.GetIsolationKeyAsync(
+                    cancellationToken
+                );
 
                 if (!string.IsNullOrWhiteSpace(isolationKey))
                 {

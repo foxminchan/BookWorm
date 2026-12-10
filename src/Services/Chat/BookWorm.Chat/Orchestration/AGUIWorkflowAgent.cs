@@ -12,10 +12,10 @@ internal sealed class AGUIWorkflowAgent(AIAgent innerAgent) : DelegatingAIAgent(
         CancellationToken cancellationToken = default
     )
     {
-        using var _ = AGUIRunContext.Push(options);
+        using var runContext = AGUIRunContext.Push(options);
+        using var conversationTelemetry = AGUIConversationTelemetry.Push(options);
         var normalizedMessages = NormalizeDisambiguationResume(messages);
-        return await base.RunCoreAsync(normalizedMessages, session, options, cancellationToken)
-            .ConfigureAwait(false);
+        return await base.RunCoreAsync(normalizedMessages, session, options, cancellationToken);
     }
 
     protected override async IAsyncEnumerable<AgentResponseUpdate> RunCoreStreamingAsync(
@@ -25,29 +25,23 @@ internal sealed class AGUIWorkflowAgent(AIAgent innerAgent) : DelegatingAIAgent(
         [EnumeratorCancellation] CancellationToken cancellationToken = default
     )
     {
-        using var _ = AGUIRunContext.Push(options);
+        using var runContext = AGUIRunContext.Push(options);
+        using var conversationTelemetry = AGUIConversationTelemetry.Push(options);
         var normalizedMessages = NormalizeDisambiguationResume(messages);
 
         await foreach (
             var update in base.RunCoreStreamingAsync(
-                    normalizedMessages,
-                    session,
-                    options,
-                    cancellationToken
-                )
-                .ConfigureAwait(false)
+                normalizedMessages,
+                session,
+                options,
+                cancellationToken
+            )
         )
         {
             yield return update;
         }
     }
 
-    /// <summary>
-    ///     Converts a plain-text user reply into a <see cref="FunctionResultContent" /> when the
-    ///     conversation has an unanswered <c>disambiguateRoute</c> interrupt, allowing
-    ///     <see cref="WorkflowSession" /> to resume the paused <see cref="RequestPort" /> even for
-    ///     clients that reply with text instead of a tool result.
-    /// </summary>
     internal static IReadOnlyList<ChatMessage> NormalizeDisambiguationResume(
         IEnumerable<ChatMessage> messages
     )

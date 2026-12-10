@@ -209,16 +209,12 @@ internal static class WorkflowRegistration
             CancellationToken cancellationToken = default
         )
         {
-            await context
-                .SendMessageAsync(
-                    new List<ChatMessage>(message.EffectiveMessages),
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
+            await context.SendMessageAsync(
+                new List<ChatMessage>(message.EffectiveMessages),
+                cancellationToken
+            );
 
-            await context
-                .SendMessageAsync(new TurnToken(true), cancellationToken)
-                .ConfigureAwait(false);
+            await context.SendMessageAsync(new TurnToken(true), cancellationToken);
         }
     }
 }

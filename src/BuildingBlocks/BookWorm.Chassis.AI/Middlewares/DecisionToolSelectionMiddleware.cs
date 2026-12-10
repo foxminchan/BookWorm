@@ -62,11 +62,9 @@ internal static class DecisionToolSelectionMiddleware
         )
         {
             var messageList = messages as IReadOnlyList<ChatMessage> ?? [.. messages];
-            var filteredOptions = await SelectToolsAsync(messageList, options, cancellationToken)
-                .ConfigureAwait(false);
+            var filteredOptions = await SelectToolsAsync(messageList, options, cancellationToken);
 
-            return await base.GetResponseAsync(messageList, filteredOptions, cancellationToken)
-                .ConfigureAwait(false);
+            return await base.GetResponseAsync(messageList, filteredOptions, cancellationToken);
         }
 
         public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
@@ -76,16 +74,14 @@ internal static class DecisionToolSelectionMiddleware
         )
         {
             var messageList = messages as IReadOnlyList<ChatMessage> ?? [.. messages];
-            var filteredOptions = await SelectToolsAsync(messageList, options, cancellationToken)
-                .ConfigureAwait(false);
+            var filteredOptions = await SelectToolsAsync(messageList, options, cancellationToken);
 
             await foreach (
                 var update in base.GetStreamingResponseAsync(
-                        messageList,
-                        filteredOptions,
-                        cancellationToken
-                    )
-                    .ConfigureAwait(false)
+                    messageList,
+                    filteredOptions,
+                    cancellationToken
+                )
             )
             {
                 yield return update;
@@ -119,8 +115,7 @@ internal static class DecisionToolSelectionMiddleware
                 return options;
             }
 
-            var assessments = await AssessCandidatesAsync(state, candidates, cancellationToken)
-                .ConfigureAwait(false);
+            var assessments = await AssessCandidatesAsync(state, candidates, cancellationToken);
 
             var selectedTools = ResolveSelectedTools(
                 options.Tools,
@@ -183,9 +178,11 @@ internal static class DecisionToolSelectionMiddleware
             {
                 try
                 {
-                    var decision = await decisionClient
-                        .AssessAsync(state, candidate.Proposition, cancellationToken)
-                        .ConfigureAwait(false);
+                    var decision = await decisionClient.AssessAsync(
+                        state,
+                        candidate.Proposition,
+                        cancellationToken
+                    );
                     return (decision.Probability, Error: null);
                 }
                 catch (Exception ex)
@@ -197,7 +194,7 @@ internal static class DecisionToolSelectionMiddleware
                 }
             });
 
-            var outcomes = await Task.WhenAll(tasks).ConfigureAwait(false);
+            var outcomes = await Task.WhenAll(tasks);
 
             return [.. outcomes.Select(static o => o.Probability)];
         }

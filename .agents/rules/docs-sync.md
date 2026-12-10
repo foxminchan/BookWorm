@@ -27,13 +27,13 @@ Skip the docs check for purely internal refactors, formatting-only edits, or tes
 
 Use the changed areas to locate the relevant documentation under [docs](../../docs):
 
-| Changed Area | Docs Locations to Check |
-| :--- | :--- |
+| Changed Area                                                                                                      | Docs Locations to Check                                                                                                                                                                        |
+| :---------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Services, endpoints, entities, agents, events (`src/Services/**`, `src/BuildingBlocks/**`, `src/Integrations/**`) | `docs/domains/BookWorm/subdomains/<Subdomain>/` (`Catalog`, `Conversational`, `Ordering`, `Platform`, `Reviews`, `Shopping`), `docs/channels/`, `docs/flows/`, `docs/systems/`, `docs/likec4/` |
-| Frontend (`src/Clients/**`) | `docs/docs/frontend/` |
-| Aspire AppHost, infra, CI/CD, auth/RBAC, ops (`src/Aspire/**`, `.github/**`) | `docs/docs/platform/`, `docs/docs/operational/`, `docs/likec4/deployment/`, `docs/docs/arc42/` |
-| Tooling, packages, test setup (`mise.toml`, `Directory.Packages.props`, `Versions.props`, `tests/**`) | `docs/docs/development/` |
-| Architectural or cross-cutting decisions | `docs/adrs/`, `docs/docs/arc42/` |
+| Frontend (`src/Clients/**`)                                                                                       | `docs/docs/frontend/`                                                                                                                                                                          |
+| Aspire AppHost, infra, CI/CD, auth/RBAC, ops (`src/Aspire/**`, `.github/**`)                                      | `docs/docs/platform/`, `docs/docs/operational/`, `docs/likec4/deployment/`, `docs/docs/arc42/`                                                                                                 |
+| Tooling, packages, test setup (`mise.toml`, `Directory.Packages.props`, `Versions.props`, `tests/**`)             | `docs/docs/development/`                                                                                                                                                                       |
+| Architectural or cross-cutting decisions                                                                          | `docs/adrs/`, `docs/docs/arc42/`                                                                                                                                                               |
 
 ## Workflow
 
