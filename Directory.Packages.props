@@ -69,7 +69,7 @@
       Version="$(MsExtVersion)"
     />
     <PackageVersion Include="Microsoft.Identity.Web" Version="4.18.0" />
-    <PackageVersion Include="Microsoft.Identity.Web.AgentIdentities" Version="4.18.0" />
+    <PackageVersion Include="Microsoft.Identity.Web.AgentIdentities" Version="4.19.0" />
     <!-- Data -->
     <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
     <PackageVersion
