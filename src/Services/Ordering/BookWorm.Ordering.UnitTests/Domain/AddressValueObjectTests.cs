@@ -53,7 +53,7 @@ public sealed class AddressValueObjectTests
     )
     {
         // Arrange & Act
-        Func<Address> act = () => new(street, "Seattle", "WA");
+        Action act = () => _ = new Address(street, "Seattle", "WA");
 
         // Assert
         var exception = act.ShouldThrow<OrderingDomainException>();
@@ -69,7 +69,7 @@ public sealed class AddressValueObjectTests
     )
     {
         // Arrange & Act
-        Func<Address> act = () => new("123 Main St", city, "WA");
+        Action act = () => _ = new Address("123 Main St", city, "WA");
 
         // Assert
         var exception = act.ShouldThrow<OrderingDomainException>();
@@ -85,7 +85,7 @@ public sealed class AddressValueObjectTests
     )
     {
         // Arrange & Act
-        Func<Address> act = () => new("123 Main St", "Seattle", province);
+        Action act = () => _ = new Address("123 Main St", "Seattle", province);
 
         // Assert
         var exception = act.ShouldThrow<OrderingDomainException>();
@@ -117,18 +117,16 @@ public sealed class AddressValueObjectTests
     }
 
     [Test]
-    public void GivenAddress_WhenCopied_ThenShouldReturnEquivalentButSeparateInstance()
+    public void GivenAddress_WhenCopied_ThenShouldReturnEquivalentValueCopy()
     {
         // Arrange
         var original = new Address("123 Main St", "Seattle", "WA");
 
         // Act
-        var copy = original.GetCopy() as Address;
+        var copy = original with { };
 
         // Assert
-        copy.ShouldNotBeNull();
-        copy.ShouldBe(original); // Value equality
-        ReferenceEquals(copy, original).ShouldBeFalse(); // Different instances
+        copy.ShouldBe(original);
     }
 
     [Test]

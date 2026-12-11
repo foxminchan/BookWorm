@@ -100,7 +100,7 @@ badges:
 
 ## Responsibility & Boundary
 
-Backoffice App is the isolated administrative Next.js zone in BookWorm's multi-zone web platform. Mounted under a dedicated administrative base path behind the API Gateway, it provides staff workflows for managing books, authors, categories, and publishers, viewing and managing customer accounts and order lifecycles, monitoring live order metrics, and moderating customer reviews. It maintains its own staff OAuth2/OIDC session handler against [[service|oauth-api]] with elevated administrative scopes, isolated from customer browsing sessions.
+Backoffice App is the isolated administrative Next.js zone in BookWorm's multi-zone web platform. Mounted under a dedicated administrative base path behind the API Gateway, it provides staff workflows. Staff can manage books, authors, categories, and publishers, manage customer accounts and orders, monitor live order metrics, and moderate reviews. It maintains its own staff OAuth2/OIDC session handler against [[service|oauth-api]] with elevated administrative scopes, isolated from customer browsing sessions.
 
 ## Service Profile
 
@@ -110,7 +110,7 @@ Backoffice App is the isolated administrative Next.js zone in BookWorm's multi-z
 | **Owner Team**                   | [[team\|catalog-experience-team]]                                                                                               |
 | **Target Audience**              | Authenticated staff (`admin` and `business_user` roles)                                                                         |
 | **Rendering & Hosting Mode**     | Next.js App Router on internal Container Apps ingress behind the API Gateway (isolated admin base path, noindex)                |
-| **Authentication & Auth Policy** | Dedicated staff OAuth2 session handler via [[service\|oauth-api]]; layout guard + backend `admin` / `business_user` enforcement |
+| **Authentication & Auth Policy** | Dedicated staff OAuth2 session handler via [[service\|oauth-api]]. Layout guard + backend `admin` / `business_user` enforcement |
 | **Consumed Backend Services**    | [[service\|catalog-api]], [[service\|order-api]], [[service\|rating-api]], [[service\|oauth-api]]                               |
 
 :::note

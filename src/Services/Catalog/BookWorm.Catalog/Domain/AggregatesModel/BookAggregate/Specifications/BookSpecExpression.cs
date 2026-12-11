@@ -14,11 +14,11 @@ internal static class BookSpecExpression
                     ? builder.OrderByDescending(x => x.Name)
                     : builder.OrderBy(x => x.Name),
                 nameof(Book.Price.OriginalPrice) => isDescending
-                    ? builder.OrderByDescending(x => x.Price!.OriginalPrice)
-                    : builder.OrderBy(x => x.Price!.OriginalPrice),
+                    ? builder.OrderByDescending(x => x.Price.OriginalPrice)
+                    : builder.OrderBy(x => x.Price.OriginalPrice),
                 nameof(Book.Price.DiscountPrice) => isDescending
-                    ? builder.OrderByDescending(x => x.Price!.DiscountPrice)
-                    : builder.OrderBy(x => x.Price!.DiscountPrice),
+                    ? builder.OrderByDescending(x => x.Price.DiscountPrice)
+                    : builder.OrderBy(x => x.Price.DiscountPrice),
                 nameof(Book.Status) => isDescending
                     ? builder.OrderByDescending(x => x.Status)
                     : builder.OrderBy(x => x.Status),

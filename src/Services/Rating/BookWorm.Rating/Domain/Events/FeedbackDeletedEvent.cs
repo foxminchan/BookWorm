@@ -1,6 +1,6 @@
 ﻿namespace BookWorm.Rating.Domain.Events;
 
-public sealed class FeedbackDeletedEvent(Guid bookId, int rating, Guid feedbackId) : DomainEvent
+internal sealed class FeedbackDeletedEvent(Guid bookId, int rating, Guid feedbackId) : DomainEvent
 {
     public Guid BookId { get; init; } = bookId;
     public int Rating { get; init; } = rating;

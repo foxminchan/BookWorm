@@ -209,6 +209,7 @@ var quartzDashboard = builder
     .AddQuartzDashboard(Components.QuartzDashboard)
     .WithEntraId(entraId)
     .WithApplicationInsights(appInsights)
+    .WithEnvironment("Quartz__Dashboard__ApplicationName", nameof(BookWorm))
     .InGroup(ResourceGroups.Tooling, ResourceDisplayOrder.Tooling);
 
 if (builder.ExecutionContext.IsRunMode)

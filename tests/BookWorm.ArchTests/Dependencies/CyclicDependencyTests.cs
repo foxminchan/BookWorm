@@ -1,3 +1,7 @@
+using System.Collections.Immutable;
+using System.Text.RegularExpressions;
+using ArchUnitNET.Domain;
+using ArchUnitNET.Fluent.Syntax.Elements.Types;
 using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
@@ -6,7 +10,7 @@ namespace BookWorm.ArchTests.Dependencies;
 
 public sealed class CyclicDependencyTests : ArchUnitBaseTest
 {
-    private static readonly string[] _serviceNames =
+    private static readonly ImmutableArray<string> _serviceNames =
     [
         nameof(Basket),
         nameof(Catalog),
@@ -18,9 +22,32 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
         nameof(Scheduler),
     ];
 
-    public static IEnumerable<string> ServiceNames()
+    public static IReadOnlyList<string> ServiceNames()
     {
         return _serviceNames;
+    }
+
+    private static IObjectProvider<IType> GetOwnedServiceTypes(string serviceName)
+    {
+        return Types()
+            .That()
+            .Are(GetServiceTypes(serviceName))
+            .And()
+            .ResideInNamespaceMatching($"^{nameof(BookWorm)}\\.{serviceName}(\\.|$)")
+            .And()
+            .DoNotResideInNamespaceMatching($"^{nameof(BookWorm)}\\..*\\.Grpc\\.Services")
+            .As($"{serviceName} (owned)");
+    }
+
+    private static IObjectProvider<IType> GetOwnedBuildingBlockTypes(string buildingBlockName)
+    {
+        var escaped = Regex.Escape(buildingBlockName);
+        return Types()
+            .That()
+            .Are(GetServiceTypes(buildingBlockName))
+            .And()
+            .ResideInNamespaceMatching($"^{nameof(BookWorm)}\\.{escaped}(\\.|$)")
+            .As($"{buildingBlockName} (owned)");
     }
 
     [Test]
@@ -29,22 +56,29 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
         string serviceName
     )
     {
-        var serviceTypes = GetServiceTypes(serviceName);
-        var otherServices = _serviceNames.Where(s => s != serviceName).ToArray();
+        var serviceTypes = GetOwnedServiceTypes(serviceName);
+        TypesShouldConjunction? rule = null;
 
-        var rule = Types()
-            .That()
-            .Are(serviceTypes)
-            .Should()
-            .NotDependOnAnyTypesThat()
-            .Are(GetServiceTypes(otherServices[0]));
-
-        for (var i = 1; i < otherServices.Length; i++)
+        foreach (var otherService in _serviceNames)
         {
-            rule = rule.OrShould().NotDependOnAnyTypesThat().Are(GetServiceTypes(otherServices[i]));
+            if (otherService == serviceName)
+            {
+                continue;
+            }
+
+            var targetTypes = GetOwnedServiceTypes(otherService);
+            rule = rule is null
+                ? Types()
+                    .That()
+                    .Are(serviceTypes)
+                    .Should()
+                    .NotDependOnAnyTypesThat()
+                    .Are(targetTypes)
+                : rule.AndShould().NotDependOnAnyTypesThat().Are(targetTypes);
         }
 
-        rule.Because(
+        rule!
+            .Because(
                 $"{serviceName} service should be independent and not directly depend on other services."
             )
             .Check(Architecture);
@@ -64,18 +98,20 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
         string buildingBlockName
     )
     {
-        var buildingBlockTypes = GetServiceTypes(buildingBlockName);
+        var buildingBlockTypes = GetOwnedBuildingBlockTypes(buildingBlockName);
 
         var rule = Types()
             .That()
             .Are(buildingBlockTypes)
             .Should()
             .NotDependOnAnyTypesThat()
-            .Are(GetServiceTypes(_serviceNames[0]));
+            .Are(GetOwnedServiceTypes(_serviceNames[0]));
 
         for (var i = 1; i < _serviceNames.Length; i++)
         {
-            rule = rule.OrShould().NotDependOnAnyTypesThat().Are(GetServiceTypes(_serviceNames[i]));
+            rule = rule.AndShould()
+                .NotDependOnAnyTypesThat()
+                .Are(GetOwnedServiceTypes(_serviceNames[i]));
         }
 
         rule.Because(

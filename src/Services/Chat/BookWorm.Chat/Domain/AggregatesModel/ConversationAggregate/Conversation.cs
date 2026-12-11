@@ -11,14 +11,12 @@ public sealed class Conversation() : AuditableEntity, IAggregateRoot
     public Conversation(UserScope userScope)
         : this()
     {
-        ArgumentNullException.ThrowIfNull(userScope);
-
         Id = Guid.CreateVersion7();
         UserScope = userScope;
         RegisterDomainEvent(new ConversationStartedEvent(Id, userScope.Value));
     }
 
-    public UserScope UserScope { get; private set; } = null!;
+    public UserScope UserScope { get; private set; }
 
     public IReadOnlyCollection<ChatTurn> Turns => _turns.AsReadOnly();
 
@@ -30,8 +28,6 @@ public sealed class Conversation() : AuditableEntity, IAggregateRoot
     /// <exception cref="ArgumentNullException">Thrown if <paramref name="prompt" /> is null.</exception>
     public ChatTurn AcceptPrompt(UserPrompt prompt)
     {
-        ArgumentNullException.ThrowIfNull(prompt);
-
         var turn = ChatTurn.CreateAccepted(prompt);
         _turns.Add(turn);
         RegisterDomainEvent(new PromptAcceptedEvent(Id, prompt.Value, prompt.WasTruncated));
@@ -64,8 +60,6 @@ public sealed class Conversation() : AuditableEntity, IAggregateRoot
     /// </exception>
     public Conversation RecordResponse(AssistantResponse response)
     {
-        ArgumentNullException.ThrowIfNull(response);
-
         var pendingTurn = _turns.LastOrDefault(t => !t.IsRejected && t.Response is null)
             ?? throw new ChatDomainException(
                 "Cannot record a response without an active accepted prompt turn."

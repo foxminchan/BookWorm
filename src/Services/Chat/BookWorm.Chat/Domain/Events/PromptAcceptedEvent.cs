@@ -2,7 +2,7 @@ using BookWorm.SharedKernel.SeedWork;
 
 namespace BookWorm.Chat.Domain.Events;
 
-public sealed class PromptAcceptedEvent(Guid conversationId, string promptText, bool wasTruncated)
+internal sealed class PromptAcceptedEvent(Guid conversationId, string promptText, bool wasTruncated)
     : DomainEvent
 {
     public Guid ConversationId { get; init; } = conversationId;

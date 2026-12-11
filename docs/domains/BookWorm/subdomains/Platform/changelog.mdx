@@ -23,4 +23,4 @@ badges:
 
 ### 2026-11-19 — Stateless Notification Delivery & Retirement of Outbox Maintenance
 
-- Retired the PostgreSQL email outbox and hourly Scheduler resend/cleanup jobs in `[[service|notification-api]]`, migrating to stateless Kafka consumption with MailKit SMTP and Polly retries in commit `4cd31e716` (superseding [[adr|adr-002-notification-postgresql-email-outbox]], [[adr|adr-004-notification-scheduled-maintenance-boundary]], and [[adr|adr-002-durable-outbox-and-bounded-retries]]).
+- Retired the PostgreSQL email outbox and hourly Scheduler jobs in `[[service|notification-api]]` (commit `4cd31e716`). Migrated to stateless Kafka consumption with MailKit SMTP and Polly retries, superseding [[adr|adr-002-notification-postgresql-email-outbox]], [[adr|adr-004-notification-scheduled-maintenance-boundary]], and [[adr|adr-002-durable-outbox-and-bounded-retries]].

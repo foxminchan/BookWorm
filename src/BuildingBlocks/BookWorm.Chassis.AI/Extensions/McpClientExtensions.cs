@@ -21,7 +21,24 @@ public static class McpClientExtensions
         /// <exception cref="InvalidDataException">
         ///     The definition declares no tools or the MCP server provides no matching tools.
         /// </exception>
-        public AITool[] GetAgentTools(IReadOnlySet<string> toolNames)
+        public IReadOnlyList<AITool> GetAgentTools(IReadOnlySet<string> toolNames)
+        {
+            return mcpClient.GetAgentToolsAsync(toolNames).GetAwaiter().GetResult();
+        }
+
+        /// <summary>
+        ///     Asynchronously loads the MCP tools declared by an agent definition.
+        /// </summary>
+        /// <param name="toolNames">The declared tool names allowed for the agent.</param>
+        /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+        /// <returns>The matching MCP tools.</returns>
+        /// <exception cref="InvalidDataException">
+        ///     The definition declares no tools or the MCP server provides no matching tools.
+        /// </exception>
+        public async Task<IReadOnlyList<AITool>> GetAgentToolsAsync(
+            IReadOnlySet<string> toolNames,
+            CancellationToken cancellationToken = default
+        )
         {
             ArgumentNullException.ThrowIfNull(mcpClient);
             ArgumentNullException.ThrowIfNull(toolNames);
@@ -31,15 +48,12 @@ public static class McpClientExtensions
                 throw new InvalidDataException("Agent definition must declare MCP tools.");
             }
 
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            cts.CancelAfter(TimeSpan.FromSeconds(10));
 
-            var tools = mcpClient
-                .ListToolsAsync(cancellationToken: cts.Token)
-                .Preserve()
-                .GetAwaiter()
-                .GetResult()
-                .Where(tool => toolNames.Contains(tool.Name))
-                .ToArray<AITool>();
+            var clientTools = await mcpClient.ListToolsAsync(cancellationToken: cts.Token);
+
+            AITool[] tools = [.. clientTools.Where(tool => toolNames.Contains(tool.Name))];
 
             if (tools.Length == 0)
             {
@@ -139,6 +153,8 @@ public static class McpClientExtensions
 
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
+                // Microsoft.Agents.AI.Hosting AddAIAgent takes a synchronous DI factory,
+                // so singleton McpClient initialization completes synchronously during DI resolution.
                 return McpClient
                     .CreateAsync(
                         transport,
@@ -148,6 +164,11 @@ public static class McpClientExtensions
                     .GetAwaiter()
                     .GetResult();
             });
+
+            services
+                .AddOpenTelemetry()
+                .WithMetrics(m => m.AddMeter("Experimental.ModelContextProtocol"))
+                .WithTracing(t => t.AddSource("Experimental.ModelContextProtocol"));
         }
     }
 }

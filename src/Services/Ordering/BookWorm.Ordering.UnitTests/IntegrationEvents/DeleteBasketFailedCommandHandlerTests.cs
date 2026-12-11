@@ -1,7 +1,6 @@
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
-using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.IntegrationEvents.EventHandlers;
 
@@ -31,20 +30,16 @@ public sealed class DeleteBasketFailedCommandHandlerTests
             99.99m
         );
 
-        var order = new Order(BuyerId.From(Guid.CreateVersion7()), "Test order", []);
-
         _repositoryMock
-            .Setup(x => x.GetByIdAsync(orderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(order);
-
-        _unitOfWorkMock
-            .Setup(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
+            .Setup(x => x.SoftDeleteAsync(orderId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         await _handler.Handle(command, CancellationToken.None);
 
-        order.IsDeleted.ShouldBeTrue();
-        _unitOfWorkMock.Verify(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _repositoryMock.Verify(
+            x => x.SoftDeleteAsync(orderId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Test]
@@ -59,14 +54,14 @@ public sealed class DeleteBasketFailedCommandHandlerTests
         );
 
         _repositoryMock
-            .Setup(x => x.GetByIdAsync(orderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Order?)null);
+            .Setup(x => x.SoftDeleteAsync(orderId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
 
         await _handler.Handle(command, CancellationToken.None);
 
-        _unitOfWorkMock.Verify(
-            x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
-            Times.Never
+        _repositoryMock.Verify(
+            x => x.SoftDeleteAsync(orderId, It.IsAny<CancellationToken>()),
+            Times.Once
         );
     }
 
@@ -100,7 +95,7 @@ public sealed class DeleteBasketFailedCommandHandlerTests
         await handler.Handle(command, CancellationToken.None);
 
         _repositoryMock.Verify(
-            x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            x => x.SoftDeleteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
         _unitOfWorkMock.Verify(

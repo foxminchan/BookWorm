@@ -15,7 +15,7 @@ internal sealed class ActivityScope : IActivityScope
             ? ActivitySourceProvider
                 .Instance.CreateActivity(
                     $"{ActivitySourceProvider.DefaultSourceName}.{name}",
-                    StartActivityOptions.Kind,
+                    options.Kind,
                     options.Parent.Value,
                     idFormat: ActivityIdFormat.W3C,
                     tags: options.Tags
@@ -24,8 +24,8 @@ internal sealed class ActivityScope : IActivityScope
             : ActivitySourceProvider
                 .Instance.CreateActivity(
                     $"{ActivitySourceProvider.DefaultSourceName}.{name}",
-                    StartActivityOptions.Kind,
-                    options.ParentId ?? Activity.Current?.ParentId,
+                    options.Kind,
+                    options.ParentId,
                     idFormat: ActivityIdFormat.W3C,
                     tags: options.Tags
                 )
@@ -39,13 +39,11 @@ internal sealed class ActivityScope : IActivityScope
         CancellationToken ct
     )
     {
-        using var activity = Start(name, options) ?? Activity.Current;
+        using var activity = Start(name, options);
 
         try
         {
             await run(activity, ct);
-
-            activity?.SetStatus(ActivityStatusCode.Ok);
         }
         catch (Exception ex)
         {
@@ -61,15 +59,11 @@ internal sealed class ActivityScope : IActivityScope
         CancellationToken ct
     )
     {
-        using var activity = Start(name, options) ?? Activity.Current;
+        using var activity = Start(name, options);
 
         try
         {
-            var result = await run(activity, ct);
-
-            activity?.SetStatus(ActivityStatusCode.Ok);
-
-            return result;
+            return await run(activity, ct);
         }
         catch (Exception ex)
         {
@@ -86,6 +80,7 @@ internal sealed class ActivityScope : IActivityScope
         }
 
         activity.SetStatus(ActivityStatusCode.Error, ex.Message);
+        activity.SetTag("error.type", ex.GetType().FullName);
         activity.AddException(ex);
     }
 }

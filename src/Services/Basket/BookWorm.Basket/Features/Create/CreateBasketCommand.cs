@@ -1,6 +1,7 @@
 ﻿namespace BookWorm.Basket.Features.Create;
 
-public sealed record CreateBasketCommand(List<BasketItemRequest> Items) : ICommand<CustomerId>;
+public sealed record CreateBasketCommand(IReadOnlyList<BasketItemRequest> Items)
+    : ICommand<CustomerId>;
 
 internal sealed class CreateBasketHandler(
     IBasketRepository repository,

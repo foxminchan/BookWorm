@@ -18,17 +18,11 @@ internal sealed class BuyerConfiguration : IEntityTypeConfiguration<Buyer>
             {
                 e.IsRequired();
                 e.UsePropertyAccessMode(PropertyAccessMode.Property);
+                e.Property(p => p.Street).HasMaxLength(DataSchemaLength.Medium).IsRequired();
+                e.Property(p => p.City).HasMaxLength(DataSchemaLength.Medium).IsRequired();
+                e.Property(p => p.Province).HasMaxLength(DataSchemaLength.Medium).IsRequired();
             }
         );
-
-        builder.Property(p => p.Address!.Street).HasMaxLength(DataSchemaLength.Medium).IsRequired();
-
-        builder.Property(p => p.Address!.City).HasMaxLength(DataSchemaLength.Medium).IsRequired();
-
-        builder
-            .Property(p => p.Address!.Province)
-            .HasMaxLength(DataSchemaLength.Medium)
-            .IsRequired();
 
         builder
             .HasMany(e => e.Orders)

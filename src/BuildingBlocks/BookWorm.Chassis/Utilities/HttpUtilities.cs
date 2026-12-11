@@ -92,11 +92,6 @@ public sealed class UrlBuilder
         return Build();
     }
 
-    public static implicit operator string(UrlBuilder urlBuilder)
-    {
-        return urlBuilder.Build();
-    }
-
     private UriBuilder CreateUriBuilder()
     {
         if (!string.IsNullOrWhiteSpace(_baseUrl))

@@ -2,7 +2,7 @@
 
 namespace BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
 
-public static class FeedbackSpecExpression
+internal static class FeedbackSpecExpression
 {
     extension(ISpecificationBuilder<Feedback> builder)
     {
@@ -10,9 +10,6 @@ public static class FeedbackSpecExpression
         {
             var ordered = orderBy switch
             {
-                nameof(Feedback.Rating) => isDescending
-                    ? builder.OrderByDescending(x => x.Rating)
-                    : builder.OrderBy(x => x.Rating),
                 nameof(Feedback.CreatedAt) => isDescending
                     ? builder.OrderByDescending(x => x.CreatedAt)
                     : builder.OrderBy(x => x.CreatedAt),
@@ -24,9 +21,9 @@ public static class FeedbackSpecExpression
             return isDescending ? ordered.ThenByDescending(x => x.Id) : ordered.ThenBy(x => x.Id);
         }
 
-        public void ApplyPaging(int pageIndex, int pageSize)
+        public ISpecificationBuilder<Feedback> ApplyPaging(int pageIndex, int pageSize)
         {
-            builder.Skip((pageIndex - 1) * pageSize).Take(pageSize);
+            return builder.Skip((pageIndex - 1) * pageSize).Take(pageSize);
         }
     }
 }

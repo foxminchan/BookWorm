@@ -44,12 +44,20 @@ internal sealed class ListOrdersHandler(
             request.BuyerId
         );
 
-        var orders = await repository.ListAsync(filterSpec, cancellationToken);
+        var orders = await repository.ListSummariesAsync(filterSpec, cancellationToken);
 
         var countSpec = new OrderFilterSpec(request.Status, request.BuyerId);
 
         var totalItems = await repository.CountAsync(countSpec, cancellationToken);
 
-        return [with(orders.ToOrderDtos(), request.PageIndex, request.PageSize, totalItems)];
+        return
+        [
+            with(
+                [.. orders.Select(o => new OrderDto(o.Id, o.Date, o.Total, o.Status))],
+                request.PageIndex,
+                request.PageSize,
+                totalItems
+            ),
+        ];
     }
 }

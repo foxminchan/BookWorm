@@ -24,5 +24,5 @@ description: Integration boundaries, unprefixed topic rules, idempotency, and co
 ## Pre-Merge Checklist
 
 - [ ] Verify `scheduler.process-vector-batch` remains unprefixed and Finance notification commands remain partitioned by `OrderId`.
-- [ ] Confirm Pact contracts (`Notification-Finance`, `Catalog-Scheduler`) pass.
+- [ ] Verify Pact contracts (`Notification-Finance`, `Catalog-Scheduler`) pass.
 - [ ] Run validation loop: execute `mise run format`, `mise run build`, and `mise run test`. Fix failures and re-run until green.

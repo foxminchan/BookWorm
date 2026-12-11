@@ -61,7 +61,7 @@ badges:
 
 ## Responsibility & Boundary
 
-Storefront App is the public customer-facing Next.js zone in BookWorm's multi-zone web platform. Served behind the unified API Gateway as the catch-all origin surface, it owns the landing showcase, catalog browsing and search, book detail views, customer review submission and summaries, customer OAuth2/OIDC callback and session lifecycle via [[service|oauth-api]], and the server-side conversational assistant bridge to [[service|chat-api]]. It delegates basket checkout, address management, and order history to [[service|commerce-app]] and administrative operations to [[service|backoffice-app]].
+Storefront App is the public customer-facing Next.js zone in BookWorm's multi-zone web platform. Served behind the unified API Gateway as the catch-all origin surface, it owns the landing showcase, catalog browsing, search, and book detail views. It also owns customer review submission and summaries, OAuth2/OIDC session lifecycle via [[service|oauth-api]], and the server-side bridge to [[service|chat-api]]. It delegates basket checkout, address management, and order history to [[service|commerce-app]] and administrative operations to [[service|backoffice-app]].
 
 ## Service Profile
 
@@ -71,7 +71,7 @@ Storefront App is the public customer-facing Next.js zone in BookWorm's multi-zo
 | **Owner Team**                   | [[team\|catalog-experience-team]]                                                                                           |
 | **Target Audience**              | Anonymous visitors and authenticated `customer` users                                                                       |
 | **Rendering & Hosting Mode**     | Next.js App Router on internal Container Apps ingress behind the API Gateway (public catch-all zone, SEO-indexed)           |
-| **Authentication & Auth Policy** | Owns customer OAuth2/OIDC session via [[service\|oauth-api]]; anonymous browsing allowed; mutations require `customer` role |
+| **Authentication & Auth Policy** | Owns customer OAuth2/OIDC session via [[service\|oauth-api]]. Anonymous browsing allowed. Mutations require `customer` role |
 | **Consumed Backend Services**    | [[service\|catalog-api]], [[service\|basket-api]], [[service\|rating-api]], [[service\|chat-api]], [[service\|oauth-api]]   |
 
 :::note

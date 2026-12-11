@@ -3,7 +3,7 @@ using BookWorm.SharedKernel.SeedWork;
 
 namespace BookWorm.Finance.Domain.AggregatesModel.OrderAggregate;
 
-public sealed class Money : ValueObject
+public readonly record struct Money : IValueObject
 {
     public Money(decimal amount)
     {
@@ -20,10 +20,5 @@ public sealed class Money : ValueObject
     public static Money Of(decimal amount)
     {
         return new(amount);
-    }
-
-    protected override IEnumerable<object?> GetEqualityComponents()
-    {
-        yield return Amount;
     }
 }

@@ -2,12 +2,12 @@
 
 namespace BookWorm.Ordering.Infrastructure.Idempotency;
 
-public sealed class ClientRequest
+internal sealed record ClientRequest
 {
-    public string Id { get; set; } = string.Empty;
+    public string Id { get; init; } = string.Empty;
 
     [Required]
-    public string Name { get; set; } = string.Empty;
+    public string Name { get; init; } = string.Empty;
 
-    public DateTime Time { get; set; } = DateTime.UtcNow;
+    public DateTime Time { get; init; } = DateTime.UtcNow;
 }

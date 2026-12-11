@@ -6,11 +6,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace BookWorm.Chassis.AI.Middlewares;
 
-public sealed class DecisionToolSelectionOptions
+public sealed record DecisionToolSelectionOptions
 {
-    public double ProbabilityThreshold { get; set; } = 0.5;
+    public double ProbabilityThreshold { get; init; } = 0.5;
 
-    public int MaxContextMessages { get; set; } = 6;
+    public int MaxContextMessages { get; init; } = 6;
+
+    public int MaxConcurrency { get; init; } = 4;
 
     public IReadOnlySet<string> AlwaysIncludedToolNames { get; init; } =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -25,6 +27,7 @@ public sealed class DecisionToolSelectionOptions
         }
 
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxContextMessages, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxConcurrency, 1);
     }
 }
 
@@ -168,35 +171,64 @@ internal static class DecisionToolSelectionMiddleware
                 );
         }
 
-        private async ValueTask<double?[]> AssessCandidatesAsync(
+        private async Task<double?[]> AssessCandidatesAsync(
             string state,
             List<(AITool Tool, string Proposition)> candidates,
             CancellationToken cancellationToken
         )
         {
-            var tasks = candidates.Select(async candidate =>
+            if (candidates.Count == 1)
             {
-                try
+                return
+                [
+                    await AssessCandidateAsync(state, candidates[0].Proposition, cancellationToken),
+                ];
+            }
+
+            var probabilities = new double?[candidates.Count];
+
+            await Parallel.ForEachAsync(
+                Enumerable.Range(0, candidates.Count),
+                new ParallelOptions
                 {
-                    var decision = await decisionClient.AssessAsync(
+                    MaxDegreeOfParallelism = selectionOptions.MaxConcurrency,
+                    CancellationToken = cancellationToken,
+                },
+                async (index, ct) =>
+                {
+                    probabilities[index] = await AssessCandidateAsync(
                         state,
-                        candidate.Proposition,
-                        cancellationToken
+                        candidates[index].Proposition,
+                        ct
                     );
-                    return (decision.Probability, Error: null);
                 }
-                catch (Exception ex)
-                    when (ex is not OperationCanceledException
-                        || !cancellationToken.IsCancellationRequested
-                    )
-                {
-                    return (Probability: (double?)null, Error: (Exception?)ex);
-                }
-            });
+            );
 
-            var outcomes = await Task.WhenAll(tasks);
+            return probabilities;
+        }
 
-            return [.. outcomes.Select(static o => o.Probability)];
+        private async Task<double?> AssessCandidateAsync(
+            string state,
+            string proposition,
+            CancellationToken cancellationToken
+        )
+        {
+            try
+            {
+                var decision = await decisionClient.AssessAsync(
+                    state,
+                    proposition,
+                    cancellationToken
+                );
+                return decision.Probability;
+            }
+            catch (Exception ex)
+                when (ex is not OperationCanceledException
+                    || !cancellationToken.IsCancellationRequested
+                )
+            {
+                return null;
+            }
         }
 
         private List<AITool> ResolveSelectedTools(

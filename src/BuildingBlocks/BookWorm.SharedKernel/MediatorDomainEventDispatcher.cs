@@ -1,5 +1,4 @@
-﻿using System.Collections.Immutable;
-using BookWorm.SharedKernel.SeedWork;
+﻿using BookWorm.SharedKernel.SeedWork;
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -7,14 +6,9 @@ namespace BookWorm.SharedKernel;
 
 internal sealed class MediatorDomainEventDispatcher(IPublisher publisher) : IDomainEventDispatcher
 {
-    public Task DispatchAndClearEvents(ImmutableList<IHasDomainEvents> entitiesWithEvents)
-    {
-        return DispatchAndClearEvents(entitiesWithEvents, CancellationToken.None);
-    }
-
     public async Task DispatchAndClearEvents(
-        ImmutableList<IHasDomainEvents> entitiesWithEvents,
-        CancellationToken cancellationToken
+        IReadOnlyList<IHasDomainEvents> entitiesWithEvents,
+        CancellationToken cancellationToken = default
     )
     {
         foreach (var entity in entitiesWithEvents)

@@ -121,9 +121,9 @@ internal static class ProxyExtensions
         ref int nextOrder
     )
     {
-        if (frontend.Order is not null)
+        if (frontend.Order is { } order)
         {
-            return frontend.Order.Value;
+            return order;
         }
 
         if (pattern == "/{**remainder}")

@@ -51,13 +51,31 @@ internal sealed class FeedbackRepository(RatingDbContext context) : IFeedbackRep
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<FeedbackSummary>> ListSummariesAsync(
+        ISpecification<Feedback> spec,
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await Specification
+            .GetQuery(context.Feedbacks.AsNoTracking(), spec)
+            .Select(f => new FeedbackSummary(
+                (Guid)f.Id,
+                f.FirstName,
+                f.LastName,
+                f.Comment,
+                f.Rating,
+                (Guid)f.BookId
+            ))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<long> CountAsync(
         ISpecification<Feedback> spec,
         CancellationToken cancellationToken = default
     )
     {
         return await Specification
-            .GetQuery(context.Feedbacks.AsQueryable(), spec)
+            .GetQuery(context.Feedbacks.AsNoTracking(), spec, true)
             .LongCountAsync(cancellationToken);
     }
 

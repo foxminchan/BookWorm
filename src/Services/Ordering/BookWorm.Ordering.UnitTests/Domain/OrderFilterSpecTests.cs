@@ -110,10 +110,13 @@ public sealed class OrderFilterSpecTests
 
         // Act
         var spec = new OrderFilterSpec(orderId, buyerId);
+        var trackedSpec = new OrderFilterSpec(orderId, buyerId, true);
 
         // Assert
         spec.WhereExpressions.ShouldNotBeEmpty();
-        spec.AsTracking.ShouldBeTrue();
+        spec.AsNoTracking.ShouldBeTrue();
+        spec.AsTracking.ShouldBeFalse();
+        trackedSpec.AsTracking.ShouldBeTrue();
     }
 
     [Test]

@@ -34,7 +34,7 @@ public sealed class NonDddServiceGuardrailTests : ArchUnitBaseTest
             .That()
             .Are(GetServiceTypes(serviceName))
             .Should()
-            .NotBeAssignableTo(typeof(ValueObject))
+            .NotImplementInterface(typeof(IValueObject))
             .Because(
                 $"{serviceName} service does not follow DDD patterns and should not have value objects."
             )

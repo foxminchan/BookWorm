@@ -2,7 +2,7 @@
 
 namespace BookWorm.AppHost.Extensions.Proxy;
 
-internal sealed class Service
+internal sealed record Service
 {
     public const long DefaultMaxRequestBodySize = 10 * 1024 * 1024;
     public required string Name { get; init; }

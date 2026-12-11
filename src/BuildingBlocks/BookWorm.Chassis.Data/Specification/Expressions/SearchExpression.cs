@@ -11,12 +11,8 @@ public sealed class SearchExpression<T>
         int searchGroup = 1
     )
     {
-        _ = selector ?? throw new ArgumentNullException(nameof(selector));
-
-        if (string.IsNullOrEmpty(searchTerm))
-        {
-            throw new ArgumentException("Search term cannot be null or empty.", nameof(searchTerm));
-        }
+        ArgumentNullException.ThrowIfNull(selector);
+        ArgumentException.ThrowIfNullOrEmpty(searchTerm);
 
         Selector = selector;
         SearchTerm = searchTerm;

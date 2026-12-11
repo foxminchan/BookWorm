@@ -1,7 +1,6 @@
 ﻿using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
 using BookWorm.Rating.Domain.FeedbackAggregator;
-using BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
 using BookWorm.SharedKernel.SeedWork;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
@@ -18,13 +17,11 @@ public sealed class RatingDomainTests : ArchUnitBaseTest
             .That()
             .ResideInNamespaceMatching(DomainNamespace)
             .And()
-            .AreNot(typeof(FeedbackFilterSpec))
-            .And()
             .AreNotNested()
             .Should()
             .BeSealed()
             .Because(
-                "Classes in the domain layer should be sealed to prevent inheritance, ensuring that the domain model remains consistent and predictable, unless they are designed for extension like specification base classes."
+                "Classes in the domain layer should be sealed to prevent inheritance, ensuring that the domain model remains consistent and predictable."
             )
             .Check(Architecture);
     }
@@ -126,13 +123,9 @@ public sealed class RatingDomainTests : ArchUnitBaseTest
             .That()
             .ResideInNamespaceMatching($"{DomainNamespace}.FeedbackAggregator.Specifications")
             .Should()
-            .BePublic()
-            .AndShould()
             .BeSealed()
-            .OrShould()
-            .BeAbstract() // Allow for abstract base specification classes if any
             .Because(
-                "Specifications should be public, and typically sealed or abstract if designed as a base, to ensure they can be instantiated and used correctly in the domain layer."
+                "Specifications should be sealed to ensure they are instantiated and used correctly without unintended inheritance."
             )
             .Check(Architecture);
     }

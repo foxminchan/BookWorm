@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using ElBruno.AI.Decisions;
 
 namespace BookWorm.Chat.Infrastructure.Decisions;
@@ -29,7 +30,7 @@ internal sealed class ChatRoutingDecisionService(
     private const string RouteInstructions =
         "Which BookWorm specialist should handle this request?";
 
-    private static readonly IReadOnlyDictionary<string, string?> _routeOptions = new Dictionary<
+    private static readonly FrozenDictionary<string, string?> _routeOptions = new Dictionary<
         string,
         string?
     >(StringComparer.Ordinal)
@@ -40,9 +41,9 @@ internal sealed class ChatRoutingDecisionService(
             "Questions about BookWorm store policies, services, accounts, orders, billing, or service complaints.",
         [Constants.Other.Agents.RatingAgent] =
             "Requests to summarize reviews or analyze ratings ONLY when a specific book catalog ID (such as a UUID/GUID) is already present in the message.",
-    };
+    }.ToFrozenDictionary(StringComparer.Ordinal);
 
-    internal ValueTask<RoutingDecision> EvaluateAsync(
+    internal Task<RoutingDecision> EvaluateAsync(
         ChatMessage message,
         CancellationToken cancellationToken = default
     )
@@ -52,7 +53,7 @@ internal sealed class ChatRoutingDecisionService(
         return EvaluateAsync([message], cancellationToken);
     }
 
-    internal async ValueTask<RoutingDecision> EvaluateAsync(
+    internal async Task<RoutingDecision> EvaluateAsync(
         IReadOnlyList<ChatMessage> messages,
         CancellationToken cancellationToken = default
     )
@@ -82,9 +83,19 @@ internal sealed class ChatRoutingDecisionService(
             IsInScopeProposition,
             cancellationToken
         );
-        var choiceTask = TryChooseRouteAsync(decisionInput, cancellationToken);
 
-        await Task.WhenAll(isSafeTask, isEnglishTask, isInScopeTask);
+        using var choiceCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var choiceTask = TryChooseRouteAsync(decisionInput, choiceCts.Token, cancellationToken);
+
+        try
+        {
+            await Task.WhenAll(isSafeTask, isEnglishTask, isInScopeTask);
+        }
+        catch
+        {
+            await CancelAndObserveChoiceAsync(choiceCts, choiceTask);
+            throw;
+        }
 
         var isSafe = (await isSafeTask).Probability;
         var isEnglish = (await isEnglishTask).Probability;
@@ -102,7 +113,7 @@ internal sealed class ChatRoutingDecisionService(
             { } rejected
         )
         {
-            _ = await choiceTask;
+            await CancelAndObserveChoiceAsync(choiceCts, choiceTask);
             return rejected;
         }
 
@@ -147,7 +158,8 @@ internal sealed class ChatRoutingDecisionService(
 
     private async Task<ChoiceDecision?> TryChooseRouteAsync(
         string decisionInput,
-        CancellationToken cancellationToken
+        CancellationToken choiceCancellationToken,
+        CancellationToken callerCancellationToken
     )
     {
         try
@@ -156,8 +168,15 @@ internal sealed class ChatRoutingDecisionService(
                 decisionInput,
                 RouteInstructions,
                 _routeOptions,
-                cancellationToken
+                choiceCancellationToken
             );
+        }
+        catch (OperationCanceledException)
+            when (choiceCancellationToken.IsCancellationRequested
+                && !callerCancellationToken.IsCancellationRequested
+            )
+        {
+            return null;
         }
         catch (DecisionException ex)
         {
@@ -167,6 +186,26 @@ internal sealed class ChatRoutingDecisionService(
                 RouteTarget.Book
             );
             return null;
+        }
+    }
+
+    private async Task CancelAndObserveChoiceAsync(
+        CancellationTokenSource choiceCts,
+        Task<ChoiceDecision?> choiceTask
+    )
+    {
+        await choiceCts.CancelAsync();
+
+        try
+        {
+            _ = await choiceTask;
+        }
+        catch (Exception ex)
+        {
+            logger?.LogDebug(
+                ex,
+                "Discarded speculative route choice after guardrail rejection or failure."
+            );
         }
     }
 

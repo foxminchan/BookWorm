@@ -4,6 +4,13 @@ public sealed class SpecificationEvaluator
 {
     private SpecificationEvaluator()
     {
+        CriteriaEvaluators.AddRange([
+            WhereEvaluator.Instance,
+            SearchEvaluator.Instance,
+            IgnoreQueryFiltersEvaluator.Instance,
+            AsNoTrackingEvaluator.Instance,
+        ]);
+
         Evaluators.AddRange([
             WhereEvaluator.Instance,
             SearchEvaluator.Instance,
@@ -20,15 +27,25 @@ public sealed class SpecificationEvaluator
 
     public static SpecificationEvaluator Instance { get; } = new();
 
+    private List<IEvaluator> CriteriaEvaluators { get; } = [];
     private List<IEvaluator> Evaluators { get; } = [];
 
-    public IQueryable<T> GetQuery<T>(IQueryable<T> query, ISpecification<T> specification)
+    public IQueryable<T> GetQuery<T>(
+        IQueryable<T> query,
+        ISpecification<T> specification,
+        bool evaluateCriteriaOnly = false
+    )
         where T : class
     {
         ArgumentNullException.ThrowIfNull(specification);
 
-        return Evaluators.Aggregate(query, (current, evaluator) =>
-            evaluator.GetQuery(current, specification)
-        );
+        var evaluators = evaluateCriteriaOnly ? CriteriaEvaluators : Evaluators;
+
+        foreach (var evaluator in evaluators)
+        {
+            query = evaluator.GetQuery(query, specification);
+        }
+
+        return query;
     }
 }

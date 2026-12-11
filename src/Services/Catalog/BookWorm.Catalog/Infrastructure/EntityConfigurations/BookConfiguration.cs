@@ -17,11 +17,15 @@ internal sealed class BookConfiguration : IEntityTypeConfiguration<Book>
 
         builder.Property(x => x.Image).HasMaxLength(DataSchemaLength.ExtraLarge);
 
-        builder.ComplexProperty(p => p.Price, e => e.IsRequired());
-
-        builder.Property(p => p.Price!.DiscountPrice).HasPrecision(18, 2);
-
-        builder.Property(p => p.Price!.OriginalPrice).HasPrecision(18, 2).IsRequired();
+        builder.ComplexProperty(
+            p => p.Price,
+            e =>
+            {
+                e.IsRequired();
+                e.Property(p => p.DiscountPrice).HasPrecision(18, 2);
+                e.Property(p => p.OriginalPrice).HasPrecision(18, 2).IsRequired();
+            }
+        );
 
         builder.Property(p => p.AverageRating).HasDefaultValue(0.0);
 
@@ -43,13 +47,9 @@ internal sealed class BookConfiguration : IEntityTypeConfiguration<Book>
             .HasForeignKey(x => x.PublisherId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        builder.Navigation(e => e.Category).AutoInclude();
+        builder.HasIndex(p => p.Name).HasFilter("is_deleted = false");
 
-        builder.Navigation(e => e.Publisher).AutoInclude();
-
-        builder.HasIndex(p => p.Name);
-
-        builder.HasIndex(p => p.Status);
+        builder.HasIndex(p => p.Status).HasFilter("is_deleted = false");
 
         builder.HasQueryFilter(x => !x.IsDeleted);
     }

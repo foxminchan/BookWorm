@@ -8,15 +8,15 @@ internal sealed partial class CorsSettings : IValidateOptions<CorsSettings>
     public const string ConfigurationSection = "Cors";
 
     [Required]
-    public IList<string> Origins { get; } = [];
+    public string[] Origins { get; init; } = [];
 
     [Required]
-    public IList<string> Headers { get; } = [];
+    public string[] Headers { get; init; } = [];
 
     [Required]
-    public IList<string> Methods { get; } = [];
+    public string[] Methods { get; init; } = [];
 
-    public IList<string> ExposedHeaders { get; } = [];
+    public string[] ExposedHeaders { get; init; } = [];
 
     [Range(0, int.MaxValue)]
     public int? MaxAge { get; init; }

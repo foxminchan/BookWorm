@@ -1,6 +1,6 @@
 ---
 title: "Quartz scheduler schema reference"
-summary: "PostgreSQL schema, keys, retention limits, and BookWorm job configuration for all 15 Quartz.NET 4.9.0 tables in schedulerdb."
+summary: "PostgreSQL schema, keys, retention limits, and BookWorm job configuration for all 15 Quartz.NET 4.10.0 tables in schedulerdb."
 owners:
   - platform-engineering-team
 badges:
@@ -9,7 +9,7 @@ badges:
     textColor: blue
 ---
 
-[[service|scheduler-service]] persists durable job definitions, cron triggers, cluster locks, and execution history across 15 PostgreSQL tables in [[container|scheduler-database]] using Quartz.NET `4.9.0`. This reference documents the active job schedule, table keys, and retention defaults for platform operators.
+[[service|scheduler-service]] persists durable job definitions, cron triggers, cluster locks, and execution history across 15 PostgreSQL tables in [[container|scheduler-database]] using Quartz.NET `4.10.0`. This reference documents the active job schedule, table keys, and retention defaults for platform operators.
 
 ## Scheduler Persistence Model
 
@@ -19,7 +19,7 @@ badges:
 
 | Component                       | Role                                                        | Protocol / Interface                                                             | Persistence / State                                                        | Notes                                                       |
 | :------------------------------ | :---------------------------------------------------------- | :------------------------------------------------------------------------------- | :------------------------------------------------------------------------- | :---------------------------------------------------------- |
-| [[service\|scheduler-service]]  | Executes durable cron jobs & syncs schedule definitions     | Quartz.NET `4.9.0` + Kafka                                                       | [[container\|scheduler-database]] (PostgreSQL)                             | Processor-count concurrency. Drains active jobs on shutdown |
+| [[service\|scheduler-service]]  | Executes durable cron jobs & syncs schedule definitions     | Quartz.NET `4.10.0` + Kafka                                                      | [[container\|scheduler-database]] (PostgreSQL)                             | Processor-count concurrency. Drains active jobs on shutdown |
 | **Quartz Dashboard**            | Operational UI for inspecting jobs & triggering manual runs | External HTTPS (`/quartz`)                                                       | Reads [[container\|scheduler-database]] via [[service\|scheduler-service]] | Protected by [[service\|oauth-api]] OIDC (`admin` role)     |
 | **Core Job & Trigger Tables**   | Stores job definitions, triggers, and cron expressions      | PostgreSQL (`qrtz_job_details`, `qrtz_triggers`, `qrtz_cron_triggers`)           | Relational (FK cascade)                                                    | Synced every 1 minute from schedule config                  |
 | **Cluster & Lock Tables**       | Coordinates active firings, heartbeats, and row locks       | PostgreSQL (`qrtz_fired_triggers`, `qrtz_scheduler_state`, `qrtz_locks`)         | Ephemeral / cluster state                                                  | Scoped by `sched_name`                                      |
@@ -29,10 +29,10 @@ badges:
 
 ### Active Scheduled Jobs
 
-| Job name                | Trigger name                | Group       | Cron expression (UTC)        | Misfire policy | Durable / Recover | Concurrency        |
-| :---------------------- | :-------------------------- | :---------- | :--------------------------- | :------------- | :---------------- | :----------------- |
-| `ProcessVectorBatchJob` | `ProcessVectorBatchTrigger` | `Scheduler` | `0 0/5 * * * ?` (every 5m)   | Fire once now  | `true` / `false`  | Non-concurrent     |
-| `HeartbeatJob`          | `HeartbeatTrigger`          | `Scheduler` | `0/30 * * * * ?` (every 30s) | Fire once now  | `true` / `false`  | Concurrent allowed |
+| Job name                | Trigger name                | Group       | Cron expression (UTC)        | Misfire policy | Timeout | Success window | Durable / Recover | Concurrency        |
+| :---------------------- | :-------------------------- | :---------- | :--------------------------- | :------------- | :------ | :------------- | :---------------- | :----------------- |
+| `ProcessVectorBatchJob` | `ProcessVectorBatchTrigger` | `Scheduler` | `0 0/5 * * * ?` (every 5m)   | Fire once now  | `2m`    | `15m`          | `true` / `false`  | Non-concurrent     |
+| `HeartbeatJob`          | `HeartbeatTrigger`          | `Scheduler` | `0/30 * * * * ?` (every 30s) | Fire once now  | `15s`   | `2m`           | `true` / `false`  | Concurrent allowed |
 
 `ProcessVectorBatchJob` publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] via Wolverine's PostgreSQL outbox in [[container|scheduler-database]]. [[service|scheduler-service]] scans schedule configuration every 1 minute, overwriting existing definitions and failing fast on missing or invalid schedules.
 
@@ -108,17 +108,17 @@ BookWorm defines cron triggers only. Therefore, `qrtz_simple_triggers`, `qrtz_si
 | Table                  | Primary Key                   | Key Columns                                                                                                                                                                                                                                                          |
 | :--------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `qrtz_fired_triggers`  | `(sched_name, entry_id)`      | `trigger_name`, `trigger_group`, `instance_name`, `fired_time`, `sched_time`, `priority`, `state` (`ACQUIRED`, `EXECUTING`, `BLOCKED`), `job_name`, `job_group`, `is_nonconcurrent`, `requests_recovery`, `progress`, `progress_message`, `interrupt_requested_time` |
-| `qrtz_scheduler_state` | `(sched_name, instance_name)` | `last_checkin_time`, `checkin_interval`, `quartz_version` (`4.9.0`)                                                                                                                                                                                                  |
+| `qrtz_scheduler_state` | `(sched_name, instance_name)` | `last_checkin_time`, `checkin_interval`, `quartz_version` (`4.10.0`)                                                                                                                                                                                                 |
 | `qrtz_locks`           | `(sched_name, lock_name)`     | Row-level coordination locks (`TRIGGER_ACCESS`, `STATE_ACCESS`)                                                                                                                                                                                                      |
 
 </Accordion>
     <Accordion title="Execution, Misfire & Job Status History Tables">
 
-| Table                    | Primary Key                         | Key Columns                                                                                                                                                                                                                                                                              |
-| :----------------------- | :---------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `qrtz_execution_history` | `(sched_name, entry_id)`            | `instance_name`, `job_name`, `job_group`, `trigger_name`, `trigger_group`, `fired_time`, `run_time`, `succeeded`, `error_message`, `retry_attempt`, `retry_scheduled`, `execution_log`, `result`, `summary`, `metrics`, `manual`, `fire_instance_id`, `job_input`, `job_input_too_large` |
-| `qrtz_misfire_history`   | `(sched_name, entry_id)`            | `instance_name`, `trigger_name`, `trigger_group`, `job_name`, `job_group`, `misfire_time`, `sched_time`, `reason`                                                                                                                                                                        |
-| `qrtz_job_status`        | `(sched_name, job_group, job_name)` | `first_fired_time`, `last_fired_time`, `last_result`, `last_run_time`, `last_instance_name`, `last_entry_id`, `last_summary`, `last_success_time`, `last_failure_time`, `last_failure_message`, `consecutive_failures`, `run_count`                                                      |
+| Table                    | Primary Key                         | Key Columns                                                                                                                                                                                                                                                                                                                                          |
+| :----------------------- | :---------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `qrtz_execution_history` | `(sched_name, entry_id)`            | `instance_name`, `job_name`, `job_group`, `trigger_name`, `trigger_group`, `fired_time`, `run_time`, `succeeded`, `error_message`, `retry_attempt`, `retry_scheduled`, `execution_log`, `result`, `summary`, `metrics`, `manual`, `fire_instance_id`, `job_input`, `job_input_too_large`, `requested_by`, `items`, `item_count`, `failed_item_count` |
+| `qrtz_misfire_history`   | `(sched_name, entry_id)`            | `instance_name`, `trigger_name`, `trigger_group`, `job_name`, `job_group`, `misfire_time`, `sched_time`, `reason`                                                                                                                                                                                                                                    |
+| `qrtz_job_status`        | `(sched_name, job_group, job_name)` | `first_fired_time`, `last_fired_time`, `last_result`, `last_run_time`, `last_instance_name`, `last_entry_id`, `last_summary`, `last_success_time`, `last_failure_time`, `last_failure_message`, `consecutive_failures`, `run_count`                                                                                                                  |
 
 </Accordion>
 </AccordionGroup>

@@ -2,7 +2,7 @@ using Refit;
 
 namespace BookWorm.Chassis.AI.Presidio.Clients;
 
-public interface IPresidioAnonymizer
+internal interface IPresidioAnonymizer
 {
     [Post("/anonymize")]
     Task<AnonymizerResponse> AnonymizeAsync(

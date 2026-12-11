@@ -9,7 +9,7 @@ description: Rules, compensation gotchas, and pre-merge checklist for RatingAPI,
 
 ## Gotchas
 
-- **Never emit `FeedbackDeletedIntegrationEvent` during compensation:** When `CatalogAPI` rejects a missing book via `BookUpdatedRatingFailedIntegrationEvent`, `RatingAPI` must use the revert path to delete the orphaned feedback without emitting `FeedbackDeletedIntegrationEvent`, or `CatalogAPI` will receive a spurious decrement.
+- **Never emit `FeedbackDeletedIntegrationEvent` during compensation:** When `CatalogAPI` rejects a missing book via `BookUpdatedRatingFailedIntegrationEvent`, `RatingAPI` must use the revert path to delete the orphaned feedback. Do not emit `FeedbackDeletedIntegrationEvent`, or `CatalogAPI` will receive a spurious decrement.
 - **`DELETE` vs. compensation missing-record behavior:** `DELETE /api/v1/feedbacks/{id}` (admin-only) must return `404 Not Found` for missing IDs (never `204`), whereas compensation delete on an already-absent record completes as a no-op.
 - **Post-commit event publication only:** Publish `FeedbackCreatedIntegrationEvent` and `FeedbackDeletedIntegrationEvent` only after the Cosmos DB write commits—never speculatively before persistence.
 - **AI summaries are non-authoritative:** `RatingAgent` (`GET /api/v1/feedbacks/{id}/summarize` or A2A gRPC from `ChatAPI` with `read` policy / `rating_read` scope) runs behind Presidio PII middleware and never mutates `rating-database` or `catalog-database`.
@@ -21,7 +21,7 @@ description: Rules, compensation gotchas, and pre-merge checklist for RatingAPI,
 
 ## Pre-Merge Checklist
 
-- [ ] Confirm `/bookId` partition key, ETag concurrency, and `BookId` cache-tag invalidation on all write/compensation paths.
+- [ ] Verify `/bookId` partition key, ETag concurrency, and `BookId` cache-tag invalidation on all write/compensation paths.
 - [ ] Keep the `24h` Redis idempotency guard on `BookUpdatedRatingFailedIntegrationEvent` and verify `Rating-Catalog` / `Catalog-Rating` Pact contracts.
 - [ ] Preserve `PerUserRateLimit`, `admin` delete policy, and Entra Agent Identity OBO token exchange for A2A gRPC.
 - [ ] Run validation loop: execute `mise run format`, `mise run build`, and `mise run test`. Fix failures and re-run until green.

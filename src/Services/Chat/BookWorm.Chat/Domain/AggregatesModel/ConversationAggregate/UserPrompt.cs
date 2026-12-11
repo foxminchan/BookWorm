@@ -3,7 +3,7 @@ using BookWorm.SharedKernel.SeedWork;
 
 namespace BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
 
-public sealed class UserPrompt : ValueObject
+public readonly record struct UserPrompt : IValueObject
 {
     public const int MinLength = 1;
     public const int MaxLength = 2000;
@@ -43,11 +43,5 @@ public sealed class UserPrompt : ValueObject
             > MaxLength => new($"{trimmed[..TruncateLength]}{TruncationSuffix}", true),
             _ => new(trimmed, false),
         };
-    }
-
-    protected override IEnumerable<object?> GetEqualityComponents()
-    {
-        yield return Value;
-        yield return WasTruncated;
     }
 }

@@ -9,7 +9,8 @@ internal static class ScalarExtensions
     extension(IDistributedApplicationBuilder builder)
     {
         /// <summary>
-        ///     Adds a Scalar API reference to the distributed application builder with predefined HTTPS, certificate, and form-naming settings.
+        ///     Adds a Scalar API reference to the distributed application builder with predefined HTTPS, certificate, and
+        ///     form-naming settings.
         /// </summary>
         /// <param name="entraId">The Entra ID application resource builder to use for authentication.</param>
         /// <returns>An <see cref="IResourceBuilder{ScalarResource}" /> configured with the specified settings.</returns>
@@ -35,7 +36,9 @@ internal static class ScalarExtensions
         /// </summary>
         /// <param name="apis">The .NET project resource builders representing the API projects.</param>
         /// <returns>The configured Scalar resource builder with OAuth authorization.</returns>
-        public void WithOpenAPI(params IResourceBuilder<DotnetProjectResource>[] apis)
+        public IResourceBuilder<ScalarResource> WithOpenAPI(
+            params IResourceBuilder<DotnetProjectResource>[] apis
+        )
         {
             var entraId = builder
                 .ApplicationBuilder.Resources.OfType<EntraIdApplicationResource>()
@@ -79,6 +82,8 @@ internal static class ScalarExtensions
                         });
                 });
             }
+
+            return builder;
         }
     }
 }

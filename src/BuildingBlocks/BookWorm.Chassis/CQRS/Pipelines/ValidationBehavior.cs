@@ -35,25 +35,6 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
             return;
         }
 
-        var context = new ValidationContext<TMessage>(message);
-
-        ValidationResult[] validationResults =
-            resolvedValidators.Length == 1
-                ? [await resolvedValidators[0].ValidateAsync(context, cancellationToken)]
-                : await Task.WhenAll(
-                    resolvedValidators.Select(v => v.ValidateAsync(context, cancellationToken))
-                );
-
-        if (Array.Exists(validationResults, static result => !result.IsValid))
-        {
-            var errors = validationResults
-                .Where(static result => !result.IsValid)
-                .SelectMany(static result => result.Errors)
-                .ToList();
-
-            throw new ValidationException(errors);
-        }
-
         var validatorNames = string.Join(
             ", ",
             resolvedValidators.Select(static v => v.GetType().Name)
@@ -62,7 +43,27 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
 
         await activityScope.Run(
             activityName,
-            (_, _) => Task.CompletedTask,
+            async (_, ct) =>
+            {
+                var context = new ValidationContext<TMessage>(message);
+
+                ValidationResult[] validationResults =
+                    resolvedValidators.Length == 1
+                        ? [await resolvedValidators[0].ValidateAsync(context, ct)]
+                        : await Task.WhenAll(
+                            resolvedValidators.Select(v => v.ValidateAsync(context, ct))
+                        );
+
+                if (Array.Exists(validationResults, static result => !result.IsValid))
+                {
+                    var errors = validationResults
+                        .Where(static result => !result.IsValid)
+                        .SelectMany(static result => result.Errors)
+                        .ToList();
+
+                    throw new ValidationException(errors);
+                }
+            },
             new() { Tags = { { TelemetryTags.Validator.Validation, _messageType } } },
             cancellationToken
         );

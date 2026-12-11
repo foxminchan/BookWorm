@@ -3,7 +3,7 @@ using BookWorm.SharedKernel.SeedWork;
 
 namespace BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
 
-public sealed class UserScope : ValueObject
+public readonly record struct UserScope : IValueObject
 {
     private const string AnonymousPrefix = "anonymous-";
 
@@ -50,11 +50,5 @@ public sealed class UserScope : ValueObject
     public static UserScope FromUserIdOrAnonymous(string? userId)
     {
         return string.IsNullOrWhiteSpace(userId) ? CreateAnonymous() : ForAuthenticatedUser(userId);
-    }
-
-    protected override IEnumerable<object?> GetEqualityComponents()
-    {
-        yield return Value;
-        yield return IsAnonymous;
     }
 }

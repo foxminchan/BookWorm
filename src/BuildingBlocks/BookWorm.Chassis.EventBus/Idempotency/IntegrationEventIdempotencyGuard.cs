@@ -9,7 +9,6 @@ internal sealed class FusionCacheIdempotencyGuard(
 ) : IIntegrationEventIdempotencyGuard
 {
     private static readonly TimeSpan _defaultTtl = TimeSpan.FromHours(24);
-    private readonly SemaphoreSlim _inMemoryLock = new(1, 1);
 
     public async Task<bool> TryAcquireAsync(
         Guid eventId,
@@ -29,29 +28,20 @@ internal sealed class FusionCacheIdempotencyGuard(
             return await redis.GetDatabase().StringSetAsync(key, "1", effectiveTtl, When.NotExists);
         }
 
-        await _inMemoryLock.WaitAsync(cancellationToken);
-        try
-        {
-            var existing = await cache.TryGetAsync<bool>(key, token: cancellationToken);
+        var acquired = false;
 
-            if (existing.HasValue)
+        await cache.GetOrSetAsync<bool>(
+            key,
+            (_, _) =>
             {
-                return false;
-            }
+                acquired = true;
+                return Task.FromResult(true);
+            },
+            new FusionCacheEntryOptions(effectiveTtl) { IsFailSafeEnabled = false },
+            cancellationToken
+        );
 
-            await cache.SetAsync(
-                key,
-                true,
-                new FusionCacheEntryOptions(effectiveTtl),
-                cancellationToken
-            );
-
-            return true;
-        }
-        finally
-        {
-            _inMemoryLock.Release();
-        }
+        return acquired;
     }
 
     public async Task ReleaseAsync(
@@ -61,6 +51,8 @@ internal sealed class FusionCacheIdempotencyGuard(
     )
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(consumerName);
+        cancellationToken.ThrowIfCancellationRequested();
+
         var key = FormatKey(consumerName, eventId);
 
         if (redis is not null)

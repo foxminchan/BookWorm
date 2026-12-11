@@ -9,14 +9,13 @@ namespace BookWorm.Ordering.UnitTests.Features.Orders.Delete;
 public sealed class DeleteOrderCommandTests
 {
     private readonly DeleteOrderHandler _handler;
-    private readonly Order _order;
     private readonly OrderId _orderId;
     private readonly Mock<IOrderRepository> _repositoryMock;
 
     public DeleteOrderCommandTests()
     {
-        _order = new OrderFaker().Generate()[0];
-        _orderId = _order.Id;
+        var order = new OrderFaker().Generate()[0];
+        _orderId = order.Id;
 
         _repositoryMock = new();
 
@@ -29,12 +28,12 @@ public sealed class DeleteOrderCommandTests
     }
 
     [Test]
-    public async Task GivenExistingOrder_WhenHandlingDeleteCommand_ThenShouldCallSaveEntitiesAsync()
+    public async Task GivenExistingOrder_WhenHandlingDeleteCommand_ThenShouldCallSoftDeleteAsync()
     {
         // Arrange
         _repositoryMock
-            .Setup(r => r.GetByIdAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_order);
+            .Setup(r => r.SoftDeleteAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
 
         // Act
         var result = await _handler.Handle(new(_orderId), CancellationToken.None);
@@ -42,10 +41,9 @@ public sealed class DeleteOrderCommandTests
         // Assert
         result.ShouldBe(Unit.Value);
         _repositoryMock.Verify(
-            r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
+            r => r.SoftDeleteAsync((Guid)_orderId, It.IsAny<CancellationToken>()),
             Times.Once
         );
-        _order.IsDeleted.ShouldBeTrue();
     }
 
     [Test]
@@ -53,8 +51,8 @@ public sealed class DeleteOrderCommandTests
     {
         // Arrange
         _repositoryMock
-            .Setup(r => r.GetByIdAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Order)null!);
+            .Setup(r => r.SoftDeleteAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
 
         // Act
         var exception = await Should.ThrowAsync<NotFoundException>(async () =>
@@ -62,11 +60,7 @@ public sealed class DeleteOrderCommandTests
         );
 
         // Assert
-        exception.Message.ShouldBe($"Order with id {_orderId} not found.");
-        _repositoryMock.Verify(
-            r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
-            Times.Never
-        );
+        exception.Message.ShouldBe($"Order with id {(Guid)_orderId} not found.");
     }
 
     [Test]
@@ -75,8 +69,8 @@ public sealed class DeleteOrderCommandTests
         // Arrange
         var invalidOrderId = OrderId.From(Guid.CreateVersion7());
         _repositoryMock
-            .Setup(r => r.GetByIdAsync((Guid)invalidOrderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Order)null!);
+            .Setup(r => r.SoftDeleteAsync((Guid)invalidOrderId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
 
         // Act
         var exception = await Should.ThrowAsync<NotFoundException>(async () =>
@@ -84,7 +78,7 @@ public sealed class DeleteOrderCommandTests
         );
 
         // Assert
-        exception.Message.ShouldBe($"Order with id {invalidOrderId} not found.");
+        exception.Message.ShouldBe($"Order with id {(Guid)invalidOrderId} not found.");
     }
 
     [Test]
@@ -92,7 +86,7 @@ public sealed class DeleteOrderCommandTests
     {
         // Arrange
         _repositoryMock
-            .Setup(r => r.GetByIdAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.SoftDeleteAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Database error"));
 
         // Act & Assert

@@ -8,27 +8,6 @@ namespace BookWorm.ArchTests.Domain;
 public sealed class EntityTests : ArchUnitBaseTest
 {
     [Test]
-    public void GivenEntities_WhenCheckingId_ThenShouldHaveIdProperty()
-    {
-        // Only check concrete entities, not base classes
-        Classes()
-            .That()
-            .AreAssignableTo(typeof(Entity))
-            .And()
-            .DoNotHaveName(nameof(Entity))
-            .And()
-            .DoNotHaveName(nameof(AuditableEntity))
-            .And()
-            .AreNotAbstract()
-            .Should()
-            .BeAssignableTo(typeof(Entity))
-            .Because(
-                "All concrete entities must inherit from Entity base class which provides Id property."
-            )
-            .Check(Architecture);
-    }
-
-    [Test]
     public void GivenEntities_WhenCheckingDomainEvents_ThenShouldInheritFromHasDomainEventsBase()
     {
         Classes()

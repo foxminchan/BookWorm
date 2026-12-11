@@ -30,9 +30,6 @@ public sealed class Order : Entity, IAggregateRoot
             throw new FinanceDomainException("MaxAttempts must be greater than zero.");
         }
 
-        ArgumentNullException.ThrowIfNull(customer);
-        ArgumentNullException.ThrowIfNull(totalMoney);
-
         Id = id;
         BasketId = basketId;
         Customer = customer;
@@ -79,7 +76,6 @@ public sealed class Order : Entity, IAggregateRoot
     public void MarkBasketDeleted(Guid basketId, Money totalMoney)
     {
         EnsureValidBasketId(basketId);
-        ArgumentNullException.ThrowIfNull(totalMoney);
 
         ApplyTransition(
             OrderLifecycleAction.MarkBasketDeleted,
@@ -100,7 +96,6 @@ public sealed class Order : Entity, IAggregateRoot
     public void FailBasketDeletion(Guid basketId, string? email, Money totalMoney)
     {
         EnsureValidBasketId(basketId);
-        ArgumentNullException.ThrowIfNull(totalMoney);
 
         ApplyTransition(
             OrderLifecycleAction.FailBasketDeletion,
@@ -121,8 +116,6 @@ public sealed class Order : Entity, IAggregateRoot
     public void Complete(Guid basketId, CustomerContact customer, Money totalMoney)
     {
         EnsureValidBasketId(basketId);
-        ArgumentNullException.ThrowIfNull(customer);
-        ArgumentNullException.ThrowIfNull(totalMoney);
 
         ApplyTransition(OrderLifecycleAction.Complete, static order => new OrderCompletedEvent(
             order
@@ -142,8 +135,6 @@ public sealed class Order : Entity, IAggregateRoot
     public void Cancel(Guid basketId, CustomerContact customer, Money totalMoney)
     {
         EnsureValidBasketId(basketId);
-        ArgumentNullException.ThrowIfNull(customer);
-        ArgumentNullException.ThrowIfNull(totalMoney);
 
         ApplyTransition(OrderLifecycleAction.Cancel, static order => new OrderCancelledEvent(
             order

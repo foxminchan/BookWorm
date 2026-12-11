@@ -98,7 +98,7 @@ QA Agent has **no database access, no Catalog MCP tools, and no account or order
 </Admonition>
 
 :::warning
-**Identity Isolation & Least Privilege:** QA Agent runs inside [[service|chat-api]]'s Entra Agent Identity boundary with explicit catalog-tool denial, preventing privilege escalation beyond store-policy skills and handoffs (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
+**Identity Isolation & Least Privilege:** QA Agent runs inside [[service|chat-api]]'s Entra Agent Identity boundary with explicit catalog-tool denial. This prevents privilege escalation beyond store-policy skills and handoffs (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
 :::
 
 <Accordion title="Fallback Behavior & Evaluation Criteria">

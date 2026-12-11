@@ -1,6 +1,6 @@
 ﻿namespace BookWorm.AppHost.Extensions.Proxy;
 
-internal sealed class FrontendRoute
+internal sealed record FrontendRoute
 {
     public required IResourceBuilder<IResourceWithEndpoints> Resource { get; init; }
     public string? PathPrefix { get; init; }

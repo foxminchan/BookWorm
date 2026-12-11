@@ -50,13 +50,25 @@ internal sealed class ListFeedbacksHandler(IFeedbackRepository repository, IFusi
                     request.PageSize
                 );
 
-                var feedbacks = await repository.ListAsync(filterSpec, ct);
+                var feedbacks = await repository.ListSummariesAsync(filterSpec, ct);
 
                 var countSpec = new FeedbackFilterSpec(request.BookId);
 
                 var totalItems = await repository.CountAsync(countSpec, ct);
 
-                return new CachedFeedbackPage(feedbacks.ToFeedbackDtos(), totalItems);
+                return new CachedFeedbackPage(
+                    [
+                        .. feedbacks.Select(f => new FeedbackDto(
+                            f.Id,
+                            f.FirstName,
+                            f.LastName,
+                            f.Comment,
+                            f.Rating,
+                            f.BookId
+                        )),
+                    ],
+                    totalItems
+                );
             },
             new FusionCacheEntryOptions
             {

@@ -16,7 +16,7 @@ public sealed class GetBookQueryTests : IDisposable
 {
     private readonly FusionCache _cache;
     private readonly GetBookHandler _handler;
-    private readonly Mock<IMapper<CachedBook, BookDto>> _mapperMock;
+    private readonly Mock<IAsyncMapper<CachedBook, BookDto>> _mapperMock;
     private readonly Mock<IBookRepository> _repositoryMock;
 
     public GetBookQueryTests()
@@ -44,8 +44,8 @@ public sealed class GetBookQueryTests : IDisposable
             book.Name,
             book.Description,
             book.Image,
-            book.Price?.OriginalPrice ?? 0,
-            book.Price?.DiscountPrice,
+            book.Price.OriginalPrice,
+            book.Price.DiscountPrice,
             book.Status,
             null, // Category
             null, // Publisher
@@ -58,8 +58,10 @@ public sealed class GetBookQueryTests : IDisposable
             .Setup(r => r.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
         _mapperMock
-            .Setup(m => m.Map(It.Is<CachedBook>(cb => cb.Id == book.Id)))
-            .Returns(expectedBookDto);
+            .Setup(m =>
+                m.MapAsync(It.Is<CachedBook>(cb => cb.Id == book.Id), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(expectedBookDto);
 
         // Act
         var result = await _handler.Handle(new(book.Id), CancellationToken.None);
@@ -71,7 +73,14 @@ public sealed class GetBookQueryTests : IDisposable
             r => r.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()),
             Times.Once
         );
-        _mapperMock.Verify(m => m.Map(It.Is<CachedBook>(cb => cb.Id == book.Id)), Times.Once);
+        _mapperMock.Verify(
+            m =>
+                m.MapAsync(
+                    It.Is<CachedBook>(cb => cb.Id == book.Id),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
     }
 
     [Test]
@@ -84,8 +93,8 @@ public sealed class GetBookQueryTests : IDisposable
             book.Name,
             book.Description,
             book.Image,
-            book.Price?.OriginalPrice ?? 0,
-            book.Price?.DiscountPrice,
+            book.Price.OriginalPrice,
+            book.Price.DiscountPrice,
             book.Status,
             null,
             null,
@@ -98,8 +107,10 @@ public sealed class GetBookQueryTests : IDisposable
             .Setup(r => r.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
         _mapperMock
-            .Setup(m => m.Map(It.Is<CachedBook>(cb => cb.Id == book.Id)))
-            .Returns(expectedBookDto);
+            .Setup(m =>
+                m.MapAsync(It.Is<CachedBook>(cb => cb.Id == book.Id), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(expectedBookDto);
 
         // Act
         var first = await _handler.Handle(new(book.Id), CancellationToken.None);
@@ -112,7 +123,14 @@ public sealed class GetBookQueryTests : IDisposable
             r => r.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()),
             Times.Once
         );
-        _mapperMock.Verify(m => m.Map(It.Is<CachedBook>(cb => cb.Id == book.Id)), Times.Exactly(2));
+        _mapperMock.Verify(
+            m =>
+                m.MapAsync(
+                    It.Is<CachedBook>(cb => cb.Id == book.Id),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Exactly(2)
+        );
     }
 
     [Test]
@@ -190,6 +208,9 @@ public sealed class GetBookQueryTests : IDisposable
             r => r.GetByIdAsync((Guid)nonExistentId, It.IsAny<CancellationToken>()),
             Times.Once
         );
-        _mapperMock.Verify(m => m.Map(It.IsAny<CachedBook>()), Times.Never);
+        _mapperMock.Verify(
+            m => m.MapAsync(It.IsAny<CachedBook>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
     }
 }

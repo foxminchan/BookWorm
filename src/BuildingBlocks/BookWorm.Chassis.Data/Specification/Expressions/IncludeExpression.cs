@@ -6,7 +6,7 @@ public sealed class IncludeExpression
 {
     public IncludeExpression(LambdaExpression expression)
     {
-        _ = expression ?? throw new ArgumentNullException(nameof(expression));
+        ArgumentNullException.ThrowIfNull(expression);
 
         LambdaExpression = expression;
         PreviousPropertyType = null;
@@ -15,8 +15,8 @@ public sealed class IncludeExpression
 
     public IncludeExpression(LambdaExpression expression, Type previousPropertyType)
     {
-        _ = expression ?? throw new ArgumentNullException(nameof(expression));
-        _ = previousPropertyType ?? throw new ArgumentNullException(nameof(previousPropertyType));
+        ArgumentNullException.ThrowIfNull(expression);
+        ArgumentNullException.ThrowIfNull(previousPropertyType);
 
         LambdaExpression = expression;
         PreviousPropertyType = previousPropertyType;

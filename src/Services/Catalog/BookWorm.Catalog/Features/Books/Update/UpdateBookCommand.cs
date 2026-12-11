@@ -40,7 +40,7 @@ internal sealed class UpdateBookHandler(
     {
         try
         {
-            var book = await repository.GetByIdAsync(request.Id, cancellationToken);
+            var book = await repository.GetByIdForUpdateAsync(request.Id, true, cancellationToken);
 
             Guard.Against.NotFound(book, request.Id);
 

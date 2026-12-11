@@ -25,6 +25,8 @@ internal sealed class BookAuthorConfiguration : IEntityTypeConfiguration<BookAut
             .HasForeignKey(nameof(BookId))
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasIndex(nameof(BookId), nameof(BookAuthor.AuthorId)).IsUnique();
+
         builder.HasQueryFilter(x => !x.Book.IsDeleted);
     }
 }

@@ -21,6 +21,9 @@ public static class Extensions
                     .AddClasses(classes => classes.AssignableTo(typeof(IMapper<,>)), false)
                     .AsImplementedInterfaces()
                     .WithScopedLifetime()
+                    .AddClasses(classes => classes.AssignableTo(typeof(IAsyncMapper<,>)), false)
+                    .AsImplementedInterfaces()
+                    .WithScopedLifetime()
             );
         }
     }

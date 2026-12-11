@@ -19,7 +19,7 @@ public sealed class ListBooksQueryTests
     private FusionCache _cache = null!;
     private ListBooksHandler _handler = null!;
     private Mock<ISearch> _mockHybridSearch = null!;
-    private Mock<IMapper<CachedBook, BookDto>> _mockMapper = null!;
+    private Mock<IAsyncMapper<CachedBook, BookDto>> _mockMapper = null!;
     private Mock<IBookRepository> _mockRepository = null!;
 
     [Before(Test)]
@@ -47,8 +47,8 @@ public sealed class ListBooksQueryTests
                 b.Name,
                 b.Description,
                 b.Image,
-                b.Price?.OriginalPrice ?? 0,
-                b.Price?.DiscountPrice,
+                b.Price.OriginalPrice,
+                b.Price.DiscountPrice,
                 b.Status,
                 null, // Category
                 null, // Publisher
@@ -59,7 +59,11 @@ public sealed class ListBooksQueryTests
         ];
 
         // Setup mapper mock
-        _mockMapper.Setup(m => m.Map(It.IsAny<IReadOnlyList<CachedBook>>())).Returns(_bookDtos);
+        _mockMapper
+            .Setup(m =>
+                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(_bookDtos);
     }
 
     [After(Test)]
@@ -344,7 +348,11 @@ public sealed class ListBooksQueryTests
             .Setup(r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(totalItems);
 
-        _mockMapper.Setup(m => m.Map(It.IsAny<IReadOnlyList<CachedBook>>())).Returns([]);
+        _mockMapper
+            .Setup(m =>
+                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync([]);
 
         // Act
         var result = await _handler.Handle(query, CancellationToken.None);

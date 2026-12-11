@@ -42,11 +42,9 @@ internal sealed class BlobDelegationKeyWarmupService(
         {
             await BlobService.WarmUserDelegationKeyAsync(client, cancellationToken);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            // Shutdown requested
-        }
         catch (Exception ex)
+            when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested
+            )
         {
             logger.LogWarning(ex, "Failed to warm Azure Blob user delegation key.");
         }

@@ -14,15 +14,19 @@ public static class CorsExtensions
         HeaderNames.RetryAfter,
     ];
 
-    extension(IHostApplicationBuilder builder)
+    extension<TBuilder>(TBuilder builder)
+        where TBuilder : IHostApplicationBuilder
     {
         /// <summary>
         ///     Registers the CORS policy appropriate for the current environment.
         ///     In development, allows any request from localhost.
         ///     In non-development environments, applies the strongly-typed <see cref="CorsSettings" /> configuration.
         /// </summary>
-        public void AddDefaultCors()
+        /// <returns>The <typeparamref name="TBuilder" /> for fluent chaining.</returns>
+        public TBuilder AddDefaultCors()
         {
+            ArgumentNullException.ThrowIfNull(builder);
+
             var services = builder.Services;
 
             if (builder.Environment.IsDevelopment())
@@ -56,20 +60,18 @@ public static class CorsExtensions
                     options.AddPolicy(CorsConstants.AllowSpecificCorsPolicy, policyBuilder =>
                     {
                         policyBuilder
-                            .WithOrigins([.. corsSettings.Origins])
-                            .WithHeaders([.. corsSettings.Headers])
-                            .WithMethods([.. corsSettings.Methods])
+                            .WithOrigins(corsSettings.Origins)
+                            .WithHeaders(corsSettings.Headers)
+                            .WithMethods(corsSettings.Methods)
                             .WithExposedHeaders(
-                                corsSettings.ExposedHeaders.Count > 0
-                                    ? [.. corsSettings.ExposedHeaders]
+                                corsSettings.ExposedHeaders.Length > 0
+                                    ? corsSettings.ExposedHeaders
                                     : _defaultExposedHeaders
                             );
 
-                        if (corsSettings.MaxAge is not null)
+                        if (corsSettings.MaxAge is { } maxAge)
                         {
-                            policyBuilder.SetPreflightMaxAge(
-                                TimeSpan.FromSeconds(corsSettings.MaxAge.Value)
-                            );
+                            policyBuilder.SetPreflightMaxAge(TimeSpan.FromSeconds(maxAge));
                         }
 
                         if (corsSettings.AllowCredentials)
@@ -79,6 +81,8 @@ public static class CorsExtensions
                     });
                 });
             }
+
+            return builder;
         }
     }
 
@@ -88,13 +92,18 @@ public static class CorsExtensions
         ///     Applies the CORS middleware using the policy registered by <see cref="CorsExtensions" />.
         ///     Selects <c>AllowAll</c> in development and <c>AllowSpecific</c> in all other environments.
         /// </summary>
-        public void UseDefaultCors()
+        /// <returns>The <see cref="WebApplication" /> for fluent chaining.</returns>
+        public WebApplication UseDefaultCors()
         {
+            ArgumentNullException.ThrowIfNull(app);
+
             app.UseCors(
                 app.Environment.IsDevelopment()
                     ? CorsConstants.AllowAllCorsPolicy
                     : CorsConstants.AllowSpecificCorsPolicy
             );
+
+            return app;
         }
     }
 }

@@ -20,7 +20,10 @@ internal sealed class FeedbackDeletedIntegrationEventHandler(
             nameof(FeedbackDeletedIntegrationEventHandler),
             async ct =>
             {
-                var book = await repository.GetByIdAsync(@event.BookId, ct);
+                var book = await repository.GetByIdForUpdateAsync(
+                    @event.BookId,
+                    cancellationToken: ct
+                );
 
                 if (book is null)
                 {

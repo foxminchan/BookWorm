@@ -11,7 +11,7 @@ BookWorm has six bounded contexts: four Core (`Catalog`, `Shopping`, `Ordering`,
 
 Before writing cross-context code, complete this gate:
 
-- [ ] **Identify the authoritative owner:** Confirm which bounded context owns the state (see matrix below).
+- [ ] **Identify the authoritative owner:** Check which bounded context owns the state (see matrix below).
 - [ ] **Select the explicit versioned contract:** Use REST (`/api/v1/*`), gRPC (`book.v1`, `basket.v1`), MCP (`/mcp`), A2A gRPC, or CloudEvents Kafka topics—never shared tables or caches.
 - [ ] **Classify downstream copies as derived:** Ensure every local copy (rating summaries, Qdrant vectors, FusionCache entries, Marten `OrderSummary` views) is disposable and rebuildable.
 

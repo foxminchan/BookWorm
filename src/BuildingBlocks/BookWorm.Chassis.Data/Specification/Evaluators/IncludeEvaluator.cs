@@ -66,32 +66,23 @@ internal sealed class IncludeEvaluator : IEvaluator
         {
             var lambdaExpr = includeExpression.LambdaExpression;
 
-            switch (includeExpression.Type)
+            var include = includeExpression.Type switch
             {
-                case IncludeType.Include:
-                {
-                    var key = new CacheKey(typeof(T), lambdaExpr.ReturnType, null);
-                    var include = _cache.GetOrAdd(key, CreateIncludeDelegate);
-                    query = (IQueryable<T>)include(query, lambdaExpr);
-                    break;
-                }
-                case IncludeType.ThenInclude:
-                {
-                    var key = new CacheKey(
-                        typeof(T),
-                        lambdaExpr.ReturnType,
-                        includeExpression.PreviousPropertyType
-                    );
-                    var include = _cache.GetOrAdd(key, CreateThenIncludeDelegate);
-                    query = (IQueryable<T>)include(query, lambdaExpr);
-                    break;
-                }
-                default:
-                    throw new ArgumentOutOfRangeException(
-                        nameof(includeExpression.Type),
-                        "Invalid include type."
-                    );
-            }
+                IncludeType.Include => _cache.GetOrAdd(
+                    new(typeof(T), lambdaExpr.ReturnType, null),
+                    CreateIncludeDelegate
+                ),
+                IncludeType.ThenInclude => _cache.GetOrAdd(
+                    new(typeof(T), lambdaExpr.ReturnType, includeExpression.PreviousPropertyType),
+                    CreateThenIncludeDelegate
+                ),
+                _ => throw new ArgumentOutOfRangeException(
+                    nameof(includeExpression.Type),
+                    "Invalid include type."
+                ),
+            };
+
+            query = (IQueryable<T>)include(query, lambdaExpr);
         }
 
         return query;

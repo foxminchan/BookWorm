@@ -18,7 +18,9 @@ internal static partial class AzureExtensions
             return builder;
         }
 
-        public void ProvisionAsService(IHostEnvironment environment)
+        public IResourceBuilder<AzureStorageResource> ProvisionAsService(
+            IHostEnvironment environment
+        )
         {
             builder.ConfigureInfrastructure(infra =>
             {
@@ -80,6 +82,8 @@ internal static partial class AzureExtensions
                     infra.Add(blobService);
                 }
             });
+
+            return builder;
         }
     }
 

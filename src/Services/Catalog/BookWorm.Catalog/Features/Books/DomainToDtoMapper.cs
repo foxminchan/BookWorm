@@ -4,22 +4,41 @@ namespace BookWorm.Catalog.Features.Books;
 
 [ExcludeFromCodeCoverage]
 internal sealed class DomainToDtoMapper(IBlobService blobService)
-    : IMapper<Book, BookDto>,
-        IMapper<CachedBook, BookDto>
+    : IAsyncMapper<Book, BookDto>,
+        IAsyncMapper<CachedBook, BookDto>
 {
-    public BookDto Map(Book book)
+    public ValueTask<BookDto> MapAsync(Book book, CancellationToken cancellationToken = default)
     {
-        return Map(CachedBook.FromBook(book));
+        return MapAsync(CachedBook.FromBook(book), cancellationToken);
     }
 
-    public IReadOnlyList<BookDto> Map(IReadOnlyList<Book> models)
+    public async ValueTask<IReadOnlyList<BookDto>> MapAsync(
+        IReadOnlyList<Book> models,
+        CancellationToken cancellationToken = default
+    )
     {
-        return models.Count == 0 ? [] : [.. models.Select(Map)];
+        if (models.Count == 0)
+        {
+            return [];
+        }
+
+        List<BookDto> results = new(models.Count);
+        foreach (var model in models)
+        {
+            results.Add(await MapAsync(model, cancellationToken));
+        }
+
+        return results;
     }
 
-    public BookDto Map(CachedBook book)
+    public async ValueTask<BookDto> MapAsync(
+        CachedBook book,
+        CancellationToken cancellationToken = default
+    )
     {
-        var imageUrl = book.Image is not null ? blobService.GetFileSasUrl(book.Image) : null;
+        var imageUrl = book.Image is not null
+            ? await blobService.GetFileSasUrlAsync(book.Image, cancellationToken)
+            : null;
 
         return new(
             book.Id,
@@ -38,8 +57,22 @@ internal sealed class DomainToDtoMapper(IBlobService blobService)
         );
     }
 
-    public IReadOnlyList<BookDto> Map(IReadOnlyList<CachedBook> models)
+    public async ValueTask<IReadOnlyList<BookDto>> MapAsync(
+        IReadOnlyList<CachedBook> models,
+        CancellationToken cancellationToken = default
+    )
     {
-        return models.Count == 0 ? [] : [.. models.Select(Map)];
+        if (models.Count == 0)
+        {
+            return [];
+        }
+
+        List<BookDto> results = new(models.Count);
+        foreach (var model in models)
+        {
+            results.Add(await MapAsync(model, cancellationToken));
+        }
+
+        return results;
     }
 }

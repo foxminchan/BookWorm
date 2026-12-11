@@ -38,28 +38,23 @@ internal sealed partial class FixHttpRouteProcessor : BaseProcessor<Activity>
         }
 
         var existingRoute = activity.GetTagItem(HttpRouteTag)?.ToString();
-        string targetRoute;
 
-        if (!string.IsNullOrWhiteSpace(existingRoute))
+        if (
+            string.IsNullOrWhiteSpace(existingRoute)
+            || !ApiVersionTokenRegex().IsMatch(existingRoute)
+        )
         {
-            if (!ApiVersionTokenRegex().IsMatch(existingRoute))
-            {
-                return;
-            }
-
-            var versionMatch = ApiVersionSegmentRegex().Match(path);
-            if (!versionMatch.Success)
-            {
-                return;
-            }
-
-            targetRoute = ApiVersionTokenRegex()
-                .Replace(existingRoute, versionMatch.Groups["version"].Value);
+            return;
         }
-        else
+
+        var versionMatch = ApiVersionSegmentRegex().Match(path);
+        if (!versionMatch.Success)
         {
-            targetRoute = path;
+            return;
         }
+
+        var targetRoute = ApiVersionTokenRegex()
+            .Replace(existingRoute, versionMatch.Groups["version"].Value);
 
         var displayName = $"{method} {targetRoute}";
         activity.DisplayName = displayName;

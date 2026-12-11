@@ -17,6 +17,8 @@ internal sealed class PublisherRepository(CatalogDbContext context) : IPublisher
     {
         return await context
             .Publishers.AsNoTracking()
+            .OrderBy(p => p.Name)
+            .ThenBy(p => p.Id)
             .Take(Pagination.DefaultQueryLimit)
             .ToListAsync(cancellationToken);
     }

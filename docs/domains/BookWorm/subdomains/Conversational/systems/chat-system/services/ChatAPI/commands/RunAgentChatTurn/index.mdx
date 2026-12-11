@@ -34,7 +34,7 @@ sidebar:
 | **Protocol / Format**              | HTTP `POST`, `application/json` request, `text/event-stream` (AG-UI SSE) response                                                      |
 | **Gateway Endpoint**               | `POST /chatting/ag-ui` (service path `/ag-ui`)                                                                                         |
 | **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus scopes `chatting_read` and `chatting_write`                                              |
-| **Idempotency / Concurrency**      | Non-idempotent conversational turn keyed by `threadId` and `runId`; session transcripts persist in [[container\|chat-session-blob]]    |
+| **Idempotency / Concurrency**      | Non-idempotent conversational turn keyed by `threadId` and `runId`. Session transcripts persist in [[container\|chat-session-blob]]    |
 | **Rate Limit / Caching**           | Global concurrency (`100`), fixed window (`20 req/min`), and per-user token bucket (`10` limit, `5` per `30s`, queue `2`). No caching. |
 | **Contract Version**               | `1.0.0`                                                                                                                                |
 
@@ -67,7 +67,7 @@ sidebar:
 - **Input validation and truncation:** Prompts longer than 2,000 characters are truncated to 1,900 characters with a truncation notice. Empty inputs, suspected prompt injections, or out-of-scope requests short-circuit with an assistant refusal message.
 - **Disambiguation pause and resume:** When intent routing confidence falls below threshold, the stream emits a `disambiguateRoute` tool call. A plain-text user reply (`book`, `qa`, `rating`, `1`, `2`, or `3`) on the next turn resumes the paused workflow.
 - **Session persistence and memory:** Conversation transcripts and agent file memory persist in [[container|chat-session-blob]] under the thread key.
-- **Delegated lookups and A2A:** [[agent|book-agent]] invokes read-only catalog tools on [[service|mcp-server]] and delegates review summaries to [[agent|rating-agent]] in [[service|rating-api]] over A2A gRPC using Entra Agent Identity On-Behalf-Of (OBO) tokens.
+- **Delegated lookups and A2A:** [[agent|book-agent]] invokes read-only catalog tools on [[service|mcp-server]]. It delegates review summaries to [[agent|rating-agent]] in [[service|rating-api]] over A2A gRPC using Entra Agent Identity OBO tokens.
 
 :::warning
 All specialist agent inputs and outputs pass through fail-closed PII screening on [[service|presidio-api]]. Chat API buffers streaming output until privacy screening succeeds, and any screening failure aborts the turn.
@@ -80,7 +80,7 @@ All specialist agent inputs and outputs pass through fail-closed PII screening o
 | `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                               | Acquire a fresh Entra ID access token and retry                      |
 | `403 Forbidden`             | Valid token lacks the `customer` role or `chatting_read`/`chatting_write` scopes | Request a token with customer chat scopes                            |
 | `429 Too Many Requests`     | Per-user token bucket or global fixed-window limit exceeded                      | Wait for the `Retry-After` interval before sending the next turn     |
-| `500 Internal Server Error` | Unhandled workflow error or fail-closed PII screening failure                    | Retry with backoff or start a new turn; inspect logs using `traceId` |
+| `500 Internal Server Error` | Unhandled workflow error or fail-closed PII screening failure                    | Retry with backoff or start a new turn. Inspect logs using `traceId` |
 
 ## Related Documentation
 

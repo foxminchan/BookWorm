@@ -46,12 +46,12 @@ internal sealed class BookFilterSpec : Specification<Book>
 
         if (minPrice is not null)
         {
-            Query.Where(book => book.Price!.OriginalPrice >= minPrice);
+            Query.Where(book => book.Price.OriginalPrice >= minPrice);
         }
 
         if (maxPrice is not null)
         {
-            Query.Where(book => book.Price!.OriginalPrice <= maxPrice);
+            Query.Where(book => book.Price.OriginalPrice <= maxPrice);
         }
 
         if (authorIds is not { Length: > 0 })
@@ -80,6 +80,8 @@ internal sealed class BookFilterSpec : Specification<Book>
         : this(minPrice, maxPrice, categoryIds, publisherIds, authorIds, ids)
     {
         Query
+            .Include(x => x.Category)
+            .Include(x => x.Publisher)
             .Include(x => x.BookAuthors)
                 .ThenInclude(x => x.Author)
             .AsSplitQuery()

@@ -6,13 +6,13 @@ public sealed class Order() : AuditableEntity<OrderId>, IAggregateRoot, ISoftDel
 {
     private readonly List<OrderItem> _orderItems = [];
 
-    public Order(BuyerId buyerId, string? note, List<OrderItem> orderItems)
+    public Order(BuyerId buyerId, string? note, IEnumerable<OrderItem> orderItems)
         : this()
     {
         BuyerId = buyerId;
         Note = note;
         Status = Status.New;
-        _orderItems = orderItems;
+        _orderItems = [.. orderItems];
         RegisterDomainEvent(new OrderPlacedEvent(this));
     }
 

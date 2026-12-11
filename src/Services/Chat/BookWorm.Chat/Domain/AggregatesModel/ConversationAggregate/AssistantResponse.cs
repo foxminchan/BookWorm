@@ -3,7 +3,7 @@ using BookWorm.SharedKernel.SeedWork;
 
 namespace BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
 
-public sealed class AssistantResponse : ValueObject
+public readonly record struct AssistantResponse : IValueObject
 {
     public const string DefaultFallbackMessage =
         "I apologize, but I couldn't generate a proper response. Could you please try rephrasing your question?";
@@ -39,11 +39,5 @@ public sealed class AssistantResponse : ValueObject
     public static AssistantResponse Fallback()
     {
         return new(DefaultFallbackMessage, true);
-    }
-
-    protected override IEnumerable<object?> GetEqualityComponents()
-    {
-        yield return Value;
-        yield return IsFallback;
     }
 }

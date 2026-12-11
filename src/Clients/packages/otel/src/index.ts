@@ -38,7 +38,9 @@ export function initializeOpenTelemetry(
 
   const otlpEndpoint =
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT ??
-    process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT;
+    process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT ??
+    process.env.OTEL_EXPORTER_OTLP_METRICS_ENDPOINT ??
+    process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT;
 
   if (!otlpEndpoint) {
     console.warn(

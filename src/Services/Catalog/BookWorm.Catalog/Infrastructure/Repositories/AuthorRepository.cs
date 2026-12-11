@@ -20,6 +20,8 @@ internal sealed class AuthorRepository(CatalogDbContext context) : IAuthorReposi
     {
         return await context
             .Authors.AsNoTracking()
+            .OrderBy(a => a.Name)
+            .ThenBy(a => a.Id)
             .Take(Pagination.DefaultQueryLimit)
             .ToListAsync(cancellationToken);
     }
@@ -34,23 +36,13 @@ internal sealed class AuthorRepository(CatalogDbContext context) : IAuthorReposi
         return await context.Authors.FindAsync([AuthorId.From(id)], cancellationToken);
     }
 
-    public async Task<Author?> FirstOrDefaultAsync(
-        ISpecification<Author> spec,
-        CancellationToken cancellationToken = default
-    )
-    {
-        return await Specification
-            .GetQuery(context.Authors.AsQueryable(), spec)
-            .FirstOrDefaultAsync(cancellationToken);
-    }
-
     public async Task<bool> AnyAsync(
         ISpecification<Author> spec,
         CancellationToken cancellationToken = default
     )
     {
         return await Specification
-            .GetQuery(context.Authors.AsNoTracking(), spec)
+            .GetQuery(context.Authors.AsNoTracking(), spec, true)
             .AnyAsync(cancellationToken);
     }
 }

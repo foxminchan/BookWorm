@@ -106,25 +106,48 @@ internal sealed class BookService(
 
         Dictionary<Guid, BookSummary> summaries = new(bookIds.Length);
         List<Guid> missingIds = [];
+        List<(Guid BookId, Task<MaybeValue<BookSummary>> Task)>? pendingLookups = null;
 
-        var cacheLookups = bookIds.Select(async bookId =>
+        foreach (var bookId in bookIds)
         {
-            var cached = await cache.TryGetAsync<BookSummary>(
+            var lookupTask = cache.TryGetAsync<BookSummary>(
                 CatalogCacheKeys.BookSummary(bookId),
                 token: context.CancellationToken
             );
-            return (bookId, cached);
-        });
 
-        foreach (var (bookId, cached) in await Task.WhenAll(cacheLookups))
-        {
-            if (cached is { HasValue: true, Value: not null })
+            if (lookupTask.IsCompletedSuccessfully)
             {
-                summaries[bookId] = cached.Value;
+                var cached = lookupTask.Result;
+                if (cached is { HasValue: true, Value: not null })
+                {
+                    summaries[bookId] = cached.Value;
+                }
+                else
+                {
+                    missingIds.Add(bookId);
+                }
             }
             else
             {
-                missingIds.Add(bookId);
+                (pendingLookups ??= []).Add((bookId, lookupTask.AsTask()));
+            }
+        }
+
+        if (pendingLookups is not null)
+        {
+            await Task.WhenAll(pendingLookups.Select(static p => p.Task));
+
+            foreach (var (bookId, pendingTask) in pendingLookups)
+            {
+                var cached = await pendingTask;
+                if (cached is { HasValue: true, Value: not null })
+                {
+                    summaries[bookId] = cached.Value;
+                }
+                else
+                {
+                    missingIds.Add(bookId);
+                }
             }
         }
 
@@ -135,23 +158,31 @@ internal sealed class BookService(
                 context.CancellationToken
             );
 
-            List<Task> cacheWrites = new(fetched.Count);
+            List<Task>? pendingWrites = null;
             foreach (var summary in fetched)
             {
                 summaries[(Guid)summary.Id] = summary;
-                cacheWrites.Add(
-                    cache
-                        .SetAsync(
-                            CatalogCacheKeys.BookSummary(summary.Id),
-                            summary,
-                            tags: [CatalogCacheKeys.BookTag],
-                            token: context.CancellationToken
-                        )
-                        .AsTask()
+                var writeTask = cache.SetAsync(
+                    CatalogCacheKeys.BookSummary(summary.Id),
+                    summary,
+                    tags: [CatalogCacheKeys.BookTag],
+                    token: context.CancellationToken
                 );
+
+                if (writeTask.IsCompletedSuccessfully)
+                {
+                    writeTask.GetAwaiter().GetResult();
+                }
+                else
+                {
+                    (pendingWrites ??= []).Add(writeTask.AsTask());
+                }
             }
 
-            await Task.WhenAll(cacheWrites);
+            if (pendingWrites is not null)
+            {
+                await Task.WhenAll(pendingWrites);
+            }
         }
 
         var ordered = bookIds.Where(summaries.ContainsKey).Select(id => summaries[id]).ToArray();

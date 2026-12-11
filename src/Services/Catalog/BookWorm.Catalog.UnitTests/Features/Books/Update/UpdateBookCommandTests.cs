@@ -20,7 +20,7 @@ public sealed class UpdateBookCommandTests
 
         var repository = new Mock<IBookRepository>();
         repository
-            .Setup(x => x.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
         repository
             .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
@@ -46,8 +46,8 @@ public sealed class UpdateBookCommandTests
         // Assert
         book.Name.ShouldBe("Updated Name");
         book.Description.ShouldBe("Updated Description");
-        book.Price?.OriginalPrice.ShouldBe(19.99m);
-        book.Price?.DiscountPrice.ShouldBe(9.99m);
+        book.Price.OriginalPrice.ShouldBe(19.99m);
+        book.Price.DiscountPrice.ShouldBe(9.99m);
         ((Guid)(CategoryId)book.CategoryId!).ShouldBe(command.CategoryId);
         ((Guid)(PublisherId)book.PublisherId!).ShouldBe(command.PublisherId);
         book.BookAuthors.Select(x => (Guid)x.AuthorId).ShouldBe(command.AuthorIds);
@@ -63,7 +63,9 @@ public sealed class UpdateBookCommandTests
         // Arrange
         var repository = new Mock<IBookRepository>();
         repository
-            .Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Setup(x =>
+                x.GetByIdForUpdateAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync((Book?)null);
 
         var command = new UpdateBookCommand
@@ -99,8 +101,8 @@ public sealed class UpdateBookCommandTests
         book.Update(
             book.Name!,
             book.Description,
-            book.Price?.OriginalPrice ?? 0,
-            book.Price?.DiscountPrice,
+            book.Price.OriginalPrice,
+            book.Price.DiscountPrice,
             "existing-image.jpg",
             CategoryId.From((Guid)(CategoryId)book.CategoryId!),
             PublisherId.From((Guid)(PublisherId)book.PublisherId!),
@@ -109,7 +111,7 @@ public sealed class UpdateBookCommandTests
 
         var repository = new Mock<IBookRepository>();
         repository
-            .Setup(x => x.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
 
         repository
@@ -121,8 +123,8 @@ public sealed class UpdateBookCommandTests
             Id = (Guid)book.Id,
             Name = book.Name!,
             Description = book.Description!,
-            Price = book.Price?.OriginalPrice ?? 0,
-            PriceSale = book.Price?.DiscountPrice,
+            Price = book.Price.OriginalPrice,
+            PriceSale = book.Price.DiscountPrice,
             CategoryId = (Guid)(book.CategoryId ?? CategoryId.From(Guid.CreateVersion7())),
             PublisherId = (Guid)(book.PublisherId ?? PublisherId.From(Guid.CreateVersion7())),
             AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
@@ -147,8 +149,8 @@ public sealed class UpdateBookCommandTests
         book.Update(
             book.Name!,
             book.Description!,
-            book.Price?.OriginalPrice ?? 0,
-            book.Price?.DiscountPrice,
+            book.Price.OriginalPrice,
+            book.Price.DiscountPrice,
             "existing-image.jpg",
             CategoryId.From((Guid)(CategoryId)book.CategoryId!),
             PublisherId.From((Guid)(PublisherId)book.PublisherId!),
@@ -157,7 +159,7 @@ public sealed class UpdateBookCommandTests
 
         var repository = new Mock<IBookRepository>();
         repository
-            .Setup(x => x.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
 
         repository
@@ -169,8 +171,8 @@ public sealed class UpdateBookCommandTests
             Id = (Guid)book.Id,
             Name = book.Name!,
             Description = book.Description!,
-            Price = book.Price?.OriginalPrice ?? 0,
-            PriceSale = book.Price?.DiscountPrice,
+            Price = book.Price.OriginalPrice,
+            PriceSale = book.Price.DiscountPrice,
             CategoryId = (Guid)(CategoryId)book.CategoryId!,
             PublisherId = (Guid)(PublisherId)book.PublisherId!,
             AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
@@ -195,8 +197,8 @@ public sealed class UpdateBookCommandTests
         book.Update(
             book.Name!,
             book.Description,
-            book.Price?.OriginalPrice ?? 0,
-            book.Price?.DiscountPrice,
+            book.Price.OriginalPrice,
+            book.Price.DiscountPrice,
             "existing-image.jpg",
             CategoryId.From((Guid)(CategoryId)book.CategoryId!),
             PublisherId.From((Guid)(PublisherId)book.PublisherId!),
@@ -205,7 +207,7 @@ public sealed class UpdateBookCommandTests
 
         var repository = new Mock<IBookRepository>();
         repository
-            .Setup(x => x.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
 
         repository
@@ -217,8 +219,8 @@ public sealed class UpdateBookCommandTests
             Id = (Guid)book.Id,
             Name = book.Name ?? string.Empty,
             Description = book.Description!,
-            Price = book.Price?.OriginalPrice ?? 0,
-            PriceSale = book.Price?.DiscountPrice,
+            Price = book.Price.OriginalPrice,
+            PriceSale = book.Price.DiscountPrice,
             CategoryId = (Guid)(book.CategoryId ?? CategoryId.From(Guid.CreateVersion7())),
             PublisherId = (Guid)(book.PublisherId ?? PublisherId.From(Guid.CreateVersion7())),
             AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
@@ -242,7 +244,7 @@ public sealed class UpdateBookCommandTests
 
         var repository = new Mock<IBookRepository>();
         repository
-            .Setup(x => x.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
 
         var command = new UpdateBookCommand
@@ -250,7 +252,7 @@ public sealed class UpdateBookCommandTests
             Id = (Guid)book.Id,
             Name = book.Name ?? string.Empty,
             Description = book.Description!,
-            Price = book.Price?.OriginalPrice ?? 0,
+            Price = book.Price.OriginalPrice,
             CategoryId = (Guid)(book.CategoryId ?? CategoryId.From(Guid.CreateVersion7())),
             PublisherId = (Guid)(book.PublisherId ?? PublisherId.From(Guid.CreateVersion7())),
             AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
@@ -278,8 +280,8 @@ public sealed class UpdateBookCommandTests
         book.Update(
             book.Name!,
             book.Description,
-            book.Price?.OriginalPrice ?? 0,
-            book.Price?.DiscountPrice,
+            book.Price.OriginalPrice,
+            book.Price.DiscountPrice,
             "existing-image.jpg",
             CategoryId.From((Guid)(CategoryId)book.CategoryId!),
             PublisherId.From((Guid)(PublisherId)book.PublisherId!),
@@ -288,7 +290,7 @@ public sealed class UpdateBookCommandTests
 
         var repository = new Mock<IBookRepository>();
         repository
-            .Setup(x => x.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
         repository
             .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
@@ -299,7 +301,7 @@ public sealed class UpdateBookCommandTests
             Id = (Guid)book.Id,
             Name = book.Name!,
             Description = book.Description!,
-            Price = book.Price?.OriginalPrice ?? 0,
+            Price = book.Price.OriginalPrice,
             CategoryId = (Guid)(CategoryId)book.CategoryId!,
             PublisherId = (Guid)(PublisherId)book.PublisherId!,
             AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
@@ -322,7 +324,9 @@ public sealed class UpdateBookCommandTests
         // Arrange
         var repository = new Mock<IBookRepository>();
         repository
-            .Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Setup(x =>
+                x.GetByIdForUpdateAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync((Book?)null);
 
         var blobService = new Mock<IBlobService>();

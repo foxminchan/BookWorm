@@ -7,6 +7,8 @@ namespace BookWorm.Chassis.AI.Middlewares;
 
 internal static class PIIMiddleware
 {
+    private const int MaxConcurrency = 8;
+
     public static Func<
         IEnumerable<ChatMessage>,
         ChatOptions?,
@@ -84,39 +86,78 @@ internal static class PIIMiddleware
         CancellationToken cancellationToken
     )
     {
-        return await Task.WhenAll(
-            messages.Select(async message =>
+        var messageList = messages as IReadOnlyList<ChatMessage> ?? [.. messages];
+        if (messageList.Count == 0)
+        {
+            return [];
+        }
+
+        var result = new ChatMessage[messageList.Count];
+        List<(int MessageIndex, int ContentIndex, TextContent Content)> workItems = [];
+
+        for (var i = 0; i < messageList.Count; i++)
+        {
+            var message = messageList[i];
+            if (message.Role == ChatRole.System)
             {
-                if (message.Role == ChatRole.System)
+                result[i] = message;
+                continue;
+            }
+
+            var anonymizedMessage = message.Clone();
+            anonymizedMessage.Contents = [.. message.Contents];
+            result[i] = anonymizedMessage;
+
+            for (var j = 0; j < anonymizedMessage.Contents.Count; j++)
+            {
+                if (anonymizedMessage.Contents[j] is TextContent textContent)
                 {
-                    return message;
+                    workItems.Add((i, j, textContent));
                 }
+            }
+        }
 
-                var anonymizedMessage = message.Clone();
-                var contents = await Task.WhenAll(
-                    message.Contents.Select(async content =>
-                    {
-                        if (content is TextContent textContent)
-                        {
-                            var anonymizedText = await presidioService.AnonymizeAsync(
-                                textContent.Text,
-                                cancellationToken
-                            );
+        if (workItems.Count == 0)
+        {
+            return result;
+        }
 
-                            return GuardrailMiddleware.CreateTextContent(
-                                textContent,
-                                anonymizedText
-                            );
-                        }
+        if (workItems.Count == 1)
+        {
+            var item = workItems[0];
+            var anonymizedText = await presidioService.AnonymizeAsync(
+                item.Content.Text,
+                cancellationToken
+            );
+            result[item.MessageIndex].Contents[item.ContentIndex] =
+                GuardrailMiddleware.CreateTextContent(item.Content, anonymizedText);
+            return result;
+        }
 
-                        return content;
-                    })
-                );
+        var anonymized = new TextContent[workItems.Count];
 
-                anonymizedMessage.Contents = [.. contents];
-                return anonymizedMessage;
-            })
+        await Parallel.ForEachAsync(
+            Enumerable.Range(0, workItems.Count),
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = MaxConcurrency,
+                CancellationToken = cancellationToken,
+            },
+            async (index, ct) =>
+            {
+                var (_, _, content) = workItems[index];
+                var anonymizedText = await presidioService.AnonymizeAsync(content.Text, ct);
+                anonymized[index] = GuardrailMiddleware.CreateTextContent(content, anonymizedText);
+            }
         );
+
+        for (var i = 0; i < workItems.Count; i++)
+        {
+            var (messageIndex, contentIndex, _) = workItems[i];
+            result[messageIndex].Contents[contentIndex] = anonymized[i];
+        }
+
+        return result;
     }
 }
 

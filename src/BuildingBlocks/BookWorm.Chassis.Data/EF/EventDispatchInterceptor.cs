@@ -77,6 +77,33 @@ internal sealed class EventDispatchInterceptor(IDomainEventDispatcher dispatcher
         return base.SaveChangesFailedAsync(eventData, cancellationToken);
     }
 
+    public override Task SaveChangesCanceledAsync(
+        DbContextEventData eventData,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (eventData.Context is { } ctx)
+        {
+            _pendingEntities.TryRemove(ctx, out _);
+        }
+
+        return base.SaveChangesCanceledAsync(eventData, cancellationToken);
+    }
+
+    public override ValueTask<InterceptionResult> ThrowingConcurrencyExceptionAsync(
+        ConcurrencyExceptionEventData eventData,
+        InterceptionResult result,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (!result.IsSuppressed && eventData.Context is { } ctx)
+        {
+            _pendingEntities.TryRemove(ctx, out _);
+        }
+
+        return base.ThrowingConcurrencyExceptionAsync(eventData, result, cancellationToken);
+    }
+
     private static ImmutableList<IHasDomainEvents> CollectEntitiesWithEvents(DbContext ctx)
     {
         return

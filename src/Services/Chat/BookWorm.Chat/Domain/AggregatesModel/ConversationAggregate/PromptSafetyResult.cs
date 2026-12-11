@@ -3,7 +3,7 @@ using BookWorm.SharedKernel.SeedWork;
 
 namespace BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
 
-public sealed class PromptSafetyResult : ValueObject
+public readonly record struct PromptSafetyResult : IValueObject
 {
     private PromptSafetyResult(bool isSafe, string? violationReason, string? violationCategory)
     {
@@ -40,12 +40,5 @@ public sealed class PromptSafetyResult : ValueObject
         return string.IsNullOrWhiteSpace(reason)
             ? throw new ChatDomainException("Violation reason is required when prompt is unsafe.")
             : new(false, reason, category);
-    }
-
-    protected override IEnumerable<object?> GetEqualityComponents()
-    {
-        yield return IsSafe;
-        yield return ViolationReason;
-        yield return ViolationCategory;
     }
 }

@@ -1,9 +1,7 @@
-using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Utilities.Guards;
 
 namespace BookWorm.Rating.Features.Delete;
 
-[Transactional]
 public sealed record DeleteFeedbackCommand(FeedbackId Id, Guid? BookId = null) : ICommand;
 
 internal sealed class DeleteFeedbackHandler(IFeedbackRepository repository)

@@ -20,11 +20,13 @@ internal sealed class FeedbackCreatedIntegrationEventHandler(
             nameof(FeedbackCreatedIntegrationEventHandler),
             async ct =>
             {
-                var book = await repository.GetByIdAsync(@event.BookId, ct);
+                var book = await repository.GetByIdForUpdateAsync(
+                    @event.BookId,
+                    cancellationToken: ct
+                );
 
                 if (book is null)
                 {
-                    await repository.UnitOfWork.SaveEntitiesAsync(ct);
                     return new BookUpdatedRatingFailedIntegrationEvent(@event.FeedbackId);
                 }
 

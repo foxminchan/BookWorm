@@ -7,7 +7,7 @@ public sealed class WhereExpression<T>
 {
     public WhereExpression(Expression<Func<T, bool>> filter)
     {
-        _ = filter ?? throw new ArgumentNullException(nameof(filter));
+        ArgumentNullException.ThrowIfNull(filter);
 
         Filter = filter;
     }
