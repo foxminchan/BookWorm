@@ -59,7 +59,7 @@ export default function BasketItem({
                 className="text-muted-foreground hover:text-destructive"
                 aria-label={`Remove ${item.name} from basket`}
               >
-                <Trash2 className="size-5" aria-hidden="true" />
+                <Trash2 className="size-5" />
               </Button>
             </div>
             <p className="text-muted-foreground text-sm">Hardcover</p>

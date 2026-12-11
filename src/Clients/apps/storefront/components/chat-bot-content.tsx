@@ -272,7 +272,7 @@ const ChatBotContentInner = forwardRef<ChatBotRef>(
                 : "You are offline"
             }
           >
-            <WifiOff className="size-3" aria-hidden="true" />
+            <WifiOff className="size-3" />
             <span>Offline</span>
             {queueSize > 0 && <span>({queueSize} queued)</span>}
           </output>
@@ -285,7 +285,7 @@ const ChatBotContentInner = forwardRef<ChatBotRef>(
             role="alert"
             aria-live="assertive"
           >
-            <Clock className="size-4" aria-hidden="true" />
+            <Clock className="size-4" />
             <span>{uiState.rateLimitWarning}</span>
           </div>
         )}

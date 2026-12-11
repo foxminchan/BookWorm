@@ -118,10 +118,7 @@ export function BookCard({
                 {book.category?.name}
               </p>
               <div className="flex items-center gap-0.5 text-xs">
-                <Star
-                  className="fill-primary text-primary size-3"
-                  aria-hidden="true"
-                />
+                <Star className="fill-primary text-primary size-3" />
                 <span>{ratingText}</span>
               </div>
             </div>

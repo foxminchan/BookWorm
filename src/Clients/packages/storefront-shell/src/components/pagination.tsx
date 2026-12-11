@@ -121,14 +121,14 @@ export function Pagination({
         targetPage: 1,
         disabled: currentPage === 1,
         ariaLabel: "Go to first page",
-        children: <ChevronsLeft className="size-4" aria-hidden="true" />,
+        children: <ChevronsLeft className="size-4" />,
       })}
 
       {renderControl({
         targetPage: currentPage - 1,
         disabled: currentPage === 1,
         ariaLabel: "Go to previous page",
-        children: <ChevronLeft className="size-4" aria-hidden="true" />,
+        children: <ChevronLeft className="size-4" />,
       })}
 
       <div className="flex items-center gap-2">
@@ -150,14 +150,14 @@ export function Pagination({
         targetPage: currentPage + 1,
         disabled: currentPage === totalPages,
         ariaLabel: "Go to next page",
-        children: <ChevronRight className="size-4" aria-hidden="true" />,
+        children: <ChevronRight className="size-4" />,
       })}
 
       {renderControl({
         targetPage: totalPages,
         disabled: currentPage === totalPages,
         ariaLabel: `Go to last page, page ${totalPages}`,
-        children: <ChevronsRight className="size-4" aria-hidden="true" />,
+        children: <ChevronsRight className="size-4" />,
       })}
     </nav>
   );

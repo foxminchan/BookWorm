@@ -40,7 +40,7 @@ export default function FeaturedBooksSection() {
           <Button
             render={
               <Link href="/shop">
-                View All <ArrowRight className="size-4" aria-hidden="true" />
+                View All <ArrowRight className="size-4" />
               </Link>
             }
             nativeButton={false}

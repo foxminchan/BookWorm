@@ -15,7 +15,7 @@ export default function OrdersEmptyState({
   return (
     <div className="bg-background border-border border p-16 text-center">
       <div className="bg-secondary mx-auto mb-6 flex size-20 items-center justify-center rounded-full">
-        <Package className="text-muted-foreground size-10" aria-hidden="true" />
+        <Package className="text-muted-foreground size-10" />
       </div>
       <h2 className="mb-3 font-serif text-2xl font-medium">No Orders Found</h2>
       <p className="text-muted-foreground mx-auto mb-8 max-w-sm">

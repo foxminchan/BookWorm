@@ -60,7 +60,6 @@ export default function ProductInfo({
                   ? "fill-primary text-primary"
                   : "text-muted-foreground/30",
               )}
-              aria-hidden="true"
             />
           ))}
           <span

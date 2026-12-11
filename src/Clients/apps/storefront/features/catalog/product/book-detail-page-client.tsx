@@ -243,7 +243,7 @@ export default function BookDetailPageClient({
           className="text-muted-foreground hover:text-primary mb-8 inline-flex items-center text-sm transition-colors"
           rel="prev"
         >
-          <ArrowLeft className="mr-2 size-4" aria-hidden="true" /> Back to Shop
+          <ArrowLeft className="mr-2 size-4" /> Back to Shop
         </Link>
 
         <ProductSection

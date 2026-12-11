@@ -114,10 +114,7 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
-        <Search
-          className="text-foreground/60 size-4 md:size-5"
-          aria-hidden="true"
-        />
+        <Search className="text-foreground/60 size-4 md:size-5" />
       </Button>
       {isOpen && (
         <div className="bg-background border-foreground/10 animate-in fade-in slide-in-from-top-2 absolute top-full right-0 mt-2 w-48 rounded-lg border p-2 shadow-lg duration-200 md:w-64">
@@ -178,10 +175,7 @@ export function MobileSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
       <Label htmlFor="mobile-search-input" className="sr-only">
         Search books
       </Label>
-      <Search
-        className="text-foreground/60 pointer-events-none size-4 shrink-0"
-        aria-hidden="true"
-      />
+      <Search className="text-foreground/60 pointer-events-none size-4 shrink-0" />
       <FormischField of={form} path={["search"]}>
         {(field) => (
           <Field className="flex-1">

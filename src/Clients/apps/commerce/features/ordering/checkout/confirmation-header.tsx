@@ -12,10 +12,7 @@ export default function ConfirmationHeader({
       <div className="flex justify-center">
         <div className="relative">
           <div className="bg-primary/10 flex size-24 animate-pulse items-center justify-center rounded-full motion-reduce:animate-none">
-            <CheckCircle2
-              className="text-primary animate-in zoom-in size-12 duration-200 motion-reduce:animate-none"
-              aria-hidden="true"
-            />
+            <CheckCircle2 className="text-primary animate-in zoom-in size-12 duration-200 motion-reduce:animate-none" />
           </div>
         </div>
       </div>

@@ -124,7 +124,7 @@ export function MobileBottomNav() {
           aria-expanded={isMenuOpen}
           title="More options"
         >
-          <Menu className="size-5" aria-hidden="true" />
+          <Menu className="size-5" />
           <span className="text-[10px]">More</span>
         </Button>
       </nav>

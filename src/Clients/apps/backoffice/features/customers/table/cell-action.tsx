@@ -47,7 +47,7 @@ export function CellAction({ customer }: CellActionProps) {
           disabled={deleteCustomerMutation.isPending}
           aria-label={`Delete ${customer.name ?? "customer"}`}
         >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          <Trash2 className="h-4 w-4" />
         </Button>
       </div>
 

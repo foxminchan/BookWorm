@@ -9,10 +9,7 @@ export default function OrdersErrorState() {
       role="alert"
     >
       <div className="bg-secondary mx-auto mb-6 flex size-20 items-center justify-center rounded-full">
-        <AlertTriangle
-          className="text-muted-foreground size-10"
-          aria-hidden="true"
-        />
+        <AlertTriangle className="text-muted-foreground size-10" />
       </div>
       <h2 className="mb-3 font-serif text-2xl font-medium">
         Error Loading Orders

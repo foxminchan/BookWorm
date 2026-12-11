@@ -15,10 +15,7 @@ export function SearchInput({ value, onChange }: SearchInputProps) {
       <label htmlFor="book-search" className="sr-only">
         Search books by title or author
       </label>
-      <Search
-        className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
-        aria-hidden="true"
-      />
+      <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
       <Input
         id="book-search"
         type="text"

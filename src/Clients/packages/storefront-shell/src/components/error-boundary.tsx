@@ -39,13 +39,13 @@ export function StorefrontErrorBoundary({
             onClick={reset}
             className="shadow-primary/20 gap-2 rounded-full px-8 shadow-lg"
           >
-            <RotateCcw className="size-5" aria-hidden="true" />
+            <RotateCcw className="size-5" />
             Try Again
           </Button>
           <Button
             render={
               <Link href="/">
-                <Home className="size-5" aria-hidden="true" />
+                <Home className="size-5" />
                 Return Home
               </Link>
             }

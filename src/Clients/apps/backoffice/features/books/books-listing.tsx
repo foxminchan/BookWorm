@@ -59,7 +59,7 @@ export function BooksListing() {
         <Button
           render={
             <Link href="/books/new">
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <Plus className="h-4 w-4" />
               Add New Book
             </Link>
           }

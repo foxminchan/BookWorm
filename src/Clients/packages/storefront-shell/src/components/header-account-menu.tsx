@@ -52,7 +52,7 @@ export function HeaderAccountMenu({ isAccountActive }: HeaderAccountMenuProps) {
         aria-expanded={isOpen}
         aria-haspopup="true"
       >
-        <User className="size-4 md:size-5" aria-hidden="true" />
+        <User className="size-4 md:size-5" />
         <span className="sr-only">Account</span>
       </Button>
 

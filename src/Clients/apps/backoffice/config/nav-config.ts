@@ -7,7 +7,7 @@ import {
   ShoppingCart,
   Star,
   Tag,
-  UsersIcon,
+  Users,
 } from "lucide-react";
 
 type BackofficeNavItem = {
@@ -41,7 +41,7 @@ export const BACKOFFICE_NAV_GROUPS: readonly BackofficeNavGroup[] = [
   {
     title: "Ordering",
     items: [
-      { href: "/customers", icon: UsersIcon, label: "Customers" },
+      { href: "/customers", icon: Users, label: "Customers" },
       { href: "/orders", icon: ShoppingCart, label: "Orders" },
     ],
   },

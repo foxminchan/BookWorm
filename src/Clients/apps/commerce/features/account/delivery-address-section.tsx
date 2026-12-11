@@ -87,7 +87,7 @@ export default function DeliveryAddressSection({
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="bg-primary/10 flex size-10 items-center justify-center rounded-lg">
-            <MapPin className="text-primary size-5" aria-hidden="true" />
+            <MapPin className="text-primary size-5" />
           </div>
           <h3 className="font-serif text-xl font-semibold">Delivery Address</h3>
         </div>
@@ -98,7 +98,7 @@ export default function DeliveryAddressSection({
             onClick={handleEditAddress}
             className="text-primary hover:text-primary hover:bg-primary/5 gap-2"
           >
-            <Edit2 className="size-4" aria-hidden="true" />
+            <Edit2 className="size-4" />
             <span>Edit</span>
           </Button>
         )}
@@ -163,9 +163,9 @@ export default function DeliveryAddressSection({
               disabled={isPending}
             >
               {isPending ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="size-4 animate-spin" />
               ) : (
-                <Save className="size-4" aria-hidden="true" />
+                <Save className="size-4" />
               )}
               {isPending ? "Saving..." : "Save Address"}
             </Button>
@@ -176,7 +176,7 @@ export default function DeliveryAddressSection({
               className="gap-2 bg-transparent"
               disabled={isPending}
             >
-              <X className="size-4" aria-hidden="true" />
+              <X className="size-4" />
               Cancel
             </Button>
           </div>

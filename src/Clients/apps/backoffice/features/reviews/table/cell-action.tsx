@@ -48,7 +48,7 @@ export function CellAction({ feedback }: CellActionProps) {
           disabled={deleteFeedbackMutation.isPending}
           aria-label={`Delete review with ${feedback.rating} star rating`}
         >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          <Trash2 className="h-4 w-4" />
         </Button>
       </div>
 
