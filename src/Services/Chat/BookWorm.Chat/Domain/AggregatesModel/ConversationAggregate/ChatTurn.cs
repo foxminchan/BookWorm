@@ -20,7 +20,6 @@ public sealed class ChatTurn() : Entity
 
     internal static ChatTurn CreateAccepted(UserPrompt prompt)
     {
-        ArgumentNullException.ThrowIfNull(prompt);
         return new(prompt, null);
     }
 
@@ -33,8 +32,6 @@ public sealed class ChatTurn() : Entity
 
     internal void AttachResponse(AssistantResponse response)
     {
-        ArgumentNullException.ThrowIfNull(response);
-
         if (IsRejected)
         {
             throw new ChatDomainException(

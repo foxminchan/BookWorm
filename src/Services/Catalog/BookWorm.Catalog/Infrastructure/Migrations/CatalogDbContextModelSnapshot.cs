@@ -41,6 +41,9 @@ namespace BookWorm.Catalog.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_authors");
 
+                    b.HasIndex("Name")
+                        .HasDatabaseName("ix_authors_name");
+
                     b.ToTable("authors", (string)null);
                 });
 
@@ -135,13 +138,15 @@ namespace BookWorm.Catalog.Infrastructure.Migrations
                         .HasDatabaseName("ix_books_category_id");
 
                     b.HasIndex("Name")
-                        .HasDatabaseName("ix_books_name");
+                        .HasDatabaseName("ix_books_name")
+                        .HasFilter("is_deleted = false");
 
                     b.HasIndex("PublisherId")
                         .HasDatabaseName("ix_books_publisher_id");
 
                     b.HasIndex("Status")
-                        .HasDatabaseName("ix_books_status");
+                        .HasDatabaseName("ix_books_status")
+                        .HasFilter("is_deleted = false");
 
                     b.ToTable("books", (string)null);
                 });
@@ -170,6 +175,10 @@ namespace BookWorm.Catalog.Infrastructure.Migrations
 
                     b.HasIndex("BookId")
                         .HasDatabaseName("ix_book_authors_book_id");
+
+                    b.HasIndex("BookId", "AuthorId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_book_authors_book_id_author_id");
 
                     b.ToTable("book_authors", (string)null);
                 });

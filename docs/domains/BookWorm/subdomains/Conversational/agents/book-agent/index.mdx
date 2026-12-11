@@ -153,7 +153,7 @@ Book Agent merges verified catalog identifiers into structured storefront UI car
 </Admonition>
 
 :::warning
-**Identity Isolation & Least Privilege:** Outbound tool calls to [[service|mcp-server]] and A2A handoffs to [[agent|rating-agent]] execute under [[service|chat-api]]'s Entra Agent Identity via On-Behalf-Of (OBO) delegation in Azure publish mode, isolating agent permissions from end-user and parent service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
+**Identity Isolation & Least Privilege:** Outbound calls to [[service|mcp-server]] and handoffs to [[agent|rating-agent]] use [[service|chat-api]]'s Entra Agent Identity via OBO delegation in Azure publish mode. This isolates agent permissions from end-user and parent service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
 :::
 
 <Accordion title="Fallback Behavior & Evaluation Criteria">

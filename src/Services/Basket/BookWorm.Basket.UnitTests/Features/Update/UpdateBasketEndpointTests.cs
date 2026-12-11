@@ -39,7 +39,7 @@ public sealed class UpdateBasketEndpointTests
     public async Task GivenSenderThrowsException_WhenHandlingRequest_ThenShouldPropagateException()
     {
         // Arrange
-        var command = new UpdateBasketCommand(new());
+        var command = new UpdateBasketCommand([]);
         var expectedException = new InvalidOperationException("Test exception");
 
         _senderMock

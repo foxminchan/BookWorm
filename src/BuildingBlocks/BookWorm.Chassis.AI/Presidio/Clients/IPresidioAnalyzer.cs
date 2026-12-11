@@ -2,7 +2,7 @@ using Refit;
 
 namespace BookWorm.Chassis.AI.Presidio.Clients;
 
-public interface IPresidioAnalyzer
+internal interface IPresidioAnalyzer
 {
     [Post("/analyze")]
     Task<AnalyzerResponse[]> AnalyzeAsync(

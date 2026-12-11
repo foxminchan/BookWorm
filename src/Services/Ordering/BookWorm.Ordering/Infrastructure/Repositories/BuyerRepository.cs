@@ -15,7 +15,23 @@ internal sealed class BuyerRepository(OrderingDbContext context) : IBuyerReposit
 
     public async Task<Buyer?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await _context.Buyers.FindAsync([BuyerId.From(id)], cancellationToken);
+        var buyerId = BuyerId.From(id);
+        return await EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+            _context.Buyers.AsNoTracking().Where(b => b.Id == buyerId),
+            cancellationToken
+        );
+    }
+
+    public async Task<Buyer?> GetByIdForUpdateAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var buyerId = BuyerId.From(id);
+        return await EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+            _context.Buyers.AsTracking().Where(b => b.Id == buyerId),
+            cancellationToken
+        );
     }
 
     public async Task<Buyer> AddAsync(Buyer buyer, CancellationToken cancellationToken = default)
@@ -41,6 +57,16 @@ internal sealed class BuyerRepository(OrderingDbContext context) : IBuyerReposit
             _context.Buyers.AsNoTracking(),
             cancellationToken
         );
+    }
+
+    public async Task<bool> DeleteByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var buyerId = BuyerId.From(id);
+        var affectedRows = await _context
+            .Buyers.Where(b => b.Id == buyerId)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        return affectedRows > 0;
     }
 
     public void Delete(Buyer buyer)

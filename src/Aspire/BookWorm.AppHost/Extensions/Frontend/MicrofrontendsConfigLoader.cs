@@ -49,7 +49,7 @@ internal static partial class MicrofrontendsConfigLoader
                 "Failed to deserialize microfrontends configuration."
             );
 
-        if (config.Applications is null || config.Applications.Count == 0)
+        if (config.Applications is not { Count: > 0 })
         {
             return [];
         }

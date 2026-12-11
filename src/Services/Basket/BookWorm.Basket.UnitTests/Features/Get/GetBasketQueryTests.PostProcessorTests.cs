@@ -57,21 +57,25 @@ public sealed class GetBasketPostProcessorTests
             .ReturnsAsync(booksResponse);
 
         // Act
-        await _handler.Handle(query, (_, _) => new(_basketDto), CancellationToken.None);
+        var result = await _handler.Handle(
+            query,
+            (_, _) => new(_basketDto),
+            CancellationToken.None
+        );
 
         // Assert
         _bookServiceMock.Verify(
             x => x.GetBooksByIdsAsync(_bookIds, It.IsAny<CancellationToken>()),
             Times.Once
         );
-        _basketDto.Items[0].Name.ShouldBe("Book 1");
-        _basketDto.Items[0].Price.ShouldBe(19.99m);
-        _basketDto.Items[0].PriceSale.ShouldBe(15.99m);
-        _basketDto.Items[1].Name.ShouldBe("Book 2");
-        _basketDto.Items[1].Price.ShouldBe(29.99m);
-        _basketDto.Items[1].PriceSale.ShouldBe(0);
-        _basketDto.Items[0].Quantity.ShouldBe(2);
-        _basketDto.Items[1].Quantity.ShouldBe(1);
+        result.Items[0].Name.ShouldBe("Book 1");
+        result.Items[0].Price.ShouldBe(19.99m);
+        result.Items[0].PriceSale.ShouldBe(15.99m);
+        result.Items[1].Name.ShouldBe("Book 2");
+        result.Items[1].Price.ShouldBe(29.99m);
+        result.Items[1].PriceSale.ShouldBe(0);
+        result.Items[0].Quantity.ShouldBe(2);
+        result.Items[1].Quantity.ShouldBe(1);
     }
 
     [Test]
@@ -89,10 +93,14 @@ public sealed class GetBasketPostProcessorTests
             .ReturnsAsync(booksResponse);
 
         // Act
-        await _handler.Handle(query, (_, _) => new(originalBasketDto), CancellationToken.None);
+        var result = await _handler.Handle(
+            query,
+            (_, _) => new(originalBasketDto),
+            CancellationToken.None
+        );
 
         // Assert
-        var updatedItems = originalBasketDto.Items;
+        var updatedItems = result.Items;
         updatedItems.ShouldNotBeNull();
         updatedItems.Count.ShouldBe(2);
         updatedItems[0].Name.ShouldBe("Book 1");
@@ -112,11 +120,15 @@ public sealed class GetBasketPostProcessorTests
             .ReturnsAsync(booksResponse);
 
         // Act
-        await _handler.Handle(query, (_, _) => new(_basketDto), CancellationToken.None);
+        var result = await _handler.Handle(
+            query,
+            (_, _) => new(_basketDto),
+            CancellationToken.None
+        );
 
         // Assert
-        _basketDto.Items[0].Name.ShouldBeNull();
-        _basketDto.Items[1].Name.ShouldBeNull();
+        result.Items[0].Name.ShouldBeNull();
+        result.Items[1].Name.ShouldBeNull();
     }
 
     [Test]
@@ -130,9 +142,14 @@ public sealed class GetBasketPostProcessorTests
         );
 
         // Act
-        await _handler.Handle(query, (_, _) => new(emptyBasket), CancellationToken.None);
+        var result = await _handler.Handle(
+            query,
+            (_, _) => new(emptyBasket),
+            CancellationToken.None
+        );
 
         // Assert
+        result.ShouldBe(emptyBasket);
         _bookServiceMock.Verify(
             x => x.GetBooksByIdsAsync(It.IsAny<List<string>>(), It.IsAny<CancellationToken>()),
             Times.Never

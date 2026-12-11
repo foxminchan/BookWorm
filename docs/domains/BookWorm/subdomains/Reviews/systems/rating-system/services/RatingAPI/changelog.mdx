@@ -23,7 +23,7 @@ badges:
 
 ### 2026-11-19 — PostgreSQL to Azure Cosmos DB Migration
 
-- Migrated `[[container|rating-database]]` from PostgreSQL (removing EF Core migrations and relational outbox tables) to Azure Cosmos DB (`ratingdb` / `feedbacks` container partitioned by `/bookId`) in commit `4cd31e716`, superseding [[adr|adr-001-postgresql-feedback-system-of-record]] and aligning with [[adr|adr-bw-019-polyglot-persistence-strategy]].
+- Migrated `[[container|rating-database]]` from PostgreSQL to Azure Cosmos DB (`ratingdb` / `feedbacks`, partitioned by `/bookId`) in commit `4cd31e716`. This change supersedes [[adr|adr-001-postgresql-feedback-system-of-record]] and aligns with [[adr|adr-bw-019-polyglot-persistence-strategy]].
 
 ### 2026-11-01 — Multi-Turn Summarization Workflow
 

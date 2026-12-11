@@ -20,10 +20,31 @@ internal sealed class BookRepository(CatalogDbContext context) : IBookRepository
     {
         var bookId = BookId.From(id);
         return await context
-            .Books.Include(b => b.BookAuthors)
+            .Books.IgnoreAutoIncludes()
+            .AsNoTracking()
+            .Include(b => b.Category)
+            .Include(b => b.Publisher)
+            .Include(b => b.BookAuthors)
                 .ThenInclude(ba => ba.Author)
             .AsSplitQuery()
             .FirstOrDefaultAsync(b => b.Id == bookId, cancellationToken);
+    }
+
+    public async Task<Book?> GetByIdForUpdateAsync(
+        Guid id,
+        bool includeAuthors = false,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var bookId = BookId.From(id);
+        var query = context.Books.IgnoreAutoIncludes().AsTracking();
+
+        if (includeAuthors)
+        {
+            query = query.Include(b => b.BookAuthors);
+        }
+
+        return await query.FirstOrDefaultAsync(b => b.Id == bookId, cancellationToken);
     }
 
     public async Task<BookSummary?> GetSummaryByIdAsync(
@@ -39,8 +60,8 @@ internal sealed class BookRepository(CatalogDbContext context) : IBookRepository
             .Select(book => new BookSummary(
                 book.Id,
                 book.Name,
-                book.Price != null ? book.Price.OriginalPrice : null,
-                book.Price != null ? book.Price.DiscountPrice : null,
+                book.Price.OriginalPrice,
+                book.Price.DiscountPrice,
                 book.Status
             ))
             .FirstOrDefaultAsync(cancellationToken);
@@ -56,8 +77,8 @@ internal sealed class BookRepository(CatalogDbContext context) : IBookRepository
             .Select(book => new BookSummary(
                 book.Id,
                 book.Name,
-                book.Price != null ? book.Price.OriginalPrice : null,
-                book.Price != null ? book.Price.DiscountPrice : null,
+                book.Price.OriginalPrice,
+                book.Price.DiscountPrice,
                 book.Status
             ))
             .ToListAsync(cancellationToken);
@@ -76,7 +97,9 @@ internal sealed class BookRepository(CatalogDbContext context) : IBookRepository
         CancellationToken cancellationToken = default
     )
     {
-        return await Specification.GetQuery(context.Books, spec).LongCountAsync(cancellationToken);
+        return await Specification
+            .GetQuery(context.Books.IgnoreAutoIncludes().AsNoTracking(), spec, true)
+            .LongCountAsync(cancellationToken);
     }
 
     public async Task<bool> AnyAsync(
@@ -85,7 +108,7 @@ internal sealed class BookRepository(CatalogDbContext context) : IBookRepository
     )
     {
         return await Specification
-            .GetQuery(context.Books.IgnoreAutoIncludes().AsNoTracking(), spec)
+            .GetQuery(context.Books.IgnoreAutoIncludes().AsNoTracking(), spec, true)
             .AnyAsync(cancellationToken);
     }
 

@@ -199,21 +199,28 @@ public sealed class DeletePublisherValidatorTests
     {
         // Arrange
         var publisherId = Guid.CreateVersion7();
-        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        using var cts = new CancellationTokenSource();
+        var enteredRepository = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
 
         _mockRepository
             .Setup(x => x.AnyAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .Returns(
                 async (BookFilterSpec _, CancellationToken ct) =>
                 {
-                    await Task.Delay(1000, ct);
+                    enteredRepository.TrySetResult();
+                    await Task.Delay(Timeout.InfiniteTimeSpan, ct);
                     return false;
                 }
             );
 
-        // Act & Assert
-        await Should.ThrowAsync<OperationCanceledException>(async () =>
-            await _publisherValidator.ValidateAsync(publisherId, cts.Token)
-        );
+        // Act
+        var validationTask = _publisherValidator.ValidateAsync(publisherId, cts.Token);
+        await enteredRepository.Task;
+        await cts.CancelAsync();
+
+        // Assert
+        await Should.ThrowAsync<OperationCanceledException>(async () => await validationTask);
     }
 }

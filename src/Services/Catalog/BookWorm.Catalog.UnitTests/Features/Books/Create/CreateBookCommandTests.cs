@@ -52,8 +52,8 @@ public sealed class CreateBookCommandTests
                         b.Name == command.Name
                         && b.Description == command.Description
                         && b.Image == command.ImageName
-                        && b.Price!.OriginalPrice == command.Price
-                        && b.Price!.DiscountPrice == command.PriceSale
+                        && b.Price.OriginalPrice == command.Price
+                        && b.Price.DiscountPrice == command.PriceSale
                         && (Guid)(CategoryId)b.CategoryId! == command.CategoryId
                         && (Guid)(PublisherId)b.PublisherId! == command.PublisherId
                     ),

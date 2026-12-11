@@ -2,7 +2,7 @@ namespace BookWorm.Basket.Features;
 
 internal static class ContractToDomainMapper
 {
-    extension(List<BasketItemRequest> items)
+    extension(IReadOnlyList<BasketItemRequest> items)
     {
         public IReadOnlyList<BasketItem> ToBasketItem()
         {

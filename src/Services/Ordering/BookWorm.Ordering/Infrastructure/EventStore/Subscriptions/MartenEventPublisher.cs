@@ -54,6 +54,7 @@ internal sealed class MartenEventPublisher(
                     },
                     new()
                     {
+                        Kind = ActivityKind.Consumer,
                         Tags =
                         {
                             { TelemetryTags.EventHandling.Event, @event.Data.GetType().Name },

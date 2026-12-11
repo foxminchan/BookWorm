@@ -19,11 +19,11 @@ public sealed class Buyer() : Entity<BuyerId>, IAggregateRoot
     [DisallowNull]
     public string? Name { get; private set; }
 
-    [DisallowNull]
-    public Address? Address { get; private set; }
+    public Address Address { get; private set; }
 
     [NotMapped]
-    public string? FullAddress => Address?.ToString();
+    public string? FullAddress =>
+        string.IsNullOrWhiteSpace(Address.Street) ? null : Address.ToString();
 
     public IReadOnlyCollection<Order> Orders => _orders.AsReadOnly();
 

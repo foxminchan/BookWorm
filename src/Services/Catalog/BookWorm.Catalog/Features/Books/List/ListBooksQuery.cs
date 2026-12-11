@@ -44,7 +44,7 @@ internal sealed class ListBooksHandler(
     ISearch search,
     IBookRepository repository,
     IFusionCache cache,
-    IMapper<CachedBook, BookDto> mapper
+    IAsyncMapper<CachedBook, BookDto> mapper
 ) : IQueryHandler<ListBooksQuery, PagedResult<BookDto>>
 {
     public async ValueTask<PagedResult<BookDto>> Handle(
@@ -137,7 +137,7 @@ internal sealed class ListBooksHandler(
             cancellationToken
         );
 
-        var results = mapper.Map(page.Items);
+        var results = await mapper.MapAsync(page.Items, cancellationToken);
 
         return [with(results, request.PageIndex, request.PageSize, page.TotalItems)];
     }

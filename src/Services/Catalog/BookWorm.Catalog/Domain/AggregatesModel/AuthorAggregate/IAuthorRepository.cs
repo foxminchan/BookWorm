@@ -10,10 +10,5 @@ public interface IAuthorRepository : IRepository<Author>
     void Delete(Author author);
     Task<Author?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
 
-    Task<Author?> FirstOrDefaultAsync(
-        ISpecification<Author> spec,
-        CancellationToken cancellationToken = default
-    );
-
     Task<bool> AnyAsync(ISpecification<Author> spec, CancellationToken cancellationToken = default);
 }

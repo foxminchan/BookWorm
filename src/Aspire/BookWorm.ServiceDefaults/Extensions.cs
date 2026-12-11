@@ -17,28 +17,20 @@ namespace BookWorm.ServiceDefaults;
 // To learn more about using this project, see https://aka.ms/dotnet/aspire/service-defaults
 public static class Extensions
 {
-    extension(IHostApplicationBuilder builder)
-    {
-        private void AddDefaultHealthChecks()
-        {
-            builder
-                .Services.AddHealthChecks()
-                // Add a default liveness check to ensure app is responsive
-                .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
-        }
-    }
-
     extension(WebApplication app)
     {
         /// <summary>
         ///     Maps health check endpoints for readiness and liveness probing.
         /// </summary>
+        /// <returns>The <see cref="WebApplication" /> for fluent chaining.</returns>
         /// <remarks>
         ///     The readiness endpoint requires all checks to pass, while the liveness endpoint
         ///     evaluates only checks tagged with <c>live</c>.
         /// </remarks>
-        public void MapDefaultEndpoints()
+        public WebApplication MapDefaultEndpoints()
         {
+            ArgumentNullException.ThrowIfNull(app);
+
             // All health checks must pass for app to be considered ready to accept traffic after starting.
             app.MapHealthChecks(Http.Endpoints.HealthEndpointPath).ShortCircuit();
 
@@ -48,87 +40,24 @@ public static class Extensions
                     new() { Predicate = r => r.Tags.Contains("live") }
                 )
                 .ShortCircuit();
+
+            return app;
         }
 
         /// <summary>
         ///     Configures the default HTTP request diagnostics middleware pipeline, including
         ///     request checkpoints, HTTP logging, and request latency telemetry.
         /// </summary>
-        public void UseDefaultDiagnostics()
+        /// <returns>The <see cref="WebApplication" /> for fluent chaining.</returns>
+        public WebApplication UseDefaultDiagnostics()
         {
+            ArgumentNullException.ThrowIfNull(app);
+
             app.UseRequestCheckpoint();
             app.UseHttpLogging();
             app.UseRequestLatencyTelemetry();
-        }
-    }
 
-    extension(IHostApplicationBuilder builder)
-    {
-        private void AddLogging()
-        {
-            var logger = builder.Logging;
-            var services = builder.Services;
-
-            logger.EnableEnrichment();
-            builder.AddApplicationEnricher();
-
-            services.AddHttpLogging();
-            services.AddRequestCheckpoint();
-            services.AddRequestLatencyTelemetry();
-            services.AddHttpServerLatencyTelemetry();
-
-            logger.AddOpenTelemetry(logging =>
-            {
-                logging.IncludeFormattedMessage = true;
-                logging.IncludeScopes = true;
-            });
-
-            logger.AddTraceBasedSampler();
-        }
-    }
-
-    extension(IServiceCollection services)
-    {
-        private void AddOpenTelemetry(IHostApplicationBuilder builder)
-        {
-            Activity.DefaultIdFormat = ActivityIdFormat.W3C;
-
-            services
-                .AddOpenTelemetry()
-                .WithMetrics(metrics =>
-                {
-                    metrics
-                        .AddAspNetCoreInstrumentation()
-                        .AddHttpClientInstrumentation()
-                        .AddRuntimeInstrumentation()
-                        .AddMeter(ActivitySourceProvider.DefaultSourceName);
-                })
-                .WithTracing(tracing =>
-                {
-                    if (builder.Environment.IsDevelopment())
-                    {
-                        tracing.SetSampler(new AlwaysOnSampler());
-                    }
-
-                    tracing
-                        .AddSource(builder.Environment.ApplicationName)
-                        .AddAspNetCoreInstrumentation(options =>
-                            // Don't trace requests to the health endpoint to avoid filling the dashboard with noise
-                            options.Filter = httpContext =>
-                                !(
-                                    httpContext.Request.Path.StartsWithSegments(
-                                        Http.Endpoints.HealthEndpointPath
-                                    )
-                                    || httpContext.Request.Path.StartsWithSegments(
-                                        Http.Endpoints.AlivenessEndpointPath
-                                    )
-                                )
-                        )
-                        .AddGrpcClientInstrumentation()
-                        .AddHttpClientInstrumentation()
-                        .AddFixHttpRouteProcessor()
-                        .AddSource(ActivitySourceProvider.DefaultSourceName);
-                });
+            return app;
         }
     }
 
@@ -138,12 +67,15 @@ public static class Extensions
         /// <summary>
         ///     Configures the default platform capabilities for a service host.
         /// </summary>
+        /// <returns>The <typeparamref name="TBuilder" /> for fluent chaining.</returns>
         /// <remarks>
         ///     This enables OpenTelemetry, baseline health checks, service discovery, and
         ///     default HTTP client resilience/service discovery behavior.
         /// </remarks>
-        public void AddServiceDefaults()
+        public TBuilder AddServiceDefaults()
         {
+            ArgumentNullException.ThrowIfNull(builder);
+
             builder.ConfigureOpenTelemetry();
 
             builder.AddDefaultHealthChecks();
@@ -170,6 +102,82 @@ public static class Extensions
                 options.Limits.Http2.KeepAlivePingDelay = TimeSpan.FromSeconds(30);
                 options.Limits.Http2.KeepAlivePingTimeout = TimeSpan.FromSeconds(10);
             });
+
+            return builder;
+        }
+
+        private void AddDefaultHealthChecks()
+        {
+            builder
+                .Services.AddHealthChecks()
+                // Add a default liveness check to ensure app is responsive
+                .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
+        }
+
+        private void AddLogging()
+        {
+            var logger = builder.Logging;
+            var services = builder.Services;
+
+            logger.EnableEnrichment();
+            builder.AddApplicationEnricher();
+
+            services.AddHttpLogging();
+            services.AddRequestCheckpoint();
+            services.AddRequestLatencyTelemetry();
+            services.AddHttpServerLatencyTelemetry();
+
+            logger.AddOpenTelemetry(logging =>
+            {
+                logging.IncludeFormattedMessage = true;
+                logging.IncludeScopes = true;
+            });
+
+            logger.AddTraceBasedSampler();
+        }
+
+        private void AddDefaultOpenTelemetry()
+        {
+            Activity.DefaultIdFormat = ActivityIdFormat.W3C;
+
+            builder
+                .AddOpenTelemetry()
+                .WithMetrics(metrics =>
+                {
+                    metrics
+                        .AddAspNetCoreInstrumentation()
+                        .AddHttpClientInstrumentation()
+                        .AddRuntimeInstrumentation()
+                        .AddMeter(ActivitySourceProvider.DefaultSourceName);
+                })
+                .WithTracing(tracing =>
+                {
+                    if (builder.Environment.IsDevelopment())
+                    {
+                        tracing.SetSampler(new AlwaysOnSampler());
+                    }
+
+                    tracing
+                        .AddSource(builder.Environment.ApplicationName)
+                        .AddAspNetCoreInstrumentation(options =>
+                        {
+                            // Don't trace requests to the health endpoint to avoid filling the dashboard with noise
+                            options.Filter = httpContext =>
+                                !(
+                                    httpContext.Request.Path.StartsWithSegments(
+                                        Http.Endpoints.HealthEndpointPath
+                                    )
+                                    || httpContext.Request.Path.StartsWithSegments(
+                                        Http.Endpoints.AlivenessEndpointPath
+                                    )
+                                );
+                            options.RecordException = true;
+                        })
+                        .AddGrpcClientInstrumentation()
+                        .AddHttpClientInstrumentation(options => options.RecordException = true)
+                        .AddFixHttpRouteProcessor()
+                        .AddSource(ActivitySourceProvider.DefaultSourceName);
+                });
         }
 
         private void ConfigureOpenTelemetry()
@@ -180,7 +188,7 @@ public static class Extensions
 
             builder.AddLogging();
 
-            services.AddOpenTelemetry(builder);
+            builder.AddDefaultOpenTelemetry();
 
             builder.AddOpenTelemetryExporters();
         }

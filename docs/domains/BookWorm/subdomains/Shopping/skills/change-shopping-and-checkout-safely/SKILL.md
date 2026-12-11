@@ -10,7 +10,7 @@ description: Rules, checkout cleanup gotchas, and pre-merge checklist for Basket
 ## Gotchas
 
 - **Never persist prices or titles in Redis:** `basket-database` stores only `BookId` and strictly positive `Quantity` (`> 0`). Enrich titles and prices on read via `GetBooksGrpc` (`CatalogAPI`).
-- **Missing Catalog book during read enrichment:** If `CatalogAPI` has no record for a stored `BookId` during `GET /api/v1/baskets`, preserve the `BasketItem` and omit unavailable display fields—never invent prices or mutate Redis on read.
+- **Missing Catalog book during read enrichment:** If `CatalogAPI` has no record for a stored `BookId` during `GET /api/v1/baskets`, preserve the `BasketItem` and omit unavailable display fields. Never invent prices or mutate Redis on read.
 - **Absent baskets return `404 Not Found`:** Never mask a missing `basket:{userId}` as an empty `200 OK` response on HTTP reads, updates, or deletes.
 - **Cleanup failure != order or payment failure:** In `PlaceOrderCommand` (partitioned by `OrderId`, `24h` Redis idempotency guard):
   - Returning `false` (key absent) is a deterministic business outcome that emits `BasketDeletedFailedIntegrationEvent` without rolling back the accepted order.

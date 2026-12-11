@@ -1,9 +1,8 @@
 ﻿namespace BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 
-public sealed class Price() : ValueObject
+public readonly record struct Price : IValueObject
 {
     public Price(decimal originalPrice, decimal? discountPrice)
-        : this()
     {
         OriginalPrice =
             originalPrice < 0
@@ -21,10 +20,4 @@ public sealed class Price() : ValueObject
 
     public decimal OriginalPrice { get; }
     public decimal? DiscountPrice { get; }
-
-    protected override IEnumerable<object> GetEqualityComponents()
-    {
-        yield return OriginalPrice;
-        yield return DiscountPrice ?? 0;
-    }
 }

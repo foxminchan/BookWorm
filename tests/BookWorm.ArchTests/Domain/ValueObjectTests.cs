@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
 using BookWorm.SharedKernel.SeedWork;
@@ -10,59 +11,58 @@ public sealed class ValueObjectTests : ArchUnitBaseTest
     [Test]
     public async Task GivenArchitecture_WhenSearchingForValueObjects_ThenShouldFindConcreteImplementations()
     {
-        var valueObjectClasses = Classes()
+        var valueObjects = Types()
             .That()
-            .AreAssignableTo(typeof(ValueObject))
+            .ImplementInterface(typeof(IValueObject))
             .And()
-            .DoNotHaveName(nameof(ValueObject))
+            .DoNotHaveName(nameof(IValueObject))
             .GetObjects(Architecture);
 
         await Assert
-            .That(valueObjectClasses.Count())
-            .IsGreaterThan(0)
+            .That(valueObjects.Any())
+            .IsTrue()
             .Because(
-                "Should find at least one concrete ValueObject implementation in the architecture"
+                "Should find at least one concrete IValueObject implementation in the architecture"
             );
     }
 
     [Test]
-    public void GivenValueObjects_WhenCheckingStructure_ThenShouldBeImmutable()
+    public async Task GivenValueObjects_WhenCheckingStructure_ThenShouldBeReadOnlyStructs()
     {
-        Classes()
-            .That()
-            .AreAssignableTo(typeof(ValueObject))
-            .And()
-            .DoNotHaveName(nameof(ValueObject))
-            .Should()
-            .BeSealed()
-            .Because(
-                "Concrete value objects should be immutable to ensure their value equality semantics are preserved."
-            )
-            .Check(Architecture);
-    }
+        var valueObjectTypes = new[]
+        {
+            CatalogAssembly,
+            ChatAssembly,
+            FinanceAssembly,
+            OrderingAssembly,
+        }
+            .SelectMany(a => a.GetTypes())
+            .Where(t => typeof(IValueObject).IsAssignableFrom(t) && !t.IsInterface)
+            .ToArray();
 
-    [Test]
-    public void GivenValueObjects_WhenCheckingInheritance_ThenShouldInheritFromValueObject()
-    {
-        Classes()
-            .That()
-            .AreAssignableTo(typeof(ValueObject))
-            .And()
-            .DoNotHaveName(nameof(ValueObject))
-            .Should()
-            .BeAssignableTo(typeof(ValueObject))
-            .Because("All value objects must properly inherit from the ValueObject base class")
-            .Check(Architecture);
+        await Assert.That(valueObjectTypes).IsNotEmpty();
+
+        foreach (var type in valueObjectTypes)
+        {
+            await Assert
+                .That(type.IsValueType)
+                .IsTrue()
+                .Because($"{type.Name} should be a readonly record struct.");
+            await Assert
+                .That(type.IsDefined(typeof(IsReadOnlyAttribute), false))
+                .IsTrue()
+                .Because($"{type.Name} should be declared as a readonly struct.");
+        }
     }
 
     [Test]
     public void GivenValueObjects_WhenCheckingNaming_ThenShouldFollowConventions()
     {
-        Classes()
+        Types()
             .That()
-            .AreAssignableTo(typeof(ValueObject))
+            .ImplementInterface(typeof(IValueObject))
             .And()
-            .DoNotHaveName(nameof(ValueObject))
+            .DoNotHaveName(nameof(IValueObject))
             .Should()
             .NotHaveNameEndingWith(nameof(Entity))
             .AndShould()
@@ -76,11 +76,11 @@ public sealed class ValueObjectTests : ArchUnitBaseTest
     [Test]
     public void GivenValueObjects_WhenCheckingDependencies_ThenShouldNotDependOnEntities()
     {
-        Classes()
+        Types()
             .That()
-            .AreAssignableTo(typeof(ValueObject))
+            .ImplementInterface(typeof(IValueObject))
             .And()
-            .DoNotHaveName(nameof(ValueObject))
+            .DoNotHaveName(nameof(IValueObject))
             .Should()
             .NotDependOnAny(Classes().That().AreAssignableTo(typeof(Entity)))
             .Because(

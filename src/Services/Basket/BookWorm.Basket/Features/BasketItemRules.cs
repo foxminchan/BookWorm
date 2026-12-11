@@ -4,7 +4,7 @@ internal static class BasketItemRules
 {
     internal const int MaxDistinctItems = 100;
 
-    extension<T>(IRuleBuilder<T, List<BasketItemRequest>> ruleBuilder)
+    extension<T>(IRuleBuilder<T, IReadOnlyList<BasketItemRequest>> ruleBuilder)
     {
         public void ApplyItemRules()
         {

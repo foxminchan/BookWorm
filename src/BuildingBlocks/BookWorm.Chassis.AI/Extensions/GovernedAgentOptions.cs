@@ -4,7 +4,7 @@ using ModelContextProtocol.Client;
 
 namespace BookWorm.Chassis.AI.Extensions;
 
-public sealed class GovernedAgentOptions
+public sealed record GovernedAgentOptions
 {
     public McpClient? McpClient { get; init; }
     public bool IncludeDeclaredMcpTools { get; init; }

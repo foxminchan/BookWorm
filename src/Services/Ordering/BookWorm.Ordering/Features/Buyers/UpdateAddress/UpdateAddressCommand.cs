@@ -23,7 +23,7 @@ internal sealed class UpdateAddressHandler(
     {
         var userId = claimsPrincipal[ClaimTypes.NameIdentifier].ToBuyerId();
 
-        var buyer = await repository.GetByIdAsync((Guid)userId, cancellationToken);
+        var buyer = await repository.GetByIdForUpdateAsync((Guid)userId, cancellationToken);
 
         Guard.Against.NotFound(buyer, (Guid)userId);
 

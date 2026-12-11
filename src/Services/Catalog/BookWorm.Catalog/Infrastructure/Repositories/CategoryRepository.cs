@@ -21,6 +21,8 @@ internal sealed class CategoryRepository(CatalogDbContext context) : ICategoryRe
     {
         return await context
             .Categories.AsNoTracking()
+            .OrderBy(c => c.Name)
+            .ThenBy(c => c.Id)
             .Take(Pagination.DefaultQueryLimit)
             .ToListAsync(cancellationToken);
     }

@@ -30,12 +30,14 @@ internal static class UrlExtensions
 
             return builder.WithUrls(c =>
             {
-                List<string?> endpointNames = [endpointName, Uri.UriSchemeHttps, Uri.UriSchemeHttp];
+                EndpointReference? TryGetExistingEndpoint(string? name)
+                {
+                    return name is not null && c.GetEndpoint(name) is { Exists: true } e ? e : null;
+                }
 
-                var endpoint = endpointNames
-                    .Where(name => name is not null)
-                    .Select(name => c.GetEndpoint(name ?? string.Empty))
-                    .FirstOrDefault(e => e?.Exists ?? false);
+                var endpoint = TryGetExistingEndpoint(endpointName)
+                    ?? TryGetExistingEndpoint(Uri.UriSchemeHttps)
+                    ?? TryGetExistingEndpoint(Uri.UriSchemeHttp);
 
                 if (endpoint is null)
                 {

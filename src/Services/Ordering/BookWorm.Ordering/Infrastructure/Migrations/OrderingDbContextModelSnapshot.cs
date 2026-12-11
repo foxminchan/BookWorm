@@ -117,13 +117,16 @@ namespace BookWorm.Ordering.Infrastructure.Migrations
                         .HasDatabaseName("ix_orders_buyer_id");
 
                     b.HasIndex("CreatedAt")
-                        .HasDatabaseName("ix_orders_created_at");
+                        .HasDatabaseName("ix_orders_created_at")
+                        .HasFilter("is_deleted = false");
 
                     b.HasIndex("BuyerId", "CreatedAt")
-                        .HasDatabaseName("ix_orders_buyer_id_created_at");
+                        .HasDatabaseName("ix_orders_buyer_id_created_at")
+                        .HasFilter("is_deleted = false");
 
                     b.HasIndex("Status", "CreatedAt")
-                        .HasDatabaseName("ix_orders_status_created_at");
+                        .HasDatabaseName("ix_orders_status_created_at")
+                        .HasFilter("is_deleted = false");
 
                     b.ToTable("orders", (string)null);
                 });
@@ -145,7 +148,8 @@ namespace BookWorm.Ordering.Infrastructure.Migrations
                         .HasColumnName("order_id");
 
                     b.Property<decimal>("Price")
-                        .HasColumnType("numeric")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
                         .HasColumnName("price");
 
                     b.Property<int>("Quantity")

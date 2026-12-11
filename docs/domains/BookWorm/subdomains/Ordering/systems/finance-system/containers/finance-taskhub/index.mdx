@@ -23,7 +23,7 @@ styles:
 
 ## Purpose & Ownership Boundary
 
-Finance Durable Task Hub is the orchestration state store owned exclusively by [[service|order-orchestration]] in the [[domain|ordering]] bounded context. It persists one durable workflow instance per Order ID in Azure Durable Task Scheduler (`finance-taskhub`), tracking basket-cleanup retry timers and compensation steps without requiring a PostgreSQL database.
+Finance Durable Task Hub is the orchestration state store owned exclusively by [[service|order-orchestration]] in the [[domain|ordering]] bounded context. It persists one durable workflow instance per Order ID in Azure Durable Task Scheduler (`finance-taskhub`). It tracks basket-cleanup retry timers and compensation steps without requiring a PostgreSQL database.
 
 :::warning
 **Authoritative for workflow state only:** Finance Durable Task Hub is authoritative for coordination saga state (`Placed`, `BasketDeletionFailed`, `Completed`, `Cancelled`, `Failed`), not for commercial Order status. [[container|order-database]] remains the sole system of record for Order aggregates (`New`, `Completed`, `Cancelled`).

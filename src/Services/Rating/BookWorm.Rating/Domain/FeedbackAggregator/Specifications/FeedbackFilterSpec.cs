@@ -3,7 +3,7 @@ using BookWorm.Chassis.Data.Specification.Builders;
 
 namespace BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
 
-public sealed class FeedbackFilterSpec : Specification<Feedback>
+internal sealed class FeedbackFilterSpec : Specification<Feedback>
 {
     public FeedbackFilterSpec(Guid bookId)
     {

@@ -121,7 +121,11 @@ internal static class DocumentSessionWithTelemetryExtensions
 
                     return run(token);
                 },
-                new() { Tags = { { TelemetryTags.Stream, typeof(T).Name } } },
+                new()
+                {
+                    Kind = ActivityKind.Producer,
+                    Tags = { { TelemetryTags.Stream, typeof(T).Name } },
+                },
                 cancellationToken
             );
         }

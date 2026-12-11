@@ -45,7 +45,7 @@ x-scope: "Ordering / Finance orchestration state"
 
 | Option                                    | Pros                                                                                | Cons                                                                                                                |
 | :---------------------------------------- | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| **Azure Durable Task Scheduler (Chosen)** | Managed task hub, built-in `DefaultAzure` auth, local Aspire emulator, dedicated UI | Newer Azure resource type (`Microsoft.DurableTask/schedulers`); cloud baseline allows `0.0.0.0/0` unless restricted |
+| **Azure Durable Task Scheduler (Chosen)** | Managed task hub, built-in `DefaultAzure` auth, local Aspire emulator, dedicated UI | Newer Azure resource type (`Microsoft.DurableTask/schedulers`). Cloud baseline allows `0.0.0.0/0` unless restricted |
 | **Azure Storage Queues and Tables**       | Mature default Durable Functions provider                                           | Higher partition-scanning overhead, eventual consistency latency, and storage key/RBAC sprawl                       |
 | **PostgreSQL-backed orchestration state** | Familiar relational engine already used by other BookWorm services                  | Requires custom schema migrations, polling workers, and adds database administration to Finance                     |
 

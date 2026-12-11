@@ -22,7 +22,8 @@ internal sealed class CancelOrderHandler(
             ? new OrderFilterSpec(request.OrderId, Status.New)
             : new OrderFilterSpec(
                 request.OrderId,
-                (Guid)claimsPrincipal[ClaimTypes.NameIdentifier].ToBuyerId()
+                (Guid)claimsPrincipal[ClaimTypes.NameIdentifier].ToBuyerId(),
+                true
             );
 
         var order = await repository.FirstOrDefaultAsync(spec, cancellationToken);

@@ -33,13 +33,28 @@ public sealed class OrderFilterSpec : Specification<Order>
     public OrderFilterSpec(Guid orderId, Status orderStatus)
     {
         var typedOrderId = OrderId.From(orderId);
-        Query.AsTracking().Where(x => x.Id == typedOrderId && x.Status == orderStatus);
+        Query
+            .AsTracking()
+            .Include(x => x.OrderItems)
+            .Where(x => x.Id == typedOrderId && x.Status == orderStatus);
     }
 
-    public OrderFilterSpec(Guid orderId, Guid buyerId)
+    public OrderFilterSpec(Guid orderId, Guid buyerId, bool asTracking = false)
     {
         var typedOrderId = OrderId.From(orderId);
         var typedBuyerId = BuyerId.From(buyerId);
-        Query.AsTracking().Where(x => x.Id == typedOrderId && x.BuyerId == typedBuyerId);
+
+        if (asTracking)
+        {
+            Query.AsTracking();
+        }
+        else
+        {
+            Query.AsNoTracking();
+        }
+
+        Query
+            .Include(x => x.OrderItems)
+            .Where(x => x.Id == typedOrderId && x.BuyerId == typedBuyerId);
     }
 }

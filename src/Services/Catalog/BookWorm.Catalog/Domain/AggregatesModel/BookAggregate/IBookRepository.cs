@@ -12,6 +12,12 @@ public interface IBookRepository : IRepository<Book>
     Task<Book> AddAsync(Book book, CancellationToken cancellationToken = default);
     Task<Book?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    Task<Book?> GetByIdForUpdateAsync(
+        Guid id,
+        bool includeAuthors = false,
+        CancellationToken cancellationToken = default
+    );
+
     Task<BookSummary?> GetSummaryByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<BookSummary>> ListSummariesAsync(

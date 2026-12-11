@@ -13,7 +13,7 @@ internal sealed class RatingSummarizer(
         CancellationToken cancellationToken = default
     )
     {
-        var feedback = await feedbackRepository.ListAsync(
+        var feedback = await feedbackRepository.ListSummariesAsync(
             new FeedbackFilterSpec(
                 bookId,
                 nameof(Feedback.CreatedAt),
@@ -33,12 +33,12 @@ internal sealed class RatingSummarizer(
         var averageRating = feedback.Average(review => review.Rating);
         var reviews = feedback
             .Select(review => new FeedbackReview(
-                (Guid)review.Id,
+                review.Id,
                 review.FirstName,
                 review.LastName,
                 review.Comment,
                 review.Rating,
-                (Guid)review.BookId
+                review.BookId
             ))
             .ToArray();
 

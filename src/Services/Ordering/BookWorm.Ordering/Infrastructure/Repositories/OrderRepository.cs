@@ -22,7 +22,15 @@ internal sealed class OrderRepository(OrderingDbContext context) : IOrderReposit
 
     public async Task<Order?> GetByIdAsync(Guid orderId, CancellationToken cancellationToken)
     {
-        return await _context.Orders.FindAsync([OrderId.From(orderId)], cancellationToken);
+        var typedOrderId = OrderId.From(orderId);
+        return await EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+            _context
+                .Orders.IgnoreAutoIncludes()
+                .AsNoTracking()
+                .Include(o => o.OrderItems)
+                .Where(o => o.Id == typedOrderId),
+            cancellationToken
+        );
     }
 
     public async Task<Order?> FirstOrDefaultAsync(
@@ -47,13 +55,31 @@ internal sealed class OrderRepository(OrderingDbContext context) : IOrderReposit
         );
     }
 
+    public async Task<IReadOnlyList<OrderListSummary>> ListSummariesAsync(
+        ISpecification<Order> spec,
+        CancellationToken cancellationToken
+    )
+    {
+        return await EntityFrameworkQueryableExtensions.ToListAsync(
+            Specification
+                .GetQuery(_context.Orders.IgnoreAutoIncludes().AsNoTracking(), spec)
+                .Select(order => new OrderListSummary(
+                    order.Id,
+                    order.CreatedAt,
+                    order.OrderItems.Sum(item => item.Price * item.Quantity),
+                    order.Status
+                )),
+            cancellationToken
+        );
+    }
+
     public async Task<long> CountAsync(
         ISpecification<Order> spec,
         CancellationToken cancellationToken
     )
     {
         return await EntityFrameworkQueryableExtensions.LongCountAsync(
-            Specification.GetQuery(_context.Orders, spec),
+            Specification.GetQuery(_context.Orders.IgnoreAutoIncludes().AsNoTracking(), spec, true),
             cancellationToken
         );
     }
@@ -64,9 +90,22 @@ internal sealed class OrderRepository(OrderingDbContext context) : IOrderReposit
     )
     {
         return await EntityFrameworkQueryableExtensions.AnyAsync(
-            Specification.GetQuery(_context.Orders.IgnoreAutoIncludes().AsNoTracking(), spec),
+            Specification.GetQuery(_context.Orders.IgnoreAutoIncludes().AsNoTracking(), spec, true),
             cancellationToken
         );
+    }
+
+    public async Task<bool> SoftDeleteAsync(Guid orderId, CancellationToken cancellationToken)
+    {
+        var typedOrderId = OrderId.From(orderId);
+        var affectedRows = await _context
+            .Orders.Where(o => o.Id == typedOrderId)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(o => o.IsDeleted, true),
+                cancellationToken
+            );
+
+        return affectedRows > 0;
     }
 
     public void Delete(Order order)

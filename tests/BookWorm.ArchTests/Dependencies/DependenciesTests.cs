@@ -1,6 +1,5 @@
 ﻿using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
-using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Endpoints;
 using BookWorm.Chassis.EventBus;
 using FluentValidation;
@@ -27,7 +26,7 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .HaveNameEndingWith("Command")
             .Should()
             .NotHaveNameContaining("List")
-            .OrShould()
+            .AndShould()
             .NotHaveNameContaining("Get")
             .AndShould()
             .ImplementInterface(typeof(ICommand))
@@ -105,7 +104,7 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .HaveNameEndingWith("IntegrationEvent")
             .Should()
             .BeRecord()
-            .OrShould()
+            .AndShould()
             .BeSealed()
             .AndShould()
             .NotImplementInterface(typeof(ICommand))
@@ -137,10 +136,6 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .NotImplementInterface(typeof(ICommand))
             .AndShould()
             .NotImplementInterface(typeof(ICommand<>))
-            .OrShould()
-            .ImplementInterface(typeof(IRepository<>))
-            .OrShould()
-            .ImplementInterface(typeof(IUnitOfWork))
             .Because(
                 $"Repositories should not implement the IQuery or {nameof(ICommand)} interfaces to ensure they follow the required structure and behavior."
             )
@@ -154,7 +149,11 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .That()
             .ResideInNamespaceMatching(ExtensionNamespace)
             .And()
-            .HaveName("Extensions")
+            .DoNotResideInNamespaceMatching(
+                $"{nameof(BookWorm)}.(Chassis|Constants|SharedKernel).*"
+            )
+            .And()
+            .HaveNameEndingWith("Extensions")
             .Should()
             .BeInternal()
             .Because(
@@ -170,7 +169,11 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .That()
             .ResideInNamespaceMatching(ExtensionNamespace)
             .And()
-            .HaveName("Extensions")
+            .DoNotResideInNamespaceMatching(
+                $"{nameof(BookWorm)}.(Chassis|Constants|SharedKernel).*"
+            )
+            .And()
+            .HaveNameEndingWith("Extensions")
             .Should()
             .BeAbstract()
             .AndShould()

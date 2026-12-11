@@ -32,6 +32,7 @@
         "Group": "Scheduler",
         "JobGroup": "Scheduler",
         "JobName": "ProcessVectorBatchJob",
+        "JobTimeout": "00:02:00",
         "Name": "ProcessVectorBatchTrigger"
       },
       {
@@ -44,6 +45,7 @@
         "Group": "Scheduler",
         "JobGroup": "Scheduler",
         "JobName": "HeartbeatJob",
+        "JobTimeout": "00:00:15",
         "Name": "HeartbeatTrigger"
       }
     ]

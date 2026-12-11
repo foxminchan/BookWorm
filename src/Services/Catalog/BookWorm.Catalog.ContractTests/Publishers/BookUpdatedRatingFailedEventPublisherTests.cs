@@ -34,7 +34,7 @@ public sealed class BookUpdatedRatingFailedEventPublisherTests
     {
         // Arrange
         _repositoryMock
-            .Setup(x => x.GetByIdAsync(_bookId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdForUpdateAsync(_bookId, false, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Book?)null);
 
         var @event = new FeedbackCreatedIntegrationEvent(_bookId, Rating, _feedbackId)
@@ -64,9 +64,12 @@ public sealed class BookUpdatedRatingFailedEventPublisherTests
             }
         );
         _repositoryMock.Verify(
-            x => x.GetByIdAsync(_bookId, It.IsAny<CancellationToken>()),
+            x => x.GetByIdForUpdateAsync(_bookId, false, It.IsAny<CancellationToken>()),
             Times.Once
         );
-        _unitOfWorkMock.Verify(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _unitOfWorkMock.Verify(
+            x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
     }
 }

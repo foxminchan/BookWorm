@@ -12,6 +12,7 @@ public sealed class ListFeedbacksQueryTests : IDisposable
 {
     private readonly Guid _bookId;
     private readonly FusionCache _cache;
+    private readonly FeedbackSummary[] _feedbackDtos;
     private readonly Feedback[] _feedbacks;
     private readonly ListFeedbacksHandler _handler;
     private readonly Mock<IFeedbackRepository> _repositoryMock;
@@ -23,6 +24,17 @@ public sealed class ListFeedbacksQueryTests : IDisposable
         _handler = new(_repositoryMock.Object, _cache);
         _bookId = Guid.CreateVersion7();
         _feedbacks = new FeedbackFaker().Generate();
+        _feedbackDtos =
+        [
+            .. _feedbacks.Select(f => new FeedbackSummary(
+                (Guid)f.Id,
+                f.FirstName,
+                f.LastName,
+                f.Comment,
+                f.Rating,
+                (Guid)f.BookId
+            )),
+        ];
     }
 
     public void Dispose()
@@ -37,8 +49,10 @@ public sealed class ListFeedbacksQueryTests : IDisposable
         var query = new ListFeedbacksQuery(_bookId, 0, 10);
 
         _repositoryMock
-            .Setup(x => x.ListAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_feedbacks);
+            .Setup(x =>
+                x.ListSummariesAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(_feedbackDtos);
 
         _repositoryMock
             .Setup(x => x.CountAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()))
@@ -65,7 +79,8 @@ public sealed class ListFeedbacksQueryTests : IDisposable
         }
 
         _repositoryMock.Verify(
-            x => x.ListAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()),
+            x =>
+                x.ListSummariesAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
         _repositoryMock.Verify(
@@ -99,8 +114,19 @@ public sealed class ListFeedbacksQueryTests : IDisposable
         var feedbacks = new FeedbackFaker().Generate(pageSize);
 
         _repositoryMock
-            .Setup(x => x.ListAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(feedbacks);
+            .Setup(x =>
+                x.ListSummariesAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync([
+                .. feedbacks.Select(f => new FeedbackSummary(
+                    (Guid)f.Id,
+                    f.FirstName,
+                    f.LastName,
+                    f.Comment,
+                    f.Rating,
+                    (Guid)f.BookId
+                )),
+            ]);
 
         _repositoryMock
             .Setup(x => x.CountAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()))
@@ -117,7 +143,8 @@ public sealed class ListFeedbacksQueryTests : IDisposable
         result.Count.ShouldBe(feedbacks.Count);
 
         _repositoryMock.Verify(
-            x => x.ListAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()),
+            x =>
+                x.ListSummariesAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
         _repositoryMock.Verify(
@@ -133,7 +160,9 @@ public sealed class ListFeedbacksQueryTests : IDisposable
         var query = new ListFeedbacksQuery(_bookId);
 
         _repositoryMock
-            .Setup(x => x.ListAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()))
+            .Setup(x =>
+                x.ListSummariesAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync([]);
 
         _repositoryMock
@@ -149,7 +178,8 @@ public sealed class ListFeedbacksQueryTests : IDisposable
         result.TotalPages.ShouldBe(0);
 
         _repositoryMock.Verify(
-            x => x.ListAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()),
+            x =>
+                x.ListSummariesAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
         _repositoryMock.Verify(
@@ -164,8 +194,10 @@ public sealed class ListFeedbacksQueryTests : IDisposable
         // Arrange
         var query = new ListFeedbacksQuery(_bookId);
         _repositoryMock
-            .Setup(x => x.ListAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_feedbacks);
+            .Setup(x =>
+                x.ListSummariesAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(_feedbackDtos);
         _repositoryMock
             .Setup(x => x.CountAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(_feedbacks.Length);
@@ -178,7 +210,8 @@ public sealed class ListFeedbacksQueryTests : IDisposable
         first.Count.ShouldBe(_feedbacks.Length);
         second.Count.ShouldBe(_feedbacks.Length);
         _repositoryMock.Verify(
-            x => x.ListAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()),
+            x =>
+                x.ListSummariesAsync(It.IsAny<FeedbackFilterSpec>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
         _repositoryMock.Verify(

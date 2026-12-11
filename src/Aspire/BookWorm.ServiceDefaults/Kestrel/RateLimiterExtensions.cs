@@ -13,11 +13,13 @@ public static class RateLimiterExtensions
 {
     private const string PerUserPolicy = "PerUserRateLimit";
 
-    extension(IHostApplicationBuilder builder)
+    extension<TBuilder>(TBuilder builder)
+        where TBuilder : IHostApplicationBuilder
     {
         /// <summary>
         ///     Registers and configures API rate limiting for the current host.
         /// </summary>
+        /// <returns>The <typeparamref name="TBuilder" /> for fluent chaining.</returns>
         /// <remarks>
         ///     This method configures:
         ///     <list type="bullet">
@@ -38,8 +40,10 @@ public static class RateLimiterExtensions
         ///         </item>
         ///     </list>
         /// </remarks>
-        public void AddRateLimiting()
+        public TBuilder AddRateLimiting()
         {
+            ArgumentNullException.ThrowIfNull(builder);
+
             var services = builder.Services;
 
             services.Configure<ForwardedHeadersOptions>(options =>
@@ -113,17 +117,22 @@ public static class RateLimiterExtensions
                         options.AddUserRateLimiter(userRateLimitingOptions);
                     }
                 );
+
+            return builder;
         }
     }
 
-    extension(IEndpointConventionBuilder builder)
+    extension<TBuilder>(TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder
     {
         /// <summary>
         ///     Applies the per-user rate limiting policy to the endpoint.
         /// </summary>
         /// <returns>The endpoint convention builder with the rate limit policy applied.</returns>
-        public IEndpointConventionBuilder RequirePerUserRateLimit()
+        public TBuilder RequirePerUserRateLimit()
         {
+            ArgumentNullException.ThrowIfNull(builder);
+
             return builder.RequireRateLimiting(PerUserPolicy);
         }
     }

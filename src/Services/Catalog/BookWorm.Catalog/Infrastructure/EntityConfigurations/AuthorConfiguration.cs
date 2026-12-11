@@ -12,5 +12,7 @@ internal sealed class AuthorConfiguration : IEntityTypeConfiguration<Author>
         builder.Property(p => p.Id).HasDefaultValueSql(UniqueIdentifierHelper.NewUuidV7);
 
         builder.Property(p => p.Name).HasMaxLength(DataSchemaLength.Large).IsRequired();
+
+        builder.HasIndex(p => p.Name);
     }
 }

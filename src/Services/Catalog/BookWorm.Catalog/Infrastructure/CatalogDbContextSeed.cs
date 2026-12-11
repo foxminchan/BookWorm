@@ -20,6 +20,7 @@ internal sealed class CatalogDbContextSeed(
         await ((NpgsqlConnection)context.Database.GetDbConnection()).ReloadTypesAsync(
             cancellationToken
         );
+        await context.Database.CloseConnectionAsync();
 
         if (!await context.Categories.AnyAsync(cancellationToken))
         {

@@ -1,3 +1,6 @@
+using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
+
 namespace BookWorm.SharedKernel.Results;
 
 public interface IPagedResult
@@ -10,12 +13,13 @@ public interface IPagedResult
     bool HasNextPage { get; }
 }
 
+[CollectionBuilder(typeof(PagedResultBuilder), nameof(PagedResultBuilder.Create))]
 public sealed class PagedResult<T>(
     IReadOnlyList<T> items,
     int pageIndex,
     int pageSize,
     long totalItems
-) : List<T>(items), IPagedResult
+) : ReadOnlyCollection<T>(items is IList<T> list ? list : [.. items]), IPagedResult
 {
     public int PageIndex { get; } = pageIndex;
     public int PageSize { get; } = pageSize;
@@ -23,4 +27,30 @@ public sealed class PagedResult<T>(
     public long TotalPages { get; } = (long)Math.Ceiling((double)totalItems / pageSize);
     public bool HasPreviousPage => PageIndex > 1;
     public bool HasNextPage => PageIndex < TotalPages;
+}
+
+public static class PagedResultBuilder
+{
+    public static PagedResult<T> Create<T>(
+        IReadOnlyList<T> items,
+        int pageIndex,
+        int pageSize,
+        long totalItems,
+        ReadOnlySpan<T> additionalItems
+    )
+    {
+        return additionalItems.IsEmpty
+            ? new(items, pageIndex, pageSize, totalItems)
+            : new([.. items, .. additionalItems], pageIndex, pageSize, totalItems);
+    }
+
+    public static PagedResult<T> Create<T>(
+        int pageIndex,
+        int pageSize,
+        long totalItems,
+        ReadOnlySpan<T> items
+    )
+    {
+        return new([.. items], pageIndex, pageSize, totalItems);
+    }
 }

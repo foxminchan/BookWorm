@@ -109,7 +109,7 @@ Deterministic service logic evaluates review count, average rating, and dominant
 </Admonition>
 
 :::warning
-**Identity Isolation & Least Privilege:** Rating Agent uses a dedicated `BookWorm Rating Agent` Entra Agent Identity for OBO token exchange in Azure publish mode, isolating review-intelligence calls from end-user and parent service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
+**Identity Isolation & Least Privilege:** Rating Agent uses a dedicated `BookWorm Rating Agent` Entra Agent Identity for OBO token exchange in Azure publish mode. This isolates review-intelligence calls from end-user and parent service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
 :::
 
 <Accordion title="Deterministic Classification Rules & Fallback Behavior">

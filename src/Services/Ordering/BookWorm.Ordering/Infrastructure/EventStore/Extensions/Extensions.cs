@@ -1,5 +1,4 @@
-﻿using BookWorm.Chassis.OpenTelemetry.ActivityScope;
-using BookWorm.Ordering.Infrastructure.EventStore.Configs;
+﻿using BookWorm.Ordering.Infrastructure.EventStore.Configs;
 using BookWorm.Ordering.Infrastructure.EventStore.Diagnostic;
 using BookWorm.Ordering.Infrastructure.EventStore.Exceptions;
 using BookWorm.Ordering.Infrastructure.EventStore.Subscriptions;
@@ -51,15 +50,8 @@ internal static class Extensions
 
             services
                 .AddOpenTelemetry()
-                .WithMetrics(t =>
-                    t.AddMeter(TelemetryTags.ActivityName, ActivitySourceProvider.DefaultSourceName)
-                )
-                .WithTracing(t =>
-                    t.AddSource(
-                        TelemetryTags.ActivityName,
-                        ActivitySourceProvider.DefaultSourceName
-                    )
-                );
+                .WithMetrics(t => t.AddMeter(TelemetryTags.ActivityName))
+                .WithTracing(t => t.AddSource(TelemetryTags.ActivityName));
 
             services
                 .AddHealthChecks()

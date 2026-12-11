@@ -1,12 +1,10 @@
 using System.Security.Claims;
-using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Logging;
 using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Rating.Extensions;
 
 namespace BookWorm.Rating.Features.Create;
 
-[Transactional]
 public sealed record CreateFeedbackCommand(
     Guid BookId,
     [property: PIIData] string? FirstName,

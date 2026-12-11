@@ -10,7 +10,6 @@ public sealed record PromptValidationOutcome(
 {
     public static PromptValidationOutcome Accepted(UserPrompt prompt)
     {
-        ArgumentNullException.ThrowIfNull(prompt);
         return new(true, prompt, null);
     }
 

@@ -28,13 +28,11 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
             .HasForeignKey(e => e.OrderId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.Navigation(x => x.OrderItems).AutoInclude();
+        builder.HasIndex(e => new { e.BuyerId, e.CreatedAt }).HasFilter("is_deleted = false");
 
-        builder.HasIndex(e => new { e.BuyerId, e.CreatedAt });
+        builder.HasIndex(e => new { e.Status, e.CreatedAt }).HasFilter("is_deleted = false");
 
-        builder.HasIndex(e => new { e.Status, e.CreatedAt });
-
-        builder.HasIndex(e => e.CreatedAt);
+        builder.HasIndex(e => e.CreatedAt).HasFilter("is_deleted = false");
 
         builder.HasQueryFilter(x => !x.IsDeleted);
     }

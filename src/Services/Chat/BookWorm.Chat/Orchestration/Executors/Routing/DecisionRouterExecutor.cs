@@ -24,7 +24,7 @@ internal sealed class DecisionRouterExecutor(ChatRoutingDecisionService routingS
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        return routingService.EvaluateAsync(message.EffectiveMessages, cancellationToken);
+        return new(routingService.EvaluateAsync(message.EffectiveMessages, cancellationToken));
     }
 
     public ValueTask<RoutingDecision> HandleAsync(
@@ -32,6 +32,6 @@ internal sealed class DecisionRouterExecutor(ChatRoutingDecisionService routingS
         CancellationToken cancellationToken = default
     )
     {
-        return routingService.EvaluateAsync(message, cancellationToken);
+        return new(routingService.EvaluateAsync(message, cancellationToken));
     }
 }

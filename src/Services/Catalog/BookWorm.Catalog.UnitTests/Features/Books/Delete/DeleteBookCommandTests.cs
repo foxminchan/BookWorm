@@ -27,7 +27,9 @@ public sealed class DeleteBookCommandTests
         var command = new DeleteBookCommand((Guid)book.Id);
 
         _repositoryMock
-            .Setup(r => r.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()))
+            .Setup(r =>
+                r.GetByIdForUpdateAsync((Guid)book.Id, false, It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync(book);
 
         _repositoryMock
@@ -40,7 +42,7 @@ public sealed class DeleteBookCommandTests
         // Assert
         result.ShouldBe(Unit.Value);
         _repositoryMock.Verify(
-            r => r.GetByIdAsync((Guid)book.Id, It.IsAny<CancellationToken>()),
+            r => r.GetByIdForUpdateAsync((Guid)book.Id, false, It.IsAny<CancellationToken>()),
             Times.Once
         );
         _repositoryMock.Verify(
@@ -57,7 +59,7 @@ public sealed class DeleteBookCommandTests
         var command = new DeleteBookCommand(bookId);
 
         _repositoryMock
-            .Setup(r => r.GetByIdAsync(bookId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Book)null!);
 
         // Act & Assert
@@ -67,7 +69,7 @@ public sealed class DeleteBookCommandTests
 
         exception.Message.ShouldContain(bookId.ToString());
         _repositoryMock.Verify(
-            r => r.GetByIdAsync(bookId, It.IsAny<CancellationToken>()),
+            r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()),
             Times.Once
         );
         _repositoryMock.Verify(

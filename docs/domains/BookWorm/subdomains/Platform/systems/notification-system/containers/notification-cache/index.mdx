@@ -23,7 +23,7 @@ styles:
 
 ## Purpose & Ownership Boundary
 
-Notification Idempotency Cache is the non-authoritative Redis deduplication store owned exclusively by [[service|notification-api]] in the [[domain|platform]] bounded context. It provides a 24-hour integration-event idempotency guard backed by Redis and FusionCache so Kafka redeliveries or consumer restarts do not send duplicate emails for the same message ID.
+Notification Idempotency Cache is the non-authoritative Redis deduplication store owned exclusively by [[service|notification-api]] in the [[domain|platform]] bounded context. It provides a 24-hour integration-event idempotency guard backed by Redis and FusionCache. This prevents Kafka redeliveries or consumer restarts from sending duplicate emails for the same message ID.
 
 ## Data Store Profile
 
@@ -35,7 +35,7 @@ Notification Idempotency Cache is the non-authoritative Redis deduplication stor
 | **Primary Writer(s)**               | [[service\|notification-api]]                                               |
 | **Primary Reader(s)**               | [[service\|notification-api]]                                               |
 | **Authoritative / Source of Truth** | Non-authoritative (ephemeral deduplication markers only)                    |
-| **Data Classification**             | Internal (opaque consumer name and message UUIDs; stores no email PII)      |
+| **Data Classification**             | Internal (opaque consumer name and message UUIDs. Stores no email PII)      |
 | **Retention / TTL Policy**          | Transient (`24 hours` automatic TTL expiration)                             |
 
 ## Logical Data Layout & Key Patterns
@@ -47,8 +47,8 @@ Notification Idempotency Cache is the non-authoritative Redis deduplication stor
 ## Consistency, Isolation & Security Guardrails
 
 - **PII-free keys:** Deduplication keys contain only the consumer name and the CloudEvents message UUID. Customer email addresses and rendered HTML bodies are never stored in Redis.
-- **Failure release semantics:** If template rendering or SMTP submission throws an unhandled exception, [[service|notification-api]] deletes the idempotency key so Kafka retries and dead-letter replay can reprocess the message.
-- **New message IDs on Finance timeout:** When [[service|order-orchestration]] retries [[command|PlaceOrderCommand]] after a 30-minute durable timer, it generates a new message ID, which bypasses the prior key and sends a fresh notification.
+- **Failure release semantics:** If template rendering or SMTP submission throws an unhandled exception, [[service|notification-api]] deletes the idempotency key. Kafka retries and dead-letter replay can then reprocess the message.
+- **New message IDs on Finance timeout:** [[service|order-orchestration]] retries [[command|PlaceOrderCommand]] after a 30-minute durable timer with a new message ID. The new ID bypasses the prior key and sends a fresh notification.
 
 :::warning
 **Shared Redis Key-Prefix & Flush Isolation:** Notification Idempotency Cache shares the `redis` cluster with [[container|basket-database]], [[container|catalog-cache]], [[container|order-cache]], and [[container|rating-cache]]. Never flush the shared Redis instance globally—doing so erases active customer baskets, distributed checkout locks, and 24-hour Kafka idempotency markers across five services.
@@ -60,7 +60,7 @@ Notification Idempotency Cache is the non-authoritative Redis deduplication stor
 <Accordion title="Hosting, scaling, and DLQ replay interaction">
 
 - **Local vs. Cloud:** Local development runs a persistent single-container Redis instance. Cloud deployments use Azure Managed Redis with Azure Managed Identity authentication.
-- **DLQ replay impact:** Before replaying a dead-lettered command from [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]] within `24` hours, operators must verify whether the original `idempotency:{consumerName}:{eventId:N}` key still exists and confirm with the mail provider that no email was already sent.
+- **DLQ replay impact:** Before replaying a dead-lettered command from [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]] within `24` hours, operators must check whether the original `idempotency:{consumerName}:{eventId:N}` key exists. They must also confirm with the mail provider that no email was already sent.
 
 </Accordion>
 </AccordionGroup>

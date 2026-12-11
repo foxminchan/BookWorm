@@ -48,6 +48,7 @@ public static class DbContextExtensions
                                 npgsqlDbContextOptionsBuilder
                                     .CommandTimeout(10)
                                     .EnableRetryOnFailure()
+                                    .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)
                         )
                         .UseSnakeCaseNamingConvention()
                         .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)

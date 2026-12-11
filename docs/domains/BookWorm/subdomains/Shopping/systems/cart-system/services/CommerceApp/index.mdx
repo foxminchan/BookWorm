@@ -46,7 +46,7 @@ badges:
 
 ## Responsibility & Boundary
 
-Commerce App is the authenticated transactional Next.js zone in BookWorm's multi-zone web platform. Mounted at explicit checkout and account routes behind the unified API Gateway, it owns shopping basket editing, shipping address updates, checkout order submission, and customer order tracking. It shares the origin-scoped customer session established by [[service|storefront-app]] via [[service|oauth-api]] and redirects unauthenticated visitors back to Storefront sign-in. It never owns public catalog discovery or staff administration.
+Commerce App is the authenticated transactional Next.js zone in BookWorm's multi-zone web platform. Mounted at explicit checkout and account routes behind the unified API Gateway, it owns shopping basket editing and shipping address updates. It also owns checkout order submission and customer order tracking. It shares the origin-scoped customer session established by [[service|storefront-app]] via [[service|oauth-api]] and redirects unauthenticated visitors back to Storefront sign-in. It never owns public catalog discovery or staff administration.
 
 ## Service Profile
 
@@ -56,7 +56,7 @@ Commerce App is the authenticated transactional Next.js zone in BookWorm's multi
 | **Owner Team**                   | [[team\|commerce-fulfillment-team]]                                                                                                              |
 | **Target Audience**              | Authenticated `customer` users                                                                                                                   |
 | **Rendering & Hosting Mode**     | Next.js App Router on internal Container Apps ingress behind the API Gateway (dynamic uncached rendering, noindex)                               |
-| **Authentication & Auth Policy** | Requires origin-scoped customer session cookie at edge proxy; redirects to [[service\|storefront-app]] sign-in; backend enforces `customer` role |
+| **Authentication & Auth Policy** | Requires origin-scoped customer session cookie at edge proxy. Redirects to [[service\|storefront-app]] sign-in. Backend enforces `customer` role |
 | **Consumed Backend Services**    | [[service\|basket-api]], [[service\|order-api]], [[service\|oauth-api]]                                                                          |
 
 :::note

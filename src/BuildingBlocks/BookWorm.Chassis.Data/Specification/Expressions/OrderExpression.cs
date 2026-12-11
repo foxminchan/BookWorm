@@ -7,7 +7,7 @@ public sealed class OrderExpression<T>
 {
     public OrderExpression(Expression<Func<T, object?>> keySelector, OrderType orderType)
     {
-        _ = keySelector ?? throw new ArgumentNullException(nameof(keySelector));
+        ArgumentNullException.ThrowIfNull(keySelector);
 
         KeySelector = keySelector;
         OrderType = orderType;

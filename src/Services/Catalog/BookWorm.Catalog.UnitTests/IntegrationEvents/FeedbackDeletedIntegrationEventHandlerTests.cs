@@ -43,7 +43,7 @@ public sealed class FeedbackDeletedIntegrationEventHandlerTests
         );
 
         _repositoryMock
-            .Setup(x => x.GetByIdAsync(bookId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
 
         _unitOfWorkMock
@@ -53,7 +53,7 @@ public sealed class FeedbackDeletedIntegrationEventHandlerTests
         await _handler.Handle(@event, CancellationToken.None);
 
         _repositoryMock.Verify(
-            x => x.GetByIdAsync(bookId, It.IsAny<CancellationToken>()),
+            x => x.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()),
             Times.Once
         );
         _unitOfWorkMock.Verify(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()), Times.Once);
@@ -69,7 +69,7 @@ public sealed class FeedbackDeletedIntegrationEventHandlerTests
         var @event = new FeedbackDeletedIntegrationEvent(bookId, rating, feedbackId);
 
         _repositoryMock
-            .Setup(x => x.GetByIdAsync(bookId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Book?)null);
 
         await _handler.Handle(@event, CancellationToken.None);
@@ -109,7 +109,12 @@ public sealed class FeedbackDeletedIntegrationEventHandlerTests
         await handler.Handle(@event, CancellationToken.None);
 
         _repositoryMock.Verify(
-            x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            x =>
+                x.GetByIdForUpdateAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<bool>(),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Never
         );
         _unitOfWorkMock.Verify(

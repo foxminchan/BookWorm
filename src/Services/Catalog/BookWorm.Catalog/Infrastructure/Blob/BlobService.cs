@@ -30,6 +30,9 @@ internal sealed partial class BlobService(
 
     private static readonly SemaphoreSlim _delegationKeyLock = new(1, 1);
 
+    private static readonly TimeSpan _liveRefreshBuffer = TimeSpan.FromHours(1);
+    private static readonly TimeSpan _warmupRefreshBuffer = TimeSpan.FromHours(13);
+
     public async Task<string> UploadFileAsync(
         IFormFile file,
         CancellationToken cancellationToken = default
@@ -82,7 +85,10 @@ internal sealed partial class BlobService(
         );
     }
 
-    public string GetFileSasUrl(string urn)
+    public async ValueTask<string> GetFileSasUrlAsync(
+        string urn,
+        CancellationToken cancellationToken = default
+    )
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(appSettings.SasExpiryHours);
 
@@ -111,7 +117,12 @@ internal sealed partial class BlobService(
             return blobClient.GenerateSasUri(sasBuilder).ToString();
         }
 
-        var userDelegationKey = GetOrRefreshUserDelegationKey(now);
+        var userDelegationKey = await GetOrRefreshUserDelegationKeyAsync(
+            client,
+            now,
+            _liveRefreshBuffer,
+            cancellationToken
+        );
         var uriBuilder = new BlobUriBuilder(blobClient.Uri)
         {
             Sas = sasBuilder.ToSasQueryParameters(userDelegationKey, client.AccountName),
@@ -120,22 +131,28 @@ internal sealed partial class BlobService(
         return uriBuilder.ToUri().ToString();
     }
 
-    private UserDelegationKey GetOrRefreshUserDelegationKey(DateTimeOffset now)
+    private static async ValueTask<UserDelegationKey> GetOrRefreshUserDelegationKeyAsync(
+        BlobContainerClient client,
+        DateTimeOffset now,
+        TimeSpan refreshBuffer,
+        CancellationToken cancellationToken
+    )
     {
         if (
             _delegationKeys.TryGetValue(client.AccountName, out var cachedKey)
-            && cachedKey.SignedExpiresOn > now.AddHours(1)
+            && cachedKey.SignedExpiresOn > now + refreshBuffer
         )
         {
             return cachedKey;
         }
 
-        _delegationKeyLock.Wait();
+        await _delegationKeyLock.WaitAsync(cancellationToken);
         try
         {
+            now = DateTimeOffset.UtcNow;
             if (
                 _delegationKeys.TryGetValue(client.AccountName, out cachedKey)
-                && cachedKey.SignedExpiresOn > now.AddHours(1)
+                && cachedKey.SignedExpiresOn > now + refreshBuffer
             )
             {
                 return cachedKey;
@@ -146,9 +163,12 @@ internal sealed partial class BlobService(
             {
                 StartsOn = now.AddMinutes(-5),
             };
-            var key = serviceClient.GetUserDelegationKey(options).Value;
-            _delegationKeys[client.AccountName] = key;
-            return key;
+            var response = await serviceClient.GetUserDelegationKeyAsync(
+                options,
+                cancellationToken
+            );
+            _delegationKeys[client.AccountName] = response.Value;
+            return response.Value;
         }
         finally
         {
@@ -166,42 +186,12 @@ internal sealed partial class BlobService(
             return;
         }
 
-        var now = DateTimeOffset.UtcNow;
-        if (
-            _delegationKeys.TryGetValue(client.AccountName, out var cachedKey)
-            && cachedKey.SignedExpiresOn > now.AddHours(1)
-        )
-        {
-            return;
-        }
-
-        await _delegationKeyLock.WaitAsync(cancellationToken);
-        try
-        {
-            now = DateTimeOffset.UtcNow;
-            if (
-                _delegationKeys.TryGetValue(client.AccountName, out cachedKey)
-                && cachedKey.SignedExpiresOn > now.AddHours(1)
-            )
-            {
-                return;
-            }
-
-            var serviceClient = client.GetParentBlobServiceClient();
-            var options = new BlobGetUserDelegationKeyOptions(now.AddDays(1))
-            {
-                StartsOn = now.AddMinutes(-5),
-            };
-            var response = await serviceClient.GetUserDelegationKeyAsync(
-                options,
-                cancellationToken
-            );
-            _delegationKeys[client.AccountName] = response.Value;
-        }
-        finally
-        {
-            _delegationKeyLock.Release();
-        }
+        await GetOrRefreshUserDelegationKeyAsync(
+            client,
+            DateTimeOffset.UtcNow,
+            _warmupRefreshBuffer,
+            cancellationToken
+        );
     }
 
     private string GetBlobNameFromUrn(string urn)

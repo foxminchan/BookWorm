@@ -127,7 +127,7 @@ internal static class Extensions
 
             services
                 .AddOpenTelemetry()
-                .WithMetrics(m => m.AddMeter(ActivitySourceName))
+                .WithMetrics(m => m.AddMeter(ActivitySourceName).AddMeter("agent_governance"))
                 .WithTracing(t => t.AddSource(ActivitySourceName));
         }
     }

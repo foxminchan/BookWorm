@@ -107,7 +107,7 @@ internal sealed class InputValidationExecutor(
                 return new RejectedInput(new(ChatRole.Assistant, outcome.RejectionReason!));
             }
 
-            var sanitizedMessage = new ChatMessage(ChatRole.User, outcome.Prompt!.Value);
+            var sanitizedMessage = new ChatMessage(ChatRole.User, outcome.Prompt!.Value.Value);
             filtered[i] = sanitizedMessage;
             lastValidatedUserMessage = sanitizedMessage;
         }
@@ -125,7 +125,7 @@ internal sealed class InputValidationExecutor(
             return new RejectedInput(new(ChatRole.Assistant, fallbackOutcome.RejectionReason!));
         }
 
-        var sanitizedFallback = new ChatMessage(ChatRole.User, fallbackOutcome.Prompt!.Value);
+        var sanitizedFallback = new ChatMessage(ChatRole.User, fallbackOutcome.Prompt!.Value.Value);
         filtered[lastIndex] = sanitizedFallback;
 
         return new AcceptedInput(sanitizedFallback, filtered);

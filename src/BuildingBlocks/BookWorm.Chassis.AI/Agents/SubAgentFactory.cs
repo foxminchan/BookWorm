@@ -19,7 +19,7 @@ public static class SubAgentFactory
     /// <exception cref="InvalidOperationException">
     ///     Multiple agents produce the same tool name.
     /// </exception>
-    public static AITool[] Create(params AIAgent[] agents)
+    public static IReadOnlyList<AITool> Create(params AIAgent[] agents)
     {
         ArgumentNullException.ThrowIfNull(agents);
 

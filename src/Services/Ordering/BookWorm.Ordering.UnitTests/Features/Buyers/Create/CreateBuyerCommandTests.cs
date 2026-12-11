@@ -70,9 +70,9 @@ public sealed class CreateBuyerCommandTests
         result.ShouldBe(BuyerId.From(buyerId));
         buyerEntity.ShouldNotBeNull();
         buyerEntity.Name.ShouldBe(_userName);
-        buyerEntity.Address?.Street.ShouldBe("123 Main St");
-        buyerEntity.Address?.City.ShouldBe("Seattle");
-        buyerEntity.Address?.Province.ShouldBe("Washington");
+        buyerEntity.Address.Street.ShouldBe("123 Main St");
+        buyerEntity.Address.City.ShouldBe("Seattle");
+        buyerEntity.Address.Province.ShouldBe("Washington");
         _buyerRepositoryMock.Verify(
             x => x.AddAsync(It.IsAny<Buyer>(), It.IsAny<CancellationToken>()),
             Times.Once

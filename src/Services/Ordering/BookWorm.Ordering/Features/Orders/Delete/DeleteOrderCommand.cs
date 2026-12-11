@@ -1,5 +1,4 @@
 ﻿using BookWorm.Chassis.CQRS;
-using BookWorm.Chassis.Utilities.Guards;
 
 namespace BookWorm.Ordering.Features.Orders.Delete;
 
@@ -14,13 +13,12 @@ internal sealed class DeleteOrderHandler(IOrderRepository repository)
         CancellationToken cancellationToken
     )
     {
-        var order = await repository.GetByIdAsync((Guid)request.Id, cancellationToken);
+        var deleted = await repository.SoftDeleteAsync((Guid)request.Id, cancellationToken);
 
-        Guard.Against.NotFound(order, (Guid)request.Id);
-
-        order.Delete();
-
-        await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+        if (!deleted)
+        {
+            throw new NotFoundException($"Order with id {(Guid)request.Id} not found.");
+        }
 
         return Unit.Value;
     }

@@ -1,9 +1,8 @@
 ﻿namespace BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
 
-public sealed class Address() : ValueObject
+public readonly record struct Address : IValueObject
 {
     public Address(string? street, string? city, string? province)
-        : this()
     {
         Street = !string.IsNullOrWhiteSpace(street)
             ? street
@@ -16,17 +15,12 @@ public sealed class Address() : ValueObject
             : throw new OrderingDomainException("Province is required");
     }
 
-    public string? Street { get; }
-    public string? City { get; }
-    public string? Province { get; }
+    public string Street { get; }
+    public string City { get; }
+    public string Province { get; }
 
     public override string ToString()
     {
         return $"{Street}, {City}, {Province}";
-    }
-
-    protected override IEnumerable<object> GetEqualityComponents()
-    {
-        yield return ToString();
     }
 }

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
 using BookWorm.Finance.Domain.AggregatesModel.OrderAggregate;
@@ -80,19 +81,26 @@ public sealed class FinanceDomainTests : ArchUnitBaseTest
     }
 
     [Test]
-    public void GivenFinanceDomain_WhenCheckingValueObjects_ThenShouldBeSealed()
+    public async Task GivenFinanceDomain_WhenCheckingValueObjects_ThenShouldBeImmutable()
     {
-        Classes()
-            .That()
-            .ResideInNamespaceMatching(DomainNamespace)
-            .And()
-            .AreAssignableTo(typeof(ValueObject))
-            .Should()
-            .BeSealed()
-            .Because(
-                "Value objects should be immutable and sealed to ensure they cannot be modified after creation."
-            )
-            .Check(Architecture);
+        var valueObjects = FinanceAssembly
+            .GetTypes()
+            .Where(t => typeof(IValueObject).IsAssignableFrom(t) && !t.IsInterface)
+            .ToArray();
+
+        await Assert.That(valueObjects).IsNotEmpty();
+
+        foreach (var vo in valueObjects)
+        {
+            await Assert
+                .That(vo.IsValueType)
+                .IsTrue()
+                .Because($"{vo.Name} should be a readonly record struct.");
+            await Assert
+                .That(vo.IsDefined(typeof(IsReadOnlyAttribute), false))
+                .IsTrue()
+                .Because($"{vo.Name} should be declared as a readonly struct.");
+        }
     }
 
     [Test]

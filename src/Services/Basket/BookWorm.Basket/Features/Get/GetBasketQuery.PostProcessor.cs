@@ -1,17 +1,19 @@
 ﻿namespace BookWorm.Basket.Features.Get;
 
 internal sealed class GetBasketPostProcessor(IBookService bookService)
-    : MessagePostProcessor<GetBasketQuery, CustomerBasketDto>
+    : IPipelineBehavior<GetBasketQuery, CustomerBasketDto>
 {
-    protected override async ValueTask Handle(
-        GetBasketQuery request,
-        CustomerBasketDto response,
+    public async ValueTask<CustomerBasketDto> Handle(
+        GetBasketQuery message,
+        MessageHandlerDelegate<GetBasketQuery, CustomerBasketDto> next,
         CancellationToken cancellationToken
     )
     {
+        var response = await next(message, cancellationToken);
+
         if (response.Items.Count == 0)
         {
-            return;
+            return response;
         }
 
         var bookIds = response.Items.Select(item => item.Id!).Distinct().ToList();
@@ -20,26 +22,33 @@ internal sealed class GetBasketPostProcessor(IBookService bookService)
 
         if (bookResponses?.Books.Count is null or 0)
         {
-            return;
+            return response;
         }
 
         var bookLookup = bookResponses.Books.ToDictionary(b => b.Id);
+        List<BasketItemDto> enrichedItems = new(response.Items.Count);
 
-        for (var i = 0; i < response.Items.Count; i++)
+        foreach (var item in response.Items)
         {
-            var item = response.Items[i];
-
             if (!bookLookup.TryGetValue(item.Id!, out var bookResponse))
             {
+                enrichedItems.Add(item);
                 continue;
             }
 
-            response.Items[i] = item with
-            {
-                Name = bookResponse.Name,
-                PriceSale = bookResponse.PriceSale,
-                Price = (decimal)bookResponse.Price!,
-            };
+            enrichedItems.Add(
+                item with
+                {
+                    Name = bookResponse.Name,
+                    PriceSale = bookResponse.PriceSale,
+                    Price = (decimal)bookResponse.Price!,
+                }
+            );
         }
+
+        return response with
+        {
+            Items = enrichedItems,
+        };
     }
 }

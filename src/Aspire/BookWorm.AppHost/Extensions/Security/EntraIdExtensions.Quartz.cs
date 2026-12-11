@@ -49,7 +49,7 @@ internal static partial class EntraIdExtensions
                         )
                     )
                     {
-                        url.Url = $"{url.Endpoint?.Url.TrimEnd('/')}/quartz";
+                        url.Url = $"{url.Endpoint!.Url.TrimEnd('/')}/quartz";
                         url.DisplayText = "Quartz dashboard";
                     }
                 });

@@ -27,6 +27,43 @@ public static class AgentDefinitionLoader
         string expectedName
     )
     {
+        return LoadAsync(definitionFile, expectedName).GetAwaiter().GetResult();
+    }
+
+    /// <summary>
+    ///     Asynchronously loads a prompt agent definition from the application output directory.
+    /// </summary>
+    /// <param name="definitionFile">The path to the definition, relative to the application output directory.</param>
+    /// <param name="expectedName">The agent name expected by the registering service.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>The configured options and declared tool names.</returns>
+    /// <exception cref="InvalidDataException">
+    ///     The definition is not a prompt agent, its name does not match, required metadata is missing,
+    ///     or its reasoning effort option is invalid.
+    /// </exception>
+    public static async Task<(
+        ChatClientAgentOptions Options,
+        IReadOnlySet<string> ToolNames
+    )> LoadAsync(
+        string definitionFile,
+        string expectedName,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var (path, definition) = ParseAndValidateDefinition(definitionFile, expectedName);
+
+        var chatOptions = await definition
+            .GetChatOptionsAsync(new(), null, cancellationToken)
+            .WaitAsync(cancellationToken);
+
+        return BuildAgentOptions(path, definition, chatOptions);
+    }
+
+    private static (string Path, GptComponentMetadata Definition) ParseAndValidateDefinition(
+        string definitionFile,
+        string expectedName
+    )
+    {
         var path = Path.Combine(AppContext.BaseDirectory, definitionFile);
         using var reader = File.OpenText(path);
 
@@ -63,8 +100,14 @@ public static class AgentDefinitionLoader
             );
         }
 
-        var chatOptions = definition.GetChatOptionsAsync(new(), null).GetAwaiter().GetResult();
+        return (path, definition);
+    }
 
+    private static (
+        ChatClientAgentOptions Options,
+        IReadOnlySet<string> ToolNames
+    ) BuildAgentOptions(string path, GptComponentMetadata definition, ChatOptions? chatOptions)
+    {
         if (chatOptions is null || string.IsNullOrWhiteSpace(chatOptions.Instructions))
         {
             throw new InvalidDataException($"Agent definition '{path}' must include instructions.");

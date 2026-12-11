@@ -31,7 +31,7 @@ public sealed class BookPriceValueObjectTests
     public void GivenNegativeOriginalPrice_WhenCreatingPrice_ThenShouldThrowDomainException()
     {
         // Act
-        Func<Price> act = () => new(-10.0m, null);
+        Action act = () => _ = new Price(-10.0m, null);
 
         // Assert
         act.ShouldThrow<CatalogDomainException>()
@@ -42,7 +42,7 @@ public sealed class BookPriceValueObjectTests
     public void GivenNegativeDiscountPrice_WhenCreatingPrice_ThenShouldThrowDomainException()
     {
         // Act
-        Func<Price> act = () => new(100.0m, -10.0m);
+        Action act = () => _ = new Price(100.0m, -10.0m);
 
         // Assert
         act.ShouldThrow<CatalogDomainException>()
@@ -53,7 +53,7 @@ public sealed class BookPriceValueObjectTests
     public void GivenDiscountPriceGreaterThanOriginalPrice_WhenCreatingPrice_ThenShouldThrowDomainException()
     {
         // Act
-        Func<Price> act = () => new(100.0m, 150.0m);
+        Action act = () => _ = new Price(100.0m, 150.0m);
 
         // Assert
         act.ShouldThrow<CatalogDomainException>()
@@ -94,5 +94,16 @@ public sealed class BookPriceValueObjectTests
         // Act & Assert
         price1.ShouldNotBe(price2);
         price1.Equals(price2).ShouldBeFalse();
+    }
+
+    [Test]
+    public void GivenNullDiscountAndZeroDiscount_WhenComparingEquality_ThenShouldNotBeEqual()
+    {
+        // Arrange
+        var priceWithNullDiscount = new Price(100.0m, null);
+        var priceWithZeroDiscount = new Price(100.0m, 0m);
+
+        // Act & Assert
+        priceWithNullDiscount.ShouldNotBe(priceWithZeroDiscount);
     }
 }

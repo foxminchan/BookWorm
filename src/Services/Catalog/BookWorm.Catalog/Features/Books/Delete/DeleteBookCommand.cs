@@ -14,7 +14,10 @@ internal sealed class DeleteBookHandler(IBookRepository repository)
         CancellationToken cancellationToken
     )
     {
-        var book = await repository.GetByIdAsync(request.Id, cancellationToken);
+        var book = await repository.GetByIdForUpdateAsync(
+            request.Id,
+            cancellationToken: cancellationToken
+        );
 
         Guard.Against.NotFound(book, request.Id);
 

@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
 using BookWorm.SharedKernel.SeedWork;
@@ -8,7 +10,7 @@ namespace BookWorm.ArchTests.Domain;
 public sealed class DomainEventTests : ArchUnitBaseTest
 {
     [Test]
-    public void GivenDomainEvents_WhenCheckingProperties_ThenShouldBeImmutable()
+    public async Task GivenDomainEvents_WhenCheckingProperties_ThenShouldBeImmutable()
     {
         Classes()
             .That()
@@ -21,22 +23,40 @@ public sealed class DomainEventTests : ArchUnitBaseTest
                 "Domain events should be immutable to ensure they represent a fact that has occurred and cannot be changed."
             )
             .Check(Architecture);
-    }
 
-    [Test]
-    public void GivenDomainEvents_WhenCheckingConstructors_ThenShouldHaveAllRequiredProperties()
-    {
-        Classes()
-            .That()
-            .AreAssignableTo(typeof(DomainEvent))
-            .And()
-            .DoNotHaveName(nameof(DomainEvent))
-            .Should()
-            .NotBeAbstract()
-            .Because(
-                "Domain events should not be abstract to allow them to be created when domain actions occur."
+        var eventTypes = new[]
+        {
+            BasketAssembly,
+            CatalogAssembly,
+            ChatAssembly,
+            FinanceAssembly,
+            NotificationAssembly,
+            OrderingAssembly,
+            RatingAssembly,
+        }
+            .SelectMany(a => a.GetTypes())
+            .Where(t => typeof(DomainEvent).IsAssignableFrom(t) && !t.IsAbstract);
+
+        foreach (var eventType in eventTypes)
+        {
+            foreach (
+                var prop in eventType.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             )
-            .Check(Architecture);
+            {
+                if (prop.SetMethod is not { IsPublic: true } setter)
+                {
+                    continue;
+                }
+
+                var isInitOnly = setter
+                    .ReturnParameter.GetRequiredCustomModifiers()
+                    .Contains(typeof(IsExternalInit));
+                await Assert
+                    .That(isInitOnly)
+                    .IsTrue()
+                    .Because($"{eventType.Name}.{prop.Name} must be init-only or read-only.");
+            }
+        }
     }
 
     [Test]

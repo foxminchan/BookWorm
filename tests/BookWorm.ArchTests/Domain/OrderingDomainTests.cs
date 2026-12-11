@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
 using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
@@ -89,9 +90,7 @@ public sealed class OrderingDomainTests : ArchUnitBaseTest
             .That()
             .ResideInNamespaceMatching(DomainNamespace)
             .And()
-            .HaveName(nameof(Order))
-            .Or()
-            .HaveName(nameof(Buyer))
+            .HaveNameMatching($"^({nameof(Order)}|{nameof(Buyer)})$")
             .Should()
             .ImplementInterface(typeof(IAggregateRoot))
             .Because(
@@ -117,19 +116,19 @@ public sealed class OrderingDomainTests : ArchUnitBaseTest
     }
 
     [Test]
-    public void GivenOrderingDomain_WhenCheckingValueObjects_ThenShouldBeImmutable()
+    public async Task GivenOrderingDomain_WhenCheckingValueObjects_ThenShouldBeImmutable()
     {
-        Classes()
-            .That()
-            .ResideInNamespaceMatching(DomainNamespace)
-            .And()
-            .HaveName(nameof(Address))
-            .Should()
-            .BeSealed()
-            .Because(
-                "Value objects should be immutable and sealed to ensure they cannot be modified after creation."
-            )
-            .Check(Architecture);
+        var addressType = typeof(Address);
+
+        await Assert.That(typeof(IValueObject).IsAssignableFrom(addressType)).IsTrue();
+        await Assert
+            .That(addressType.IsValueType)
+            .IsTrue()
+            .Because("Value objects should be readonly record structs.");
+        await Assert
+            .That(addressType.IsDefined(typeof(IsReadOnlyAttribute), false))
+            .IsTrue()
+            .Because("Value objects should be declared as readonly structs.");
     }
 
     [Test]
@@ -158,10 +157,8 @@ public sealed class OrderingDomainTests : ArchUnitBaseTest
             .BePublic()
             .AndShould()
             .BeSealed()
-            .OrShould()
-            .BeAbstract()
             .Because(
-                "Specifications should be public, sealed, and concrete to ensure they can be instantiated and used in the domain layer."
+                "Specifications should be public and sealed to ensure they can be instantiated and used in the domain layer."
             )
             .Check(Architecture);
     }

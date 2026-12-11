@@ -46,8 +46,6 @@ public static class MigrateDbContextExtensions
                         cancellationToken
                     );
                 }
-
-                activity?.SetStatus(ActivityStatusCode.Ok);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -69,9 +67,8 @@ public static class MigrateDbContextExtensions
                     );
                 }
 
-                activity.SetStatus(ActivityStatusCode.Error);
-                activity.SetTag("otel.status_code", "error");
-                activity.SetTag("otel.status_description", ex.Message);
+                activity.SetStatus(ActivityStatusCode.Error, ex.Message);
+                activity.SetTag("error.type", ex.GetType().FullName);
                 activity.AddException(ex);
 
                 throw new InvalidOperationException(
@@ -100,8 +97,6 @@ public static class MigrateDbContextExtensions
         {
             await context?.Database.MigrateAsync(cancellationToken)!;
             await seeder(context, services, cancellationToken);
-
-            activity?.SetStatus(ActivityStatusCode.Ok);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -114,9 +109,8 @@ public static class MigrateDbContextExtensions
                 throw;
             }
 
-            activity.SetStatus(ActivityStatusCode.Error);
-            activity.SetTag("otel.status_code", "error");
-            activity.SetTag("otel.status_description", ex.Message);
+            activity.SetStatus(ActivityStatusCode.Error, ex.Message);
+            activity.SetTag("error.type", ex.GetType().FullName);
             activity.AddException(ex);
 
             throw;

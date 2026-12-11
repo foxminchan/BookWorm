@@ -9,7 +9,7 @@ public sealed record GetBookQuery(BookId Id) : IQuery<BookDto>;
 internal sealed class GetBookHandler(
     IBookRepository repository,
     IFusionCache cache,
-    IMapper<CachedBook, BookDto> mapper
+    IAsyncMapper<CachedBook, BookDto> mapper
 ) : IQueryHandler<GetBookQuery, BookDto>
 {
     public async ValueTask<BookDto> Handle(
@@ -31,6 +31,6 @@ internal sealed class GetBookHandler(
             token: cancellationToken
         );
 
-        return mapper.Map(book);
+        return await mapper.MapAsync(book, cancellationToken);
     }
 }

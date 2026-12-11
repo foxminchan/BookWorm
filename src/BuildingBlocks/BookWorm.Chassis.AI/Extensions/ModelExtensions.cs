@@ -128,12 +128,12 @@ public static class ModelExtensions
                     x.AddSource("*Microsoft.Extensions.AI")
                         .AddSource("*Microsoft.Agents.AI")
                         .AddSource("Microsoft.Agents.AI.Workflows*")
-                        .AddSource("Microsoft.Agents.AI.Runtime.InProcess")
-                        .AddSource(
-                            "Microsoft.Agents.AI.Runtime.Abstractions.InMemoryActorStateStorage"
-                        )
                 )
-                .WithMetrics(x => x.AddMeter("*Microsoft.Agents.AI").AddMeter("agent_governance"));
+                .WithMetrics(x =>
+                    x.AddMeter("*Microsoft.Extensions.AI")
+                        .AddMeter("*Microsoft.Agents.AI")
+                        .AddMeter("agent_governance")
+                );
         }
     }
 }

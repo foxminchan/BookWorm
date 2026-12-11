@@ -9,7 +9,7 @@ public interface IEndpoint
 
 public interface IEndpoint<TResult> : IEndpoint
 {
-    Task<TResult> HandleAsync();
+    Task<TResult> HandleAsync(CancellationToken cancellationToken = default);
 }
 
 public interface IEndpoint<TResult, in TRequest> : IEndpoint

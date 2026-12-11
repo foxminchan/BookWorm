@@ -11,18 +11,18 @@ description: Pre-merge checklist, checkout snapshot invariants, Redis lock gotch
 
 - **Never flush `order-cache` Redis broadly:** `order-cache` holds active HTTP idempotency markers (`{METHOD}:{PATH}:{Request-Id}`, `3600s` TTL) and buyer creation locks (`order-create:{userId}`, `60s` TTL) alongside FusionCache entries. Broad flushes expose concurrent checkouts to duplicate orders.
 - **Do not conflate soft-delete or saga timeout with `Order.Status = Cancelled`:** `DeleteBasketFailedCommand` sets `IsDeleted = true` while leaving `Status` as `New`. `OrderOrchestration` timeout exhaustion (`MaxAttempts: 3` at `30m` intervals) cancels only the `finance-taskhub` orchestration and emits `CancelOrderCommand` to `NotificationAPI`.
-- **Duplicate `Request-Id` returns `409 Conflict`:** It does NOT replay a cached response body; unhandled exceptions or `>= 500` responses clear the idempotency marker so clients can retry.
+- **Duplicate `Request-Id` returns `409 Conflict`:** It does NOT replay a cached response body. Unhandled exceptions or `>= 500` responses clear the idempotency marker so clients can retry.
 - **Marten projections are read-only:** `OrderSummary` and `OrderSummaryView` (`DaemonLockId = 44444`) never replace the authoritative `Order` aggregate.
 
 ## Core Invariants
 
-- **Deterministic checkout snapshot:** `POST /api/v1/orders` reads the basket via `GetBasketGrpc`, resolves each distinct `BookId` via `GetBooksGrpc` (returning `404 Not Found` if any book is missing), locks `PriceSale ?? Price` onto each `OrderItem`, and stores the sum as the immutable order total.
+- **Deterministic checkout snapshot:** `POST /api/v1/orders` reads the basket via `GetBasketGrpc` and resolves each distinct `BookId` via `GetBooksGrpc` (returning `404 Not Found` if any book is missing). It locks `PriceSale ?? Price` onto each `OrderItem` and stores the sum as the immutable order total.
 - **Terminal status immutability:** Only explicit HTTP commands (`POST /api/v1/orders`, `PATCH .../complete`, `PATCH .../cancel`) transition `Order.Status` (`New` -> `Completed` | `Cancelled`). Terminal states never reopen or switch.
-- **Privacy & auth:** Preserve Entra ID `customer` / `admin` policies (`ordering_read`, `ordering_write`, admin-only delete/summary) and `PerUserRateLimit`. Keep buyer street addresses out of logs and error payloads; correlate by `OrderId`.
+- **Privacy & auth:** Preserve Entra ID `customer` / `admin` policies (`ordering_read`, `ordering_write`, admin-only delete/summary) and `PerUserRateLimit`. Keep buyer street addresses out of logs and error payloads. Correlate by `OrderId`.
 
 ## Pre-Merge Checklist
 
 - [ ] Update OpenAPI v1 metadata (`/api/v1/orders`, `/api/v1/buyers`, `/api/v1/dashboard`) and verify `GetBasketGrpc` (`BasketAPI`) and `GetBooksGrpc` (`CatalogAPI`) compatibility.
 - [ ] Keep outbound CloudEvents (`UserCheckedOutIntegrationEvent`, `OrderStatusChangedToCompleteIntegrationEvent`, `OrderStatusChangedToCancelIntegrationEvent`) and inbound cleanup commands partitioned by `OrderId`, and verify `Ordering-Finance` / `Finance-Ordering` Pact suites.
-- [ ] Confirm `snake_case` migrations in `order-database`, Marten stream compatibility, and `Request-Id` / `order-create:{userId}` / `24h` Kafka idempotency guards.
+- [ ] Verify `snake_case` migrations in `order-database`, Marten stream compatibility, and `Request-Id` / `order-create:{userId}` / `24h` Kafka idempotency guards.
 - [ ] Run validation loop: execute `mise run format`, `mise run build`, and `mise run test`. Fix failures and re-run until green.

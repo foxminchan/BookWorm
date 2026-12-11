@@ -16,7 +16,7 @@ internal sealed class OrderItemConfiguration : IEntityTypeConfiguration<OrderIte
 
         builder.Property(e => e.Quantity).IsRequired();
 
-        builder.Property(e => e.Price).IsRequired();
+        builder.Property(e => e.Price).HasPrecision(18, 2).IsRequired();
 
         builder.HasIndex(e => new { e.BookId, e.OrderId }).IsUnique();
 

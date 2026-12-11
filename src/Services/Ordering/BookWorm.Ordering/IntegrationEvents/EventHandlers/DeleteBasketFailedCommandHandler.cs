@@ -17,16 +17,7 @@ internal sealed class DeleteBasketFailedCommandHandler(
             nameof(DeleteBasketFailedCommandHandler),
             async ct =>
             {
-                var order = await repository.GetByIdAsync(message.OrderId, ct);
-
-                if (order is null)
-                {
-                    return;
-                }
-
-                order.Delete();
-
-                await repository.UnitOfWork.SaveEntitiesAsync(ct);
+                await repository.SoftDeleteAsync(message.OrderId, ct);
             },
             cancellationToken: cancellationToken
         );

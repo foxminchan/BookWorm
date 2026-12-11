@@ -37,7 +37,7 @@ public sealed class UpdateAddressCommandTests
     {
         // Arrange
         _buyerRepositoryMock
-            .Setup(x => x.GetByIdAsync(_userId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdForUpdateAsync(_userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(_buyer);
         _buyerRepositoryMock
             .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
@@ -52,9 +52,9 @@ public sealed class UpdateAddressCommandTests
             x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Once
         );
-        _buyer.Address?.Street.ShouldBe(_command.Street);
-        _buyer.Address?.City.ShouldBe(_command.City);
-        _buyer.Address?.Province.ShouldBe(_command.Province);
+        _buyer.Address.Street.ShouldBe(_command.Street);
+        _buyer.Address.City.ShouldBe(_command.City);
+        _buyer.Address.Province.ShouldBe(_command.Province);
     }
 
     [Test]
@@ -62,7 +62,7 @@ public sealed class UpdateAddressCommandTests
     {
         // Arrange
         _buyerRepositoryMock
-            .Setup(x => x.GetByIdAsync(_userId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdForUpdateAsync(_userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Buyer)null!);
 
         // Act
@@ -93,7 +93,7 @@ public sealed class UpdateAddressCommandTests
         var exception = await act.ShouldThrowAsync<ArgumentException>();
         exception.Message.ShouldBe("Invalid Buyer ID format. (Parameter 'userId')");
         _buyerRepositoryMock.Verify(
-            x => x.GetByIdAsync(Guid.Empty, It.IsAny<CancellationToken>()),
+            x => x.GetByIdForUpdateAsync(Guid.Empty, It.IsAny<CancellationToken>()),
             Times.Never
         );
     }

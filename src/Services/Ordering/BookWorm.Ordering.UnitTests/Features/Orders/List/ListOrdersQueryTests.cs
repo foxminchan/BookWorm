@@ -10,6 +10,7 @@ namespace BookWorm.Ordering.UnitTests.Features.Orders.List;
 public sealed class ListOrdersQueryTests
 {
     private readonly Mock<ClaimsPrincipal> _claimsPrincipalMock;
+    private readonly OrderListSummary[] _orderDtos;
     private readonly Order[] _orders;
     private readonly Mock<IOrderRepository> _repositoryMock;
 
@@ -17,6 +18,10 @@ public sealed class ListOrdersQueryTests
     {
         var userId = Guid.CreateVersion7();
         _orders = new OrderFaker().Generate();
+        _orderDtos =
+        [
+            .. _orders.Select(o => new OrderListSummary(o.Id, o.CreatedAt, o.TotalPrice, o.Status)),
+        ];
 
         _repositoryMock = new();
         _claimsPrincipalMock = new();
@@ -37,8 +42,10 @@ public sealed class ListOrdersQueryTests
         var handler = new ListOrdersHandler(_repositoryMock.Object, _claimsPrincipalMock.Object);
 
         _repositoryMock
-            .Setup(x => x.ListAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_orders);
+            .Setup(x =>
+                x.ListSummariesAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(_orderDtos);
         _repositoryMock
             .Setup(x => x.CountAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(_orders.Length);
@@ -53,7 +60,7 @@ public sealed class ListOrdersQueryTests
         result.TotalItems.ShouldBe(_orders.Length);
 
         _repositoryMock.Verify(
-            x => x.ListAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()),
+            x => x.ListSummariesAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
         _repositoryMock.Verify(
@@ -77,8 +84,10 @@ public sealed class ListOrdersQueryTests
         var handler = new ListOrdersHandler(_repositoryMock.Object, _claimsPrincipalMock.Object);
 
         _repositoryMock
-            .Setup(x => x.ListAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_orders);
+            .Setup(x =>
+                x.ListSummariesAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(_orderDtos);
         _repositoryMock
             .Setup(x => x.CountAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(_orders.Length);
@@ -99,8 +108,10 @@ public sealed class ListOrdersQueryTests
         var handler = new ListOrdersHandler(_repositoryMock.Object, _claimsPrincipalMock.Object);
 
         _repositoryMock
-            .Setup(x => x.ListAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_orders);
+            .Setup(x =>
+                x.ListSummariesAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(_orderDtos);
         _repositoryMock
             .Setup(x => x.CountAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(_orders.Length);
@@ -112,7 +123,7 @@ public sealed class ListOrdersQueryTests
         result.Count.ShouldBe(_orders.Length);
 
         _repositoryMock.Verify(
-            x => x.ListAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()),
+            x => x.ListSummariesAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
         _repositoryMock.Verify(
@@ -131,8 +142,10 @@ public sealed class ListOrdersQueryTests
         var handler = new ListOrdersHandler(_repositoryMock.Object, _claimsPrincipalMock.Object);
 
         _repositoryMock
-            .Setup(x => x.ListAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_orders);
+            .Setup(x =>
+                x.ListSummariesAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(_orderDtos);
         _repositoryMock
             .Setup(x => x.CountAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(15); // Total items for pagination calculation
@@ -149,7 +162,7 @@ public sealed class ListOrdersQueryTests
         result.HasNextPage.ShouldBeTrue();
 
         _repositoryMock.Verify(
-            x => x.ListAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()),
+            x => x.ListSummariesAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
         _repositoryMock.Verify(
@@ -166,7 +179,9 @@ public sealed class ListOrdersQueryTests
         var handler = new ListOrdersHandler(_repositoryMock.Object, _claimsPrincipalMock.Object);
 
         _repositoryMock
-            .Setup(x => x.ListAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()))
+            .Setup(x =>
+                x.ListSummariesAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync([]);
         _repositoryMock
             .Setup(x => x.CountAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()))
@@ -183,7 +198,7 @@ public sealed class ListOrdersQueryTests
         result.HasPreviousPage.ShouldBeFalse();
 
         _repositoryMock.Verify(
-            x => x.ListAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()),
+            x => x.ListSummariesAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
         _repositoryMock.Verify(
@@ -204,8 +219,10 @@ public sealed class ListOrdersQueryTests
         var handler = new ListOrdersHandler(_repositoryMock.Object, _claimsPrincipalMock.Object);
 
         _repositoryMock
-            .Setup(x => x.ListAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_orders);
+            .Setup(x =>
+                x.ListSummariesAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(_orderDtos);
         _repositoryMock
             .Setup(x => x.CountAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(totalItems);
@@ -221,7 +238,7 @@ public sealed class ListOrdersQueryTests
         result.PageSize.ShouldBe(pageSize);
 
         _repositoryMock.Verify(
-            x => x.ListAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()),
+            x => x.ListSummariesAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
         _repositoryMock.Verify(

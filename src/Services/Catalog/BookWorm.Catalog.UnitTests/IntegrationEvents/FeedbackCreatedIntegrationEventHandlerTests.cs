@@ -43,7 +43,7 @@ public sealed class FeedbackCreatedIntegrationEventHandlerTests
         );
 
         _repositoryMock
-            .Setup(x => x.GetByIdAsync(bookId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
 
         _unitOfWorkMock
@@ -54,14 +54,14 @@ public sealed class FeedbackCreatedIntegrationEventHandlerTests
 
         result.ShouldBeNull();
         _repositoryMock.Verify(
-            x => x.GetByIdAsync(bookId, It.IsAny<CancellationToken>()),
+            x => x.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()),
             Times.Once
         );
         _unitOfWorkMock.Verify(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
-    public async Task GivenBookNotFound_WhenHandling_ThenShouldReturnFailedEventAndSave()
+    public async Task GivenBookNotFound_WhenHandling_ThenShouldReturnFailedEventWithoutSaving()
     {
         var bookId = Guid.CreateVersion7();
         var feedbackId = Guid.CreateVersion7();
@@ -70,18 +70,17 @@ public sealed class FeedbackCreatedIntegrationEventHandlerTests
         var @event = new FeedbackCreatedIntegrationEvent(bookId, rating, feedbackId);
 
         _repositoryMock
-            .Setup(x => x.GetByIdAsync(bookId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Book?)null);
-
-        _unitOfWorkMock
-            .Setup(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
 
         var result = await _handler.Handle(@event, CancellationToken.None);
 
         result.ShouldNotBeNull();
         result.FeedbackId.ShouldBe(feedbackId);
-        _unitOfWorkMock.Verify(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _unitOfWorkMock.Verify(
+            x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
     }
 
     [Test]
@@ -114,7 +113,12 @@ public sealed class FeedbackCreatedIntegrationEventHandlerTests
 
         result.ShouldBeNull();
         _repositoryMock.Verify(
-            x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            x =>
+                x.GetByIdForUpdateAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<bool>(),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Never
         );
         _unitOfWorkMock.Verify(
@@ -145,7 +149,9 @@ public sealed class FeedbackCreatedIntegrationEventHandlerTests
             .ReturnsAsync(true);
 
         _repositoryMock
-            .Setup(x => x.GetByIdAsync(@event.BookId, It.IsAny<CancellationToken>()))
+            .Setup(x =>
+                x.GetByIdForUpdateAsync(@event.BookId, false, It.IsAny<CancellationToken>())
+            )
             .ThrowsAsync(new InvalidOperationException("Database transient failure"));
 
         var handler = new FeedbackCreatedIntegrationEventHandler(

@@ -40,7 +40,7 @@ public sealed class PromptValidationServiceTests
         // Assert
         outcome.IsAccepted.ShouldBeTrue();
         outcome.Prompt.ShouldNotBeNull();
-        outcome.Prompt.Value.ShouldBe("Find fantasy books");
+        outcome.Prompt.Value.Value.ShouldBe("Find fantasy books");
     }
 
     [Test]

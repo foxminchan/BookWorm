@@ -741,4 +741,95 @@ public sealed class BookServiceTests : IDisposable
             $"Cannot request more than {BookService.MaxBookIdsPerRequest} books at once."
         );
     }
+
+    [Test]
+    public async Task GivenAsyncCacheLookupsAndWrites_WhenGetBooksCalled_ThenShouldAwaitAllAndPreserveOrder()
+    {
+        // Arrange
+        var firstId = Guid.CreateVersion7();
+        var secondId = Guid.CreateVersion7();
+        var firstSummary = new BookSummary(
+            BookId.From(firstId),
+            "First Async Book",
+            25m,
+            null,
+            Status.InStock
+        );
+        var secondSummary = new BookSummary(
+            BookId.From(secondId),
+            "Second Async Book",
+            35m,
+            30m,
+            Status.InStock
+        );
+
+        var cacheMock = new Mock<IFusionCache>();
+        cacheMock
+            .Setup(c =>
+                c.TryGetAsync<BookSummary>(
+                    CatalogCacheKeys.BookSummary(firstId),
+                    It.IsAny<FusionCacheEntryOptions?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(async () =>
+            {
+                await Task.Delay(15);
+                return MaybeValue<BookSummary>.FromValue(firstSummary);
+            });
+
+        cacheMock
+            .Setup(c =>
+                c.TryGetAsync<BookSummary>(
+                    CatalogCacheKeys.BookSummary(secondId),
+                    It.IsAny<FusionCacheEntryOptions?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(async () =>
+            {
+                await Task.Delay(15);
+                return MaybeValue<BookSummary>.None;
+            });
+
+        var writeCompleted = 0;
+        cacheMock
+            .Setup(c =>
+                c.SetAsync(
+                    CatalogCacheKeys.BookSummary(secondId),
+                    secondSummary,
+                    It.IsAny<FusionCacheEntryOptions?>(),
+                    It.IsAny<IEnumerable<string>?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(async () =>
+            {
+                await Task.Delay(15);
+                Interlocked.Increment(ref writeCompleted);
+            });
+
+        _bookRepositoryMock
+            .Setup(repo =>
+                repo.ListSummariesAsync(It.IsAny<BookFilterSpec>(), CancellationToken.None)
+            )
+            .ReturnsAsync([secondSummary]);
+
+        var service = new BookService(
+            _bookRepositoryMock.Object,
+            Mock.Of<ILogger<BookService>>(),
+            Mock.Of<ISender>(),
+            cacheMock.Object
+        );
+
+        // Act
+        var result = await service.GetBooks(
+            new() { BookIds = { firstId.ToString(), secondId.ToString() } },
+            new TestServerCallContext()
+        );
+
+        // Assert
+        result.Books.Select(b => b.Id).ShouldBe([firstId.ToString(), secondId.ToString()]);
+        writeCompleted.ShouldBe(1);
+    }
 }

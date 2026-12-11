@@ -50,7 +50,7 @@ internal sealed class HybridSearch(
         return await nearest.Select(result => result.Record).ToListAsync(cancellationToken);
     }
 
-    private async Task EnsureCollectionExistsOnceAsync(CancellationToken cancellationToken)
+    private async ValueTask EnsureCollectionExistsOnceAsync(CancellationToken cancellationToken)
     {
         var collectionName = collection.Name;
 
@@ -71,6 +71,7 @@ internal sealed class HybridSearch(
 
             await collection.EnsureCollectionExistsAsync(cancellationToken);
             _ensuredCollections.TryAdd(collectionName, 0);
+            _collectionLocks.TryRemove(collectionName, out _);
         }
         finally
         {

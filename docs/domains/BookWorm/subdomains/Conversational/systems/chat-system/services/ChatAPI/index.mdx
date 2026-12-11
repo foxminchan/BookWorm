@@ -76,7 +76,7 @@ Chat API persists conversation session state and model memory in [[container|cha
 <MessageTable format="all" limit={10} showChannels={true} />
 
 :::warning
-Chat API operates exclusively as an A2A **client** communicating with [[service|rating-api]]. Outbound calls to [[service|mcp-server]] and [[service|rating-api]] exchange user assertions via Entra Agent Identities On-Behalf-Of (OBO) delegation in Azure publish mode (falling back to parent app user OBO locally), isolating agent permissions from end-user and service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]). All specialist agent inputs and outputs pass through fail-closed PII screening via [[service|presidio-api]]. Chat API buffers streaming responses until privacy filtering succeeds, and any screening failure aborts the turn.
+Chat API operates exclusively as an A2A **client** communicating with [[service|rating-api]]. Outbound calls to [[service|mcp-server]] and [[service|rating-api]] exchange user assertions via Entra Agent Identities OBO delegation in Azure publish mode. Local run mode falls back to parent app user OBO. This isolates agent permissions from end-user and service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]). All specialist agent inputs and outputs pass through fail-closed PII screening via [[service|presidio-api]]. Chat API buffers streaming responses until privacy filtering succeeds, and any screening failure aborts the turn.
 :::
 
 <Accordion title="Multi-Agent Routing & Governance Notes">

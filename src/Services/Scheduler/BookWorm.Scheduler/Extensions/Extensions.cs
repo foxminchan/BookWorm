@@ -1,4 +1,5 @@
 using BookWorm.Chassis.EventBus.Wolverine;
+using BookWorm.Scheduler.Jobs;
 
 namespace BookWorm.Scheduler.Extensions;
 
@@ -18,6 +19,7 @@ internal static class Extensions
             {
                 q.UseJobHistoryLogging();
                 q.UseStructuredTriggerLogging();
+                q.AddJobTimeout(TimeSpan.FromMinutes(2));
                 q.UseDefaultThreadPool(tp => tp.MaxConcurrency = Environment.ProcessorCount);
                 q.AddJobListener<JobTelemetryListener>();
 
@@ -46,6 +48,18 @@ internal static class Extensions
             {
                 options.Retention = TimeSpan.FromDays(30);
                 options.MaxEntriesPerScheduler = 100_000;
+            });
+
+            services.ConfigureAll<QuartzHealthCheckOptions>(options =>
+            {
+                options.RequireSuccessWithin(
+                    new(nameof(ProcessVectorBatchJob), nameof(Scheduler)),
+                    TimeSpan.FromMinutes(15)
+                );
+                options.RequireSuccessWithin(
+                    new(nameof(HeartbeatJob), nameof(Scheduler)),
+                    TimeSpan.FromMinutes(2)
+                );
             });
 
             builder.AddAzureNpgsqlDataSource(Components.Database.Scheduler);
