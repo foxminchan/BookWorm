@@ -52,7 +52,7 @@ export default function ReviewsSection({
                   aria-label="Sort reviews by"
                 >
                   Sort by: {sortBy.charAt(0).toUpperCase() + sortBy.slice(1)}{" "}
-                  <ChevronDown className="size-4" aria-hidden="true" />
+                  <ChevronDown className="size-4" />
                 </Button>
               }
             />
@@ -79,9 +79,9 @@ export default function ReviewsSection({
             aria-label="Summarize reviews"
           >
             {isSummarizing ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <Loader2 className="size-4 animate-spin" />
             ) : (
-              <Sparkles className="text-primary size-4" aria-hidden="true" />
+              <Sparkles className="text-primary size-4" />
             )}
             {isSummarizing ? "Summarizing..." : "Summarize Reviews"}
           </Button>
@@ -93,7 +93,7 @@ export default function ReviewsSection({
               showReviewForm ? "Cancel writing a review" : "Write a review"
             }
           >
-            <MessageSquare className="size-4" aria-hidden="true" />{" "}
+            <MessageSquare className="size-4" />{" "}
             {showReviewForm ? "Cancel Review" : "Write a Review"}
           </Button>
         </div>
@@ -102,7 +102,7 @@ export default function ReviewsSection({
       {summary && (
         <aside className="bg-primary/5 border-primary/10 animate-in fade-in slide-in-from-top-4 mb-12 rounded-2xl border p-8 duration-500">
           <div className="text-primary mb-4 flex items-center gap-2">
-            <Sparkles className="size-5" aria-hidden="true" />
+            <Sparkles className="size-5" />
             <h3 className="font-serif font-bold tracking-tight">
               AI Review Summary
             </h3>

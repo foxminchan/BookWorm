@@ -73,7 +73,7 @@ export function FilterSection({
             aria-label={`Search ${title.toLowerCase()}`}
             aria-expanded={isSearchOpen}
           >
-            <Search className="size-4" aria-hidden="true" />
+            <Search className="size-4" />
           </Button>
         )}
       </div>
@@ -83,10 +83,7 @@ export function FilterSection({
           <Label htmlFor={`filter-search-${sectionId}`} className="sr-only">
             Search {title.toLowerCase()}
           </Label>
-          <Search
-            className="text-muted-foreground absolute top-1/2 left-2 size-4 -translate-y-1/2"
-            aria-hidden="true"
-          />
+          <Search className="text-muted-foreground absolute top-1/2 left-2 size-4 -translate-y-1/2" />
           <Input
             id={`filter-search-${sectionId}`}
             ref={filterInputRef}

@@ -102,7 +102,7 @@ const UnavailableChatUI = ({
         <CardHeader className="bg-primary text-primary-foreground border-primary-foreground/10 flex flex-row items-center justify-between gap-3 border-b p-6">
           <div className="flex items-center gap-3">
             <div className="bg-primary-foreground/20 flex size-10 items-center justify-center rounded-full">
-              <MessageCircle className="size-5" aria-hidden="true" />
+              <MessageCircle className="size-5" />
             </div>
             <div>
               <h2 id="chat-unavailable-title" className="font-semibold">
@@ -118,22 +118,16 @@ const UnavailableChatUI = ({
             className="hover:bg-primary-foreground/20 size-8 rounded-full"
             aria-label="Close dialog"
           >
-            <X className="size-5" aria-hidden="true" />
+            <X className="size-5" />
           </Button>
         </CardHeader>
 
         <CardContent className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
           <div className="flex size-16 items-center justify-center rounded-full bg-orange-100 dark:bg-orange-950">
             {isUnauthenticated ? (
-              <LogIn
-                className="size-8 text-orange-600 dark:text-orange-400"
-                aria-hidden="true"
-              />
+              <LogIn className="size-8 text-orange-600 dark:text-orange-400" />
             ) : (
-              <AlertCircle
-                className="size-8 text-orange-600 dark:text-orange-400"
-                aria-hidden="true"
-              />
+              <AlertCircle className="size-8 text-orange-600 dark:text-orange-400" />
             )}
           </div>
           <div className="text-center">
@@ -147,7 +141,7 @@ const UnavailableChatUI = ({
               <Button
                 render={
                   <Link href="/login">
-                    <LogIn className="size-4" aria-hidden="true" />
+                    <LogIn className="size-4" />
                     Sign In
                   </Link>
                 }
@@ -258,7 +252,7 @@ export const ChatBot = forwardRef<ChatBotRef>(function ChatBot(_, ref) {
           .with("unavailable", () => "Chat feature is unavailable")
           .exhaustive()}
       >
-        <MessageCircle className="size-6" aria-hidden="true" />
+        <MessageCircle className="size-6" />
       </Button>
       <UnavailableChatUI
         isOpen={isUnavailableChatOpen}

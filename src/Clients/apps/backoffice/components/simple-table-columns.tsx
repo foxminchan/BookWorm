@@ -128,7 +128,7 @@ function ActionsCell(
         onClick={() => startEditing(item.id, item.name)}
         aria-label={`Edit ${item.name ?? "item"}`}
       >
-        <Edit className="h-4 w-4" aria-hidden="true" />
+        <Edit className="h-4 w-4" />
       </Button>
       <Button
         size="sm"
@@ -137,7 +137,7 @@ function ActionsCell(
         onClick={() => requestDelete(item.id, item.name)}
         aria-label={`Delete ${item.name ?? "item"}`}
       >
-        <Trash2 className="h-4 w-4" aria-hidden="true" />
+        <Trash2 className="h-4 w-4" />
       </Button>
     </div>
   );

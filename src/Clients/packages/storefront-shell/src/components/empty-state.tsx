@@ -21,7 +21,7 @@ export function EmptyState({
   return (
     <output className="block space-y-6 py-24 text-center" aria-live="polite">
       <div className="bg-secondary text-muted-foreground mx-auto flex size-20 items-center justify-center rounded-full">
-        <Icon className="size-10" aria-hidden="true" />
+        <Icon className="size-10" />
       </div>
       <h2 className="font-serif text-2xl font-medium">{title}</h2>
       <p className="text-muted-foreground">{description}</p>

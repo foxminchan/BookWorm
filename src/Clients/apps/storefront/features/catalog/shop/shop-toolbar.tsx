@@ -85,7 +85,7 @@ export default function ShopToolbar({
                 className="hover:bg-secondary-foreground/10 ml-1 size-6 rounded-full p-0"
                 aria-label="Clear search"
               >
-                <X className="size-3" aria-hidden="true" />
+                <X className="size-3" />
               </Button>
             </Badge>
             <p className="text-muted-foreground text-sm tabular-nums">
@@ -107,7 +107,7 @@ export default function ShopToolbar({
           onClick={onOpenFilters}
           aria-label="Open filters"
         >
-          <Filter className="size-4" aria-hidden="true" /> Filters
+          <Filter className="size-4" /> Filters
         </Button>
         <Select
           value={sortBy}

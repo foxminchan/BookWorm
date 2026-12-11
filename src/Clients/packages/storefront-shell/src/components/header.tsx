@@ -38,7 +38,7 @@ function BasketLink({ totalItems, isBasketActive }: BasketLinkProps) {
       className={`relative shrink-0 rounded-full p-1.5 transition-colors md:p-2 ${isBasketActive ? "bg-secondary" : "hover:bg-secondary"}`}
       aria-label={`Shopping basket${itemSummary}`}
     >
-      <ShoppingBag className="size-4 md:size-5" aria-hidden="true" />
+      <ShoppingBag className="size-4 md:size-5" />
       {totalItems > 0 && (
         <Badge
           className="absolute -top-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full px-0 text-[10px] font-bold"
@@ -108,7 +108,7 @@ export function Header({ hardNavigateSearch }: Readonly<HeaderProps> = {}) {
               className={`shrink-0 rounded-full p-1.5 transition-colors md:p-2 ${pathname === "/" ? "bg-secondary" : "hover:bg-secondary"}`}
               aria-label="Home"
             >
-              <Home className="size-4 md:size-5" aria-hidden="true" />
+              <Home className="size-4 md:size-5" />
               <span className="sr-only">Home</span>
             </Link>
 

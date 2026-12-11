@@ -23,7 +23,7 @@ export default function AiRecommendationsSection({
       <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
         <div className="space-y-6">
           <div className="bg-primary/10 text-primary inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold tracking-widest uppercase">
-            <BookOpen className="size-3" aria-hidden="true" />
+            <BookOpen className="size-3" />
             Personalized Discovery
           </div>
           <h2
@@ -38,10 +38,7 @@ export default function AiRecommendationsSection({
             current mood and interests.
           </p>
           <blockquote className="bg-secondary/50 border-primary/20 relative rounded-2xl border p-6 italic">
-            <Quote
-              className="text-primary/20 absolute -top-3 -left-3 size-8"
-              aria-hidden="true"
-            />
+            <Quote className="text-primary/20 absolute -top-3 -left-3 size-8" />
             <p className="text-muted-foreground">
               "I was looking for something like 'The Art of Simplicity' but with
               a more historical focus, and the BookWorm Assistant found exactly
@@ -74,7 +71,7 @@ export default function AiRecommendationsSection({
           <figcaption className="absolute inset-0 flex flex-col justify-end bg-linear-to-t from-black/60 via-black/0 to-transparent p-8">
             <div className="flex items-center gap-4 text-white">
               <div className="bg-primary flex size-12 items-center justify-center rounded-full shadow-lg">
-                <MessageSquare className="size-6" aria-hidden="true" />
+                <MessageSquare className="size-6" />
               </div>
               <div>
                 <p className="font-serif text-xl">BookWorm AI</p>

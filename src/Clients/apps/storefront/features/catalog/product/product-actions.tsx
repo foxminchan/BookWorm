@@ -62,13 +62,12 @@ export default function ProductActions({
           >
             {isAddingToBasket ? (
               <>
-                <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+                <Loader2 className="size-5 animate-spin" />
                 Adding...
               </>
             ) : (
               <>
-                <ShoppingBasket className="size-5" aria-hidden="true" /> Add to
-                Basket
+                <ShoppingBasket className="size-5" /> Add to Basket
               </>
             )}
           </Button>

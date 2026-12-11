@@ -70,7 +70,7 @@ export function AuthorsFilter({
           className="text-muted-foreground hover:text-foreground mt-2 flex items-center gap-1 text-xs"
           aria-label="Clear all author filters"
         >
-          <X className="h-3 w-3" aria-hidden="true" />
+          <X className="h-3 w-3" />
           Clear authors
         </Button>
       )}

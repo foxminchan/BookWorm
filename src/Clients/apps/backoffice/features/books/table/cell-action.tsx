@@ -50,7 +50,7 @@ export function CellAction({ book }: CellActionProps) {
               href={`/books/${book.id}`}
               aria-label={`Edit ${book.name ?? "book"}`}
             >
-              <Edit className="h-4 w-4" aria-hidden="true" />
+              <Edit className="h-4 w-4" />
             </Link>
           }
         />
@@ -63,9 +63,9 @@ export function CellAction({ book }: CellActionProps) {
           aria-label={`Delete ${book.name ?? "book"}`}
         >
           {deleteBookMutation.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            <Trash2 className="h-4 w-4" />
           )}
         </Button>
       </div>

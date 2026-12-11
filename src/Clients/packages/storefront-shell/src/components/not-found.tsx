@@ -23,7 +23,7 @@ export function StorefrontNotFound() {
           <Button
             render={
               <Link href="/">
-                <Home className="size-5" aria-hidden="true" />
+                <Home className="size-5" />
                 Return Home
               </Link>
             }
@@ -34,7 +34,7 @@ export function StorefrontNotFound() {
           <Button
             render={
               <Link href="/shop">
-                <BookOpen className="size-5" aria-hidden="true" />
+                <BookOpen className="size-5" />
                 Browse Books
               </Link>
             }

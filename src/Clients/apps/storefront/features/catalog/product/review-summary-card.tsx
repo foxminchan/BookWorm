@@ -28,7 +28,6 @@ export default function ReviewSummaryCard({
                 ? "fill-primary text-primary"
                 : "text-muted-foreground/30",
             )}
-            aria-hidden="true"
           />
         ))}
       </div>

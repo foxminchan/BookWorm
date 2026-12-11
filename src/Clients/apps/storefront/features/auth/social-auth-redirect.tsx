@@ -132,10 +132,7 @@ export function SocialAuthRedirect({
     <Suspense
       fallback={
         <div className="space-y-4 text-center">
-          <Loader2
-            className="text-primary mx-auto size-12 animate-spin"
-            aria-hidden="true"
-          />
+          <Loader2 className="text-primary mx-auto size-12 animate-spin" />
           <h1 className="text-2xl font-semibold">{title}</h1>
         </div>
       }

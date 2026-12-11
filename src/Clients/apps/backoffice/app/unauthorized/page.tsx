@@ -21,7 +21,7 @@ export default function UnauthorizedPage() {
       <Card className="border-muted/50 w-full max-w-md shadow-lg" role="alert">
         <CardHeader className="items-center text-center">
           <div className="bg-destructive/10 text-destructive mb-2 flex size-12 items-center justify-center rounded-full">
-            <ShieldAlert className="size-6" aria-hidden="true" />
+            <ShieldAlert className="size-6" />
           </div>
           <CardTitle className="text-xl">Access Denied</CardTitle>
           <CardDescription>

@@ -115,7 +115,6 @@ export default function ReviewForm({
                         className="size-8 p-0 hover:bg-transparent"
                       >
                         <Star
-                          aria-hidden="true"
                           className={cn(
                             "size-6",
                             star <= currentRating
@@ -216,12 +215,12 @@ export default function ReviewForm({
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <Loader2 className="size-4 animate-spin" />
               Submitting...
             </>
           ) : (
             <>
-              <Send className="size-4" aria-hidden="true" /> Submit Review
+              <Send className="size-4" /> Submit Review
             </>
           )}
         </Button>

@@ -25,8 +25,7 @@ export default function ReviewsEmptyState({
           onClick={onWriteReview}
           aria-label="Write the first review for this book"
         >
-          <MessageSquare className="mr-2 size-4" aria-hidden="true" /> Write
-          First Review
+          <MessageSquare className="mr-2 size-4" /> Write First Review
         </Button>
       </div>
     </div>

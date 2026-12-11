@@ -36,7 +36,7 @@ export default function OrdersHeader({
         <Button
           render={
             <Link href="/account">
-              <ArrowLeft className="size-4" aria-hidden="true" />
+              <ArrowLeft className="size-4" />
               Back to Account
             </Link>
           }

@@ -67,10 +67,7 @@ export function useBasketConfirmation() {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
-            <ShoppingCart
-              className="size-6 text-blue-600 dark:text-blue-400"
-              aria-hidden="true"
-            />
+            <ShoppingCart className="size-6 text-blue-600 dark:text-blue-400" />
             Add to Basket
           </DialogTitle>
           <DialogDescription>
@@ -104,11 +101,11 @@ export function useBasketConfirmation() {
             onClick={cancel}
             className="flex-1 sm:flex-1"
           >
-            <X className="size-4" aria-hidden="true" />
+            <X className="size-4" />
             Cancel
           </Button>
           <Button type="button" onClick={confirm} className="flex-1 sm:flex-1">
-            <Check className="size-4" aria-hidden="true" />
+            <Check className="size-4" />
             Confirm
           </Button>
         </DialogFooter>

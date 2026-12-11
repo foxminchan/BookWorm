@@ -54,7 +54,7 @@ export function QuantityControl(props: Readonly<QuantityControlProps>) {
           onClick={onDecrease}
           aria-label="Decrease quantity"
         >
-          <Minus className={ICON_SIZES[size]} aria-hidden="true" />
+          <Minus className={ICON_SIZES[size]} />
         </Button>
         <Input
           type="text"
@@ -71,7 +71,7 @@ export function QuantityControl(props: Readonly<QuantityControlProps>) {
           onClick={onIncrease}
           aria-label="Increase quantity"
         >
-          <Plus className={ICON_SIZES[size]} aria-hidden="true" />
+          <Plus className={ICON_SIZES[size]} />
         </Button>
       </div>
     );
@@ -91,7 +91,7 @@ export function QuantityControl(props: Readonly<QuantityControlProps>) {
         aria-label="Decrease quantity"
         disabled={quantity <= 0}
       >
-        <Minus className={ICON_SIZES[size]} aria-hidden="true" />
+        <Minus className={ICON_SIZES[size]} />
       </Button>
       <output
         className={`w-8 text-center font-medium ${quantity <= 0 ? "text-destructive" : ""}`}
@@ -108,7 +108,7 @@ export function QuantityControl(props: Readonly<QuantityControlProps>) {
         className="hover:text-primary h-auto w-auto p-1 transition-colors"
         aria-label="Increase quantity"
       >
-        <Plus className={ICON_SIZES[size]} aria-hidden="true" />
+        <Plus className={ICON_SIZES[size]} />
       </Button>
     </div>
   );

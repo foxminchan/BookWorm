@@ -144,7 +144,7 @@ export function CellAction({ order }: CellActionProps) {
             disabled={completeOrderMutation.isPending}
             aria-label={`Complete order ${orderIdShort}`}
           >
-            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            <CheckCircle2 className="h-4 w-4" />
             {completeOrderMutation.isPending ? "Processing..." : "Complete"}
           </Button>
         )}
@@ -157,7 +157,7 @@ export function CellAction({ order }: CellActionProps) {
             disabled={cancelOrderMutation.isPending}
             aria-label={`Cancel order ${orderIdShort}`}
           >
-            <XCircle className="h-4 w-4" aria-hidden="true" />
+            <XCircle className="h-4 w-4" />
             {cancelOrderMutation.isPending ? "Processing..." : "Cancel"}
           </Button>
         )}
@@ -170,7 +170,7 @@ export function CellAction({ order }: CellActionProps) {
               href={`/orders/${order.id}`}
               aria-label={`View order details ${orderIdShort}`}
             >
-              <Eye className="h-4 w-4" aria-hidden="true" />
+              <Eye className="h-4 w-4" />
             </Link>
           }
         />
@@ -182,7 +182,7 @@ export function CellAction({ order }: CellActionProps) {
           disabled={deleteOrderMutation.isPending}
           aria-label={`Delete order ${orderIdShort}`}
         >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          <Trash2 className="h-4 w-4" />
         </Button>
       </div>
 

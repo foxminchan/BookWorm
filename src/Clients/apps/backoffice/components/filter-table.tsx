@@ -244,7 +244,7 @@ export function FilterTable<TData extends RowData>({
                     disabled={pageIndex === 0}
                     aria-label="Go to previous page"
                   >
-                    <ChevronLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+                    <ChevronLeft className="mr-2 h-4 w-4" />
                     Previous
                   </Button>
                   <Button
@@ -255,7 +255,7 @@ export function FilterTable<TData extends RowData>({
                     aria-label="Go to next page"
                   >
                     Next
-                    <ChevronRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                    <ChevronRight className="ml-2 h-4 w-4" />
                   </Button>
                 </div>
               </div>

@@ -35,10 +35,7 @@ export function BackToTop() {
       title="Back to top"
       type="button"
     >
-      <ArrowUp
-        className="text-primary size-5 transition-colors duration-200 group-hover:text-white motion-reduce:transition-none"
-        aria-hidden="true"
-      />
+      <ArrowUp className="text-primary size-5 transition-colors duration-200 group-hover:text-white motion-reduce:transition-none" />
       <span className="sr-only">Scroll to top</span>
     </Button>
   );

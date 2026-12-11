@@ -32,7 +32,7 @@ export function MobileBlocker({
         <div className="max-w-md text-center">
           <div className="mb-6 flex justify-center">
             <div className="bg-primary/10 rounded-full p-4">
-              <Monitor className="text-primary size-12" aria-hidden="true" />
+              <Monitor className="text-primary size-12" />
             </div>
           </div>
           <h1 className="text-foreground mb-3 text-2xl font-bold text-balance">

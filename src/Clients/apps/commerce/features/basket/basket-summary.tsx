@@ -45,19 +45,13 @@ export default function BasketSummary({
           >
             {isCheckingOut ? (
               <>
-                <Loader2
-                  className="mr-2 size-5 animate-spin"
-                  aria-hidden="true"
-                />
+                <Loader2 className="mr-2 size-5 animate-spin" />
                 Processing...
               </>
             ) : (
               <>
                 Checkout{" "}
-                <ArrowRight
-                  className="ml-2 size-5 transition-transform group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
+                <ArrowRight className="ml-2 size-5 transition-transform group-hover:translate-x-1" />
               </>
             )}
           </Button>
