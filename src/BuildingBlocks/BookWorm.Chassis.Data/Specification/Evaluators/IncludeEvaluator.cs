@@ -77,7 +77,8 @@ internal sealed class IncludeEvaluator : IEvaluator
                     CreateThenIncludeDelegate
                 ),
                 _ => throw new ArgumentOutOfRangeException(
-                    nameof(includeExpression.Type),
+                    nameof(specification),
+                    includeExpression.Type,
                     "Invalid include type."
                 ),
             };

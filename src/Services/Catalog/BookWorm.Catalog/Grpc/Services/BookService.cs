@@ -104,7 +104,26 @@ internal sealed class BookService(
             return new();
         }
 
-        Dictionary<Guid, BookSummary> summaries = new(bookIds.Length);
+        var summaries = new Dictionary<Guid, BookSummary>(bookIds.Length);
+        var missingIds = await GetCachedSummariesAsync(
+            bookIds,
+            summaries,
+            context.CancellationToken
+        );
+
+        await FetchAndCacheMissingSummariesAsync(missingIds, summaries, context.CancellationToken);
+
+        var ordered = bookIds.Where(summaries.ContainsKey).Select(id => summaries[id]).ToArray();
+
+        return MapToBookResponse(ordered);
+    }
+
+    private async Task<List<Guid>> GetCachedSummariesAsync(
+        Guid[] bookIds,
+        Dictionary<Guid, BookSummary> summaries,
+        CancellationToken cancellationToken
+    )
+    {
         List<Guid> missingIds = [];
         List<(Guid BookId, Task<MaybeValue<BookSummary>> Task)>? pendingLookups = null;
 
@@ -112,20 +131,12 @@ internal sealed class BookService(
         {
             var lookupTask = cache.TryGetAsync<BookSummary>(
                 CatalogCacheKeys.BookSummary(bookId),
-                token: context.CancellationToken
+                token: cancellationToken
             );
 
             if (lookupTask.IsCompletedSuccessfully)
             {
-                var cached = lookupTask.Result;
-                if (cached is { HasValue: true, Value: not null })
-                {
-                    summaries[bookId] = cached.Value;
-                }
-                else
-                {
-                    missingIds.Add(bookId);
-                }
+                RecordCacheLookup(bookId, lookupTask.Result, summaries, missingIds);
             }
             else
             {
@@ -139,55 +150,71 @@ internal sealed class BookService(
 
             foreach (var (bookId, pendingTask) in pendingLookups)
             {
-                var cached = await pendingTask;
-                if (cached is { HasValue: true, Value: not null })
-                {
-                    summaries[bookId] = cached.Value;
-                }
-                else
-                {
-                    missingIds.Add(bookId);
-                }
+                RecordCacheLookup(bookId, await pendingTask, summaries, missingIds);
             }
         }
 
-        if (missingIds.Count > 0)
+        return missingIds;
+    }
+
+    private static void RecordCacheLookup(
+        Guid bookId,
+        MaybeValue<BookSummary> cached,
+        Dictionary<Guid, BookSummary> summaries,
+        List<Guid> missingIds
+    )
+    {
+        if (cached is { HasValue: true, Value: not null })
         {
-            var fetched = await repository.ListSummariesAsync(
-                new BookFilterSpec([.. missingIds]),
-                context.CancellationToken
+            summaries[bookId] = cached.Value;
+        }
+        else
+        {
+            missingIds.Add(bookId);
+        }
+    }
+
+    private async Task FetchAndCacheMissingSummariesAsync(
+        List<Guid> missingIds,
+        Dictionary<Guid, BookSummary> summaries,
+        CancellationToken cancellationToken
+    )
+    {
+        if (missingIds.Count == 0)
+        {
+            return;
+        }
+
+        var fetched = await repository.ListSummariesAsync(
+            new BookFilterSpec([.. missingIds]),
+            cancellationToken
+        );
+
+        List<Task>? pendingWrites = null;
+        foreach (var summary in fetched)
+        {
+            summaries[(Guid)summary.Id] = summary;
+            var writeTask = cache.SetAsync(
+                CatalogCacheKeys.BookSummary(summary.Id),
+                summary,
+                tags: [CatalogCacheKeys.BookTag],
+                token: cancellationToken
             );
 
-            List<Task>? pendingWrites = null;
-            foreach (var summary in fetched)
+            if (writeTask.IsCompletedSuccessfully)
             {
-                summaries[(Guid)summary.Id] = summary;
-                var writeTask = cache.SetAsync(
-                    CatalogCacheKeys.BookSummary(summary.Id),
-                    summary,
-                    tags: [CatalogCacheKeys.BookTag],
-                    token: context.CancellationToken
-                );
-
-                if (writeTask.IsCompletedSuccessfully)
-                {
-                    writeTask.GetAwaiter().GetResult();
-                }
-                else
-                {
-                    (pendingWrites ??= []).Add(writeTask.AsTask());
-                }
+                writeTask.GetAwaiter().GetResult();
             }
-
-            if (pendingWrites is not null)
+            else
             {
-                await Task.WhenAll(pendingWrites);
+                (pendingWrites ??= []).Add(writeTask.AsTask());
             }
         }
 
-        var ordered = bookIds.Where(summaries.ContainsKey).Select(id => summaries[id]).ToArray();
-
-        return MapToBookResponse(ordered);
+        if (pendingWrites is not null)
+        {
+            await Task.WhenAll(pendingWrites);
+        }
     }
 
     [AllowAnonymous]
