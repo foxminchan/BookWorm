@@ -36,7 +36,9 @@ public sealed class FeedbackCreatedConsumerTests
     {
         // Arrange
         _repositoryMock
-            .Setup(x => x.GetByIdAsync((Guid)_book.Id, It.IsAny<CancellationToken>()))
+            .Setup(x =>
+                x.GetByIdForUpdateAsync((Guid)_book.Id, false, It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync(_book);
 
         var @event = new FeedbackCreatedIntegrationEvent((Guid)_book.Id, Rating, _feedbackId)
@@ -56,7 +58,7 @@ public sealed class FeedbackCreatedConsumerTests
 
         // Assert
         _repositoryMock.Verify(
-            x => x.GetByIdAsync((Guid)_book.Id, It.IsAny<CancellationToken>()),
+            x => x.GetByIdForUpdateAsync((Guid)_book.Id, false, It.IsAny<CancellationToken>()),
             Times.Once
         );
         _unitOfWorkMock.Verify(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()), Times.Once);
