@@ -1,7 +1,7 @@
 ﻿using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
 using BookWorm.Chassis.Endpoints;
-using BookWorm.Chassis.EventBus;
+using BookWorm.Contracts;
 using FluentValidation;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
@@ -95,7 +95,7 @@ public sealed class DependenciesTests : ArchUnitBaseTest
     }
 
     [Test]
-    public void GivenIntegrationEvents_WhenChecking_ThenShouldExtendIntegrationEvent()
+    public void GivenIntegrationEvents_WhenChecking_ThenShouldImplementIIntegrationEvent()
     {
         Classes()
             .That()
@@ -115,9 +115,9 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .AndShould()
             .NotImplementInterface(typeof(IValidator<>))
             .AndShould()
-            .BeAssignableTo(typeof(IntegrationEvent))
+            .ImplementInterface(typeof(IIntegrationEvent))
             .Because(
-                $"Integration events should extend the {nameof(IntegrationEvent)} class to ensure they follow the required structure and behavior."
+                $"Integration events should implement {nameof(IIntegrationEvent)} to ensure they follow the required structure and behavior."
             )
             .Check(Architecture);
     }

@@ -4,11 +4,12 @@ using BookWorm.Chassis;
 using BookWorm.Chassis.AI.Agents;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Endpoints;
-using BookWorm.Chassis.EventBus;
+using BookWorm.Chassis.EventBus.Dispatcher;
 using BookWorm.Chassis.Http;
 using BookWorm.Chassis.Security.TokenExchange;
 using BookWorm.Chat;
 using BookWorm.Constants;
+using BookWorm.Contracts;
 using BookWorm.Finance;
 using BookWorm.McpTools;
 using BookWorm.Notification;
@@ -40,7 +41,7 @@ public closed class BaseTest
 
     protected static readonly Assembly ChassisEndpointsAssembly = typeof(IEndpoint).Assembly;
 
-    protected static readonly Assembly ChassisEventBusAssembly = typeof(IntegrationEvent).Assembly;
+    protected static readonly Assembly ChassisEventBusAssembly = typeof(IEventDispatcher).Assembly;
 
     protected static readonly Assembly ChassisHttpAssembly =
         typeof(ServiceReferenceExtensions).Assembly;
@@ -49,5 +50,6 @@ public closed class BaseTest
         typeof(AgentIdentityOptions).Assembly;
 
     protected static readonly Assembly ConstantsAssembly = typeof(IConstantsMarker).Assembly;
+    protected static readonly Assembly ContractsAssembly = typeof(IContractsMarker).Assembly;
     protected static readonly Assembly SharedKernelAssembly = typeof(ISharedKernelMarker).Assembly;
 }

@@ -3,7 +3,7 @@ sequenceDiagram
 	autonumber
 	participant Commerce as Commerce (Next.js 16 MFE)
 	participant Ordering as Ordering API (.NET 11 + Postgres/Marten)
-	participant Kafka as Kafka (CloudEvents)
+	participant Kafka as Kafka (Confluent Avro)
 	participant Finance as Finance (Durable Functions)
 	participant Basket as Basket API (.NET 11 + Redis)
 	participant Notify as Notification (.NET 11 Worker)

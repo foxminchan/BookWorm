@@ -5,7 +5,7 @@ namespace BookWorm.Ordering.Infrastructure;
 
 internal sealed class EventMapper(ClaimsPrincipal claimsPrincipal) : IEventMapper
 {
-    public IntegrationEvent MapToIntegrationEvent(DomainEvent @event)
+    public IIntegrationEvent MapToIntegrationEvent(DomainEvent @event)
     {
         var email = claimsPrincipal[ClaimTypes.Email];
         var fullName = claimsPrincipal[ClaimConstants.Name];

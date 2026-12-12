@@ -23,6 +23,6 @@ description: Pre-merge checklist, checkout snapshot invariants, Redis lock gotch
 ## Pre-Merge Checklist
 
 - [ ] Update OpenAPI v1 metadata (`/api/v1/orders`, `/api/v1/buyers`, `/api/v1/dashboard`) and verify `GetBasketGrpc` (`BasketAPI`) and `GetBooksGrpc` (`CatalogAPI`) compatibility.
-- [ ] Keep outbound CloudEvents (`UserCheckedOutIntegrationEvent`, `OrderStatusChangedToCompleteIntegrationEvent`, `OrderStatusChangedToCancelIntegrationEvent`) and inbound cleanup commands partitioned by `OrderId`, and verify `Ordering-Finance` / `Finance-Ordering` Pact suites.
+- [ ] Keep outbound Avro events (`UserCheckedOutIntegrationEvent`, `OrderStatusChangedToCompleteIntegrationEvent`, `OrderStatusChangedToCancelIntegrationEvent`) and inbound cleanup commands partitioned by `OrderId`, and verify `Ordering-Finance` / `Finance-Ordering` Pact suites.
 - [ ] Verify `snake_case` migrations in `order-database`, Marten stream compatibility, and `Request-Id` / `order-create:{userId}` / `24h` Kafka idempotency guards.
 - [ ] Run validation loop: execute `mise run format`, `mise run build`, and `mise run test`. Fix failures and re-run until green.

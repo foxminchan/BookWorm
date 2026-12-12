@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using BookWorm.ArchTests.Abstractions;
 using BookWorm.Chassis.Data.Specification;
-using BookWorm.Chassis.EventBus;
+using BookWorm.Contracts;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace BookWorm.ArchTests.Domain;
@@ -29,6 +29,7 @@ public sealed class TypeDesignTests : ArchUnitBaseTest
         ChassisHttpAssembly,
         ChassisSecurityAssembly,
         ConstantsAssembly,
+        ContractsAssembly,
         SharedKernelAssembly,
     ];
 
@@ -85,7 +86,9 @@ public sealed class TypeDesignTests : ArchUnitBaseTest
     {
         var integrationEvents = _solutionAssemblies
             .SelectMany(GetLoadableTypes)
-            .Where(t => typeof(IntegrationEvent).IsAssignableFrom(t) && !t.IsAbstract);
+            .Where(t =>
+                typeof(IIntegrationEvent).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface
+            );
 
         foreach (var eventType in integrationEvents)
         {

@@ -1,3 +1,4 @@
+using BookWorm.Chassis.EventBus.Kafka;
 using BookWorm.Contracts;
 using BookWorm.Finance.Features.Orders.BasketDeletion;
 using BookWorm.Finance.Features.Orders.Orchestration;
@@ -46,6 +47,7 @@ public sealed class OrderOrchestrationContractTests
             .ReturnsAsync(string.Empty);
 
         _userCheckedOutTrigger = new(
+            Mock.Of<IAvroMessageDeserializer>(),
             Options.Create(settings),
             NullLogger<UserCheckedOutTrigger>.Instance
         );

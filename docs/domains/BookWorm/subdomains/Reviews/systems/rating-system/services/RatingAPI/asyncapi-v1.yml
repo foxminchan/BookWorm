@@ -7,7 +7,9 @@ info:
     AsyncAPI contract for the Rating service's Kafka integration events.
     Rating publishes feedback lifecycle events for Catalog and consumes
     compensation events when Catalog cannot apply a rating update.
-defaultContentType: application/cloudevents+json
+    Messages are serialized with Confluent Avro wire format and Schema Registry
+    using TopicNameStrategy (`{topic}-value`).
+defaultContentType: application/avro
 channels:
   feedbackCreated:
     address: bookworm.{env}.rating.feedback-create
@@ -72,73 +74,108 @@ components:
       name: FeedbackCreatedIntegrationEvent
       title: Feedback created
       summary: A new rating was created for a book.
-      contentType: application/json
+      contentType: application/avro
+      bindings:
+        kafka:
+          bindingVersion: "0.5.0"
+          schemaIdLocation: payload
+          schemaIdPayloadEncoding: confluent
+          schemaLookupStrategy: TopicNameStrategy
       payload:
-        $ref: "#/components/schemas/FeedbackCreatedPayload"
+        $ref: "#/components/schemas/FeedbackCreatedIntegrationEvent"
     FeedbackDeletedIntegrationEvent:
       name: FeedbackDeletedIntegrationEvent
       title: Feedback deleted
       summary: An existing rating was deleted from a book.
-      contentType: application/json
+      contentType: application/avro
+      bindings:
+        kafka:
+          bindingVersion: "0.5.0"
+          schemaIdLocation: payload
+          schemaIdPayloadEncoding: confluent
+          schemaLookupStrategy: TopicNameStrategy
       payload:
-        $ref: "#/components/schemas/FeedbackDeletedPayload"
+        $ref: "#/components/schemas/FeedbackDeletedIntegrationEvent"
     BookUpdatedRatingFailedIntegrationEvent:
       name: BookUpdatedRatingFailedIntegrationEvent
       title: Book rating update failed
       summary: Catalog could not update a book rating for the feedback event.
-      contentType: application/json
+      contentType: application/avro
+      bindings:
+        kafka:
+          bindingVersion: "0.5.0"
+          schemaIdLocation: payload
+          schemaIdPayloadEncoding: confluent
+          schemaLookupStrategy: TopicNameStrategy
       payload:
-        $ref: "#/components/schemas/BookUpdatedRatingFailedPayload"
+        $ref: "#/components/schemas/BookUpdatedRatingFailedIntegrationEvent"
   schemas:
-    FeedbackCreatedPayload:
-      type: object
-      additionalProperties: false
-      required:
-        - bookId
-        - rating
-        - feedbackId
-      properties:
-        bookId:
-          type: string
-          format: uuid
-          description: Identifier of the book whose rating summary changes.
-        rating:
-          type: integer
-          minimum: 0
-          maximum: 5
-          description: Rating value added to the book.
-        feedbackId:
-          type: string
-          format: uuid
-          description: Identifier of the feedback record.
-    FeedbackDeletedPayload:
-      type: object
-      additionalProperties: false
-      required:
-        - bookId
-        - rating
-        - feedbackId
-      properties:
-        bookId:
-          type: string
-          format: uuid
-          description: Identifier of the book whose rating summary changes.
-        rating:
-          type: integer
-          minimum: 0
-          maximum: 5
-          description: Rating value removed from the book.
-        feedbackId:
-          type: string
-          format: uuid
-          description: Identifier of the deleted feedback record.
-    BookUpdatedRatingFailedPayload:
-      type: object
-      additionalProperties: false
-      required:
-        - feedbackId
-      properties:
-        feedbackId:
-          type: string
-          format: uuid
-          description: Identifier of the feedback that could not be applied.
+    FeedbackCreatedIntegrationEvent:
+      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+      schema:
+        type: record
+        name: FeedbackCreatedIntegrationEvent
+        namespace: bookworm.contracts
+        fields:
+          - name: id
+            type:
+              type: string
+              logicalType: uuid
+          - name: creationDate
+            type:
+              type: long
+              logicalType: timestamp-micros
+          - name: bookId
+            type:
+              type: string
+              logicalType: uuid
+          - name: rating
+            type: int
+          - name: feedbackId
+            type:
+              type: string
+              logicalType: uuid
+    FeedbackDeletedIntegrationEvent:
+      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+      schema:
+        type: record
+        name: FeedbackDeletedIntegrationEvent
+        namespace: bookworm.contracts
+        fields:
+          - name: id
+            type:
+              type: string
+              logicalType: uuid
+          - name: creationDate
+            type:
+              type: long
+              logicalType: timestamp-micros
+          - name: bookId
+            type:
+              type: string
+              logicalType: uuid
+          - name: rating
+            type: int
+          - name: feedbackId
+            type:
+              type: string
+              logicalType: uuid
+    BookUpdatedRatingFailedIntegrationEvent:
+      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+      schema:
+        type: record
+        name: BookUpdatedRatingFailedIntegrationEvent
+        namespace: bookworm.contracts
+        fields:
+          - name: id
+            type:
+              type: string
+              logicalType: uuid
+          - name: creationDate
+            type:
+              type: long
+              logicalType: timestamp-micros
+          - name: feedbackId
+            type:
+              type: string
+              logicalType: uuid

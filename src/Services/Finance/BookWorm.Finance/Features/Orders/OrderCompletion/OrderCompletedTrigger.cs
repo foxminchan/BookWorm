@@ -3,26 +3,28 @@ using Microsoft.Azure.Functions.Worker;
 
 namespace BookWorm.Finance.Features.Orders.OrderCompletion;
 
-public sealed class OrderCompletedTrigger
+public sealed class OrderCompletedTrigger(IAvroMessageDeserializer deserializer)
 {
     [Function(nameof(OrderCompletedTrigger))]
-    public Task RunAsync(
+    public async Task RunAsync(
         [KafkaTrigger(
             "%BrokerList%",
             "%KafkaTopics:OrderStatusChangedToComplete%",
             ConsumerGroup = Services.Finance
         )]
-            string message,
+            KafkaRecord record,
         [DurableClient] DurableTaskClient client,
         CancellationToken cancellationToken
     )
     {
-        var @event = CloudEventsMessageParser.Deserialize(
-            message,
-            FinanceEventSerializationContext.Default.OrderStatusChangedToCompleteIntegrationEvent
-        );
+        var @event =
+            await deserializer.DeserializeAsync<OrderStatusChangedToCompleteIntegrationEvent>(
+                record.Value,
+                record.Topic,
+                cancellationToken
+            );
 
-        return HandleAsync(@event, client, cancellationToken);
+        await HandleAsync(@event, client, cancellationToken);
     }
 
     internal static Task HandleAsync(

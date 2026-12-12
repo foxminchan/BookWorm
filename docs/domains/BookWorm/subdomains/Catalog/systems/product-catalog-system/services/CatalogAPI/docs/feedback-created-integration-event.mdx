@@ -20,7 +20,7 @@ This reference defines the `FeedbackCreatedIntegrationEvent` Kafka integration c
 | **Source**            | `src/Services/Catalog/BookWorm.Catalog/IntegrationEvents/Events/FeedbackCreatedIntegrationEvent.cs`, `EventHandlers/FeedbackCreatedIntegrationEventHandler.cs` |
 | **Kafka topic**       | `bookworm.{env}.rating.feedback-create` (`AppendPrefix = true`)                                                                                                |
 | **Message identity**  | `BookWorm.Contracts.FeedbackCreatedIntegrationEvent`                                                                                                           |
-| **Protocol / format** | Kafka + CloudEvents JSON (`CloudEventsOnlyKafkaMapper`), partitioned by `BookId` / `FeedbackId`                                                                |
+| **Protocol / format** | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`), partitioned by `BookId` / `FeedbackId`                                           |
 | **Idempotency**       | Redis-backed `IIntegrationEventIdempotencyGuard` (24-hour TTL keyed by `Id` + `FeedbackCreatedIntegrationEventHandler`)                                        |
 | **Contract tests**    | Pact messaging tests in `BookWorm.Catalog.ContractTests` and `tests/pacts/` (`Catalog-Rating`, `Rating-Catalog`)                                               |
 

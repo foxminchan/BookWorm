@@ -48,7 +48,7 @@ This topic transports feedback-deleted events published by [[service|rating-api]
 | **Channel Type**                       | Topic                                                                           |
 | **Address Pattern**                    | `bookworm.{env}.rating.feedback-delete`                                         |
 | **Parameters**                         | `env` (`development`, `staging`, `production`, default: `development`)          |
-| **Protocol & Envelope Format**         | Kafka + CloudEvents JSON (`application/json`)                                   |
+| **Protocol & Envelope Format**         | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)    |
 | **Partition Key & Ordering Guarantee** | Keyed by `bookId`. Preserves per-book rating update ordering within a partition |
 | **Delivery Semantics**                 | At-least-once                                                                   |
 | **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]                 |

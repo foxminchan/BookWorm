@@ -5,7 +5,9 @@ info:
   description: |
     AsyncAPI contract for Order API's Finance integration. Order API publishes
     checkout and Order status events, and consumes basket-cleanup outcomes.
-defaultContentType: application/cloudevents+json
+    Messages are serialized with Confluent Avro wire format and Schema Registry
+    using TopicNameStrategy (`{topic}-value`).
+defaultContentType: application/avro
 channels:
   userCheckedOut:
     address: bookworm.{env}.ordering.user-checked-out
@@ -102,142 +104,241 @@ components:
       name: UserCheckedOutIntegrationEvent
       title: User checked out
       summary: An Order was placed and checkout details are ready for Finance.
-      contentType: application/json
+      contentType: application/avro
+      bindings:
+        kafka:
+          bindingVersion: "0.5.0"
+          schemaIdLocation: payload
+          schemaIdPayloadEncoding: confluent
+          schemaLookupStrategy: TopicNameStrategy
       payload:
-        $ref: "#/components/schemas/OrderIntegrationEventPayload"
+        $ref: "#/components/schemas/UserCheckedOutIntegrationEvent"
     OrderStatusChangedToCompleteIntegrationEvent:
       name: OrderStatusChangedToCompleteIntegrationEvent
       title: Order completed
       summary: An Order transitioned from New to Completed.
-      contentType: application/json
+      contentType: application/avro
+      bindings:
+        kafka:
+          bindingVersion: "0.5.0"
+          schemaIdLocation: payload
+          schemaIdPayloadEncoding: confluent
+          schemaLookupStrategy: TopicNameStrategy
       payload:
-        $ref: "#/components/schemas/OrderIntegrationEventPayload"
+        $ref: "#/components/schemas/OrderStatusChangedToCompleteIntegrationEvent"
     OrderStatusChangedToCancelIntegrationEvent:
       name: OrderStatusChangedToCancelIntegrationEvent
       title: Order cancelled
       summary: An Order transitioned from New to Cancelled.
-      contentType: application/json
+      contentType: application/avro
+      bindings:
+        kafka:
+          bindingVersion: "0.5.0"
+          schemaIdLocation: payload
+          schemaIdPayloadEncoding: confluent
+          schemaLookupStrategy: TopicNameStrategy
       payload:
-        $ref: "#/components/schemas/OrderIntegrationEventPayload"
+        $ref: "#/components/schemas/OrderStatusChangedToCancelIntegrationEvent"
     DeleteBasketCompleteCommand:
       name: DeleteBasketCompleteCommand
       title: Basket deletion completed
       summary: Finance reports that basket cleanup completed successfully.
-      contentType: application/json
+      contentType: application/avro
+      bindings:
+        kafka:
+          bindingVersion: "0.5.0"
+          schemaIdLocation: payload
+          schemaIdPayloadEncoding: confluent
+          schemaLookupStrategy: TopicNameStrategy
       payload:
-        $ref: "#/components/schemas/DeleteBasketCompletePayload"
+        $ref: "#/components/schemas/DeleteBasketCompleteCommand"
     DeleteBasketFailedCommand:
       name: DeleteBasketFailedCommand
       title: Basket deletion failed
       summary: Finance reports that basket cleanup failed.
-      contentType: application/json
+      contentType: application/avro
+      bindings:
+        kafka:
+          bindingVersion: "0.5.0"
+          schemaIdLocation: payload
+          schemaIdPayloadEncoding: confluent
+          schemaLookupStrategy: TopicNameStrategy
       payload:
-        $ref: "#/components/schemas/DeleteBasketFailedPayload"
+        $ref: "#/components/schemas/DeleteBasketFailedCommand"
   schemas:
-    OrderIntegrationEventPayload:
-      type: object
-      additionalProperties: false
-      required:
-        - id
-        - creationDate
-        - orderId
-        - basketId
-        - fullName
-        - email
-        - totalMoney
-      properties:
-        id:
-          type: string
-          format: uuid
-          description: Unique identifier assigned to the integration event.
-        creationDate:
-          type: string
-          format: date-time
-          description: UTC timestamp when the integration event was created.
-        orderId:
-          type: string
-          format: uuid
-          description: Identifier of the Order.
-        basketId:
-          type: string
-          format: uuid
-          description: |
-            UUID serialized as basketId. The current EventMapper supplies the
-            Order's BuyerId for this field.
-        fullName:
-          type:
-            - string
-            - "null"
-          description: Customer name, when available.
-        email:
-          type:
-            - string
-            - "null"
-          format: email
-          description: Customer email, when available.
-        totalMoney:
-          type: number
-          format: double
-          description: Total purchase amount associated with the Order.
-    DeleteBasketCompletePayload:
-      type: object
-      additionalProperties: false
-      required:
-        - id
-        - creationDate
-        - orderId
-        - totalMoney
-      properties:
-        id:
-          type: string
-          format: uuid
-          description: Unique identifier assigned to the integration message.
-        creationDate:
-          type: string
-          format: date-time
-          description: UTC timestamp when the integration message was created.
-        orderId:
-          type: string
-          format: uuid
-          description: Identifier of the Order whose basket cleanup completed.
-        totalMoney:
-          type: number
-          format: double
-          description: Total purchase amount associated with the Order.
-    DeleteBasketFailedPayload:
-      type: object
-      additionalProperties: false
-      required:
-        - id
-        - creationDate
-        - basketId
-        - email
-        - orderId
-        - totalMoney
-      properties:
-        id:
-          type: string
-          format: uuid
-          description: Unique identifier assigned to the integration message.
-        creationDate:
-          type: string
-          format: date-time
-          description: UTC timestamp when the integration message was created.
-        basketId:
-          type: string
-          format: uuid
-          description: Identifier of the basket whose cleanup failed.
-        email:
-          type:
-            - string
-            - "null"
-          format: email
-          description: Customer email, when available.
-        orderId:
-          type: string
-          format: uuid
-          description: Identifier of the affected Order.
-        totalMoney:
-          type: number
-          format: double
-          description: Total purchase amount associated with the Order.
+    UserCheckedOutIntegrationEvent:
+      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+      schema:
+        type: record
+        name: UserCheckedOutIntegrationEvent
+        namespace: bookworm.contracts
+        fields:
+          - name: id
+            type:
+              type: string
+              logicalType: uuid
+          - name: creationDate
+            type:
+              type: long
+              logicalType: timestamp-micros
+          - name: orderId
+            type:
+              type: string
+              logicalType: uuid
+          - name: basketId
+            type:
+              type: string
+              logicalType: uuid
+          - name: fullName
+            type:
+              - "null"
+              - string
+            default: null
+          - name: email
+            type:
+              - "null"
+              - string
+            default: null
+          - name: totalMoney
+            type:
+              type: bytes
+              logicalType: decimal
+              precision: 18
+              scale: 2
+    OrderStatusChangedToCompleteIntegrationEvent:
+      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+      schema:
+        type: record
+        name: OrderStatusChangedToCompleteIntegrationEvent
+        namespace: bookworm.contracts
+        fields:
+          - name: id
+            type:
+              type: string
+              logicalType: uuid
+          - name: creationDate
+            type:
+              type: long
+              logicalType: timestamp-micros
+          - name: orderId
+            type:
+              type: string
+              logicalType: uuid
+          - name: basketId
+            type:
+              type: string
+              logicalType: uuid
+          - name: fullName
+            type:
+              - "null"
+              - string
+            default: null
+          - name: email
+            type:
+              - "null"
+              - string
+            default: null
+          - name: totalMoney
+            type:
+              type: bytes
+              logicalType: decimal
+              precision: 18
+              scale: 2
+    OrderStatusChangedToCancelIntegrationEvent:
+      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+      schema:
+        type: record
+        name: OrderStatusChangedToCancelIntegrationEvent
+        namespace: bookworm.contracts
+        fields:
+          - name: id
+            type:
+              type: string
+              logicalType: uuid
+          - name: creationDate
+            type:
+              type: long
+              logicalType: timestamp-micros
+          - name: orderId
+            type:
+              type: string
+              logicalType: uuid
+          - name: basketId
+            type:
+              type: string
+              logicalType: uuid
+          - name: fullName
+            type:
+              - "null"
+              - string
+            default: null
+          - name: email
+            type:
+              - "null"
+              - string
+            default: null
+          - name: totalMoney
+            type:
+              type: bytes
+              logicalType: decimal
+              precision: 18
+              scale: 2
+    DeleteBasketCompleteCommand:
+      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+      schema:
+        type: record
+        name: DeleteBasketCompleteCommand
+        namespace: bookworm.contracts
+        fields:
+          - name: id
+            type:
+              type: string
+              logicalType: uuid
+          - name: creationDate
+            type:
+              type: long
+              logicalType: timestamp-micros
+          - name: orderId
+            type:
+              type: string
+              logicalType: uuid
+          - name: totalMoney
+            type:
+              type: bytes
+              logicalType: decimal
+              precision: 18
+              scale: 2
+    DeleteBasketFailedCommand:
+      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+      schema:
+        type: record
+        name: DeleteBasketFailedCommand
+        namespace: bookworm.contracts
+        fields:
+          - name: id
+            type:
+              type: string
+              logicalType: uuid
+          - name: creationDate
+            type:
+              type: long
+              logicalType: timestamp-micros
+          - name: basketId
+            type:
+              type: string
+              logicalType: uuid
+          - name: email
+            type:
+              - "null"
+              - string
+            default: null
+          - name: orderId
+            type:
+              type: string
+              logicalType: uuid
+          - name: totalMoney
+            type:
+              type: bytes
+              logicalType: decimal
+              precision: 18
+              scale: 2

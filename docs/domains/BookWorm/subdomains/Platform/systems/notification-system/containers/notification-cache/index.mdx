@@ -46,7 +46,7 @@ Notification Idempotency Cache is the non-authoritative Redis deduplication stor
 
 ## Consistency, Isolation & Security Guardrails
 
-- **PII-free keys:** Deduplication keys contain only the consumer name and the CloudEvents message UUID. Customer email addresses and rendered HTML bodies are never stored in Redis.
+- **PII-free keys:** Deduplication keys contain only the consumer name and the integration message UUID (`id`). Customer email addresses and rendered HTML bodies are never stored in Redis.
 - **Failure release semantics:** If template rendering or SMTP submission throws an unhandled exception, [[service|notification-api]] deletes the idempotency key. Kafka retries and dead-letter replay can then reprocess the message.
 - **New message IDs on Finance timeout:** [[service|order-orchestration]] retries [[command|PlaceOrderCommand]] after a 30-minute durable timer with a new message ID. The new ID bypasses the prior key and sends a fresh notification.
 

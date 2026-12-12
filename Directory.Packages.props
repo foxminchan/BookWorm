@@ -16,7 +16,6 @@
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Hosting.Foundry" Version="$(AspireUnstableVersion)" />
     <PackageVersion Include="Aspire.Hosting.Qdrant" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.Kafka" Version="$(AspireVersion)" />
     <PackageVersion Include="Aspire.Hosting.Yarp" Version="$(AspireVersion)" />
     <!-- Client -->
     <PackageVersion Include="Aspire.Azure.Npgsql" Version="$(AspireVersion)" />
@@ -124,7 +123,7 @@
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2" />
     <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />
-    <PackageVersion Include="Refit.HttpClientFactory" Version="18.2.0" />
+    <PackageVersion Include="Refit.HttpClientFactory" Version="18.2.1" />
     <PackageVersion Include="Scrutor" Version="7.0.0" />
     <PackageVersion Include="Vogen" Version="8.0.7" />
   </ItemGroup>
@@ -145,10 +144,15 @@
     <PackageVersion Include="Grpc.AspNetCore.HealthChecks" Version="$(GrpcVersion)" />
     <PackageVersion Include="Grpc.AspNetCore.Server.ClientFactory" Version="$(GrpcVersion)" />
     <PackageVersion Include="Grpc.Tools" Version="2.86.0" />
+    <!-- Dekaf -->
+    <PackageVersion Include="Dekaf.Aspire.Hosting" Version="$(DekafVersion)" />
+    <PackageVersion Include="Dekaf.Aspire.SchemaRegistry" Version="$(DekafVersion)" />
+    <PackageVersion Include="Dekaf.SchemaRegistry.Avro" Version="$(DekafVersion)" />
     <!-- WolverineFx -->
     <PackageVersion Include="WolverineFx.Kafka" Version="$(WolverineVersion)" />
-    <PackageVersion Include="WolverineFx.HealthChecks" Version="$(WolverineVersion)" />
-    <PackageVersion Include="WolverineFx.Http.Marten" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.ServiceDefaults" Version="$(WolverineVersion)" />
+    <PackageVersion Include="WolverineFx.Postgresql" Version="$(WolverineVersion)" />
+    <PackageVersion Include="Marten.AspNetCore" Version="10.0.1" />
     <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="$(WolverineVersion)" />
     <PackageVersion Include="WolverineFx.CosmosDb" Version="$(WolverineVersion)" />
     <!-- Quartz -->
@@ -184,7 +188,7 @@
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
-    <PackageVersion Include="TUnit" Version="1.91.0" />
+    <PackageVersion Include="TUnit" Version="1.92.0" />
     <!-- Contract Testing -->
     <PackageVersion Include="PactNet" Version="5.1.0" />
   </ItemGroup>

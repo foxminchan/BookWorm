@@ -3,26 +3,27 @@ using Microsoft.Azure.Functions.Worker;
 
 namespace BookWorm.Finance.Features.Orders.BasketDeletion;
 
-public sealed class BasketDeletedCompleteTrigger
+public sealed class BasketDeletedCompleteTrigger(IAvroMessageDeserializer deserializer)
 {
     [Function(nameof(BasketDeletedCompleteTrigger))]
-    public Task RunAsync(
+    public async Task RunAsync(
         [KafkaTrigger(
             "%BrokerList%",
             "%KafkaTopics:BasketDeletedComplete%",
             ConsumerGroup = Services.Finance
         )]
-            string message,
+            KafkaRecord record,
         [DurableClient] DurableTaskClient client,
         CancellationToken cancellationToken
     )
     {
-        var @event = CloudEventsMessageParser.Deserialize(
-            message,
-            FinanceEventSerializationContext.Default.BasketDeletedCompleteIntegrationEvent
+        var @event = await deserializer.DeserializeAsync<BasketDeletedCompleteIntegrationEvent>(
+            record.Value,
+            record.Topic,
+            cancellationToken
         );
 
-        return HandleAsync(@event, client, cancellationToken);
+        await HandleAsync(@event, client, cancellationToken);
     }
 
     internal static Task HandleAsync(

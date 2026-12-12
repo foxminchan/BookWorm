@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using BookWorm.Chassis.OpenTelemetry.ActivityScope;
+using BookWorm.Contracts;
 using BookWorm.Ordering.Infrastructure.EventStore.Diagnostic;
 
 namespace BookWorm.Ordering.Infrastructure.EventStore.Extensions;
@@ -29,13 +30,13 @@ internal static class DocumentSessionWithTelemetryExtensions
 
         public Task Add<T>(
             Guid id,
-            IntegrationEvent @event,
+            IIntegrationEvent @event,
             IActivityScope activityScope,
             CancellationToken ct = default
         )
             where T : class
         {
-            return documentSession.WithTelemetry<IntegrationEvent>(
+            return documentSession.WithTelemetry<IIntegrationEvent>(
                 activityScope,
                 async token =>
                 {
@@ -85,13 +86,13 @@ internal static class DocumentSessionWithTelemetryExtensions
 
         public async Task GetAndUpdate<T>(
             Guid id,
-            IntegrationEvent @event,
+            IIntegrationEvent @event,
             IActivityScope activityScope,
             CancellationToken cancellationToken = default
         )
             where T : class
         {
-            await documentSession.WithTelemetry<IntegrationEvent>(
+            await documentSession.WithTelemetry<IIntegrationEvent>(
                 activityScope,
                 async token =>
                 {

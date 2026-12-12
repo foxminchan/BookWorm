@@ -12,7 +12,7 @@ badges:
     backgroundColor: orange
     textColor: orange
     icon: BoltIcon
-schemaPath: schema.json
+schemaPath: schema.avsc
 ---
 
 `ProcessVectorBatchIntegrationEvent` (v1.0.0) is a lightweight scheduled trigger published every five minutes by [[service|scheduler-service]] over Kafka. [[service|catalog-ingestion]] consumes this event to fetch changed catalog records from PostgreSQL, generate embeddings, and update the Qdrant vector index.
@@ -24,7 +24,7 @@ schemaPath: schema.json
 | **Bounded Context**                  | Platform / Scheduler                                                            |
 | **Producer**                         | [[service\|scheduler-service]]                                                  |
 | **Consumer(s)**                      | [[service\|catalog-ingestion]] (consumer group `catalog-ingestion`)             |
-| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                    |
+| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)    |
 | **Channel / Topic**                  | [[channel\|scheduler.process-vector-batch]] (unprefixed across environments)    |
 | **Dead-Letter Channel**              | None (pending records remain queued in PostgreSQL for the next scheduled batch) |
 | **Partition Key**                    | None (single trigger event per 5-minute cron `0 0/5 * * * ?` UTC)               |
@@ -40,17 +40,17 @@ Unlike every other BookWorm integration topic, `scheduler.process-vector-batch` 
 
 The event carries only the two base envelope fields. [[service|catalog-ingestion]] owns batch sizing, selection order, and vector upsert logic.
 
-| Name           | Type                   | Required | Constraints            | Description                                            |
-| :------------- | :--------------------- | :------- | :--------------------- | :----------------------------------------------------- |
-| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                 | Unique identifier of the trigger event                 |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp | UTC timestamp when Scheduler created the trigger event |
+| Name           | Type                        | Required | Constraints   | Description                                            |
+| :------------- | :-------------------------- | :------- | :------------ | :----------------------------------------------------- |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7        | Unique identifier of the trigger event                 |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp | UTC timestamp when Scheduler created the trigger event |
 
-### CloudEvents Envelope Headers
+### Native Kafka Envelope Headers
 
-| Header        | Value / Source                                          | Purpose                                                     |
-| :------------ | :------------------------------------------------------ | :---------------------------------------------------------- |
-| `messagetype` | `BookWorm.Contracts.ProcessVectorBatchIntegrationEvent` | Explicit message identity for cross-service deserialization |
-| `source`      | `urn:bookworm:bookworm-scheduler`                       | Identifies the producing service                            |
+| Header         | Value / Source                                          | Purpose                                                       |
+| :------------- | :------------------------------------------------------ | :------------------------------------------------------------ |
+| `message-type` | `BookWorm.Contracts.ProcessVectorBatchIntegrationEvent` | Explicit message identity via Wolverine `KafkaEnvelopeMapper` |
+| `traceparent`  | Propagated W3C trace context                            | Distributed tracing across services                           |
 
 ## Delivery Guarantees & Error Handling
 
@@ -68,7 +68,7 @@ The event carries only the two base envelope fields. [[service|catalog-ingestion
 <NodeGraph />
 
 <SchemaViewer
-	file="schema.json"
+	file="schema.avsc"
 	title="Process vector batch schema"
 	maxHeight="500"
 	search="true"

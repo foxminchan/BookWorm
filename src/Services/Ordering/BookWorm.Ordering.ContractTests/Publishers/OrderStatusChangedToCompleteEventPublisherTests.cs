@@ -42,7 +42,8 @@ public sealed class OrderStatusChangedToCompleteEventPublisherTests
             new Dictionary<string, Func<object>>
             {
                 [PactTestHelper.GetMessageDescription<UserCheckedOutIntegrationEvent>()] = () =>
-                    mapper.MapToIntegrationEvent(new OrderPlacedEvent(order)) with
+                    (UserCheckedOutIntegrationEvent)
+                        mapper.MapToIntegrationEvent(new OrderPlacedEvent(order)) with
                     {
                         Id = _messageId,
                         CreationDate = _creationDate,
@@ -52,7 +53,8 @@ public sealed class OrderStatusChangedToCompleteEventPublisherTests
                         "nullable contact"
                     )
                 ] = () =>
-                    nullContactMapper.MapToIntegrationEvent(new OrderPlacedEvent(order)) with
+                    (UserCheckedOutIntegrationEvent)
+                        nullContactMapper.MapToIntegrationEvent(new OrderPlacedEvent(order)) with
                     {
                         Id = _messageId,
                         CreationDate = _creationDate,
@@ -60,7 +62,8 @@ public sealed class OrderStatusChangedToCompleteEventPublisherTests
                 [
                     PactTestHelper.GetMessageDescription<OrderStatusChangedToCancelIntegrationEvent>()
                 ] = () =>
-                    mapper.MapToIntegrationEvent(new OrderCancelledEvent(order)) with
+                    (OrderStatusChangedToCancelIntegrationEvent)
+                        mapper.MapToIntegrationEvent(new OrderCancelledEvent(order)) with
                     {
                         Id = _messageId,
                         CreationDate = _creationDate,
@@ -70,7 +73,8 @@ public sealed class OrderStatusChangedToCompleteEventPublisherTests
                         "nullable contact"
                     )
                 ] = () =>
-                    nullContactMapper.MapToIntegrationEvent(new OrderCancelledEvent(order)) with
+                    (OrderStatusChangedToCancelIntegrationEvent)
+                        nullContactMapper.MapToIntegrationEvent(new OrderCancelledEvent(order)) with
                     {
                         Id = _messageId,
                         CreationDate = _creationDate,
@@ -78,7 +82,8 @@ public sealed class OrderStatusChangedToCompleteEventPublisherTests
                 [
                     PactTestHelper.GetMessageDescription<OrderStatusChangedToCompleteIntegrationEvent>()
                 ] = () =>
-                    mapper.MapToIntegrationEvent(new OrderCompletedEvent(order)) with
+                    (OrderStatusChangedToCompleteIntegrationEvent)
+                        mapper.MapToIntegrationEvent(new OrderCompletedEvent(order)) with
                     {
                         Id = _messageId,
                         CreationDate = _creationDate,
@@ -88,7 +93,8 @@ public sealed class OrderStatusChangedToCompleteEventPublisherTests
                         "nullable contact"
                     )
                 ] = () =>
-                    nullContactMapper.MapToIntegrationEvent(new OrderCompletedEvent(order)) with
+                    (OrderStatusChangedToCompleteIntegrationEvent)
+                        nullContactMapper.MapToIntegrationEvent(new OrderCompletedEvent(order)) with
                     {
                         Id = _messageId,
                         CreationDate = _creationDate,

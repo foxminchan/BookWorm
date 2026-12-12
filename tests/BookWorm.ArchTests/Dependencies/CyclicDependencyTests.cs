@@ -93,6 +93,7 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
     [Arguments("Chassis.Http")]
     [Arguments("Chassis.Security")]
     [Arguments(nameof(Constants))]
+    [Arguments(nameof(Contracts))]
     [Arguments(nameof(SharedKernel))]
     public void GivenBuildingBlock_WhenCheckingDependencies_ThenShouldNotDependOnServices(
         string buildingBlockName
@@ -172,6 +173,41 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
             .NotDependOnAnyTypesThat()
             .Are(ChassisEventBusServiceTypes)
             .Because($"{serviceName} does not use BookWorm.Chassis.EventBus.")
+            .Check(Architecture);
+    }
+
+    [Test]
+    [Arguments(nameof(Chat))]
+    [Arguments(nameof(McpTools))]
+    public void GivenNonEventBusService_WhenCheckingDependencies_ThenShouldNotDependOnContracts(
+        string serviceName
+    )
+    {
+        Types()
+            .That()
+            .Are(GetServiceTypes(serviceName))
+            .Should()
+            .NotDependOnAnyTypesThat()
+            .Are(ContractsServiceTypes)
+            .Because($"{serviceName} does not participate in integration messaging.")
+            .Check(Architecture);
+    }
+
+    [Test]
+    [Arguments($"{nameof(Wolverine)}.*")]
+    [Arguments($"{nameof(BookWorm)}.Chassis.*")]
+    public void GivenContracts_WhenCheckingDependencies_ThenShouldRemainPure(
+        string namespacePattern
+    )
+    {
+        Types()
+            .That()
+            .Are(ContractsServiceTypes)
+            .Should()
+            .NotDependOnAny(Types().That().ResideInNamespaceMatching(namespacePattern))
+            .Because(
+                "BookWorm.Contracts should remain a pure contract assembly free of transport or chassis dependencies."
+            )
             .Check(Architecture);
     }
 

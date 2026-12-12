@@ -1,4 +1,5 @@
-﻿using BookWorm.SharedKernel.SeedWork;
+﻿using BookWorm.Contracts;
+using BookWorm.SharedKernel.SeedWork;
 
 namespace BookWorm.Chassis.EventBus.Dispatcher;
 
@@ -9,5 +10,5 @@ public interface IEventMapper
     /// </summary>
     /// <param name="event">The domain event to map.</param>
     /// <returns>The mapped integration event.</returns>
-    IntegrationEvent MapToIntegrationEvent(DomainEvent @event);
+    IIntegrationEvent MapToIntegrationEvent(DomainEvent @event);
 }

@@ -1,0 +1,21 @@
+{
+	"type": "record",
+	"name": "ProcessVectorBatchIntegrationEvent",
+	"namespace": "bookworm.contracts",
+	"fields": [
+		{
+			"name": "id",
+			"type": {
+				"type": "string",
+				"logicalType": "uuid"
+			}
+		},
+		{
+			"name": "creationDate",
+			"type": {
+				"type": "long",
+				"logicalType": "timestamp-micros"
+			}
+		}
+	]
+}

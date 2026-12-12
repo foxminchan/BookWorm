@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using BookWorm.Contracts;
 using Wolverine.Attributes;
 
 namespace BookWorm.Chassis.EventBus.Reflection;
@@ -26,7 +27,7 @@ internal static class IntegrationTypeExtensions
     {
         private bool IsIntegrationMessageOrHandler()
         {
-            return type.IsAssignableTo(typeof(IntegrationEvent))
+            return type.IsAssignableTo(typeof(IIntegrationEvent))
                 || type.GetMethods(
                         BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static
                     )
@@ -34,7 +35,7 @@ internal static class IntegrationTypeExtensions
                         method.IsMessageHandlerMethod()
                         && method
                             .GetParameters()[0]
-                            .ParameterType.IsAssignableTo(typeof(IntegrationEvent))
+                            .ParameterType.IsAssignableTo(typeof(IIntegrationEvent))
                     );
         }
     }
@@ -44,18 +45,13 @@ internal static class IntegrationTypeExtensions
         internal IEnumerable<Type> GetHandledIntegrationEventTypes()
         {
             return types
-                .Where(t => !t.IsAssignableTo(typeof(IntegrationEvent)))
+                .Where(t => !t.IsAssignableTo(typeof(IIntegrationEvent)))
                 .SelectMany(t =>
                     t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static)
                 )
                 .Where(IsMessageHandlerMethod)
                 .Select(m => m.GetParameters()[0].ParameterType)
-                .Where(t => t.IsAssignableTo(typeof(IntegrationEvent)));
-        }
-
-        internal IEnumerable<Type> GetIntegrationEventTypes()
-        {
-            return types.Where(t => t.IsAssignableTo(typeof(IntegrationEvent)));
+                .Where(t => t.IsAssignableTo(typeof(IIntegrationEvent)));
         }
     }
 

@@ -2,7 +2,7 @@ using BookWorm.Chassis.EventBus.Idempotency;
 
 namespace BookWorm.Notification.IntegrationEvents.EventHandlers;
 
-internal sealed class PlaceOrderCommandHandler(
+public sealed class PlaceOrderCommandHandler(
     ISender sender,
     IRenderer renderer,
     IIntegrationEventIdempotencyGuard? idempotencyGuard = null

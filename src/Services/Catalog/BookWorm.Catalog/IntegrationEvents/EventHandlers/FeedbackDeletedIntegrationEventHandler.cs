@@ -4,7 +4,7 @@ using Wolverine.Attributes;
 
 namespace BookWorm.Catalog.IntegrationEvents.EventHandlers;
 
-internal sealed class FeedbackDeletedIntegrationEventHandler(
+public sealed class FeedbackDeletedIntegrationEventHandler(
     IBookRepository repository,
     IIntegrationEventIdempotencyGuard? idempotencyGuard = null
 )

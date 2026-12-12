@@ -62,7 +62,7 @@ Follow the operational triage procedures in [[doc|operational/003-incident-respo
 
 <Accordion title="Retention & Correlation Notes">
 
-- **Preserved metadata:** Records retain the `orderId` Kafka partition key, CloudEvents envelope, and failure context.
+- **Preserved metadata:** Records retain the `orderId` Kafka partition key, raw failed records and native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`), and failure context.
 - **Missing order handling:** If an order is no longer present, replaying a cleanup-failed command is a safe no-op.
 
 </Accordion>

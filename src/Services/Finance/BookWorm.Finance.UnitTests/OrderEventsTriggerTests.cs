@@ -1,4 +1,5 @@
-using System.Text.Json;
+using BookWorm.Chassis.EventBus.Kafka;
+using BookWorm.Chassis.EventBus.Wolverine;
 using BookWorm.Contracts;
 using BookWorm.Finance.Features.Orders.BasketDeletion;
 using BookWorm.Finance.Features.Orders.Orchestration;
@@ -6,24 +7,33 @@ using BookWorm.Finance.Features.Orders.Orchestration.Models;
 using BookWorm.Finance.Features.Orders.OrderCancellation;
 using BookWorm.Finance.Features.Orders.OrderCompletion;
 using BookWorm.Finance.Features.Orders.PlaceOrder;
+using Microsoft.Azure.Functions.Worker;
 using Microsoft.DurableTask;
 using Microsoft.DurableTask.Client;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Wolverine.Runtime.Serialization;
 
 namespace BookWorm.Finance.UnitTests;
 
 public sealed class OrderEventsTriggerTests
 {
-    private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
-
     private readonly Mock<DurableTaskClient> _clientMock = new("test");
+    private readonly IAvroMessageDeserializer _deserializer;
+    private readonly MessagingTests.InMemorySchemaRegistryClient _schemaRegistry = new();
+    private readonly AvroPocoSchemaRegistryWolverineSerializer _serializer;
 
     private readonly OrderStateMachineSettings _settings = new()
     {
         MaxAttempts = 3,
         MaxRetryTimeout = TimeSpan.FromMinutes(30),
     };
+
+    public OrderEventsTriggerTests()
+    {
+        _serializer = new(_schemaRegistry);
+        _deserializer = new AvroSchemaRegistryMessageDeserializer(_schemaRegistry);
+    }
 
     [Test]
     public async Task GivenUserCheckedOutEvent_WhenNotYetStarted_ThenShouldScheduleOrchestrationWithOrderId()
@@ -55,7 +65,7 @@ public sealed class OrderEventsTriggerTests
 
         var trigger = CreateUserCheckedOutTrigger();
         await trigger.RunAsync(
-            WrapInCloudEvent(@event),
+            await CreateKafkaRecordAsync("bookworm.development.ordering.user-checked-out", @event),
             _clientMock.Object,
             CancellationToken.None
         );
@@ -98,7 +108,7 @@ public sealed class OrderEventsTriggerTests
 
         var trigger = CreateUserCheckedOutTrigger();
         await trigger.RunAsync(
-            WrapInCloudEvent(@event),
+            await CreateKafkaRecordAsync("bookworm.development.ordering.user-checked-out", @event),
             _clientMock.Object,
             CancellationToken.None
         );
@@ -125,8 +135,8 @@ public sealed class OrderEventsTriggerTests
             75.25m
         );
 
-        await new BasketDeletedCompleteTrigger().RunAsync(
-            WrapInCloudEvent(@event),
+        await new BasketDeletedCompleteTrigger(_deserializer).RunAsync(
+            await CreateKafkaRecordAsync("bookworm.development.basket.delete-complete", @event),
             _clientMock.Object,
             CancellationToken.None
         );
@@ -156,8 +166,8 @@ public sealed class OrderEventsTriggerTests
             120.00m
         );
 
-        await new BasketDeletedFailedTrigger().RunAsync(
-            WrapInCloudEvent(@event),
+        await new BasketDeletedFailedTrigger(_deserializer).RunAsync(
+            await CreateKafkaRecordAsync("bookworm.development.basket.delete-failed", @event),
             _clientMock.Object,
             CancellationToken.None
         );
@@ -186,8 +196,11 @@ public sealed class OrderEventsTriggerTests
             210.00m
         );
 
-        await new OrderCompletedTrigger().RunAsync(
-            WrapInCloudEvent(@event),
+        await new OrderCompletedTrigger(_deserializer).RunAsync(
+            await CreateKafkaRecordAsync(
+                "bookworm.development.ordering.order-status-change-to-complete",
+                @event
+            ),
             _clientMock.Object,
             CancellationToken.None
         );
@@ -216,8 +229,11 @@ public sealed class OrderEventsTriggerTests
             180.00m
         );
 
-        await new OrderCancelledTrigger().RunAsync(
-            WrapInCloudEvent(@event),
+        await new OrderCancelledTrigger(_deserializer).RunAsync(
+            await CreateKafkaRecordAsync(
+                "bookworm.development.ordering.order-status-change-to-cancel",
+                @event
+            ),
             _clientMock.Object,
             CancellationToken.None
         );
@@ -236,11 +252,19 @@ public sealed class OrderEventsTriggerTests
 
     private UserCheckedOutTrigger CreateUserCheckedOutTrigger()
     {
-        return new(Options.Create(_settings), NullLogger<UserCheckedOutTrigger>.Instance);
+        return new(
+            _deserializer,
+            Options.Create(_settings),
+            NullLogger<UserCheckedOutTrigger>.Instance
+        );
     }
 
-    private static string WrapInCloudEvent<T>(T payload)
+    private async Task<KafkaRecord> CreateKafkaRecordAsync<T>(string topic, T payload)
+        where T : class, IIntegrationEvent
     {
-        return JsonSerializer.Serialize(new { specversion = "1.0", data = payload }, _jsonOptions);
+        var bytes = await ((IAsyncMessageSerializer)_serializer).WriteAsync(
+            new(payload) { TopicName = topic, Destination = new($"kafka://topic/{topic}") }
+        );
+        return new() { Topic = topic, Value = bytes };
     }
 }

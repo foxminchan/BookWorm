@@ -4,6 +4,7 @@ public static class Components
 {
     public const string Redis = "redis";
     public const string Broker = "broker";
+    public const string SchemaRegistry = "schema-registry";
     public const string MailPit = "mailpit";
     public const string Email = "email";
     public const string Postgres = "postgres";

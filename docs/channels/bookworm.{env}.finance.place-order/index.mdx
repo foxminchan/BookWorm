@@ -52,7 +52,7 @@ This shared command topic carries order-placement commands published by [[servic
 | **Channel Type**                       | Topic                                                                                                                                                           |
 | **Address Pattern**                    | `bookworm.{env}.finance.place-order`                                                                                                                            |
 | **Parameters**                         | `env` (`development`, `staging`, `production`, default: `development`)                                                                                          |
-| **Protocol & Envelope Format**         | Kafka + CloudEvents JSON (`application/json`)                                                                                                                   |
+| **Protocol & Envelope Format**         | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                                                    |
 | **Partition Key & Ordering Guarantee** | Keyed by `orderId`. Preserves per-order command ordering within a partition                                                                                     |
 | **Delivery Semantics**                 | At-least-once                                                                                                                                                   |
 | **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] (Notification) and [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] (Basket) |

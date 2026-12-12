@@ -4,7 +4,7 @@ using Wolverine.Attributes;
 
 namespace BookWorm.Ordering.IntegrationEvents.EventHandlers;
 
-internal sealed class DeleteBasketFailedCommandHandler(
+public sealed class DeleteBasketFailedCommandHandler(
     IOrderRepository repository,
     IIntegrationEventIdempotencyGuard? idempotencyGuard = null
 )

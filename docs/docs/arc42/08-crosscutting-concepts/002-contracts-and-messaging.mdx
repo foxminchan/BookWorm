@@ -36,22 +36,22 @@ Contracts and messaging preserve service autonomy by preventing cross-service da
 
 ## Mechanism / How It Works
 
-| Contract Type            | Standard                                                                              | Evolution Rule                                                                             |
-| :----------------------- | :------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------- |
-| HTTP                     | Versioned resources and explicit media behavior                                       | Add optional fields and endpoints. Retire old behavior through a published transition      |
-| gRPC                     | Stable typed schemas and verified operations                                          | Use schema compatibility verification and avoid renaming or repurposing fields             |
-| Agent and tool protocols | Authenticated, least-privilege operations with machine-readable schemas               | Change permissions or tool behavior only through reviewed policy and consumer updates      |
-| Integration events       | Immutable intent, stable event identity, and self-contained enough data for consumers | Add fields without changing existing meaning. Publish new event types for semantic changes |
+| Contract Type            | Standard                                                                                                                                        | Evolution Rule                                                                                  |
+| :----------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| HTTP                     | Versioned resources and explicit media behavior                                                                                                 | Add optional fields and endpoints. Retire old behavior through a published transition           |
+| gRPC                     | Stable typed schemas and verified operations                                                                                                    | Use schema compatibility verification and avoid renaming or repurposing fields                  |
+| Agent and tool protocols | Authenticated, least-privilege operations with machine-readable schemas                                                                         | Change permissions or tool behavior only through reviewed policy and consumer updates           |
+| Integration events       | Centralized `BookWorm.Contracts` `[AvroRecord]` types serialized with Confluent Avro (`application/avro`) and Schema Registry (`{topic}-value`) | Add backward-compatible fields with Avro defaults. Publish new event types for semantic changes |
 
 ## Messaging Pipeline
 
-| Stage     | Responsibility                                                                                                |
-| :-------- | :------------------------------------------------------------------------------------------------------------ |
-| Publish   | Verify and serialize from the owner. Assign message identity and correlation                                  |
-| Transport | Preserve envelope metadata and delivery acknowledgement                                                       |
-| Persist   | Select outbox, inbox, or idempotency storage according to durability and duplicate needs                      |
-| Consume   | Verify compatibility, enforce authorization, execute idempotently, and commit state atomically where possible |
-| Fail      | Classify transient, permanent, and poison failures. Retry transient work. Route exhausted work for inspection |
+| Stage     | Responsibility                                                                                                                                                                                                                |
+| :-------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Publish   | Serialize with Confluent Avro wire format (`[0x00][4-byte schema ID][payload]`) via Schema Registry (`TopicNameStrategy`) and attach native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`, `userid`) |
+| Transport | Preserve native Kafka envelope headers and delivery acknowledgement                                                                                                                                                           |
+| Persist   | Select outbox, inbox, or idempotency storage according to durability and duplicate needs                                                                                                                                      |
+| Consume   | Resolve schema by wire-format ID from Schema Registry, enforce authorization, execute idempotently, and commit state atomically where possible                                                                                |
+| Fail      | Classify transient, permanent, and poison failures. Retry transient work. Route exhausted work for inspection                                                                                                                 |
 
 ## Verification and Governance
 

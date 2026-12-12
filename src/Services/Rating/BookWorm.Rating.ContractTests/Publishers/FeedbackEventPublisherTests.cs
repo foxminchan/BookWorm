@@ -25,17 +25,19 @@ public sealed class FeedbackEventPublisherTests
             new Dictionary<string, Func<object>>
             {
                 [PactTestHelper.GetMessageDescription<FeedbackCreatedIntegrationEvent>()] = () =>
-                    mapper.MapToIntegrationEvent(
-                        new FeedbackCreatedEvent(_bookId, 4, _feedbackId)
-                    ) with
+                    (FeedbackCreatedIntegrationEvent)
+                        mapper.MapToIntegrationEvent(
+                            new FeedbackCreatedEvent(_bookId, 4, _feedbackId)
+                        ) with
                     {
                         Id = _messageId,
                         CreationDate = _creationDate,
                     },
                 [PactTestHelper.GetMessageDescription<FeedbackDeletedIntegrationEvent>()] = () =>
-                    mapper.MapToIntegrationEvent(
-                        new FeedbackDeletedEvent(_bookId, 5, _feedbackId)
-                    ) with
+                    (FeedbackDeletedIntegrationEvent)
+                        mapper.MapToIntegrationEvent(
+                            new FeedbackDeletedEvent(_bookId, 5, _feedbackId)
+                        ) with
                     {
                         Id = _messageId,
                         CreationDate = _creationDate,

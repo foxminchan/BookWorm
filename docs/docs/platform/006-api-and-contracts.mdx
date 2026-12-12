@@ -63,7 +63,7 @@ This index lists all synchronous HTTP `v1`, gRPC, AG-UI, Model Context Protocol 
 
 ### Asynchronous Kafka / Wolverine Contracts
 
-Topics follow `bookworm.{env}.{owner}.{topic}` (exception: `scheduler.process-vector-batch`). Messages use CloudEvents JSON envelopes, W3C trace propagation, retry cooldowns (`50ms`, `250ms`, `1s` with jitter), and per-service native dead-letter queues.
+Topics follow `bookworm.{env}.{owner}.{topic}` (exception: `scheduler.process-vector-batch`). Messages use centralized `BookWorm.Contracts` `[AvroRecord]` types serialized with Confluent Avro wire format (`application/avro`) and Schema Registry (`TopicNameStrategy`: `{topic}-value`), native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`, `userid`), retry cooldowns (`50ms`, `250ms`, `1s` with jitter), and per-service native dead-letter queues.
 
 | Message                                                 | Type    | Kafka topic                                                                    | Producer                         | Consumer(s)                                            |
 | :------------------------------------------------------ | :------ | :----------------------------------------------------------------------------- | :------------------------------- | :----------------------------------------------------- |
