@@ -20,7 +20,7 @@ internal static class AvroSerdeFactory
         )
             ?? (
                 typeof(ISpecificRecord).IsAssignableFrom(typeof(T))
-                    ? new AvroSchemaRegistrySerializer<T>(schemaRegistry, config, false)
+                    ? new AvroSchemaRegistrySerializer<T>(schemaRegistry, config)
                     : throw CreateUnsupportedTypeException(typeof(T))
             );
     }
@@ -37,7 +37,7 @@ internal static class AvroSerdeFactory
         )
             ?? (
                 typeof(ISpecificRecord).IsAssignableFrom(typeof(T))
-                    ? new AvroSchemaRegistryDeserializer<T>(schemaRegistry, config, false)
+                    ? new AvroSchemaRegistryDeserializer<T>(schemaRegistry, config)
                     : throw CreateUnsupportedTypeException(typeof(T))
             );
     }

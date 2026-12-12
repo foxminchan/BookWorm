@@ -45,16 +45,18 @@ internal sealed class AvroSchemaRegistryMessageDeserializer(ISchemaRegistryClien
         T? result;
         if (deserializer is IAsyncDeserializerPreparer<T> preparer)
         {
-            if (!preparer.TryDeserialize(payload, context, out result))
+            if (preparer.TryDeserialize(payload, context, out result))
             {
-                await preparer.PrepareAsync(payload, context, cancellationToken);
-                result = deserializer.Deserialize(payload, context);
+                return result
+                    ?? throw new InvalidOperationException(
+                        $"Failed to deserialize Avro payload as '{typeof(T).Name}'."
+                    );
             }
+
+            await preparer.PrepareAsync(payload, context, cancellationToken);
         }
-        else
-        {
-            result = deserializer.Deserialize(payload, context);
-        }
+
+        result = deserializer.Deserialize(payload, context);
 
         return result
             ?? throw new InvalidOperationException(
