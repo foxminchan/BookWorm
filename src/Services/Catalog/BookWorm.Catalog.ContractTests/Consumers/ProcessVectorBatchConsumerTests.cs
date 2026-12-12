@@ -1,5 +1,5 @@
-using System.Text.Json;
 using BookWorm.Catalog.Ingestion;
+using BookWorm.Chassis.EventBus.Kafka;
 using BookWorm.Contracts;
 using Microsoft.Extensions.Logging;
 
@@ -18,10 +18,6 @@ public sealed class ProcessVectorBatchConsumerTests
         var processorMock = new Mock<IVectorBatchProcessor>();
         processorMock.Setup(x => x.ProcessAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
-        var function = new ProcessVectorBatchFunction(
-            processorMock.Object,
-            Mock.Of<ILogger<ProcessVectorBatchFunction>>()
-        );
         var @event = new ProcessVectorBatchIntegrationEvent
         {
             Id = _messageId,
@@ -34,13 +30,29 @@ public sealed class ProcessVectorBatchConsumerTests
             "Scheduler",
             @event,
             async pactEvent =>
+            {
+                var deserializerMock = new Mock<IAvroMessageDeserializer>();
+                deserializerMock
+                    .Setup(x =>
+                        x.DeserializeAsync<ProcessVectorBatchIntegrationEvent>(
+                            It.IsAny<ReadOnlyMemory<byte>>(),
+                            "scheduler.process-vector-batch",
+                            It.IsAny<CancellationToken>()
+                        )
+                    )
+                    .ReturnsAsync(pactEvent);
+
+                var function = new ProcessVectorBatchFunction(
+                    processorMock.Object,
+                    deserializerMock.Object,
+                    Mock.Of<ILogger<ProcessVectorBatchFunction>>()
+                );
+
                 await function.ProcessVectorBatch(
-                    JsonSerializer.Serialize(
-                        pactEvent,
-                        PactMessageSerializationContext.Default.ProcessVectorBatchIntegrationEvent
-                    ),
+                    new() { Topic = "scheduler.process-vector-batch", Value = [0x00] },
                     CancellationToken.None
-                )
+                );
+            }
         );
 
         // Assert

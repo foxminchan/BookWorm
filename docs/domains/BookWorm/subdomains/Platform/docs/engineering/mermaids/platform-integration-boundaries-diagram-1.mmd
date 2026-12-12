@@ -2,7 +2,7 @@
 flowchart LR
 	scheduler["Scheduler\n(Quartz.NET + schedulerdb)"]
 	qdash["Quartz Dashboard\n(Entra ID OIDC admin)"]
-	kafka["Kafka\n(CloudEvents JSON)"]
+	kafka["Kafka\n(Confluent Avro)"]
 	ingestion["Catalog Ingestion\n(Azure Functions)"]
 	finance["Finance\n(Azure Functions + Durable Task)"]
 	notification["Notification\n(MailKit + Mjml.Net Worker)"]

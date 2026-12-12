@@ -3,7 +3,7 @@ using Wolverine.Attributes;
 
 namespace BookWorm.Ordering.IntegrationEvents.EventHandlers;
 
-internal sealed partial class DeleteBasketCompleteCommandHandler(
+public sealed partial class DeleteBasketCompleteCommandHandler(
     ILogger<DeleteBasketCompleteCommandHandler> logger
 )
 {

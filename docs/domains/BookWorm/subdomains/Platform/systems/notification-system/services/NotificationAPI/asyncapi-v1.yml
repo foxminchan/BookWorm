@@ -7,10 +7,12 @@ info:
     order-placement, cancellation, and completion commands. Notification does
     not publish application-level acknowledgment, delivery, or failure events.
 
-    Payload schemas describe camelCase JSON data inside BookWorm's
-    CloudEvents-compatible envelope, not the complete transport envelope.
-    Message identities are the BookWorm.Contracts types shown below.
-    Topic names come from IntegrationMessageOwner and KafkaTopicRouter.
+    Payloads use Confluent Avro wire format (`application/avro`) with Schema
+    Registry subject naming `TopicNameStrategy` (`{topic}-value`). Native Kafka
+    headers carry Wolverine envelope metadata (`message-type`, `traceparent`,
+    `requestid`, `x-user-id`, `userid`). Message identities are the
+    BookWorm.Contracts types shown below. Topic names come from
+    IntegrationMessageOwner and KafkaTopicRouter.
 
     Order handlers skip null, empty, or whitespace-only email addresses. Otherwise
     they render Orders/OrderEmail via MjmlTemplateRenderer and submit through
@@ -22,7 +24,7 @@ info:
     listener retries use the native dead-letter topic
     bookworm.{env}.notification.dead-letter-queue. Repeated commands, including
     Finance's placement retries, can produce duplicate emails.
-defaultContentType: application/cloudevents+json
+defaultContentType: application/avro
 channels:
   placeOrder:
     address: bookworm.{env}.finance.place-order
@@ -101,11 +103,17 @@ components:
       title: Place order
       summary: Shared Finance command consumed by Notification for a new-order email.
       description: "Wolverine message identity: BookWorm.Contracts.PlaceOrderCommand."
-      contentType: application/json
+      contentType: application/avro
+      bindings:
+        kafka:
+          bindingVersion: "0.5.0"
+          schemaIdLocation: payload
+          schemaIdPayloadEncoding: confluent
+          schemaLookupStrategy: TopicNameStrategy
       headers:
         $ref: "#/components/schemas/KafkaHeaders"
       payload:
-        $ref: "#/components/schemas/PlaceOrderPayload"
+        $ref: "#/components/schemas/PlaceOrderCommand"
       examples:
         - name: newOrder
           payload:
@@ -121,11 +129,17 @@ components:
       title: Cancel order
       summary: Shared Finance command consumed by Notification for a canceled-order email.
       description: "Wolverine message identity: BookWorm.Contracts.CancelOrderCommand."
-      contentType: application/json
+      contentType: application/avro
+      bindings:
+        kafka:
+          bindingVersion: "0.5.0"
+          schemaIdLocation: payload
+          schemaIdPayloadEncoding: confluent
+          schemaLookupStrategy: TopicNameStrategy
       headers:
         $ref: "#/components/schemas/KafkaHeaders"
       payload:
-        $ref: "#/components/schemas/OrderStatusPayload"
+        $ref: "#/components/schemas/CancelOrderCommand"
       examples:
         - name: canceledOrder
           payload:
@@ -138,13 +152,19 @@ components:
     CompleteOrderCommand:
       name: CompleteOrderCommand
       title: Complete order
-      summary: Shared Finance command consumed by Notification for a completed-order email.
+      summary: Shared Finance command consumed by Notification to request a completed-order email.
       description: "Wolverine message identity: BookWorm.Contracts.CompleteOrderCommand."
-      contentType: application/json
+      contentType: application/avro
+      bindings:
+        kafka:
+          bindingVersion: "0.5.0"
+          schemaIdLocation: payload
+          schemaIdPayloadEncoding: confluent
+          schemaLookupStrategy: TopicNameStrategy
       headers:
         $ref: "#/components/schemas/KafkaHeaders"
       payload:
-        $ref: "#/components/schemas/OrderStatusPayload"
+        $ref: "#/components/schemas/CompleteOrderCommand"
       examples:
         - name: completedOrder
           payload:
@@ -164,84 +184,130 @@ components:
             email: null
             totalMoney: 49.95
   schemas:
-    PlaceOrderPayload:
-      type: object
-      additionalProperties: false
-      required:
-        - id
-        - creationDate
-        - basketId
-        - orderId
-        - totalMoney
-      properties:
-        id:
-          $ref: "#/components/schemas/EventId"
-        creationDate:
-          $ref: "#/components/schemas/CreationDate"
-        basketId:
-          type: string
-          format: uuid
-          description: Basket identifier in the shared command; unused by Notification.
-        orderId:
-          $ref: "#/components/schemas/OrderId"
-        fullName:
-          $ref: "#/components/schemas/FullName"
-        email:
-          $ref: "#/components/schemas/Email"
-        totalMoney:
-          $ref: "#/components/schemas/TotalMoney"
-    OrderStatusPayload:
-      type: object
-      additionalProperties: false
-      required:
-        - id
-        - creationDate
-        - orderId
-        - totalMoney
-      properties:
-        id:
-          $ref: "#/components/schemas/EventId"
-        creationDate:
-          $ref: "#/components/schemas/CreationDate"
-        orderId:
-          $ref: "#/components/schemas/OrderId"
-        fullName:
-          $ref: "#/components/schemas/FullName"
-        email:
-          $ref: "#/components/schemas/Email"
-        totalMoney:
-          $ref: "#/components/schemas/TotalMoney"
-    EventId:
-      type: string
-      format: uuid
-      description: UUID v7 generated when the integration event is constructed.
-    CreationDate:
-      type: string
-      format: date-time
-      description: UTC timestamp when the integration event is constructed.
-    OrderId:
-      type: string
-      format: uuid
-      description: Order identifier used by Finance for Kafka message partitioning.
-    FullName:
-      type:
-        - string
-        - "null"
-      description: Recipient display name; null maps to Customer.
-    Email:
-      type:
-        - string
-        - "null"
-      description: |
-        Recipient address. Null, empty, and whitespace-only values skip email
-        work. The command handler does not validate email syntax; mailbox
-        construction or SMTP submission can fail for invalid nonblank values.
-    TotalMoney:
-      type: number
-      description: C# decimal order amount rendered in the email; the contract specifies no currency or nonnegative constraint.
+    PlaceOrderCommand:
+      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+      schema:
+        type: record
+        name: PlaceOrderCommand
+        namespace: bookworm.contracts
+        fields:
+          - name: id
+            type:
+              type: string
+              logicalType: uuid
+          - name: creationDate
+            type:
+              type: long
+              logicalType: timestamp-micros
+          - name: basketId
+            type:
+              type: string
+              logicalType: uuid
+          - name: fullName
+            type:
+              - "null"
+              - string
+            default: null
+          - name: email
+            type:
+              - "null"
+              - string
+            default: null
+          - name: orderId
+            type:
+              type: string
+              logicalType: uuid
+          - name: totalMoney
+            type:
+              type: bytes
+              logicalType: decimal
+              precision: 18
+              scale: 2
+    CancelOrderCommand:
+      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+      schema:
+        type: record
+        name: CancelOrderCommand
+        namespace: bookworm.contracts
+        fields:
+          - name: id
+            type:
+              type: string
+              logicalType: uuid
+          - name: creationDate
+            type:
+              type: long
+              logicalType: timestamp-micros
+          - name: orderId
+            type:
+              type: string
+              logicalType: uuid
+          - name: fullName
+            type:
+              - "null"
+              - string
+            default: null
+          - name: email
+            type:
+              - "null"
+              - string
+            default: null
+          - name: totalMoney
+            type:
+              type: bytes
+              logicalType: decimal
+              precision: 18
+              scale: 2
+    CompleteOrderCommand:
+      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+      schema:
+        type: record
+        name: CompleteOrderCommand
+        namespace: bookworm.contracts
+        fields:
+          - name: id
+            type:
+              type: string
+              logicalType: uuid
+          - name: creationDate
+            type:
+              type: long
+              logicalType: timestamp-micros
+          - name: orderId
+            type:
+              type: string
+              logicalType: uuid
+          - name: fullName
+            type:
+              - "null"
+              - string
+            default: null
+          - name: email
+            type:
+              - "null"
+              - string
+            default: null
+          - name: totalMoney
+            type:
+              type: bytes
+              logicalType: decimal
+              precision: 18
+              scale: 2
     KafkaHeaders:
       type: object
       properties:
+        message-type:
+          type: string
+          description: Wolverine message identity header propagated by KafkaEnvelopeMapper.
         traceparent:
           type: string
-          description: Optional trace context propagated by CloudEventsOnlyKafkaMapper.
+          description: W3C trace context propagated by KafkaEnvelopeMapper.
+        requestid:
+          type: string
+          description: Request correlation identifier propagated by Wolverine envelope rules.
+        x-user-id:
+          type: string
+          description: Authenticated user identifier stamped by UserIdEnvelopeMiddleware.
+        userid:
+          type: string
+          description: Wolverine native user identifier header.

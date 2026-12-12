@@ -51,7 +51,7 @@ Customer journeys such as checkout and review projection span microfrontends, HT
 
 ## Decision & Consequences
 
-**Chosen Option:** Propagate W3C trace context, request IDs, and stable CloudEvents message identities across all synchronous and asynchronous hops. Verify authentication and authorization independently at each boundary.
+**Chosen Option:** Propagate W3C trace context (`traceparent`), request IDs (`requestid`), user identity (`x-user-id`, `userid`), and stable message identities (`message-type`) as native Kafka headers via Wolverine's `KafkaEnvelopeMapper` across all synchronous and asynchronous hops. Verify authentication and authorization independently at each boundary.
 
 - **Positive:** Operators can trace a single request across [[service|order-api]], [[service|order-orchestration]], [[service|basket-api]], and [[service|notification-api]] without exposing PII.
 - **Negative:** Changing event names or omitting envelope propagation breaks trace continuity.

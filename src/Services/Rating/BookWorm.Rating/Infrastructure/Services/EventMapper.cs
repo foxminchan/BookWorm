@@ -5,7 +5,7 @@ namespace BookWorm.Rating.Infrastructure.Services;
 
 internal sealed class EventMapper : IEventMapper
 {
-    public IntegrationEvent MapToIntegrationEvent(DomainEvent @event)
+    public IIntegrationEvent MapToIntegrationEvent(DomainEvent @event)
     {
         return @event switch
         {

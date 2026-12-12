@@ -14,6 +14,7 @@ related:
   - id: adr-bw-004-explicit-http-and-grpc-contracts
   - id: adr-bw-010-cross-boundary-correlation
   - id: adr-bw-016-layered-architecture-verification
+  - id: adr-bw-027-avro-schema-registry-centralized-contracts
 decisionMakers:
   - architecture-enabling-team
 x-scope: "Whole system"
@@ -28,7 +29,7 @@ x-scope: "Whole system"
 | **Date** | 2026-11-07 |
 | **Owners** | [[team\|architecture-enabling-team]] |
 | **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-004-explicit-http-and-grpc-contracts]], [[adr\|adr-bw-010-cross-boundary-correlation]], [[adr\|adr-bw-016-layered-architecture-verification]] |
+| **Related ADRs** | [[adr\|adr-bw-004-explicit-http-and-grpc-contracts]], [[adr\|adr-bw-010-cross-boundary-correlation]], [[adr\|adr-bw-016-layered-architecture-verification]], [[adr\|adr-bw-027-avro-schema-registry-centralized-contracts]] |
 
 ## Context & Problem Statement
 
@@ -59,5 +60,5 @@ Independent service deployments break when a publisher removes fields, renames t
 ### Compliance Criteria
 
 - Publishers must not remove or rename existing required fields, enum values, or topic names in place.
-- Authors must update OpenAPI, Protobuf, or JSON schemas for contract changes and verify them against consumer contract tests.
+- Authors must update OpenAPI, Protobuf, or Avro schemas (`schema.avsc` and Confluent Schema Registry) for contract changes and verify them against consumer contract tests.
 - Breaking HTTP changes must increment the explicit API version (e.g., `v1` to `v2`).

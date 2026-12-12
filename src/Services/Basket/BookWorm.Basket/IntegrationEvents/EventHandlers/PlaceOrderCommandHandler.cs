@@ -4,13 +4,13 @@ using Wolverine.Attributes;
 
 namespace BookWorm.Basket.IntegrationEvents.EventHandlers;
 
-internal sealed class PlaceOrderCommandHandler(
+public sealed class PlaceOrderCommandHandler(
     IBasketRepository repository,
     IIntegrationEventIdempotencyGuard? idempotencyGuard = null
 )
 {
     [WolverineHandler]
-    public async Task<IntegrationEvent> Handle(
+    public async Task<IIntegrationEvent> Handle(
         PlaceOrderCommand command,
         CancellationToken cancellationToken
     )

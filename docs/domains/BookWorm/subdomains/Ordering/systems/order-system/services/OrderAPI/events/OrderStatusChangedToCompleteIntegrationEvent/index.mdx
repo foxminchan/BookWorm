@@ -6,7 +6,7 @@ summary: |
   Reports that an Order transitioned from New to Completed.
 owners:
   - commerce-fulfillment-team
-schemaPath: schema.json
+schemaPath: schema.avsc
 badges:
   - content: Order Lifecycle
     backgroundColor: blue
@@ -22,7 +22,7 @@ badges:
 | **Bounded Context**                  | Ordering                                                                                             |
 | **Producer**                         | [[service\|order-api]]                                                                               |
 | **Consumer(s)**                      | [[service\|order-orchestration]]                                                                     |
-| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                                         |
+| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                         |
 | **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]]                       |
 | **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]                                     |
 | **Partition Key**                    | `OrderId`                                                                                            |
@@ -32,27 +32,27 @@ badges:
 
 ### Event Payload
 
-| Name           | Type                   | Required | Constraints                        | Description                                                                     |
-| :------------- | :--------------------- | :------- | :--------------------------------- | :------------------------------------------------------------------------------ |
-| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                             | Unique identifier for this integration event instance                           |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp             | UTC timestamp when the producer created the event                               |
-| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID and Kafka partition key | Identifier of the completed order                                               |
-| `basketId`     | `string` (`uuid`)      | Yes      | Valid UUID                         | Buyer-linked basket reference supplied by the producer                          |
-| `fullName`     | `string \| null`       | Yes      | Nullable string                    | Customer full name when available on the buyer record                           |
-| `email`        | `string \| null`       | Yes      | Nullable email format              | Customer email address when available. Email dispatch does not occur if absent. |
-| `totalMoney`   | `number`               | Yes      | Non-negative monetary amount       | Total purchase amount associated with the completed order                       |
+| Name           | Type                        | Required | Constraints                        | Description                                                                     |
+| :------------- | :-------------------------- | :------- | :--------------------------------- | :------------------------------------------------------------------------------ |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                             | Unique identifier for this integration event instance                           |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                      | UTC timestamp when the producer created the event                               |
+| `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID and Kafka partition key | Identifier of the completed order                                               |
+| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                         | Buyer-linked basket reference supplied by the producer                          |
+| `fullName`     | `string \| null`            | No       | Nullable Avro union (`null`)       | Customer full name when available on the buyer record                           |
+| `email`        | `string \| null`            | No       | Nullable Avro union (`null`)       | Customer email address when available. Email dispatch does not occur if absent. |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)                 | Total purchase amount associated with the completed order                       |
 
 :::note
 The current producer populates `basketId` with the order's `BuyerId`. Downstream consumers must not assume `basketId` was independently resolved from [[service|basket-api]].
 :::
 
-### CloudEvents Envelope Headers
+### Native Kafka Envelope Headers
 
-| Header        | Value / Source                                                    | Purpose                                                                |
-| :------------ | :---------------------------------------------------------------- | :--------------------------------------------------------------------- |
-| `messagetype` | `BookWorm.Contracts.OrderStatusChangedToCompleteIntegrationEvent` | Explicit message identity for cross-service deserialization            |
-| `source`      | `urn:bookworm:bookworm-ordering`                                  | Identifies the producing service                                       |
-| `requestid`   | Propagated from the triggering HTTP request                       | Correlates order completion across Ordering, Finance, and Notification |
+| Header         | Value / Source                                                    | Purpose                                                                |
+| :------------- | :---------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| `message-type` | `BookWorm.Contracts.OrderStatusChangedToCompleteIntegrationEvent` | Explicit message identity via Wolverine `KafkaEnvelopeMapper`          |
+| `traceparent`  | Propagated W3C trace context                                      | Distributed tracing across services                                    |
+| `requestid`    | Propagated from the triggering HTTP request                       | Correlates order completion across Ordering, Finance, and Notification |
 
 ## Delivery Guarantees & Error Handling
 
@@ -73,4 +73,4 @@ The current producer populates `basketId` with the order's `BuyerId`. Downstream
 
 <NodeGraph />
 
-<SchemaViewer file="schema.json" title="Order completed schema" maxHeight="500" search="true" />
+<SchemaViewer file="schema.avsc" title="Order completed schema" maxHeight="500" search="true" />

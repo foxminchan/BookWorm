@@ -7,7 +7,7 @@ summary: |
   referenced book was not found.
 owners:
   - catalog-experience-team
-schemaPath: schema.json
+schemaPath: schema.avsc
 badges:
   - content: Reviews
     backgroundColor: purple
@@ -23,7 +23,7 @@ badges:
 | **Bounded Context**                  | Catalog (compensating for Reviews)                                                               |
 | **Producer**                         | [[service\|catalog-api]]                                                                         |
 | **Consumer(s)**                      | [[service\|rating-api]]                                                                          |
-| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                                     |
+| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                     |
 | **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]                          |
 | **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]]                                   |
 | **Partition Key**                    | `FeedbackId`                                                                                     |
@@ -33,19 +33,19 @@ badges:
 
 ### Event Payload
 
-| Name           | Type                   | Required | Constraints                     | Description                                                                          |
-| :------------- | :--------------------- | :------- | :------------------------------ | :----------------------------------------------------------------------------------- |
-| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                          | Unique event identifier used by [[service\|rating-api]] as the Redis idempotency key |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp          | UTC timestamp when the producer created the event                                    |
-| `feedbackId`   | `string` (`uuid`)      | Yes      | Valid UUID. Kafka partition key | Identifier of the orphaned [[entity\|feedback]] record to revert and delete          |
+| Name           | Type                        | Required | Constraints                     | Description                                                                          |
+| :------------- | :-------------------------- | :------- | :------------------------------ | :----------------------------------------------------------------------------------- |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique event identifier used by [[service\|rating-api]] as the Redis idempotency key |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when the producer created the event                                    |
+| `feedbackId`   | `string` (`uuid`)           | Yes      | Valid UUID. Kafka partition key | Identifier of the orphaned [[entity\|feedback]] record to revert and delete          |
 
-### CloudEvents Envelope Headers
+### Native Kafka Envelope Headers
 
-| Header        | Value / Source                                                      | Purpose                                                       |
-| :------------ | :------------------------------------------------------------------ | :------------------------------------------------------------ |
-| `messagetype` | `BookWorm.Contracts.BookUpdatedRatingFailedIntegrationEvent`        | Explicit message identity for cross-service deserialization   |
-| `source`      | `urn:bookworm:bookworm-catalog`                                     | Identifies the producing service                              |
-| `requestid`   | Propagated from incoming [[event\|FeedbackCreatedIntegrationEvent]] | Traces compensation back to the originating review submission |
+| Header         | Value / Source                                                      | Purpose                                                       |
+| :------------- | :------------------------------------------------------------------ | :------------------------------------------------------------ |
+| `message-type` | `BookWorm.Contracts.BookUpdatedRatingFailedIntegrationEvent`        | Explicit message identity via Wolverine `KafkaEnvelopeMapper` |
+| `traceparent`  | Propagated W3C trace context                                        | Distributed tracing across services                           |
+| `requestid`    | Propagated from incoming [[event\|FeedbackCreatedIntegrationEvent]] | Traces compensation back to the originating review submission |
 
 ## Delivery Guarantees & Error Handling
 
@@ -54,7 +54,7 @@ badges:
 | Duplicate delivery within 24 hours | Consumer skips reprocessing via Redis-backed 24-hour idempotency keyed by `id`    | Safe at-least-once delivery                                                                |
 | Feedback record already deleted    | Consumer returns without error                                                    | No action required. Compensation is naturally idempotent                                   |
 | Transient store or network failure | Retried with cooldown (`50ms`, `250ms`, `1s`) and full jitter                     | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] |
-| Deserialization failure            | Routed directly to [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] | Inspect dead-letter payload against contract schema                                        |
+| Deserialization failure            | Routed directly to [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] | Inspect dead-letter payload against Schema Registry Avro schema                            |
 
 ## Related Documentation
 
@@ -68,7 +68,7 @@ badges:
 <NodeGraph />
 
 <SchemaViewer
-	file="schema.json"
+	file="schema.avsc"
 	title="Book rating update failed schema"
 	maxHeight="500"
 	search="true"

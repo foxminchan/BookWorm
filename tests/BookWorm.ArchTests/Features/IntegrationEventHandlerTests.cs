@@ -1,6 +1,7 @@
 using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
-using BookWorm.Chassis.EventBus;
+using BookWorm.Contracts;
+using Dekaf.SchemaRegistry.Avro.Poco;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 namespace BookWorm.ArchTests.Features;
@@ -59,7 +60,7 @@ public sealed class IntegrationEventHandlerTests : ArchUnitBaseTest
     }
 
     [Test]
-    public void GivenIntegrationEvents_WhenCheckingInheritance_ThenShouldExtendIntegrationEvent()
+    public void GivenIntegrationEvents_WhenCheckingInheritance_ThenShouldImplementIIntegrationEvent()
     {
         Classes()
             .That()
@@ -67,10 +68,48 @@ public sealed class IntegrationEventHandlerTests : ArchUnitBaseTest
             .And()
             .HaveNameEndingWith("IntegrationEvent")
             .Should()
-            .BeAssignableTo(typeof(IntegrationEvent))
+            .ImplementInterface(typeof(IIntegrationEvent))
             .Because(
-                $"Integration events should extend the {nameof(IntegrationEvent)} class to ensure consistent event structure."
+                $"Integration events should implement {nameof(IIntegrationEvent)} to ensure consistent event structure."
             )
             .Check(Architecture);
+    }
+
+    [Test]
+    public void GivenIntegrationMessages_WhenCheckingLocation_ThenShouldResideOnlyInContractsAssembly()
+    {
+        Classes()
+            .That()
+            .ImplementInterface(typeof(IIntegrationEvent))
+            .Should()
+            .ResideInAssembly(ContractsAssembly)
+            .Because(
+                "All integration events and commands should be centralized in BookWorm.Contracts."
+            )
+            .Check(Architecture);
+    }
+
+    [Test]
+    public async Task GivenIntegrationMessages_WhenCheckingAttributes_ThenShouldDeclareAvroRecordAndOwner()
+    {
+        var contractTypes = ContractsAssembly
+            .GetTypes()
+            .Where(t => typeof(IIntegrationEvent).IsAssignableFrom(t) && !t.IsInterface)
+            .ToArray();
+
+        await Assert.That(contractTypes).IsNotEmpty();
+
+        foreach (var contractType in contractTypes)
+        {
+            await Assert
+                .That(contractType.IsDefined(typeof(AvroRecordAttribute), false))
+                .IsTrue()
+                .Because($"{contractType.Name} must be decorated with [AvroRecord].");
+
+            await Assert
+                .That(contractType.IsDefined(typeof(IntegrationMessageOwnerAttribute), false))
+                .IsTrue()
+                .Because($"{contractType.Name} must be decorated with [IntegrationMessageOwner].");
+        }
     }
 }

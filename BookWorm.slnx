@@ -24,6 +24,7 @@
     <Project Path="src/BuildingBlocks/BookWorm.Chassis.Http/BookWorm.Chassis.Http.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.Chassis.Security/BookWorm.Chassis.Security.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.Constants/BookWorm.Constants.csproj" />
+    <Project Path="src/BuildingBlocks/BookWorm.Contracts/BookWorm.Contracts.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.SharedKernel/BookWorm.SharedKernel.csproj" />
   </Folder>
   <Folder Name="/src/Integrations/">

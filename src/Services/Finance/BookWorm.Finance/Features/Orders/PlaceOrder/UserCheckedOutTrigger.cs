@@ -5,28 +5,30 @@ using Microsoft.Extensions.Options;
 namespace BookWorm.Finance.Features.Orders.PlaceOrder;
 
 public sealed class UserCheckedOutTrigger(
+    IAvroMessageDeserializer deserializer,
     IOptions<OrderStateMachineSettings> settings,
     ILogger<UserCheckedOutTrigger> logger
 )
 {
     [Function(nameof(UserCheckedOutTrigger))]
-    public Task RunAsync(
+    public async Task RunAsync(
         [KafkaTrigger(
             "%BrokerList%",
             "%KafkaTopics:UserCheckedOut%",
             ConsumerGroup = Services.Finance
         )]
-            string message,
+            KafkaRecord record,
         [DurableClient] DurableTaskClient client,
         CancellationToken cancellationToken
     )
     {
-        var @event = CloudEventsMessageParser.Deserialize(
-            message,
-            FinanceEventSerializationContext.Default.UserCheckedOutIntegrationEvent
+        var @event = await deserializer.DeserializeAsync<UserCheckedOutIntegrationEvent>(
+            record.Value,
+            record.Topic,
+            cancellationToken
         );
 
-        return HandleAsync(@event, client, cancellationToken);
+        await HandleAsync(@event, client, cancellationToken);
     }
 
     internal async Task HandleAsync(

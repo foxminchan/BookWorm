@@ -1,7 +1,10 @@
 using System.Reflection;
 using System.Text.Json;
+using BookWorm.Chassis.EventBus.Kafka;
 using BookWorm.Chassis.EventBus.Reflection;
 using BookWorm.Constants.Aspire;
+using BookWorm.Contracts;
+using Dekaf.SchemaRegistry;
 using JasperFx.Resources;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -17,6 +20,7 @@ using Wolverine.ErrorHandling;
 using Wolverine.HealthChecks;
 using Wolverine.Kafka;
 using Wolverine.Postgresql;
+using Wolverine.ServiceDefaults;
 
 namespace BookWorm.Chassis.EventBus.Wolverine;
 
@@ -26,7 +30,7 @@ public static class WolverineHostExtensions
     {
         /// <summary>
         ///     Registers WolverineFx with per-service Postgres durable outbox/inbox,
-        ///     CloudEvents-compatible Kafka transport, and BookWorm header propagation
+        ///     Schema Registry-backed Avro Kafka transport, and BookWorm header propagation
         ///     policies. When no broker connection string is configured the call is a
         ///     no-op so services can start without a live Kafka cluster (FR-015).
         /// </summary>
@@ -46,9 +50,20 @@ public static class WolverineHostExtensions
                 return;
             }
 
-            services.AddSingleton<UserIdEnvelopeMiddleware>();
+            if (
+                !string.IsNullOrWhiteSpace(
+                    builder.Configuration.GetConnectionString(Components.SchemaRegistry)
+                )
+            )
+            {
+                builder.AddDekafSchemaRegistryClient(Components.SchemaRegistry);
+                services.AddSingleton<
+                    IAvroMessageDeserializer,
+                    AvroSchemaRegistryMessageDeserializer
+                >();
+            }
 
-            var applicationName = builder.Environment.ApplicationName;
+            services.AddSingleton<UserIdEnvelopeMiddleware>();
 
             services.AddWolverine(ExtensionDiscovery.ManualOnly, opts =>
             {
@@ -56,7 +71,6 @@ public static class WolverineHostExtensions
                 opts.Policies.UseDurableOutboxOnAllSendingEndpoints();
                 opts.Policies.UseDurableInboxOnAllListeners();
                 opts.Durability.KeepAfterMessageHandling = TimeSpan.FromHours(1);
-                opts.Durability.DeadLetterQueueExpirationEnabled = true;
                 opts.Durability.DeadLetterQueueExpiration = TimeSpan.FromDays(7);
 
                 // Ensures the Wolverine schema (wolverine_incoming, wolverine_outgoing, etc.)
@@ -68,8 +82,6 @@ public static class WolverineHostExtensions
                 opts.Policies.LogMessageStarting(LogLevel.Debug);
 
                 // ── Envelope rules (BookWorm header propagation) ───────────────────
-                var sourceUrn = $"urn:bookworm:{applicationName.ToKebabCase()}";
-                opts.MetadataRules.Add(new CloudEventHeaderPolicy(sourceUrn));
                 opts.Policies.PropagateIncomingHeadersToOutgoing("requestid");
 
                 // UserIdEnvelopeMiddleware stamps the HTTP user ID into envelope headers.
@@ -81,12 +93,8 @@ public static class WolverineHostExtensions
                 // ── Resilient error handling ──────────────────────────────────────
                 opts.ConfigureDefaultErrorHandling();
 
-                // ── Kafka transport with CloudEvents interop ──────────────────────
-                opts.UseKafkaWithCloudEvents(
-                    kafkaConnectionString,
-                    applicationName,
-                    builder.Environment.EnvironmentName
-                );
+                // ── Kafka transport with Confluent Schema Registry (Avro) ─────────
+                opts.UseKafkaWithSchemaRegistry(builder.Environment);
 
                 // ── Service-specific customisation ─────────────────────────────────
                 configure?.Invoke(opts);
@@ -94,13 +102,16 @@ public static class WolverineHostExtensions
 
             services
                 .AddOpenTelemetry()
-                .WithTracing(tracing => tracing.AddSource("Wolverine").AddSource("Confluent.Kafka"))
-                .WithMetrics(metrics => metrics.AddMeter("Wolverine"));
+                .WithTracing(tracing =>
+                    tracing.AddSource([.. CritterStackTelemetry.ActivitySources])
+                )
+                .WithMetrics(metrics => metrics.AddMeter([.. CritterStackTelemetry.Meters]));
 
             services
                 .AddHealthChecks()
-                .AddWolverine(tags: ["live", "ready"])
-                .AddWolverineListeners(tags: ["ready"]);
+                .AddWolverine(tags: [CritterStackServiceDefaultsExtensions.ReadyTag])
+                .AddWolverineListeners(tags: [CritterStackServiceDefaultsExtensions.ReadyTag])
+                .AddWolverineTransports(tags: [CritterStackServiceDefaultsExtensions.ReadyTag]);
         }
     }
 
@@ -138,23 +149,19 @@ public static class WolverineHostExtensions
                 return;
             }
 
-            opts.PersistMessagesWithPostgresql(connectionString, "wolverine");
+            opts.PersistMessagesWithPostgresqlUsingNamedConnection(connectionName, "wolverine");
             opts.UseEntityFrameworkCoreTransactions();
         }
 
-        private void UseKafkaWithCloudEvents(
-            string kafkaConnectionString,
-            string applicationName,
-            string environmentName
-        )
+        private void UseKafkaWithSchemaRegistry(IHostEnvironment environment)
         {
+            var applicationName = environment.ApplicationName;
+            var environmentName = environment.EnvironmentName;
             var serviceName = applicationName.ToKebabCase();
             opts.ServiceName = serviceName;
 
-            var cloudEventsJsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-
             // ── Native Kafka dead letter queue ────────────────────────────────
-            opts.UseKafka(kafkaConnectionString)
+            opts.UseKafkaUsingNamedConnection(Components.Broker)
                 .AutoProvision()
                 .DeadLetterQueueTopicName(
                     KafkaTopicRouter.CreateDeadLetterTopicName(applicationName, environmentName)
@@ -166,43 +173,74 @@ public static class WolverineHostExtensions
                 new LambdaEndpointPolicy<KafkaTopic>(
                     (topic, runtime) =>
                     {
-                        var cloudEvents = topic.BuildCloudEventsMapper(
-                            runtime,
-                            cloudEventsJsonOptions
+                        if (
+                            runtime.Services.GetService<ISchemaRegistryClient>()
+                            is not { } schemaRegistry
+                        )
+                        {
+                            return;
+                        }
+
+                        topic.DefaultSerializer = new AvroPocoSchemaRegistryWolverineSerializer(
+                            schemaRegistry,
+                            new()
+                            {
+                                SubjectNameStrategy = SubjectNameStrategy.TopicName,
+                                AutoRegisterSchemas = environment.IsDevelopment(),
+                            }
                         );
-                        topic.EnvelopeMapper = new CloudEventsOnlyKafkaMapper(cloudEvents);
-                        topic.DefaultSerializer = cloudEvents;
                     }
                 )
             );
         }
 
         /// <summary>
-        ///     Scans the specified assemblies for integration messages and handlers, configures
-        ///     publishing routes, and registers listeners for handled messages.
+        ///     Scans <see cref="BookWorm.Contracts" /> for integration messages and the specified
+        ///     assemblies for handlers, configures publishing routes for owned messages, and
+        ///     registers listeners for handled messages.
         /// </summary>
         /// <param name="environment">Host environment used to construct Kafka topic names.</param>
-        /// <param name="assemblies">Assemblies containing integration messages and handlers.</param>
+        /// <param name="assemblies">Assemblies containing integration message handlers.</param>
         public void ConfigureIntegrationEventTopicsIn(
             IHostEnvironment environment,
             params Assembly[] assemblies
         )
         {
-            var scannedTypes = assemblies.ScanIntegrationTypes();
-            var messageTypes = scannedTypes.GetIntegrationEventTypes().ToArray();
+            var currentServiceName = KafkaTopicRouter.GetServiceName(environment.ApplicationName);
+            var contractTypes = typeof(IContractsMarker)
+                .Assembly.GetTypes()
+                .Where(type =>
+                    type is { IsClass: true, IsAbstract: false }
+                    && type.IsAssignableTo(typeof(IIntegrationEvent))
+                );
 
-            foreach (var messageType in messageTypes)
+            foreach (var messageType in contractTypes)
             {
                 var identity = messageType.GetCustomAttribute<MessageIdentityAttribute>();
                 var messageIdentity = identity?.Alias ?? messageType.FullName ?? messageType.Name;
+                var owner = messageType.GetCustomAttribute<IntegrationMessageOwnerAttribute>();
                 var topic = KafkaTopicRouter.CreateTopicName(
                     messageType,
                     environment.ApplicationName,
                     environment.EnvironmentName
                 );
+
                 opts.RegisterMessageType(messageType, messageIdentity);
-                opts.PublishMessage(messageType).ToKafkaTopic(topic).TelemetryEnabled(true);
+
+                if (
+                    owner is not null
+                    && string.Equals(
+                        owner.ServiceName.ToKebabCase(),
+                        currentServiceName,
+                        StringComparison.OrdinalIgnoreCase
+                    )
+                )
+                {
+                    opts.PublishMessage(messageType).ToKafkaTopic(topic).TelemetryEnabled(true);
+                }
             }
+
+            var scannedTypes = assemblies.ScanIntegrationTypes();
 
             foreach (var messageType in scannedTypes.GetHandledIntegrationEventTypes().Distinct())
             {
@@ -212,7 +250,7 @@ public static class WolverineHostExtensions
                     environment.EnvironmentName
                 );
                 // Route any message that exhausts its retry policy to the transport-level
-                // native dead letter queue topic configured in `UseKafkaWithCloudEvents`.
+                // native dead letter queue topic configured in `UseKafkaWithSchemaRegistry`.
                 opts.ListenToKafkaTopic(topic).EnableNativeDeadLetterQueue();
             }
         }

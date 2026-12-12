@@ -9,10 +9,10 @@ info:
     disallows concurrent executions and reports publication failures to Quartz
     as JobExecutionException.
 
-    Payload schemas describe the camelCase JSON data inside BookWorm's
-    CloudEvents-compatible envelope, not the complete transport envelope.
-    HeartbeatJob writes logs only and does not publish a Kafka integration event.
-defaultContentType: application/cloudevents+json
+    Messages are serialized with Confluent Avro wire format and Schema Registry
+    using TopicNameStrategy (`{topic}-value`). HeartbeatJob writes logs only
+    and does not publish a Kafka integration event.
+defaultContentType: application/avro
 channels:
   processVectorBatch:
     address: scheduler.process-vector-batch
@@ -39,27 +39,33 @@ components:
       title: Process catalog vector batch
       summary: Triggers Catalog Ingestion to process pending book embedding updates.
       description: "Wolverine message identity: BookWorm.Contracts.ProcessVectorBatchIntegrationEvent."
-      contentType: application/json
+      contentType: application/avro
+      bindings:
+        kafka:
+          bindingVersion: "0.5.0"
+          schemaIdLocation: payload
+          schemaIdPayloadEncoding: confluent
+          schemaLookupStrategy: TopicNameStrategy
       payload:
-        $ref: "#/components/schemas/IntegrationEventPayload"
+        $ref: "#/components/schemas/ProcessVectorBatchIntegrationEvent"
       examples:
         - name: processVectorBatchTrigger
           payload:
             id: "019a1c00-0000-7000-8000-000000000001"
             creationDate: "2026-11-17T00:05:00Z"
   schemas:
-    IntegrationEventPayload:
-      type: object
-      additionalProperties: false
-      required:
-        - id
-        - creationDate
-      properties:
-        id:
-          type: string
-          format: uuid
-          description: Unique identifier of the integration event.
-        creationDate:
-          type: string
-          format: date-time
-          description: UTC timestamp when the event was created.
+    ProcessVectorBatchIntegrationEvent:
+      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
+      schema:
+        type: record
+        name: ProcessVectorBatchIntegrationEvent
+        namespace: bookworm.contracts
+        fields:
+          - name: id
+            type:
+              type: string
+              logicalType: uuid
+          - name: creationDate
+            type:
+              type: long
+              logicalType: timestamp-micros

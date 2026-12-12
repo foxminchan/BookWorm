@@ -1,7 +1,7 @@
 views {
   view bookwormContext of bookworm {
     title 'BookWorm system context'
-    include customer, staff, bookworm, identity, foundry, kafka, qdrant, smtp
+    include customer, staff, bookworm, identity, foundry, kafka, schemaRegistry, qdrant, smtp
     autoLayout LeftRight
   }
 
@@ -31,7 +31,7 @@ views {
     group "Shared Foundation" {
       include bookworm.presidioAnalyzer, bookworm.presidioAnonymizer
     }
-    include kafka
+    include kafka, schemaRegistry
     exclude * -> *
     include bookworm.gateway -> bookworm.storefront
     include bookworm.gateway -> bookworm.commerce
@@ -146,7 +146,7 @@ views {
       include bookworm.catalogIngestion, bookworm.catalogDb, qdrant
     }
     group "External Services" {
-      include kafka, smtp
+      include kafka, schemaRegistry, smtp
     }
     autoLayout TopBottom
   }
@@ -197,6 +197,7 @@ views {
     include azure.managed.foundryService.foundry
     include external
     include external.kafka
+    include external.schemaRegistry
     include external.qdrant
     include external.identity
     exclude * -> *

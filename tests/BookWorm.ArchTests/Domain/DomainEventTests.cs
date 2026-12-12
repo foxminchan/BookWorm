@@ -106,7 +106,7 @@ public sealed class DomainEventTests : ArchUnitBaseTest
             .And()
             .DoNotHaveNameEndingWith("IntegrationEvent")
             .And()
-            .DoNotHaveName("IntegrationEvent")
+            .DoNotHaveName("IIntegrationEvent")
             .Should()
             .BeAssignableTo(typeof(DomainEvent))
             .Because(

@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
+using BookWorm.Contracts;
 using Microsoft.Extensions.Hosting;
 
 namespace BookWorm.Chassis.EventBus.Wolverine;
@@ -7,7 +8,7 @@ namespace BookWorm.Chassis.EventBus.Wolverine;
 public static class KafkaTopicRouter
 {
     public static string CreateTopicName<T>(IHostEnvironment environment)
-        where T : IntegrationEvent
+        where T : IIntegrationEvent
     {
         return CreateTopicName(typeof(T), environment.ApplicationName, environment.EnvironmentName);
     }
@@ -47,9 +48,15 @@ public static class KafkaTopicRouter
     {
         var nameParts = GetApplicationNameParts(applicationName);
         var projectName = nameParts[0];
-        var serviceName = string.Join("-", nameParts.Skip(1).Select(ToKebabCase));
+        var serviceName = GetServiceName(applicationName);
 
-        return $"{projectName.ToLowerInvariant()}.{environmentName.ToKebabCase()}.{serviceName.ToKebabCase()}.dead-letter-queue";
+        return $"{projectName.ToLowerInvariant()}.{environmentName.ToKebabCase()}.{serviceName}.dead-letter-queue";
+    }
+
+    internal static string GetServiceName(string applicationName)
+    {
+        var nameParts = GetApplicationNameParts(applicationName);
+        return string.Join("-", nameParts.Skip(1).Select(ToKebabCase));
     }
 
     private static string[] GetApplicationNameParts(string applicationName)

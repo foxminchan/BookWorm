@@ -11,7 +11,7 @@ summary: |
   soft-delete the affected Order.
 owners:
   - commerce-fulfillment-team
-schemaPath: schema.json
+schemaPath: schema.avsc
 ---
 
 `DeleteBasketFailedCommand` (v1.0.0) is an asynchronous Kafka integration command published by [[service|order-orchestration]]. It instructs [[service|order-api]] to soft-delete an order whose post-checkout basket cleanup failed or whose orchestration rolled back. [[service|order-api]] marks the order deleted without transitioning its business status to `Cancelled`.
@@ -23,7 +23,7 @@ schemaPath: schema.json
 | **Bounded Context**                  | Ordering                                                                             |
 | **Producer**                         | [[service\|order-orchestration]]                                                     |
 | **Consumer(s)**                      | [[service\|order-api]]                                                               |
-| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                         |
+| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)         |
 | **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-failed]]                   |
 | **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]                     |
 | **Partition Key**                    | `OrderId`                                                                            |
@@ -37,14 +37,14 @@ schemaPath: schema.json
 
 ### Command Payload
 
-| Name           | Type                   | Required | Constraints                     | Description                                                     |
-| :------------- | :--------------------- | :------- | :------------------------------ | :-------------------------------------------------------------- |
-| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                          | Unique message identifier used as the Redis idempotency key     |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp          | UTC timestamp when the producer created the command             |
-| `basketId`     | `string` (`uuid`)      | Yes      | Valid UUID                      | Identifier of the basket whose cleanup failed                   |
-| `email`        | `string \| null`       | Yes      | Nullable email string           | Customer email address when available (`null` when unavailable) |
-| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID. Kafka partition key | Identifier of the affected order to soft-delete                 |
-| `totalMoney`   | `number`               | Yes      | Non-negative monetary amount    | Total purchase amount associated with the order                 |
+| Name           | Type                        | Required | Constraints                     | Description                                                     |
+| :------------- | :-------------------------- | :------- | :------------------------------ | :-------------------------------------------------------------- |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique message identifier used as the Redis idempotency key     |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when the producer created the command             |
+| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                      | Identifier of the basket whose cleanup failed                   |
+| `email`        | `string \| null`            | No       | Nullable Avro union (`null`)    | Customer email address when available (`null` when unavailable) |
+| `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID. Kafka partition key | Identifier of the affected order to soft-delete                 |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Total purchase amount associated with the order                 |
 
 ## Delivery Guarantees & Error Handling
 
@@ -66,7 +66,7 @@ schemaPath: schema.json
 <NodeGraph />
 
 <SchemaViewer
-	file="schema.json"
+	file="schema.avsc"
 	title="Handle basket deletion failed schema"
 	maxHeight="500"
 	search="true"

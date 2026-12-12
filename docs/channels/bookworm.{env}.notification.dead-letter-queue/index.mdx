@@ -64,7 +64,7 @@ Follow the operational triage procedures in [[doc|operational/003-incident-respo
 <Accordion title="Retention & Privacy Notes">
 
 - **PII sensitivity:** Dead-lettered payloads contain customer contact fields (`fullName`, `email`). Restrict DLQ inspection access to authorized operators.
-- **Preserved metadata:** Records retain the `orderId` Kafka partition key and original CloudEvents metadata.
+- **Preserved metadata:** Records retain the `orderId` Kafka partition key and raw failed records and native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`).
 
 </Accordion>
 

@@ -4,7 +4,7 @@ using Wolverine.Attributes;
 
 namespace BookWorm.Rating.IntegrationEvents.EventHandlers;
 
-internal sealed class BookUpdatedRatingFailedIntegrationEventHandler(
+public sealed class BookUpdatedRatingFailedIntegrationEventHandler(
     IFeedbackRepository repository,
     IIntegrationEventIdempotencyGuard? idempotencyGuard = null
 )

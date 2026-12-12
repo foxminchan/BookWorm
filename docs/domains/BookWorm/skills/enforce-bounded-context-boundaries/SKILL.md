@@ -12,7 +12,7 @@ BookWorm has six bounded contexts: four Core (`Catalog`, `Shopping`, `Ordering`,
 Before writing cross-context code, complete this gate:
 
 - [ ] **Identify the authoritative owner:** Check which bounded context owns the state (see matrix below).
-- [ ] **Select the explicit versioned contract:** Use REST (`/api/v1/*`), gRPC (`book.v1`, `basket.v1`), MCP (`/mcp`), A2A gRPC, or CloudEvents Kafka topics—never shared tables or caches.
+- [ ] **Select the explicit versioned contract:** Use REST (`/api/v1/*`), gRPC (`book.v1`, `basket.v1`), MCP (`/mcp`), A2A gRPC, or Confluent Avro Kafka topics (`BookWorm.Contracts`)—never shared tables or caches.
 - [ ] **Classify downstream copies as derived:** Ensure every local copy (rating summaries, Qdrant vectors, FusionCache entries, Marten `OrderSummary` views) is disposable and rebuildable.
 
 ## Authoritative Ownership Matrix
@@ -38,6 +38,6 @@ Before writing cross-context code, complete this gate:
 Run the relevant CI boundary gates after changes, fix any violations, and re-run until all pass:
 
 - [ ] **Backend architecture:** `tests/BookWorm.ArchTests` (`ArchUnitNET.TUnit`) for service isolation, entity/value-object rules, and handler conventions.
-- [ ] **Async contracts:** Pact.NET consumer/provider tests (`tests/pacts/`) for Kafka CloudEvents compatibility.
+- [ ] **Async contracts:** Pact.NET consumer/provider tests (`tests/pacts/`) and Schema Registry for Kafka Avro compatibility.
 - [ ] **gRPC schemas:** `buf lint` and `buf breaking --against lock.binpb` for `book.v1` and `basket.v1`.
 - [ ] **Frontend layers:** `bun run boundaries` (`turbo boundaries` in `src/Clients`) for `config` -> `foundation` -> `domain` -> `app`.

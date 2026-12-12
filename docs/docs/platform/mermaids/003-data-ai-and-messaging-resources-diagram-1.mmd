@@ -18,6 +18,7 @@ architecture-beta
 	service qdrant(logos:qdrant-icon)[Qdrant Cloud] in ai_ext
 	service foundry(logos:microsoft-icon)[Microsoft Foundry] in ai_ext
 	service kafka(logos:kafka-icon)[Kafka Broker] in ai_ext
+	service schema_registry(logos:kafka-icon)[Schema Registry] in ai_ext
 	service smtp(logos:sendgrid-icon)[SMTP Relay] in ai_ext
 
 	catalog:R --> L: postgres
@@ -31,6 +32,7 @@ architecture-beta
 	chat:R --> L: foundry
 	platform_svc:T --> B: postgres
 	platform_svc:R --> L: kafka
+	kafka:B --> T: schema_registry
 	kafka:R --> L: smtp
 	finance:T --> B: kafka
 	finance:R --> L: dts

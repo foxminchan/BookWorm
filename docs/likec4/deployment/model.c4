@@ -231,8 +231,15 @@ model {
   }
 
   kafka = broker 'Kafka broker' {
-    technology 'Kafka'
-    description 'Carries asynchronous commands and integration events; supplied via broker connection string parameter.'
+    technology 'Apache Kafka 4.4.0 KRaft'
+    description 'Carries asynchronous commands and integration events serialized in Confluent Avro wire format; supplied via broker connection string parameter.'
+    style {
+      icon tech:kafka-icon
+    }
+  }
+  schemaRegistry = system 'Confluent Schema Registry' {
+    technology 'Confluent Schema Registry 8.2.0'
+    description 'Stores and validates Avro schemas for BookWorm Kafka topics using TopicNameStrategy ({topic}-value); supplied via schema-registry connection string.'
     style {
       icon tech:kafka-icon
     }
@@ -284,6 +291,12 @@ model {
     technology 'HTTPS'
   }
   bookworm -> kafka 'exchanges integration events and commands' {
+    technology 'Kafka (Confluent Avro)'
+  }
+  bookworm -> schemaRegistry 'registers and resolves Avro schemas' {
+    technology 'HTTP'
+  }
+  schemaRegistry -> kafka 'stores schemas in _schemas topic' {
     technology 'Kafka'
   }
   bookworm -> qdrant 'searches the derived catalog index' {
@@ -355,6 +368,15 @@ model {
   bookworm.scheduler -> kafka 'publishes vector batch events'
   bookworm.catalogIngestion -> kafka 'consumes vector batch events'
   bookworm.notification -> kafka 'consumes notification commands'
+
+  bookworm.catalog -> schemaRegistry 'resolves Avro schemas'
+  bookworm.shopping -> schemaRegistry 'resolves Avro schemas'
+  bookworm.ordering -> schemaRegistry 'resolves Avro schemas'
+  bookworm.finance -> schemaRegistry 'resolves Avro schemas'
+  bookworm.rating -> schemaRegistry 'resolves Avro schemas'
+  bookworm.scheduler -> schemaRegistry 'registers Avro schemas'
+  bookworm.catalogIngestion -> schemaRegistry 'resolves Avro schemas'
+  bookworm.notification -> schemaRegistry 'resolves Avro schemas'
 
   bookworm.catalog -> identity 'verifies caller identity'
   bookworm.shopping -> identity 'verifies caller identity'
@@ -473,6 +495,7 @@ deployment {
     }
 
     instanceOf kafka
+    instanceOf schemaRegistry
     instanceOf qdrant
     instanceOf identity
     instanceOf smtp

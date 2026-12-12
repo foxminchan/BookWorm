@@ -53,7 +53,7 @@ x-scope: "Shared building blocks"
 - **`BookWorm.Chassis.Endpoints`:** `IEndpoint`, endpoint registration, API versioning, ETag/pagination filters, and OpenAPI extensions/transformers (moved out of `BookWorm.Chassis` and `BookWorm.ServiceDefaults`, updating [[adr|adr-bw-003-aspire-shared-service-defaults]]), depends on Core.
 - **`BookWorm.Chassis.Security`:** `Extensions`, `TokenExchange` (`Microsoft.Identity.Web`, `Microsoft.Identity.Web.AgentIdentities`), depends on Core.
 - **`BookWorm.Chassis.AI`:** `Agents`, `Extensions`, `Governance`, `Ingestion`, `Middlewares`, `Presidio`, `Search`, `Skills` (plus scoped experimental `NoWarn`s), depends on Core and Security.
-- **`BookWorm.Chassis.EventBus`:** `Dispatcher`, `Idempotency`, `Kafka`, `Reflection`, `Wolverine`, depends on Core.
+- **`BookWorm.Chassis.EventBus`:** `Dispatcher`, `Idempotency`, `Kafka` (`IAvroMessageDeserializer`), `Reflection`, `Wolverine` (`AvroPocoSchemaRegistryWolverineSerializer`, `KafkaTopicRouter`, `UserIdEnvelopeMiddleware`), depends on Core and `BookWorm.Contracts`.
 - **`BookWorm.Chassis.Data`:** `EF`, `CQRS` (`TransactionBehavior`, `ApplyTransactionBehavior`), `Mapper`, `Repository`, `Specification`, depends on Core.
 - **`BookWorm.Chassis.Http`:** `ServiceReferenceExtensions` (`AddGrpcServiceReference<T>` and `GrpcServiceHealthCheck`, moved out of `BookWorm.ServiceDefaults`, updating [[adr|adr-bw-003-aspire-shared-service-defaults]]) and `Exceptions` (`GrpcExceptionInterceptor`), depends on Core.
 

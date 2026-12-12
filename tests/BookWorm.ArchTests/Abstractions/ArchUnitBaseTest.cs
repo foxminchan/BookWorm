@@ -25,6 +25,7 @@ public closed class ArchUnitBaseTest : BaseTest
             ChassisHttpAssembly,
             ChassisSecurityAssembly,
             ConstantsAssembly,
+            ContractsAssembly,
             SharedKernelAssembly
         )
         .Build();
@@ -168,6 +169,14 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Constants));
 
+    protected static readonly IObjectProvider<IType> ContractsServiceTypes = ArchRuleDefinition
+        .Types()
+        .That()
+        .ResideInAssembly(ContractsAssembly)
+        .And()
+        .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
+        .As(nameof(Contracts));
+
     protected static readonly IObjectProvider<IType> SharedKernelServiceTypes = ArchRuleDefinition
         .Types()
         .That()
@@ -197,6 +206,7 @@ public closed class ArchUnitBaseTest : BaseTest
             "Chassis.Http" => ChassisHttpServiceTypes,
             "Chassis.Security" => ChassisSecurityServiceTypes,
             nameof(Constants) => ConstantsServiceTypes,
+            nameof(Contracts) => ContractsServiceTypes,
             nameof(SharedKernel) => SharedKernelServiceTypes,
             _ => throw new ArgumentException($"Unknown service: {serviceName}"),
         };

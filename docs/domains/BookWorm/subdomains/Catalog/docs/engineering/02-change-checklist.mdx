@@ -16,7 +16,7 @@ This checklist defines the mandatory verification steps for engineers modifying 
 
 ## Core Invariants & Design Rules
 
-- **Backward-compatible contract evolution:** Keep REST (`/api/v1/{books,authors,categories,publishers}`), gRPC (`book.v1.BookGrpcService`), and CloudEvents schemas additive. Version breaking changes explicitly under `ApiVersions` or a new protobuf package version.
+- **Backward-compatible contract evolution:** Keep REST (`/api/v1/{books,authors,categories,publishers}`), gRPC (`book.v1.BookGrpcService`), and Avro (`BookWorm.Contracts` / Schema Registry) schemas additive. Version breaking changes explicitly under `ApiVersions` or a new protobuf package version.
 - **Authorization & rate-limit boundaries:** Preserve Microsoft Entra ID policies (`catalog_read` default, `business_user` for catalog mutations, `admin` for dashboard and privileged routes) and endpoint rate-limiting middleware.
 - **End-to-end traceability:** Keep book-identity, pricing, and availability mutations traceable by `BookId` in OpenTelemetry traces and structured logs.
 - **No direct cross-domain writes:** Never allow external services to write to [[container|catalog-database]], and never bypass [[service|catalog-api]] when mutating catalog state.

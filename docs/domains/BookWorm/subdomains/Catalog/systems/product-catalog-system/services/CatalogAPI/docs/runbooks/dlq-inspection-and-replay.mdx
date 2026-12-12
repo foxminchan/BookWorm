@@ -24,7 +24,7 @@ was deleted, do not replay—[[service|rating-api]] handles missing-book compens
 <Step title="Replay transient failures">
 
 For transient database or concurrency failures on [[event|FeedbackCreatedIntegrationEvent]] or
-[[event|FeedbackDeletedIntegrationEvent]], re-publish the original CloudEvents payload with the
+[[event|FeedbackDeletedIntegrationEvent]], re-publish the original Confluent Avro payload and native Kafka headers with the
 `bookId` partition key to `bookworm.${ENV}.rating.feedback-create` or `bookworm.${ENV}
 .rating.feedback-delete`.
 

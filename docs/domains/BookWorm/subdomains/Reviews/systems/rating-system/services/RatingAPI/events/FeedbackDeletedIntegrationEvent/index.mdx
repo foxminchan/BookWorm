@@ -7,7 +7,7 @@ summary: |
   publishes this event so Catalog can remove it from its denormalized summary.
 owners:
   - catalog-experience-team
-schemaPath: schema.json
+schemaPath: schema.avsc
 badges:
   - content: Reviews
     backgroundColor: purple
@@ -23,7 +23,7 @@ badges:
 | **Bounded Context**                  | Reviews                                                                                          |
 | **Producer**                         | [[service\|rating-api]]                                                                          |
 | **Consumer(s)**                      | [[service\|catalog-api]]                                                                         |
-| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                                     |
+| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                     |
 | **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]]                                     |
 | **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]                                  |
 | **Partition Key**                    | `BookId`                                                                                         |
@@ -33,21 +33,21 @@ badges:
 
 ### Event Payload
 
-| Name           | Type                   | Required | Constraints                        | Description                                                                           |
-| :------------- | :--------------------- | :------- | :--------------------------------- | :------------------------------------------------------------------------------------ |
-| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                             | Unique event identifier used by [[service\|catalog-api]] as the Redis idempotency key |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp             | UTC timestamp when [[service\|rating-api]] created the event                          |
-| `bookId`       | `string` (`uuid`)      | Yes      | Valid UUID and Kafka partition key | Identifier of the book whose rating summary must be decremented                       |
-| `rating`       | `integer`              | Yes      | `0`-`5`                            | Rating score removed from the book's denormalized rating summary                      |
-| `feedbackId`   | `string` (`uuid`)      | Yes      | Valid UUID                         | Identifier of the deleted feedback record                                             |
+| Name           | Type                        | Required | Constraints                        | Description                                                                           |
+| :------------- | :-------------------------- | :------- | :--------------------------------- | :------------------------------------------------------------------------------------ |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                             | Unique event identifier used by [[service\|catalog-api]] as the Redis idempotency key |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                      | UTC timestamp when [[service\|rating-api]] created the event                          |
+| `bookId`       | `string` (`uuid`)           | Yes      | Valid UUID and Kafka partition key | Identifier of the book whose rating summary must be decremented                       |
+| `rating`       | `int`                       | Yes      | `0`-`5`                            | Rating score removed from the book's denormalized rating summary                      |
+| `feedbackId`   | `string` (`uuid`)           | Yes      | Valid UUID                         | Identifier of the deleted feedback record                                             |
 
-### CloudEvents Envelope Headers
+### Native Kafka Envelope Headers
 
-| Header        | Value / Source                                         | Purpose                                                      |
-| :------------ | :----------------------------------------------------- | :----------------------------------------------------------- |
-| `messagetype` | `BookWorm.Contracts.FeedbackDeletedIntegrationEvent`   | Explicit message identity for cross-service deserialization  |
-| `source`      | `urn:bookworm:bookworm-rating`                         | Identifies the producing service                             |
-| `requestid`   | Propagated from `DELETE /rating/api/v1/feedbacks/{id}` | Correlates feedback deletion with catalog projection updates |
+| Header         | Value / Source                                         | Purpose                                                       |
+| :------------- | :----------------------------------------------------- | :------------------------------------------------------------ |
+| `message-type` | `BookWorm.Contracts.FeedbackDeletedIntegrationEvent`   | Explicit message identity via Wolverine `KafkaEnvelopeMapper` |
+| `traceparent`  | Propagated W3C trace context                           | Distributed tracing across services                           |
+| `requestid`    | Propagated from `DELETE /rating/api/v1/feedbacks/{id}` | Correlates feedback deletion with catalog projection updates  |
 
 ## Delivery Guarantees & Error Handling
 
@@ -56,7 +56,7 @@ badges:
 | Duplicate delivery within 24 hours                | Consumer skips reprocessing via Redis-backed 24-hour idempotency keyed by `id`     | Prevents double-subtracting a rating on retries                                             |
 | Target book not found in [[service\|catalog-api]] | Consumer returns without modifying state or emitting a compensating event          | No action required. No local rating summary exists to adjust                                |
 | Transient database or concurrency error           | Retried with cooldown (`50ms`, `250ms`, `1s`) and full jitter                      | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] |
-| Deserialization failure                           | Routed directly to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] | Inspect dead-letter payload against contract schema                                         |
+| Deserialization failure                           | Routed directly to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] | Inspect dead-letter payload against Schema Registry Avro schema                             |
 
 ## Related Documentation
 
@@ -69,4 +69,4 @@ badges:
 
 <NodeGraph />
 
-<SchemaViewer file="schema.json" title="Feedback deleted schema" maxHeight="500" search="true" />
+<SchemaViewer file="schema.avsc" title="Feedback deleted schema" maxHeight="500" search="true" />

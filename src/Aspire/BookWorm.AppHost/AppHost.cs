@@ -24,11 +24,7 @@ var qdrant = builder.ExecutionContext.IsRunMode
 
 qdrant.InGroup(ResourceGroups.Data);
 
-var broker = builder.ExecutionContext.IsRunMode
-    ? builder.AddKafka(Components.Broker).WithKafkaUI().WithLifetime(ContainerLifetime.Persistent)
-    : builder.AddConnectionString(Components.Broker);
-
-broker.InGroup(ResourceGroups.Messaging);
+var (broker, schemaRegistry) = builder.AddMessaging(Components.Broker, Components.SchemaRegistry);
 
 // Add Azure Blob Storage
 var storage = builder
@@ -92,6 +88,8 @@ var catalogApi = builder
     .AddDotnetProject(Services.Catalog, RepositoryPaths.ServiceProjectPath("Catalog"))
     .WithReference(broker)
     .WaitFor(broker)
+    .WithReference(schemaRegistry)
+    .WaitFor(schemaRegistry)
     .WithReference(catalogDb)
     .WaitFor(catalogDb)
     .WithReference(redis)
@@ -124,6 +122,8 @@ var basketApi = builder
     .WaitFor(redis)
     .WithReference(broker)
     .WaitFor(broker)
+    .WithReference(schemaRegistry)
+    .WaitFor(schemaRegistry)
     .WithReference(catalogApi)
     .WithEntraId(entraId)
     .WithApplicationInsights(appInsights)
@@ -137,6 +137,8 @@ var orderingApi = builder
     .WaitFor(orderingDb)
     .WithReference(broker)
     .WaitFor(broker)
+    .WithReference(schemaRegistry)
+    .WaitFor(schemaRegistry)
     .WithReference(redis)
     .WaitFor(redis)
     .WithEntraId(entraId)
@@ -180,6 +182,8 @@ var ratingApi = builder
     .WithReference(mcp)
     .WithReference(broker)
     .WaitFor(broker)
+    .WithReference(schemaRegistry)
+    .WaitFor(schemaRegistry)
     .WithEntraId(entraId)
     .WithApplicationInsights(appInsights)
     .WithEntraAgentIdentity(entraAgentIdentities?.Rating)
@@ -198,6 +202,8 @@ builder
     .WithEmailProvider()
     .WithReference(broker)
     .WaitFor(broker)
+    .WithReference(schemaRegistry)
+    .WaitFor(schemaRegistry)
     .WithReference(redis)
     .WaitFor(redis)
     .WithApplicationInsights(appInsights)
@@ -221,6 +227,8 @@ builder
     .AddDotnetProject(Services.Scheduler, RepositoryPaths.ServiceProjectPath("Scheduler"))
     .WithReference(broker)
     .WaitFor(broker)
+    .WithReference(schemaRegistry)
+    .WaitFor(schemaRegistry)
     .WithReference(schedulerDb)
     .WaitFor(schedulerDb)
     .WithReference(quartzDashboard)
@@ -239,6 +247,8 @@ builder
     )
     .WithReference(broker)
     .WaitFor(broker)
+    .WithReference(schemaRegistry)
+    .WaitFor(schemaRegistry)
     .WithEnvironment("BrokerList", broker.Resource.ConnectionStringExpression)
     .WithApplicationInsights(appInsights)
     .WithRoleAssignments(storage, StorageBuiltInRole.StorageBlobDataOwner)
@@ -252,6 +262,8 @@ builder
     .WithHostStorage(storage)
     .WithReference(broker)
     .WaitFor(broker)
+    .WithReference(schemaRegistry)
+    .WaitFor(schemaRegistry)
     .WithEnvironment("BrokerList", broker.Resource.ConnectionStringExpression)
     .WithReference(catalogDb)
     .WaitFor(catalogDb)

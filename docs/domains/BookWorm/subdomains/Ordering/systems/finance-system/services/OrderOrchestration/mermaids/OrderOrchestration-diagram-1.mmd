@@ -1,6 +1,6 @@
 %%{init: {'theme': 'base', 'themeVariables': {'background': '#f5f5f5', 'primaryColor': '#ffffff', 'primaryTextColor': '#2d3142', 'primaryBorderColor': '#2d3142', 'secondaryColor': '#ececec', 'secondaryBorderColor': '#4f5d75', 'tertiaryColor': '#fdf2ee', 'tertiaryBorderColor': '#bf4520', 'lineColor': '#4f5d75', 'textColor': '#2d3142', 'clusterBkg': '#f8f9fa', 'clusterBorder': '#bfc0c0', 'fontFamily': 'Geist, system-ui, sans-serif'}}}%%
 flowchart LR
-	ordering["Ordering API\n(.NET 11)"] --> |"Kafka: Checkout / Complete / Cancel"| kafka["Kafka Broker\n(CloudEvents JSON)"]
+	ordering["Ordering API\n(.NET 11)"] --> |"Kafka: Checkout / Complete / Cancel"| kafka["Kafka Broker\n(Confluent Avro)"]
 	basket["Basket API\n(.NET 11)"] --> |"Kafka: DeleteComplete / DeleteFailed"| kafka
 	kafka -->|"5 Kafka Triggers"| finance["Finance\n(Azure Functions + Durable Task)"]
 	finance <-->|"State & 30m Timers"| dts["Durable Task Scheduler\n(finance-taskhub)"]

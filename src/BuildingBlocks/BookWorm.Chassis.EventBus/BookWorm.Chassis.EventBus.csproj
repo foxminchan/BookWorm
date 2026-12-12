@@ -3,12 +3,17 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup Label="Integration">
+    <PackageReference Include="Dekaf.Aspire.SchemaRegistry" />
     <PackageReference Include="WolverineFx.Kafka" />
-    <PackageReference Include="WolverineFx.HealthChecks" />
-    <PackageReference Include="WolverineFx.Http.Marten" />
+    <PackageReference Include="WolverineFx.ServiceDefaults" />
+    <PackageReference Include="WolverineFx.Postgresql" />
     <PackageReference Include="WolverineFx.EntityFrameworkCore" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BookWorm.Chassis\BookWorm.Chassis.csproj" />
+    <ProjectReference Include="..\BookWorm.Contracts\BookWorm.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BookWorm.Finance.UnitTests" />
   </ItemGroup>
 </Project>

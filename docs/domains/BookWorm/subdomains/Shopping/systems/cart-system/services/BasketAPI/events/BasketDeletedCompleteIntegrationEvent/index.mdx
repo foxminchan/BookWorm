@@ -7,7 +7,7 @@ summary: |
   checkout cleanup.
 owners:
   - commerce-fulfillment-team
-schemaPath: schema.json
+schemaPath: schema.avsc
 badges:
   - content: Order Lifecycle
     backgroundColor: blue
@@ -23,7 +23,7 @@ badges:
 | **Bounded Context**                  | Shopping                                                                                                                                                                                                                                        |
 | **Producer**                         | [[service\|basket-api]]                                                                                                                                                                                                                         |
 | **Consumer(s)**                      | [[service\|order-orchestration]]                                                                                                                                                                                                                |
-| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                                                                                                                                                                                    |
+| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                                                                                                                                    |
 | **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.basket.delete-complete]]                                                                                                                                                                                    |
 | **Dead-Letter Channel**              | None on consumer. [[service\|order-orchestration]] uses Azure Functions Kafka trigger retries and Durable Task Hub diagnostics. [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] is for [[service\|basket-api]] inbound failures. |
 | **Partition Key**                    | `OrderId`                                                                                                                                                                                                                                       |
@@ -33,21 +33,21 @@ badges:
 
 ### Event Payload
 
-| Name           | Type                   | Required | Constraints                     | Description                                                        |
-| :------------- | :--------------------- | :------- | :------------------------------ | :----------------------------------------------------------------- |
-| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                          | Unique identifier for this integration event instance              |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp          | UTC timestamp when the producer created the event                  |
-| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID, Kafka partition key | Identifier of the order whose submitted basket the service deleted |
-| `basketId`     | `string` (`uuid`)      | Yes      | Valid UUID                      | Identifier of the Redis basket removed during checkout cleanup     |
-| `totalMoney`   | `number`               | Yes      | Non-negative monetary amount    | Total purchase amount associated with the order                    |
+| Name           | Type                        | Required | Constraints                     | Description                                                        |
+| :------------- | :-------------------------- | :------- | :------------------------------ | :----------------------------------------------------------------- |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique identifier for this integration event instance              |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when the producer created the event                  |
+| `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID, Kafka partition key | Identifier of the order whose submitted basket the service deleted |
+| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                      | Identifier of the Redis basket removed during checkout cleanup     |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Total purchase amount associated with the order                    |
 
-### CloudEvents Envelope Headers
+### Native Kafka Envelope Headers
 
-| Header        | Value / Source                                             | Purpose                                                     |
-| :------------ | :--------------------------------------------------------- | :---------------------------------------------------------- |
-| `messagetype` | `BookWorm.Contracts.BasketDeletedCompleteIntegrationEvent` | Explicit message identity for cross-service deserialization |
-| `source`      | `urn:bookworm:bookworm-basket`                             | Identifies the producing service                            |
-| `requestid`   | Propagated from incoming [[command\|PlaceOrderCommand]]    | End-to-end correlation across HTTP and Kafka hops           |
+| Header         | Value / Source                                             | Purpose                                                       |
+| :------------- | :--------------------------------------------------------- | :------------------------------------------------------------ |
+| `message-type` | `BookWorm.Contracts.BasketDeletedCompleteIntegrationEvent` | Explicit message identity via Wolverine `KafkaEnvelopeMapper` |
+| `traceparent`  | Propagated W3C trace context                               | Distributed tracing across services                           |
+| `requestid`    | Propagated from incoming [[command\|PlaceOrderCommand]]    | End-to-end correlation across HTTP and Kafka hops             |
 
 ## Delivery Guarantees & Error Handling
 
@@ -55,7 +55,7 @@ badges:
 | :------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- | :----------------------------------------------------------- |
 | Duplicate [[command\|PlaceOrderCommand]] within 24 hours | Producer detects the Redis idempotency key for `OrderId` and re-emits this event without re-deleting | Orchestration handles duplicate external events idempotently |
 | Transient broker or consumer error                       | Retried with cooldown (`50ms`, `250ms`, `1s`) and full jitter                                        | Exhausted messages route to the consumer dead-letter queue   |
-| Deserialization failure                                  | Routed immediately to the dead-letter queue without retries                                          | Inspect dead-letter payload against contract schema          |
+| Deserialization failure                                  | Routed immediately to the dead-letter queue without retries                                          | Inspect dead-letter payload against Schema Registry schema   |
 
 ## Related Documentation
 
@@ -68,7 +68,7 @@ badges:
 <NodeGraph />
 
 <SchemaViewer
-	file="schema.json"
+	file="schema.avsc"
 	title="Basket deletion completed schema"
 	maxHeight="500"
 	search="true"

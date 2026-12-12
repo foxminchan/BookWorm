@@ -20,7 +20,7 @@ This reference defines the `FeedbackDeletedIntegrationEvent` Kafka integration c
 | **Source**            | `src/Services/Catalog/BookWorm.Catalog/IntegrationEvents/Events/FeedbackDeletedIntegrationEvent.cs`, `EventHandlers/FeedbackDeletedIntegrationEventHandler.cs` |
 | **Kafka topic**       | `bookworm.{env}.rating.feedback-delete` (`AppendPrefix = true`)                                                                                                |
 | **Message identity**  | `BookWorm.Contracts.FeedbackDeletedIntegrationEvent`                                                                                                           |
-| **Protocol / format** | Kafka + CloudEvents JSON (`CloudEventsOnlyKafkaMapper`), partitioned by `BookId` / `FeedbackId`                                                                |
+| **Protocol / format** | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`), partitioned by `BookId` / `FeedbackId`                                           |
 | **Idempotency**       | Redis-backed `IIntegrationEventIdempotencyGuard` (24-hour TTL keyed by `Id` + `FeedbackDeletedIntegrationEventHandler`)                                        |
 | **Contract tests**    | Pact messaging tests in `BookWorm.Catalog.ContractTests` and `tests/pacts/` (`Catalog-Rating`, `Rating-Catalog`)                                               |
 

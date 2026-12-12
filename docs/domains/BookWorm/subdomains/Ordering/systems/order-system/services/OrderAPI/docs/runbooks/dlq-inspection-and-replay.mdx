@@ -12,7 +12,7 @@ Never replay poison records with invalid UUIDs or schema mismatches before fixin
 
 <Steps>
   <Step title="Inspect dead-lettered records">
-    Read recent records and CloudEvents headers (`messagetype`, `requestid`, exception headers) from the Ordering DLQ:
+    Read recent records and native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`, exception headers) from the Ordering DLQ:
 
     ```bash
     kcat -C -b "$KAFKA_BOOTSTRAP" -t "bookworm.${ENV}.ordering.dead-letter-queue" -o -20 -e -f '%t [%p] offset=%o key=%k headers=%h\n%s\n---\n'

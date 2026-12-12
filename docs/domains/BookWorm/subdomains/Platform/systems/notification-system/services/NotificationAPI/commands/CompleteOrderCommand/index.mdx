@@ -9,7 +9,7 @@ badges:
 summary: |
   Shared Finance completion command consumed by Notification to render
   and submit a completed-order email.
-schemaPath: schema.json
+schemaPath: schema.avsc
 owners:
   - platform-engineering-team
 ---
@@ -23,7 +23,7 @@ owners:
 | **Bounded Context**                  | Platform / Notifications                                                              |
 | **Producer**                         | [[service\|order-orchestration]]                                                      |
 | **Consumer(s)**                      | [[service\|notification-api]]                                                         |
-| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                          |
+| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)          |
 | **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.finance.complete-order]]                          |
 | **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]                  |
 | **Partition Key**                    | `OrderId`                                                                             |
@@ -37,14 +37,14 @@ owners:
 
 ### Command Payload
 
-| Name           | Type                   | Required | Constraints                                   | Description                                                                                   |
-| :------------- | :--------------------- | :------- | :-------------------------------------------- | :-------------------------------------------------------------------------------------------- |
-| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                                        | Unique message identifier used for 24-hour Redis deduplication                                |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp                        | UTC timestamp when [[service\|order-orchestration]] created the command                       |
-| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID, Kafka partition key               | Identifier of the completed order                                                             |
-| `fullName`     | `string \| null`       | No       | Nullable (defaults to `"Customer"` when null) | Customer display name                                                                         |
-| `email`        | `string \| null`       | No       | Nullable                                      | Recipient email address. Null, empty, or whitespace values skip email rendering and delivery. |
-| `totalMoney`   | `number`               | Yes      | Non-negative monetary amount                  | Final order total displayed in the completion email template                                  |
+| Name           | Type                        | Required | Constraints                                    | Description                                                                                   |
+| :------------- | :-------------------------- | :------- | :--------------------------------------------- | :-------------------------------------------------------------------------------------------- |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                                         | Unique message identifier used for 24-hour Redis deduplication                                |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                                  | UTC timestamp when [[service\|order-orchestration]] created the command                       |
+| `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID, Kafka partition key                | Identifier of the completed order                                                             |
+| `fullName`     | `string \| null`            | No       | Nullable Avro union (defaults to `"Customer"`) | Customer display name                                                                         |
+| `email`        | `string \| null`            | No       | Nullable Avro union (`null`)                   | Recipient email address. Null, empty, or whitespace values skip email rendering and delivery. |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)                             | Final order total displayed in the completion email template                                  |
 
 ## Delivery Guarantees & Error Handling
 
@@ -67,7 +67,7 @@ owners:
 <NodeGraph />
 
 <SchemaViewer
-	file="schema.json"
+	file="schema.avsc"
 	title="Send order completed notification schema"
 	maxHeight="500"
 	search="true"

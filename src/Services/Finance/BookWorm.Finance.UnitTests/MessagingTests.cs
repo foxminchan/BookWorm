@@ -1,18 +1,30 @@
-using System.Text.Json;
+using System.Buffers.Binary;
 using BookWorm.Chassis.EventBus.Kafka;
 using BookWorm.Chassis.EventBus.Wolverine;
 using BookWorm.Contracts;
+using Dekaf.SchemaRegistry;
 using Microsoft.Extensions.Hosting;
+using Wolverine.Runtime.Serialization;
 
 namespace BookWorm.Finance.UnitTests;
 
 public sealed class MessagingTests
 {
-    private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
-
     [Test]
-    public void GivenCloudEventEnvelope_WhenParsing_ThenShouldExtractDataPayload()
+    public async Task GivenAvroPocoContract_WhenSerializingAndDeserializing_ThenShouldPreserveConfluentWireFormatAndFields()
     {
+        var schemaRegistry = new InMemorySchemaRegistryClient();
+        var serializer = new AvroPocoSchemaRegistryWolverineSerializer(
+            schemaRegistry,
+            new()
+            {
+                SubjectNameStrategy = SubjectNameStrategy.TopicName,
+                AutoRegisterSchemas = true,
+            }
+        );
+        var deserializer = new AvroSchemaRegistryMessageDeserializer(schemaRegistry);
+
+        const string topic = "bookworm.development.ordering.user-checked-out";
         var orderId = Guid.CreateVersion7();
         var basketId = Guid.CreateVersion7();
         var @event = new UserCheckedOutIntegrationEvent(
@@ -22,18 +34,23 @@ public sealed class MessagingTests
             "john@example.com",
             42.50m
         );
-        var json = JsonSerializer.Serialize(
-            new
-            {
-                specversion = "1.0",
-                type = "test",
-                data = @event,
-            },
-            _jsonOptions
+
+        var bytes = await ((IAsyncMessageSerializer)serializer).WriteAsync(
+            new(@event) { TopicName = topic, Destination = new($"kafka://topic/{topic}") }
         );
 
-        var parsed = CloudEventsMessageParser.Deserialize<UserCheckedOutIntegrationEvent>(json);
+        bytes.Length.ShouldBeGreaterThan(5);
+        bytes[0].ShouldBe((byte)0x00);
+        var schemaId = BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(1, 4));
+        schemaId.ShouldBe(1);
+        (await schemaRegistry.GetAllSubjectsAsync()).ShouldContain($"{topic}-value");
 
+        var parsed = await deserializer.DeserializeAsync<UserCheckedOutIntegrationEvent>(
+            bytes,
+            topic
+        );
+
+        parsed.Id.ShouldBe(@event.Id);
         parsed.OrderId.ShouldBe(orderId);
         parsed.BasketId.ShouldBe(basketId);
         parsed.FullName.ShouldBe("John Doe");
@@ -42,21 +59,28 @@ public sealed class MessagingTests
     }
 
     [Test]
-    public void GivenRawJson_WhenParsing_ThenShouldDeserializeDirectly()
+    public async Task GivenNullableFields_WhenSerializingAndDeserializingAvro_ThenShouldPreserveNulls()
     {
-        var orderId = Guid.CreateVersion7();
-        var @event = new BasketDeletedCompleteIntegrationEvent(
-            orderId,
-            Guid.CreateVersion7(),
-            10.00m
-        );
-        var json = JsonSerializer.Serialize(@event, _jsonOptions);
+        var schemaRegistry = new InMemorySchemaRegistryClient();
+        var serializer = new AvroPocoSchemaRegistryWolverineSerializer(schemaRegistry);
+        var deserializer = new AvroSchemaRegistryMessageDeserializer(schemaRegistry);
 
-        var parsed = CloudEventsMessageParser.Deserialize<BasketDeletedCompleteIntegrationEvent>(
-            json
+        const string topic = "bookworm.development.basket.delete-failed";
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var @event = new BasketDeletedFailedIntegrationEvent(orderId, basketId, null, 10.00m);
+
+        var bytes = await ((IAsyncMessageSerializer)serializer).WriteAsync(
+            new(@event) { TopicName = topic, Destination = new($"kafka://topic/{topic}") }
+        );
+        var parsed = await deserializer.DeserializeAsync<BasketDeletedFailedIntegrationEvent>(
+            bytes,
+            topic
         );
 
         parsed.OrderId.ShouldBe(orderId);
+        parsed.BasketId.ShouldBe(basketId);
+        parsed.Email.ShouldBeNull();
         parsed.TotalMoney.ShouldBe(10.00m);
     }
 
@@ -85,5 +109,155 @@ public sealed class MessagingTests
         KafkaTopicRouter
             .CreateTopicName<PlaceOrderCommand>(env.Object)
             .ShouldBe("bookworm.development.finance.place-order");
+    }
+
+    internal sealed class InMemorySchemaRegistryClient : ISchemaRegistryClient
+    {
+        private readonly Lock _lock = new();
+        private readonly Dictionary<int, Schema> _schemasById = [];
+        private readonly Dictionary<string, List<RegisteredSchema>> _subjects = [];
+        private int _nextId;
+
+        public Task<int> RegisterSchemaAsync(
+            string subject,
+            Schema schema,
+            CancellationToken cancellationToken = default
+        )
+        {
+            lock (_lock)
+            {
+                if (!_subjects.TryGetValue(subject, out var versions))
+                {
+                    versions = [];
+                    _subjects[subject] = versions;
+                }
+
+                var existing = versions.FirstOrDefault(v =>
+                    string.Equals(
+                        v.Schema.SchemaString,
+                        schema.SchemaString,
+                        StringComparison.Ordinal
+                    )
+                );
+                if (existing is not null)
+                {
+                    return Task.FromResult(existing.Id);
+                }
+
+                var id = ++_nextId;
+                _schemasById[id] = schema;
+                versions.Add(
+                    new()
+                    {
+                        Id = id,
+                        Subject = subject,
+                        Version = versions.Count + 1,
+                        Schema = schema,
+                    }
+                );
+                return Task.FromResult(id);
+            }
+        }
+
+        public Task<int> GetOrRegisterSchemaAsync(
+            string subject,
+            Schema schema,
+            CancellationToken cancellationToken = default
+        )
+        {
+            return RegisterSchemaAsync(subject, schema, cancellationToken);
+        }
+
+        public Task<Schema> GetSchemaAsync(int id, CancellationToken cancellationToken = default)
+        {
+            lock (_lock)
+            {
+                return _schemasById.TryGetValue(id, out var schema)
+                    ? Task.FromResult(schema)
+                    : throw new KeyNotFoundException($"Schema ID {id} not found.");
+            }
+        }
+
+        public Task<Schema> GetSchemaAsync(
+            int id,
+            string subject,
+            CancellationToken cancellationToken = default
+        )
+        {
+            return GetSchemaAsync(id, cancellationToken);
+        }
+
+        public Task<RegisteredSchema> GetSchemaBySubjectAsync(
+            string subject,
+            string version = "latest",
+            CancellationToken cancellationToken = default
+        )
+        {
+            lock (_lock)
+            {
+                if (!_subjects.TryGetValue(subject, out var versions) || versions.Count == 0)
+                {
+                    throw new KeyNotFoundException($"Subject '{subject}' not found.");
+                }
+
+                if (string.Equals(version, "latest", StringComparison.OrdinalIgnoreCase))
+                {
+                    return Task.FromResult(versions[^1]);
+                }
+
+                var versionNumber = int.Parse(version);
+                return Task.FromResult(versions.Single(v => v.Version == versionNumber));
+            }
+        }
+
+        public Task<IReadOnlyList<string>> GetAllSubjectsAsync(
+            CancellationToken cancellationToken = default
+        )
+        {
+            lock (_lock)
+            {
+                return Task.FromResult<IReadOnlyList<string>>([.. _subjects.Keys]);
+            }
+        }
+
+        public Task<IReadOnlyList<int>> GetVersionsAsync(
+            string subject,
+            CancellationToken cancellationToken = default
+        )
+        {
+            lock (_lock)
+            {
+                return _subjects.TryGetValue(subject, out var versions)
+                    ? Task.FromResult<IReadOnlyList<int>>([.. versions.Select(v => v.Version)])
+                    : Task.FromResult<IReadOnlyList<int>>([]);
+            }
+        }
+
+        public Task<bool> IsCompatibleAsync(
+            string subject,
+            Schema schema,
+            string version = "latest",
+            CancellationToken cancellationToken = default
+        )
+        {
+            return Task.FromResult(true);
+        }
+
+        public Task<IReadOnlyList<int>> DeleteSubjectAsync(
+            string subject,
+            bool permanent = false,
+            CancellationToken cancellationToken = default
+        )
+        {
+            lock (_lock)
+            {
+                _subjects.Remove(subject, out var removed);
+                return Task.FromResult<IReadOnlyList<int>>(
+                    removed?.Select(v => v.Version).ToArray() ?? []
+                );
+            }
+        }
+
+        public void Dispose() { }
     }
 }

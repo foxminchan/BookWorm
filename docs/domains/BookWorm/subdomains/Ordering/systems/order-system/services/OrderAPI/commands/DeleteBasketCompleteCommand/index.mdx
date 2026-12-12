@@ -11,7 +11,7 @@ summary: |
   changing the Order's business status.
 owners:
   - commerce-fulfillment-team
-schemaPath: schema.json
+schemaPath: schema.avsc
 ---
 
 `DeleteBasketCompleteCommand` (v1.0.0) is an asynchronous Kafka integration command published by [[service|order-orchestration]] to inform [[service|order-api]] that post-checkout basket cleanup succeeded. [[service|order-api]] logs the outcome for operational visibility without modifying the order's business status.
@@ -23,7 +23,7 @@ schemaPath: schema.json
 | **Bounded Context**                  | Ordering                                                                       |
 | **Producer**                         | [[service\|order-orchestration]]                                               |
 | **Consumer(s)**                      | [[service\|order-api]]                                                         |
-| **Protocol / Format**                | Kafka + CloudEvents JSON (camelCase payload)                                   |
+| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)   |
 | **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-complete]]           |
 | **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]               |
 | **Partition Key**                    | `OrderId`                                                                      |
@@ -37,12 +37,12 @@ schemaPath: schema.json
 
 ### Command Payload
 
-| Name           | Type                   | Required | Constraints                                           | Description                                            |
-| :------------- | :--------------------- | :------- | :---------------------------------------------------- | :----------------------------------------------------- |
-| `id`           | `string` (`uuid`)      | Yes      | UUIDv7                                                | Unique identifier assigned to the integration message  |
-| `creationDate` | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp                                | UTC timestamp when the producer created the command    |
-| `orderId`      | `string` (`uuid`)      | Yes      | Valid UUID. Kafka partition key. PII-redacted in logs | Identifier of the order whose basket cleanup succeeded |
-| `totalMoney`   | `number`               | Yes      | Non-negative monetary amount                          | Total purchase amount associated with the order        |
+| Name           | Type                        | Required | Constraints                                           | Description                                            |
+| :------------- | :-------------------------- | :------- | :---------------------------------------------------- | :----------------------------------------------------- |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                                                | Unique identifier assigned to the integration message  |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                                         | UTC timestamp when the producer created the command    |
+| `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID. Kafka partition key. PII-redacted in logs | Identifier of the order whose basket cleanup succeeded |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)                                    | Total purchase amount associated with the order        |
 
 ## Delivery Guarantees & Error Handling
 
@@ -64,7 +64,7 @@ schemaPath: schema.json
 <NodeGraph />
 
 <SchemaViewer
-	file="schema.json"
+	file="schema.avsc"
 	title="Acknowledge basket deletion completed schema"
 	maxHeight="500"
 	search="true"

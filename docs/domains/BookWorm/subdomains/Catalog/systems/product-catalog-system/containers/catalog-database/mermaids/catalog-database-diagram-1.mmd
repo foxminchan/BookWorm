@@ -9,7 +9,7 @@ flowchart LR
 
 	catalog --> |"EF Core: Domain + wolverine"| db
 	catalog --> |"HTTPS: Upload/SAS URN"| blob
-	catalog --> |"Kafka: CloudEvents"| kafka
+	catalog --> |"Kafka: Confluent Avro"| kafka
 	ingestion --> |"Npgsql: Read/Ack pending_vector_updates"| db
 	ingestion --> |"gRPC/HTTP: Upsert/Delete vectors"| qdrant
 

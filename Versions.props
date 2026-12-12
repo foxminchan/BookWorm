@@ -6,7 +6,8 @@
     <DotnetPackagesVersion>11.0.1</DotnetPackagesVersion>
     <GrpcVersion>2.85.0</GrpcVersion>
     <!-- Integration Libraries -->
-    <WolverineVersion>6.68.2</WolverineVersion>
+    <DekafVersion>1.35.0</DekafVersion>
+    <WolverineVersion>7.0.1</WolverineVersion>
     <QuartzVersion>4.10.0</QuartzVersion>
     <FusionCacheVersion>2.10.0</FusionCacheVersion>
     <McpVersion>2.4.1</McpVersion>

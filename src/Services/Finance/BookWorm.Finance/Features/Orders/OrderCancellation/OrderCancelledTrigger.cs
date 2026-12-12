@@ -3,26 +3,28 @@ using Microsoft.Azure.Functions.Worker;
 
 namespace BookWorm.Finance.Features.Orders.OrderCancellation;
 
-public sealed class OrderCancelledTrigger
+public sealed class OrderCancelledTrigger(IAvroMessageDeserializer deserializer)
 {
     [Function(nameof(OrderCancelledTrigger))]
-    public Task RunAsync(
+    public async Task RunAsync(
         [KafkaTrigger(
             "%BrokerList%",
             "%KafkaTopics:OrderStatusChangedToCancel%",
             ConsumerGroup = Services.Finance
         )]
-            string message,
+            KafkaRecord record,
         [DurableClient] DurableTaskClient client,
         CancellationToken cancellationToken
     )
     {
-        var @event = CloudEventsMessageParser.Deserialize(
-            message,
-            FinanceEventSerializationContext.Default.OrderStatusChangedToCancelIntegrationEvent
-        );
+        var @event =
+            await deserializer.DeserializeAsync<OrderStatusChangedToCancelIntegrationEvent>(
+                record.Value,
+                record.Topic,
+                cancellationToken
+            );
 
-        return HandleAsync(@event, client, cancellationToken);
+        await HandleAsync(@event, client, cancellationToken);
     }
 
     internal static Task HandleAsync(

@@ -62,7 +62,7 @@ Follow the operational triage procedures in [[doc|operational/003-incident-respo
 
 <Accordion title="Retention & Correlation Notes">
 
-- **Preserved metadata:** Records retain the `feedbackId` Kafka partition key, CloudEvents envelope, and failure diagnostics.
+- **Preserved metadata:** Records retain the `feedbackId` Kafka partition key, raw failed records and native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`), and failure diagnostics.
 
 </Accordion>
 

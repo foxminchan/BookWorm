@@ -14,7 +14,7 @@
     <PackageReference Include="Aspire.Hosting.Yarp" />
     <PackageReference Include="Aspire.Hosting.Foundry" />
     <PackageReference Include="Aspire.Hosting.Qdrant" />
-    <PackageReference Include="Aspire.Hosting.Kafka" />
+    <PackageReference Include="Dekaf.Aspire.Hosting" />
   </ItemGroup>
   <ItemGroup Label="Azure">
     <PackageReference Include="Aspire.Hosting.Azure.EntraId" />

@@ -29,9 +29,8 @@ internal sealed class EventDispatcher(IMessageBus bus, IEventMapper eventMapper)
             return;
         }
 
-        // Propagate the user identifier through the delivery options so that the
-        // envelope rule (UserIdEnvelopeMiddleware) and the CloudEvent header policy
-        // pick it up when serializing the outbound Kafka message (FR-009).
+        // Propagate the user identifier through the delivery options so that
+        // UserIdEnvelopeMiddleware picks it up when writing outbound Kafka headers.
         var deliveryOptions = new DeliveryOptions();
         deliveryOptions.Headers.Add(EventBusHeaders.UserId, userId);
         deliveryOptions.Headers.Add("userid", userId);
