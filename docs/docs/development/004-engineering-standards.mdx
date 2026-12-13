@@ -43,6 +43,6 @@ EventCatalog supports native `changelog.mdx` files on **Domains**, **Services**,
 - **Backend:** Run `mise run build`, then run the relevant test task from [[doc|development/005-testing]].
 - **Frontend:** Run `bun run boundaries`, `bun run check-types`, and `bun run lint` in the frontend workspace.
 - **Protocol Buffers:** Install Buf with `mise run setup:buf`. Run `buf lint`, `buf breaking --against lock.binpb`, and `buf build -o lock.binpb` from the schema workspace. Commit the schema and refreshed lock together.
-- **Format:** Run `mise run format:cs`, `mise run format:fe`, or `mise run format:docs` for the changed area.
+- **Format:** Run `mise run format:cs`, `mise run format:fe`, `mise run format:go`, or `mise run format:docs` for the changed area.
 
 CI repeats the applicable format, analyzer, architecture, boundary, contract, and test checks. Read [[doc|development/008-testing-matrix]] for which suites apply and [[doc|development/006-pull-request-process]] for merge requirements.

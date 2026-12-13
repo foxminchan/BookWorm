@@ -1,2 +1,4 @@
-/** @type {import("eslint").Linter.Config} */
-export { config as default } from "@workspace/eslint-config/base";
+import { config as baseConfig } from "@workspace/eslint-config/base";
+
+/** @type {import("eslint").Linter.Config[]} */
+export default [...baseConfig, { ignores: ["src/generated/**"] }];

@@ -33,8 +33,12 @@
     "transit": {
       "dependsOn": ["^transit"]
     },
+    "generate": {
+      "inputs": ["specs/*.openapi.yaml", "openapi-ts.config.ts"],
+      "outputs": ["src/generated/**"]
+    },
     "build": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "^generate", "generate"],
       "env": [
         "ENTRA_INSTANCE",
         "ENTRA_TENANT_ID",
@@ -60,19 +64,19 @@
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "lint": {
-      "dependsOn": ["transit"]
+      "dependsOn": ["transit", "^generate", "generate"]
     },
     "check-types": {
-      "dependsOn": ["transit"]
+      "dependsOn": ["transit", "^generate", "generate"]
     },
     "test": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "^generate", "generate"],
       "outputs": ["allure-results/**", ".vitest/**"],
       "inputs": ["$TURBO_DEFAULT$", "!e2e/**", "!playwright.config.*"],
       "passThroughEnv": ["FAKER_SEED", "MSW_COOKIE_STORE_PATH"]
     },
     "test:coverage": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "^generate", "generate"],
       "outputs": ["coverage/**", "allure-results/**", ".vitest/**"],
       "inputs": ["$TURBO_DEFAULT$", "!e2e/**", "!playwright.config.*"],
       "passThroughEnv": ["FAKER_SEED", "MSW_COOKIE_STORE_PATH"]
@@ -98,7 +102,7 @@
       "persistent": true
     },
     "test:e2e": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "^generate"],
       "outputs": ["test-results/**", ".features-gen/**", "allure-results/**"],
       "inputs": ["$TURBO_DEFAULT$", "e2e/**", "playwright.config.ts"],
       "passThroughEnv": [
@@ -113,7 +117,7 @@
       ]
     },
     "test:e2e:headed": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "^generate"],
       "cache": false,
       "outputs": ["test-results/**", "allure-results/**"],
       "passThroughEnv": [
@@ -137,7 +141,7 @@
       ]
     },
     "test:e2e:ci": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "^generate"],
       "outputs": ["test-results/**", ".features-gen/**", "allure-results/**"],
       "inputs": ["$TURBO_DEFAULT$", "e2e/**", "playwright.config.ts"],
       "passThroughEnv": [
@@ -181,6 +185,7 @@
       "passThroughEnv": ["PLAYWRIGHT_*"]
     },
     "dev": {
+      "dependsOn": ["^generate"],
       "cache": false,
       "persistent": true
     }

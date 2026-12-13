@@ -4,52 +4,41 @@ import type {
   UpdatePublisherRequest,
 } from "@workspace/types/catalog/publishers";
 
-import { apiClient } from "../client";
-import type ApiClient from "../client";
-import { API_ENDPOINTS } from "../endpoints";
+import {
+  createPublisherEndpoint,
+  deletePublisherEndpoint,
+  listPublishersEndpoint,
+  updatePublisherEndpoint,
+} from "../generated/catalog/sdk.gen";
 
-class PublishersApiClient {
-  private readonly client: ApiClient;
+const publishersApiClient = {
+  async list(signal?: AbortSignal): Promise<Publisher[]> {
+    const { data } = await listPublishersEndpoint({
+      signal,
+      throwOnError: true,
+    });
+    return data as Publisher[];
+  },
 
-  constructor() {
-    this.client = apiClient;
-  }
+  async create(request: CreatePublisherRequest): Promise<Publisher> {
+    const { data } = await createPublisherEndpoint({
+      body: request,
+      throwOnError: true,
+    });
+    return data as unknown as Publisher;
+  },
 
-  public async list(signal?: AbortSignal): Promise<Publisher[]> {
-    const response = await this.client.get<Publisher[]>(
-      API_ENDPOINTS.catalog.publishers.root,
-      signal ? { signal } : undefined,
-    );
-    return response.data;
-  }
+  async update(request: UpdatePublisherRequest): Promise<Publisher> {
+    const { data } = await updatePublisherEndpoint({
+      body: request,
+      throwOnError: true,
+    });
+    return data as unknown as Publisher;
+  },
 
-  public async get(id: string, signal?: AbortSignal): Promise<Publisher> {
-    const response = await this.client.get<Publisher>(
-      API_ENDPOINTS.catalog.publishers.byId(id),
-      signal ? { signal } : undefined,
-    );
-    return response.data;
-  }
+  async delete(id: string): Promise<void> {
+    await deletePublisherEndpoint({ path: { id }, throwOnError: true });
+  },
+};
 
-  public async create(request: CreatePublisherRequest): Promise<Publisher> {
-    const response = await this.client.post<Publisher>(
-      API_ENDPOINTS.catalog.publishers.root,
-      request,
-    );
-    return response.data;
-  }
-
-  public async update(request: UpdatePublisherRequest): Promise<Publisher> {
-    const response = await this.client.put<Publisher>(
-      API_ENDPOINTS.catalog.publishers.root,
-      request,
-    );
-    return response.data;
-  }
-
-  public async delete(id: string): Promise<void> {
-    await this.client.delete<void>(API_ENDPOINTS.catalog.publishers.byId(id));
-  }
-}
-
-export default new PublishersApiClient();
+export default publishersApiClient;

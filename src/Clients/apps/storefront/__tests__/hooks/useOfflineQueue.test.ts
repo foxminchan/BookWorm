@@ -116,11 +116,13 @@ describe("useOfflineQueue", () => {
     const { result } = renderHook(() => useOfflineQueue());
 
     act(() => {
+      setNavigatorOnline(false);
       globalThis.dispatchEvent(new Event("offline"));
     });
     expect(result.current.isOnline).toBe(false);
 
     act(() => {
+      setNavigatorOnline(true);
       globalThis.dispatchEvent(new Event("online"));
     });
     expect(result.current.isOnline).toBe(true);

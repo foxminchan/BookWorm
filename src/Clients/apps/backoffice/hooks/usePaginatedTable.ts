@@ -1,8 +1,14 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 
 import type { SortingState } from "@tanstack/react-table";
+import {
+  parseAsBoolean,
+  parseAsInteger,
+  parseAsString,
+  useQueryStates,
+} from "nuqs";
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -11,37 +17,61 @@ type UsePaginatedTableOptions = Readonly<{
 }>;
 
 export function usePaginatedTable(options?: UsePaginatedTableOptions) {
-  const [pageIndex, setPageIndex] = useState(0);
-  const [pageSize, setPageSize] = useState(
-    options?.initialPageSize ?? DEFAULT_PAGE_SIZE,
+  const defaultPageSize = options?.initialPageSize ?? DEFAULT_PAGE_SIZE;
+
+  const [state, setState] = useQueryStates(
+    {
+      page: parseAsInteger.withDefault(1),
+      pageSize: parseAsInteger.withDefault(defaultPageSize),
+      sortBy: parseAsString,
+      sortDesc: parseAsBoolean.withDefault(false),
+    },
+    { shallow: true },
   );
-  const [sorting, setSorting] = useState<SortingState>([]);
+
+  const pageIndex = Math.max(0, state.page - 1);
+  const { pageSize } = state;
+
+  const sorting = useMemo<SortingState>(
+    () => (state.sortBy ? [{ id: state.sortBy, desc: state.sortDesc }] : []),
+    [state.sortBy, state.sortDesc],
+  );
 
   const handlePaginationChange = useCallback(
     (newPageIndex: number, newPageSize: number) => {
-      setPageIndex(newPageIndex);
-      setPageSize(newPageSize);
+      void setState({
+        page: newPageIndex + 1,
+        pageSize: newPageSize,
+      });
     },
-    [],
+    [setState],
   );
 
-  const handleSortingChange = useCallback((newSorting: SortingState) => {
-    setSorting(newSorting);
-  }, []);
+  const handleSortingChange = useCallback(
+    (newSorting: SortingState) => {
+      const primary = newSorting[0];
+      void setState(
+        primary
+          ? { sortBy: primary.id, sortDesc: primary.desc }
+          : { sortBy: null, sortDesc: null },
+      );
+    },
+    [setState],
+  );
 
   const resetPage = useCallback(() => {
-    setPageIndex(0);
-  }, []);
+    void setState({ page: 1 });
+  }, [setState]);
 
   const sortingQuery = useMemo(
     () =>
-      sorting.length > 0 && sorting[0]
+      state.sortBy
         ? {
-            orderBy: sorting[0].id,
-            isDescending: sorting[0].desc,
+            orderBy: state.sortBy,
+            isDescending: state.sortDesc,
           }
         : {},
-    [sorting],
+    [state.sortBy, state.sortDesc],
   );
 
   return {
@@ -50,7 +80,7 @@ export function usePaginatedTable(options?: UsePaginatedTableOptions) {
     sorting,
     sortingQuery,
     /** 1-based page index for API calls */
-    apiPageIndex: pageIndex + 1,
+    apiPageIndex: state.page,
     handlePaginationChange,
     handleSortingChange,
     resetPage,

@@ -24,16 +24,19 @@
     "node": ">=24.0.0"
   },
   "scripts": {
+    "generate": "openapi-ts",
     "lint": "eslint . --max-warnings 0",
-    "check-types": "bun ../../node_modules/@typescript/native/bin/tsc --noEmit",
-    "test": "bun test"
+    "check-types": "bun ../../node_modules/@typescript/native/bin/tsc --noEmit"
   },
   "dependencies": {
     "@workspace/utils": "workspace:*",
     "ky": "^2.3.0",
-    "undici": "^8.14.1"
+    "undici": "^8.14.1",
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
+    "@hey-api/openapi-ts": "^0.99.0",
+    "@tanstack/react-query": "^5.108.7",
     "@types/node": "^24.19.5",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/types": "workspace:*",
@@ -41,6 +44,7 @@
     "eslint": "^10.17.0"
   },
   "peerDependencies": {
+    "@tanstack/react-query": "^5.108.7",
     "@workspace/types": "workspace:*"
   },
   "exports": {
@@ -48,6 +52,7 @@
     "./config": "./src/config.ts",
     "./endpoints": "./src/endpoints.ts",
     "./headers": "./src/headers.ts",
+    "./generated/*": "./src/generated/*",
     "./catalog/*": "./src/catalog/*.ts",
     "./ordering/*": "./src/ordering/*.ts",
     "./basket/*": "./src/basket/*.ts",

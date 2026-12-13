@@ -14,74 +14,79 @@ import {
   apiClient,
   getHeaderValue,
 } from "../client";
-import type ApiClient from "../client";
 import { API_ENDPOINTS } from "../endpoints";
+import {
+  cancelOrderEndpoint,
+  completeOrderEndpoint,
+  createOrderEndpoint,
+  deleteOrderEndpoint,
+  getOrderEndpoint,
+  getOrderHistoryEndpoint,
+  getOrderSummaryEndpoint,
+  listOrdersEndpoint,
+} from "../generated/ordering/sdk.gen";
 
-class OrdersApiClient {
-  private readonly client: ApiClient;
-
-  constructor() {
-    this.client = apiClient;
-  }
-
-  public async list(
+const ordersApiClient = {
+  async list(
     query?: ListOrdersQuery,
     signal?: AbortSignal,
   ): Promise<PagedResult<Order>> {
-    const response = await this.client.get<Order[]>(
-      API_ENDPOINTS.ordering.orders.root,
-      {
-        searchParams: query,
-        signal,
-      },
-    );
+    const { data, response } = await listOrdersEndpoint({
+      query: query as never,
+      signal,
+      throwOnError: true,
+    });
 
     return {
-      items: response.data,
+      items: data as Order[],
       totalCount: Number(
         getHeaderValue(response.headers, HttpHeaders.PaginationCount) || 0,
       ),
       link: getHeaderValue(response.headers, HttpHeaders.Link),
     };
-  }
+  },
 
-  public async get(id: string, signal?: AbortSignal): Promise<OrderDetail> {
-    const response = await this.client.get<OrderDetail>(
-      API_ENDPOINTS.ordering.orders.byId(id),
-      signal ? { signal } : undefined,
-    );
-    return response.data;
-  }
+  async get(id: string, signal?: AbortSignal): Promise<OrderDetail> {
+    const { data } = await getOrderEndpoint({
+      path: { id },
+      signal,
+      throwOnError: true,
+    });
+    return data as OrderDetail;
+  },
 
-  public async getHistory(
+  async getHistory(
     id: string,
     signal?: AbortSignal,
   ): Promise<OrderEventHistory[]> {
-    const response = await this.client.get<OrderEventHistory[]>(
-      API_ENDPOINTS.ordering.orders.history(id),
-      signal ? { signal } : undefined,
-    );
-    return response.data;
-  }
+    const { data } = await getOrderHistoryEndpoint({
+      path: { id },
+      signal,
+      throwOnError: true,
+    });
+    return data as OrderEventHistory[];
+  },
 
-  public async getSummary(
+  async getSummary(
     id: string,
     query?: OrderSummaryQuery,
     signal?: AbortSignal,
   ): Promise<OrderSummarySnapshot> {
-    const response = await this.client.get<OrderSummarySnapshot>(
-      API_ENDPOINTS.ordering.orders.summary(id),
-      { searchParams: query, signal },
-    );
-    return response.data;
-  }
+    const { data } = await getOrderSummaryEndpoint({
+      path: { id },
+      query,
+      signal,
+      throwOnError: true,
+    });
+    return data as OrderSummarySnapshot;
+  },
 
-  public async getSummaryConditional(
+  async getSummaryConditional(
     id: string,
     query?: OrderSummaryQuery,
     options?: { ifNoneMatch?: string; signal?: AbortSignal },
   ): Promise<ConditionalResponse<OrderSummarySnapshot>> {
-    return this.client.getConditional<OrderSummarySnapshot>(
+    return apiClient.getConditional<OrderSummarySnapshot>(
       API_ENDPOINTS.ordering.orders.summary(id),
       {
         searchParams: query,
@@ -89,44 +94,38 @@ class OrdersApiClient {
         signal: options?.signal,
       },
     );
-  }
+  },
 
-  public async create(basketId: string): Promise<string> {
-    const response = await this.client.post<string>(
-      API_ENDPOINTS.ordering.orders.root,
-      { basketId },
-      { headers: { [HttpHeaders.RequestId]: crypto.randomUUID() } },
-    );
-    return response.data;
-  }
+  async create(basketId: string): Promise<string> {
+    const { data } = await createOrderEndpoint({
+      headers: { [HttpHeaders.RequestId]: crypto.randomUUID() },
+      body: { basketId } as never,
+      throwOnError: true,
+    });
+    return data as string;
+  },
 
-  public async cancel(id: string): Promise<Order> {
-    const response = await this.client.patch<Order>(
-      API_ENDPOINTS.ordering.orders.cancel(id),
-      undefined,
-      {
-        headers: { [HttpHeaders.RequestId]: crypto.randomUUID() },
-      },
-    );
+  async cancel(id: string): Promise<Order> {
+    const { data } = await cancelOrderEndpoint({
+      path: { orderId: id },
+      headers: { [HttpHeaders.RequestId]: crypto.randomUUID() },
+      throwOnError: true,
+    });
+    return data as Order;
+  },
 
-    return response.data;
-  }
+  async complete(id: string): Promise<Order> {
+    const { data } = await completeOrderEndpoint({
+      path: { orderId: id },
+      headers: { [HttpHeaders.RequestId]: crypto.randomUUID() },
+      throwOnError: true,
+    });
+    return data as Order;
+  },
 
-  public async complete(id: string): Promise<Order> {
-    const response = await this.client.patch<Order>(
-      API_ENDPOINTS.ordering.orders.complete(id),
-      undefined,
-      {
-        headers: { [HttpHeaders.RequestId]: crypto.randomUUID() },
-      },
-    );
+  async delete(id: string): Promise<void> {
+    await deleteOrderEndpoint({ path: { id }, throwOnError: true });
+  },
+};
 
-    return response.data;
-  }
-
-  public async delete(id: string): Promise<void> {
-    await this.client.delete<void>(API_ENDPOINTS.ordering.orders.byId(id));
-  }
-}
-
-export default new OrdersApiClient();
+export default ordersApiClient;

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useOnlineStatus } from "@workspace/ui/hooks/useOnlineStatus";
+
 type QueuedMessage = {
   id: string;
   content: string;
@@ -10,7 +12,6 @@ type QueuedMessage = {
 };
 
 type OfflineQueueState = {
-  isOnline: boolean;
   queue: QueuedMessage[];
   isSyncing: boolean;
 };
@@ -21,13 +22,14 @@ const LEGACY_QUEUE_STORAGE_KEY = "copilot-message-queue";
 const QUEUE_STORAGE_KEY = "copilot-message-queue:v1";
 
 export function useOfflineQueue() {
+  const isOnline = useOnlineStatus();
   const [state, setState] = useState<OfflineQueueState>({
-    isOnline: typeof navigator === "undefined" ? true : navigator.onLine,
     queue: [],
     isSyncing: false,
   });
   const syncTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const syncQueueRef = useRef<(() => Promise<void>) | null>(null);
+  const wasOnlineRef = useRef(isOnline);
 
   const removeFromQueue = useCallback((messageId: string) => {
     setState((prev) => ({
@@ -46,7 +48,7 @@ export function useOfflineQueue() {
   }, []);
 
   const syncQueue = useCallback(async () => {
-    if (state.isSyncing || !state.isOnline || state.queue.length === 0) {
+    if (state.isSyncing || !isOnline || state.queue.length === 0) {
       return;
     }
 
@@ -116,7 +118,7 @@ export function useOfflineQueue() {
     }
   }, [
     state.isSyncing,
-    state.isOnline,
+    isOnline,
     state.queue,
     removeFromQueue,
     incrementRetryCount,
@@ -155,25 +157,13 @@ export function useOfflineQueue() {
     }
   }, [state.queue]);
 
-  // Monitor online/offline status
+  // Trigger queue sync when transitioning from offline to online
   useEffect(() => {
-    const handleOnline = () => {
-      setState((prev) => ({ ...prev, isOnline: true }));
+    if (isOnline && !wasOnlineRef.current) {
       void syncQueueRef.current?.();
-    };
-
-    const handleOffline = () => {
-      setState((prev) => ({ ...prev, isOnline: false }));
-    };
-
-    globalThis.addEventListener("online", handleOnline);
-    globalThis.addEventListener("offline", handleOffline);
-
-    return () => {
-      globalThis.removeEventListener("online", handleOnline);
-      globalThis.removeEventListener("offline", handleOffline);
-    };
-  }, []);
+    }
+    wasOnlineRef.current = isOnline;
+  }, [isOnline]);
 
   useEffect(() => {
     return () => {
@@ -187,7 +177,7 @@ export function useOfflineQueue() {
     content: string,
     sendFn: (msg: string) => Promise<void>,
   ): Promise<{ success: boolean; queued: boolean }> => {
-    if (!state.isOnline) {
+    if (!isOnline) {
       const message: QueuedMessage = {
         id: crypto.randomUUID(),
         content,
@@ -226,7 +216,7 @@ export function useOfflineQueue() {
   };
 
   return {
-    isOnline: state.isOnline,
+    isOnline,
     queue: state.queue,
     queueSize: state.queue.length,
     isSyncing: state.isSyncing,

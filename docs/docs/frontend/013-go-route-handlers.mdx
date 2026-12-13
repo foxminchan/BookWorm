@@ -1,0 +1,51 @@
+---
+title: Go Route Handlers
+summary: Conventions, route inventory, runtime boundaries, and formatting workflow for Next.js 16 experimental Go route handlers across Storefront, Commerce, and Backoffice.
+owners:
+  - catalog-experience-team
+badges:
+  - content: Architecture
+    backgroundColor: purple
+    textColor: purple
+  - content: Reference
+    backgroundColor: blue
+    textColor: blue
+---
+
+## Purpose and scope
+
+BookWorm enables Next.js 16 experimental Go route handlers (`experimental.goRoutes: true`) in the shared Next.js configuration preset (`src/Clients/packages/app-config/next.mjs`) across [[service|storefront-app]], [[service|commerce-app]], and [[service|backoffice-app]].
+
+Go `route.go` handlers run as compiled `net/http` executables outside the Node.js event loop. Use them for lightweight probes, streaming data exports, and high-throughput client beacons. Keep business domain logic in .NET backend services behind **API Gateway**, and keep JavaScript SDK integrations (`better-auth` and `@copilotkit/runtime`) in TypeScript.
+
+## Route inventory
+
+| Endpoint              | Method | Surfaces                                          | Purpose                                                                          | Auth and Payload Notes                                                           |
+| :-------------------- | :----- | :------------------------------------------------ | :------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
+| `/api/health`         | `GET`  | **Storefront**, **Commerce**, **Backoffice**      | Shallow liveness probe returning `{"status":"ok"}` for Aspire and Container Apps | Unauthenticated. `proxy.ts` bypasses this route.                                 |
+| `/api/ready`          | `GET`  | **Storefront**, **Commerce**, **Backoffice**      | Deep readiness probe checking gateway `/health` concurrently with a 3s timeout   | Returns `200` (`ok` or `skipped`) or `503` (`degraded`).                         |
+| `/api/export/orders`  | `GET`  | **Backoffice** (`/backoffice/api/export/orders`)  | Streams `/ordering/api/v1/orders` as a downloadable `orders.csv`                 | Requires `Authorization` or `Cookie`. Sanitizes cells against formula injection. |
+| `/api/export/catalog` | `GET`  | **Backoffice** (`/backoffice/api/export/catalog`) | Streams `/catalog/api/v1/books` as a downloadable `catalog.csv`                  | Requires `Authorization` or `Cookie`. Sanitizes cells against formula injection. |
+| `/api/csp-report`     | `POST` | **Storefront**, **Backoffice**                    | Logs browser CSP violation reports (`application/csp-report` and Reporting API)  | Caps body at `64 KB` with `http.MaxBytesReader`. Returns `204 No Content`.       |
+| `/api/vitals`         | `POST` | **Storefront**, **Backoffice**                    | Ingests client Web Vitals beacons without waking Node.js SSR workers             | Caps body at `16 KB`. Checks metric name and value. Returns `202`.               |
+
+<Admonition type="note" title="Backoffice Base Path and Microfrontend Scoping">
+	**Backoffice** mounts under `basePath: "/backoffice"`, so its Go routes resolve at
+	`/backoffice/api/...`. **Commerce** shares an origin with **Storefront** via
+	`microfrontends.json`, so container probes target `/api/health` and `/api/ready` on the
+	**Commerce** container directly rather than through the storefront microfrontend router.
+</Admonition>
+
+## Runtime boundaries and rules
+
+- **Standard library only:** Keep `route.go` handlers on the Go standard library (`net/http`, `encoding/json`, `encoding/csv`, `context`, `sync`, `time`, `log`). None of the frontend apps maintain a `go.mod`, so builds require zero external Go module downloads.
+- **Turbopack and Go 1.24+ required:** `experimental.goRoutes` requires Turbopack (`next dev --turbopack` or `next build`) and Go 1.24 or newer on `PATH` (managed by `mise.toml`). Next.js does not support Webpack for Go routes.
+- **Always dynamic:** Go route handlers execute dynamically on every request. Next.js static export, `generateStaticParams`, and ISR segment configs do not apply.
+- **Keep JS-SDK routes in TypeScript:** `api/auth/[...all]/route.ts` and `api/copilotkit/[[...slug]]/route.ts` must remain TypeScript because they depend directly on `better-auth` and `@copilotkit/runtime`.
+- **Proxy bypass:** Each app's `proxy.ts` matcher excludes `api` routes, so Go endpoints handle their own authentication forwarding (such as `/api/export/*` requiring and forwarding `Authorization` or `Cookie` headers to **API Gateway**).
+
+## Formatting and checks
+
+- **Format Go routes:** Run `mise run format:go` (executes `gofmt -w src/Clients/apps`), or run `mise run format` to format all workspaces.
+- **Install toolchain:** Run `mise install` if `go` is not yet on `PATH` in your local environment.
+- **Check:** Run `bun run check-types` and `next build` from `src/Clients` (with Go 1.24+ installed) to compile all Go route binaries alongside the Next.js apps.
