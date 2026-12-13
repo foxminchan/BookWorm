@@ -4,44 +4,38 @@ import type {
   UpdateBasketRequest,
 } from "@workspace/types/basket";
 
-import { apiClient } from "../client";
-import type ApiClient from "../client";
-import { API_ENDPOINTS } from "../endpoints";
+import {
+  createBasketEndpoint,
+  deleteBasketEndpoint,
+  getBasketEndpoint,
+  updateBasketEndpoint,
+} from "../generated/basket/sdk.gen";
 
-class BasketApiClient {
-  private readonly client: ApiClient;
+const basketApiClient = {
+  async get(signal?: AbortSignal): Promise<CustomerBasket> {
+    const { data } = await getBasketEndpoint({ signal, throwOnError: true });
+    return data as CustomerBasket;
+  },
 
-  constructor() {
-    this.client = apiClient;
-  }
+  async create(request: CreateBasketRequest): Promise<CustomerBasket> {
+    const { data } = await createBasketEndpoint({
+      body: request,
+      throwOnError: true,
+    });
+    return data as unknown as CustomerBasket;
+  },
 
-  public async get(signal?: AbortSignal): Promise<CustomerBasket> {
-    const response = await this.client.get<CustomerBasket>(
-      API_ENDPOINTS.basket.root,
-      signal ? { signal } : undefined,
-    );
-    return response.data;
-  }
+  async update(request: UpdateBasketRequest): Promise<CustomerBasket> {
+    const { data } = await updateBasketEndpoint({
+      body: request,
+      throwOnError: true,
+    });
+    return data as unknown as CustomerBasket;
+  },
 
-  public async create(request: CreateBasketRequest): Promise<CustomerBasket> {
-    const response = await this.client.post<CustomerBasket>(
-      API_ENDPOINTS.basket.root,
-      request,
-    );
-    return response.data;
-  }
+  async delete(): Promise<void> {
+    await deleteBasketEndpoint({ throwOnError: true });
+  },
+};
 
-  public async update(request: UpdateBasketRequest): Promise<CustomerBasket> {
-    const response = await this.client.put<CustomerBasket>(
-      API_ENDPOINTS.basket.root,
-      request,
-    );
-    return response.data;
-  }
-
-  public async delete(): Promise<void> {
-    await this.client.delete<void>(API_ENDPOINTS.basket.root);
-  }
-}
-
-export default new BasketApiClient();
+export default basketApiClient;

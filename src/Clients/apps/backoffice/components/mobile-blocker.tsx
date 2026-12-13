@@ -1,30 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
 import { Monitor } from "lucide-react";
+
+import { useMediaQuery } from "@workspace/ui/hooks/useMediaQuery";
 
 const MOBILE_BREAKPOINT = 1024;
 
 export function MobileBlocker({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const mql = globalThis.matchMedia(
-      `(max-width: ${MOBILE_BREAKPOINT - 1}px)`,
-    );
-
-    const handleChange = (e: MediaQueryListEvent | MediaQueryList) => {
-      setIsMobile(e.matches);
-    };
-
-    handleChange(mql);
-    mql.addEventListener("change", handleChange);
-
-    return () => mql.removeEventListener("change", handleChange);
-  }, []);
+  const isMobile = useMediaQuery(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
 
   if (isMobile) {
     return (

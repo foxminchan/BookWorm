@@ -29,11 +29,6 @@ export const authorQueries = {
       queryKey: catalogKeys.authors.list(),
       queryFn: ({ signal }) => authorsApiClient.list(signal),
     }),
-  detail: (id: string) =>
-    queryOptions({
-      queryKey: catalogKeys.authors.detail(id),
-      queryFn: ({ signal }) => authorsApiClient.get(id, signal),
-    }),
 };
 
 export const categoryQueries = {
@@ -43,11 +38,6 @@ export const categoryQueries = {
       queryKey: catalogKeys.categories.list(),
       queryFn: ({ signal }) => categoriesApiClient.list(signal),
     }),
-  detail: (id: string) =>
-    queryOptions({
-      queryKey: catalogKeys.categories.detail(id),
-      queryFn: ({ signal }) => categoriesApiClient.get(id, signal),
-    }),
 };
 
 export const publisherQueries = {
@@ -56,10 +46,5 @@ export const publisherQueries = {
     queryOptions({
       queryKey: catalogKeys.publishers.list(),
       queryFn: ({ signal }) => publishersApiClient.list(signal),
-    }),
-  detail: (id: string) =>
-    queryOptions({
-      queryKey: catalogKeys.publishers.detail(id),
-      queryFn: ({ signal }) => publishersApiClient.get(id, signal),
     }),
 };

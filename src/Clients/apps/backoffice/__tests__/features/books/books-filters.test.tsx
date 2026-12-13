@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -7,7 +8,7 @@ import {
   createMockCategory,
   createMockPublisher,
 } from "@/__tests__/factories";
-import { BooksFilters, filterReducer } from "@/features/books/books-filters";
+import { BooksFilters } from "@/features/books/books-filters";
 
 const mockUseAuthors = vi.hoisted(() => vi.fn());
 const mockUseCategories = vi.hoisted(() => vi.fn());
@@ -109,8 +110,13 @@ describe("BooksFilters", () => {
     });
   });
 
+  const renderFilters = () =>
+    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />, {
+      wrapper: withNuqsTestingAdapter({ hasMemory: true }),
+    });
+
   it("renders collapsed by default", () => {
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     expect(screen.getByText("Filter & Search")).toBeInTheDocument();
     expect(
@@ -123,7 +129,7 @@ describe("BooksFilters", () => {
 
   it("expands when clicking expand button", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     const expandButton = screen.getByRole("button", {
       name: /expand.*filters/i,
@@ -140,7 +146,7 @@ describe("BooksFilters", () => {
 
   it("collapses when clicking collapse button", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     // Expand first
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
@@ -159,7 +165,7 @@ describe("BooksFilters", () => {
 
   it("displays category select", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
 
@@ -168,7 +174,7 @@ describe("BooksFilters", () => {
 
   it("displays publisher select", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
 
@@ -177,7 +183,7 @@ describe("BooksFilters", () => {
 
   it("displays authors filter", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
 
@@ -186,7 +192,7 @@ describe("BooksFilters", () => {
 
   it("resets all filters when clicking reset button", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
 
@@ -206,7 +212,7 @@ describe("BooksFilters", () => {
 
   it("displays reset filters button when expanded", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
 
@@ -217,7 +223,7 @@ describe("BooksFilters", () => {
 
   it("handles price range changes with debounce", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
 
@@ -227,7 +233,7 @@ describe("BooksFilters", () => {
 
   it("handles author toggle selection", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
 
@@ -238,7 +244,9 @@ describe("BooksFilters", () => {
   it("calls onFiltersChange with updated filters", async () => {
     const user = userEvent.setup();
     const onFiltersChange = vi.fn();
-    render(<BooksFilters onFiltersChange={onFiltersChange} />);
+    render(<BooksFilters onFiltersChange={onFiltersChange} />, {
+      wrapper: withNuqsTestingAdapter(),
+    });
 
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
 
@@ -250,7 +258,7 @@ describe("BooksFilters", () => {
 
   it("displays all filter sections when expanded", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
 
@@ -263,7 +271,7 @@ describe("BooksFilters", () => {
 
   it("triggers price range change callback", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
 
@@ -281,7 +289,7 @@ describe("BooksFilters", () => {
 
   it("toggles author selection", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
 
@@ -298,7 +306,7 @@ describe("BooksFilters", () => {
 
   it("clears all selected authors", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
 
@@ -316,7 +324,7 @@ describe("BooksFilters", () => {
 
   it("deselects already-selected author and handles category and publisher changes", async () => {
     const user = userEvent.setup();
-    render(<BooksFilters onFiltersChange={mockOnFiltersChange} />);
+    renderFilters();
 
     await user.click(screen.getByRole("button", { name: /expand.*filters/i }));
 
@@ -330,29 +338,14 @@ describe("BooksFilters", () => {
     await user.click(screen.getByLabelText(/Publisher/));
     await user.keyboard("{ArrowDown}{Enter}");
 
-    const lastCall =
-      mockOnFiltersChange.mock.calls[
-        mockOnFiltersChange.mock.calls.length - 1
-      ]?.[0];
-    expect(lastCall?.categoryId).toBeTruthy();
-    expect(lastCall?.publisherId).toBeTruthy();
-    expect(lastCall?.authorId).toBeUndefined();
-  });
-
-  it("returns current state for unknown reducer action", () => {
-    const state = {
-      searchTerm: "",
-      debouncedSearch: "",
-      priceRange: [0, 100] as [number, number],
-      debouncedPriceRange: [0, 100] as [number, number],
-      orderBy: "name",
-      isDescending: false,
-      selectedCategory: undefined,
-      selectedAuthors: [],
-      debouncedAuthors: [],
-      selectedPublisher: undefined,
-    };
-    const next = filterReducer(state, { type: "UNKNOWN" } as never);
-    expect(next).toBe(state);
+    await waitFor(() => {
+      const lastCall =
+        mockOnFiltersChange.mock.calls[
+          mockOnFiltersChange.mock.calls.length - 1
+        ]?.[0];
+      expect(lastCall?.categoryId).toBeTruthy();
+      expect(lastCall?.publisherId).toBeTruthy();
+      expect(lastCall?.authorId).toBeUndefined();
+    });
   });
 });

@@ -53,6 +53,7 @@ export function createNextConfig({
       "@workspace/storefront-shell",
     ],
     experimental: {
+      goRoutes: true,
       optimizePackageImports,
     },
     async headers() {

@@ -9,6 +9,7 @@ import type { PagedResult } from "@workspace/types/shared";
 import { type ConditionalResponse, HttpHeaders, apiClient } from "../client";
 import type ApiClient from "../client";
 import { API_ENDPOINTS } from "../endpoints";
+import { deleteBookEndpoint } from "../generated/catalog/sdk.gen";
 
 class BooksApiClient {
   private readonly client: ApiClient;
@@ -111,7 +112,7 @@ class BooksApiClient {
   }
 
   public async delete(id: string): Promise<void> {
-    await this.client.delete<void>(API_ENDPOINTS.catalog.books.byId(id));
+    await deleteBookEndpoint({ path: { id }, throwOnError: true });
   }
 }
 

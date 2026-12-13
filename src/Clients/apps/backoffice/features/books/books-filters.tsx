@@ -1,9 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { match } from "ts-pattern";
+import {
+  parseAsArrayOf,
+  parseAsBoolean,
+  parseAsInteger,
+  parseAsString,
+  useQueryStates,
+} from "nuqs";
 
 import type { ListBooksQuery } from "@workspace/types/catalog/books";
 import { Button } from "@workspace/ui/components/button";
@@ -33,130 +39,62 @@ type BooksFiltersProps = Readonly<{
   ) => void;
 }>;
 
-type FilterState = {
-  searchTerm: string;
-  debouncedSearch: string;
-  priceRange: [number, number];
-  debouncedPriceRange: [number, number];
-  orderBy: string;
-  isDescending: boolean;
-  selectedCategory: string | undefined;
-  selectedAuthors: string[];
-  debouncedAuthors: string[];
-  selectedPublisher: string | undefined;
+const booksFilterParsers = {
+  search: parseAsString.withDefault(""),
+  minPrice: parseAsInteger.withDefault(PRICE_RANGE.min),
+  maxPrice: parseAsInteger.withDefault(PRICE_RANGE.max),
+  orderBy: parseAsString.withDefault("name"),
+  isDescending: parseAsBoolean.withDefault(false),
+  categoryId: parseAsString,
+  authors: parseAsArrayOf(parseAsString).withDefault([]),
+  publisherId: parseAsString,
 };
-
-type FilterAction =
-  | { type: "SET_SEARCH_TERM"; payload: string }
-  | { type: "SET_DEBOUNCED_SEARCH"; payload: string }
-  | { type: "SET_PRICE_RANGE"; payload: [number, number] }
-  | { type: "SET_DEBOUNCED_PRICE_RANGE"; payload: [number, number] }
-  | { type: "SET_CATEGORY"; payload: string | undefined }
-  | { type: "SET_AUTHORS"; payload: string[] }
-  | { type: "SET_DEBOUNCED_AUTHORS"; payload: string[] }
-  | { type: "SET_PUBLISHER"; payload: string | undefined }
-  | { type: "CLEAR_AUTHORS" }
-  | { type: "RESET" };
-
-const initialFilterState: FilterState = {
-  searchTerm: "",
-  debouncedSearch: "",
-  priceRange: [PRICE_RANGE.min, PRICE_RANGE.max],
-  debouncedPriceRange: [PRICE_RANGE.min, PRICE_RANGE.max],
-  orderBy: "name",
-  isDescending: false,
-  selectedCategory: undefined,
-  selectedAuthors: [],
-  debouncedAuthors: [],
-  selectedPublisher: undefined,
-};
-
-export function filterReducer(
-  state: FilterState,
-  action: FilterAction,
-): FilterState {
-  return match(action)
-    .with({ type: "SET_SEARCH_TERM" }, ({ payload }) => ({
-      ...state,
-      searchTerm: payload,
-    }))
-    .with({ type: "SET_DEBOUNCED_SEARCH" }, ({ payload }) => ({
-      ...state,
-      debouncedSearch: payload,
-    }))
-    .with({ type: "SET_PRICE_RANGE" }, ({ payload }) => ({
-      ...state,
-      priceRange: payload,
-    }))
-    .with({ type: "SET_DEBOUNCED_PRICE_RANGE" }, ({ payload }) => ({
-      ...state,
-      debouncedPriceRange: payload,
-    }))
-    .with({ type: "SET_CATEGORY" }, ({ payload }) => ({
-      ...state,
-      selectedCategory: payload,
-    }))
-    .with({ type: "SET_AUTHORS" }, ({ payload }) => ({
-      ...state,
-      selectedAuthors: payload,
-    }))
-    .with({ type: "SET_DEBOUNCED_AUTHORS" }, ({ payload }) => ({
-      ...state,
-      debouncedAuthors: payload,
-    }))
-    .with({ type: "SET_PUBLISHER" }, ({ payload }) => ({
-      ...state,
-      selectedPublisher: payload,
-    }))
-    .with({ type: "CLEAR_AUTHORS" }, () => ({
-      ...state,
-      selectedAuthors: [],
-      debouncedAuthors: [],
-    }))
-    .with({ type: "RESET" }, () => initialFilterState)
-    .otherwise(() => state);
-}
 
 export function BooksFilters({ onFiltersChange }: BooksFiltersProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [state, dispatch] = useReducer(filterReducer, initialFilterState);
+  const [filters, setFilters] = useQueryStates(booksFilterParsers, {
+    shallow: true,
+  });
 
-  // Sync query whenever any debounced/immediate filter value changes
+  const [searchTerm, setSearchTerm] = useState(filters.search);
+  const [priceRange, setPriceRange] = useState<[number, number]>([
+    filters.minPrice,
+    filters.maxPrice,
+  ]);
+  const [selectedAuthors, setSelectedAuthors] = useState<string[]>(
+    filters.authors,
+  );
+
+  // Sync query whenever URL filter state changes
   useEffect(() => {
     const query: Omit<ListBooksQuery, "pageIndex" | "pageSize"> = {
-      search: state.debouncedSearch || undefined,
+      search: filters.search || undefined,
       minPrice:
-        state.debouncedPriceRange[0] === PRICE_RANGE.min
-          ? undefined
-          : state.debouncedPriceRange[0],
+        filters.minPrice === PRICE_RANGE.min ? undefined : filters.minPrice,
       maxPrice:
-        state.debouncedPriceRange[1] === PRICE_RANGE.max
-          ? undefined
-          : state.debouncedPriceRange[1],
-      orderBy: state.orderBy,
-      isDescending: state.isDescending,
-      categoryId: state.selectedCategory,
-      authorId:
-        state.debouncedAuthors.length > 0
-          ? state.debouncedAuthors[0]
-          : undefined,
-      publisherId: state.selectedPublisher ?? undefined,
+        filters.maxPrice === PRICE_RANGE.max ? undefined : filters.maxPrice,
+      orderBy: filters.orderBy,
+      isDescending: filters.isDescending,
+      categoryId: filters.categoryId ?? undefined,
+      authorId: filters.authors.length > 0 ? filters.authors[0] : undefined,
+      publisherId: filters.publisherId ?? undefined,
     };
     onFiltersChange(query);
   }, [
-    state.debouncedSearch,
-    state.debouncedPriceRange,
-    state.orderBy,
-    state.isDescending,
-    state.selectedCategory,
-    state.debouncedAuthors,
-    state.selectedPublisher,
+    filters.search,
+    filters.minPrice,
+    filters.maxPrice,
+    filters.orderBy,
+    filters.isDescending,
+    filters.categoryId,
+    filters.authors,
+    filters.publisherId,
     onFiltersChange,
   ]);
 
   const handleSearchChange = useDebounceCallback(
     (term: string) => {
-      dispatch({ type: "SET_DEBOUNCED_SEARCH", payload: term });
+      void setFilters({ search: term || null });
     },
     500,
     { leading: false, trailing: true },
@@ -164,7 +102,7 @@ export function BooksFilters({ onFiltersChange }: BooksFiltersProps) {
 
   const handleDebouncedPriceChange = useDebounceCallback(
     (min: number, max: number) => {
-      dispatch({ type: "SET_DEBOUNCED_PRICE_RANGE", payload: [min, max] });
+      void setFilters({ minPrice: min, maxPrice: max });
     },
     500,
     { leading: false, trailing: true },
@@ -172,7 +110,7 @@ export function BooksFilters({ onFiltersChange }: BooksFiltersProps) {
 
   const handleDebouncedAuthorChange = useDebounceCallback(
     (authors: string[]) => {
-      dispatch({ type: "SET_DEBOUNCED_AUTHORS", payload: authors });
+      void setFilters({ authors: authors.length > 0 ? authors : null });
     },
     500,
     { leading: false, trailing: true },
@@ -180,30 +118,34 @@ export function BooksFilters({ onFiltersChange }: BooksFiltersProps) {
 
   const handleAuthorToggle = useCallback(
     (authorId: string) => {
-      const newAuthors = state.selectedAuthors.includes(authorId)
-        ? state.selectedAuthors.filter((id) => id !== authorId)
-        : [...state.selectedAuthors, authorId];
-      dispatch({ type: "SET_AUTHORS", payload: newAuthors });
+      const newAuthors = selectedAuthors.includes(authorId)
+        ? selectedAuthors.filter((id) => id !== authorId)
+        : [...selectedAuthors, authorId];
+      setSelectedAuthors(newAuthors);
       handleDebouncedAuthorChange(newAuthors);
     },
-    [state.selectedAuthors, handleDebouncedAuthorChange],
+    [selectedAuthors, handleDebouncedAuthorChange],
   );
 
   const handlePriceRangeChange = useCallback(
     (newMin: number, newMax: number) => {
-      dispatch({ type: "SET_PRICE_RANGE", payload: [newMin, newMax] });
+      setPriceRange([newMin, newMax]);
       handleDebouncedPriceChange(newMin, newMax);
     },
     [handleDebouncedPriceChange],
   );
 
   const handleResetFilters = useCallback(() => {
-    dispatch({ type: "RESET" });
-  }, []);
+    setSearchTerm("");
+    setPriceRange([PRICE_RANGE.min, PRICE_RANGE.max]);
+    setSelectedAuthors([]);
+    void setFilters(null);
+  }, [setFilters]);
 
   const handleAuthorClear = useCallback(() => {
-    dispatch({ type: "CLEAR_AUTHORS" });
-  }, []);
+    setSelectedAuthors([]);
+    void setFilters({ authors: null });
+  }, [setFilters]);
 
   return (
     <Collapsible
@@ -234,30 +176,30 @@ export function BooksFilters({ onFiltersChange }: BooksFiltersProps) {
         <CardContent>
           <div className="space-y-4">
             <SearchInput
-              value={state.searchTerm}
+              value={searchTerm}
               onChange={(value) => {
-                dispatch({ type: "SET_SEARCH_TERM", payload: value });
+                setSearchTerm(value);
                 handleSearchChange(value);
               }}
             />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <CategorySelect
-                value={state.selectedCategory}
+                value={filters.categoryId ?? undefined}
                 onChange={(value) =>
-                  dispatch({ type: "SET_CATEGORY", payload: value })
+                  void setFilters({ categoryId: value ?? null })
                 }
               />
               <PublisherSelect
-                value={state.selectedPublisher}
+                value={filters.publisherId ?? undefined}
                 onChange={(value) =>
-                  dispatch({ type: "SET_PUBLISHER", payload: value })
+                  void setFilters({ publisherId: value ?? null })
                 }
               />
             </div>
 
             <AuthorsFilter
-              selectedAuthors={state.selectedAuthors}
+              selectedAuthors={selectedAuthors}
               onToggle={handleAuthorToggle}
               onClear={handleAuthorClear}
             />
@@ -265,8 +207,8 @@ export function BooksFilters({ onFiltersChange }: BooksFiltersProps) {
             <PriceRangeFilter
               min={PRICE_RANGE.min}
               max={PRICE_RANGE.max}
-              minPrice={state.priceRange[0]}
-              maxPrice={state.priceRange[1]}
+              minPrice={priceRange[0]}
+              maxPrice={priceRange[1]}
               onChange={handlePriceRangeChange}
             />
 

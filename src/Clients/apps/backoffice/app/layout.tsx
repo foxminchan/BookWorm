@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { NuqsAdapter } from "nuqs/adapters/next/app";
+
 import { createMetadata } from "@workspace/seo/metadata";
 import { RootShell } from "@workspace/ui/components/root-shell";
 import "@workspace/ui/globals.css";
@@ -42,7 +44,9 @@ export default function RootLayout({
 }>) {
   return (
     <RootShell fontClassName={`${geist.variable} ${geistMono.variable}`}>
-      <Providers>{children}</Providers>
+      <NuqsAdapter>
+        <Providers>{children}</Providers>
+      </NuqsAdapter>
     </RootShell>
   );
 }

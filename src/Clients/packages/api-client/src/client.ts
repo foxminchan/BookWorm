@@ -186,6 +186,10 @@ export default class ApiClient {
     this.tokenProvider = provider;
   }
 
+  public getKyInstance(): KyInstance {
+    return this.client;
+  }
+
   public async getAccessToken(): Promise<string | null> {
     return (await this.tokenProvider?.()) ?? null;
   }

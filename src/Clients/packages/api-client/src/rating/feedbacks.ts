@@ -6,60 +6,62 @@ import type {
 } from "@workspace/types/rating";
 import type { PagedResult } from "@workspace/types/shared";
 
-import { HttpHeaders, apiClient, getHeaderValue } from "../client";
-import type ApiClient from "../client";
-import { API_ENDPOINTS } from "../endpoints";
+import { HttpHeaders, getHeaderValue } from "../client";
+import {
+  createFeedbackEndpoint,
+  deleteFeedbackEndpoint,
+  listFeedbacksEndpoint,
+  summarizeFeedbackEndpoint,
+} from "../generated/rating/sdk.gen";
 
-class RatingApiClient {
-  private readonly client: ApiClient;
-
-  constructor() {
-    this.client = apiClient;
-  }
-
-  public async list(
+const feedbacksApiClient = {
+  async list(
     query?: ListFeedbacksQuery,
     signal?: AbortSignal,
   ): Promise<PagedResult<Feedback>> {
-    const response = await this.client.get<Feedback[]>(
-      API_ENDPOINTS.rating.feedbacks.root,
-      {
-        searchParams: query,
-        signal,
-      },
-    );
+    const { data, response } = await listFeedbacksEndpoint({
+      query: query as never,
+      signal,
+      throwOnError: true,
+    });
 
     return {
-      items: response.data,
+      items: data as Feedback[],
       totalCount: Number(
         getHeaderValue(response.headers, HttpHeaders.PaginationCount) || 0,
       ),
       link: getHeaderValue(response.headers, HttpHeaders.Link),
     };
-  }
+  },
 
-  public async create(request: CreateFeedbackRequest): Promise<Feedback> {
-    const response = await this.client.post<Feedback>(
-      API_ENDPOINTS.rating.feedbacks.root,
-      request,
-    );
-    return response.data;
-  }
+  async create(request: CreateFeedbackRequest): Promise<Feedback> {
+    const { data } = await createFeedbackEndpoint({
+      body: {
+        ...request,
+        comment: request.comment ?? null,
+        firstName: request.firstName ?? null,
+        lastName: request.lastName ?? null,
+      },
+      throwOnError: true,
+    });
+    return data as unknown as Feedback;
+  },
 
-  public async delete(id: string): Promise<void> {
-    await this.client.delete<void>(API_ENDPOINTS.rating.feedbacks.byId(id));
-  }
+  async delete(id: string): Promise<void> {
+    await deleteFeedbackEndpoint({ path: { id }, throwOnError: true });
+  },
 
-  public async summary(
+  async summary(
     bookId: string,
     signal?: AbortSignal,
   ): Promise<FeedbackSummary> {
-    const response = await this.client.get<FeedbackSummary>(
-      API_ENDPOINTS.rating.feedbacks.summarize(bookId),
-      signal ? { signal } : undefined,
-    );
-    return response.data;
-  }
-}
+    const { data } = await summarizeFeedbackEndpoint({
+      path: { id: bookId },
+      signal,
+      throwOnError: true,
+    });
+    return data as FeedbackSummary;
+  },
+};
 
-export default new RatingApiClient();
+export default feedbacksApiClient;

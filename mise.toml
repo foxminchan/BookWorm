@@ -4,6 +4,7 @@
 
 [tools]
 node = "26"
+go = "1"
 aspire = "17"
 uv = "latest"
 azure-cli = { version = "2", depends = ["uv"] }
@@ -108,7 +109,7 @@ run = [
 
 [tasks.format]
 description = "Format all code and documentation"
-depends = ["format:cs", "format:fe", "format:docs"]
+depends = ["format:cs", "format:fe", "format:go", "format:docs"]
 
 [tasks."format:cs"]
 description = "Format C# code"
@@ -118,6 +119,10 @@ run = "dnx csharpier format ."
 description = "Format frontend code"
 dir = "src/Clients"
 run = "bun run format"
+
+[tasks."format:go"]
+description = "Format Go route handlers"
+run = "gofmt -w src/Clients/apps"
 
 [tasks."format:docs"]
 description = "Format documentation"

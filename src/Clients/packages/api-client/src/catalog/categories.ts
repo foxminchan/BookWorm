@@ -4,52 +4,41 @@ import type {
   UpdateCategoryRequest,
 } from "@workspace/types/catalog/categories";
 
-import { apiClient } from "../client";
-import type ApiClient from "../client";
-import { API_ENDPOINTS } from "../endpoints";
+import {
+  createCategoryEndpoint,
+  deleteCategoryEndpoint,
+  listCategoriesEndpoint,
+  updateCategoryEndpoint,
+} from "../generated/catalog/sdk.gen";
 
-class CategoriesApiClient {
-  private readonly client: ApiClient;
+const categoriesApiClient = {
+  async list(signal?: AbortSignal): Promise<Category[]> {
+    const { data } = await listCategoriesEndpoint({
+      signal,
+      throwOnError: true,
+    });
+    return data as Category[];
+  },
 
-  constructor() {
-    this.client = apiClient;
-  }
+  async create(request: CreateCategoryRequest): Promise<Category> {
+    const { data } = await createCategoryEndpoint({
+      body: request,
+      throwOnError: true,
+    });
+    return data as unknown as Category;
+  },
 
-  public async list(signal?: AbortSignal): Promise<Category[]> {
-    const response = await this.client.get<Category[]>(
-      API_ENDPOINTS.catalog.categories.root,
-      signal ? { signal } : undefined,
-    );
-    return response.data;
-  }
+  async update(request: UpdateCategoryRequest): Promise<Category> {
+    const { data } = await updateCategoryEndpoint({
+      body: request,
+      throwOnError: true,
+    });
+    return data as unknown as Category;
+  },
 
-  public async get(id: string, signal?: AbortSignal): Promise<Category> {
-    const response = await this.client.get<Category>(
-      API_ENDPOINTS.catalog.categories.byId(id),
-      signal ? { signal } : undefined,
-    );
-    return response.data;
-  }
+  async delete(id: string): Promise<void> {
+    await deleteCategoryEndpoint({ path: { id }, throwOnError: true });
+  },
+};
 
-  public async create(request: CreateCategoryRequest): Promise<Category> {
-    const response = await this.client.post<Category>(
-      API_ENDPOINTS.catalog.categories.root,
-      request,
-    );
-    return response.data;
-  }
-
-  public async update(request: UpdateCategoryRequest): Promise<Category> {
-    const response = await this.client.put<Category>(
-      API_ENDPOINTS.catalog.categories.root,
-      request,
-    );
-    return response.data;
-  }
-
-  public async delete(id: string): Promise<void> {
-    await this.client.delete<void>(API_ENDPOINTS.catalog.categories.byId(id));
-  }
-}
-
-export default new CategoriesApiClient();
+export default categoriesApiClient;

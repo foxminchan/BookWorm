@@ -6,74 +6,64 @@ import type {
 } from "@workspace/types/ordering/buyers";
 import type { PagedResult } from "@workspace/types/shared";
 
-import { HttpHeaders, apiClient, getHeaderValue } from "../client";
-import type ApiClient from "../client";
-import { API_ENDPOINTS } from "../endpoints";
+import { HttpHeaders, getHeaderValue } from "../client";
+import {
+  createBuyerEndpoint,
+  deleteBuyerEndpoint,
+  getBuyerEndpoint,
+  listBuyersEndpoint,
+  updateAddressEndpoint,
+} from "../generated/ordering/sdk.gen";
 
-class BuyersApiClient {
-  private readonly client: ApiClient;
-
-  constructor() {
-    this.client = apiClient;
-  }
-
-  public async list(
+const buyersApiClient = {
+  async list(
     query?: ListBuyersQuery,
     signal?: AbortSignal,
   ): Promise<PagedResult<Buyer>> {
-    const response = await this.client.get<Buyer[]>(
-      API_ENDPOINTS.ordering.buyers.root,
-      {
-        searchParams: query,
-        signal,
-      },
-    );
+    const { data, response } = await listBuyersEndpoint({
+      query: query as never,
+      signal,
+      throwOnError: true,
+    });
 
     return {
-      items: response.data,
+      items: data as Buyer[],
       totalCount: Number(
         getHeaderValue(response.headers, HttpHeaders.PaginationCount) || 0,
       ),
       link: getHeaderValue(response.headers, HttpHeaders.Link),
     };
-  }
+  },
 
-  public async getCurrentBuyer(signal?: AbortSignal): Promise<Buyer> {
-    const response = await this.client.get<Buyer>(
-      API_ENDPOINTS.ordering.buyers.me,
-      signal ? { signal } : undefined,
-    );
-    return response.data;
-  }
+  async getCurrentBuyer(signal?: AbortSignal): Promise<Buyer> {
+    const { data } = await getBuyerEndpoint({
+      query: undefined as never,
+      signal,
+      throwOnError: true,
+    });
+    return data as Buyer;
+  },
 
-  public async get(id: string, signal?: AbortSignal): Promise<Buyer> {
-    const response = await this.client.get<Buyer>(
-      API_ENDPOINTS.ordering.buyers.byId(id),
-      signal ? { signal } : undefined,
-    );
-    return response.data;
-  }
+  async create(request: CreateBuyerRequest): Promise<Buyer> {
+    const { data } = await createBuyerEndpoint({
+      body: request,
+      headers: { [HttpHeaders.RequestId]: crypto.randomUUID() },
+      throwOnError: true,
+    });
+    return data as unknown as Buyer;
+  },
 
-  public async create(request: CreateBuyerRequest): Promise<Buyer> {
-    const response = await this.client.post<Buyer>(
-      API_ENDPOINTS.ordering.buyers.root,
-      request,
-      { headers: { [HttpHeaders.RequestId]: crypto.randomUUID() } },
-    );
-    return response.data;
-  }
+  async updateAddress(request: UpdateAddressRequest): Promise<Buyer> {
+    const { data } = await updateAddressEndpoint({
+      body: request,
+      throwOnError: true,
+    });
+    return data as Buyer;
+  },
 
-  public async updateAddress(request: UpdateAddressRequest): Promise<Buyer> {
-    const response = await this.client.patch<Buyer>(
-      API_ENDPOINTS.ordering.buyers.address,
-      request,
-    );
-    return response.data;
-  }
+  async delete(id: string): Promise<void> {
+    await deleteBuyerEndpoint({ path: { id }, throwOnError: true });
+  },
+};
 
-  public async delete(id: string): Promise<void> {
-    await this.client.delete<void>(API_ENDPOINTS.ordering.buyers.byId(id));
-  }
-}
-
-export default new BuyersApiClient();
+export default buyersApiClient;

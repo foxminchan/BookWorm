@@ -416,3 +416,6 @@ FodyWeavers.xsd
 
 # Copilot coding agent hook audit output
 .github/hooks/audit/
+
+# Generated Hey API OpenAPI client
+src/Clients/packages/api-client/src/generated/

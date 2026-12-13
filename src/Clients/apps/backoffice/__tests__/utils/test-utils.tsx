@@ -6,6 +6,7 @@ import {
   type RenderResult,
   render,
 } from "@testing-library/react";
+import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { vi } from "vitest";
 
 /**
@@ -38,7 +39,9 @@ function AllTheProviders({ children }: Readonly<AllTheProvidersProps>) {
   const queryClient = createTestQueryClient();
 
   return (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <NuqsTestingAdapter hasMemory>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    </NuqsTestingAdapter>
   );
 }
 
