@@ -6,6 +6,7 @@ export {
 export {
   createNotFoundResponse,
   createPreconditionFailedResponse,
+  createProblemDetailsResponse,
   createValidationErrorResponse,
 } from "./http-errors";
 export { mockUrl } from "./url";
