@@ -3,6 +3,7 @@ using BookWorm.Catalog.Features.Books.Create;
 using BookWorm.Catalog.Features.Books.Update;
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Data.CQRS;
+using BookWorm.Chassis.Data.Exceptions;
 using BookWorm.Chassis.Data.Mapper;
 using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 using BookWorm.Chassis.EventBus.Wolverine;
@@ -58,6 +59,8 @@ internal static class Extensions
             // Add exception handlers
             services.AddValidationExceptionHandler();
             services.AddNotFoundExceptionHandler();
+            services.AddDomainExceptionHandler();
+            services.AddConcurrencyExceptionHandler();
             services.AddGlobalExceptionHandler();
             services.AddProblemDetails();
 

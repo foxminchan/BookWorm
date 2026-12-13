@@ -25,6 +25,7 @@ internal static class Extensions
             // Add exception handlers
             services.AddValidationExceptionHandler();
             services.AddNotFoundExceptionHandler();
+            services.AddDomainExceptionHandler();
             services.AddGlobalExceptionHandler();
             services.AddProblemDetails();
 

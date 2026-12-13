@@ -1,8 +1,14 @@
-﻿using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
+﻿using BookWorm.Catalog.Grpc.Services;
+using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Features.Orders.Create;
 using Mediator;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BookWorm.Ordering.UnitTests.Features.Orders.Create;
 
@@ -19,7 +25,7 @@ public sealed class CreateOrderEndpointTests
         // Arrange
         _senderMock
             .Setup(x => x.Send(It.IsAny<CreateOrderCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_orderId);
+            .ReturnsAsync(new CreateOrderResult.Success(_orderId));
 
         // Act
         var result = await _endpoint.HandleAsync(
@@ -29,14 +35,89 @@ public sealed class CreateOrderEndpointTests
         );
 
         // Assert
-        result.ShouldBeOfType<Created<OrderId>>();
-        result.Value.ShouldBe(_orderId);
+        var created = result.Result.ShouldBeOfType<Created<OrderId>>();
+        created.Value.ShouldBe(_orderId);
 
         // Verify the command was sent
         _senderMock.Verify(
             x => x.Send(It.IsAny<CreateOrderCommand>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
+    }
+
+    [Test]
+    public async Task GivenEmptyBasketError_WhenHandlingCreateOrder_ThenShouldReturnUnprocessableEntity()
+    {
+        // Arrange
+        _senderMock
+            .Setup(x => x.Send(It.IsAny<CreateOrderCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new CreateOrderResult.EmptyBasketError(
+                    "Cannot create an order from an empty basket."
+                )
+            );
+
+        // Act
+        var result = await _endpoint.HandleAsync(
+            _senderMock.Object,
+            _linkGenerator,
+            CancellationToken.None
+        );
+
+        // Assert
+        var unprocessable = result.Result.ShouldBeOfType<UnprocessableEntity<ProblemDetails>>();
+        unprocessable.StatusCode.ShouldBe(StatusCodes.Status422UnprocessableEntity);
+        unprocessable.Value?.Detail.ShouldBe("Cannot create an order from an empty basket.");
+    }
+
+    [Test]
+    public async Task GivenBookNotFoundError_WhenHandlingCreateOrder_ThenShouldReturnNotFound()
+    {
+        // Arrange
+        var bookId = Guid.CreateVersion7().ToString();
+        _senderMock
+            .Setup(x => x.Send(It.IsAny<CreateOrderCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CreateOrderResult.BookNotFoundError(bookId));
+
+        // Act
+        var result = await _endpoint.HandleAsync(
+            _senderMock.Object,
+            _linkGenerator,
+            CancellationToken.None
+        );
+
+        // Assert
+        var notFound = result.Result.ShouldBeOfType<NotFound<ProblemDetails>>();
+        notFound.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
+        notFound.Value.ShouldNotBeNull();
+        notFound.Value.Detail.ShouldNotBeNull();
+        notFound.Value.Detail.ShouldContain(bookId);
+    }
+
+    [Test]
+    public async Task GivenBookUnavailableError_WhenHandlingCreateOrder_ThenShouldReturnConflict()
+    {
+        // Arrange
+        var bookId = Guid.CreateVersion7().ToString();
+        _senderMock
+            .Setup(x => x.Send(It.IsAny<CreateOrderCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new CreateOrderResult.BookUnavailableError(bookId, BookStatus.OutOfStock)
+            );
+
+        // Act
+        var result = await _endpoint.HandleAsync(
+            _senderMock.Object,
+            _linkGenerator,
+            CancellationToken.None
+        );
+
+        // Assert
+        var conflict = result.Result.ShouldBeOfType<Conflict<ProblemDetails>>();
+        conflict.StatusCode.ShouldBe(StatusCodes.Status409Conflict);
+        conflict.Value.ShouldNotBeNull();
+        conflict.Value.Detail.ShouldNotBeNull();
+        conflict.Value.Detail.ShouldContain(bookId);
     }
 
     [Test]
@@ -66,7 +147,7 @@ public sealed class CreateOrderEndpointTests
 
         _senderMock
             .Setup(x => x.Send(It.IsAny<CreateOrderCommand>(), cancellationToken))
-            .ReturnsAsync(_orderId);
+            .ReturnsAsync(new CreateOrderResult.Success(_orderId));
 
         // Act
         var result = await _endpoint.HandleAsync(
@@ -76,8 +157,8 @@ public sealed class CreateOrderEndpointTests
         );
 
         // Assert
-        result.ShouldBeOfType<Created<OrderId>>();
-        result.Value.ShouldBe(_orderId);
+        var created = result.Result.ShouldBeOfType<Created<OrderId>>();
+        created.Value.ShouldBe(_orderId);
 
         // Verify the cancellation token was passed
         _senderMock.Verify(
@@ -87,22 +168,34 @@ public sealed class CreateOrderEndpointTests
     }
 
     [Test]
-    public async Task GivenNullPathFromLinkGenerator_WhenHandlingCreateOrder_ThenShouldReturnCreatedWithNullLocation()
+    public void GivenMappedEndpoint_WhenInspectingOpenApiMetadata_ThenShouldExposeAllUnionStatusCodes()
     {
         // Arrange
-        _senderMock
-            .Setup(x => x.Send(It.IsAny<CreateOrderCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_orderId);
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddApiVersioning();
+        builder.Services.AddSingleton(Mock.Of<ISender>());
+        var app = builder.Build();
+        var group = app.NewVersionedApi().MapGroup("/api/v{version:apiVersion}");
 
         // Act
-        var result = await _endpoint.HandleAsync(
-            _senderMock.Object,
-            _linkGenerator,
-            CancellationToken.None
-        );
+        _endpoint.MapEndpoint(group);
+        var endpoint = ((IEndpointRouteBuilder)app)
+            .DataSources.SelectMany(ds => ds.Endpoints)
+            .Single();
+
+        var statusCodes = endpoint
+            .Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>()
+            .Select(m => m.StatusCode)
+            .Distinct()
+            .Order()
+            .ToArray();
 
         // Assert
-        result.ShouldBeOfType<Created<OrderId>>();
-        result.Value.ShouldBe(_orderId);
+        statusCodes.ShouldBe([
+            StatusCodes.Status201Created,
+            StatusCodes.Status404NotFound,
+            StatusCodes.Status409Conflict,
+            StatusCodes.Status422UnprocessableEntity,
+        ]);
     }
 }

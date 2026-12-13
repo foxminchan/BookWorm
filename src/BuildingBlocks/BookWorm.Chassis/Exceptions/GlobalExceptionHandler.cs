@@ -50,31 +50,8 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
                 StatusCodes.Status409Conflict,
                 "The request conflicts with the current state of the resource."
             ),
-            _ when IsDbUpdateConcurrencyException(exception) => (
-                StatusCodes.Status412PreconditionFailed,
-                "The resource was modified by another request. Please retry with the latest version."
-            ),
             _ => (StatusCodes.Status500InternalServerError, "We made a mistake but we are on it!"),
         };
-    }
-
-    private static bool IsDbUpdateConcurrencyException(Exception exception)
-    {
-        for (var type = exception.GetType(); type is not null; type = type.BaseType)
-        {
-            if (
-                string.Equals(
-                    type.FullName,
-                    "Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException",
-                    StringComparison.Ordinal
-                )
-            )
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }
 
