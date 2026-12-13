@@ -1,4 +1,5 @@
 using BookWorm.Chassis.AI.Presidio;
+using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.Chat.Domain.Services;
 using BookWorm.Chat.Infrastructure.Governance;
 
@@ -11,6 +12,8 @@ internal static class Extensions
         public void AddAIInfrastructure()
         {
             var services = builder.Services;
+
+            builder.Configure<ChatHarnessOptions>(ChatHarnessOptions.ConfigurationSection);
 
             builder.AddAIProject().WithLlmModels().WithDecisionModels().WithAITelemetry();
             builder.AddPresidio();

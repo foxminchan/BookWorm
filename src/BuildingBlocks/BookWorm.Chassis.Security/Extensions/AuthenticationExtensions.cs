@@ -32,7 +32,7 @@ public static class AuthenticationExtensions
 
             builder.Services.AddAgentIdentities();
             builder
-                .Services.AddOptions<AgentIdentityOptions>()
+                .Services.AddOptionsWithValidateOnStart<AgentIdentityOptions>()
                 .BindConfiguration(AgentIdentityOptions.ConfigurationSection);
 
             return builder;

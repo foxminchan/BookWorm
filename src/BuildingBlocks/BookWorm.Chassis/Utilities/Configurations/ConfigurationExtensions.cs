@@ -75,8 +75,10 @@ public static class ConfigurationExtensions
                 );
             }
 
-            // Expose the bound options value directly for consumers that depend on TSetting.
-            services.TryAddSingleton(sp => sp.GetRequiredService<IOptions<TSetting>>().Value);
+            if (name is null)
+            {
+                services.TryAddSingleton(sp => sp.GetRequiredService<IOptions<TSetting>>().Value);
+            }
         }
 
         /// <summary>
@@ -95,7 +97,7 @@ public static class ConfigurationExtensions
                 .ValidateDataAnnotations();
 
             // Register the concrete type directly as a singleton instance
-            services.AddSingleton<T>(sp => sp.GetRequiredService<IOptions<T>>().Value);
+            services.TryAddSingleton(sp => sp.GetRequiredService<IOptions<T>>().Value);
 
             return services;
         }

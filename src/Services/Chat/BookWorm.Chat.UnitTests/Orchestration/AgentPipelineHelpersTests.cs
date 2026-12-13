@@ -8,7 +8,6 @@ using BookWorm.Chat.Infrastructure;
 using ElBruno.AI.Decisions;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BookWorm.Chat.UnitTests.Orchestration;
@@ -337,7 +336,6 @@ public sealed class AgentPipelineHelpersTests
             });
 
         var chatClient = innerClientMock.Object.AsBuilder().UseFunctionInvocation().Build(services);
-        var configuration = new ConfigurationBuilder().Build();
 
         var agent = chatClient.CreateGovernedAgent(
             services,
@@ -346,8 +344,7 @@ public sealed class AgentPipelineHelpersTests
             new()
             {
                 AdditionalTools = [deniedTool],
-                ConfigureAgent = inner =>
-                    HarnessProviderFactory.WrapWithTodoLoop(inner, configuration),
+                ConfigureAgent = inner => HarnessProviderFactory.WrapWithTodoLoop(inner, new()),
             }
         );
 

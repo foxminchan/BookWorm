@@ -1,5 +1,6 @@
 using AgentGovernance;
 using AgentGovernance.Policy;
+using BookWorm.Chassis.Utilities.Configurations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -23,10 +24,7 @@ public static class Extensions
         {
             var services = builder.Services;
 
-            services
-                .AddOptionsWithValidateOnStart<AgentGovernanceOptions>()
-                .Bind(builder.Configuration.GetSection(AgentGovernanceOptions.ConfigurationSection))
-                .ValidateDataAnnotations();
+            builder.Configure<AgentGovernanceOptions>(AgentGovernanceOptions.ConfigurationSection);
 
             services.AddSingleton(sp =>
             {

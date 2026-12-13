@@ -1,9 +1,17 @@
 package route
 
 import (
+	"cmp"
 	"encoding/json"
-	"log"
+	"errors"
+	"log/slog"
 	"net/http"
+	"os"
+)
+
+const (
+	appName        = "backoffice"
+	maxReportBytes = 64 << 10
 )
 
 type cspLegacyEnvelope struct {
@@ -15,27 +23,45 @@ type cspLegacyEnvelope struct {
 	} `json:"csp-report"`
 }
 
+var logger = slog.New(slog.NewJSONHandler(os.Stdout, nil))
+
 // POST ingests browser CSP violation reports (legacy csp-report and Reporting API JSON).
 func POST(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+	r.Body = http.MaxBytesReader(w, r.Body, maxReportBytes)
 
 	var raw json.RawMessage
 	if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) {
+			http.Error(w, "CSP report payload too large", http.StatusRequestEntityTooLarge)
+			return
+		}
 		http.Error(w, "Invalid CSP report payload", http.StatusBadRequest)
 		return
 	}
 
 	var legacy cspLegacyEnvelope
-	if err := json.Unmarshal(raw, &legacy); err == nil && legacy.Report.ViolatedDirective != "" {
-		log.Printf(
-			`{"event":"csp_violation","app":"backoffice","documentUri":%q,"blockedUri":%q,"directive":%q}`,
-			legacy.Report.DocumentURI,
-			legacy.Report.BlockedURI,
-			legacy.Report.ViolatedDirective,
-		)
-	} else {
-		log.Printf(`{"event":"csp_violation","app":"backoffice","payload":%s}`, string(raw))
+	if err := json.Unmarshal(raw, &legacy); err == nil {
+		directive := cmp.Or(legacy.Report.ViolatedDirective, legacy.Report.EffectiveDirective)
+		if directive != "" {
+			logger.WarnContext(
+				r.Context(),
+				"csp_violation",
+				slog.String("app", appName),
+				slog.String("documentUri", legacy.Report.DocumentURI),
+				slog.String("blockedUri", legacy.Report.BlockedURI),
+				slog.String("directive", directive),
+			)
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 	}
 
+	logger.WarnContext(
+		r.Context(),
+		"csp_violation",
+		slog.String("app", appName),
+		slog.Any("payload", raw),
+	)
 	w.WriteHeader(http.StatusNoContent)
 }

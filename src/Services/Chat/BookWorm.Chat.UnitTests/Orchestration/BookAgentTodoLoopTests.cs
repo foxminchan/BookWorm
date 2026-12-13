@@ -1,7 +1,6 @@
 using BookWorm.Chat.Infrastructure;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
 
 namespace BookWorm.Chat.UnitTests.Orchestration;
 
@@ -31,7 +30,7 @@ public sealed class BookAgentTodoLoopTests
             }
         );
 
-        var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(innerAgent, BuildConfiguration(5));
+        var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(innerAgent, BuildHarnessOptions(5));
         var session = await loopAgent.CreateSessionAsync();
         await modeProvider.SetModeAsync(session, "plan");
         await AddTodoAsync(todoProvider, innerAgent, session, "Search catalog for sci-fi books");
@@ -61,7 +60,7 @@ public sealed class BookAgentTodoLoopTests
             }
         );
 
-        var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(innerAgent, BuildConfiguration(5));
+        var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(innerAgent, BuildHarnessOptions(5));
         var session = await loopAgent.CreateSessionAsync();
 
         SetupChatClientMock(chatClientMock, async (_, ct) =>
@@ -129,7 +128,7 @@ public sealed class BookAgentTodoLoopTests
             }
         );
 
-        var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(innerAgent, BuildConfiguration(5));
+        var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(innerAgent, BuildHarnessOptions(5));
         var session = await loopAgent.CreateSessionAsync();
         await modeProvider.SetModeAsync(session, "execute");
         await AddTodoAsync(todoProvider, innerAgent, session, "Check reviews for Dune");
@@ -169,7 +168,7 @@ public sealed class BookAgentTodoLoopTests
             }
         );
 
-        var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(innerAgent, BuildConfiguration(2));
+        var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(innerAgent, BuildHarnessOptions(2));
         var session = await loopAgent.CreateSessionAsync();
         await modeProvider.SetModeAsync(session, "execute");
         await AddTodoAsync(todoProvider, innerAgent, session, "Remaining task");
@@ -184,44 +183,19 @@ public sealed class BookAgentTodoLoopTests
     [Test]
     [Arguments(0)]
     [Arguments(-3)]
-    public async Task GivenNonPositiveMaxIterations_WhenWrappingWithTodoLoop_ThenShouldFallbackToDefaultMaxIterations(
+    public void GivenNonPositiveMaxIterations_WhenValidatingChatHarnessOptions_ThenShouldFail(
         int configuredMaxIterations
     )
     {
         // Arrange
-        var (todoProvider, modeProvider) = HarnessProviderFactory.CreatePlanningProviders();
-        var callCount = 0;
-
-        var chatClientMock = CreateChatClientMock(
-            (_, _) =>
-            {
-                callCount++;
-                return new(new ChatMessage(ChatRole.Assistant, $"Pass {callCount}"));
-            }
-        );
-
-        var innerAgent = new ChatClientAgent(
-            chatClientMock.Object,
-            new ChatClientAgentOptions
-            {
-                Name = Constants.Other.Agents.BookAgent,
-                AIContextProviders = [todoProvider, modeProvider],
-            }
-        );
-
-        var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(
-            innerAgent,
-            BuildConfiguration(configuredMaxIterations)
-        );
-        var session = await loopAgent.CreateSessionAsync();
-        await modeProvider.SetModeAsync(session, "execute");
-        await AddTodoAsync(todoProvider, innerAgent, session, "Remaining task");
+        var options = BuildHarnessOptions(configuredMaxIterations);
 
         // Act
-        _ = await loopAgent.RunAsync("Execute plan", session);
+        var result = options.Validate(null, options);
 
         // Assert
-        callCount.ShouldBe(5);
+        result.Failed.ShouldBeTrue();
+        result.FailureMessage.ShouldContain("Loop.MaxIterations");
     }
 
     [Test]
@@ -258,7 +232,7 @@ public sealed class BookAgentTodoLoopTests
             }
         );
 
-        var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(innerAgent, BuildConfiguration(5));
+        var loopAgent = HarnessProviderFactory.WrapWithTodoLoop(innerAgent, BuildHarnessOptions(5));
         var session = await loopAgent.CreateSessionAsync();
         await modeProvider.SetModeAsync(session, "execute");
         await AddTodoAsync(todoProvider, innerAgent, session, "Check reviews for Dune");
@@ -335,15 +309,8 @@ public sealed class BookAgentTodoLoopTests
             );
     }
 
-    private static IConfiguration BuildConfiguration(int maxIterations)
+    private static ChatHarnessOptions BuildHarnessOptions(int maxIterations)
     {
-        return new ConfigurationBuilder()
-            .AddInMemoryCollection(
-                new Dictionary<string, string?>
-                {
-                    ["Chat:Harness:Loop:MaxIterations"] = maxIterations.ToString(),
-                }
-            )
-            .Build();
+        return new() { Loop = new() { MaxIterations = maxIterations } };
     }
 }

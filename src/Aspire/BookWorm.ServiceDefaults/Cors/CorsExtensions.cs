@@ -1,5 +1,5 @@
 using BookWorm.Chassis.Utilities.Configurations;
-using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Net.Http.Headers;
 
 namespace BookWorm.ServiceDefaults.Cors;
@@ -48,38 +48,44 @@ public static class CorsExtensions
             {
                 builder.Configure<CorsSettings>(CorsSettings.ConfigurationSection);
 
-                var corsSettings = builder
-                    .Configuration.GetRequiredSection(CorsSettings.ConfigurationSection)
-                    .Get<CorsSettings>()
-                    ?? throw new InvalidOperationException(
-                        $"Failed to bind CORS settings from configuration section: {CorsSettings.ConfigurationSection}"
-                    );
+                services.AddCors();
 
-                services.AddCors(options =>
-                {
-                    options.AddPolicy(CorsConstants.AllowSpecificCorsPolicy, policyBuilder =>
-                    {
-                        policyBuilder
-                            .WithOrigins(corsSettings.Origins)
-                            .WithHeaders(corsSettings.Headers)
-                            .WithMethods(corsSettings.Methods)
-                            .WithExposedHeaders(
-                                corsSettings.ExposedHeaders.Length > 0
-                                    ? corsSettings.ExposedHeaders
-                                    : _defaultExposedHeaders
+                services
+                    .AddOptions<CorsOptions>()
+                    .Configure<IOptions<CorsSettings>>(
+                        (options, corsOptions) =>
+                        {
+                            var corsSettings = corsOptions.Value;
+
+                            options.AddPolicy(
+                                CorsConstants.AllowSpecificCorsPolicy,
+                                policyBuilder =>
+                                {
+                                    policyBuilder
+                                        .WithOrigins(corsSettings.Origins)
+                                        .WithHeaders(corsSettings.Headers)
+                                        .WithMethods(corsSettings.Methods)
+                                        .WithExposedHeaders(
+                                            corsSettings.ExposedHeaders.Length > 0
+                                                ? corsSettings.ExposedHeaders
+                                                : _defaultExposedHeaders
+                                        );
+
+                                    if (corsSettings.MaxAge is { } maxAge)
+                                    {
+                                        policyBuilder.SetPreflightMaxAge(
+                                            TimeSpan.FromSeconds(maxAge)
+                                        );
+                                    }
+
+                                    if (corsSettings.AllowCredentials)
+                                    {
+                                        policyBuilder.AllowCredentials();
+                                    }
+                                }
                             );
-
-                        if (corsSettings.MaxAge is { } maxAge)
-                        {
-                            policyBuilder.SetPreflightMaxAge(TimeSpan.FromSeconds(maxAge));
                         }
-
-                        if (corsSettings.AllowCredentials)
-                        {
-                            policyBuilder.AllowCredentials();
-                        }
-                    });
-                });
+                    );
             }
 
             return builder;

@@ -13,8 +13,6 @@ internal static class BookAgentRegistration
     private const string RecommendationResearcherDefinitionFile =
         "Agents/Book/recommendation-researcher.yaml";
 
-    private const string FileMemoryRootConfigKey = "Chat:Harness:FileMemory:Root";
-
     extension(IHostApplicationBuilder builder)
     {
         public void AddBookAgent()
@@ -22,7 +20,7 @@ internal static class BookAgentRegistration
             builder.Services.AddSingleton(sp =>
                 HarnessProviderFactory.CreateFoundryMemoryProvider(
                     sp.GetRequiredService<AIProjectClient>(),
-                    sp.GetRequiredService<IConfiguration>(),
+                    sp.GetRequiredService<ChatHarnessOptions>(),
                     sp.GetRequiredService<IHttpContextAccessor>(),
                     sp.GetService<ILoggerFactory>()
                 )
@@ -41,16 +39,12 @@ internal static class BookAgentRegistration
                     .UseAgentPipeline(sp, CompactionPipelineFactory.CreateFull(baseChatClient))
                     .Build(sp);
 
-                var configuration = sp.GetRequiredService<IConfiguration>();
+                var harnessOptions = sp.GetRequiredService<ChatHarnessOptions>();
                 var mcpClient = sp.GetRequiredService<McpClient>();
-                var fileMemoryRoot = configuration.GetValue(
-                    FileMemoryRootConfigKey,
-                    Path.Combine(AppContext.BaseDirectory, "agent-files")
-                );
 
                 var (todoProvider, modeProvider) = HarnessProviderFactory.CreatePlanningProviders();
                 var fileMemoryProvider = HarnessProviderFactory.CreateFileMemoryProvider(
-                    fileMemoryRoot
+                    harnessOptions.FileMemory.Root
                 );
 
                 List<AIContextProvider> contextProviders =
@@ -102,7 +96,7 @@ internal static class BookAgentRegistration
                         ConfigureAgent = agent =>
                             HarnessProviderFactory.WrapWithTodoLoop(
                                 agent,
-                                configuration,
+                                harnessOptions,
                                 sp.GetService<ILoggerFactory>()
                             ),
                     }

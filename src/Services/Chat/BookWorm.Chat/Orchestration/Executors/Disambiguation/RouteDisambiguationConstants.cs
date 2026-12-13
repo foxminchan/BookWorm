@@ -7,6 +7,29 @@ internal static class RouteDisambiguationConstants
     public const string ToolName = "disambiguateRoute";
     public const string PortName = "RouteDisambiguationPort";
 
+    private static readonly (
+        RouteTarget Target,
+        string[] ExactMatches,
+        string[] SubstringMatches
+    )[] _routeMatchers =
+    [
+        (
+            RouteTarget.Book,
+            [Constants.Other.Agents.BookAgent, nameof(RouteTarget.Book), "1"],
+            ["book"]
+        ),
+        (
+            RouteTarget.QA,
+            [Constants.Other.Agents.QAAgent, nameof(RouteTarget.QA), "2"],
+            ["qa", "support", "policy", "policies"]
+        ),
+        (
+            RouteTarget.Rating,
+            [Constants.Other.Agents.RatingAgent, nameof(RouteTarget.Rating), "3"],
+            ["rating", "review"]
+        ),
+    ];
+
     public static IReadOnlyList<RouteDisambiguationOption> DefaultOptions { get; } =
     [
         new(
@@ -46,60 +69,21 @@ internal static class RouteDisambiguationConstants
 
         var normalized = value.Trim();
 
-        if (
-            string.Equals(
-                normalized,
-                Constants.Other.Agents.BookAgent,
-                StringComparison.OrdinalIgnoreCase
-            )
-            || string.Equals(
-                normalized,
-                nameof(RouteTarget.Book),
-                StringComparison.OrdinalIgnoreCase
-            )
-            || normalized.Contains("book", StringComparison.OrdinalIgnoreCase)
-            || normalized == "1"
-        )
+        foreach (var (candidate, exactMatches, substringMatches) in _routeMatchers)
         {
-            target = RouteTarget.Book;
-            return true;
-        }
+            if (
+                !Array.Exists(exactMatches, match =>
+                    string.Equals(normalized, match, StringComparison.OrdinalIgnoreCase)
+                )
+                && !Array.Exists(substringMatches, sub =>
+                    normalized.Contains(sub, StringComparison.OrdinalIgnoreCase)
+                )
+            )
+            {
+                continue;
+            }
 
-        if (
-            string.Equals(
-                normalized,
-                Constants.Other.Agents.QAAgent,
-                StringComparison.OrdinalIgnoreCase
-            )
-            || string.Equals(normalized, nameof(RouteTarget.QA), StringComparison.OrdinalIgnoreCase)
-            || normalized.Contains("qa", StringComparison.OrdinalIgnoreCase)
-            || normalized.Contains("support", StringComparison.OrdinalIgnoreCase)
-            || normalized.Contains("policy", StringComparison.OrdinalIgnoreCase)
-            || normalized.Contains("policies", StringComparison.OrdinalIgnoreCase)
-            || normalized == "2"
-        )
-        {
-            target = RouteTarget.QA;
-            return true;
-        }
-
-        if (
-            string.Equals(
-                normalized,
-                Constants.Other.Agents.RatingAgent,
-                StringComparison.OrdinalIgnoreCase
-            )
-            || string.Equals(
-                normalized,
-                nameof(RouteTarget.Rating),
-                StringComparison.OrdinalIgnoreCase
-            )
-            || normalized.Contains("rating", StringComparison.OrdinalIgnoreCase)
-            || normalized.Contains("review", StringComparison.OrdinalIgnoreCase)
-            || normalized == "3"
-        )
-        {
-            target = RouteTarget.Rating;
+            target = candidate;
             return true;
         }
 

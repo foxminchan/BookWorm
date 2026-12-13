@@ -77,7 +77,7 @@ internal sealed class CreateOrderHandler(
                 decimal? bookPrice = book.PriceSale ?? book.Price;
 
                 orderItems.Add(
-                    new OrderItem(
+                    new(
                         Guid.Parse(book.Id),
                         item.Quantity,
                         Convert.ToDecimal(bookPrice, CultureInfo.InvariantCulture)

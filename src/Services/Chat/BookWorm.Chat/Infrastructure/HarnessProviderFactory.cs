@@ -7,11 +7,6 @@ namespace BookWorm.Chat.Infrastructure;
 
 internal static class HarnessProviderFactory
 {
-    private const string FoundryMemoryStoreNameConfigKey = "Chat:Harness:FoundryMemory:StoreName";
-    private const string DefaultFoundryMemoryStoreName = "bookworm-book-agent-session-memories";
-    private const string LoopMaxIterationsConfigKey = "Chat:Harness:Loop:MaxIterations";
-    private const int DefaultLoopMaxIterations = 5;
-
     private static readonly string[] _sharedSkillAndHandoffTools =
     [
         "load_skill",
@@ -65,27 +60,21 @@ internal static class HarnessProviderFactory
 
     public static AIAgent WrapWithTodoLoop(
         AIAgent innerAgent,
-        IConfiguration configuration,
+        ChatHarnessOptions harnessOptions,
         ILoggerFactory? loggerFactory = null
     )
     {
         ArgumentNullException.ThrowIfNull(innerAgent);
-        ArgumentNullException.ThrowIfNull(configuration);
-
-        var maxIterations = configuration.GetValue(
-            LoopMaxIterationsConfigKey,
-            DefaultLoopMaxIterations
-        );
-
-        if (maxIterations <= 0)
-        {
-            maxIterations = DefaultLoopMaxIterations;
-        }
+        ArgumentNullException.ThrowIfNull(harnessOptions);
 
         return new LoopAgent(
             innerAgent,
             [new BookAgentTodoLoopEvaluator()],
-            new() { MaxIterations = maxIterations, ExcludeOnBehalfOfMessages = true },
+            new()
+            {
+                MaxIterations = harnessOptions.Loop.MaxIterations,
+                ExcludeOnBehalfOfMessages = true,
+            },
             loggerFactory
         );
     }
@@ -124,23 +113,18 @@ internal static class HarnessProviderFactory
 
     public static FoundryMemoryProvider CreateFoundryMemoryProvider(
         AIProjectClient projectClient,
-        IConfiguration configuration,
+        ChatHarnessOptions harnessOptions,
         IHttpContextAccessor httpContextAccessor,
         ILoggerFactory? loggerFactory = null
     )
     {
         ArgumentNullException.ThrowIfNull(projectClient);
-        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(harnessOptions);
         ArgumentNullException.ThrowIfNull(httpContextAccessor);
-
-        var memoryStoreName = configuration.GetValue(
-            FoundryMemoryStoreNameConfigKey,
-            DefaultFoundryMemoryStoreName
-        );
 
         return new(
             projectClient,
-            memoryStoreName,
+            harnessOptions.FoundryMemory.StoreName,
             _ => new(new(httpContextAccessor.ResolveUserScope())),
             new()
             {

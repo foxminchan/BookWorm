@@ -14,18 +14,5 @@ internal static class DomainToDtoMapper
                 [.. model.OrderItems.Select(x => new OrderItemDto(x.Id, x.Quantity, x.Price))]
             );
         }
-
-        private OrderDto ToOrderDto()
-        {
-            return new(model.Id, model.CreatedAt, model.TotalPrice, model.Status);
-        }
-    }
-
-    extension(IReadOnlyList<Order> models)
-    {
-        public IReadOnlyList<OrderDto> ToOrderDtos()
-        {
-            return [.. models.Select(x => x.ToOrderDto())];
-        }
     }
 }

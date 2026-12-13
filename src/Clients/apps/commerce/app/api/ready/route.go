@@ -1,13 +1,20 @@
 package route
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
+	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
-	"sync"
 	"time"
+)
+
+const (
+	probeTimeout       = 3 * time.Second
+	maxProbeDrainBytes = 4 << 10
 )
 
 type checkResult struct {
@@ -17,67 +24,73 @@ type checkResult struct {
 	Reason     string `json:"reason,omitempty"`
 }
 
-var probeClient = &http.Client{
-	Timeout: 3 * time.Second,
+type readyResponse struct {
+	Status string                 `json:"status"`
+	Checks map[string]checkResult `json:"checks"`
 }
+
+var (
+	logger = slog.New(slog.NewJSONHandler(os.Stdout, nil))
+
+	probeClient = &http.Client{
+		Timeout: probeTimeout,
+	}
+)
 
 func resolveGatewayURL() string {
-	if v := strings.TrimSpace(os.Getenv("NEXT_PUBLIC_GATEWAY_HTTPS")); v != "" {
-		return strings.TrimRight(v, "/")
-	}
-	if v := strings.TrimSpace(os.Getenv("NEXT_PUBLIC_GATEWAY_HTTP")); v != "" {
-		return strings.TrimRight(v, "/")
-	}
-	return ""
+	raw := cmp.Or(
+		strings.TrimSpace(os.Getenv("NEXT_PUBLIC_GATEWAY_HTTPS")),
+		strings.TrimSpace(os.Getenv("NEXT_PUBLIC_GATEWAY_HTTP")),
+	)
+	return strings.TrimRight(raw, "/")
 }
 
-func probeEndpoint(ctx context.Context, url string) checkResult {
+func probeEndpoint(ctx context.Context, targetURL string) checkResult {
 	start := time.Now()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
 	if err != nil {
-		return checkResult{Status: "unhealthy", Reason: err.Error()}
+		logger.WarnContext(ctx, "failed to build readiness probe request", "error", err)
+		return checkResult{Status: "unhealthy", Reason: "invalid gateway url"}
 	}
 
 	resp, err := probeClient.Do(req)
 	latency := time.Since(start).Milliseconds()
 	if err != nil {
-		return checkResult{Status: "unhealthy", LatencyMs: latency, Reason: err.Error()}
+		logger.WarnContext(ctx, "readiness probe request failed", "latencyMs", latency, "error", err)
+		return checkResult{Status: "unhealthy", LatencyMs: latency, Reason: "gateway unreachable"}
 	}
-	defer resp.Body.Close()
+	defer func() {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxProbeDrainBytes))
+		if closeErr := resp.Body.Close(); closeErr != nil {
+			logger.WarnContext(ctx, "failed to close readiness probe response body", "error", closeErr)
+		}
+	}()
 
-	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+	if resp.StatusCode >= http.StatusOK && resp.StatusCode < http.StatusMultipleChoices {
 		return checkResult{Status: "ok", StatusCode: resp.StatusCode, LatencyMs: latency}
 	}
-	return checkResult{Status: "unhealthy", StatusCode: resp.StatusCode, LatencyMs: latency}
+	return checkResult{
+		Status:     "unhealthy",
+		StatusCode: resp.StatusCode,
+		LatencyMs:  latency,
+		Reason:     "unexpected gateway status",
+	}
 }
 
 // GET checks downstream readiness (YARP gateway) for Aspire and container orchestration.
 func GET(w http.ResponseWriter, r *http.Request) {
-	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), probeTimeout)
 	defer cancel()
 
-	checks := make(map[string]checkResult)
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-
-	gatewayURL := resolveGatewayURL()
-	if gatewayURL == "" {
+	checks := make(map[string]checkResult, 1)
+	if gatewayURL := resolveGatewayURL(); gatewayURL == "" {
 		checks["gateway"] = checkResult{
 			Status: "skipped",
 			Reason: "gateway URL not configured",
 		}
 	} else {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			res := probeEndpoint(ctx, gatewayURL+"/health")
-			mu.Lock()
-			checks["gateway"] = res
-			mu.Unlock()
-		}()
+		checks["gateway"] = probeEndpoint(ctx, gatewayURL+"/health")
 	}
-
-	wg.Wait()
 
 	overall := "ok"
 	statusCode := http.StatusOK
@@ -89,11 +102,21 @@ func GET(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	payload, err := json.Marshal(readyResponse{
+		Status: overall,
+		Checks: checks,
+	})
+	if err != nil {
+		logger.ErrorContext(ctx, "failed to marshal readiness response", "error", err)
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(statusCode)
-	_ = json.NewEncoder(w).Encode(map[string]any{
-		"status": overall,
-		"checks": checks,
-	})
+	if _, err := w.Write(payload); err != nil {
+		logger.ErrorContext(ctx, "failed to write readiness response", "error", err)
+	}
 }

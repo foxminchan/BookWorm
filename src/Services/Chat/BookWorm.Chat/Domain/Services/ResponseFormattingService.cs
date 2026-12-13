@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text.RegularExpressions;
 using BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
 
@@ -5,6 +6,10 @@ namespace BookWorm.Chat.Domain.Services;
 
 public static partial class ResponseFormattingService
 {
+    private static readonly SearchValues<char> _terminalPunctuation = SearchValues.Create(
+        ".!?\")*_`|]:>"
+    );
+
     [GeneratedRegex(@"\n{3,}")]
     private static partial Regex ExcessiveNewlinesRegex();
 
@@ -28,23 +33,7 @@ public static partial class ResponseFormattingService
             return AssistantResponse.Fallback();
         }
 
-        if (
-            content[^1]
-            is not (
-                '.'
-                or '!'
-                or '?'
-                or '"'
-                or ')'
-                or '*'
-                or '_'
-                or '`'
-                or '|'
-                or ']'
-                or ':'
-                or '>'
-            )
-        )
+        if (!_terminalPunctuation.Contains(content[^1]))
         {
             content += ".";
         }
