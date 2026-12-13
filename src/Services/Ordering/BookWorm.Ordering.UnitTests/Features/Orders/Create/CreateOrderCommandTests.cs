@@ -3,7 +3,6 @@ using System.Security.Claims;
 using BookWorm.Basket.Grpc.Services;
 using BookWorm.Catalog.Grpc.Services;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
-using BookWorm.Ordering.Domain.Exceptions;
 using BookWorm.Ordering.Extensions;
 using BookWorm.Ordering.Features.Orders.Create;
 using BookWorm.Ordering.Grpc.Services.Basket;
@@ -158,7 +157,8 @@ public sealed class CreateOrderCommandTests
         var result = await _handler.Handle(_command, cts.Token);
 
         // Assert
-        result.ShouldBe(expectedOrder.Id);
+        var success = result.ShouldBeOfType<CreateOrderResult.Success>();
+        success.OrderId.ShouldBe(expectedOrder.Id);
         _repositoryMock.Verify(
             x =>
                 x.AddAsync(
@@ -197,7 +197,7 @@ public sealed class CreateOrderCommandTests
     }
 
     [Test]
-    public async Task GivenEmptyBasket_WhenCreatingOrder_ThenShouldThrowOrderingDomainException()
+    public async Task GivenEmptyBasket_WhenCreatingOrder_ThenShouldReturnEmptyBasketError()
     {
         // Arrange
         var lockHandle = new object();
@@ -222,11 +222,11 @@ public sealed class CreateOrderCommandTests
             .ReturnsAsync(new GetBasketResponse { Id = _userId });
 
         // Act
-        var act = async () => await _handler.Handle(_command, CancellationToken.None);
+        var result = await _handler.Handle(_command, CancellationToken.None);
 
         // Assert
-        var exception = await act.ShouldThrowAsync<OrderingDomainException>();
-        exception.Message.ShouldBe("Cannot create an order from an empty basket.");
+        var error = result.ShouldBeOfType<CreateOrderResult.EmptyBasketError>();
+        error.Message.ShouldBe("Cannot create an order from an empty basket.");
         _repositoryMock.Verify(
             x => x.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
             Times.Never
@@ -234,7 +234,60 @@ public sealed class CreateOrderCommandTests
     }
 
     [Test]
-    public async Task GivenOutOfStockBook_WhenCreatingOrder_ThenShouldThrowOrderingDomainException()
+    public async Task GivenMissingBook_WhenCreatingOrder_ThenShouldReturnBookNotFoundError()
+    {
+        // Arrange
+        var lockHandle = new object();
+        var bookId = Guid.CreateVersion7().ToString();
+
+        _distributedLockerMock
+            .Setup(x =>
+                x.AcquireLockAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<TimeSpan>(),
+                    It.IsAny<ILogger>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(lockHandle);
+
+        _basketServiceMock
+            .Setup(x => x.GetBasket(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new GetBasketResponse
+                {
+                    Id = _userId,
+                    Items =
+                    {
+                        new Item { Id = bookId, Quantity = 1 },
+                    },
+                }
+            );
+
+        _bookServiceMock
+            .Setup(x =>
+                x.GetBooksByIdsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(new GetBooksResponse());
+
+        // Act
+        var result = await _handler.Handle(_command, CancellationToken.None);
+
+        // Assert
+        var error = result.ShouldBeOfType<CreateOrderResult.BookNotFoundError>();
+        error.BookId.ShouldBe(bookId);
+        _repositoryMock.Verify(
+            x => x.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GivenOutOfStockBook_WhenCreatingOrder_ThenShouldReturnBookUnavailableError()
     {
         // Arrange
         var lockHandle = new object();
@@ -289,11 +342,12 @@ public sealed class CreateOrderCommandTests
             );
 
         // Act
-        var act = async () => await _handler.Handle(_command, CancellationToken.None);
+        var result = await _handler.Handle(_command, CancellationToken.None);
 
         // Assert
-        var exception = await act.ShouldThrowAsync<OrderingDomainException>();
-        exception.Message.ShouldContain("is not available for purchase");
+        var error = result.ShouldBeOfType<CreateOrderResult.BookUnavailableError>();
+        error.BookId.ShouldBe(bookId);
+        error.Status.ShouldBe(BookStatus.OutOfStock);
         _repositoryMock.Verify(
             x => x.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
             Times.Never

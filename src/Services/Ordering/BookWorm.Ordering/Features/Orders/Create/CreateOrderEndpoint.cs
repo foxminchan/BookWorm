@@ -3,7 +3,17 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BookWorm.Ordering.Features.Orders.Create;
 
-internal sealed class CreateOrderEndpoint : IEndpoint<Created<OrderId>, ISender, LinkGenerator>
+internal sealed class CreateOrderEndpoint
+    : IEndpoint<
+        Results<
+            Created<OrderId>,
+            UnprocessableEntity<ProblemDetails>,
+            NotFound<ProblemDetails>,
+            Conflict<ProblemDetails>
+        >,
+        ISender,
+        LinkGenerator
+    >
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
@@ -18,7 +28,6 @@ internal sealed class CreateOrderEndpoint : IEndpoint<Created<OrderId>, ISender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(sender, linker, cancellationToken)
             )
-            .ProducesPost<OrderId>(false)
             .WithIdempotency()
             .WithTags(nameof(Order))
             .WithName(nameof(CreateOrderEndpoint))
@@ -30,7 +39,14 @@ internal sealed class CreateOrderEndpoint : IEndpoint<Created<OrderId>, ISender,
             .RequirePerUserRateLimit();
     }
 
-    public async Task<Created<OrderId>> HandleAsync(
+    public async Task<
+        Results<
+            Created<OrderId>,
+            UnprocessableEntity<ProblemDetails>,
+            NotFound<ProblemDetails>,
+            Conflict<ProblemDetails>
+        >
+    > HandleAsync(
         ISender request,
         LinkGenerator linker,
         CancellationToken cancellationToken = default
@@ -38,8 +54,37 @@ internal sealed class CreateOrderEndpoint : IEndpoint<Created<OrderId>, ISender,
     {
         var result = await request.Send(new CreateOrderCommand(), cancellationToken);
 
-        var path = linker.GetPathByName(nameof(GetOrderEndpoint), new { id = result });
-
-        return TypedResults.Created(path, result);
+        return result switch
+        {
+            CreateOrderResult.Success success => TypedResults.Created(
+                linker.GetPathByName(nameof(GetOrderEndpoint), new { id = success.OrderId }),
+                success.OrderId
+            ),
+            CreateOrderResult.EmptyBasketError error => TypedResults.UnprocessableEntity(
+                new ProblemDetails
+                {
+                    Title = "Cannot create order.",
+                    Detail = error.Message,
+                    Status = StatusCodes.Status422UnprocessableEntity,
+                }
+            ),
+            CreateOrderResult.BookNotFoundError error => TypedResults.NotFound(
+                new ProblemDetails
+                {
+                    Title = "Book not found.",
+                    Detail = $"Book with id {error.BookId} not found.",
+                    Status = StatusCodes.Status404NotFound,
+                }
+            ),
+            CreateOrderResult.BookUnavailableError error => TypedResults.Conflict(
+                new ProblemDetails
+                {
+                    Title = "Book is not available for purchase.",
+                    Detail =
+                        $"Book '{error.BookId}' is not available for purchase (status: {error.Status}).",
+                    Status = StatusCodes.Status409Conflict,
+                }
+            ),
+        };
     }
 }

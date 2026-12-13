@@ -2,6 +2,7 @@ using System.Security.Claims;
 using BookWorm.Chassis.Caching;
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Data.EF;
+using BookWorm.Chassis.Data.Exceptions;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 using BookWorm.Chassis.EventBus.Idempotency;
@@ -57,6 +58,8 @@ internal static class Extensions
             // Add exception handlers
             services.AddValidationExceptionHandler();
             services.AddNotFoundExceptionHandler();
+            services.AddDomainExceptionHandler();
+            services.AddConcurrencyExceptionHandler();
             services.AddGlobalExceptionHandler();
             services.AddProblemDetails();
 

@@ -1,12 +1,11 @@
 using System.Globalization;
 using BookWorm.Catalog.Grpc.Services;
-using BookWorm.Chassis.Utilities.Guards;
 using BookWorm.Ordering.Extensions;
 using ZiggyCreatures.Caching.Fusion.Locking.Distributed;
 
 namespace BookWorm.Ordering.Features.Orders.Create;
 
-public sealed record CreateOrderCommand : ICommand<OrderId>;
+public sealed record CreateOrderCommand : ICommand<CreateOrderResult>;
 
 internal sealed class CreateOrderHandler(
     IOrderRepository repository,
@@ -15,11 +14,11 @@ internal sealed class CreateOrderHandler(
     ILogger<CreateOrderHandler> logger,
     IBasketService basketService,
     IBookService bookService
-) : ICommandHandler<CreateOrderCommand, OrderId>
+) : ICommandHandler<CreateOrderCommand, CreateOrderResult>
 {
     private const string CacheName = "ordering";
 
-    public async ValueTask<OrderId> Handle(
+    public async ValueTask<CreateOrderResult> Handle(
         CreateOrderCommand request,
         CancellationToken cancellationToken
     )
@@ -50,7 +49,9 @@ internal sealed class CreateOrderHandler(
 
             if (basketItems.Items.Count == 0)
             {
-                throw new OrderingDomainException("Cannot create an order from an empty basket.");
+                return new CreateOrderResult.EmptyBasketError(
+                    "Cannot create an order from an empty basket."
+                );
             }
 
             var response = await bookService.GetBooksByIdsAsync(
@@ -60,36 +61,35 @@ internal sealed class CreateOrderHandler(
 
             var booksById = response?.Books.ToDictionary(b => b.Id) ?? [];
 
-            List<OrderItem> orderItems =
-            [
-                .. basketItems.Items.Select(item =>
+            List<OrderItem> orderItems = [];
+            foreach (var item in basketItems.Items)
+            {
+                if (!booksById.TryGetValue(item.Id, out var book))
                 {
-                    booksById.TryGetValue(item.Id, out var book);
+                    return new CreateOrderResult.BookNotFoundError(item.Id);
+                }
 
-                    Guard.Against.NotFound(book, item.Id);
+                if (book.Status != BookStatus.InStock)
+                {
+                    return new CreateOrderResult.BookUnavailableError(book.Id, book.Status);
+                }
 
-                    if (book.Status != BookStatus.InStock)
-                    {
-                        throw new OrderingDomainException(
-                            $"Book '{book.Id}' is not available for purchase (status: {book.Status})."
-                        );
-                    }
+                decimal? bookPrice = book.PriceSale ?? book.Price;
 
-                    decimal? bookPrice = book.PriceSale ?? book.Price;
-
-                    return new OrderItem(
+                orderItems.Add(
+                    new OrderItem(
                         Guid.Parse(book.Id),
                         item.Quantity,
                         Convert.ToDecimal(bookPrice, CultureInfo.InvariantCulture)
-                    );
-                }),
-            ];
+                    )
+                );
+            }
 
             var order = new Order(userId, null, orderItems);
 
             var result = await repository.AddAsync(order, cancellationToken);
             await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
-            return result.Id;
+            return new CreateOrderResult.Success(result.Id);
         }
         finally
         {
