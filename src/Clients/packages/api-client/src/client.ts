@@ -104,6 +104,45 @@ export function isPreconditionFailedError(error: unknown): boolean {
   return isHTTPError(error) && error.response.status === 412;
 }
 
+export type ProblemDetails = {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  errors?: Record<string, string[]>;
+};
+
+export async function parseProblemDetails(
+  error: unknown,
+): Promise<ProblemDetails | null> {
+  if (!isHTTPError(error)) {
+    return null;
+  }
+
+  try {
+    const data = await error.response.clone().json();
+    return data && typeof data === "object" ? (data as ProblemDetails) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getProblemDetailsMessage(
+  error: unknown,
+  fallback: string,
+): Promise<string> {
+  const problem = await parseProblemDetails(error);
+  if (problem?.detail) {
+    return problem.detail;
+  }
+
+  if (problem?.title) {
+    return problem.title;
+  }
+
+  return fallback;
+}
+
 export default class ApiClient {
   private readonly client: KyInstance;
   private tokenProvider: AccessTokenProvider | null = null;

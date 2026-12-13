@@ -13,6 +13,7 @@ import { MOCK_USER_ID, basketStore } from "../../basket/data";
 import {
   createCorsHeaders,
   createPreflightResponse,
+  createProblemDetailsResponse,
   mockUrl,
 } from "../../helpers/index";
 import { ordersStoreManager } from "./data";
@@ -174,9 +175,16 @@ export const ordersHandlers = [
   }),
 
   http.post(mockUrl(API_ENDPOINTS.ordering.orders.root), () => {
-    const order = ordersStoreManager.create([
-      { id: "mock-item", quantity: 1, price: 29.99, name: "Mock Book" },
-    ]);
+    const basket = basketStore.get(MOCK_USER_ID);
+    if (!basket || basket.items.length === 0) {
+      return createProblemDetailsResponse(
+        422,
+        "Cannot create order.",
+        "Cannot create an order from an empty basket.",
+      );
+    }
+
+    const order = ordersStoreManager.create(basket.items);
     basketStore.delete(MOCK_USER_ID);
 
     const headers = new Headers();

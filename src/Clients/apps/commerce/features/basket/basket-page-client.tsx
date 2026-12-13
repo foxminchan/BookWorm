@@ -5,8 +5,9 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useAtomValue } from "jotai";
-import { ShoppingBag } from "lucide-react";
+import { AlertCircle, ShoppingBag } from "lucide-react";
 
+import { getProblemDetailsMessage } from "@workspace/api-client/client";
 import useBasket from "@workspace/api-hooks/basket/useBasket";
 import useDeleteBasket from "@workspace/api-hooks/basket/useDeleteBasket";
 import useUpdateBasket from "@workspace/api-hooks/basket/useUpdateBasket";
@@ -19,6 +20,11 @@ import { EmptyState } from "@workspace/storefront-shell/components/empty-state";
 import { RemoveItemDialog } from "@workspace/storefront-shell/components/remove-item-dialog";
 import { DEFAULT_SHIPPING_COST } from "@workspace/storefront-shell/config/app-config";
 import type { BasketItem } from "@workspace/types/basket";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@workspace/ui/components/alert";
 
 import BasketLoadingSkeleton from "@/components/loading-skeleton";
 import BasketHeader from "@/features/basket/basket-header";
@@ -41,6 +47,7 @@ export default function BasketPageClient() {
   );
   const [showRemoveDialog, setShowRemoveDialog] = useState(false);
   const [itemsToRemove, setItemsToRemove] = useState<BasketItem[]>([]);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const router = useRouter();
   const updateBasket = useUpdateBasket();
   const deleteBasket = useDeleteBasket();
@@ -150,9 +157,18 @@ export default function BasketPageClient() {
   const handleCheckout = () => {
     if (!basket?.id) return;
 
+    setCheckoutError(null);
     createOrder.mutate(basket.id, {
       onSuccess: (orderId) => {
         router.push(`/checkout/confirmation?orderId=${orderId}`);
+      },
+      onError: (error) => {
+        void getProblemDetailsMessage(
+          error,
+          "Unable to place your order. Please try again.",
+        ).then((message) => {
+          setCheckoutError(message);
+        });
       },
     });
   };
@@ -174,6 +190,14 @@ export default function BasketPageClient() {
           onSaveChanges={saveAllQuantities}
           onClearBasket={clearBasket}
         />
+
+        {checkoutError && (
+          <Alert variant="destructive" className="mb-6">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Checkout Failed</AlertTitle>
+            <AlertDescription>{checkoutError}</AlertDescription>
+          </Alert>
+        )}
 
         {items.length > 0 ? (
           <div className="mx-auto grid max-w-5xl grid-cols-1 gap-12 lg:grid-cols-12">

@@ -44,3 +44,22 @@ export function createPreconditionFailedResponse(
     { status: 412 },
   );
 }
+
+/**
+ * Create an RFC 9110 Problem Details response for domain/business errors (e.g., 404, 409, 422).
+ */
+export function createProblemDetailsResponse(
+  status: number,
+  title: string,
+  detail?: string,
+) {
+  return HttpResponse.json(
+    {
+      title,
+      detail,
+      status,
+      traceId: generateTraceId(),
+    },
+    { status },
+  );
+}
