@@ -7,6 +7,9 @@ export default defineConfig(
     input: `./specs/${service}.openapi.yaml`,
     output: {
       path: `./src/generated/${service}`,
+      module: {
+        extension: null,
+      },
     },
     plugins: [
       {

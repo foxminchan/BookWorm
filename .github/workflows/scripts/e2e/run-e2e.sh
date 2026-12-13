@@ -91,6 +91,8 @@ case "$app" in
     px_log="$(mktemp "${RUNNER_TEMP:-/tmp}/microfrontends-proxy.XXXXXX.log")"
     logs+=("$sf_log" "$cm_log" "$px_log")
 
+    ./node_modules/.bin/turbo run generate --filter=@workspace/api-client
+
     bun run --cwd apps/storefront dev -- --port "$storefront_port" > "$sf_log" 2>&1 &
     pids+=($!)
 

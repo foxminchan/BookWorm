@@ -102,7 +102,7 @@
       "persistent": true
     },
     "test:e2e": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "^generate"],
       "outputs": ["test-results/**", ".features-gen/**", "allure-results/**"],
       "inputs": ["$TURBO_DEFAULT$", "e2e/**", "playwright.config.ts"],
       "passThroughEnv": [
@@ -117,7 +117,7 @@
       ]
     },
     "test:e2e:headed": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "^generate"],
       "cache": false,
       "outputs": ["test-results/**", "allure-results/**"],
       "passThroughEnv": [
@@ -141,7 +141,7 @@
       ]
     },
     "test:e2e:ci": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "^generate"],
       "outputs": ["test-results/**", ".features-gen/**", "allure-results/**"],
       "inputs": ["$TURBO_DEFAULT$", "e2e/**", "playwright.config.ts"],
       "passThroughEnv": [
