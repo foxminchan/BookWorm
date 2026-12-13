@@ -21,76 +21,76 @@ sidebar:
   badge: "PUT"
 ---
 
-`UpdateBook` replaces the full metadata, pricing, relationships, and optional cover image of an existing book in [[service|catalog-api]] (`PUT /catalog/api/v1/books`) from a `multipart/form-data` payload and returns `204 No Content`. Callers can supply an `If-Match` header with the book's `ETag` to enforce optimistic concurrency control.
+`UpdateBook` replaces the full metadata, price, relationships, and optional cover image of a book in [[service|catalog-api]] (`PUT /catalog/api/v1/books`) from a `multipart/form-data` payload and returns `204 No Content`. Callers can supply an `If-Match` header with the book's `ETag` to enforce optimistic concurrency control.
 
 ## Overview
 
-| Property                           | Value                                                                                                                                                                          |
-| :--------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                | Catalog                                                                                                                                                                        |
-| **Owner Service**                  | [[service\|catalog-api]]                                                                                                                                                       |
-| **Protocol / Format**              | HTTP `PUT`, `multipart/form-data` request, empty response (`204 No Content`)                                                                                                   |
-| **Gateway Endpoint**               | `PUT /catalog/api/v1/books` (service path `/api/v1/books`)                                                                                                                     |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)                                                   |
-| **Idempotency / Concurrency**      | Optional `If-Match` ETag header for optimistic concurrency (`412 Precondition Failed` on mismatch). Idempotent when you resubmit identical fields without a new `image` upload |
-| **Rate Limit / Caching**           | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates book, summary, list, and search caches                             |
-| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                                     |
+| Property                             | Value                                                                                                                                                                            |
+| :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | Catalog                                                                                                                                                                          |
+| **Owner Service**                    | [[service\|catalog-api]]                                                                                                                                                         |
+| **Protocol and Format**              | HTTP `PUT`, `multipart/form-data` request, empty response (`204 No Content`)                                                                                                     |
+| **Gateway Endpoint**                 | `PUT /catalog/api/v1/books` (service path `/api/v1/books`)                                                                                                                       |
+| **Authentication and Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)                                                     |
+| **Idempotency and Concurrency**      | Optional `If-Match` ETag header for optimistic concurrency (`412 Precondition Failed` on mismatch). Idempotent when you send identical fields again without a new `image` upload |
+| **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates book, summary, list, and search cache                                |
+| **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                                                                       |
 
 :::note
-`PUT /catalog/api/v1/books` is a **full replacement**, not a partial patch. Every request requires `id`, `name`, `price`, `categoryId`, `publisherId`, and `authorIds`. Omitting optional fields (`description`, `priceSale`) overwrites them with their defaults (`""` and `null`).
+`PUT /catalog/api/v1/books` is a **full replacement**, not a partial patch. Every request requires `id`, `name`, `price`, `categoryId`, `publisherId`, and `authorIds`. If you omit optional fields (`description`, `priceSale`), [[service|catalog-api]] overwrites them with their defaults (`""` and `null`).
 :::
 
-## Request & Response Contract
+## Request and Response Contract
 
 ### Request Headers
 
 | Name            | Type     | Required | Constraints                                                                                            | Description                                             |
 | :-------------- | :------- | :------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------ |
-| `Authorization` | `string` | Yes      | `Bearer <access-token>`                                                                                | Entra ID JWT satisfying the `business_user` policy      |
+| `Authorization` | `string` | Yes      | `Bearer <access-token>`                                                                                | Entra ID JWT that satisfies the `business_user` policy  |
 | `If-Match`      | `string` | No       | Strong (`"<row-version>"`) or weak (`W/"<row-version>"`) unsigned integer ETag from [[query\|GetBook]] | Expected row version for optimistic concurrency control |
 
 ### Request Form Fields (`multipart/form-data`)
 
-| Name            | Type                  | Required | Constraints                                                                                                                                              | Description                                                                          |
-| :-------------- | :-------------------- | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
-| `id`            | `string` (`uuid`)     | Yes      | Non-empty UUID                                                                                                                                           | Identifier of the book to replace                                                    |
-| `name`          | `string`              | Yes      | Non-empty, max `50` characters                                                                                                                           | Book title                                                                           |
-| `description`   | `string`              | No       | Default `""`, max `500` characters                                                                                                                       | Book summary text. Omitting this field clears the stored description                 |
-| `price`         | `number`              | Yes      | Strictly `> 0` (`numeric(18,2)`)                                                                                                                         | Regular catalog price                                                                |
-| `priceSale`     | `number \| null`      | No       | When provided: strictly `> 0` and `<= price`                                                                                                             | Optional promotional sale price. Omitting this field clears any existing sale price  |
-| `categoryId`    | `string` (`uuid`)     | Yes      | Non-empty UUID. Must reference an existing category                                                                                                      | Category identifier                                                                  |
-| `publisherId`   | `string` (`uuid`)     | Yes      | Non-empty UUID. Must reference an existing publisher                                                                                                     | Publisher identifier                                                                 |
-| `authorIds`     | `string[]` (`uuid[]`) | Yes      | Non-empty array (`>= 1` UUID). Repeat `authorIds` form fields for multiple authors                                                                       | Complete replacement list of author identifiers                                      |
-| `image`         | `string` (`binary`)   | No       | Max `1,048,576` bytes (1 MB). Accepts `image/jpeg` (`.jpg`, `.jpeg`), `image/png` (`.png`), or `image/webp` (`.webp`). Extension must match content type | Optional cover image upload replacing the stored cover URN                           |
-| `isRemoveImage` | `boolean`             | No       | Default `false`                                                                                                                                          | When `true`, clears the stored cover image reference (takes precedence over `image`) |
+| Name            | Type                  | Required | Constraints                                                                                                                                              | Description                                                                           |
+| :-------------- | :-------------------- | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| `id`            | `string` (`uuid`)     | Yes      | Non-empty UUID                                                                                                                                           | Identifier of the book to replace                                                     |
+| `name`          | `string`              | Yes      | Non-empty, max `50` characters                                                                                                                           | Book title                                                                            |
+| `description`   | `string`              | No       | Default `""`, max `500` characters                                                                                                                       | Book summary text. If omitted, [[service\|catalog-api]] clears the stored description |
+| `price`         | `number`              | Yes      | Strictly `> 0` (`numeric(18,2)`)                                                                                                                         | Regular catalog price                                                                 |
+| `priceSale`     | `number \| null`      | No       | When supplied: strictly `> 0` and `<= price`                                                                                                             | Optional sale price. If omitted, [[service\|catalog-api]] clears any sale price       |
+| `categoryId`    | `string` (`uuid`)     | Yes      | Non-empty UUID. Must reference an active category                                                                                                        | Category identifier                                                                   |
+| `publisherId`   | `string` (`uuid`)     | Yes      | Non-empty UUID. Must reference an active publisher                                                                                                       | Publisher identifier                                                                  |
+| `authorIds`     | `string[]` (`uuid[]`) | Yes      | Non-empty array (`>= 1` UUID). Repeat `authorIds` form fields for multiple authors                                                                       | Complete replacement list of author identifiers                                       |
+| `image`         | `string` (`binary`)   | No       | Max `1,048,576` bytes (1 MB). Accepts `image/jpeg` (`.jpg`, `.jpeg`), `image/png` (`.png`), or `image/webp` (`.webp`). Extension must match content type | Optional cover image upload that replaces the stored cover URN                        |
+| `isRemoveImage` | `boolean`             | No       | Default `false`                                                                                                                                          | When `true`, clears the stored cover image reference (takes precedence over `image`)  |
 
-## Behavior & Side Effects
+## Behavior and Side Effects
 
-- **Optimistic concurrency:** When `If-Match` contains a valid integer ETag, the handler compares it against the book's current row version. Mismatches return `412 Precondition Failed`.
-- **Transactional persistence:** Atomically replaces book fields and author associations within a database transaction.
-- **Cover image handling:** Uploading `image` stores a new blob in `catalog-blob` and updates the book's image URN. Omitting both `image` and `isRemoveImage=true` preserves the existing cover. Setting `isRemoveImage=true` clears the stored image reference in PostgreSQL without deleting previously stored blobs.
-- **Cache invalidation:** Clears cached book details (`book:{id}`), book summary (`book:summary:{id}`), and invalidates `books:list` and `books:search` cache tags.
-- **Vector index queueing:** Database triggers enqueue the book ID for asynchronous Qdrant embedding refresh by [[service|catalog-ingestion]].
+- **Optimistic concurrency:** When `If-Match` contains a valid integer ETag, [[service|catalog-api]] compares it against the book's current row version. Mismatches return `412 Precondition Failed`.
+- **Transactional persistence:** [[service|catalog-api]] atomically replaces book fields and author associations within a database transaction.
+- **Cover image handling:** If you upload `image`, [[service|catalog-api]] stores a new blob in `catalog-blob` and updates the book's image URN. If you omit both `image` and `isRemoveImage=true`, [[service|catalog-api]] keeps the cover. If you set `isRemoveImage=true`, [[service|catalog-api]] clears the stored image reference in PostgreSQL without blob deletion.
+- **Cache invalidation:** [[service|catalog-api]] clears cached book details (`book:{id}`), book summary (`book:summary:{id}`), and invalidates `books:list` and `books:search` cache tags.
+- **Vector index queue:** Database triggers add the book ID to the queue for asynchronous Qdrant embedding refresh by [[service|catalog-ingestion]].
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                                                                                                    | Client Recovery Action                                                            |
-| :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `400 Bad Request`           | Validation failure (missing required fields, `price <= 0`, `priceSale <= 0` or `> price`, length exceeded, invalid image size/type/extension) or malformed multipart payload | Fix invalid form fields or file upload. Do not retry unchanged input              |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                                                                                                    | Acquire a valid Entra ID access token and retry                                   |
-| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write`                                                                              | Request the required Entra ID app role and scopes                                 |
-| `404 Not Found`             | No active book exists with the supplied `id`                                                                                                                                 | Verify the book UUID. Do not treat `404` as a completed update                    |
-| `412 Precondition Failed`   | `If-Match` version does not match the book's current row version                                                                                                             | Fetch the latest book and `ETag` via [[query\|GetBook]], merge changes, and retry |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                                                                                    | Wait for the `Retry-After` interval before retrying                               |
-| `500 Internal Server Error` | Foreign-key violation, blob storage failure, or unhandled server error (`traceId` included)                                                                                  | Verify referenced IDs exist and inspect service logs using `traceId`              |
+| Status or Code              | Condition                                                                                                                                                                      | Client Recovery Action                                                               |
+| :-------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| `400 Bad Request`           | Validation failure (absent required fields, `price <= 0`, `priceSale <= 0` or `> price`, length exceeded, invalid image size, type, or extension) or invalid multipart payload | Fix invalid form fields or file upload. Do not retry unchanged input.                |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                                                                                                      | Get a valid Entra ID access token and retry.                                         |
+| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write`                                                                                | Request the required Entra ID app role and scopes.                                   |
+| `404 Not Found`             | No active book exists with the supplied `id`                                                                                                                                   | Check the book UUID. Do not treat `404` as a completed update.                       |
+| `412 Precondition Failed`   | `If-Match` version does not match the book's current row version                                                                                                               | Get the latest book and `ETag` through [[query\|GetBook]], merge changes, and retry. |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                                                                                      | Wait for the `Retry-After` interval before a retry.                                  |
+| `500 Internal Server Error` | Foreign-key violation, blob storage failure, or unhandled server error (`traceId` included)                                                                                    | Check that referenced IDs exist and inspect service logs with `traceId`.             |
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Service overview, routing, and authorization policies.
+- [[service|catalog-api]] — Service overview, routes, and authorization policies.
 - [[entity|book]] — Book entity model.
-- [[command|CreateBook]] — Create a new book listing with multipart upload.
-- [[command|DeleteBook]] — Soft-delete an existing book listing.
-- [[query|GetBook]] — Retrieve current book details and `ETag`.
+- [[command|CreateBook]] — Create a new book with multipart upload.
+- [[command|DeleteBook]] — Soft-delete a book.
+- [[query|GetBook]] — Get current book details and `ETag`.
 
 <NodeGraph />
 

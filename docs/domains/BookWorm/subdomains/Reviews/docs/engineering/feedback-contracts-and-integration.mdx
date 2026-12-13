@@ -1,6 +1,6 @@
 ---
 title: Feedback ownership, concurrency, and compensation
-summary: Domain invariants, Cosmos DB concurrency, caching, and cross-domain compensation rules for Rating API.
+summary: Domain invariants, Cosmos DB concurrency, cache rules, and cross-domain compensation rules for Rating API.
 version: 1.0.0
 type: engineering
 order: 1
@@ -10,67 +10,67 @@ badges:
     textColor: green
 ---
 
-## Purpose & Scope
+## Purpose and Scope
 
-This document defines the data ownership, optimistic concurrency, caching, and cross-domain compensation boundaries for [[service|rating-api]] and [[agent|rating-agent]] in the [[domain|reviews]] subdomain. Use it when modifying feedback mutations, Azure Cosmos DB persistence, Kafka rating events, or read-only AI summarization.
+This document defines the data ownership, optimistic concurrency, cache rules, and cross-domain compensation boundaries for [[service|rating-api]] and [[agent|rating-agent]] in the [[domain|reviews]] subdomain. Use it when you change feedback mutations, Azure Cosmos DB persistence, Kafka rating events, or read-only AI summaries.
 
 ## Visual Reference
 
-The visual below illustrates how [[service|rating-api]] persists feedback in [[container|rating-database]], caches reads in [[container|rating-cache]], exchanges rating events with [[service|catalog-api]], and serves read-only summarization.
+The visual below shows how [[service|rating-api]] saves feedback in [[container|rating-database]], caches reads in [[container|rating-cache]], exchanges rating events with [[service|catalog-api]], and serves read-only summaries.
 
 <MermaidFileLoader file="mermaids/feedback-contracts-and-integration-diagram-1.mmd" />
 
-_Feedback Persistence, Catalog Projection, and Summarization Boundaries_
+_Feedback Persistence, Catalog Projection, and Summary Boundaries_
 
-## Core Invariants & Design Rules
+## Core Invariants and Design Rules
 
 - **Feedback system of record:** [[service|rating-api]] owns individual [[entity|feedback]] documents in [[container|rating-database]] (Azure Cosmos DB, partitioned by `/bookId`). It uses no relational database. [[service|catalog-api]] holds only a derived `average_rating` and `total_reviews` projection on [[entity|book]].
-- **Rating & PII constraints:** Every feedback rating must be an integer between `0` and `5` inclusive (enforced at request validation and domain construction). The service tags reviewer names as PII for automatic log redaction.
-- **Post-commit event publication:** [[service|rating-api]] publishes [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]] only after the Cosmos DB write commits, never speculatively before persistence.
-- **Compensation without re-emission:** [[service|catalog-api]] can reject a feedback event for a missing book via [[event|BookUpdatedRatingFailedIntegrationEvent]]. When this happens, [[service|rating-api]] reverts and deletes the orphaned feedback without emitting [[event|FeedbackDeletedIntegrationEvent]], preventing a compensation loop.
-- **Read-only AI summarization:** [[agent|rating-agent]] reads catalog context via [[service|mcp-server]] and raw feedback via [[service|rating-api]], running behind Presidio PII middleware. It produces derived insights only and never mutates [[container|rating-database]] or [[container|catalog-database]].
+- **Rating and PII constraints:** Every feedback rating must be an integer between `0` and `5` inclusive (enforced at request validation and domain construction). The service tags reviewer names as PII for automatic log redaction.
+- **Post-commit event publication:** [[service|rating-api]] publishes [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]] only after the Cosmos DB write commits, never before persistence.
+- **Compensation without re-publication:** [[service|catalog-api]] can reject a feedback event for an absent book through [[event|BookUpdatedRatingFailedIntegrationEvent]]. When this happens, [[service|rating-api]] deletes the orphaned feedback without publication of [[event|FeedbackDeletedIntegrationEvent]]. This prevents a compensation loop.
+- **Read-only AI summary:** [[agent|rating-agent]] reads catalog context through [[service|mcp-server]] and raw feedback through [[service|rating-api]] behind Presidio PII middleware. It produces derived insights only and never changes [[container|rating-database]] or [[container|catalog-database]].
 
 :::warning
-**Never emit `FeedbackDeletedIntegrationEvent` during compensation.** Deleting an orphaned feedback in response to [[event|BookUpdatedRatingFailedIntegrationEvent]] must use the revert path rather than the standard delete path. Otherwise, [[service|catalog-api]] would receive a spurious decrement for a book it already rejected.
+**Never publish `FeedbackDeletedIntegrationEvent` during compensation.** When you delete an orphaned feedback in response to [[event|BookUpdatedRatingFailedIntegrationEvent]], use the compensation path rather than the standard delete path. Otherwise, [[service|catalog-api]] would receive a false decrement for a book it already rejected.
 :::
 
-## Boundaries & Guarantees
+## Boundaries and Guarantees
 
-| Concern                       | Strategy & Guarantee                                                                                                                                                                                                      | Failure / Edge-Case Behavior                                                                                                                                                              | Related Resources                                                                                                                                                                                                                                                   |
-| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Persistence**               | [[container\|rating-database]] stores [[entity\|feedback]] documents partitioned by `/bookId` with Wolverine Cosmos DB persistence for durable messaging.                                                                 | Missing feedback on `DELETE` returns `404 Not Found` (never masked as `204`). Compensation delete for an already-absent record completes as a no-op.                                      | [[container\|rating-database]], [[entity\|feedback]], [[adr\|adr-001-postgresql-feedback-system-of-record]]                                                                                                                                                         |
-| **Caching**                   | [[container\|rating-cache]] caches paged feedback reads (`ListFeedbacks`) via FusionCache with a `10m` TTL tagged by `BookId`.                                                                                            | Feedback creation, deletion, or compensation invalidates the affected `BookId` tag so subsequent reads reflect the updated list.                                                          | [[container\|rating-cache]], [[query\|ListFeedbacks]]                                                                                                                                                                                                               |
-| **Messaging**                 | Emits [[event\|FeedbackCreatedIntegrationEvent]] and [[event\|FeedbackDeletedIntegrationEvent]] partitioned by `BookId` / `FeedbackId`. Consumes [[event\|BookUpdatedRatingFailedIntegrationEvent]].                      | Exhausted retries route to [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]]. Missing-book compensation deletes the orphaned feedback cleanly.                               | [[channel\|bookworm.&#123;env&#125;.rating.feedback-create]], [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]], [[channel\|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]], [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] |
-| **Concurrency & Idempotency** | Cosmos DB ETag optimistic concurrency prevents lost updates on [[entity\|feedback]] documents. Inbound compensation events use a `24h` Redis integration-event idempotency guard. HTTP routes enforce `PerUserRateLimit`. | Concurrent ETag conflicts fail fast rather than overwriting newer state. The handler safely ignores duplicate [[event\|BookUpdatedRatingFailedIntegrationEvent]] deliveries within `24h`. | [[service\|rating-api]], [[flow\|feedback-publication]], [[adr\|adr-003-compensate-invalid-feedback-after-catalog-rejection]]                                                                                                                                       |
+| Concern                         | Strategy and Guarantee                                                                                                                                                                                                    | Failure or Edge-Case Behavior                                                                                                                                                             | Related Resources                                                                                                                                                                                                                                                   |
+| :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Persistence**                 | [[container\|rating-database]] stores [[entity\|feedback]] documents partitioned by `/bookId` with Wolverine Cosmos DB persistence for durable messages.                                                                  | Absent feedback on `DELETE` returns `404 Not Found` (never masked as `204`). Compensation delete for an already-absent record completes as a no-op.                                       | [[container\|rating-database]], [[entity\|feedback]], [[adr\|adr-001-postgresql-feedback-system-of-record]]                                                                                                                                                         |
+| **Cache**                       | [[container\|rating-cache]] caches paged feedback reads (`ListFeedbacks`) through FusionCache with a `10m` TTL tagged by `BookId`.                                                                                        | Feedback creation, deletion, or compensation invalidates the affected `BookId` tag so next reads reflect the updated list.                                                                | [[container\|rating-cache]], [[query\|ListFeedbacks]]                                                                                                                                                                                                               |
+| **Messages**                    | Publishes [[event\|FeedbackCreatedIntegrationEvent]] and [[event\|FeedbackDeletedIntegrationEvent]] partitioned by `BookId` and `FeedbackId`. Consumes [[event\|BookUpdatedRatingFailedIntegrationEvent]].                | Exhausted retries route to [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]]. Absent-book compensation deletes the orphaned feedback cleanly.                                | [[channel\|bookworm.&#123;env&#125;.rating.feedback-create]], [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]], [[channel\|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]], [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] |
+| **Concurrency and Idempotency** | Cosmos DB ETag optimistic concurrency prevents lost updates on [[entity\|feedback]] documents. Inbound compensation events use a `24h` Redis integration-event idempotency guard. HTTP routes enforce `PerUserRateLimit`. | Concurrent ETag conflicts fail fast instead of overwrite of newer state. The handler safely ignores duplicate [[event\|BookUpdatedRatingFailedIntegrationEvent]] deliveries within `24h`. | [[service\|rating-api]], [[flow\|feedback-publication]], [[adr\|adr-003-compensate-invalid-feedback-after-catalog-rejection]]                                                                                                                                       |
 
 <AccordionGroup>
-	<Accordion title="Authorization & A2A gRPC boundaries">
-		`POST /api/v1/feedbacks` requires an authenticated caller, and `GET /api/v1/feedbacks` is
-		rate-limited (`PerUserRateLimit`). `DELETE /api/v1/feedbacks/{id}` requires the `admin` policy
-		(`admin` role + `rating_read`/`rating_write` scopes). `GET /api/v1/feedbacks/{id}/summarize`
-		requires an authenticated caller, while Agent-to-Agent (A2A) gRPC calls from
-		[[service|chat-api]] require the `read` policy (`rating_read` scope) via Entra Agent Identity
-		token exchange.
+	<Accordion title="Authorization and A2A gRPC boundaries">
+		`POST /api/v1/feedbacks` requires an authenticated caller, and `GET /api/v1/feedbacks` enforces
+		`PerUserRateLimit`. `DELETE /api/v1/feedbacks/{id}` requires the `admin` policy (`admin` role
+		plus `rating_read` and `rating_write` scopes). `GET /api/v1/feedbacks/{id}/summarize` requires
+		an authenticated caller. Agent-to-Agent (A2A) gRPC calls from [[service|chat-api]] require the
+		`read` policy (`rating_read` scope) through Entra Agent Identity token exchange.
 	</Accordion>
-	<Accordion title="Why summarization is non-authoritative">
+	<Accordion title="Why summaries are non-authoritative">
 		[[query|SummarizeFeedback]] synthesizes themes, sentiment, and confidence from current reviews
-		at read time. Its output is never persisted back to [[container|rating-database]] and never
+		at read time. The service never saves its output back to [[container|rating-database]] and never
 		overrides the deterministic `average_rating` maintained by [[service|catalog-api]].
 	</Accordion>
 </AccordionGroup>
 
-## Safe Change & Verification Checklist
+## Safe Change and Verification Checklist
 
-- Preserve the `/bookId` partition key and ETag optimistic concurrency configuration on [[container|rating-database]] (`feedbacks` container).
-- Verify [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]] emit only post-commit, and that compensation revert never emits [[event|FeedbackDeletedIntegrationEvent]].
-- Confirm `BookId` cache-tag invalidation in [[container|rating-cache]] on create, delete, and compensation paths.
-- Keep `0`–`5` rating validation, PII log redaction, and `admin` / `read` authorization policies intact.
+- Keep the `/bookId` partition key and ETag optimistic concurrency configuration on [[container|rating-database]] (`feedbacks` container).
+- Check that [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]] publish only post-commit.
+- Check that compensation never publishes [[event|FeedbackDeletedIntegrationEvent]].
+- Check `BookId` cache-tag invalidation in [[container|rating-cache]] on create, delete, and compensation paths.
+- Keep `0`–`5` rating validation, PII log redaction, and `admin` and `read` authorization policies intact.
 - Run `mise run format`, `mise run build`, and `mise run test` to verify Rating unit tests and Pact contracts (`Rating-Catalog`, `Catalog-Rating`).
 
 ## Related Resources
 
 - [[service|rating-api]] — Authoritative Reviews API and compensation consumer
-- [[agent|rating-agent]] — Read-only review summarization agent
+- [[agent|rating-agent]] — Read-only review summary agent
 - [[command|CreateFeedback]], [[command|DeleteFeedback]], [[query|ListFeedbacks]], [[query|SummarizeFeedback]] — Feedback operations
 - [[flow|feedback-publication]] — End-to-end feedback publication and compensation flow
 - [[adr|adr-002-publish-feedback-events-for-catalog-projection]], [[adr|adr-003-compensate-invalid-feedback-after-catalog-rejection]], [[adr|adr-004-read-only-governed-feedback-summarization]]

@@ -11,7 +11,7 @@ badges:
 
 ## Purpose and Scope
 
-Observability provides a consistent evidence model for diagnosing frontends, APIs, workers, data pipelines, and external dependencies. It governs signal names, correlation, privacy, health semantics, and retention across all deployed building blocks.
+Observability gives a consistent evidence model for frontends, APIs, workers, data pipelines, and external dependencies. It governs signal names, correlation, privacy, health checks, and retention across all deployed building blocks.
 
 ## Visual Reference
 
@@ -21,20 +21,20 @@ Observability provides a consistent evidence model for diagnosing frontends, API
 
 ## Core Rules and Standards
 
-1. **Propagate one correlation chain.** Carry trace, request, and operation identifiers across HTTP, RPC, events, and scheduled work.
-2. **Emit structured data.** Use stable field names and structured attributes. Avoid embedding sensitive or variable narrative into identifiers.
-3. **Capture the three signals.** Distributed traces explain causality, logs explain local events, and metrics quantify behavior and failure rates.
+1. **Pass one correlation chain.** Carry trace, request, and operation identifiers across HTTP, RPC, events, and scheduled work.
+2. **Send structured data.** Use stable field names and structured attributes. Do not put sensitive or variable narrative into identifiers.
+3. **Capture the three signals.** Distributed traces explain causality, logs explain local events, and metrics measure behavior and failure rates.
 4. **Protect telemetry data.** Apply PII and secret redaction before export. Do not place payloads or credentials into trace attributes.
 5. **Instrument dependencies consistently.** Cover inbound, outbound, database, broker, cache, external AI, and health interactions according to the capability boundary.
 6. **Separate liveness and readiness.** Liveness identifies an unusable process. Readiness identifies whether the process can serve required work.
-7. **Use health as a contract.** Every probe must test a meaningful dependency or process state and avoid cascading load into external systems.
+7. **Use health as a contract.** Every probe must test a meaningful dependency or process state and avoid extra load on external systems.
 
 <Admonition type="warning">
 	Telemetry proves that an operation or step occurred. It does not prove that an asynchronous
 	business outcome completed. You must reconcile final state through the owning capability.
 </Admonition>
 
-## Mechanism / How It Works
+## Mechanism and How It Works
 
 | Signal | Minimum Convention                                                                                                    |
 | :----- | :-------------------------------------------------------------------------------------------------------------------- |
@@ -54,7 +54,7 @@ Observability provides a consistent evidence model for diagnosing frontends, API
 ## Verification and Governance
 
 - Test that end-to-end traces survive frontend, gateway, API, worker, and broker hops.
-- Check metric cardinality and ensure untrusted values cannot create unbounded label sets.
+- Check metric cardinality and make sure untrusted values cannot create unbounded label sets.
 - Alert on symptom indicators such as error rate and latency, then diagnose with correlated traces and logs.
 - Review probe behavior and telemetry retention for each environment before release.
 

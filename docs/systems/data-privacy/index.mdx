@@ -18,25 +18,29 @@ badges:
     icon: GlobeAltIcon
 ---
 
-## System Purpose & Boundary
+## System Purpose and Boundary
 
-The Data Privacy system provides external personally identifiable information (PII) detection and anonymization for BookWorm's AI agent pipelines using Microsoft Presidio. It serves internal AI-hosting systems—[[system|chat-system]] and [[system|rating-system]]—by screening prompts and model responses before they reach foundation models or end users. Owning customer feedback, storing conversation transcripts, and modifying persisted domain records are explicitly out of scope.
+The Data Privacy system detects and anonymizes personally identifiable information (PII) for BookWorm AI agents. It uses Microsoft Presidio as an external service.
+
+This system serves [[system|chat-system]] and [[system|rating-system]]. It screens prompts and model responses before they reach foundation models or end users.
+
+The Data Privacy system does not own customer feedback, store conversation transcripts, or modify saved domain records.
 
 :::warning
-BookWorm's PII middleware runs **fail-closed**. Any timeout, connection error, or non-success response from Presidio aborts the AI turn instead of sending unscreened text to foundation models or customers.
+BookWorm PII middleware runs in fail-closed mode. If Presidio times out, fails to connect, or returns an error, the middleware stops the AI turn. It does not send unscreened text to foundation models or customers.
 :::
 
 ## Contained Capabilities
 
-| Service / Agent           | Role in System                                                                      | Primary Data Store | Interaction Style (Sync / Async) |
-| :------------------------ | :---------------------------------------------------------------------------------- | :----------------- | :------------------------------- |
-| [[service\|presidio-api]] | External HTTP sidecar boundary exposing PII entity detection and text anonymization | None (Stateless)   | Sync (Internal HTTP)             |
+| Service or Agent          | Role in System                                                      | Primary Data Store | Interaction Style (Sync or Async) |
+| :------------------------ | :------------------------------------------------------------------ | :----------------- | :-------------------------------- |
+| [[service\|presidio-api]] | External HTTP sidecar that detects PII entities and anonymizes text | None (Stateless)   | Sync (Internal HTTP)              |
 
-## External Interactions & Trust Boundaries
+## External Interactions and Trust Boundaries
 
-- **AI pipeline consumers:** Invoked deterministically by PII middleware on behalf of [[agent|qa-agent]], [[agent|book-agent]], [[agent|book-catalog-researcher]], and [[agent|book-recommendation-researcher]] in [[system|chat-system]], and [[agent|rating-agent]] in [[system|rating-system]].
-- **Scoped runtime usage:** BookWorm targets email addresses, phone numbers, and credit-card numbers. Broader upstream Presidio capabilities do not imply that BookWorm enables all recognizers.
-- **No public exposure:** Presidio sidecars are internal-only and do not route through the public API Gateway. Never write raw text or detected PII to routine logs.
+- **AI pipeline consumers:** BookWorm PII middleware calls this system for [[agent|qa-agent]], [[agent|book-agent]], [[agent|book-catalog-researcher]], and [[agent|book-recommendation-researcher]] in [[system|chat-system]], and for [[agent|rating-agent]] in [[system|rating-system]].
+- **Scoped runtime usage:** BookWorm targets email addresses, phone numbers, and credit-card numbers. Upstream Presidio capabilities do not mean that BookWorm enables all recognizers.
+- **No public exposure:** Presidio sidecars are internal only and do not use the public API Gateway. Do not write raw text or detected PII to routine logs.
 
 ## System Visualizations
 
@@ -54,6 +58,6 @@ BookWorm's PII middleware runs **fail-closed**. Any timeout, connection error, o
 
 ## Related Documentation
 
-- [[service|presidio-api]] — External sidecar endpoints, consumers, and fail-closed semantics.
-- [[system|chat-system]] — Conversational AI consumer of PII screening.
-- [[system|rating-system]] — Review summarization consumer of PII screening.
+- [[service|presidio-api]] — External sidecar endpoints, consumers, and fail-closed behavior.
+- [[system|chat-system]] — Conversational AI consumer of PII checks.
+- [[system|rating-system]] — Review summary consumer of PII checks.

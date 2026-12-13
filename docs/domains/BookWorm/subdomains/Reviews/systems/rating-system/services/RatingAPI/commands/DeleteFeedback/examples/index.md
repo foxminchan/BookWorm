@@ -2,7 +2,7 @@
 
 <Column>
 
-## 1. Remove an Existing Book Review
+## 1. Delete an Existing Book Review
 
 A moderator or admin deletes a specific feedback record by its UUID.
 

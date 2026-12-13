@@ -28,30 +28,30 @@ badges:
 
 ## 1. Context & Problem
 
-A customer's [[entity|basket]] represents their personal, pre-order purchase intent. If callers could specify any basket identifier, one user could read or alter another customer's cart. Treating baskets as a shared workspace would create the same risk. It would also blur the boundary between active [[domain|shopping]] intent and confirmed [[domain|ordering]] records.
+A customer's [[entity|basket]] represents their personal, pre-order purchase intent. If callers could specify any basket identifier, one user could read or change another customer's cart. If a system treats baskets as a shared workspace, it creates the same risk. It also blurs the boundary between active [[domain|shopping]] intent and confirmed [[domain|ordering]] records.
 
 ## 2. Business Value
 
 - **Strong customer privacy and security**: Prevents unauthorized access or accidental cross-customer cart tampering.
-- **Clear ownership boundaries**: Reinforces that a basket belongs solely to one authenticated shopper before checkout, while confirmed orders belong to [[domain|ordering]].
+- **Clear ownership boundaries**: Shows that a basket belongs solely to one authenticated shopper before checkout, and confirmed orders belong to [[domain|ordering]].
 - **Consistent access control**: Applies one predictable ownership rule across both storefront requests and internal service-to-service workflows.
 
 ## 3. How It Works
 
-The system automatically matches each authenticated customer to their own personal [[entity|basket]] containing their selected [[entity|basket-item]] references and quantities. Callers never choose a basket identifier on their own. The system derives the basket's location strictly from the verified customer identity on the request.
+The system automatically matches each authenticated customer to their own personal [[entity|basket]] that contains their selected [[entity|basket-item]] references and quantities. Callers never choose a basket identifier on their own. The system gets the basket's location strictly from the verified customer identity on the request.
 
-This rule applies to every operation (reading, creating, updating, and deleting). It applies whether a customer's browser or an internal service sends the request. The system explicitly rejects any attempt to access another customer's basket instead of returning an empty cart. After checkout completes, ownership of the resulting purchase transfers to [[domain|ordering]].
+This rule applies to every operation (read, create, update, and delete). It applies whether a customer's browser or an internal service sends the request. The system explicitly rejects any try to access another customer's basket instead of an empty cart response. After checkout completes, ownership of the purchase transfers to [[domain|ordering]].
 
 ## 4. Trade-offs & Lessons Learned
 
-- **No shared baskets**: This design intentionally rules out shared family carts, collaborative shopping lists, or using baskets as historical order records.
+- **No shared baskets**: This design rules out shared family carts, collaborative shopping lists, or baskets used as historical order records.
 - **End-to-end identity propagation**: Internal services cannot treat internal access as a free pass to look up arbitrary customers' baskets. They must always pass the intended customer's verified identity context.
-- **Fail-closed enforcement**: Cross-customer access attempts must fail explicitly rather than masking unauthorized requests with an empty basket response.
-- **Rate limiting is not authorization**: Per-user traffic limits help protect public entry points from abuse. However, they do not replace strict customer-level authorization and identity checks.
+- **Fail-closed enforcement**: Cross-customer access tries must fail explicitly instead of an empty basket response.
+- **Rate limiting is not authorization**: Per-user traffic limits help protect public entry points from abuse. However, they do not replace strict customer-level authorization and identity enforcement.
 
 ## 5. Technical Reference
 
-- **Identity-derived key**: [[service|basket-api]] derives the customer-scoped Redis key directly from the authenticated customer identity. Callers never supply a basket ID.
-- **HTTP surface**: Requires customer authorization and enforces per-user rate limiting across read, create, update, and delete endpoints.
-- **Internal gRPC surface**: The internal gRPC query returns the current customer's [[entity|basket]] without accepting a basket ID parameter. Service-to-service callers must preserve the authenticated customer identity context.
+- **Identity-derived key**: [[service|basket-api]] gets the customer-scoped Redis key directly from the authenticated customer identity. Callers never send a basket ID.
+- **HTTP surface**: Requires customer authorization and enforces per-user rate limits across read, create, update, and delete endpoints.
+- **Internal gRPC surface**: The internal gRPC query returns the current customer's [[entity|basket]] and does not accept a basket ID parameter. Service-to-service callers must keep the authenticated customer identity context.
 - **Data scope**: [[entity|basket]] and [[entity|basket-item]] represent pre-order state only. [[domain|ordering]] owns the accepted Order lifecycle post-checkout.

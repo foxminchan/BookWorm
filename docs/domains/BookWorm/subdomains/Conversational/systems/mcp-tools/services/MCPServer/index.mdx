@@ -62,37 +62,37 @@ badges:
     textColor: teal
 ---
 
-## Service Responsibility & Boundary
+## Service Responsibility and Boundary
 
-MCP Server is a stateless Model Context Protocol (MCP) adapter within the [[domain|conversational]] domain. It exposes read-only catalog lookup tools, reusable AI prompt templates, and Agent Skills over Streamable HTTP to [[service|chat-api]] and [[service|rating-api]]. It delegates all product queries to [[service|catalog-api]] over gRPC and owns no databases, caches, or messaging channels.
+MCP Server is a stateless Model Context Protocol (MCP) adapter within the [[domain|conversational]] domain. It exposes read-only catalog lookup tools, reusable AI prompt templates, and Agent Skills over Streamable HTTP to [[service|chat-api]] and [[service|rating-api]]. It delegates all product queries to [[service|catalog-api]] over gRPC and owns no databases, caches, or message channels.
 
 ## Service Profile
 
-| Property                                  | Value                                                                                                                              |
-| :---------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain**              | [[domain\|conversational]]                                                                                                         |
-| **Owner Team**                            | [[team\|ai-capabilities-team]]                                                                                                     |
-| **Runtime Style**                         | Stateless Streamable HTTP MCP Server                                                                                               |
-| **Public / Gateway Exposure**             | Internal Only (not routed via public API Gateway)                                                                                  |
-| **Authentication & Authorization Policy** | Microsoft Entra ID JWT requiring `mcptools_read` scope with server-side authorization filters and default-deny governance policies |
-| **Owned Data Store(s)**                   | None (Stateless)                                                                                                                   |
-| **Key Resilience / Idempotency Pattern**  | Global rate limiting, RFC 9457 error handling, and explicit error propagation on upstream gRPC failures                            |
+| Property                             | Value                                                                                                                               |
+| :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | [[domain\|conversational]]                                                                                                          |
+| **Owner Team**                       | [[team\|ai-capabilities-team]]                                                                                                      |
+| **Runtime Style**                    | Stateless Streamable HTTP MCP Server                                                                                                |
+| **Public or Gateway Exposure**       | Internal Only (not routed through public API Gateway)                                                                               |
+| **Authentication and Authorization** | Microsoft Entra ID JWT that requires `mcptools_read` scope with server-side authorization filters and default-deny governance rules |
+| **Owned Data Stores**                | None (Stateless)                                                                                                                    |
+| **Resilience and Idempotency**       | Global rate limits, RFC 9457 error handling, and explicit error propagation on upstream gRPC failures                               |
 
-## Contracts & Data Ownership
+## Contracts and Data Ownership
 
-MCP Server owns no persistent entities or data stores. It translates four read-only catalog tools (`search_catalog`, `get_book`, `list_categories`, `list_authors`) into gRPC queries against [[service|catalog-api]]. It also serves reusable prompt templates for book recommendations and review summarization. Finally, it publishes version-controlled Agent Skills (`skill://book-catalog/SKILL.md`, `skill://store-policies/SKILL.md`, and `skill://review-analysis/SKILL.md`) via the MCP Skills extension (`ModelContextProtocol.Extensions.Skills`) for [[service|chat-api]] and [[service|rating-api]].
+MCP Server owns no persistent entities or data stores. It translates four read-only catalog tools (`search_catalog`, `get_book`, `list_categories`, `list_authors`) into gRPC queries against [[service|catalog-api]]. It also serves reusable prompt templates for book recommendations and review summaries. Finally, it publishes version-controlled Agent Skills (`skill://book-catalog/SKILL.md`, `skill://store-policies/SKILL.md`, and `skill://review-analysis/SKILL.md`) through the MCP Skills extension (`ModelContextProtocol.Extensions.Skills`) for [[service|chat-api]] and [[service|rating-api]].
 
 :::note
-MCP Server has no upstream dependency on [[service|rating-api]] and exposes no review-fetching tool. [[service|rating-api]] retrieves raw customer feedback in-process while using MCP Server only for book details and review-analysis prompts.
+MCP Server has no upstream dependency on [[service|rating-api]] and exposes no tool to get reviews. [[service|rating-api]] gets raw customer feedback in-process while it uses MCP Server only for book details and review-analysis prompts.
 :::
 
 :::warning
-**Identity Isolation & Least Privilege:** MCP Server enforces JWT Bearer authentication (`RequireAuthorization`) and requires the `mcptools_read` scope. Outbound calls from [[service|chat-api]] and [[service|rating-api]] must present OBO tokens bound to their Entra Agent Identity rather than unauthenticated or elevated app-only credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
+**Identity Isolation and Least Privilege:** MCP Server enforces JWT Bearer authentication (`RequireAuthorization`) and requires the `mcptools_read` scope. Outbound calls from [[service|chat-api]] and [[service|rating-api]] must present OBO tokens bound to their Entra Agent Identity instead of unauthenticated or elevated app-only credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
 :::
 
 <MessageTable format="all" limit={10} showChannels={true} />
 
-## Architecture Visualizations & Specifications
+## Architecture Views and Specifications
 
 ### MCP Integration Context
 
@@ -102,7 +102,7 @@ MCP Server has no upstream dependency on [[service|rating-api]] and exposes no r
 
 <NodeGraph />
 
-## Attached Resources & Related Docs
+## Attached Resources and Related Docs
 
 - [[doc|platform/006-api-and-contracts]] — Consolidated service, HTTP, gRPC, and Kafka index.
 - [[service|catalog-api]] — Upstream gRPC catalog provider.

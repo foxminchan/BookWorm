@@ -18,46 +18,43 @@ decisionMakers:
 x-scope: "Whole system (backend services)"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                              |
+| :--------------------- | :------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                           |
+| **Date**               | 2026-11-07                                                                                         |
+| **Owners**             | [[team\|architecture-enabling-team]]                                                               |
+| **Affected Resources** | [[domain\|bookworm]]                                                                               |
+| **Related ADRs**       | [[adr\|adr-bw-003-aspire-shared-service-defaults]], [[adr\|adr-bw-009-local-cqrs-building-blocks]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|architecture-enabling-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-003-aspire-shared-service-defaults]], [[adr\|adr-bw-009-local-cqrs-building-blocks]] |
-
-## Context & Problem Statement
-
-[[domain|bookworm]]'s backend services share common tooling for hosting, resilience, observability, testing, and centralized package management. Allowing each service to adopt a different runtime or independently pin package versions would fragment operational tooling, duplicate integration effort, and complicate security patching.
+The backend services in [[domain|bookworm]] share common tools for host setup, resilience, observability, tests, and central package management. If each service adopts a different runtime or pins package versions separately, teams fragment operational tools. That fragmentation duplicates integration work and makes security patches harder to apply.
 
 ## Decision Drivers
 
-- **Tooling reuse:** Share proven runtime defaults across backend services.
-- **Dependency hygiene:** Prevent version drift and conflicting transitive packages.
-- **Contributor onboarding:** Provide one predictable build, lint, and test workflow.
-- **Patch velocity:** Apply security and runtime upgrades consistently across services.
+- **Tool reuse:** Services share proven runtime defaults across the backend.
+- **Dependency hygiene:** Central management prevents version drift and package conflicts.
+- **Contributor setup:** Teams use one predictable workflow for build, lint, and test tasks.
+- **Patch speed:** Operators apply security and runtime upgrades consistently across services.
 
 ## Options Considered
 
-| Option                                                        | Pros                                                                | Cons                                                                    |
-| :------------------------------------------------------------ | :------------------------------------------------------------------ | :---------------------------------------------------------------------- |
-| **Standardize on .NET baseline + central package management** | Consistent setup, quality gates, and single-point security patching | Services cannot adopt a different runtime without an explicit exception |
-| **Per-service runtime choice**                                | Optimal fit for niche workloads                                     | Multiplies monitoring, CI, and security maintenance overhead            |
-| **Migrate all services to a different runtime**               | Aligns with an alternative ecosystem                                | High rewrite cost with no direct customer or operational gain           |
-| **Independent per-project package versioning**                | Individual services can upgrade dependencies early                  | Causes version skew and subtle cross-service incompatibilities          |
+| Option                                                          | Pros                                                                | Cons                                                                     |
+| :-------------------------------------------------------------- | :------------------------------------------------------------------ | :----------------------------------------------------------------------- |
+| **Standardize on .NET baseline and central package management** | Consistent setup, quality gates, and single-point security patches. | Services cannot adopt a different runtime without an explicit exception. |
+| **Per-service runtime choice**                                  | Teams pick an optimal fit for niche workloads.                      | Multiplies monitor, CI, and security maintenance overhead.               |
+| **Migrate all services to a different runtime**                 | Aligns with an alternative ecosystem.                               | High rewrite cost with no direct customer or operational gain.           |
+| **Independent per-project package versions**                    | Individual services can upgrade dependencies early.                 | Causes version skew and subtle cross-service incompatibilities.          |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Retain the established .NET and C# baseline with centralized package version management for all core backend services. Storefront microfrontends, external providers (such as [[service|presidio-api]]), and specialized datastores remain free to use their native ecosystems.
+**Chosen Option:** Retain the established .NET and C# baseline with central package version management for all core backend services. Storefront microfrontends, external providers (such as [[service|presidio-api]]), and specialized datastores can use their native ecosystems.
 
-- **Positive:** Consistent quality gates, predictable onboarding, and coordinated security updates across services.
+- **Positive:** Teams get consistent quality gates, predictable setup, and coordinated security updates across services.
 - **Negative:** Major framework or shared-package upgrades require validation across all backend services.
 
 ### Compliance Criteria
 
-- Backend application services must target the repository's established .NET SDK baseline.
-- Package versions must be managed centrally rather than pinned in individual service project files.
-- Non-.NET runtimes are permitted only for specialized external containers or frontend applications.
+- Backend application services must target the established .NET SDK baseline in the repository.
+- Teams must manage package versions centrally rather than pin versions in individual service project files.
+- Teams can use non-.NET runtimes only for specialized external containers or frontend applications.

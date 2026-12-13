@@ -2,7 +2,7 @@
 
 <Column>
 
-## 1. Notify Finance When an Order Is Cancelled
+## 1. Notify Finance When Ordering Cancels an Order
 
 When **Ordering API** transitions an order from `New` to `Cancelled` via `CancelOrderCommand`, it dispatches `OrderStatusChangedToCancelIntegrationEvent` so **Finance** terminates the orchestration and requests a cancellation email.
 

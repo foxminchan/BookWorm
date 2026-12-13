@@ -11,21 +11,21 @@ badges:
 
 This chapter defines the BookWorm system boundary: which people and external systems interact with it and what information or value crosses the boundary. It treats the complete platform as one black box.
 
-BookWorm is responsible for the complete customer and administration experience of an online bookstore. External providers supply identity, AI, email transport, and managed infrastructure capabilities. They do not become part of the BookWorm system boundary.
+BookWorm is responsible for the complete customer and administration experience of an online bookstore. External providers give identity, AI, email transport, and managed infrastructure capabilities. They do not become part of the BookWorm system boundary.
 
 ## Overview
 
-The subject system is the whole BookWorm platform, including all capabilities exposed to customers and store staff. It owns the domain information and business outcomes needed to operate the bookstore, while the following kinds of actors and neighbors remain outside:
+The subject system is the whole BookWorm platform, including all capabilities exposed to customers and store staff. It owns the domain information and business outcomes needed to operate the bookstore. These actors and neighbors stay outside:
 
 - Customers and store administrators who use the platform.
 - Identity services that authenticate users and establish roles.
-- AI services that provide language, routing, and embedding capabilities.
+- AI services that give language, routing, and embedding capabilities.
 - Email delivery services that transport transactional messages.
-- Managed infrastructure services that support messaging and search.
+- Managed infrastructure services that support message transport and search.
 
 Internal applications, bounded contexts, databases, queues, and modules are outside the scope of this chapter. The [[doc|arc42/05-building-block-view]] and the [[doc|arc42/07-deployment-view]] describe them.
 
-The diagram below illustrates the system boundary:
+The view below shows the system boundary:
 
 <MermaidFileLoader file="mermaids/03-context-and-scope-diagram-1.mmd" />
 
@@ -65,8 +65,8 @@ See [[doc|arc42/03-context-and-scope/003-technical-context]].
 
 ## Related architecture documentation
 
-- [[doc|arc42/00-c4-overview]] — C4 context and container diagrams.
+- [[doc|arc42/00-c4-overview]] — System context and container views.
 - [[doc|arc42/01-introduction-and-goals]] — Business purpose, requirements, and prioritized quality goals.
 - [[doc|arc42/02-architecture-constraints]] — Technical and organizational constraints.
-- [[doc|arc42/05-building-block-view]] — Whitebox decomposition inside the BookWorm boundary.
+- [[doc|arc42/05-building-block-view]] — Whitebox structure inside the BookWorm boundary.
 - [[doc|arc42/07-deployment-view]] — Runtime and infrastructure topology.

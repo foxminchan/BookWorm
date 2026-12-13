@@ -20,7 +20,7 @@ sidebar:
   badge: "PATCH"
 ---
 
-`CompleteOrder` transitions an existing order from `New` to `Completed` in [[service|order-api]] (`PATCH /ordering/api/v1/orders/{orderId}/complete`) and publishes an integration event so [[service|order-orchestration]] can dispatch completion notifications.
+`CompleteOrder` transitions an existing order from `New` to `Completed` in [[service|order-api]] (`PATCH /ordering/api/v1/orders/{orderId}/complete`). It also publishes an integration event so [[service|order-orchestration]] can send completion notifications.
 
 ## Overview
 
@@ -28,18 +28,18 @@ sidebar:
 | :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Bounded Context**                | Ordering                                                                                                                                                   |
 | **Owner Service**                  | [[service\|order-api]]                                                                                                                                     |
-| **Protocol / Format**              | HTTP `PATCH`, `application/json` response                                                                                                                  |
+| **Protocol or Format**             | HTTP `PATCH`, `application/json` response                                                                                                                  |
 | **Gateway Endpoint**               | `PATCH /ordering/api/v1/orders/{orderId}/complete` (service path `/api/v1/orders/{orderId}/complete`)                                                      |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role plus scopes `ordering_read`, `ordering_write`                                                                        |
-| **Idempotency / Concurrency**      | Required `Request-Id` header (Redis-backed 3600s TTL. Returns `409 Conflict` on duplicate). Optimistic concurrency (`412 Precondition Failed` on conflict) |
-| **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`)                          |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role plus scopes `ordering_read` and `ordering_write`                                                                     |
+| **Idempotency and Concurrency**    | Required `Request-Id` header (Redis-backed 3600s TTL. Returns `409 Conflict` on duplicate). Optimistic concurrency (`412 Precondition Failed` on conflict) |
+| **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`)                          |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                 |
 
 ## Request & Response Contract
 
 ### Path Parameters & Headers
 
-Accepts no request body.
+This endpoint accepts no request body.
 
 | Name         | Type              | Required | Constraints                            | Description                                                        |
 | :----------- | :---------------- | :------- | :------------------------------------- | :----------------------------------------------------------------- |
@@ -48,43 +48,43 @@ Accepts no request body.
 
 ### Success Response (`200 OK`)
 
-| Name               | Type                   | Required | Constraints                         | Description                                                                      |
-| :----------------- | :--------------------- | :------- | :---------------------------------- | :------------------------------------------------------------------------------- |
-| `id`               | `string` (`uuid`)      | Yes      | Valid UUID                          | Unique identifier of the completed order                                         |
-| `date`             | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp              | Creation timestamp                                                               |
-| `total`            | `number`               | Yes      | Rounded to 2 decimal places         | Sum of `quantity * price` across all order items                                 |
-| `status`           | `string`               | Yes      | `"Completed"` on success            | Current lifecycle status                                                         |
-| `items`            | `object[]`             | Yes      | Array of line items                 | Purchased items belonging to the order                                           |
-| `items[].id`       | `string` (`uuid`)      | Yes      | Valid UUID                          | Line item identifier                                                             |
-| `items[].quantity` | `integer`              | Yes      | `> 0`                               | Purchased quantity for the item                                                  |
-| `items[].price`    | `number`               | Yes      | `>= 0`, rounded to 2 decimal places | Unit price captured at order creation                                            |
-| `items[].name`     | `string \| null`       | No       | Nullable                            | Book title (`null` in this response because catalog enrichment is not performed) |
+| Name               | Type                   | Required | Constraints                         | Description                                                                  |
+| :----------------- | :--------------------- | :------- | :---------------------------------- | :--------------------------------------------------------------------------- |
+| `id`               | `string` (`uuid`)      | Yes      | Valid UUID                          | Unique identifier of the completed order                                     |
+| `date`             | `string` (`date-time`) | Yes      | ISO 8601 UTC timestamp              | Creation timestamp                                                           |
+| `total`            | `number`               | Yes      | Rounded to 2 decimal places         | Sum of `quantity * price` across all order items                             |
+| `status`           | `string`               | Yes      | `"Completed"` on success            | Current lifecycle status                                                     |
+| `items`            | `object[]`             | Yes      | Array of line items                 | Purchased items in the order                                                 |
+| `items[].id`       | `string` (`uuid`)      | Yes      | Valid UUID                          | Line item identifier                                                         |
+| `items[].quantity` | `integer`              | Yes      | `> 0`                               | Purchased quantity for the item                                              |
+| `items[].price`    | `number`               | Yes      | `>= 0`, rounded to 2 decimal places | Unit price captured at order creation                                        |
+| `items[].name`     | `string \| null`       | No       | Nullable                            | Book title (`null` in this response because catalog enrichment does not run) |
 
 ## Behavior & Side Effects
 
 - **Access scoping:** Restricted to administrators (`Admin` policy). Targets `New` orders only.
-- **State transition:** Transitions `New` to `Completed`. Orders already in `Completed` or `Cancelled` status cannot transition again and return `404 Not Found`.
-- **Event publishing:** Appends the completion event to the event store and publishes [[event|OrderStatusChangedToCompleteIntegrationEvent]] via transactional outbox to [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]] (partitioned by `OrderId`).
-- **Idempotency key lifecycle:** Claims the `Request-Id` key in Redis for 3600 seconds (`409 Conflict` on replay). Deletes the key if the operation fails with `5xx` so retries can proceed.
+- **State transition:** Transitions `New` to `Completed`. Orders in `Completed` or `Cancelled` status cannot transition again and return `404 Not Found`.
+- **Event publishing:** Appends the completion event to the event store and publishes [[event|OrderStatusChangedToCompleteIntegrationEvent]] through the transactional outbox to [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]] (partitioned by `OrderId`).
+- **Idempotency key lifecycle:** Claims the `Request-Id` key in Redis for 3600 seconds (`409 Conflict` on replay). Deletes the key if the operation fails with `5xx` so clients can retry.
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                                               | Client Recovery Action                                                                 |
-| :-------------------------- | :---------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
-| `400 Bad Request`           | Missing or whitespace `Request-Id` header, or invalid user identifier claim                                             | Provide a non-empty `Request-Id` header and valid token claims. Do not retry unchanged |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                                      | Acquire a fresh Entra ID access token and retry                                        |
-| `403 Forbidden`             | Caller lacks `customer`/`admin` role or `ordering_read`/`ordering_write` scopes                                         | Request the required Entra ID role and scopes before retrying                          |
-| `404 Not Found`             | Order does not exist, is soft-deleted, belongs to another buyer, or (for `admin`) is not in `New` status                | Verify the `orderId` and current order status. Do not retry unchanged                  |
-| `409 Conflict`              | Duplicate `Request-Id` for this path within the 3600-second TTL                                                         | Treat as a duplicate submission and query order status before taking further action    |
-| `412 Precondition Failed`   | Concurrent update conflict on the order or event stream                                                                 | Refresh order state and retry with a new `Request-Id` if still `New`                   |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                               | Wait for the `Retry-After` interval before retrying                                    |
-| `500 Internal Server Error` | Customer attempted to complete an owned order already in `Completed` or `Cancelled` status, or unhandled server failure | Inspect the order's current status. Do not retry non-`New` transitions                 |
+| Status or Code              | Condition                                                                        | Client Recovery Action                                                              |
+| :-------------------------- | :------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| `400 Bad Request`           | Missing or whitespace `Request-Id` header, or invalid user identifier claim      | Send a non-empty `Request-Id` header and valid token claims. Do not retry unchanged |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                               | Get a fresh Entra ID access token and retry                                         |
+| `403 Forbidden`             | Caller lacks the `admin` role or the `ordering_read` and `ordering_write` scopes | Request the required Entra ID role and scopes before you retry                      |
+| `404 Not Found`             | Order does not exist, is soft-deleted, or is not in `New` status                 | Check the `orderId` and current order status. Do not retry unchanged                |
+| `409 Conflict`              | Duplicate `Request-Id` for this path within the 3600-second TTL                  | Treat as a duplicate submission. Query order status before further action           |
+| `412 Precondition Failed`   | Concurrent update conflict on the order or event stream                          | Refresh order state and retry with a new `Request-Id` if still `New`                |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                        | Wait for the `Retry-After` interval before you retry                                |
+| `500 Internal Server Error` | An unhandled server error occurred                                               | Inspect the order status and service logs before you retry                          |
 
 ## Related Documentation
 
 - [[service|order-api]] — Service architecture, persistence, and endpoints.
 - [[entity|order]] — Order aggregate invariants and lifecycle statuses.
-- [[event|OrderStatusChangedToCompleteIntegrationEvent]] — Kafka event emitted on completion.
+- [[event|OrderStatusChangedToCompleteIntegrationEvent]] — Kafka event published on completion.
 - [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]] — Kafka topic specification.
 - [[command|CancelOrder]] — Transition a `New` order to `Cancelled`.
 

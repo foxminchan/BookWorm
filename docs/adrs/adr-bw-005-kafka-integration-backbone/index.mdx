@@ -21,45 +21,42 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                                                                                                                                                                              |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                                                                                                                                                                           |
+| **Date**               | 2026-11-07                                                                                                                                                                                                                                                         |
+| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                                                                                                                                |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                                                                                                                               |
+| **Related ADRs**       | [[adr\|adr-bw-008-durable-message-handoffs]], [[adr\|adr-bw-010-cross-boundary-correlation]], [[adr\|adr-003-finance-kafka-order-correlation]], [[adr\|adr-001-notification-kafka-command-intake]], [[adr\|adr-bw-027-avro-schema-registry-centralized-contracts]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|platform-engineering-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-008-durable-message-handoffs]], [[adr\|adr-bw-010-cross-boundary-correlation]], [[adr\|adr-003-finance-kafka-order-correlation]], [[adr\|adr-001-notification-kafka-command-intake]], [[adr\|adr-bw-027-avro-schema-registry-centralized-contracts]] |
-
-## Context & Problem Statement
-
-BookWorm coordinates checkout, basket cleanup, email delivery, rating projection, and scheduled vector indexing across independent services. Executing these follow-up steps synchronously would inflate user-facing latency and couple service availability. BookWorm needs one standard asynchronous integration backbone for decoupled workflows while allowing purely interactive services (like [[service|chat-api]]) to opt out.
+[[domain|bookworm]] coordinates checkout, basket cleanup, email delivery, review projection, and scheduled vector index tasks across independent services. If services run these follow-up steps synchronously, user-facing latency rises and service availability couples together. [[domain|bookworm]] needs one standard asynchronous backbone for decoupled workflows while interactive services (such as [[service|chat-api]]) opt out.
 
 ## Decision Drivers
 
-- **Temporal decoupling:** Keep user-facing writes fast and resilient to downstream downtime.
-- **Standardized operations:** Use uniform topic naming, retry policies, and dead-letter queues.
-- **Explicit contract ownership:** Let each publisher define its integration event or command schema.
+- **Temporal decoupling:** User-facing writes stay fast and resilient when downstream services are unavailable.
+- **Standardized operations:** Services use uniform topic names, retry policies, and dead-letter queues.
+- **Explicit contract ownership:** Each publisher defines its integration event or command schema.
 
 ## Options Considered
 
-| Option                                                     | Pros                                                                   | Cons                                                                |
-| :--------------------------------------------------------- | :--------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| **Shared Kafka backbone (WolverineFx) for async services** | Independent scaling, durable logs, replayability, and per-service DLQs | Requires broker monitoring, lag alerting, and DLQ replay procedures |
-| **Synchronous HTTP chains for follow-up work**             | Immediate success/failure feedback                                     | Downstream outages block checkout and review submissions            |
-| **Per-service broker choice**                              | Tailored to individual workloads                                       | Fragments operational tooling, monitoring, and retry semantics      |
-| **Shared-database polling**                                | No separate broker required                                            | Violates service data ownership and adds polling load               |
+| Option                                                     | Pros                                                                   | Cons                                                             |
+| :--------------------------------------------------------- | :--------------------------------------------------------------------- | :--------------------------------------------------------------- |
+| **Shared Kafka backbone (WolverineFx) for async services** | Independent scale, durable logs, replay support, and per-service DLQs. | Requires broker monitors, lag alerts, and DLQ replay procedures. |
+| **Synchronous HTTP chains for follow-up work**             | Immediate success or failure feedback.                                 | Downstream outages block checkout and review submissions.        |
+| **Per-service broker choice**                              | Teams tailor brokers to individual workloads.                          | Fragments operational tools, monitors, and retry behavior.       |
+| **Shared-database polling**                                | No separate broker required.                                           | Violates service data ownership and adds poll load.              |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Use Kafka (via `Dekaf.Aspire.Hosting` and WolverineFx) with Confluent Schema Registry (`application/avro`) as the standard asynchronous integration backbone across event-driven services, with bounded retries and per-service dead-letter queues. Purely synchronous or interactive services (such as [[service|chat-api]] and [[service|mcp-server]]) intentionally omit broker integration. See [[adr|adr-bw-027-avro-schema-registry-centralized-contracts]] for serialization and contract governance.
+**Chosen Option:** Use Kafka (with Dekaf and WolverineFx) and Confluent Schema Registry (`application/avro`) as the standard asynchronous backbone across event-driven services. Configure bounded retries and per-service dead-letter queues. Purely synchronous or interactive services (such as [[service|chat-api]] and [[service|mcp-server]]) intentionally omit broker integration. Refer to [[adr|adr-bw-027-avro-schema-registry-centralized-contracts]] for serialization and contract governance.
 
 - **Positive:** Publishers and consumers evolve and scale independently. Failed deliveries route to service-owned DLQs.
 - **Negative:** Operators must monitor consumer lag and maintain DLQ replay procedures.
 
 ### Compliance Criteria
 
-- Asynchronous cross-service events and commands must use configured Kafka channels following BookWorm's environment-prefixed naming convention.
+- Asynchronous cross-service events and commands must use configured Kafka channels with the environment-prefixed naming rule.
 - Every Kafka consumer must configure bounded retries and a dedicated dead-letter queue.
 - Services without asynchronous integration needs must not register unnecessary broker dependencies.

@@ -3,9 +3,9 @@ id: notification-delivery
 name: Notification Delivery
 version: 1.0.0
 summary: >-
-  Finance emits order-notification commands over Kafka. Notification API
+  Finance publishes order-notification commands over Kafka. Notification API
   applies Redis idempotency, renders MJML email templates, and submits MIME
-  messages over SMTP with bounded retries and dead-lettering.
+  messages over SMTP with bounded retries and dead-letter routes.
 owners:
   - platform-engineering-team
 badges:
@@ -14,7 +14,7 @@ badges:
     textColor: blue
 annotations:
   - title: Command Ingress
-    description: Finance emits placement, completion, or cancellation commands partitioned by Order ID.
+    description: Finance publishes placement, completion, or cancellation commands partitioned by Order ID.
     color: purple
     steps:
       - finance
@@ -22,13 +22,13 @@ annotations:
       - complete-order
       - cancel-order
       - placement-channel
-  - title: Idempotency & Template Rendering
+  - title: Idempotency and Template Render
     description: Applies a 24-hour Redis idempotency guard by message ID, skips blank recipients, and renders MJML templates.
     color: blue
     steps:
       - notification-api
       - notification-skipped
-  - title: Resilient SMTP Handoff & DLQ
+  - title: Resilient SMTP Handoff and DLQ
     description: Submits MIME messages over SMTP with MailKit resilience; exhausted failures route to the dead-letter queue.
     color: green
     steps:
@@ -37,10 +37,10 @@ annotations:
       - notification-failed
 steps:
   - id: finance
-    title: Finance emits order notification command
+    title: Finance publishes order notification command
     summary: >-
       Publishes placement, completion, or cancellation notification commands
-      over Kafka without coupling order status to email delivery.
+      over Kafka without links between order status and email delivery.
     service:
       id: order-orchestration
       version: 1.0.0
@@ -66,7 +66,7 @@ steps:
       version: 1.0.0
     next_step:
       id: notification-api
-      label: Deliver via finance.complete-order
+      label: Deliver through finance.complete-order
   - id: cancel-order
     title: CancelOrderCommand
     message:
@@ -74,7 +74,7 @@ steps:
       version: 1.0.0
     next_step:
       id: notification-api
-      label: Deliver via finance.cancel-order
+      label: Deliver through finance.cancel-order
   - id: placement-channel
     title: Finance placement channel
     channel:
@@ -99,7 +99,7 @@ steps:
   - id: notification-skipped
     title: Email delivery skipped
     summary: >-
-      Returns cleanly without calling SMTP when no recipient address is present.
+      Returns cleanly without SMTP calls when no recipient address is present.
     custom:
       title: Email skipped
       type: Outcome
@@ -121,7 +121,7 @@ steps:
   - id: notification-sent
     title: Email submitted to SMTP provider
     summary: >-
-      Provider accepted the message for delivery. Notification emits no
+      Provider accepted the message for delivery. Notification publishes no
       delivery-result callback.
     custom:
       title: Email submitted
@@ -138,26 +138,26 @@ steps:
       version: 1.0.0
 ---
 
-## Trigger & Business Outcome
+## Trigger and Business Outcome
 
 [[service|order-orchestration]] triggers this flow when it publishes [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], or [[command|CancelOrderCommand]] over Kafka. The flow succeeds when [[service|notification-api]] passes its Redis idempotency check and renders the MJML order template. It then submits the MIME message to [[service|sendgrid-api]] over SMTP (or Mailpit locally) without a relational email outbox.
 
-## Interactive Flow Visualization
+## Interactive Flow View
 
 <NodeGraph />
 
 ## Step-by-Step Walkthrough
 
-<Steps title="Stateless Email Rendering and Resilient SMTP Handoff">
+<Steps title="Stateless Email Render and Resilient SMTP Handoff">
 	<Step title="Consume order notification command">
 		[[service|notification-api]] consumes [[command|PlaceOrderCommand]],
 		[[command|CompleteOrderCommand]], or [[command|CancelOrderCommand]] from Kafka partitioned by
 		Order ID.
 	</Step>
-	<Step title="Apply Redis idempotency and validate recipient">
+	<Step title="Apply Redis idempotency and check recipient">
 		A 24-hour Redis guard (keyed by message ID) stops duplicate sends on Kafka redeliveries or
-		worker retries. If the recipient email address is blank, the handler stops cleanly without
-		calling SMTP.
+		worker retries. If the recipient email address is blank, the handler stops cleanly without SMTP
+		calls.
 	</Step>
 	<Step title="Render MJML template and submit over SMTP">
 		[[service|notification-api]] renders the order email template into a MIME message. It submits
@@ -166,21 +166,21 @@ steps:
 	</Step>
 </Steps>
 
-## Failure, Retry & Compensation Behavior
+## Failure, Retry, and Compensation Behavior
 
-| Failure Point                            | System Behavior                                                                                   | Compensation / Recovery                                                                                        |
-| :--------------------------------------- | :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------- |
-| **Blank recipient email**                | Handler returns immediately without calling SMTP                                                  | No error or retry occurs. Order state stays unchanged.                                                         |
-| **Transient SMTP throttling or timeout** | MailKit resilience and worker cooldown retries execute                                            | If retries exhaust, the command routes to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] |
-| **Finance timeout reissue**              | [[service\|order-orchestration]] emits a new [[command\|PlaceOrderCommand]] with a new message ID | Bypasses per-message-ID deduplication and may send a duplicate placement email                                 |
+| Failure Point                          | System Behavior                                                                                       | Compensation or Recovery                                                                                       |
+| :------------------------------------- | :---------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- |
+| **Blank recipient email**              | Handler returns right away without SMTP calls                                                         | No error or retry occurs. Order state stays unchanged.                                                         |
+| **Transient SMTP throttle or timeout** | MailKit resilience and worker cooldown retries run                                                    | If retries exhaust, the command routes to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] |
+| **Finance timeout reissue**            | [[service\|order-orchestration]] publishes a new [[command\|PlaceOrderCommand]] with a new message ID | Bypasses per-message-ID deduplication and can send a duplicate placement email                                 |
 
 :::note
-**Stateless worker boundary:** [[service|notification-api]] owns no PostgreSQL database and no email outbox. SMTP acceptance confirms handoff to the mail provider, not final inbox delivery.
+**Stateless worker boundary:** [[service|notification-api]] owns no PostgreSQL database and no email outbox. SMTP acceptance proves handoff to the mail provider, not final inbox delivery.
 :::
 
 ## Participating Resources
 
-- **Domains & Systems:** [[domain|platform]], [[domain|ordering]], [[system|notification-system]], [[system|sendgrid]]
+- **Domains and Systems:** [[domain|platform]], [[domain|ordering]], [[system|notification-system]], [[system|sendgrid]]
 - **Services:** [[service|order-orchestration]], [[service|notification-api]], [[service|sendgrid-api]]
 - **Messages:** [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], [[command|CancelOrderCommand]]
 - **Channels:** [[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.finance.complete-order]], [[channel|bookworm.&#123;env&#125;.finance.cancel-order]], [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]]

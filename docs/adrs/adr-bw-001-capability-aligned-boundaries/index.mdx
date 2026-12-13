@@ -18,46 +18,43 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                               |
+| :--------------------- | :-------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                            |
+| **Date**               | 2026-11-07                                                                                          |
+| **Owners**             | [[team\|architecture-enabling-team]]                                                                |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                |
+| **Related ADRs**       | [[adr\|adr-bw-006-service-owned-business-state]], [[adr\|adr-bw-017-compatible-contract-evolution]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|architecture-enabling-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-006-service-owned-business-state]], [[adr\|adr-bw-017-compatible-contract-evolution]] |
-
-## Context & Problem Statement
-
-Book discovery, shopping, ordering, reviews, conversations, and platform operations evolve at different cadences and serve distinct business goals. Sharing a single business layer or mutable data model across these areas creates hidden coupling and forces coordinated releases. [[domain|bookworm]] needs a consistent structural boundary so each business capability owns its rules and outcomes independently.
+Book discovery, baskets, orders, reviews, conversations, and platform operations change at different rates and serve distinct business goals. When teams share a single business layer or mutable data model across these areas, they create hidden coupling. That coupling forces coordinated releases across teams. [[domain|bookworm]] needs a clear structural boundary so each business capability owns its rules and outcomes independently.
 
 ## Decision Drivers
 
-- **Change isolation:** Keep domain rule changes localized to the owning capability.
-- **Independent deployability:** Ship compatible improvements without synchronized cross-team releases.
-- **Clear accountability:** Assign each business outcome to one owning service and team.
-- **Shared technical leverage:** Reuse infrastructure defaults without leaking domain rules into shared libraries.
+- **Change isolation:** Teams keep domain rule changes inside the owning capability.
+- **Independent deployment:** Teams ship compatible improvements without synchronized cross-team releases.
+- **Clear accountability:** Each business outcome belongs to one owning service and one owning team.
+- **Shared technical leverage:** Services reuse infrastructure defaults without domain rules in shared libraries.
 
 ## Options Considered
 
-| Option                                                  | Pros                                                                 | Cons                                                              |
-| :------------------------------------------------------ | :------------------------------------------------------------------- | :---------------------------------------------------------------- |
-| **Decompose by business capability (bounded contexts)** | Rules and data stay with the owning team. Areas evolve independently | Cross-area journeys require explicit contracts and async recovery |
-| **Single unified application**                          | Fast in-process calls and simpler local debugging                    | Changes couple all domains. Failures affect the entire system     |
-| **Modular monolith (logical modules, single deploy)**   | Clear logical boundaries without network overhead                    | All capabilities deploy together and share runtime availability   |
-| **Split by technical layer (frontend, API, DB teams)**  | Deep functional specialization                                       | Every customer feature spans multiple teams, blurring ownership   |
+| Option                                                  | Pros                                                                  | Cons                                                               |
+| :------------------------------------------------------ | :-------------------------------------------------------------------- | :----------------------------------------------------------------- |
+| **Decompose by business capability (bounded contexts)** | Rules and data stay with the owning team. Areas change independently. | Cross-area journeys require explicit contracts and async recovery. |
+| **Single unified application**                          | In-process calls are fast, and local debug steps are simple.          | Changes couple all domains. Failures affect the entire system.     |
+| **Modular monolith (logical modules, single deploy)**   | Logical boundaries stay clear without network overhead.               | All capabilities deploy together and share runtime availability.   |
+| **Split by technical layer (frontend, API, DB teams)**  | Teams build deep functional specialization.                           | Every customer feature spans multiple teams and blurs ownership.   |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Decompose [[domain|bookworm]] by business capability. Each subdomain (Catalog, Shopping, Ordering, Reviews, Conversational, and Platform) owns its rules, persistence, and public contracts. Services communicate only through explicit APIs and events. Shared building blocks provide technical plumbing only and never encode domain-specific logic.
+**Chosen Option:** Decompose [[domain|bookworm]] by business capability. Each subdomain (Catalog, Basket, Order, Review, Conversational, and Platform) owns its rules, storage, and public contracts. Services communicate only through explicit APIs and events. Shared libraries give technical plumbing only and never encode domain logic.
 
-- **Positive:** Teams release independently, isolate failures, and trace incorrect behavior to a single owning service.
-- **Negative:** Cross-boundary workflows (such as checkout and rating projection) require explicit contracts, correlation, and compensation.
+- **Positive:** Teams release independently, isolate failures, and trace incorrect behavior to one owning service.
+- **Negative:** Cross-boundary workflows (such as checkout and review projection) require explicit contracts, correlation, and compensation.
 
 ### Compliance Criteria
 
-- New features must map to an existing bounded context or justify a new capability boundary.
+- Teams must map new features to a bounded context or justify a new capability boundary.
 - Shared libraries must not reference domain entities, business rules, or capability-specific state.
-- Cross-capability communication must use documented HTTP, gRPC, or Kafka contracts—never direct database or internal handler calls.
+- Cross-capability communication must use documented HTTP, gRPC, or Kafka contracts rather than direct database or internal handler calls.

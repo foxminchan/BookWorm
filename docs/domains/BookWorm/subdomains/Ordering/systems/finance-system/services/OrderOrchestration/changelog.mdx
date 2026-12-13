@@ -1,5 +1,5 @@
 ---
-createdAt: 2026-12-03
+createdAt: 2026-12-12
 badges:
   - content: Architecture change
     backgroundColor: blue
@@ -9,11 +9,15 @@ badges:
     textColor: amber
 ---
 
+### 2026-12-12 — Confluent Avro and Schema Registry Migration
+
+- Switched saga Kafka commands and events from CloudEvents JSON to binary Confluent Avro (`application/avro`), native Kafka headers, and Confluent Schema Registry under `TopicName` subjects ([[adr|adr-bw-027-avro-schema-registry-centralized-contracts]]).
+
 ### 2026-12-03 — Azure Durable Task Scheduler Managed State
 
-- Configured `[[service|order-orchestration]]` to persist orchestration state, 30-minute durable retry timers, and execution history in Azure Durable Task Scheduler (`[[container|finance-taskhub]]`) using the `azureManaged` storage provider and `DefaultAzure` Managed Identity ([[adr|adr-bw-025-durable-task-scheduler-managed-state]]).
+- The team configured [[service|order-orchestration]] to save orchestration state, 30-minute durable retry timers, and execution history in Azure Durable Task Scheduler ([[container|finance-taskhub]]) with the `azureManaged` storage provider and `DefaultAzure` Managed Identity ([[adr|adr-bw-025-durable-task-scheduler-managed-state]]).
 
 ### 2026-11-19 — Azure Durable Functions Saga Migration
 
-- Replaced the PostgreSQL/Wolverine saga state machine (`[[adr|adr-002-finance-postgresql-message-persistence]]`, superseded) with an Azure Durable Functions orchestrator (`OrderOrchestrator`) keyed by `OrderId` in commit `4cd31e716` ([[adr|adr-bw-020-durable-functions-order-saga]]).
-- Retired `PlaceOrderTimeoutIntegrationEvent` and introduced LIFO compensation handling for `[[event|BasketDeletedFailedIntegrationEvent]]` via `[[command|DeleteBasketFailedCommand]]`.
+- The team replaced the PostgreSQL and Wolverine saga state machine ([[adr|adr-002-finance-postgresql-message-persistence]], superseded) with an Azure Durable Functions orchestrator (`OrderOrchestrator`) keyed by `OrderId` in commit `4cd31e716` ([[adr|adr-bw-020-durable-functions-order-saga]]).
+- They retired `PlaceOrderTimeoutIntegrationEvent` and added LIFO compensation for [[event|BasketDeletedFailedIntegrationEvent]] with [[command|DeleteBasketFailedCommand]].

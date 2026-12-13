@@ -22,46 +22,46 @@ properties:
     description: Author display name (non-whitespace, up to 100 characters).
 ---
 
-## Domain Role & Boundary
+## Domain Role and Boundary
 
-**Author** is an Aggregate Root in the [[domain|catalog]] bounded context representing a person credited on one or more books. Owned by [[service|catalog-api]], it serves as the authoritative source for author identity and display names across storefront discovery and backoffice management. It explicitly does **not** own book metadata, publication details, or customer review attribution, which remain separate aggregates or bounded-context concerns.
+**Author** is an Aggregate Root in the [[domain|catalog]] bounded context. It represents a person credited on one or more books. [[service|catalog-api]] owns this entity and serves as the authoritative source for author identity and display names across storefront discovery and backoffice management. **Author** does **not** own book metadata, publication details, or customer review attribution. Separate aggregates or bounded contexts manage those concerns.
 
 ## Entity Profile
 
-| Property                      | Value                                                        |
-| :---------------------------- | :----------------------------------------------------------- |
-| **Bounded Context / Domain**  | [[domain\|catalog]]                                          |
-| **Owning Service**            | [[service\|catalog-api]]                                     |
-| **DDD Role**                  | Aggregate Root                                               |
-| **Identifier Strategy**       | UUIDv7 generated at persistence                              |
-| **Persistence Store**         | Catalog relational database (`authors`)                      |
-| **Deletion Semantics**        | Hard-delete, restricted while linked to any [[entity\|book]] |
-| **Concurrency Control**       | Last-write-wins (no optimistic concurrency token)            |
-| **PII / Data Classification** | Public catalog metadata (non-PII)                            |
+| Property                       | Value                                                        |
+| :----------------------------- | :----------------------------------------------------------- |
+| **Bounded Context or Domain**  | [[domain\|catalog]]                                          |
+| **Owning Service**             | [[service\|catalog-api]]                                     |
+| **DDD Role**                   | Aggregate Root                                               |
+| **Identifier Strategy**        | UUIDv7 generated at save time                                |
+| **Persistence Store**          | Catalog relational database (`authors`)                      |
+| **Deletion Semantics**         | Hard-delete, restricted while linked to any [[entity\|book]] |
+| **Concurrency Control**        | Last-write-wins (no optimistic concurrency token)            |
+| **PII or Data Classification** | Public catalog metadata (non-PII)                            |
 
-## Attributes & Constraints
+## Attributes and Constraints
 
 <EntityPropertiesTable />
 
-| Attribute | Business Rule / Constraint                                       | Sensitivity / Notes      |
+| Attribute | Business Rule or Constraint                                      | Sensitivity or Notes     |
 | :-------- | :--------------------------------------------------------------- | :----------------------- |
 | `id`      | Immutable primary identifier generated as UUIDv7.                | Public identifier        |
 | `name`    | Required. Must contain non-whitespace text up to 100 characters. | Public display attribute |
 
-## Domain Invariants & Lifecycle
+## Domain Invariants and Lifecycle
 
-- **Non-empty display name:** The domain model rejects creating or renaming an author with a null, empty, or whitespace-only name.
-- **Referential deletion guard:** You cannot delete an author while at least one [[entity|book]] references it. Remove or reassign all book associations first.
-- **Lifecycle events:** Creation, renaming, and removal emit internal domain events within [[service|catalog-api]] to keep catalog projections and search indexes synchronized.
+- **Non-empty display name:** The domain model rejects an author with a null, empty, or whitespace-only name.
+- **Referential deletion guard:** You cannot delete an author while at least one [[entity|book]] references it. Delete or reassign all book associations first.
+- **Lifecycle events:** Creation, rename, and deletion actions publish internal domain events inside [[service|catalog-api]] to keep catalog projections and search indexes synchronized.
 
 :::warning
-Deleting an author is a permanent hard-delete operation. Unlike [[entity|book]], authors do not support soft-delete recovery after you remove all book links.
+Author deletion is a permanent hard-delete operation. Unlike [[entity|book]], authors do not support soft-delete recovery after you delete all book links.
 :::
 
-## Relationships & Associated Operations
+## Relationships and Associated Operations
 
-| Category              | Resource                                                                        | Role / Interaction                                            |
-| :-------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------ |
-| **Related Entities**  | [[entity\|book]]                                                                | Many-to-many attribution linking authors to catalog titles    |
-| **Mutating Commands** | [[command\|CreateAuthor]], [[command\|UpdateAuthor]], [[command\|DeleteAuthor]] | Create, rename, or remove an author record                    |
-| **Read Queries**      | [[query\|ListAuthors]], [[query\|ListAuthorsGrpc]]                              | Paginated storefront/backoffice listings and internal lookups |
+| Category              | Resource                                                                        | Role or Interaction                                            |
+| :-------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------- |
+| **Related Entities**  | [[entity\|book]]                                                                | Many-to-many attribution that links authors to catalog titles  |
+| **Mutating Commands** | [[command\|CreateAuthor]], [[command\|UpdateAuthor]], [[command\|DeleteAuthor]] | Create, rename, or delete an author record                     |
+| **Read Queries**      | [[query\|ListAuthors]], [[query\|ListAuthorsGrpc]]                              | Paginated storefront and backoffice lists and internal lookups |

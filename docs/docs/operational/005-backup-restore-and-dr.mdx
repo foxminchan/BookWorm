@@ -9,14 +9,14 @@ badges:
     textColor: red
 ---
 
-## When to Use & Blast Radius
+## When to Use and Blast Radius
 
-Use this runbook during data corruption, accidental deletion, regional Azure outages, or scheduled disaster recovery drills. Restores provision new database instances or overwrite derived indexes. They can incur temporary service downtime until you update connection bindings.
+Use this runbook during data corruption, accidental deletion, regional Azure outages, or scheduled disaster recovery drills. Restores create new database instances or overwrite derived indexes. They can cause temporary service downtime until you update connection bindings.
 
 <Admonition type="danger" title="Authoritative Data Protection">
 
 Never restore directly over a live `Production` database. Always restore PostgreSQL or Cosmos DB
-into a new target resource, validate data integrity first, and then cut over service bindings.
+into a new target resource, check data integrity first, and then cut over service bindings.
 
 </Admonition>
 
@@ -24,9 +24,9 @@ into a new target resource, validate data integrity first, and then cut over ser
 
 <MermaidFileLoader file="mermaids/005-backup-restore-and-dr-diagram-1.mmd" />
 
-## Pre-Flight Validation
+## Pre-Flight Check
 
-Validate Azure CLI context and inspect current backup and replication status for authoritative stores:
+Check Azure CLI context and inspect current backup and replication status for authoritative stores:
 
 ```bash
 az account set --subscription "<SUBSCRIPTION_ID>"
@@ -39,9 +39,9 @@ az cosmosdb show --name "<COSMOS_ACCOUNT>" --resource-group "<RESOURCE_GROUP>" \
 ## Procedure
 
 <Steps>
-<Step title="Execute PostgreSQL point-in-time restore (Catalog, Ordering, Scheduler)">
+<Step title="Run PostgreSQL point-in-time restore (Catalog, Ordering, Scheduler)">
 
-Restore the PostgreSQL Flexible Server to a known-good UTC timestamp (`<RESTORE_TIMESTAMP>`, e.g., `2026-11-27T12:00:00Z`) into a new server instance:
+Restore the PostgreSQL Flexible Server to a known-good UTC timestamp (`<RESTORE_TIMESTAMP>`, for example `2026-11-27T12:00:00Z`) into a new server instance:
 
 ```bash
 az postgres flexible-server restore \
@@ -68,9 +68,9 @@ az postgres flexible-server ad-admin create \
 
 </Step>
 
-<Step title="Validate or trigger Azure Cosmos DB failover (Rating database)">
+<Step title="Check or trigger Azure Cosmos DB failover (Rating database)">
 
-Inspect failover priorities and trigger a manual failover only if the primary write region is unavailable:
+Inspect failover priorities. If the primary write region is unavailable, trigger a manual failover:
 
 ```bash
 az cosmosdb failover-priority-change \
@@ -81,9 +81,9 @@ az cosmosdb failover-priority-change \
 
 </Step>
 
-<Step title="Recover deleted blobs in Azure Storage (Catalog assets & Chat sessions)">
+<Step title="Recover deleted blobs in Azure Storage (Catalog assets and Chat sessions)">
 
-Validate soft-delete retention and restore soft-deleted blobs in `<STORAGE_ACCOUNT>`:
+Check soft-delete retention and restore soft-deleted blobs in `<STORAGE_ACCOUNT>`:
 
 ```bash
 az storage blob undelete \
@@ -109,7 +109,7 @@ az containerapp logs show --name catalog-ingestion --resource-group "<RESOURCE_G
 
 ## Verification
 
-Validate the restored PostgreSQL server is `Ready`, Cosmos DB write region is active, and **Catalog Ingestion** reports zero errors:
+Check that the restored PostgreSQL server is `Ready`, the Cosmos DB write region is active, and **Catalog Ingestion** shows zero errors:
 
 ```bash
 az postgres flexible-server show --name "<POSTGRES_SERVER>-restored" --resource-group "<RESOURCE_GROUP>" \
@@ -130,9 +130,9 @@ Region            Status
 <TARGET_REGION>   Succeeded
 ```
 
-## Rollback / Escape Hatch
+## Rollback or Escape Hatch
 
-If a restored PostgreSQL server fails data validation, keep the original `<POSTGRES_SERVER>` untouched and delete the scratch restore instance:
+If a restored PostgreSQL server fails data checks, keep the original `<POSTGRES_SERVER>` untouched and delete the scratch restore instance:
 
 ```bash
 az postgres flexible-server delete --name "<POSTGRES_SERVER>-restored" --resource-group "<RESOURCE_GROUP>" --yes

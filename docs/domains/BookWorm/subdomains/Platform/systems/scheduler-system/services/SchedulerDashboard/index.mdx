@@ -3,8 +3,8 @@ id: scheduler-service
 name: Scheduler Service
 version: 1.0.0
 summary: |
-  Single-host Quartz.NET job execution engine and operational dashboard UI
-  for scheduling recurring platform jobs and inspecting execution history.
+  Single-host Quartz.NET job host and operational dashboard UI
+  for scheduled platform jobs and run history inspection.
 styles:
   icon: /icons/languages/dotnet.svg
 owners:
@@ -22,7 +22,7 @@ sends:
     group: Catalog Maintenance
     edge:
       label: triggers 5-minute vector sync
-      description: Publishes recurring batch triggers via the transactional outbox for Catalog Ingestion to consume.
+      description: Publishes scheduled batch triggers through the transactional outbox for Catalog Ingestion to consume.
     to:
       - id: scheduler.process-vector-batch
         version: 1.0.0
@@ -41,28 +41,28 @@ repository:
   url: "https://github.com/foxminchan/BookWorm"
 ---
 
-## Service Responsibility & Boundary
+## Service Responsibility and Boundary
 
-Scheduler Service is the Quartz.NET job host and administrative dashboard in the [[domain|platform]] domain. It manages durable UTC cron schedules, emits liveness heartbeats, and sends recurring catalog vector ingestion triggers over Kafka. It stores schedules and 30-day execution history in [[container|scheduler-database]], while delegating vector indexing to [[service|catalog-ingestion]].
+Scheduler Service is the Quartz.NET job host and administrative dashboard in the [[domain|platform]] domain. It manages durable UTC cron schedules, publishes liveness heartbeats, and sends scheduled catalog vector ingestion triggers over Kafka. It stores schedules and 30-day run history in [[container|scheduler-database]], while it delegates vector index updates to [[service|catalog-ingestion]].
 
 ## Service Profile
 
-| Property                                  | Value                                                                                                         |
-| :---------------------------------------- | :------------------------------------------------------------------------------------------------------------ |
-| **Bounded Context / Domain**              | [[domain\|platform]]                                                                                          |
-| **Owner Team**                            | [[team\|platform-engineering-team]]                                                                           |
-| **Runtime Style**                         | Scheduled Job Host & Administrative Dashboard UI                                                              |
-| **Public / Gateway Exposure**             | Admin UI uses OIDC. The job host is Internal Only and does not route through the API Gateway                  |
-| **Authentication & Authorization Policy** | Microsoft Entra ID OIDC requires the `admin` role for the dashboard. An internal worker runs jobs             |
-| **Owned Data Store(s)**                   | [[container\|scheduler-database]] (Quartz schedule state, 30-day execution history, and transactional outbox) |
-| **Key Resilience / Idempotency Pattern**  | Non-concurrent job execution, durable misfire recovery (`FireOnceNow`), and transactional outbox publishing   |
+| Property                             | Value                                                                                                   |
+| :----------------------------------- | :------------------------------------------------------------------------------------------------------ |
+| **Bounded Context**                  | [[domain\|platform]]                                                                                    |
+| **Owner Team**                       | [[team\|platform-engineering-team]]                                                                     |
+| **Runtime Style**                    | Scheduled Job Host and Administrative Dashboard UI                                                      |
+| **Public or Gateway Exposure**       | Admin UI uses OIDC. The job host is Internal Only and does not route through the API Gateway            |
+| **Authentication and Authorization** | Microsoft Entra ID OIDC requires the `admin` role for the dashboard. An internal worker runs jobs       |
+| **Owned Data Stores**                | [[container\|scheduler-database]] (Quartz schedule state, 30-day run history, and transactional outbox) |
+| **Resilience and Idempotency**       | Non-concurrent job runs, durable misfire recovery (`FireOnceNow`), and transactional outbox publishing  |
 
-## Contracts & Data Ownership
+## Contracts and Data Ownership
 
-Scheduler Service owns schedule definitions, trigger state, and execution history in [[container|scheduler-database]]. Every five minutes UTC, it publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] via its transactional outbox for [[service|catalog-ingestion]] to consume.
+Scheduler Service owns schedule definitions, trigger state, and run history in [[container|scheduler-database]]. Every five minutes UTC, it publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] through its transactional outbox for [[service|catalog-ingestion]] to consume.
 
 :::note
-A successful job firing proves only that Scheduler dispatched the trigger event. It does not prove downstream indexing completed. Operators should inspect pending vector update counts in [[container|catalog-database]] alongside [[service|catalog-ingestion]] logs when diagnosing search lag.
+A successful job run proves only that Scheduler sent the trigger event. It does not prove downstream index completion. Operators must inspect pending vector update counts in [[container|catalog-database]] alongside [[service|catalog-ingestion]] logs when they diagnose search lag.
 :::
 
 :::warning
@@ -71,7 +71,7 @@ Never store credentials, authorization headers, notification bodies, or personal
 
 <MessageTable format="all" limit={10} showChannels={true} />
 
-## Architecture Visualizations & Specifications
+## Architecture Views and Specifications
 
 ### Scheduler Host Context
 
@@ -81,9 +81,9 @@ Never store credentials, authorization headers, notification bodies, or personal
 
 <NodeGraph />
 
-## Attached Resources & Related Docs
+## Attached Resources and Related Docs
 
-- [[doc|platform/006-api-and-contracts]] — Consolidated service and messaging index.
+- [[doc|platform/006-api-and-contracts]] — Consolidated service and message index.
 - [[container|scheduler-database]] — Persistent storage for Quartz schedules and outbox.
 - [[doc|platform/005-quartz-schema]] — Persistent Quartz table definitions.
-- [[service|catalog-ingestion]] — Downstream worker consuming scheduled batch triggers.
+- [[service|catalog-ingestion]] — Downstream worker that consumes scheduled batch triggers.

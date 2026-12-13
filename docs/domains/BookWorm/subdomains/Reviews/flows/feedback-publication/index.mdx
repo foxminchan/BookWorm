@@ -3,9 +3,9 @@ id: feedback-publication
 name: Customer Feedback Publication and Projection
 version: 1.0.0
 summary: >-
-  Rating API persists customer feedback in Cosmos DB and publishes an
+  Rating API saves customer feedback in Cosmos DB and publishes an
   integration event. Catalog API updates the derived book rating summary or
-  emits a compensating failure event to delete orphaned feedback.
+  publishes a compensating failure event to delete orphaned feedback.
 owners:
   - catalog-experience-team
 badges:
@@ -30,7 +30,7 @@ annotations:
       - catalog-api
       - catalog-db
   - title: Orphaned Feedback Compensation
-    description: When the referenced book is missing, Catalog emits a failure event so Rating API deletes the orphaned feedback.
+    description: When the referenced book is absent, Catalog publishes a failure event so Rating API deletes the orphaned feedback.
     color: orange
     steps:
       - feedback-compensation
@@ -51,9 +51,9 @@ steps:
       version: 1.0.0
     next_step:
       id: rating-api
-      label: Validate and persist feedback
+      label: Validate and save feedback
   - id: rating-api
-    title: Rating API persists new feedback
+    title: Rating API saves new feedback
     summary: >-
       Validates the book ID, score, reviewer name, and comment, then commits the
       authoritative feedback record to Cosmos DB.
@@ -102,11 +102,11 @@ steps:
       - id: catalog-db
         label: Active book found; update summary
       - id: feedback-compensation
-        label: Missing book; trigger compensation
+        label: Absent book; trigger compensation
   - id: catalog-db
     title: Catalog Database stores updated rating summary
     summary: >-
-      Persists the recalculated average rating and total review count on the
+      Saves the recalculated average rating and total review count on the
       book record for storefront discovery.
     container:
       id: catalog-database
@@ -131,24 +131,24 @@ steps:
     title: Rating API deletes orphaned feedback
     summary: >-
       Deletes the invalid feedback document from Cosmos DB so Reviews and
-      Catalog remain consistent without leaving orphaned data.
+      Catalog remain consistent without orphaned data.
     service:
       id: rating-api
       version: 1.0.0
 ---
 
-## Trigger & Business Outcome
+## Trigger and Business Outcome
 
-This flow starts when a customer submits [[command|CreateFeedback]] for a book through [[service|rating-api]]. It succeeds when [[service|rating-api]] persists the [[entity|feedback]] document in [[container|rating-database]] and [[service|catalog-api]] asynchronously updates the book's derived rating summary in [[container|catalog-database]]. If the book does not exist, [[service|rating-api]] compensates by deleting the orphaned feedback.
+This flow starts when a customer submits [[command|CreateFeedback]] for a book through [[service|rating-api]]. It succeeds when [[service|rating-api]] saves the [[entity|feedback]] document in [[container|rating-database]] and [[service|catalog-api]] updates the book's derived rating summary in [[container|catalog-database]]. If the book does not exist, [[service|rating-api]] compensates and deletes the orphaned feedback.
 
-## Interactive Flow Visualization
+## Interactive Flow View
 
 <NodeGraph />
 
 ## Step-by-Step Walkthrough
 
 <Steps title="Optimistic Feedback Persistence and Asynchronous Rating Projection">
-	<Step title="Persist authoritative feedback in Reviews">
+	<Step title="Save authoritative feedback in Reviews">
 		[[service|rating-api]] validates the rating score, reviewer details, and comment. It commits the
 		[[entity|feedback]] document to [[container|rating-database]] and publishes
 		[[event|FeedbackCreatedIntegrationEvent]] to{" "}
@@ -157,11 +157,11 @@ This flow starts when a customer submits [[command|CreateFeedback]] for a book t
 	<Step title="Update derived rating summary in Catalog">
 		[[service|catalog-api]] consumes [[event|FeedbackCreatedIntegrationEvent]] behind a 24-hour
 		Redis idempotency guard. It loads the target [[entity|book]] from [[container|catalog-database]]
-		and updates its derived average rating and total review count without storing review text or
+		and updates its derived average rating and total review count without copies of review text or
 		reviewer PII.
 	</Step>
-	<Step title="Compensate on missing book reference">
-		If [[service|catalog-api]] finds no active book for the referenced ID, it emits
+	<Step title="Compensate on absent book reference">
+		If [[service|catalog-api]] finds no active book for the referenced ID, it publishes
 		[[event|BookUpdatedRatingFailedIntegrationEvent]] on{" "}
 		[[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]] . [[service|rating-api]]
 		consumes this compensating event and deletes the orphaned [[entity|feedback]] record from
@@ -169,22 +169,22 @@ This flow starts when a customer submits [[command|CreateFeedback]] for a book t
 	</Step>
 </Steps>
 
-## Failure, Retry & Compensation Behavior
+## Failure, Retry, and Compensation Behavior
 
-| Failure Point                        | System Behavior                                                                   | Compensation / Recovery                                                                                      |
-| :----------------------------------- | :-------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
-| **Duplicate event delivery**         | Redis idempotency guard deduplicates by event ID for 24 hours                     | Prevents double-counting ratings during Kafka redeliveries or transient retries                              |
-| **Referenced book does not exist**   | [[service\|catalog-api]] emits [[event\|BookUpdatedRatingFailedIntegrationEvent]] | [[service\|rating-api]] deletes the orphaned [[entity\|feedback]] record from [[container\|rating-database]] |
-| **Transient Catalog database error** | Worker retries with exponential backoff                                           | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] for replay       |
+| Failure Point                        | System Behavior                                                                       | Compensation or Recovery                                                                                     |
+| :----------------------------------- | :------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------- |
+| **Duplicate event delivery**         | Redis idempotency guard deduplicates by event ID for 24 hours                         | Prevents double-counted ratings during Kafka redeliveries or transient retries                               |
+| **Referenced book does not exist**   | [[service\|catalog-api]] publishes [[event\|BookUpdatedRatingFailedIntegrationEvent]] | [[service\|rating-api]] deletes the orphaned [[entity\|feedback]] record from [[container\|rating-database]] |
+| **Transient Catalog database error** | Worker retries with exponential backoff                                               | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] for replay       |
 
 :::note
-**Feedback deletion follows a separate one-way contract:** When an administrator deletes a review, [[service|rating-api]] publishes [[event|FeedbackDeletedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]]. [[service|catalog-api]] then decrements the derived rating summary and treats a missing book as a safe no-op.
+**Feedback deletion follows a separate one-way contract:** When an administrator deletes a review, [[service|rating-api]] publishes [[event|FeedbackDeletedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]]. [[service|catalog-api]] then decrements the derived rating summary and treats an absent book as a safe no-op.
 :::
 
 ## Participating Resources
 
-- **Domains & Systems:** [[domain|reviews]], [[domain|catalog]], [[system|rating-system]], [[system|product-catalog-system]]
+- **Domains and Systems:** [[domain|reviews]], [[domain|catalog]], [[system|rating-system]], [[system|product-catalog-system]]
 - **Services:** [[service|rating-api]], [[service|catalog-api]]
 - **Messages:** [[command|CreateFeedback]], [[event|FeedbackCreatedIntegrationEvent]], [[event|BookUpdatedRatingFailedIntegrationEvent]], [[event|FeedbackDeletedIntegrationEvent]]
-- **Channels & Stores:** [[channel|bookworm.&#123;env&#125;.rating.feedback-create]], [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]], [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]], [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]], [[container|rating-database]], [[container|catalog-database]]
+- **Channels and Stores:** [[channel|bookworm.&#123;env&#125;.rating.feedback-create]], [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]], [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]], [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]], [[container|rating-database]], [[container|catalog-database]]
 - **Related Views:** [[diagram|rating-summarizer-workflow]]

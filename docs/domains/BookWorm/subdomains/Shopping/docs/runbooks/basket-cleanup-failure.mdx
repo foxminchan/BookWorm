@@ -9,18 +9,18 @@ badges:
     textColor: orange
 ---
 
-## Trigger / Symptom & Blast Radius
+## Trigger, Symptom, and Blast Radius
 
-[[service|basket-api]] publishes [[event|BasketDeletedFailedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.basket.delete-failed]], [[command|PlaceOrderCommand]] messages land in [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]], or a customer's [[entity|basket]] remains in [[container|basket-database]] after checkout. Blast radius is post-checkout basket state. Always verify the downstream [[entity|order]] in [[service|order-api]] before you delete any basket.
+[[service|basket-api]] publishes [[event|BasketDeletedFailedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.basket.delete-failed]], [[command|PlaceOrderCommand]] messages land in [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]], or a customer's [[entity|basket]] stays in [[container|basket-database]] after checkout. Blast radius is post-checkout basket state. Always check the downstream [[entity|order]] in [[service|order-api]] before you delete any basket.
 
 <Admonition type="danger">
-	Never delete a customer's basket until you verify that [[service|order-api]] accepted the
-	downstream order. If the order status is ambiguous or missing, stop immediately and escalate.
+	Never delete a customer's basket until you check that [[service|order-api]] accepted the
+	downstream order. If the order status is unclear or missing, stop immediately and escalate.
 </Admonition>
 
 ## Pre-Flight Verification
 
-Verify the downstream order status in [[service|order-api]] and inspect [[service|basket-api]] logs in `<ENV>`:
+Check the downstream order status in [[service|order-api]] and inspect [[service|basket-api]] logs in `<ENV>`:
 
 ```bash
 curl -sS -H "Authorization: Bearer <ADMIN_TOKEN>" "https://<GATEWAY_HOST>/ordering/api/v1/orders/<ORDER_ID>"
@@ -30,27 +30,27 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 ## Quick Recovery Procedure
 
 <Steps>
-<Step title="Distinguish the two failure modes">
+<Step title="Identify the failure mode">
 
-Inspect [[service|basket-api]] logs, [[container|basket-database]] key `basket:<CUSTOMER_ID>`, and Kafka topics ([[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.basket.delete-failed]], [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]]):
+Inspect [[service|basket-api]] logs, [[container|basket-database]] key `basket:<CUSTOMER_ID>`, and Kafka topics ([[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.basket.delete-failed]], [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]]).
 
-**Mode A (Key already absent):** Redis was reachable, but the basket key was already gone. Finance reacts by sending [[command|DeleteBasketFailedCommand]] to [[service|order-api]], which soft-deletes the order (`404 Not Found`).
+**Mode A (Key already absent):** Redis was reachable, but the basket key was already gone. Finance reacts and sends [[command|DeleteBasketFailedCommand]] to [[service|order-api]], which soft-deletes the order (`404 Not Found`).
 
-**Mode B (Transient Redis or broker exception):** Redis failed during deletion and released the 24-hour `OrderId` idempotency guard. [[service|basket-api]] routed [[command|PlaceOrderCommand]] to the DLQ, and the basket remains in Redis.
+**Mode B (Transient Redis or broker exception):** Redis failed on deletion and released the 24-hour `OrderId` idempotency guard. [[service|basket-api]] routed [[command|PlaceOrderCommand]] to the DLQ, and the basket stays in Redis.
 
 </Step>
-<Step title="Execute the matching recovery path">
+<Step title="Run the matching recovery path">
 
-**Mode B (Order accepted and `New`, basket still in Redis):** Restore Redis and [[service|basket-api]] health. Replay [[command|PlaceOrderCommand]] from [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]] to [[channel|bookworm.&#123;env&#125;.finance.place-order]] so [[service|basket-api]] emits [[event|BasketDeletedCompleteIntegrationEvent]].
+**Mode B (Order accepted and `New`, basket still in Redis):** Restore Redis and [[service|basket-api]] health. Replay [[command|PlaceOrderCommand]] from [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]] to [[channel|bookworm.&#123;env&#125;.finance.place-order]] so [[service|basket-api]] publishes [[event|BasketDeletedCompleteIntegrationEvent]].
 
-**Mode A (Order soft-deleted `404`) or ambiguous outcome:** Stop and do not modify Redis or issue manual order transitions. Escalate with `<ORDER_ID>`, `<CUSTOMER_ID>`, and event timestamps.
+**Mode A (Order soft-deleted `404`) or unclear outcome:** Stop. Do not change Redis or issue manual order transitions. Escalate with `<ORDER_ID>`, `<CUSTOMER_ID>`, and event timestamps.
 
 </Step>
 </Steps>
 
 ## Verification
 
-Verify that the customer basket is absent and [[service|basket-api]] emitted [[event|BasketDeletedCompleteIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.basket.delete-complete]]:
+Check that the customer basket is absent and [[service|basket-api]] published [[event|BasketDeletedCompleteIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.basket.delete-complete]]:
 
 ```bash
 curl -sS -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer <CUSTOMER_TOKEN>" "https://<GATEWAY_HOST>/basket/api/v1/baskets"
@@ -62,10 +62,10 @@ Expected output:
 404
 ```
 
-## Rollback / Escalation
+## Rollback and Escalation
 
 - **Rollback:** Do not restore deleted baskets after an accepted checkout. Customers can add new items anytime.
-- **Escalation:** Escalate Mode A soft-deleted orders or ambiguous checkout outcomes to [[team|commerce-fulfillment-team]]. Escalate Redis outages to [[team|platform-engineering-team]].
+- **Escalation:** Escalate Mode A soft-deleted orders or unclear checkout outcomes to [[team|commerce-fulfillment-team]]. Escalate Redis outages to [[team|platform-engineering-team]].
 
 ## Related documentation
 

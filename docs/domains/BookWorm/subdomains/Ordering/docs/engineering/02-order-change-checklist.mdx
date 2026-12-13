@@ -12,11 +12,11 @@ badges:
 
 ## Purpose & Scope
 
-This checklist defines the mandatory contract, lifecycle, persistence, concurrency, and verification checks for engineers modifying [[service|order-api]] or [[service|order-orchestration]] in the [[domain|ordering]] subdomain. Review it before merging changes to HTTP v1 routes, Kafka messages, [[container|order-database]] schemas, or Redis coordination.
+This checklist defines the required contract, lifecycle, persistence, concurrency, and verification checks for engineers who change [[service|order-api]] or [[service|order-orchestration]] in [[domain|ordering]]. Review this checklist before you merge changes to HTTP v1 routes, Kafka messages, [[container|order-database]] schemas, or Redis coordination.
 
 ## Visual Reference
 
-The visual below contrasts authoritative [[service|order-api]] status transitions with independent [[service|order-orchestration]] saga states.
+The visual below compares authoritative [[service|order-api]] status transitions with independent [[service|order-orchestration]] saga states.
 
 <MermaidFileLoader file="mermaids/02-order-change-checklist-diagram-1.mmd" />
 
@@ -25,43 +25,43 @@ _Order Status and Finance Orchestration State Transitions_
 ## Core Invariants & Design Rules
 
 - **Terminal status immutability:** Only a `New` [[entity|order]] can transition to `Completed` or `Cancelled`. Terminal states can never reopen or switch.
-- **Locked purchase snapshot:** Each [[entity|order-item]] stores `BookId`, a positive quantity, and checkout unit price (`PriceSale ?? Price`), with the order total equal to the sum of recorded line totals.
-- **Authorization & rate-limit boundaries:** Preserve Microsoft Entra ID `customer` and `admin` policies (`ordering_read`, `ordering_write` scopes, admin-only delete and summary endpoints) and `PerUserRateLimit`.
-- **Privacy & correlation:** Keep buyer street addresses and personal data out of routine logs and error payloads. Correlate checkout and saga traces by `OrderId` and W3C trace context.
+- **Locked purchase snapshot:** Each [[entity|order-item]] stores `BookId`, a positive quantity, and checkout unit price (`PriceSale ?? Price`). The order total equals the sum of recorded line totals.
+- **Authorization and rate-limit boundaries:** Keep Microsoft Entra ID `customer` and `admin` policies (`ordering_read` and `ordering_write` scopes, admin-only delete and summary endpoints) and `PerUserRateLimit`.
+- **Privacy and correlation:** Keep buyer street addresses and personal data out of routine logs and error payloads. Correlate checkout and saga traces by `OrderId` and W3C trace context.
 
 :::warning
-**Do not conflate soft deletion or saga timeout with `Order.Status = Cancelled`.** [[command|DeleteBasketFailedCommand]] soft-deletes the order while leaving `Status` as `New`, and Finance timeout exhaustion cancels only the `finance-taskhub` orchestration.
+**Do not confuse soft deletion or saga timeout with `Order.Status = Cancelled`.** [[command|DeleteBasketFailedCommand]] soft-deletes the order and leaves `Status` as `New`. Finance timeout exhaustion cancels only the `finance-taskhub` orchestration.
 :::
 
 ## Boundaries & Guarantees
 
-| Concern             | Strategy & Guarantee                                                                                                                                                                                                                                                                        | Failure / Edge-Case Behavior                                                                                                                                                                         | Related Resources                                                                                                                                                                                                                                                                               |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Persistence**     | EF Core migrations in [[container\|order-database]] use `snake_case` identifiers. Marten event streams and Wolverine outbox/inbox tables commit atomically with `Order` writes.                                                                                                             | Missing migrations or unaligned Marten event types break audit history (`GET /api/v1/orders/{id}/history`) and projections (`OrderSummary`, `OrderSummaryView`).                                     | [[container\|order-database]], [[entity\|order]], [[entity\|buyer]]                                                                                                                                                                                                                             |
-| **Caching & Locks** | `order-create:{userId}` (`60s` TTL) guards PostgreSQL `Order` writes. `{METHOD}:{PATH}:{Request-Id}` (`3600s` TTL) deduplicates `POST`/`PATCH` calls.                                                                                                                                       | Duplicate `Request-Id` returns `409 Conflict`. Unhandled exceptions or `>= 500` responses clear the idempotency marker so clients can safely retry.                                                  | [[container\|order-cache]], [[command\|CreateOrder]]                                                                                                                                                                                                                                            |
-| **Messaging**       | [[service\|order-api]] partitions outbound events ([[event\|UserCheckedOutIntegrationEvent]], [[event\|OrderStatusChangedToCompleteIntegrationEvent]], [[event\|OrderStatusChangedToCancelIntegrationEvent]]) and inbound basket-cleanup commands by `OrderId` and verifies them with Pact. | Breaking Avro schemas fail `Ordering-Finance` or `Finance-Ordering` Pact suites, fail Schema Registry checks, or route messages to [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]. | [[channel\|bookworm.&#123;env&#125;.ordering.user-checked-out]], [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]], [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]], [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
-| **Concurrency**     | Buyer-scoped distributed lock prevents concurrent checkout races. A `24h` Redis idempotency guard deduplicates inbound Kafka commands.                                                                                                                                                      | Lock contention aborts the competing checkout attempt cleanly without creating duplicate orders.                                                                                                     | [[service\|order-api]], [[service\|order-orchestration]], [[adr\|adr-003-separate-order-status-from-finance-saga]]                                                                                                                                                                              |
+| Concern               | Strategy and Guarantee                                                                                                                                                                                                                                                                    | Failure or Edge-Case Behavior                                                                                                                                                                        | Related Resources                                                                                                                                                                                                                                                                               |
+| :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Persistence**       | EF Core migrations in [[container\|order-database]] use `snake_case` identifiers. Marten event streams and Wolverine outbox and inbox tables commit atomically with `Order` writes.                                                                                                       | Missing migrations or unaligned Marten event types break audit history (`GET /api/v1/orders/{id}/history`) and projections (`OrderSummary`, `OrderSummaryView`).                                     | [[container\|order-database]], [[entity\|order]], [[entity\|buyer]]                                                                                                                                                                                                                             |
+| **Caching and Locks** | `order-create:{userId}` (`60s` TTL) guards PostgreSQL `Order` writes. `{METHOD}:{PATH}:{Request-Id}` (`3600s` TTL) deduplicates `POST` and `PATCH` calls.                                                                                                                                 | Duplicate `Request-Id` returns `409 Conflict`. Unhandled exceptions or `>= 500` responses clear the idempotency marker so clients can retry safely.                                                  | [[container\|order-cache]], [[command\|CreateOrder]]                                                                                                                                                                                                                                            |
+| **Messaging**         | [[service\|order-api]] partitions outbound events ([[event\|UserCheckedOutIntegrationEvent]], [[event\|OrderStatusChangedToCompleteIntegrationEvent]], [[event\|OrderStatusChangedToCancelIntegrationEvent]]) and inbound basket-cleanup commands by `OrderId` and checks them with Pact. | Breaking Avro schemas fail `Ordering-Finance` or `Finance-Ordering` Pact suites, fail Schema Registry checks, or route messages to [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]. | [[channel\|bookworm.&#123;env&#125;.ordering.user-checked-out]], [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]], [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]], [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
+| **Concurrency**       | Buyer-scoped distributed lock prevents concurrent checkout races. A `24h` Redis idempotency guard deduplicates inbound Kafka commands.                                                                                                                                                    | Lock contention stops the second checkout try cleanly and does not create duplicate orders.                                                                                                          | [[service\|order-api]], [[service\|order-orchestration]], [[adr\|adr-003-separate-order-status-from-finance-saga]]                                                                                                                                                                              |
 
 ## Safe Change & Verification Checklist
 
 <Steps title="Pre-merge verification workflow">
-	<Step title="Verify HTTP v1 and gRPC consumer compatibility">
+	<Step title="Check HTTP v1 and gRPC consumer compatibility">
 		Update OpenAPI v1 metadata for changes to `/api/v1/orders`, `/api/v1/buyers`, or
-		`/api/v1/dashboard`. Confirm compatibility with [[query|GetBasketGrpc]] ([[service|basket-api]])
+		`/api/v1/dashboard`. Check compatibility with [[query|GetBasketGrpc]] ([[service|basket-api]])
 		and [[query|GetBooksGrpc]] ([[service|catalog-api]]).
 	</Step>
-	<Step title="Validate Kafka contracts and Pact suites">
-		Keep Avro schemas (`BookWorm.Contracts`) partitioned by `OrderId`. Verify both
-		`Ordering-Finance` and `Finance-Ordering` Pact contracts for checkout, completion, cancellation,
-		and basket-cleanup messages.
+	<Step title="Check Kafka contracts and Pact suites">
+		Keep Avro schemas (`BookWorm.Contracts`) partitioned by `OrderId`. Check both `Ordering-Finance`
+		and `Finance-Ordering` Pact contracts for checkout, completion, cancellation, and basket-cleanup
+		messages.
 	</Step>
 	<Step title="Check lifecycle, snapshot, and persistence invariants">
-		Confirm `New` → `Completed` | `Cancelled` immutability, checkout price snapshotting,
-		`snake_case` migrations in [[container|order-database]], Marten projection compatibility, and
-		`Request-Id` / `order-create:{userId}` guards.
+		Check `New` → `Completed` or `Cancelled` immutability, checkout price snapshotting, and
+		`snake_case` migrations in [[container|order-database]]. Also check Marten projection
+		compatibility and `Request-Id` and `order-create:{userId}` guards.
 	</Step>
 	<Step title="Run formatting, build, and test suites">
-		Execute `mise run format`, `mise run build`, and `mise run test` to verify Ordering unit tests,
+		Run `mise run format`, `mise run build`, and `mise run test` to check that Ordering unit tests,
 		architecture tests, and Pact contract tests pass.
 	</Step>
 </Steps>

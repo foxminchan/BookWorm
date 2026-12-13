@@ -9,13 +9,13 @@ badges:
     textColor: blue
 ---
 
-This chapter defines the guardrails for decisions that shape BookWorm across .NET 11 services, Next.js 16 microfrontends, and Aspire 17 orchestration. It separates mandatory constraints from engineering conventions and open commitments: constraints limit options, while principles guide choices and exceptions.
+This chapter defines the guardrails for decisions that shape BookWorm across .NET 11 services, Next.js 16 microfrontends, and Aspire 17 orchestration. It separates mandatory constraints from engineering conventions and open commitments. Constraints limit options, and principles guide choices and exceptions.
 
 The catalog distinguishes:
 
-- **Mandatory constraints:** changes require an approved exception or an architecture decision record (ADR).
-- **Engineering conventions:** repository standards that automated checks or review should enforce.
-- **Open commitments:** targets or controls that are not yet signed off and must not be presented as guarantees.
+- **Mandatory constraints:** Changes require an approved exception or an architecture decision record (ADR).
+- **Engineering conventions:** Repository standards that automated checks or review must enforce.
+- **Open commitments:** Targets or controls that are not yet signed off and must not be presented as guarantees.
 
 ## Executive summary
 
@@ -33,7 +33,7 @@ These principles translate architecture governance into practical BookWorm rules
 
 1. **Domain ownership is explicit.** One bounded context owns one domain and its authoritative data.
 2. **Contracts are products.** Consumers depend on stable, versioned interfaces owned and evolved by a producer.
-3. **Standards reduce variance.** Approved runtimes, frameworks, protocols, and verification tools take precedence over local alternatives.
+3. **Standards reduce variance.** Approved runtimes, frameworks, protocols, and verification tools take priority over local alternatives.
 4. **Independent deployment follows compatibility.** Teams earn deployment autonomy through verified contracts and operational readiness.
 5. **Infrastructure is supportive.** Shared platform components must not become hidden domain owners or transaction coordinators.
 6. **Decisions must be traceable.** Material changes include an ADR, updated documentation, and recorded evidence.
@@ -43,47 +43,47 @@ These principles translate architecture governance into practical BookWorm rules
 
 | ID      | Mandatory constraint                                                                                                                                                                                                                                 | Business and architectural impact                                                                               | Primary evidence                                                                           |
 | :------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| **TC1** | **Preserve bounded-context data ownership.** Each bounded context owns its domain behavior and persistence. Services do not query another service's database directly.                                                                               | Limits change blast radius, protects domain invariants, and requires explicit cross-boundary contracts.         | Service boundaries, persistence configuration, and `BookWorm.ArchTests`                    |
-| **TC2** | **Integrate through owned, explicit contracts.** Cross-service communication uses versioned HTTP (`ApiVersions.V1`), Protocol Buffers gRPC, or Confluent Avro (`application/avro`) over Kafka through Wolverine backed by Confluent Schema Registry. | Gives producers and consumers a stable interoperability surface and makes compatibility a release gate.         | Contract definitions, Pact verification, Schema Registry, and Protocol Buffer verification |
+| **TC1** | **Preserve bounded-context data ownership.** Each bounded context owns its domain behavior and persistence. Services do not query another service's database directly.                                                                               | Limits change blast radius, protects domain invariants, and requires explicit cross-boundary contracts.         | Service boundaries, persistence configuration, and architecture tests                      |
+| **TC2** | **Integrate through owned, explicit contracts.** Cross-service communication uses versioned HTTP (`ApiVersions.V1`), Protocol Buffers gRPC, or Confluent Avro (`application/avro`) over Kafka through Wolverine backed by Confluent Schema Registry. | Gives producers and consumers a stable interface and makes compatibility a release gate.                        | Contract definitions, Pact verification, Schema Registry, and Protocol Buffer verification |
 | **TC3** | **Evolve Protocol Buffer contracts compatibly.** Lint `.proto` definitions (`edition = "2023"`) and check backward compatibility against the committed baseline. Breaking changes require consumer coordination and a migration plan.                | Prevents incompatible gRPC clients and avoids unplanned rollout coupling.                                       | `.proto` lint and compatibility jobs                                                       |
-| **TC4** | **Use the approved backend stack.** Target `net11.0`, C# 15, `BookWorm.slnx`, `Mediator.SourceGenerator` for CQRS, Wolverine and Kafka, Microsoft Entra ID, Aspire 17, and TUnit on Microsoft.Testing.Platform.                                      | Standardizes runtime behavior, tooling, observability, identity, and delivery pipelines.                        | `Directory.Packages.props`, solution projects, CI workflows                                |
+| **TC4** | **Use the approved backend stack.** Target `net11.0`, C# 15, the solution file, `Mediator.SourceGenerator` for CQRS, Wolverine and Kafka, Microsoft Entra ID, Aspire 17, and TUnit on Microsoft.Testing.Platform.                                    | Standardizes runtime behavior, tooling, observability, identity, and delivery pipelines.                        | Central package management, solution projects, CI workflows                                |
 | **TC5** | **Use the approved frontend stack.** Use Bun, Turborepo, Next.js 16, React 19, TypeScript, and Better Auth integrated with Microsoft Entra ID across Storefront, Commerce, and Backoffice.                                                           | Prevents lockfile and dependency-layer drift while preserving consistent identity and delivery behavior.        | Bun lockfile, Turbo boundaries, frontend CI                                                |
-| **TC6** | **Make independent deployability a compatibility property.** A service may deploy independently only when the intended contract and behavior remain compatible with consumers.                                                                       | Supports faster, lower-risk releases. Breaking changes require a coordinated migration or compatibility period. | Contract tests, deployment pipelines, release evidence                                     |
+| **TC6** | **Make independent deployability a compatibility property.** A service can deploy independently only when the intended contract and behavior stay compatible with consumers.                                                                         | Supports faster, lower-risk releases. Breaking changes require a coordinated migration or compatibility period. | Contract tests, deployment pipelines, release evidence                                     |
 | **TC7** | **Keep shared infrastructure domain-neutral.** Notification, Scheduler, API Gateway, and BuildingBlocks must not own commerce domain state or enforce commerce business rules.                                                                       | Prevents shared infrastructure from becoming an implicit coupling point or hidden source of truth.              | Architecture tests, code ownership, service boundaries                                     |
 | **TC8** | **Apply security controls at platform and endpoint boundaries.** Authenticate and authorize external requests, protect secrets, and apply PII and AI governance controls where services use sensitive data or agents.                                | Reduces exposure from identity, privacy, and model-integration failures.                                        | Endpoint policies, secret configuration, Presidio and AI governance settings               |
 
 ## Organizational constraints
 
-| ID      | Mandatory constraint                                                                                                                                                           | Enforcement and governance                                                                                                                   |
-| :------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
-| **OC1** | **Assign bounded-context ownership.** Every service, contract, and cross-context flow has an explicit owner and escalation path before production adoption or boundary change. | Architecture review verifies ownership. The owning team maintains implementation and contract evolution.                                     |
-| **OC2** | **Keep architecture artifacts synchronized.** Behavior, contract, persistence, or boundary changes update the relevant architecture views and ADR set.                         | Pull-request review and documentation/architecture fitness checks identify drift.                                                            |
-| **OC3** | **Protect credentials and toolchain baselines.** Secrets remain outside source control. SDK and package-feed configuration changes require explicit approval.                  | GitHub Actions or Azure OIDC, user secrets, or environment variables contain credentials. `global.json` and `NuGet.config` remain protected. |
-| **OC4** | **Record material architecture decisions.** Non-reversible or cross-team decisions require an ADR describing context, options, consequences, and ownership.                    | Reviewers examine accepted ADRs and link them to implementation, roadmap, and operational runbooks.                                          |
-| **OC5** | **Use evidence for production commitments.** Availability, recovery, latency, privacy, security, and AI safeguards require frozen test conditions and recorded evidence.       | Service owners report evidence. Designated review forums grant production status.                                                            |
+| ID      | Mandatory constraint                                                                                                                                                           | Enforcement and governance                                                                                                                         |
+| :------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **OC1** | **Assign bounded-context ownership.** Every service, contract, and cross-context flow has an explicit owner and escalation path before production adoption or boundary change. | Architecture review verifies ownership. The owning team maintains implementation and contract evolution.                                           |
+| **OC2** | **Keep architecture artifacts synchronized.** Behavior, contract, persistence, or boundary changes update the relevant architecture views and ADR set.                         | Pull-request review and documentation and architecture fitness checks identify drift.                                                              |
+| **OC3** | **Protect credentials and toolchain baselines.** Secrets stay outside source control. SDK and package-feed configuration changes require explicit approval.                    | GitHub Actions or Azure OIDC, user secrets, or environment variables contain credentials. Toolchain and package-feed configuration stay protected. |
+| **OC4** | **Record material architecture decisions.** Non-reversible or cross-team decisions require an ADR that describes context, options, consequences, and ownership.                | Reviewers examine accepted ADRs and link them to implementation, roadmap, and operational runbooks.                                                |
+| **OC5** | **Use evidence for production commitments.** Availability, recovery, latency, privacy, security, and AI safeguards require frozen test conditions and recorded evidence.       | Service owners report evidence. Designated review forums grant production status.                                                                  |
 
 ## Engineering conventions
 
-| ID     | Convention                                                                                                                                                                                                                                | Repository and CI enforcement                                                                                                |
-| :----- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| **C1** | Use `mise` tasks for restore, build, test, format, and workspace preparation.                                                                                                                                                             | Repository task definitions and pre-commit checks provide a repeatable workflow.                                             |
-| **C2** | Keep C# types, async flows, namespaces, and dependencies consistent. Seal endpoints, handlers, `DbContext` types, and tests by default. Propagate `CancellationToken`, use file-scoped namespaces, and manage package versions centrally. | `.editorconfig`, analyzers, Central Package Management, and `BookWorm.ArchTests` enforce and detect violations.              |
-| **C3** | Use `snake_case` PostgreSQL identifiers and explicit API versioning. Apply authorization at endpoint boundaries.                                                                                                                          | Naming conventions, migrations, OpenAPI metadata, and endpoint tests preserve consistency.                                   |
-| **C4** | Preserve integration-event naming and routing metadata. Shared contracts live in `BookWorm.Contracts`. Events follow owned naming and identity conventions.                                                                               | Wolverine routing, contract tests, and EventCatalog fitness checks check interoperability.                                   |
-| **C5** | Check boundaries continuously. Combine unit, contract, architecture, frontend, and documentation checks.                                                                                                                                  | TUnit, PactNet, ArchUnitNET, Vitest, Playwright BDD, Turbo boundaries, and documentation checks form the change-safety gate. |
+| ID     | Convention                                                                                                                                                                                                                           | Repository and CI enforcement                                                                                                |
+| :----- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| **C1** | Use `mise` tasks for restore, build, test, format, and workspace preparation.                                                                                                                                                        | Repository task definitions and pre-commit checks give a repeatable workflow.                                                |
+| **C2** | Keep C# types, async flows, namespaces, and dependencies consistent. Seal endpoints, handlers, database contexts, and tests by default. Pass cancellation tokens, use file-scoped namespaces, and manage package versions centrally. | Editor configuration, analyzers, Central Package Management, and architecture tests detect violations.                       |
+| **C3** | Use `snake_case` PostgreSQL identifiers and explicit API versioning. Apply authorization at endpoint boundaries.                                                                                                                     | Naming conventions, migrations, OpenAPI metadata, and endpoint tests preserve consistency.                                   |
+| **C4** | Preserve integration-event naming and routing metadata. Shared contracts live in the shared contracts package. Events follow owned naming and identity conventions.                                                                  | Wolverine routing, contract tests, and EventCatalog fitness checks verify interoperability.                                  |
+| **C5** | Check boundaries continuously. Combine unit, contract, architecture, frontend, and documentation checks.                                                                                                                             | TUnit, PactNet, ArchUnitNET, Vitest, Playwright BDD, Turbo boundaries, and documentation checks form the change-safety gate. |
 
 ## Architecture governance
 
-Architecture governance should make constraints visible, proportionate, and reviewable before implementation.
+Architecture governance must make constraints visible, proportionate, and reviewable before implementation.
 
-| Governance stage            | Required output                                                                                        | Decision authority                        |
-| :-------------------------- | :----------------------------------------------------------------------------------------------------- | :---------------------------------------- |
-| **Architecture principles** | Check that the proposal follows the principles in this chapter                                         | Architecture review                       |
-| **Baseline and target**     | Compare current and target business, application, data, and technology states                          | Product and architecture review           |
-| **Impact assessment**       | Identify affected bounded contexts, consumers, data, security, operations, cost, and rollout risk      | Domain owners and delivery management     |
-| **Decision and roadmap**    | Record an ADR and sequence migrations, compatibility periods, and verification                         | Delegated architecture authority          |
-| **Implementation review**   | Demonstrate contract compatibility, automated checks, operational readiness, and documentation updates | Engineering leads and governance forum    |
-| **Benefit and risk review** | Record outcomes and unresolved risks against the approved target                                       | Executive sponsor and architecture review |
+| Governance stage            | Required output                                                                                   | Decision authority                        |
+| :-------------------------- | :------------------------------------------------------------------------------------------------ | :---------------------------------------- |
+| **Architecture principles** | Check that the proposal follows the principles in this chapter                                    | Architecture review                       |
+| **Baseline and target**     | Compare current and target business, application, data, and technology states                     | Product and architecture review           |
+| **Impact assessment**       | Identify affected bounded contexts, consumers, data, security, operations, cost, and rollout risk | Domain owners and delivery management     |
+| **Decision and roadmap**    | Record an ADR and sequence migrations, compatibility periods, and verification                    | Delegated architecture authority          |
+| **Implementation review**   | Show contract compatibility, automated checks, operational readiness, and documentation updates   | Engineering leads and governance forum    |
+| **Benefit and risk review** | Record outcomes and unresolved risks against the approved target                                  | Executive sponsor and architecture review |
 
 ### Exception process
 
@@ -91,17 +91,17 @@ An exception is a documented, time-bound deviation. It is not an informal bypass
 
 1. Identify the constraint or convention, affected systems, and the reason the baseline is unsuitable.
 2. Assess user, security, compliance, delivery, cost, operability, and migration impacts.
-3. Define compensating controls, an expiry or exit condition, and a named accountable owner.
+3. Define compensating controls, an expiry date or exit condition, and a named accountable owner.
 4. Obtain approval from the authority appropriate to the risk.
 5. Record the exception in an ADR or governed exception register.
 6. Review the exception before expiry and remove or renew it with evidence.
 
 ## Open commitments and scope limits
 
-The following items require formal approval and are intentionally not represented as current guarantees:
+The items below require formal approval and are intentionally not represented as current guarantees:
 
 - Numerical latency, availability, throughput, freshness, recovery, and retention budgets.
-- Named production SLAs, RTO/RPO targets, and contractual compliance obligations.
+- Named production SLAs, RTO and RPO targets, and contractual compliance obligations.
 - Organization-specific regulatory scope, security certification, vendor procurement, and staffing requirements.
 - End-to-end operational evidence for all proposed quality scenarios.
 

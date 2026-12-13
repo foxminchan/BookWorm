@@ -9,17 +9,17 @@ badges:
     textColor: orange
 ---
 
-Use the symptom that matches the failure. Apply the exact fix, then repeat the command that originally failed. For initial setup, see [[doc|development/002-getting-started]].
+Use the symptom that matches the failure. Apply the exact fix, then repeat the command that originally failed. For initial setup, read [[doc|development/002-getting-started]].
 
 ## Docker and containers
 
 <Accordion title="The application cannot start because the container runtime is unavailable">
 
-**Symptom:** `mise run run` or `docker info` reports that Docker cannot connect.
+**Symptom:** `mise run run` or `docker info` shows that Docker cannot connect.
 
-**Likely Cause:** Docker Desktop is not running, is still starting, or has an unhealthy engine.
+**Likely Cause:** Docker Desktop is inactive, or its engine is unhealthy.
 
-**Exact Fix:** Start Docker Desktop and wait for its engine to become ready. Run `docker info`. If it succeeds, retry `mise run run`. If a dependency remains unhealthy, inspect its Aspire console logs before changing local data.
+**Exact Fix:** Start Docker Desktop. Wait until its engine is ready. Run `docker info`. If it succeeds, retry `mise run run`. If a dependency remains unhealthy, inspect its Aspire console logs before you change local data.
 
 </Accordion>
 
@@ -27,21 +27,21 @@ Use the symptom that matches the failure. Apply the exact fix, then repeat the c
 
 **Symptom:** The dashboard shows a dependency or service as unhealthy, starting, or exited.
 
-**Likely Cause:** A dependency is still initializing, the local container lacks resources, or the service reports a configuration error.
+**Likely Cause:** A dependency has not started yet, the local container lacks resources, or the service shows a configuration error.
 
-**Exact Fix:** In the dashboard, inspect the failing resource's console and structured logs. Confirm its dependency is healthy first, wait for first-boot initialization to finish, then retry. If Docker is resource constrained, close unrelated containers and allocate more memory to Docker Desktop.
+**Exact Fix:** In the dashboard, inspect the console and structured logs of the failing resource. Check that its dependency is healthy first. Wait until first-boot initialization finishes, then retry. If Docker lacks resources, close unrelated containers and allocate more memory to Docker Desktop.
 
 </Accordion>
 
 ## Ports
 
-<Accordion title="Startup reports that a port is already in use">
+<Accordion title="Startup shows that a port is already in use">
 
 **Symptom:** Aspire or a development server fails to bind to a local port.
 
 **Likely Cause:** Another application, an old development process, or a stale container owns that port.
 
-**Exact Fix:** In PowerShell, identify the process listening on the reported port:
+**Exact Fix:** In PowerShell, identify the process on the shown port:
 
 ```powershell
 Get-NetTCPConnection -LocalPort <port> -State Listen |
@@ -49,19 +49,19 @@ Get-NetTCPConnection -LocalPort <port> -State Listen |
 Get-Process -Id <process-id>
 ```
 
-Replace `<port>` with the reported port and `<process-id>` with the `OwningProcess` value. Stop only the confirmed conflicting process or container, then retry. Do not stop an unknown process.
+Replace `<port>` with the shown port and `<process-id>` with the `OwningProcess` value. Stop only the confirmed conflicting process or container, then retry. Do not stop an unknown process.
 
 </Accordion>
 
 ## HTTPS development certificates
 
-<Accordion title="The browser reports an untrusted local HTTPS certificate">
+<Accordion title="The browser shows an untrusted local HTTPS certificate">
 
 **Symptom:** The browser shows a certificate warning or HTTPS requests fail certificate validation.
 
 **Likely Cause:** The .NET development certificate is missing, expired, or not trusted by the operating system.
 
-**Exact Fix:** Run `dotnet dev-certs https --trust` and accept the operating-system trust prompt. Restart the browser and retry. If the certificate still fails validation, run `dotnet dev-certs https --check` and follow its diagnostic output.
+**Exact Fix:** Run `dotnet dev-certs https --trust`. Accept the operating-system trust prompt. Restart the browser. Retry the request. If the certificate still fails validation, run `dotnet dev-certs https --check` and follow its diagnostic output.
 
 </Accordion>
 
@@ -73,7 +73,7 @@ Replace `<port>` with the reported port and `<process-id>` with the `OwningProce
 
 **Likely Cause:** The project tool version is not installed or mise is not active in the current shell.
 
-**Exact Fix:** Run `mise install` and reopen the terminal. Confirm with `mise which dotnet`, `mise which bun`, and the relevant `--version` command. In PowerShell, activate mise for the current session with:
+**Exact Fix:** Run `mise install`. Reopen the terminal. Check with `mise which dotnet`, `mise which bun`, and the relevant `--version` command. In PowerShell, activate mise for the current session with:
 
 ```powershell
 mise activate pwsh | Out-String | Invoke-Expression
@@ -81,13 +81,13 @@ mise activate pwsh | Out-String | Invoke-Expression
 
 </Accordion>
 
-<Accordion title="Dependency installation fails after changing the tool version">
+<Accordion title="Dependency installation fails after you change the tool version">
 
 **Symptom:** `bun install` or `mise run prepare` fails with a runtime or package-manager version error.
 
-**Likely Cause:** The shell is using a global tool version instead of the version selected for this workspace.
+**Likely Cause:** The shell uses a global tool version instead of the version selected for this workspace.
 
-**Exact Fix:** Run `mise install` and open a new shell. Confirm `bun --version` or `dotnet --version`, then retry the failed install command. Use Bun for JavaScript workspaces. Do not mix package managers.
+**Exact Fix:** Run `mise install`. Open a new shell. Check `bun --version` or `dotnet --version`. Retry the failed install command. Use Bun for JavaScript workspaces. Do not mix package managers.
 
 </Accordion>
 
@@ -99,25 +99,25 @@ mise activate pwsh | Out-String | Invoke-Expression
 
 **Likely Cause:** The local Entra application registration, client credentials, or callback URL does not match the application configuration.
 
-**Exact Fix:** Confirm that the configured tenant and client identify the intended Entra application. Confirm that the client credential is current. Confirm that the registered redirect URL matches the URL reported by the running application. Store local credentials in user secrets or environment variables. Never commit credentials.
+**Exact Fix:** Check that the configured tenant and client identify the intended Entra application. Check that the client credential is current. Check that the registered redirect URL matches the URL of the active application. Store local credentials in user secrets or environment variables. Never commit credentials.
 
 </Accordion>
 
-<Accordion title="A local service reports a missing parameter or secret">
+<Accordion title="A local service shows a missing parameter or secret">
 
 **Symptom:** A service exits with a missing-configuration error or Aspire prompts for an unset parameter.
 
 **Likely Cause:** A required local parameter is missing, or you stored the credential under a different setting name.
 
-**Exact Fix:** Use the parameter name in the startup error and inspect the AppHost's stored values:
+**Exact Fix:** Use the parameter name from the startup error. Inspect the stored AppHost values:
 
 ```bash
 dotnet user-secrets list --project <AppHost-project>
 dotnet user-secrets set "<setting-name>" "<secret-value>" --project <AppHost-project>
 ```
 
-Replace placeholders with the exact project and setting from the error. Keep secrets out of source control and do not clear unrelated user secrets.
+Replace placeholders with the exact project and setting from the error. Keep secrets out of source control. Do not clear unrelated user secrets.
 
 </Accordion>
 
-For the shortest clean startup, return to [[doc|development/000-local-quickstart]]. For broader environment choices, see [[doc|development/002-getting-started]].
+For the shortest clean startup, return to [[doc|development/000-local-quickstart]]. For broader environment choices, read [[doc|development/002-getting-started]].

@@ -12,58 +12,57 @@ badges:
     textColor: blue
 ---
 
-## Purpose & Scope
+## Purpose and scope
 
-This reference defines the architectural onboarding workflow when introducing a new customer-facing capability or route across BookWorm's two customer zones: **Storefront** and **Commerce**. It ensures new pages land in the right caching and authentication boundary, avoid **API Gateway** prefix collisions, and integrate cleanly with the shared customer shell.
+This reference defines the architectural workflow when you add a new customer-facing capability or route across BookWorm's two customer zones: **Storefront** and **Commerce**. It makes sure new pages land in the right cache and authentication boundary, avoid **API Gateway** prefix collisions, and integrate cleanly with the shared customer shell.
 
 ## Onboarding Decision Flow
 
 <Steps>
-<Step title="Select the Owning Customer Zone">
+<Step title="Select the owning customer zone">
 
-Assign public, cacheable, and search-indexed capabilities (catalog, editorial content, reviews) to **Storefront**. Assign user-specific capabilities that require authentication and no caching (basket, checkout, account, orders) to **Commerce**.
-
-</Step>
-<Step title="Verify Gateway Prefix Reservation">
-
-Verify that the URL segment does not collide with reserved backend prefixes (Catalog, Basket, Ordering, Rating, Chat, Identity) or the **Backoffice** base path.
+Assign public, cacheable, and search-indexed capabilities (catalog, editorial content, reviews) to **Storefront**. Assign user-specific capabilities that require authentication and no cache (basket, checkout, account, orders) to **Commerce**.
 
 </Step>
-<Step title="Create Thin Route & Feature Slice">
+<Step title="Check gateway prefix reservation">
 
-Define a thin route entrypoint for metadata and server prefetching. Place all interactive UI, validation schemas, and query hooks inside a domain-aligned feature slice.
-
-</Step>
-<Step title="Register Zone Routing & Protection">
-
-For **Commerce** routes, register the top-level path pattern in the shared microfrontend routing manifest. Add it to the edge session-protection list so unauthenticated visitors redirect to sign-in with a return URL. **Storefront** routes need no manifest entry because **Storefront** owns the catch-all fallback zone.
+Check that the URL segment does not collide with reserved backend prefixes (Catalog, Basket, Ordering, Rating, Chat, Identity) or the **Backoffice** base path.
 
 </Step>
-<Step title="Wire Cross-Zone Navigation & Verify">
+<Step title="Create thin route and feature slice">
 
-Use the shared customer shell's zone-aware link component when linking between **Storefront** and **Commerce**. Verify gateway routing via the zone response header. Run all static, unit, and build quality gates.
+Define a thin route entrypoint for metadata and server prefetch. Place all interactive UI, validation schemas, and query hooks inside a domain-aligned feature slice.
+
+</Step>
+<Step title="Register zone routes and protection">
+
+For **Commerce** routes, register the top-level path pattern in the shared microfrontend route manifest. Add it to the edge session-protection list so unauthenticated visitors redirect to sign-in with a return URL. **Storefront** routes need no manifest entry because **Storefront** owns the catch-all fallback zone.
+
+</Step>
+<Step title="Wire cross-zone navigation and check">
+
+When you link between **Storefront** and **Commerce**, use the zone-aware link component from the shared customer shell. Check gateway routes through the zone response header. Run all static, unit, and build quality gates.
 
 </Step>
 </Steps>
 
 <Admonition type="warning" title="Reserved Prefix Collision Rule">
-	Never introduce new customer routes under reserved backend API prefixes. Existing exact-match
-	exceptions, such as the shopping basket page sharing a top-level segment with basket API
-	operations, use special-cased gateway precedence. Do not replicate those exceptions for new
-	features.
+	Never add new customer routes under reserved backend API prefixes. Existing exact-match
+	exceptions, such as the shopping basket page that shares a top-level segment with basket API
+	operations, use special-cased gateway precedence. Do not copy those exceptions for new features.
 </Admonition>
 
-## Patterns & Boundaries
+## Patterns and boundaries
 
-| Concern / Surface      | Architectural Approach                                                                               | Responsibility Boundary                                                                      | Key Trade-off                                                                            |
-| :--------------------- | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
-| **Zone Placement**     | Public/cacheable -> **Storefront**. Private/dynamic -> **Commerce**                                  | Product and frontend leads decide placement based on cacheability and auth requirements      | Misplacing a private page in **Storefront** risks accidental caching or crawler exposure |
-| **Gateway Manifest**   | Single shared routing manifest consumed by both **API Gateway** and Next.js zones                    | You must list **Commerce** top-level routes explicitly. **Storefront** catches all remainder | Requires coordinated gateway + frontend update for new top-level **Commerce** prefixes   |
-| **Session Protection** | Edge proxy guard on **Commerce** routes redirecting unauthenticated requests to **Storefront** login | **Commerce** enforces route-level cookie presence. Backend APIs enforce token authorization  | Protects private UI shells without duplicating login handlers                            |
-| **Cross-Zone Links**   | Zone-aware navigation links in the shared customer shell                                             | Shared shell owns navigation chrome and prefetch behavior                                    | Full-document reload when crossing zones, traded for clean runtime isolation             |
+| Concern or surface     | Architectural Approach                                                                                  | Responsibility Boundary                                                                       | Key Trade-off                                                                          |
+| :--------------------- | :------------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
+| **Zone placement**     | Public or cacheable pages in **Storefront**. Private or dynamic pages in **Commerce**.                  | Product and frontend leads decide placement based on cache and auth requirements.             | A misplaced private page in **Storefront** risks accidental cache hits or crawlers     |
+| **Gateway manifest**   | Single shared route manifest consumed by both **API Gateway** and Next.js zones                         | You must list **Commerce** top-level routes explicitly. **Storefront** catches all remainder. | Requires coordinated gateway and frontend updates for new top-level **Commerce** paths |
+| **Session protection** | Edge proxy guard on **Commerce** routes that redirects unauthenticated requests to **Storefront** login | **Commerce** enforces route-level cookie presence. Backend APIs enforce token authorization.  | Protects private UI shells without duplicate login handlers                            |
+| **Cross-zone links**   | Zone-aware navigation links in the shared customer shell                                                | Shared shell owns navigation chrome and prefetch behavior.                                    | Full-document reload across zones, traded for clean runtime isolation                  |
 
-## Quality & Operational Impact
+## Quality and operational impact
 
-- **Zero Routing Surprises:** Verifying reserved prefixes and manifest registration upfront prevents `404` or backend JSON collision errors in production.
-- **Security by Default:** Enforcing edge session guards on **Commerce** routes redirects unauthenticated users before private layouts render.
-- **Consistent UX:** Using the shared customer shell keeps navigation, basket state, and accessibility landmarks uniform across every new customer page.
+- **Zero route surprises:** Checking reserved prefixes and manifest registration upfront prevents `404` or backend JSON collision errors in production.
+- **Security by default:** Edge session guards on **Commerce** routes redirect unauthenticated users before private layouts render.
+- **Consistent UX:** The shared customer shell keeps navigation, basket state, and accessibility landmarks uniform across every new customer page.

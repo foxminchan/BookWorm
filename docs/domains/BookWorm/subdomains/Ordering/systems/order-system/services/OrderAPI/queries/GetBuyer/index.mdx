@@ -20,7 +20,7 @@ sidebar:
   badge: "GET"
 ---
 
-`GetBuyer` queries [[service|order-api]] (`GET /ordering/api/v1/buyers/me`) to retrieve a buyer's profile (`id`, `name`, and `address`). Callers with the `admin` role retrieve the profile specified by the `Id` query parameter. For all other authenticated callers, the service resolves the buyer linked to their Microsoft Entra ID `NameIdentifier` claim.
+`GetBuyer` queries [[service|order-api]] (`GET /ordering/api/v1/buyers/me`) to get a buyer's profile (`id`, `name`, and `address`). Callers with the `admin` role get the profile specified by the `Id` query parameter. For all other authenticated callers, the service resolves the buyer linked to their Microsoft Entra ID `NameIdentifier` claim.
 
 ## Overview
 
@@ -28,11 +28,11 @@ sidebar:
 | :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
 | **Bounded Context**                | Ordering                                                                                                                          |
 | **Owner Service**                  | [[service\|order-api]]                                                                                                            |
-| **Protocol / Format**              | HTTP `GET`, `application/json` response                                                                                           |
+| **Protocol or Format**             | HTTP `GET`, `application/json` response                                                                                           |
 | **Gateway Endpoint**               | `GET /ordering/api/v1/buyers/me` (service path `/api/v1/buyers/me`)                                                               |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` or `admin` role plus scopes `ordering_read`, `ordering_write`                                 |
-| **Idempotency / Concurrency**      | Read-only and naturally idempotent                                                                                                |
-| **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`) |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` or `admin` role plus scopes `ordering_read` and `ordering_write`                              |
+| **Idempotency and Concurrency**    | Read-only and naturally idempotent                                                                                                |
+| **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
 
 ## Request & Response Contract
@@ -44,7 +44,7 @@ sidebar:
 | `Id` | `string` (`uuid`) | Yes      | Valid UUID  | Buyer identifier requested by `admin` callers. The service ignores this parameter for non-admin callers and resolves their buyer ID from `NameIdentifier`. |
 
 :::note
-Because `Id` binds as a non-nullable UUID, non-admin clients must still supply a valid UUID query parameter. The service ignores that value and resolves their own authenticated buyer ID.
+Because `Id` binds as a non-nullable UUID, non-admin clients must still send a valid UUID query parameter. The service ignores that value and resolves their own authenticated buyer ID.
 :::
 
 ### Success Response (`200 OK`)
@@ -62,13 +62,13 @@ Because `Id` binds as a non-nullable UUID, non-admin clients must still supply a
 
 ## Error Responses
 
-| Status / Code           | Condition                                                 | Client Recovery Action                                                   |
-| :---------------------- | :-------------------------------------------------------- | :----------------------------------------------------------------------- |
-| `400 Bad Request`       | Missing or malformed `Id` UUID query parameter            | Supply a valid UUID in the `Id` query parameter. Do not retry unchanged. |
-| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token        | Re-authenticate and retry                                                |
-| `403 Forbidden`         | Caller lacks Ordering API roles or scopes                 | Request a token with `customer` or `admin` role and Ordering scopes      |
-| `404 Not Found`         | No buyer profile exists for the resolved buyer ID         | Prompt the user to create a buyer profile via [[command\|CreateBuyer]]   |
-| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included) | Wait for the `Retry-After` duration before retrying                      |
+| Status or Code          | Condition                                                 | Client Recovery Action                                                  |
+| :---------------------- | :-------------------------------------------------------- | :---------------------------------------------------------------------- |
+| `400 Bad Request`       | Missing or invalid `Id` UUID query parameter              | Send a valid UUID in the `Id` query parameter. Do not retry unchanged.  |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token        | Re-authenticate and retry                                               |
+| `403 Forbidden`         | Caller lacks Ordering API roles or scopes                 | Request a token with `customer` or `admin` role and Ordering scopes     |
+| `404 Not Found`         | No buyer profile exists for the resolved buyer ID         | Prompt the user to create a buyer profile with [[command\|CreateBuyer]] |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included) | Wait for the `Retry-After` duration before you retry                    |
 
 ## Related Documentation
 

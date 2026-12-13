@@ -27,37 +27,37 @@ x-scope: "Shared building blocks"
 | **Affected Resources** | [[domain\|bookworm]]                                                                                                                                            |
 | **Related ADRs**       | [[adr\|adr-bw-003-aspire-shared-service-defaults]], [[adr\|adr-bw-004-explicit-http-and-grpc-contracts]], [[adr\|adr-bw-016-layered-architecture-verification]] |
 
-## Context & Problem Statement
+## Context and Problem Statement
 
-`BookWorm.Chassis` grew into a single monolithic building-block assembly (~9.9k LOC across 14 folders) referenced by `BookWorm.ServiceDefaults`. Because every backend service references `ServiceDefaults`, all services transitively inherited every infrastructure package in `BookWorm.Chassis` even when using only a small subset. Those packages include Wolverine/Kafka/Marten, EF Core/Npgsql, Microsoft.Identity.Web, A2A/MCP/Agent Governance/Qdrant, Refit, and gRPC client factories.
+The shared chassis library grew into a single monolithic assembly referenced by the shared service defaults. Because every backend service references the shared service defaults, all services transitively inherited every infrastructure package in the chassis even when they used only a small subset. Those packages included event bus, relational data, identity, AI, vector store, HTTP client, and gRPC client dependencies.
 
 ## Decision Drivers
 
-- **Reduced transitive surface:** Services should reference only the infrastructure packages they actually use.
-- **Compiler & ArchTest enforcement:** Project references should enforce module boundaries at compile time, and `BookWorm.ArchTests` should verify them.
-- **Zero breaking API changes:** Existing `BookWorm.Chassis.*` namespaces and public APIs remain unchanged.
+- **Reduced transitive surface:** Services must reference only the infrastructure packages they actually use.
+- **Compiler and architecture enforcement:** Project references enforce module boundaries at compile time, and automated architecture tests check them.
+- **Zero contract churn:** Public extension conventions and integration surfaces stay stable for consumers.
 
 ## Options Considered
 
-| Option                                                                          | Pros                                                                                                                                      | Cons                                                                                              |
-| :------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
-| **Split `BookWorm.Chassis` into capability-based `BookWorm.Chassis.*` modules** | Preserves namespaces and `BookWorm.*.Extensions` ArchTest conventions with minimal consumer code churn and compiler-enforced dependencies | Slightly more `.csproj` files to maintain in `BookWorm.slnx`                                      |
-| **Keep monolithic `BookWorm.Chassis`**                                          | Single project reference                                                                                                                  | Every service inherits all AI, Security, EventBus, and Data packages transitively                 |
-| **Flat assembly names (`BookWorm.EventBus`, etc.)**                             | Shorter names                                                                                                                             | Breaks `BookWorm.*.Extensions` ArchTest wildcard conventions and requires broad namespace renames |
+| Option                                              | Pros                                                                                                     | Cons                                                                               |
+| :-------------------------------------------------- | :------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| **Split the chassis into capability-based modules** | Preserves extension conventions with minimal consumer churn and compiler-enforced dependency boundaries. | Teams maintain more module definitions in the solution.                            |
+| **Keep monolithic chassis**                         | Single project reference.                                                                                | Every service inherits all AI, Security, EventBus, and Data packages transitively. |
+| **Flat assembly names without chassis prefix**      | Shorter names.                                                                                           | Breaks architecture test conventions and requires broad renames.                   |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Split `BookWorm.Chassis` into capability-aligned modules retaining the `BookWorm.Chassis.*` assembly and root namespace prefix:
+**Chosen Option:** Split the shared chassis into seven capability-aligned modules that keep the chassis prefix:
 
-- **`BookWorm.Chassis` (Core):** `Exceptions` (`GlobalExceptionHandler` without EF Core coupling), `Utilities`, `Logging`, `OpenTelemetry`, `CQRS` (core behaviors), `Caching` (referenced by `BookWorm.ServiceDefaults` only).
-- **`BookWorm.Chassis.Endpoints`:** `IEndpoint`, endpoint registration, API versioning, ETag/pagination filters, and OpenAPI extensions/transformers (moved out of `BookWorm.Chassis` and `BookWorm.ServiceDefaults`, updating [[adr|adr-bw-003-aspire-shared-service-defaults]]), depends on Core.
-- **`BookWorm.Chassis.Security`:** `Extensions`, `TokenExchange` (`Microsoft.Identity.Web`, `Microsoft.Identity.Web.AgentIdentities`), depends on Core.
-- **`BookWorm.Chassis.AI`:** `Agents`, `Extensions`, `Governance`, `Ingestion`, `Middlewares`, `Presidio`, `Search`, `Skills` (plus scoped experimental `NoWarn`s), depends on Core and Security.
-- **`BookWorm.Chassis.EventBus`:** `Dispatcher`, `Idempotency`, `Kafka` (`IAvroMessageDeserializer`), `Reflection`, `Wolverine` (`AvroPocoSchemaRegistryWolverineSerializer`, `KafkaTopicRouter`, `UserIdEnvelopeMiddleware`), depends on Core and `BookWorm.Contracts`.
-- **`BookWorm.Chassis.Data`:** `EF`, `CQRS` (`TransactionBehavior`, `ApplyTransactionBehavior`), `Mapper`, `Repository`, `Specification`, depends on Core.
-- **`BookWorm.Chassis.Http`:** `ServiceReferenceExtensions` (`AddGrpcServiceReference<T>` and `GrpcServiceHealthCheck`, moved out of `BookWorm.ServiceDefaults`, updating [[adr|adr-bw-003-aspire-shared-service-defaults]]) and `Exceptions` (`GrpcExceptionInterceptor`), depends on Core.
+- **Core module:** Holds exceptions, utilities, logs, OpenTelemetry, core CQRS behaviors, and cache helpers for the shared service defaults.
+- **Endpoints module:** Holds endpoint registration, API version rules, ETag and page filters, and OpenAPI transformers (moved out of the shared service defaults, which updates [[adr|adr-bw-003-aspire-shared-service-defaults]]). Depends on Core.
+- **Security module:** Holds identity extensions and On-Behalf-Of token exchange support. Depends on Core.
+- **AI module:** Holds agent helpers, governance, ingestion, privacy middleware, Presidio integration, search, and skills. Depends on Core and Security.
+- **EventBus module:** Holds dispatch, idempotency, Avro message deserialization, topic route logic, and envelope metadata helpers. Depends on Core and the shared contracts package.
+- **Data module:** Holds relational database helpers, transaction behaviors, mappers, repositories, and specifications. Depends on Core.
+- **HTTP module:** Holds gRPC client registration, gRPC health checks (moved out of the shared service defaults, which updates [[adr|adr-bw-003-aspire-shared-service-defaults]]), and gRPC exception interceptors. Depends on Core.
 
 ### Consequences
 
-- **Positive:** `BookWorm.ServiceDefaults` references only Core (`BookWorm.Chassis`) and drops `Grpc.AspNetCore.HealthChecks`, `Grpc.AspNetCore.Server.ClientFactory`, and OpenAPI source-generator interceptors. Each service opts in only to the `BookWorm.Chassis.*` modules it uses, which `CyclicDependencyTests` in `BookWorm.ArchTests` enforces.
-- **Negative:** Services that use gRPC client references (`Basket`, `McpTools`, `Ordering`) now add `using BookWorm.Chassis.Http;` and reference `BookWorm.Chassis.Http` explicitly. HTTP API services (`Basket`, `Catalog`, `Chat`, `Ordering`, `Rating`) explicitly reference `BookWorm.Chassis.Endpoints` and import `BookWorm.Chassis.Endpoints.OpenApi`.
+- **Positive:** The shared service defaults module references only Core and drops gRPC health check, gRPC client factory, and OpenAPI generator dependencies. Each service opts in only to the chassis modules it uses, and automated architecture tests enforce acyclic boundaries.
+- **Negative:** Services that call gRPC clients ([[service|basket-api]], [[service|mcp-server]], and [[service|order-api]]) must reference the HTTP chassis module explicitly. HTTP API services ([[service|basket-api]], [[service|catalog-api]], [[service|chat-api]], [[service|order-api]], and [[service|rating-api]]) must reference the Endpoints chassis module explicitly.

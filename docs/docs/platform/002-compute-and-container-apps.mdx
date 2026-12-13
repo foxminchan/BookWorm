@@ -15,67 +15,67 @@ The compute platform hosts 16 application Container Apps and the Quartz Dashboar
 
 <MermaidFileLoader file="mermaids/002-compute-and-container-apps-diagram-1.mmd" />
 
-## Component & Responsibility
+## Component and Responsibility
 
-| Component                              | Role                                                      | Protocol / Interface                | Persistence / State                                                                                                       | Notes                                                                                                                       |
+| Component                              | Role                                                      | Protocol or Interface               | Persistence or State                                                                                                      | Notes                                                                                                                       |
 | :------------------------------------- | :-------------------------------------------------------- | :---------------------------------- | :------------------------------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------- |
 | **API Gateway**                        | Public edge reverse proxy (YARP)                          | External HTTPS (`5000`)             | Stateless                                                                                                                 | Routes frontends, APIs, and identity proxy                                                                                  |
-| **Storefront**                         | Customer catalog browsing & chat UI (Next.js 16)          | Internal HTTP (`3000`)              | Stateless (Better Auth + Entra ID)                                                                                        | Copilot enabled                                                                                                             |
-| **Commerce**                           | Customer basket, checkout & account UI (Next.js 16)       | Internal HTTP (`3000`)              | Stateless (shares Storefront session)                                                                                     | Health at `/api/health`                                                                                                     |
-| **Backoffice**                         | Staff administration UI (Next.js 16)                      | Internal HTTP (`3000`)              | Stateless (Better Auth + Entra ID)                                                                                        | Path prefix & health `/backoffice`                                                                                          |
-| [[service\|catalog-api]]               | Book, author, category, publisher & vector search API     | Internal HTTP `v1` & gRPC           | [[container\|catalog-database]], [[container\|catalog-cache]], [[container\|catalog-vector]], [[container\|catalog-blob]] | Entra ID JWT. Foundry consumer                                                                                              |
+| **Storefront**                         | Customer catalog browse and chat UI (Next.js 16)          | Internal HTTP (`3000`)              | Stateless (Better Auth + Entra ID)                                                                                        | Copilot enabled                                                                                                             |
+| **Commerce**                           | Customer basket, checkout, and account UI (Next.js 16)    | Internal HTTP (`3000`)              | Stateless (shares Storefront session)                                                                                     | Health at `/api/health`                                                                                                     |
+| **Backoffice**                         | Staff administration UI (Next.js 16)                      | Internal HTTP (`3000`)              | Stateless (Better Auth + Entra ID)                                                                                        | Path prefix and health `/backoffice`                                                                                        |
+| [[service\|catalog-api]]               | Book, author, category, publisher, and vector search API  | Internal HTTP `v1` and gRPC         | [[container\|catalog-database]], [[container\|catalog-cache]], [[container\|catalog-vector]], [[container\|catalog-blob]] | Entra ID JWT. Foundry consumer                                                                                              |
 | [[service\|catalog-ingestion]]         | Asynchronous vector-index batch updater (Azure Functions) | Kafka trigger                       | Reads [[container\|catalog-database]], writes [[container\|catalog-vector]], host storage                                 | Foundry consumer                                                                                                            |
-| [[service\|basket-api]]                | Customer pre-checkout basket service                      | Internal HTTP `v1` & gRPC           | [[container\|basket-database]]                                                                                            | Entra ID JWT and HMAC signing. Calls [[service\|catalog-api]] gRPC                                                          |
-| [[service\|order-api]]                 | Accepted orders, lifecycle & SSE updates                  | Internal HTTP `v1` & SSE            | [[container\|order-database]], [[container\|order-cache]]                                                                 | Entra ID JWT and HMAC signing. Calls [[service\|catalog-api]] & [[service\|basket-api]] gRPC                                |
+| [[service\|basket-api]]                | Customer pre-checkout basket service                      | Internal HTTP `v1` and gRPC         | [[container\|basket-database]]                                                                                            | Entra ID JWT and HMAC signature. Calls [[service\|catalog-api]] gRPC                                                        |
+| [[service\|order-api]]                 | Accepted orders, lifecycle, and SSE updates               | Internal HTTP `v1` and SSE          | [[container\|order-database]], [[container\|order-cache]]                                                                 | Entra ID JWT and HMAC signature. Calls [[service\|catalog-api]] and [[service\|basket-api]] gRPC                            |
 | [[service\|order-orchestration]]       | Post-checkout saga orchestrator (Azure Durable Functions) | Kafka triggers                      | Durable Task Scheduler, host storage                                                                                      | No PostgreSQL database                                                                                                      |
 | [[service\|chat-api]]                  | Conversational AI assistant (AG-UI)                       | Internal HTTP (`/ag-ui`, `/agents`) | [[container\|chat-session-blob]]                                                                                          | Entra ID JWT and Agent Identity. Calls [[service\|mcp-server]], [[service\|rating-api]], [[service\|presidio-api]], Foundry |
-| [[service\|rating-api]]                | Customer feedback & review intelligence agent             | Internal HTTP `v1` & A2A gRPC       | [[container\|rating-database]], [[container\|rating-cache]]                                                               | Entra ID JWT and Agent Identity. Calls [[service\|mcp-server]], [[service\|presidio-api]], Foundry                          |
+| [[service\|rating-api]]                | Customer feedback and review intelligence agent           | Internal HTTP `v1` and A2A gRPC     | [[container\|rating-database]], [[container\|rating-cache]]                                                               | Entra ID JWT and Agent Identity. Calls [[service\|mcp-server]], [[service\|presidio-api]], Foundry                          |
 | [[service\|mcp-server]]                | Shared Model Context Protocol server                      | Internal HTTP (`/mcp`)              | Stateless                                                                                                                 | Entra ID JWT with gateway origin CORS. Calls [[service\|catalog-api]] gRPC                                                  |
-| [[service\|notification-api]]          | Transactional order email worker (MailKit + Mjml.Net)     | Kafka worker & SMTP                 | Redis (FusionCache & idempotency)                                                                                         | HMAC signing. No HTTP/gRPC API or SQL DB                                                                                    |
-| [[service\|scheduler-service]]         | Cron job runner (Quartz.NET)                              | Internal HTTP & Kafka               | [[container\|scheduler-database]]                                                                                         | Explicit start in local run mode                                                                                            |
+| [[service\|notification-api]]          | Transactional order email worker (MailKit + Mjml.Net)     | Kafka worker and SMTP               | Redis (FusionCache and idempotency)                                                                                       | HMAC signature. No HTTP or gRPC API or SQL DB                                                                               |
+| [[service\|scheduler-service]]         | Cron job runner (Quartz.NET)                              | Internal HTTP and Kafka             | [[container\|scheduler-database]]                                                                                         | Explicit start in local run mode                                                                                            |
 | [[service\|presidio-api]] (Analyzer)   | PII detection sidecar                                     | Internal HTTP (`3000`)              | Stateless                                                                                                                 | `/health` probe. [[service\|chat-api]] and [[service\|rating-api]] call this sidecar                                        |
 | [[service\|presidio-api]] (Anonymizer) | PII redaction sidecar                                     | Internal HTTP (`3000`)              | Stateless                                                                                                                 | `/health` probe. [[service\|chat-api]] and [[service\|rating-api]] call this sidecar                                        |
-| **Quartz Dashboard**                   | Operational job management UI (`/quartz`)                 | External HTTPS (`8080`)             | Reads [[container\|scheduler-database]] via [[service\|scheduler-service]]                                                | [[service\|oauth-api]] OIDC (`admin` role)                                                                                  |
+| **Quartz Dashboard**                   | Operational job management UI (`/quartz`)                 | External HTTPS (`8080`)             | Reads [[container\|scheduler-database]] through [[service\|scheduler-service]]                                            | [[service\|oauth-api]] OIDC (`admin` role)                                                                                  |
 
-## Configuration & Operational Defaults
+## Configuration and Operational Defaults
 
 ### Workload Identity Bindings
 
 Azure provisions user-assigned Managed Identities for [[service|catalog-api]], [[service|catalog-ingestion]], [[service|basket-api]], [[service|order-api]], [[service|chat-api]], [[service|rating-api]], [[service|mcp-server]], [[service|notification-api]], [[service|scheduler-service]], [[service|order-orchestration]], Storefront, and Backoffice. API Gateway, Commerce, both Presidio sidecars, and Quartz Dashboard have no workload-specific identity. The environment uses a shared managed identity for registry pulls.
 
 <AccordionGroup>
-	<Accordion title="Local Development Ports & Runtime Notes">
+	<Accordion title="Local Development Ports and Runtime Notes">
 
-| Workload                         | Local Dev Ports                          | Runtime Notes                                   |
-| :------------------------------- | :--------------------------------------- | :---------------------------------------------- |
-| **API Gateway**                  | Dynamic (Aspire-assigned)                | YARP reverse proxy                              |
-| **Storefront**                   | `3000`                                   | Next.js standalone container                    |
-| **Commerce**                     | `3001`                                   | Next.js standalone container                    |
-| **Backoffice**                   | Dynamic                                  | Next.js standalone container                    |
-| [[service\|catalog-api]]         | HTTP `5100`, HTTPS `7187`                | .NET 11 Minimal API + gRPC                      |
-| [[service\|catalog-ingestion]]   | Functions `7071`                         | Azure Functions Kafka trigger                   |
-| [[service\|basket-api]]          | HTTP `5052`, HTTPS `7155`                | .NET 11 Minimal API + gRPC                      |
-| [[service\|order-api]]           | HTTP `5244`, HTTPS `7203`                | .NET 11 Minimal API + Marten                    |
-| [[service\|order-orchestration]] | Functions `7072`                         | Connected to Durable Task Scheduler             |
-| [[service\|chat-api]]            | HTTP `5026`, HTTPS `7132`                | .NET 11 + Microsoft Agent Framework (AG-UI)     |
-| [[service\|rating-api]]          | HTTP `5278`, HTTPS `7003`                | .NET 11 + Microsoft Agent Framework (A2A gRPC)  |
-| [[service\|mcp-server]]          | HTTP `5243`, HTTPS `7193`                | .NET 11 MCP server at `/mcp`                    |
-| [[service\|notification-api]]    | HTTP `5259`, HTTPS `7036`                | .NET 11 worker (MailKit + Mjml.Net)             |
-| [[service\|scheduler-service]]   | HTTP `5062`, HTTPS `7062`                | Runs vector batch (5m) and heartbeat (30s) jobs |
-| [[service\|presidio-api]]        | Dynamic HTTPS (dev) / HTTP `3000` (prod) | Uses developer cert in local run mode           |
+| Workload                         | Local Dev Ports                           | Runtime Notes                                   |
+| :------------------------------- | :---------------------------------------- | :---------------------------------------------- |
+| **API Gateway**                  | Dynamic (Aspire-assigned)                 | YARP reverse proxy                              |
+| **Storefront**                   | `3000`                                    | Next.js standalone container                    |
+| **Commerce**                     | `3001`                                    | Next.js standalone container                    |
+| **Backoffice**                   | Dynamic                                   | Next.js standalone container                    |
+| [[service\|catalog-api]]         | HTTP `5100`, HTTPS `7187`                 | .NET 11 Minimal API + gRPC                      |
+| [[service\|catalog-ingestion]]   | Functions `7071`                          | Azure Functions Kafka trigger                   |
+| [[service\|basket-api]]          | HTTP `5052`, HTTPS `7155`                 | .NET 11 Minimal API + gRPC                      |
+| [[service\|order-api]]           | HTTP `5244`, HTTPS `7203`                 | .NET 11 Minimal API + Marten                    |
+| [[service\|order-orchestration]] | Functions `7072`                          | Connected to Durable Task Scheduler             |
+| [[service\|chat-api]]            | HTTP `5026`, HTTPS `7132`                 | .NET 11 + Microsoft Agent Framework (AG-UI)     |
+| [[service\|rating-api]]          | HTTP `5278`, HTTPS `7003`                 | .NET 11 + Microsoft Agent Framework (A2A gRPC)  |
+| [[service\|mcp-server]]          | HTTP `5243`, HTTPS `7193`                 | .NET 11 MCP server at `/mcp`                    |
+| [[service\|notification-api]]    | HTTP `5259`, HTTPS `7036`                 | .NET 11 worker (MailKit + Mjml.Net)             |
+| [[service\|scheduler-service]]   | HTTP `5062`, HTTPS `7062`                 | Runs vector batch (5m) and heartbeat (30s) jobs |
+| [[service\|presidio-api]]        | Dynamic HTTPS (dev) or HTTP `3000` (prod) | Uses developer cert in local run mode           |
 
 </Accordion>
 </AccordionGroup>
 
-## Guardrails & Constraints
+## Guardrails and Constraints
 
-<Admonition type="warning" title="Baseline Scaling Bounds Lack an Upper Limit">
+<Admonition type="warning" title="Baseline Scale Bounds Lack an Upper Limit">
 	The published deployment baseline sets single-revision mode with at least 1 replica on all 17
-	Container Apps. It sets no upper replica limit or scale rules. Establish explicit upper bounds and
-	scale signals before production capacity commitments.
+	Container Apps. It sets no upper replica limit or scale rules. Set explicit upper bounds and scale
+	signals before production capacity commitments.
 </Admonition>
 
-<Admonition type="info" title="Run-Mode Tooling Exclusion">
+<Admonition type="info" title="Run-Mode Tools Exclusion">
 	Developer and diagnostic containers run only in local run mode. Azure publish mode excludes
 	Scalar, MCP Inspector, pgAdmin, RedisInsight, Kafka UI, Azure Storage Explorer, Cosmos DB Data
 	Explorer, and Mailpit.

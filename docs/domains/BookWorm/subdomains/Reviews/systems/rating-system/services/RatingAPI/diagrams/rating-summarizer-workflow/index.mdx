@@ -2,7 +2,7 @@
 id: rating-summarizer-workflow
 name: Rating Summarizer Workflow
 version: 1.0.0
-summary: Bounded parallel review summarization with confidence-driven refinement and deterministic rating classification in Rating API.
+summary: Bounded parallel review summary workflow with confidence-driven refinement and deterministic rating classification in Rating API.
 owners:
   - catalog-experience-team
 badges:
@@ -11,22 +11,22 @@ badges:
     textColor: purple
 ---
 
-## Purpose & Scope
+## Purpose and Scope
 
-This workflow view shows how [[service|rating-api]] handles [[query|SummarizeFeedback]]. The service splits customer reviews into parallel batches, consolidates summaries through [[agent|rating-agent]], and applies deterministic classification rules. Architects and AI engineers should read this to understand concurrency bounds, quality-refinement caps, and the boundary between AI synthesis and application-owned metrics.
+This workflow view shows how [[service|rating-api]] handles [[query|SummarizeFeedback]]. The service splits customer reviews into parallel batches, consolidates summaries through [[agent|rating-agent]], and applies deterministic classification rules. Architects and AI engineers can read this page to understand concurrency bounds, quality-refinement caps, and the boundary between AI synthesis and application-owned metrics.
 
 ## Visual Reference
 
 <MermaidFileLoader file="mermaids/rating-summarizer-workflow.mmd" />
 
-_Bounded Parallel Review Summarization and Quality Classification_
+_Bounded Parallel Review Summary and Quality Classification_
 
-## Key Takeaways & Boundaries
+## Key Takeaways and Boundaries
 
 - **Application-owned metrics and classification**: [[service|rating-api]] computes review counts and average ratings deterministically from [[container|rating-database]]. Transparent business rules assign final labels (`NoData`, `Bad`, `Good`, `TopRated`) instead of model judgment.
 - **Bounded map-reduce parallelism**: The workflow splits reviews into batches (20 per batch by default) and distributes them across up to four concurrent workers. A barrier join restores batch order before consolidation.
-- **Capped quality refinement**: If assessed confidence falls below the threshold, refinement loops back to consolidation with assessment feedback. This loop runs at most two passes without re-reading raw review batches.
-- **Untrusted review isolation**: The workflow treats customer review text as untrusted evidence and disables tool use on every model session. This isolation prevents prompt injection from triggering actions or altering metrics.
+- **Capped quality refinement**: If assessed confidence falls below the threshold, refinement loops back to consolidation with assessment feedback. This loop runs at most two passes without a repeat read of raw review batches.
+- **Untrusted review isolation**: The workflow treats customer review text as untrusted evidence and disables tool use on every model session. This isolation prevents prompt injection from action triggers or metric changes.
 
 :::note
 **Cached read-time snapshots:** [[service|rating-api]] caches completed summaries in [[container|rating-cache]] for six hours (and empty-review results for one minute). This flow runs in read-only mode and never mutates stored [[entity|feedback]] records or [[domain|catalog]] rating projections.
@@ -35,7 +35,7 @@ _Bounded Parallel Review Summarization and Quality Classification_
 ## Related Resources
 
 - [[domain|reviews]] — Reviews bounded context
-- [[service|rating-api]] — Service hosting [[query|SummarizeFeedback]]
-- [[agent|rating-agent]] — AI specialist used for structured summarization and quality assessment
+- [[service|rating-api]] — Service that hosts [[query|SummarizeFeedback]]
+- [[agent|rating-agent]] — AI specialist used for structured summaries and quality assessment
 - [[container|rating-database]], [[container|rating-cache]] — Feedback store and summary cache
 - [[flow|feedback-publication]] — Upstream feedback creation and rating projection workflow

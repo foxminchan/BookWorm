@@ -33,41 +33,42 @@ protocols:
   - kafka
 ---
 
-## Purpose & Scope
+## Purpose and Scope
 
 This dead-letter channel captures Finance basket-cleanup outcome commands that [[service|order-api]] could not process. Messages arrive here when transient database or service faults exhaust retries, or immediately when a command fails deserialization or validation.
 
 ## DLQ Profile
 
-| Property                          | Value                                                                                                                                    |
-| :-------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| **Owning Service**                | [[service\|order-api]]                                                                                                                   |
-| **Address Pattern**               | `bookworm.{env}.ordering.dead-letter-queue`                                                                                              |
-| **Upstream Source Channels**      | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-complete]], [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-failed]] |
-| **Routing Triggers**              | Exhausted transient retries (database/service faults) or immediate poison/deserialization errors                                         |
-| **Retention / Inspection Window** | Kafka broker retention policy governs retention. Inspect and triage records before broker expiry                                         |
-| **Replay Safety**                 | Idempotent for cleanup-complete. Requires manual validation for cleanup-failed because it soft-deletes the order                         |
+| Property                            | Value                                                                                                                                    |
+| :---------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| **Owning Service**                  | [[service\|order-api]]                                                                                                                   |
+| **Address Pattern**                 | `bookworm.{env}.ordering.dead-letter-queue`                                                                                              |
+| **Upstream Source Channels**        | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-complete]], [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-failed]] |
+| **Routing Triggers**                | Exhausted transient retries (database or service faults) or immediate poison or schema errors                                            |
+| **Retention and Inspection Window** | Kafka broker retention policy governs retention. Inspect and triage records before expiry.                                               |
+| **Replay Safety**                   | Idempotent for cleanup-complete. Requires manual validation for cleanup-failed because it soft-deletes the order.                        |
 
-## Triage & Replay Guardrails
+## Triage and Replay Guardrails
 
 :::warning
-Before replaying any record from this DLQ:
+Before you replay any record from this DLQ:
 
-1. Distinguish between [[command|DeleteBasketCompleteCommand]] (records operational outcome without changing order state) and [[command|DeleteBasketFailedCommand]] (soft-deletes the order record).
-2. Inspect the current order state in [[service|order-api]] before replaying a failure command to ensure soft-deletion is still the intended compensation.
-3. Confirm database connectivity and isolate any malformed poison records before replaying valid messages.
+1. Distinguish between [[command|DeleteBasketCompleteCommand]] (records operational outcome and keeps order state) and [[command|DeleteBasketFailedCommand]] (soft-deletes the order).
+2. Inspect the current order state in [[service|order-api]] before you replay a failure command. Make sure soft-deletion is still the intended compensation.
+3. Check database connectivity.
+4. Isolate any invalid poison records before you replay valid messages.
 
 Follow the operational triage procedures in [[doc|operational/003-incident-response-and-runbooks]].
 :::
 
-<Accordion title="Retention & Correlation Notes">
+<Accordion title="Retention and Correlation Notes">
 
-- **Preserved metadata:** Records retain the `orderId` Kafka partition key, raw failed records and native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`), and failure context.
-- **Missing order handling:** If an order is no longer present, replaying a cleanup-failed command is a safe no-op.
+- **Preserved metadata:** Records keep the `orderId` Kafka partition key, raw failed records, native Kafka headers (`message-type`, `traceparent`, `request-id`, `x-user-id`), and failure context.
+- **Missing order behavior:** If an order is no longer present, replay of a cleanup-failed command is a safe no-op.
 
 </Accordion>
 
-## Channel Details & Visualization
+## Channel Details and Visualization
 
 <ChannelInformation />
 

@@ -22,46 +22,46 @@ appliesTo:
 
 ## 1. Context & Problem
 
-Customer checkout begins in Ordering, while follow-up steps—such as cleaning up the shopping basket and sending customer emails—occur across independently deployed capabilities. These steps cannot rely on a single continuous request or temporary in-memory tracking because outcome messages arrive later and services may restart in between.
+Customer checkout starts in Ordering. Follow-up steps, such as basket cleanup and customer emails, run across independently deployed services. These steps cannot rely on one continuous request or temporary in-memory tracking because outcome messages arrive later and services can restart.
 
-At the same time, Finance's role is coordination, not ownership of the purchase record. It needs to remember enough context to route basket cleanup and notifications while respecting that Basket, Ordering, and Notification each own their own records. Therefore, the checkout workflow requires both a durable shared reference and a clear completion rule.
+Finance coordinates these steps, and it does not own the purchase record. It must store enough context to route basket cleanup and notifications while Basket, Ordering, and Notification each own their own records. So the checkout workflow needs a durable shared reference and a clear completion rule.
 
 ## 2. Business Value
 
-- **Reliable post-checkout execution:** Ensures follow-up work survives service restarts and delays between checkout and final order outcomes.
-- **Clear domain boundaries:** Prevents Finance from becoming a competing owner of Order identity or lifecycle status.
-- **End-to-end traceability:** Correlates every post-checkout action under a single, stable order reference for easier operations and support.
+- **Reliable post-checkout work:** Follow-up work survives service restarts and delays between checkout and final order outcomes.
+- **Clear domain boundaries:** Finance does not become a second owner of Order identity or lifecycle status.
+- **End-to-end traceability:** Finance links every post-checkout action to one stable order reference for operations and support.
 
 ## 3. How It Works
 
-When checkout completes, Finance starts a durable coordination workflow tied directly to the Order's unique identifier:
+When checkout completes, Finance starts a durable coordination workflow tied to the Order's unique identifier:
 
-- **Stored coordination context:** Finance keeps only the details needed to coordinate follow-up work. It stores the basket reference, recipient details, order total, placement timestamp, workflow stage, and timeout retry count.
+- **Stored coordination context:** Finance stores only the details needed for follow-up work: basket reference, recipient details, order total, placement timestamp, workflow stage, and timeout retry count.
 - **Stage progression:** Explicit orchestration handlers track basket cleanup outcomes, Order status updates, and scheduled timeout checks across five stages: **Placed**, **BasketDeletionFailed**, **Completed**, **Cancelled**, and **Failed**.
-- **Clear completion rules:** Removing the shopping basket is an intermediate step, not the end of the workflow. After successful basket cleanup, Finance waits until Ordering reports that the Order completed or cancelled. Conversely, if basket cleanup fails or retries run out, Finance can close its coordination workflow without changing the Order's status in Ordering.
+- **Clear completion rules:** Basket removal is an intermediate step, not the end of the workflow. After basket cleanup succeeds, Finance waits until Ordering reports that the Order completed or cancelled. If basket cleanup fails or retries run out, Finance closes its coordination workflow and does not change the Order's status in Ordering.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Persisted coordination vs. single-request chaining:** Storing workflow state avoids holding connections open across independent deployments and prevents losing progress on restart. As a trade-off, Finance depends on database availability and compatible workflow mappings.
-- **Operational state vs. permanent audit history:** The workflow record is operational coordination state, not a permanent audit log or authoritative Order status. Completing the workflow does not guarantee permanent record retention or prove email delivery.
+- **Saved coordination vs. single-request chaining:** If Finance saves workflow state, it avoids open connections across deployments and keeps progress across restarts. As a trade-off, Finance depends on database availability and compatible workflow mappings.
+- **Operational state vs. permanent audit history:** The workflow record is operational coordination state, not a permanent audit log or authoritative Order status. Workflow completion does not guarantee permanent record retention or prove email delivery.
 - **No cross-system atomicity:** Durable local state helps Finance resume work after interruptions. However, it does not make updates across Finance storage, messaging, Basket, Ordering, and Notification atomic.
-- **Confidential data protection:** Because the workflow stores recipient details for later emails, Finance storage requires confidential-data access and retention controls.
+- **Confidential data protection:** Because the workflow stores recipient details for later emails, Finance storage needs confidential-data access and retention controls.
 - **Alternatives rejected:**
-  - _Single synchronous request:_ Too fragile across independent deployments and unable to handle delayed outcome messages.
-  - _In-memory workflow tracking:_ Loses progress and correlation upon restart or instance replacement.
-  - _Making Finance the Order owner:_ Creates a second, conflicting authority for Order identity and lifecycle.
+  - _Single synchronous request:_ Too fragile across independent deployments and cannot handle delayed outcome messages.
+  - _In-memory workflow tracking:_ Loses progress and correlation on restart or instance replacement.
+  - _Make Finance the Order owner:_ Creates a second, conflicting authority for Order identity and lifecycle.
 
 ## 5. Technical Reference
 
-_Retrospective note: This ADR records the implemented architecture as of `2026-11-03`. It does not assert an original approval date or identify unverified decision makers._
+_Retrospective note: This ADR records the implemented architecture as of `2026-11-03`. It does not assert an original approval date or name unverified decision makers._
 
-- **Orchestration & persistence:**
+- **Orchestration and persistence:**
   - Uses Azure Durable Functions (`OrderOrchestrator` with `[OrchestrationTrigger]`) and `OrderLifecycleDecider` in [[service|order-orchestration]], started by [[event|UserCheckedOutIntegrationEvent]].
-  - Uses the Order ID as the orchestration instance ID in Azure Durable Task Scheduler (`finance-taskhub`). Persists basket reference, recipient details, total, placement timestamp, workflow state (`Placed`, `BasketDeletionFailed`, `Completed`, `Cancelled`, `Failed`), and timeout retry count.
-- **Handlers & completion:**
+  - Uses the Order ID as the orchestration instance ID in Azure Durable Task Scheduler (`finance-taskhub`). Saves basket reference, recipient details, total, placement timestamp, workflow state (`Placed`, `BasketDeletionFailed`, `Completed`, `Cancelled`, `Failed`), and timeout retry count.
+- **Handlers and completion:**
   - Uses `WaitForExternalEvent` and `CreateTimer` for basket outcomes, Order status events, and the bounded retry timeout.
   - Terminal transitions return from `OrderOrchestrator`. Basket deletion success alone does not finish the orchestration.
-  - Finance does not introduce another Order aggregate or a payment-processing model.
-- **Operational & architectural boundaries:**
-  - Durable Task Scheduler availability and compatible orchestration state are prerequisites for message processing.
-  - Persisted orchestration state does not make operations across Durable Task Scheduler, Kafka, Basket, Ordering, and Notification atomic, and orchestration completion does not prove email delivery.
+  - Finance does not add another Order aggregate or a payment-processing model.
+- **Operational and architectural boundaries:**
+  - Durable Task Scheduler availability and compatible orchestration state are prerequisites for message work.
+  - Saved orchestration state does not make operations across Durable Task Scheduler, Kafka, Basket, Ordering, and Notification atomic. Orchestration completion does not prove email delivery.

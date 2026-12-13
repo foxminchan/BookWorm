@@ -18,42 +18,39 @@ decisionMakers:
 x-scope: "Whole system (HTTP API services)"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                           |
+| :--------------------- | :---------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                        |
+| **Date**               | 2026-11-07                                                                                      |
+| **Owners**             | [[team\|architecture-enabling-team]]                                                            |
+| **Affected Resources** | [[domain\|bookworm]]                                                                            |
+| **Related ADRs**       | [[adr\|adr-bw-009-local-cqrs-building-blocks]], [[adr\|adr-bw-013-opentelemetry-observability]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|architecture-enabling-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-009-local-cqrs-building-blocks]], [[adr\|adr-bw-013-opentelemetry-observability]] |
-
-## Context & Problem Statement
-
-Every HTTP API in [[domain|bookworm]] handles invalid payloads, missing resources, rate limits, and unexpected faults. If each service invents its own error schema or leaks raw stack traces, microfrontends become brittle. Those leaks also expose internal implementation details to callers.
+Every HTTP API in [[domain|bookworm]] handles invalid payloads, missing resources, rate limits, and unexpected faults. If each service invents its own error schema or leaks raw stack traces, microfrontends become brittle. Those leaks also expose internal details to callers.
 
 ## Decision Drivers
 
-- **Early rejection:** Validate inputs before executing business logic or database writes.
-- **Contract consistency:** Return RFC-compliant `ProblemDetails` across all HTTP services.
-- **Information security:** Keep stack traces and internal exception details out of client responses.
+- **Early rejection:** The pipeline validates inputs before business logic or database writes run.
+- **Contract consistency:** All HTTP services return RFC-compliant `ProblemDetails`.
+- **Information security:** Services keep stack traces and internal exception details out of client responses.
 
 ## Options Considered
 
-| Option                                                            | Pros                                                                         | Cons                                                            |
-| :---------------------------------------------------------------- | :--------------------------------------------------------------------------- | :-------------------------------------------------------------- |
-| **Shared validation pipeline + standard `ProblemDetails` errors** | Consistent client error handling. The pipeline blocks invalid requests early | Services must register validators and domain exception mappings |
-| **Ad-hoc per-endpoint validation and errors**                     | Zero shared-pipeline setup                                                   | Error formats and status codes diverge across services          |
-| **Return raw exception details to clients**                       | Faster ad-hoc debugging                                                      | Leaks internal schemas, paths, and stack traces                 |
-| **Mask failures behind `200 OK` responses**                       | Uniform HTTP status                                                          | Breaks HTTP semantics and misleads retry logic                  |
+| Option                                                              | Pros                                                                          | Cons                                                             |
+| :------------------------------------------------------------------ | :---------------------------------------------------------------------------- | :--------------------------------------------------------------- |
+| **Shared validation pipeline and standard `ProblemDetails` errors** | Consistent client error handling. The pipeline blocks invalid requests early. | Services must register validators and domain exception mappings. |
+| **Ad-hoc per-endpoint validation and errors**                       | Zero shared-pipeline setup.                                                   | Error formats and status codes diverge across services.          |
+| **Return raw exception details to clients**                         | Faster ad-hoc debug work.                                                     | Leaks internal schemas, paths, and stack traces.                 |
+| **Mask failures behind `200 OK` responses**                         | Uniform HTTP status.                                                          | Breaks HTTP semantics and misleads retry logic.                  |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Validate requests in a shared pre-handler pipeline and map failures to standardized `ProblemDetails` HTTP responses carrying a correlation trace ID. Detailed exception diagnostics remain strictly in protected OpenTelemetry logs.
+**Chosen Option:** Validate requests in a shared pre-handler pipeline and map failures to standard `ProblemDetails` HTTP responses with a correlation trace ID. Detailed exception diagnostics stay strictly in protected OpenTelemetry logs.
 
-- **Positive:** Storefront, Commerce, and Backoffice handle validation, `404`, `409`, `429`, and `500` responses uniformly.
-- **Negative:** Every new command or query must include an explicit validator and exception mapping where applicable.
+- **Positive:** Storefront, Commerce, and Backoffice handle `400`, `404`, `409`, `429`, and `500` responses uniformly.
+- **Negative:** Every new command or query must include an explicit validator and exception map where applicable.
 
 ### Compliance Criteria
 

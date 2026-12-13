@@ -22,45 +22,42 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                                                                                                                                                                                                                              |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                                                                                                                                                                                                                           |
+| **Date**               | 2026-11-07                                                                                                                                                                                                                                                                                                         |
+| **Owners**             | [[team\|architecture-enabling-team]]                                                                                                                                                                                                                                                                               |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                                                                                                                                                                               |
+| **Related ADRs**       | [[adr\|adr-bw-001-capability-aligned-boundaries]], [[adr\|adr-bw-007-derived-eventually-consistent-views]], [[adr\|adr-bw-019-polyglot-persistence-strategy]], [[adr\|adr-001-postgresql-system-of-record]], [[adr\|adr-001-redis-authoritative-basket-store]], [[adr\|adr-001-postgresql-order-system-of-record]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|architecture-enabling-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-001-capability-aligned-boundaries]], [[adr\|adr-bw-007-derived-eventually-consistent-views]], [[adr\|adr-bw-019-polyglot-persistence-strategy]], [[adr\|adr-001-postgresql-system-of-record]], [[adr\|adr-001-redis-authoritative-basket-store]], [[adr\|adr-001-postgresql-order-system-of-record]] |
-
-## Context & Problem Statement
-
-Books, baskets, orders, reviews, chat sessions, and scheduled jobs have distinct consistency, retention, and scaling requirements. Allowing multiple services to read or mutate the same database tables bypasses domain invariants and prevents independent schema evolution.
+Books, baskets, orders, reviews, chat sessions, and scheduled jobs have distinct consistency, retention, and scale requirements. If multiple services read or mutate the same database tables, they bypass domain invariants. Shared tables also prevent independent schema changes.
 
 ## Decision Drivers
 
-- **Invariant enforcement:** Route every state mutation through a single authoritative service.
-- **Storage autonomy:** Let each capability choose the datastore best suited to its workload.
-- **Schema freedom:** Evolve internal tables and document schemas without breaking other services.
+- **Invariant enforcement:** Services route every state mutation through one authoritative service.
+- **Storage autonomy:** Each capability selects the datastore that best fits its workload.
+- **Schema freedom:** Teams evolve internal tables and document schemas without impact on other services.
 
 ## Options Considered
 
-| Option                                               | Pros                                                                                | Cons                                                               |
-| :--------------------------------------------------- | :---------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| **Capability-owned state and persistence access**    | Single authority for invariants and polyglot storage (PostgreSQL, Redis, Cosmos DB) | Cross-domain queries require API composition or projections        |
-| **Shared relational database across services**       | Simple cross-domain SQL joins                                                       | Tight coupling. Schema changes risk breaking unrelated services    |
-| **Centralized data-access service**                  | Single access gatekeeper                                                            | Creates a central bottleneck that must understand all domain rules |
-| **Physically isolated servers for every tiny store** | Maximum hardware isolation                                                          | Unnecessary infrastructure cost for lightweight caches/queues      |
+| Option                                               | Pros                                                                                 | Cons                                                               |
+| :--------------------------------------------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
+| **Capability-owned state and storage access**        | Single authority for invariants and polyglot storage (PostgreSQL, Redis, Cosmos DB). | Cross-domain queries require API composition or projections.       |
+| **Shared relational database across services**       | Cross-domain SQL joins are simple.                                                   | Tight coupling. Schema changes risk breakage in other services.    |
+| **Centralized data-access service**                  | One central access gatekeeper.                                                       | Creates a central bottleneck that must know all domain rules.      |
+| **Physically isolated servers for every tiny store** | Maximum hardware isolation.                                                          | Unnecessary infrastructure cost for lightweight caches and queues. |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Keep all business state and persistence access strictly owned by the responsible capability. Each service selects its optimal datastore (e.g., [[container|catalog-database]], [[container|basket-database]], [[container|order-database]], [[container|rating-database]]) and exposes data solely via public contracts.
+**Chosen Option:** Keep all business state and storage access owned by the responsible capability. Each service selects its optimal datastore (such as [[container|catalog-database]], [[container|basket-database]], [[container|order-database]], or [[container|rating-database]]). Services expose data only through public contracts.
 
 - **Positive:** Callers cannot bypass domain invariants. Internal schema refactors do not affect consumers.
-- **Negative:** Cross-domain reporting or enrichment requires explicit API calls or derived projections.
+- **Negative:** Cross-domain queries or enrichment require explicit API calls or derived projections.
 
 ### Compliance Criteria
 
-- Only the owning service may hold read/write credentials or schemas for its authoritative datastore.
-- Cross-service data access must use published HTTP, gRPC, or event contracts—never cross-schema SQL queries.
+- Only the owning service can hold read or write credentials and schemas for its authoritative datastore.
+- Cross-service data access must use published HTTP, gRPC, or event contracts rather than cross-schema SQL queries.
 - Shared infrastructure hosts (such as Redis) must isolate keys by service-owned prefixes.

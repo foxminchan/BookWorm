@@ -21,48 +21,48 @@ styles:
   icon: /icons/database/qdrant.svg
 ---
 
-## Purpose & Ownership Boundary
+## Purpose and Ownership Boundary
 
-Catalog Vector (`vectordb`) is the non-authoritative Qdrant search index owned by the Catalog bounded context for hybrid semantic and keyword book discovery. [[service|catalog-ingestion]] writes 1,536-dimensional embeddings asynchronously in batches. [[service|catalog-api]] queries the index for candidate book IDs before hydrating authoritative prices, stock status, and ratings from [[container|catalog-database]].
+Catalog Vector (`vectordb`) is the non-authoritative Qdrant search index owned by [[domain|catalog]] for hybrid semantic and keyword book discovery. [[service|catalog-ingestion]] writes 1,536-dimensional embeddings asynchronously in batches. [[service|catalog-api]] queries the index for candidate book IDs before it hydrates authoritative prices, stock status, and ratings from [[container|catalog-database]].
 
 ## Data Store Profile
 
-| Property                            | Value                                                                           |
-| :---------------------------------- | :------------------------------------------------------------------------------ |
-| **Bounded Context / Owner**         | Catalog — [[team\|catalog-experience-team]]                                     |
-| **Engine / Technology**             | Qdrant (Qdrant Cloud in cloud, Qdrant container locally)                        |
-| **Store Type**                      | Vector                                                                          |
-| **Primary Writer(s)**               | [[service\|catalog-ingestion]]                                                  |
-| **Primary Reader(s)**               | [[service\|catalog-api]]                                                        |
-| **Authoritative / Source of Truth** | Derived Read Model (Ephemeral)                                                  |
-| **Data Classification**             | Internal                                                                        |
-| **Retention / TTL Policy**          | Transient (rebuildable derived projection from [[container\|catalog-database]]) |
+| Property                             | Value                                                                           |
+| :----------------------------------- | :------------------------------------------------------------------------------ |
+| **Bounded Context or Owner**         | Catalog — [[team\|catalog-experience-team]]                                     |
+| **Engine or Technology**             | Qdrant (Qdrant Cloud in cloud, Qdrant container locally)                        |
+| **Store Type**                       | Vector                                                                          |
+| **Primary Writers**                  | [[service\|catalog-ingestion]]                                                  |
+| **Primary Readers**                  | [[service\|catalog-api]]                                                        |
+| **Authoritative or Source of Truth** | Derived Read Model (Ephemeral)                                                  |
+| **Data Classification**              | Internal                                                                        |
+| **Retention or TTL Policy**          | Transient (rebuildable derived projection from [[container\|catalog-database]]) |
 
-## Logical Data Layout & Key Patterns
+## Logical Data Layout and Key Patterns
 
-| Collection / Point Key                        | Stored Data                                                                                                                    | TTL / Eviction                                       | Invalidation / Update Trigger                                                                                                                                                                                           |
-| :-------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-bookworm-snippets` / `book_id` (`uuid`) | Assembled text (`Title`, `Description`, `Authors`, `Category`, `Publisher`) + `1,536`-dim cosine embedding (`Cohere.EmbedV40`) | Retained while book is active (`is_deleted = false`) | Asynchronous 5-minute batch triggered by [[service\|scheduler-service]] (`scheduler.process-vector-batch`) draining `pending_vector_updates`. [[service\|catalog-ingestion]] removes soft-deleted books from the index. |
+| Collection or Point Key                       | Stored Data                                                                                                                    | TTL or Eviction                                      | Invalidation or Update Trigger                                                                                                                                                                                             |
+| :-------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-bookworm-snippets` / `book_id` (`uuid`) | Assembled text (`Title`, `Description`, `Authors`, `Category`, `Publisher`) + `1,536`-dim cosine embedding (`Cohere.EmbedV40`) | Retained while book is active (`is_deleted = false`) | Asynchronous 5-minute batch triggered by [[service\|scheduler-service]] (`scheduler.process-vector-batch`) that drains `pending_vector_updates`. [[service\|catalog-ingestion]] deletes soft-deleted books from the index. |
 
 [[service|catalog-ingestion]] excludes commercial fields (prices, stock status, cover image URNs, and rating summaries) from Qdrant. [[service|catalog-api]] always resolves them from [[container|catalog-database]].
 
-## Consistency, Isolation & Security Guardrails
+## Consistency, Isolation, and Security Guardrails
 
 - **Eventual search consistency:** Catalog mutations appear in semantic search after the next 5-minute [[service|scheduler-service]] tick and [[service|catalog-ingestion]] batch run (up to `200` books per batch).
-- **Revision-safe single-writer batching:** [[service|catalog-ingestion]] acquires PostgreSQL advisory lock `740031001` and deletes queued items only when both `book_id` and `revision` match, preventing lost updates from concurrent edits. If embedding generation returns fewer vectors than active items, the batch fails without acknowledging the queue.
+- **Revision-safe single-writer batch runs:** [[service|catalog-ingestion]] gets PostgreSQL advisory lock `740031001` and deletes queued items only when both `book_id` and `revision` match. This check prevents lost updates from concurrent edits. If embedding generation returns fewer vectors than active items, the batch fails without queue acknowledgment.
 - **No direct external access:** Only [[service|catalog-ingestion]] writes to `data-bookworm-snippets` and only [[service|catalog-api]] queries it.
 
 :::warning
-**Derived Index Only — Never Authoritative:** `vectordb` is strictly a derived search projection. Never treat vector payloads as canonical product data, and never return prices or availability from Qdrant without hydrating from [[container|catalog-database]]. Because the index is fully rebuildable from `catalogdb`, collection resets carry zero data-loss risk.
+**Derived Index Only — Never Authoritative:** `vectordb` is strictly a derived search projection. Never treat vector payloads as canonical product data. Never return prices or availability from Qdrant without hydration from [[container|catalog-database]]. The index is fully rebuildable from `catalogdb`, so collection resets carry zero data-loss risk.
 :::
 
-## Operational & Resilience Notes
+## Operational and Resilience Notes
 
 <AccordionGroup>
-<Accordion title="Hosting, environment parity, and lag triage">
+<Accordion title="Host environments, environment parity, and lag triage">
 
-- **Local vs. Cloud:** Local development runs a persistent Qdrant container managed by Aspire. Cloud environments connect to an external Qdrant Cloud cluster via environment connection strings.
-- **Triaging stale search results:** Inspect three signals together: pending row count and oldest `updated_at` in `catalogdb.pending_vector_updates`, scheduled job history in [[container|scheduler-database]], and Qdrant/Microsoft Foundry traces in OpenTelemetry.
+- **Local and Cloud:** Local development runs a persistent Qdrant container managed by Aspire. Cloud environments connect to an external Qdrant Cloud cluster through environment connection strings.
+- **Triage stale search results:** Inspect three signals together: pending row count and oldest `updated_at` in `catalogdb.pending_vector_updates`, scheduled job history in [[container|scheduler-database]], and Qdrant and Microsoft Foundry traces in OpenTelemetry.
 
 </Accordion>
 </AccordionGroup>
@@ -75,10 +75,10 @@ Catalog Vector (`vectordb`) is the non-authoritative Qdrant search index owned b
 
 ## Related Documentation
 
-- [[service|catalog-ingestion]] — Worker generating embeddings and updating Qdrant points.
+- [[service|catalog-ingestion]] — Worker that generates embeddings and updates Qdrant points.
 - [[service|catalog-api]] — Hybrid search query pipeline and PostgreSQL hydration.
 - [[container|catalog-database]] — Relational source of truth and `pending_vector_updates` queue.
-- [[container|scheduler-database]] — Schedule store driving the 5-minute vector batch trigger.
-- [[adr|adr-002-hybrid-vector-search-qdrant]] — Decision adopting Qdrant for hybrid catalog search.
-- [[adr|adr-003-database-queue-for-vector-indexing]] — Decision for coalesced database-queue indexing.
+- [[container|scheduler-database]] — Schedule store that drives the 5-minute vector batch trigger.
+- [[adr|adr-002-hybrid-vector-search-qdrant]] — Decision that adopts Qdrant for hybrid catalog search.
+- [[adr|adr-003-database-queue-for-vector-indexing]] — Decision for coalesced database-queue index updates.
 - [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.

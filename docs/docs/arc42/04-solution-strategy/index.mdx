@@ -15,7 +15,7 @@ BookWorm uses a modular, contract-driven architecture to support correct commerc
 
 - Use a consistent .NET runtime and application framework for backend capabilities, with an approved frontend platform for customer and administration experiences. This supports **Modifiability**, **Interoperability**, and **Operability** and implements technical constraints TC4 and TC5.
 - Use explicit, versioned interfaces for cross-area communication. Stable contracts allow producers and consumers to evolve independently, satisfying **Interoperability** and **Deployability** and implementing TC2, TC3, and TC6.
-- Use a common orchestration and observability baseline for local development and deployment. This reduces environment drift and provides consistent diagnostics for **Deployability** and **Operability**.
+- Use a common orchestration and observability baseline for local development and deployment. This reduces environment drift and gives consistent diagnostics for **Deployability** and **Operability**.
 - Match persistence to each area's consistency and access needs while keeping one authoritative owner for each domain record. This supports **Correctness** and **Modifiability** and implements TC1.
 - Use managed identity, least-privilege authorization, and governed AI integrations. This protects customer and staff boundaries and sensitive information, supporting **Correctness** and **Operability** and implementing TC8.
 
@@ -30,17 +30,17 @@ BookWorm has six business areas:
 - **Conversational:** Guided discovery and store assistance.
 - **Platform:** Shared notification and scheduled-work capabilities.
 
-Shared infrastructure supplies identity, messaging, deployment, observability, and operating support. It does not own commerce state or business rules.
+Shared infrastructure gives identity, message transport, deployment, observability, and operational support. It does not own commerce state or business rules.
 
 ## Quality Goal Mapping
 
-| Priority | Quality Goal         | Fundamental Strategy                                                                                                                                             | Primary Constraints or Verification                                            |
-| :------- | :------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| **1**    | **Correctness**      | Keep domain ownership separate, validate purchase information against authoritative data, and distinguish accepted orders from delivery or coordination outcomes | TC1, TC7, TC8, plus checkout and correctness scenarios                         |
-| **2**    | **Interoperability** | Use owned, versioned contracts and compatibility validation between business areas                                                                               | TC2, TC3, plus contract and compatibility verification                         |
-| **3**    | **Deployability**    | Deploy compatible areas independently and require contract compatibility before release                                                                          | TC6, plus mixed-version and rollback verification                              |
-| **4**    | **Modifiability**    | Organize change around bounded areas and enforce architecture boundaries continuously                                                                            | TC1, TC6, TC7, plus architecture and change-safety tests                       |
-| **5**    | **Operability**      | Trace failed work to its owner, preserve actionable execution state, and use common diagnostics                                                                  | TC8, OC1, OC2, OC5, plus tracing, failed-work inspection, and restore evidence |
+| Priority | Quality Goal         | Fundamental Strategy                                                                                                                                             | Primary Constraints or Verification                                               |
+| :------- | :------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| **1**    | **Correctness**      | Keep domain ownership separate, validate purchase information against authoritative data, and distinguish accepted orders from delivery or coordination outcomes | TC1, TC7, TC8, plus checkout and correctness scenarios                            |
+| **2**    | **Interoperability** | Use owned, versioned contracts and compatibility validation between business areas                                                                               | TC2, TC3, plus contract and compatibility verification                            |
+| **3**    | **Deployability**    | Deploy compatible areas independently and require contract compatibility before release                                                                          | TC6, plus mixed-version and rollback verification                                 |
+| **4**    | **Modifiability**    | Organize change around bounded areas and enforce architecture boundaries continuously                                                                            | TC1, TC6, TC7, plus architecture and change-safety tests                          |
+| **5**    | **Operability**      | Trace failed work to its owner, preserve actionable execution state, and use common diagnostics                                                                  | TC8, OC1, OC2, OC5, plus trace data, failed-work inspection, and restore evidence |
 
 The governing quality goals and detailed scenarios are in [[doc|arc42/01-introduction-and-goals/003-quality-goals]] and [[doc|arc42/10-quality-requirements]].
 
@@ -54,13 +54,13 @@ The governing quality goals and detailed scenarios are in [[doc|arc42/01-introdu
 
 ## Key Trade-offs
 
-- Bounded ownership and explicit contracts add integration and migration effort but reduce hidden coupling and release risk.
-- Asynchronous delivery and derived views improve isolation but require visible recovery, duplication, and freshness handling.
-- Teams may deploy independently only after they validate compatibility and operational readiness.
+- Bounded ownership and explicit contracts add integration and migration effort, but they reduce hidden coupling and release risk.
+- Asynchronous delivery and derived views improve isolation, but they require visible recovery, duplication, and freshness checks.
+- Teams can deploy independently only after they validate compatibility and operational readiness.
 
 ## Related Architecture Documentation
 
 - [[doc|arc42/02-architecture-constraints]] — Mandatory technical and organizational constraints.
 - [[doc|arc42/03-context-and-scope]] — System boundary and external communication channels.
-- [[doc|arc42/05-building-block-view]] — Top-level and detailed static decomposition.
+- [[doc|arc42/05-building-block-view]] — Top-level and detailed static structure.
 - [[doc|arc42/09-architecture-decisions]] — Rationale and alternatives for material decisions.

@@ -20,30 +20,30 @@ sidebar:
   badge: "GET"
 ---
 
-`DiscoverAgents` retrieves the list of conversational agents registered in [[service|chat-api]] (`GET /chatting/agents` via API Gateway, service path `/agents`). Consumers use this read-only discovery endpoint to inspect available agent identifiers, display names, and capability descriptions.
+`DiscoverAgents` gets the list of conversational agents registered in [[service|chat-api]] (`GET /chatting/agents` through API Gateway, service path `/agents`). Consumers use this read-only discovery endpoint to inspect available agent identifiers, display names, and capability descriptions.
 
 ## Overview
 
-| Property                           | Value                                                                                          |
-| :--------------------------------- | :--------------------------------------------------------------------------------------------- |
-| **Bounded Context**                | [[domain\|conversational]]                                                                     |
-| **Owner Service**                  | [[service\|chat-api]]                                                                          |
-| **Protocol / Format**              | HTTP `GET`, `application/json` response                                                        |
-| **Gateway Endpoint**               | `GET /chatting/agents` (service path `/agents`)                                                |
-| **Authentication & Authorization** | No endpoint-level authorization requirement. Subject to global gateway and service rate limits |
-| **Idempotency / Concurrency**      | Read-only and naturally idempotent                                                             |
-| **Rate Limit / Caching**           | Global concurrency (`100`) and fixed window (`20 req/min`). Static per deployment.             |
-| **Contract Version**               | `1.0.0`                                                                                        |
+| Property                             | Value                                                                                          |
+| :----------------------------------- | :--------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | [[domain\|conversational]]                                                                     |
+| **Owner Service**                    | [[service\|chat-api]]                                                                          |
+| **Protocol and Format**              | HTTP `GET`, `application/json` response                                                        |
+| **Gateway Endpoint**                 | `GET /chatting/agents` (service path `/agents`)                                                |
+| **Authentication and Authorization** | No endpoint-level authorization requirement. Subject to global gateway and service rate limits |
+| **Idempotency and Concurrency**      | Read-only and naturally idempotent                                                             |
+| **Rate Limit and Cache**             | Global concurrency (`100`) and fixed window (`20 req/min`). Static per deployment.             |
+| **Contract Version**                 | `1.0.0`                                                                                        |
 
-## Request & Response Contract
+## Request and Response Contract
 
 ### Request Parameters
 
-Accepts no path parameters, query parameters, or request body.
+This endpoint accepts no path parameters, query parameters, or request body.
 
 ### Success Response (`200 OK`)
 
-Returns a JSON array of agent discovery cards.
+The endpoint returns a JSON array of agent discovery cards.
 
 | Name             | Type             | Required | Constraints      | Description                                                    |
 | :--------------- | :--------------- | :------- | :--------------- | :------------------------------------------------------------- |
@@ -51,26 +51,26 @@ Returns a JSON array of agent discovery cards.
 | `[].name`        | `string`         | Yes      | Non-empty string | Human-readable agent name                                      |
 | `[].description` | `string \| null` | No       | Omitted if null  | Concise summary of the agent's responsibilities and boundaries |
 
-## Behavior & Side Effects
+## Behavior and Side Effects
 
-- **Metadata-only discovery:** Listing an agent in the discovery response identifies its registration only and grants no permission to invoke it directly.
+- **Metadata-only discovery:** An agent in the discovery response identifies its registration only and grants no permission to call it directly.
 - **No state mutation:** Pure read query with no database writes, session access, or LLM calls.
 
 :::note
-Interactive customer chat runs through [[command|RunAgentChatTurn]] rather than direct per-agent calls.
+Interactive customer chat runs through [[command|RunAgentChatTurn]] instead of direct per-agent calls.
 :::
 
 ## Error Responses
 
-| Status / Code               | Condition                                    | Client Recovery Action                              |
-| :-------------------------- | :------------------------------------------- | :-------------------------------------------------- |
-| `429 Too Many Requests`     | Global fixed-window or concurrency limit hit | Wait for the `Retry-After` interval before retrying |
-| `500 Internal Server Error` | Unexpected host error (`traceId` included)   | Retry with exponential backoff. Inspect `traceId`   |
+| Status or Code              | Condition                                    | Client Recovery Action                             |
+| :-------------------------- | :------------------------------------------- | :------------------------------------------------- |
+| `429 Too Many Requests`     | Global fixed-window or concurrency limit hit | Wait for the `Retry-After` interval before a retry |
+| `500 Internal Server Error` | Unexpected host error (`traceId` included)   | Retry with exponential backoff. Inspect `traceId`  |
 
 ## Related Documentation
 
 - [[service|chat-api]] — Service overview and agent orchestration boundaries.
-- [[command|RunAgentChatTurn]] — Interactive AG-UI chat execution endpoint.
+- [[command|RunAgentChatTurn]] — Interactive AG-UI chat endpoint.
 - [[adr|adr-003-separate-interactive-and-agent-protocols]] — Separation of discovery, AG-UI, and A2A protocols.
 
 <NodeGraph />

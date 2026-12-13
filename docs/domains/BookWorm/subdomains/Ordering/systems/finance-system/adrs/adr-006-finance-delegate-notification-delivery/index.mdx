@@ -28,50 +28,50 @@ appliesTo:
 
 ## 1. Context & Problem
 
-Finance receives the order details and customer contact information needed to trigger order emails. Yet Finance should not own email templates, mail-server credentials, delivery logs, or retry logic. At the same time, Basket also consumes the initial placement message from Finance for cleanup. Therefore, a retry for one participant can repeat work for the other.
+Finance receives the order details and customer contact information needed to start order emails. Yet Finance must not own email templates, mail-server credentials, delivery logs, or retry logic. At the same time, Basket also consumes the initial placement message from Finance for cleanup. So a retry for one participant can repeat work for the other.
 
-This retrospective ADR documents the delegation boundary with [[system|notification-system]] and its duplicate-processing trade-offs. It does not introduce a guaranteed or exactly-once email delivery promise.
+This retrospective ADR documents the delegation boundary with [[system|notification-system]] and its duplicate-processing trade-offs. It does not promise guaranteed or exactly-once email delivery.
 
 ## 2. Business Value
 
-- **Focused service responsibilities:** Finance stays dedicated to checkout coordination while [[system|notification-system]] centralizes email branding, rendering, delivery tracking, and mail-provider retries.
-- **No mail-provider bottleneck:** Checkout coordination never stalls waiting on external email servers or delivery confirmations.
+- **Focused service responsibilities:** Finance stays dedicated to checkout coordination. [[system|notification-system]] centralizes email branding, templates, delivery tracking, and mail-provider retries.
+- **No mail-provider bottleneck:** Checkout coordination never stalls while external email servers or delivery confirmations respond.
 - **Tighter security and isolation:** Finance does not hold mail-server credentials, manage templates, or couple to Notification's delivery internals.
 
 ## 3. How It Works
 
-1. **Shared placement handoff:** When checkout coordination starts—and whenever a scheduled retry reissues it—Finance publishes a placement request immediately without waiting for basket cleanup first. Basket uses that request to clean up the submitted basket, while Notification independently uses it to prepare a new-order email.
-2. **Recipient check on final status emails:** Finance checks recipient details when an Order reaches completed or cancelled, or when placement retries exhaust. Both customer name and email must be non-blank before sending the email request. The initial placement request skips this check because Basket needs it regardless of contact fields.
-3. **Delegated email lifecycle:** [[system|notification-system]] takes full ownership of rendering the email (MJML), enforcing Redis idempotency, and submitting to the mail provider with bounded Polly retries.
+1. **Shared placement handoff:** When checkout coordination starts—and whenever a scheduled retry reissues it—Finance publishes a placement request immediately. It does not wait for basket cleanup first. Basket uses that request to clean up the submitted basket, and Notification independently uses it to prepare a new-order email.
+2. **Recipient check on final status emails:** Finance checks recipient details when an Order reaches completed or cancelled, or when placement retries run out. Both customer name and email must be non-blank before Finance sends the email request. The initial placement request skips this check because Basket needs it regardless of contact fields.
+3. **Delegated email lifecycle:** [[system|notification-system]] owns the MJML email template, Redis idempotency, and mail-provider submission with bounded Polly retries.
 4. **No delivery acknowledgment back to Finance:** Finance treats email requests as fire-and-forget handoffs. Workflow completion depends strictly on Basket and Order lifecycle outcomes, not on email acceptance or inbox delivery.
 
 ## 4. Trade-offs & Lessons Learned
 
 ### Alternatives Considered
 
-- **Rendering and sending email directly from Finance:** Would couple checkout coordination to email templates, mail-server credentials, delivery persistence, and email retries.
-- **Waiting for email delivery before completing the workflow:** Email delivery is not a business prerequisite for Order completion, and Finance receives no application-level delivery acknowledgment.
-- **Publishing separate placement commands for Basket and Notification:** This option decouples basket cleanup retries from placement emails, but the implemented design uses one shared contract. Splitting it later requires coordinated contract and consumer updates.
+- **Render and send email directly from Finance:** Couples checkout coordination to email templates, mail-server credentials, delivery storage, and email retries.
+- **Wait for email delivery before workflow completion:** Email delivery is not a business prerequisite for Order completion, and Finance receives no application-level delivery acknowledgment.
+- **Publish separate placement commands for Basket and Notification:** This option decouples basket cleanup retries from placement emails, but the implemented design uses one shared contract. A later split requires coordinated contract and consumer updates.
 
 ### Operational Realities & Caveats
 
-- **Not an exactly-once email mechanism:** Reissuing the shared placement request during timeout retries can create duplicate new-order emails as well as repeated basket cleanup.
-- **Strict terminal contact guard:** Notification skips blank email addresses, while Finance requires both name and email to be non-blank before sending final email requests. Consequently, a workflow can finish without triggering a final email.
-- **No validation or delivery guarantee:** Non-blank recipient details do not guarantee a valid or deliverable mailbox. Mail-provider failures remain Notification's responsibility, and Finance completion does not prove customer delivery.
+- **Not an exactly-once email mechanism:** If Finance reissues the shared placement request during timeout retries, it can create duplicate new-order emails and repeat basket cleanup.
+- **Strict terminal contact guard:** Notification skips blank email addresses, and Finance requires both name and email to be non-blank before it sends final email requests. So a workflow can finish and not trigger a final email.
+- **No validation or delivery guarantee:** Non-blank recipient details do not guarantee a valid or deliverable mailbox. Mail-provider failures stay Notification's responsibility, and Finance completion does not prove customer delivery.
 - **Shared contract review discipline:** Any schema or routing change to the shared placement command affects both Basket and Notification independently. Teams must review changes with both consumers.
 
 ## 5. Technical Reference
 
 ### Command & Guard Matrix
 
-| Command                           | Published When                                            | Recipient Guard                                | Consumers & Responsibilities                                                    |
-| --------------------------------- | --------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------- |
-| [[command\|PlaceOrderCommand]]    | Saga start and timeout reissues                           | None (ungated because Basket also consumes it) | Basket performs cleanup. [[system\|notification-system]] sends new-order email. |
-| [[command\|CompleteOrderCommand]] | Authoritative Order completed event                       | Both `name` and `email` nonblank               | [[system\|notification-system]] renders MJML template and submits SMTP email.   |
-| [[command\|CancelOrderCommand]]   | Authoritative Order cancelled event or timeout exhaustion | Both `name` and `email` nonblank               | [[system\|notification-system]] renders MJML template and submits SMTP email.   |
+| Command                           | Published When                                            | Recipient Guard                                | Consumers and Responsibilities                                                |
+| --------------------------------- | --------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| [[command\|PlaceOrderCommand]]    | Saga start and timeout reissues                           | None (ungated because Basket also consumes it) | Basket does cleanup. [[system\|notification-system]] sends new-order email.   |
+| [[command\|CompleteOrderCommand]] | Authoritative Order completed event                       | Both `name` and `email` nonblank               | [[system\|notification-system]] renders MJML template and submits SMTP email. |
+| [[command\|CancelOrderCommand]]   | Authoritative Order cancelled event or timeout exhaustion | Both `name` and `email` nonblank               | [[system\|notification-system]] renders MJML template and submits SMTP email. |
 
 ### Boundary Details
 
 - **Notification ownership:** [[system|notification-system]] owns MJML template rendering, Redis idempotency guards, SMTP submission, and Polly resilience retries.
-- **Zero dependency on Notification internals:** Finance has no dependency on email templates, SMTP credentials, or Notification's delivery pipeline, and receives no application-level delivery acknowledgment.
-- **Duplicate processing surface:** Reissuing [[command|PlaceOrderCommand]] repeats both Basket cleanup handling and Notification placement-email handling.
+- **Zero dependency on Notification internals:** Finance has no dependency on email templates, SMTP credentials, or Notification's delivery pipeline. It receives no application-level delivery acknowledgment.
+- **Duplicate processing surface:** When Finance reissues [[command|PlaceOrderCommand]], it repeats both Basket cleanup handling and Notification placement-email handling.

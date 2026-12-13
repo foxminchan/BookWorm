@@ -26,45 +26,45 @@ badges:
 
 ## 1. Context & Problem
 
-Placing an [[entity|order]] starts a separate coordination workflow in [[system|finance-system]]. That workflow handles follow-up tasks such as clearing the customer's shopping basket and triggering notifications. Those operational steps can succeed, retry, or fail independently of the business lifecycle of the accepted order.
+When a customer places an [[entity|order]], that action starts a separate coordination workflow in [[system|finance-system]]. That workflow handles follow-up tasks such as basket cleanup and notification triggers. Those operational steps can succeed, retry, or fail independently of the business lifecycle of the accepted order.
 
-If that follow-up workflow automatically changed an order's business status, technical cleanup steps would overwrite business decisions. For example, successfully emptying a shopping basket does not confirm order fulfillment and completion. Similarly, a retry failure in basket cleanup should not silently mark an order as cancelled without Ordering validating the business transition.
+If that follow-up workflow automatically changed an order's business status, technical cleanup steps would overwrite business decisions. For example, an empty shopping basket does not prove order fulfillment and completion. Similarly, a retry failure in basket cleanup must not silently mark an order as cancelled without Ordering validation.
 
 ## 2. Business Value
 
-- **Unambiguous business status:** Stakeholders, customers, and support teams can trust that "Completed" and "Cancelled" reflect deliberate business transitions validated by Ordering. They are not side effects of background housekeeping.
+- **Clear business status:** Stakeholders, customers, and support teams can trust that "Completed" and "Cancelled" reflect deliberate business transitions validated by Ordering. They are not side effects of background housekeeping.
 - **Resilient failure handling:** Operational hiccups in basket cleanup or notifications do not corrupt an order's official business state.
-- **Independent system evolution:** Ordering and Finance teams can modify their internal workflows, retry policies, and recovery rules without tightly coupling their state machines.
+- **Independent system evolution:** Ordering and Finance teams can change their internal workflows, retry policies, and recovery rules without coupled state machines.
 
 ## 3. How It Works
 
-[[domain|ordering]] remains the sole authority for an order's business status, while [[system|finance-system]] owns its separate coordination workflow state. The two systems communicate through explicit business announcements rather than directly mutating each other's records.
+[[domain|ordering]] is the sole authority for an order's business status, and [[system|finance-system]] owns its separate coordination workflow state. The two systems communicate through explicit business announcements and never directly change each other's records.
 
 - When a customer places an order, Ordering announces the checkout so Finance can start its coordination workflow.
 - Basket cleanup outcomes do not change business status. A successful basket deletion does not mark an order as completed. Likewise, a failed or exhausted basket-deletion workflow does not mark it as cancelled.
-- If basket cleanup fails, Finance's outcome may be logged or cause soft deletion of the matching order. This occurs without changing its underlying business status.
-- An order only moves from "New" to "Completed" or "Cancelled" when Ordering explicitly accepts and validates that status change. Ordering then announces the change so Finance can advance its workflow and trigger follow-up actions.
+- If basket cleanup fails, Ordering can log Finance's outcome or soft-delete the matching order. This occurs and leaves the underlying business status unchanged.
+- An order only moves from "New" to "Completed" or "Cancelled" when Ordering explicitly accepts and validates that status change. Ordering then announces the change so Finance can advance its workflow and start follow-up actions.
 
 ## 4. Trade-offs & Lessons Learned
 
 ### Alternatives Considered
 
 - **Let Finance set Order status after cleanup:** Rejected because an external coordination outcome would bypass the validation rules owned by the Order aggregate.
-- **Treat basket deletion success as Order completion:** Rejected because clearing a submitted basket only confirms housekeeping finished, not that the order's business lifecycle is complete.
+- **Treat basket deletion success as Order completion:** Rejected because basket cleanup only proves housekeeping finished, not that the order's business lifecycle is complete.
 - **Use one shared lifecycle state for the Order and saga:** Rejected because it tightly couples state transitions and failure recovery across two distinct systems.
 
 ### Operational Trade-offs & Risks
 
-- **Legitimate state divergence:** An order can remain in the "New" status even when the corresponding Finance workflow finishes or cancels. Downstream consumers must read the order directly when they need its true business status.
-- **Soft deletion vs. business status:** Operational soft deletion (such as hiding an order after a failed basket cleanup) is distinct from business cancellation or completion. A soft-deleted order is not considered completed or cancelled.
-- **Dual-view troubleshooting:** Monitoring and support teams must inspect the Order and the Finance workflow independently. They should correlate the two by Order ID rather than assuming one mirrors the other.
+- **Legitimate state divergence:** An order can stay in the "New" status even when the matching Finance workflow finishes or cancels. Downstream consumers must read the order directly when they need its true business status.
+- **Soft deletion and business status:** Operational soft deletion (such as hiding an order after a failed basket cleanup) is distinct from business cancellation or completion. A soft-deleted order is not completed or cancelled.
+- **Dual-view troubleshooting:** Monitoring and support teams must inspect the Order and the Finance workflow independently. They must correlate the two by Order ID rather than assume one mirrors the other.
 
 ## 5. Technical Reference
 
-- **Ownership split:** [[domain|ordering]] ([[system|order-system]] / [[service|order-api]]) owns the `Order` aggregate business status (`New`, `Completed`, `Cancelled`). [[system|finance-system]] owns its checkout coordination saga state.
+- **Ownership split:** [[domain|ordering]] ([[system|order-system]] and [[service|order-api]]) owns the `Order` aggregate business status (`New`, `Completed`, `Cancelled`). [[system|finance-system]] owns its checkout coordination saga state.
 - **Integration contracts:**
-  - `UserCheckedOutIntegrationEvent` — published by Ordering upon placement. Finance consumes this event to start the saga.
+  - `UserCheckedOutIntegrationEvent` — published by Ordering on placement. Finance consumes this event to start the saga.
   - `OrderStatusChangedToCompleteIntegrationEvent` — published by Ordering only after an explicit completion transition on an eligible `New` Order.
   - `OrderStatusChangedToCancelIntegrationEvent` — published by Ordering only after an explicit cancellation transition on an eligible `New` Order.
-- **Non-mutating outcomes:** Downstream consumers must not infer `Completed` or `Cancelled` from basket cleanup, retry exhaustion, or notification requests. Failed basket deletion may be logged or trigger Order soft deletion, which remains separate from business status.
-- **Correlation:** Support and observability tooling must correlate Order records and Finance saga instances by Order ID.
+- **Non-mutating outcomes:** Downstream consumers must not infer `Completed` or `Cancelled` from basket cleanup, retry exhaustion, or notification requests. Failed basket deletion can be logged or trigger Order soft deletion, which stays separate from business status.
+- **Correlation:** Support and observability tools must correlate Order records and Finance saga instances by Order ID.

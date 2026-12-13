@@ -2,7 +2,7 @@
 id: qa-agent
 name: QA Agent
 version: 1.0.0
-summary: Read-only customer support and store-policy specialist that answers operational, shipping, returns, account, and billing questions without accessing live order data or mutating records.
+summary: Read-only customer support and store-policy specialist that answers operational, shipment, return, account, and invoice questions without access to live order data or record mutations.
 owners:
   - ai-capabilities-team
 repository:
@@ -13,17 +13,17 @@ sends:
     version: 1.0.0
     edge:
       label: detects PII entities
-      description: Screens customer support prompts and policy answers for sensitive personal data via Presidio.
+      description: Screens customer support prompts and policy answers for sensitive personal data through Presidio.
   - id: AnonymizeText
     version: 1.0.0
     edge:
       label: redacts detected PII
-      description: Anonymizes sensitive entities before returning support responses to the customer.
+      description: Anonymizes sensitive entities before support responses return to the customer.
   - id: ReadMcpSkillResource
     version: 1.0.0
     edge:
       label: loads store-policies skill
-      description: Reads curated store-policy guidance from MCP Server without accessing live order data.
+      description: Reads curated store-policy guidance from MCP Server without access to live order data.
 flows:
   - id: agent-orchestration
     version: 1.0.0
@@ -50,80 +50,80 @@ model:
   version: "2025-11-18"
 ---
 
-## Role & Autonomy Boundary
+## Role and Autonomy Boundary
 
-QA Agent is the read-only customer support and store-policy specialist hosted in [[service|chat-api]]. The intent router inside [[flow|agent-orchestration]] invokes it for operational, policy, shipping, returns, account, or billing inquiries. [[agent|book-agent]] also hands off non-book support questions to it.
+QA Agent is the read-only customer support and store-policy specialist hosted in [[service|chat-api]]. The intent router inside [[flow|agent-orchestration]] calls it for operational, policy, shipment, return, account, or invoice inquiries. [[agent|book-agent]] also hands off non-book support questions to it.
 
-QA Agent has **no database access, no Catalog MCP tools, and no account or order mutation capabilities**. It loads curated `store-policies` guidance from [[service|mcp-server]] via the MCP Skills extension and gives policy guidance only. It cannot look up or modify live orders, and it must never invent policy terms or prices.
+QA Agent has **no database access, no Catalog MCP tools, and no account or order mutation capabilities**. It loads curated `store-policies` guidance from [[service|mcp-server]] through the MCP Skills extension and gives policy guidance only. It cannot look up or modify live orders, and it must never invent policy terms or prices.
 
-## Agent Profile & Model Governance
+## Agent Profile and Model Governance
 
-| Property                     | Value                                                                                                                                                                              |
-| :--------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain** | Conversational ([[domain\|bookworm]])                                                                                                                                              |
-| **Owner Team**               | [[team\|ai-capabilities-team]]                                                                                                                                                     |
-| **Hosting Service**          | [[service\|chat-api]]                                                                                                                                                              |
-| **LLM Provider & Model**     | Microsoft Foundry `model-router` (`2025-11-18`, `temperature: 0.5`, `maxOutputTokens: 1000`, `reasoningEffort: medium`)                                                            |
-| **Interaction Protocol**     | Streaming AG-UI over HTTP (inbound). MCP Streamable HTTP (outbound to [[service\|mcp-server]] for `store-policies` skill). In-process handoff (outbound to [[agent\|book-agent]]). |
-| **Memory / Context Scope**   | Durable AG-UI session state in [[container\|chat-session-blob]] with lightweight history compaction and `store-policies` skill context loaded from [[service\|mcp-server]]         |
-| **Fallback Behavior**        | States explicitly when a policy detail is unavailable and directs the customer to support. Fails closed on PII errors.                                                             |
+| Property                     | Value                                                                                                                                                                           |
+| :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Bounded Context**          | Conversational ([[domain\|bookworm]])                                                                                                                                           |
+| **Owner Team**               | [[team\|ai-capabilities-team]]                                                                                                                                                  |
+| **Host Service**             | [[service\|chat-api]]                                                                                                                                                           |
+| **LLM Provider and Model**   | Microsoft Foundry `model-router` (`2025-11-18`, `temperature: 0.5`, `maxOutputTokens: 1000`, `reasoningEffort: medium`)                                                         |
+| **Interaction Protocol**     | Stream AG-UI over HTTP (inbound). MCP Streamable HTTP (outbound to [[service\|mcp-server]] for `store-policies` skill). In-process handoff (outbound to [[agent\|book-agent]]). |
+| **Memory and Context Scope** | Durable AG-UI session state in [[container\|chat-session-blob]] with lightweight history compaction and `store-policies` skill context loaded from [[service\|mcp-server]]      |
+| **Fallback Behavior**        | States explicitly when a policy detail is unavailable and directs the customer to support. Fails closed on PII errors.                                                          |
 
-## Tools & Capabilities
+## Tools and Capabilities
 
 <AgentTools />
 
-| Capability / Tool                      | Access Level | Target Resource                                  | Guardrail / Constraint                                                                                      |
-| :------------------------------------- | :----------- | :----------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| `load_skill`, `read_skill_resource`    | Read         | `store-policies` skill ([[service\|mcp-server]]) | Scoped exclusively to curated store-policy guidance served over MCP. Cannot read arbitrary files or stores. |
-| `handoff_to_book`                      | Delegate     | [[agent\|book-agent]]                            | Transfers book discovery or recommendation follow-ups back to Book Agent                                    |
-| Catalog tools (`search_catalog`, etc.) | Denied       | [[service\|mcp-server]]                          | Explicitly denied at priority `70` as defense-in-depth                                                      |
+| Capability or Tool                                                              | Access Level | Target Resource                                  | Guardrail or Constraint                                                                              |
+| :------------------------------------------------------------------------------ | :----------- | :----------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| `load_skill`, `read_skill_resource`                                             | Read         | `store-policies` skill ([[service\|mcp-server]]) | Scoped only to curated store-policy guidance served over MCP. Cannot read arbitrary files or stores. |
+| `handoff_to_book`                                                               | Delegate     | [[agent\|book-agent]]                            | Transfers book discovery or recommendation follow-ups back to Book Agent                             |
+| Catalog tools (`search_catalog`, `get_book`, `list_categories`, `list_authors`) | Denied       | [[service\|mcp-server]]                          | Explicitly denied at priority `70` as defense-in-depth                                               |
 
-## Data, Messaging & Handoff Boundaries
+## Data, Message, and Handoff Boundaries
 
-- **Data Stores:** QA Agent reads no business databases or external APIs. [[service|chat-api]] persists conversation sessions in [[container|chat-session-blob]].
-- **Messages:** [[service|presidio-api]] screens every input prompt and buffered streaming output using [[command|AnalyzeText]] and [[command|AnonymizeText]].
-- **Delegation & Handoffs:** Receives routed support turns or handoffs from [[agent|book-agent]], and hands book-specific follow-ups back to [[agent|book-agent]] via `handoff_to_book`. It never calls [[agent|rating-agent]] directly.
+- **Data Stores:** QA Agent reads no business databases or external APIs. [[service|chat-api]] saves conversation sessions in [[container|chat-session-blob]].
+- **Messages:** [[service|presidio-api]] screens every input prompt and buffered stream output with [[command|AnalyzeText]] and [[command|AnonymizeText]].
+- **Delegation and Handoffs:** Receives routed support turns or handoffs from [[agent|book-agent]], and hands book-specific follow-ups back to [[agent|book-agent]] through `handoff_to_book`. It never calls [[agent|rating-agent]] directly.
 
-## Safety, Privacy & AI Governance
+## Safety, Privacy, and AI Governance
 
-- **Fail-Closed PII Redaction:** Input and buffered streaming output pass through [[service|presidio-api]] (`AnalyzeText` followed by `AnonymizeText`, replacing detected entities with `<PII>`). Any failure aborts the turn.
-- **Defense-in-Depth Tool Denial:** Default-deny governance permits only skill loading and `handoff_to_book`, while an explicit high-priority deny rule blocks all catalog MCP tools.
-- **Topic & Fairness Guardrails:** Covers shipping, delivery, returns, refunds, account/order guidance, store policies, and services (gift cards, loyalty, wishlists, pre-orders). Never tailors policy answers based on inferred personal characteristics.
-- **Conversation Guardian:** Monitors for escalating rhetoric, offensive patterns, handoff loops (`max_conversation_turns: 30`), and multi-turn prompt injection.
+- **Fail-Closed PII Redaction:** Input and buffered stream output pass through [[service|presidio-api]] (`AnalyzeText` followed by `AnonymizeText`, which replaces detected entities with `<PII>`). Any failure aborts the turn.
+- **Defense-in-Depth Tool Denial:** Default-deny governance permits only skill load calls and `handoff_to_book`, while an explicit high-priority deny rule blocks all catalog MCP tools.
+- **Topic and Fairness Guardrails:** Covers shipments, delivery, returns, refunds, account and order guidance, store policies, and services (gift cards, loyalty, wishlists, pre-orders). Never tailors policy answers from inferred personal traits.
+- **Conversation Guardian:** Monitors for offensive patterns, handoff loops (`max_conversation_turns: 30`), and multi-turn prompt injection.
 
 <Admonition type="warning">
 	QA Agent must never fabricate store policies, refund timelines, or account statuses, and cannot
-	inspect or modify live customer orders. When a policy detail is missing from its skill context, it
+	inspect or modify live customer orders. When a policy detail is absent from its skill context, it
 	must state the gap clearly and direct the customer to the official support channel.
 </Admonition>
 
 :::warning
-**Identity Isolation & Least Privilege:** QA Agent runs inside [[service|chat-api]]'s Entra Agent Identity boundary with explicit catalog-tool denial. This prevents privilege escalation beyond store-policy skills and handoffs (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
+**Identity Isolation and Least Privilege:** QA Agent runs inside [[service|chat-api]]'s Entra Agent Identity boundary with explicit catalog-tool denial. This prevents privilege escalation beyond store-policy skills and handoffs (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
 :::
 
-<Accordion title="Fallback Behavior & Evaluation Criteria">
+<Accordion title="Fallback Behavior and Evaluation Criteria">
 
-- **Missing Policy Detail:** Explicitly informs the customer that the requested detail is unavailable rather than guessing.
-- **Out-of-Scope Book Query:** Hands off to [[agent|book-agent]] instead of attempting to answer catalog questions from memory.
-- **Evaluation:** Verified against explicit catalog-tool denial tests, missing-policy refusal accuracy, handoff-loop bounds, and Presidio fail-closed fault injection.
+- **Absent Policy Detail:** Explicitly tells the customer that the requested detail is unavailable instead of a guess.
+- **Out-of-Scope Book Query:** Hands off to [[agent|book-agent]] instead of a try to answer catalog questions from memory.
+- **Evaluation:** Checked against explicit catalog-tool denial tests, absent-policy refusal accuracy, handoff-loop bounds, and Presidio fail-closed fault injection.
 
 </Accordion>
 
-## Architecture Visualizations
+## Architecture Views
 
 <NodeGraph />
 
-**Support Routing, Policy Skill, and Handoff Boundary**
+**Support Route, Policy Skill, and Handoff Boundary**
 
 <MermaidFileLoader file="mermaids/qa-agent-diagram-1.mmd" />
 
 ## Related Documentation
 
-- [[service|chat-api]] — Hosting AG-UI server, workflow orchestration, and intent routing.
-- [[flow|agent-orchestration]] — End-to-end conversational routing, disambiguation, and handoff flow.
+- [[service|chat-api]] — Host AG-UI server, workflow orchestration, and intent route logic.
+- [[flow|agent-orchestration]] — End-to-end conversational route, disambiguation, and handoff flow.
 - [[agent|book-agent]] — Peer specialist for book discovery handoffs.
-- [[service|presidio-api]] — PII analysis and anonymization sidecars invoked by middleware.
-- [[doc|arc42/08-crosscutting-concepts/005-ai-governance]] — Cross-cutting AI governance rules and standards.
+- [[service|presidio-api]] — PII analysis and anonymization sidecars called by middleware.
+- [[doc|arc42/08-crosscutting-concepts/005-ai-governance]] — Cross-domain AI governance rules and standards.
 - [[adr|adr-bw-014-composable-ai-governance]] — Shared governance composition across AI paths.
-- [[adr|adr-002-fail-closed-pii-middleware]] — Fail-closed PII screening decision.
+- [[adr|adr-002-fail-closed-pii-middleware]] — Fail-closed PII check decision.
 - [[adr|adr-005-govern-agent-tools-per-agent]] — Per-agent default-deny tool governance.

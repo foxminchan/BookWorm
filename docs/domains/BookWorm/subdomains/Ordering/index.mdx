@@ -46,40 +46,40 @@ badges:
 
 ## Business Purpose & Boundary
 
-[[domain|ordering]] is BookWorm's Core bounded context for committed customer purchases ([[entity|buyer]], [[entity|order]], [[entity|order-item]]) and their business lifecycle (`New` → `Completed` or `Cancelled`). It accepts checkouts by locking purchase-time pricing onto immutable order lines and maintains buyer profiles and delivery addresses. It also projects real-time order summaries and coordinates post-checkout basket cleanup and email triggers through [[service|order-orchestration]]. Explicitly **out of scope** are pre-order mutable baskets ([[domain|shopping]]), live catalog descriptions ([[domain|catalog]]), external payment settlement, physical shipping execution, and email rendering or transport ([[domain|platform]]).
+[[domain|ordering]] is the Core bounded context in BookWorm for customer purchases ([[entity|buyer]], [[entity|order]], [[entity|order-item]]) and order lifecycle states (`New`, `Completed`, `Cancelled`). It accepts checkouts and locks purchase-time prices onto immutable order lines. It also keeps buyer profiles and delivery addresses. [[service|order-api]] projects real-time order summaries, and [[service|order-orchestration]] coordinates post-checkout basket cleanup and email triggers. Pre-order mutable baskets ([[domain|shopping]]), live catalog descriptions ([[domain|catalog]]), external payment settlement, physical shipping, and email transport ([[domain|platform]]) are out of scope.
 
 :::warning
-Only explicit Ordering commands transition an [[entity|order]]'s business status. Post-checkout orchestration retries, timeouts, and [[domain|platform]] email delivery outcomes never mark an order `Completed` or `Cancelled`.
+Only explicit Ordering commands transition the business status of an [[entity|order]]. Post-checkout orchestration retries, timeouts, and [[domain|platform]] email delivery outcomes never mark an order `Completed` or `Cancelled`.
 :::
 
 ## Core Responsibilities & Capabilities
 
-| Capability                                 | Owning Service / Agent           | Primary Entities                          |
-| :----------------------------------------- | :------------------------------- | :---------------------------------------- |
-| **Order Creation & Lifecycle Transitions** | [[service\|order-api]]           | [[entity\|order]], [[entity\|order-item]] |
-| **Buyer & Delivery Address Management**    | [[service\|order-api]]           | [[entity\|buyer]]                         |
-| **Order Summary Projections**              | [[service\|order-api]]           | [[entity\|order]]                         |
-| **Post-Checkout Saga Orchestration**       | [[service\|order-orchestration]] | [[entity\|order]]                         |
+| Capability                                   | Owning Service or Agent          | Primary Entities                          |
+| :------------------------------------------- | :------------------------------- | :---------------------------------------- |
+| **Order Creation and Lifecycle Transitions** | [[service\|order-api]]           | [[entity\|order]], [[entity\|order-item]] |
+| **Buyer and Delivery Address Management**    | [[service\|order-api]]           | [[entity\|buyer]]                         |
+| **Order Summary Projections**                | [[service\|order-api]]           | [[entity\|order]]                         |
+| **Post-Checkout Saga Orchestration**         | [[service\|order-orchestration]] | [[entity\|order]]                         |
 
 ## Cross-Domain Interactions (Context Map)
 
 | Neighboring Domain       | Direction                            | Integration Mechanism     | Business Data Exchanged                                                                      |
 | :----------------------- | :----------------------------------- | :------------------------ | :------------------------------------------------------------------------------------------- |
-| **[[domain\|shopping]]** | Upstream (`Shopping` → `Ordering`)   | Sync (gRPC)               | Customer basket book IDs and quantities fetched at checkout                                  |
+| **[[domain\|shopping]]** | Upstream (`Shopping` → `Ordering`)   | Sync (gRPC)               | Customer basket book IDs and quantities that [[service\|order-api]] gets at checkout         |
 | **[[domain\|catalog]]**  | Upstream (`Catalog` → `Ordering`)    | Sync (gRPC)               | Current unit and promotional prices locked onto [[entity\|order-item]] lines                 |
 | **[[domain\|shopping]]** | Downstream (`Ordering` → `Shopping`) | Async (Commands & Events) | [[command\|PlaceOrderCommand]] for basket cleanup, plus completion or failure outcome events |
 | **[[domain\|platform]]** | Downstream (`Ordering` → `Platform`) | Async (Commands)          | Order placement, completion, and cancellation email notification commands                    |
 
 :::note
-**Checkout Consistency & Compensation:** [[service|order-api]] serializes concurrent checkout submissions using buyer-scoped distributed locking and request idempotency keys. If post-checkout basket cleanup fails after bounded retries, [[service|order-orchestration]] issues a compensation command so [[service|order-api]] soft-deletes the order and suppresses confirmation emails.
+**Checkout Consistency and Compensation:** [[service|order-api]] serializes concurrent checkout requests with buyer-scoped distributed locks and request idempotency keys. If post-checkout basket cleanup fails after bounded retries, [[service|order-orchestration]] sends a compensation command. Then [[service|order-api]] soft-deletes the order and suppresses confirmation emails.
 :::
 
 ## Ubiquitous Language Highlights
 
-- **Buyer:** The named person associated with one or more orders, holding a delivery address distinct from [[domain|shopping]]'s customer identifier.
-- **Order:** The durable purchase record beginning in `New` and transitioning once to a terminal state (`Completed` or `Cancelled`).
-- **Order Item & Order Total:** Each line records a book identifier, positive quantity, and locked purchase-time price. The order total is strictly the sum of all line totals.
-- **New / Completed / Cancelled:** Explicit lifecycle states governing when orders are active versus terminally closed.
+- **Buyer:** The named person linked to one or more orders. A buyer holds a delivery address that is distinct from the customer identifier in [[domain|shopping]].
+- **Order:** The durable purchase record that starts in `New` and transitions once to `Completed` or `Cancelled`.
+- **Order Item and Order Total:** Each line records a book identifier, a positive quantity, and a locked purchase-time price. The order total is the sum of all line totals.
+- **New, Completed, and Cancelled:** Explicit lifecycle states that show when orders are active or closed.
 
 ## Architecture Visualizations
 

@@ -14,20 +14,20 @@ badges:
     textColor: blue
 ---
 
-`BasketDeletedFailedIntegrationEvent` (v1.0.0) signals that [[service|basket-api]] could not delete a submitted customer basket during post-checkout cleanup. [[service|order-orchestration]] consumes this event to trigger compensating failure handling instead of stalling the checkout orchestration.
+`BasketDeletedFailedIntegrationEvent` (v1.0.0) shows that [[service|basket-api]] could not delete a submitted customer basket on post-checkout cleanup. [[service|order-orchestration]] consumes this event to start compensating failure handling instead of stalling the checkout orchestration.
 
 ## Overview
 
-| Property                             | Value                                                                                                                                                                                                                                           |
-| :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                  | Shopping                                                                                                                                                                                                                                        |
-| **Producer**                         | [[service\|basket-api]]                                                                                                                                                                                                                         |
-| **Consumer(s)**                      | [[service\|order-orchestration]]                                                                                                                                                                                                                |
-| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                                                                                                                                    |
-| **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.basket.delete-failed]]                                                                                                                                                                                      |
-| **Dead-Letter Channel**              | None on consumer. [[service\|order-orchestration]] uses Azure Functions Kafka trigger retries and Durable Task Hub diagnostics. [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] is for [[service\|basket-api]] inbound failures. |
-| **Partition Key**                    | `OrderId`                                                                                                                                                                                                                                       |
-| **Delivery / Idempotency Guarantee** | At-least-once delivery. Emitted when Redis deletion returns `false` while handling [[command\|PlaceOrderCommand]].                                                                                                                              |
+| Property                               | Value                                                                                                                                                                                                                                           |
+| :------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                    | Shopping                                                                                                                                                                                                                                        |
+| **Producer**                           | [[service\|basket-api]]                                                                                                                                                                                                                         |
+| **Consumer(s)**                        | [[service\|order-orchestration]]                                                                                                                                                                                                                |
+| **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                                                                                                                                    |
+| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.basket.delete-failed]]                                                                                                                                                                                      |
+| **Dead-Letter Channel**                | None on consumer. [[service\|order-orchestration]] uses Azure Functions Kafka trigger retries and Durable Task Hub diagnostics. [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] is for [[service\|basket-api]] inbound failures. |
+| **Partition Key**                      | `OrderId`                                                                                                                                                                                                                                       |
+| **Delivery and Idempotency Guarantee** | At-least-once delivery. Published when Redis deletion returns `false` while [[service\|basket-api]] handles [[command\|PlaceOrderCommand]].                                                                                                     |
 
 ## Payload Fields & Envelope
 
@@ -38,9 +38,9 @@ badges:
 | `id`           | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique identifier for this integration event instance                 |
 | `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when the producer created the event                     |
 | `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID, Kafka partition key | Identifier of the order whose submitted basket could not be deleted   |
-| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                      | Identifier of the basket that could not be removed                    |
+| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                      | Identifier of the basket that could not be deleted                    |
 | `email`        | `string \| null`            | No       | Nullable Avro union (`null`)    | Customer email used by downstream recovery notifications when present |
-| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Total purchase amount associated with the order                       |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Total purchase amount for the order                                   |
 
 :::note
 Consumers must handle `email` when it is `null` and must never interpret `BasketDeletedFailedIntegrationEvent` as a successful cleanup milestone.
@@ -48,19 +48,19 @@ Consumers must handle `email` when it is `null` and must never interpret `Basket
 
 ### Native Kafka Envelope Headers
 
-| Header         | Value / Source                                           | Purpose                                                       |
-| :------------- | :------------------------------------------------------- | :------------------------------------------------------------ |
-| `message-type` | `BookWorm.Contracts.BasketDeletedFailedIntegrationEvent` | Explicit message identity via Wolverine `KafkaEnvelopeMapper` |
-| `traceparent`  | Propagated W3C trace context                             | Distributed tracing across services                           |
-| `requestid`    | Propagated from incoming [[command\|PlaceOrderCommand]]  | Correlates checkout and recovery logs across services         |
+| Header         | Value or Source                                          | Purpose                                               |
+| :------------- | :------------------------------------------------------- | :---------------------------------------------------- |
+| `message-type` | `BookWorm.Contracts.BasketDeletedFailedIntegrationEvent` | Explicit message identity                             |
+| `traceparent`  | Propagated W3C trace context                             | Distributed tracing across services                   |
+| `request-id`   | Propagated from incoming [[command\|PlaceOrderCommand]]  | Correlates checkout and recovery logs across services |
 
 ## Delivery Guarantees & Error Handling
 
-| Condition                                                   | System Behavior                                                                          | Recovery / Compensation                                                                                      |
-| :---------------------------------------------------------- | :--------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
-| Redis deletion returns `false` (key missing or not deleted) | Emits `BasketDeletedFailedIntegrationEvent`                                              | [[service\|order-orchestration]] dispatches [[command\|DeleteBasketFailedCommand]] to [[service\|order-api]] |
-| Unhandled exception during Redis deletion                   | Releases the `OrderId` idempotency lock and retries (`50ms`, `250ms`, `1s`, full jitter) | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]]                   |
-| Deserialization failure                                     | Routed immediately to the dead-letter queue without retries                              | Inspect dead-letter payload against Schema Registry schema                                                   |
+| Condition                                                   | System Behavior                                                                      | Recovery or Compensation                                                                                |
+| :---------------------------------------------------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
+| Redis deletion returns `false` (key missing or not deleted) | [[service\|basket-api]] publishes `BasketDeletedFailedIntegrationEvent`              | [[service\|order-orchestration]] sends [[command\|DeleteBasketFailedCommand]] to [[service\|order-api]] |
+| Transient broker or consumer error                          | [[service\|order-orchestration]] uses retries from the Azure Functions Kafka trigger | Inspect Durable Task Hub diagnostics. [[service\|order-orchestration]] has no consumer DLQ.             |
+| Deserialization failure                                     | Consumer invocation fails in [[service\|order-orchestration]]                        | Inspect Durable Task Hub diagnostics and Schema Registry schema. No consumer DLQ exists.                |
 
 ## Related Documentation
 

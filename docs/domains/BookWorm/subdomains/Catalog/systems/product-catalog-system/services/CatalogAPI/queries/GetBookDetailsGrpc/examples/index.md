@@ -4,7 +4,7 @@
 
 ## 1. Retrieve Full Book Details for MCP Tools
 
-**McpTools** calls `book.v1.BookGrpcService/GetBookDetails` on **Catalog API** to fetch a book's full metadata, category, publisher, authors, and rating summary.
+**McpTools** calls `book.v1.BookGrpcService/GetBookDetails` on **Catalog API** to retrieve a book's full metadata, category, publisher, authors, and rating summary.
 
 ### Payload details
 

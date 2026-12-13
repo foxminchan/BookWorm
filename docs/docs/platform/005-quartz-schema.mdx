@@ -9,32 +9,32 @@ badges:
     textColor: blue
 ---
 
-[[service|scheduler-service]] persists durable job definitions, cron triggers, cluster locks, and execution history across 15 PostgreSQL tables in [[container|scheduler-database]] using Quartz.NET `4.10.0`. This reference documents the active job schedule, table keys, and retention defaults for platform operators.
+[[service|scheduler-service]] stores durable job definitions, cron triggers, cluster locks, and execution history across 15 PostgreSQL tables in [[container|scheduler-database]] with Quartz.NET `4.10.0`. This reference documents the active job schedule, table keys, and retention defaults for platform operators.
 
-## Scheduler Persistence Model
+## Scheduler Storage Model
 
 <MermaidFileLoader file="mermaids/005-quartz-schema-diagram-1.mmd" />
 
-## Component & Responsibility
+## Component and Responsibility
 
-| Component                       | Role                                                        | Protocol / Interface                                                             | Persistence / State                                                        | Notes                                                       |
-| :------------------------------ | :---------------------------------------------------------- | :------------------------------------------------------------------------------- | :------------------------------------------------------------------------- | :---------------------------------------------------------- |
-| [[service\|scheduler-service]]  | Executes durable cron jobs & syncs schedule definitions     | Quartz.NET `4.10.0` + Kafka                                                      | [[container\|scheduler-database]] (PostgreSQL)                             | Processor-count concurrency. Drains active jobs on shutdown |
-| **Quartz Dashboard**            | Operational UI for inspecting jobs & triggering manual runs | External HTTPS (`/quartz`)                                                       | Reads [[container\|scheduler-database]] via [[service\|scheduler-service]] | Protected by [[service\|oauth-api]] OIDC (`admin` role)     |
-| **Core Job & Trigger Tables**   | Stores job definitions, triggers, and cron expressions      | PostgreSQL (`qrtz_job_details`, `qrtz_triggers`, `qrtz_cron_triggers`)           | Relational (FK cascade)                                                    | Synced every 1 minute from schedule config                  |
-| **Cluster & Lock Tables**       | Coordinates active firings, heartbeats, and row locks       | PostgreSQL (`qrtz_fired_triggers`, `qrtz_scheduler_state`, `qrtz_locks`)         | Ephemeral / cluster state                                                  | Scoped by `sched_name`                                      |
-| **Execution & Misfire History** | Tracks job outcomes, retries, logs, and misfires            | PostgreSQL (`qrtz_execution_history`, `qrtz_misfire_history`, `qrtz_job_status`) | 30-day retention, max `100,000` entries                                    | Rolling summary in `qrtz_job_status`                        |
+| Component                       | Role                                                   | Protocol or Interface                                                            | Persistence or State                                                           | Notes                                                       |
+| :------------------------------ | :----------------------------------------------------- | :------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- | :---------------------------------------------------------- |
+| [[service\|scheduler-service]]  | Runs durable cron jobs and syncs schedule definitions  | Quartz.NET `4.10.0` + Kafka                                                      | [[container\|scheduler-database]] (PostgreSQL)                                 | Processor-count concurrency. Drains active jobs on shutdown |
+| **Quartz Dashboard**            | Operational UI for job inspection and manual runs      | External HTTPS (`/quartz`)                                                       | Reads [[container\|scheduler-database]] through [[service\|scheduler-service]] | Protected by [[service\|oauth-api]] OIDC (`admin` role)     |
+| **Core Job and Trigger Tables** | Stores job definitions, triggers, and cron expressions | PostgreSQL (`qrtz_job_details`, `qrtz_triggers`, `qrtz_cron_triggers`)           | Relational (FK cascade)                                                        | Synced every 1 minute from schedule config                  |
+| **Cluster and Lock Tables**     | Coordinates active firings, heartbeats, and row locks  | PostgreSQL (`qrtz_fired_triggers`, `qrtz_scheduler_state`, `qrtz_locks`)         | Ephemeral cluster state                                                        | Scoped by `sched_name`                                      |
+| **Execution and Misfire Logs**  | Tracks job outcomes, retries, logs, and misfires       | PostgreSQL (`qrtz_execution_history`, `qrtz_misfire_history`, `qrtz_job_status`) | 30-day retention, max `100,000` entries                                        | Roll-up summary in `qrtz_job_status`                        |
 
-## Configuration & Operational Defaults
+## Configuration and Operational Defaults
 
 ### Active Scheduled Jobs
 
-| Job name                | Trigger name                | Group       | Cron expression (UTC)        | Misfire policy | Timeout | Success window | Durable / Recover | Concurrency        |
-| :---------------------- | :-------------------------- | :---------- | :--------------------------- | :------------- | :------ | :------------- | :---------------- | :----------------- |
-| `ProcessVectorBatchJob` | `ProcessVectorBatchTrigger` | `Scheduler` | `0 0/5 * * * ?` (every 5m)   | Fire once now  | `2m`    | `15m`          | `true` / `false`  | Non-concurrent     |
-| `HeartbeatJob`          | `HeartbeatTrigger`          | `Scheduler` | `0/30 * * * * ?` (every 30s) | Fire once now  | `15s`   | `2m`           | `true` / `false`  | Concurrent allowed |
+| Job name                | Trigger name                | Group       | Cron expression (UTC)        | Misfire policy | Timeout | Success window | Durable or Recover | Concurrency        |
+| :---------------------- | :-------------------------- | :---------- | :--------------------------- | :------------- | :------ | :------------- | :----------------- | :----------------- |
+| `ProcessVectorBatchJob` | `ProcessVectorBatchTrigger` | `Scheduler` | `0 0/5 * * * ?` (every 5m)   | Fire once now  | `2m`    | `15m`          | `true` or `false`  | Non-concurrent     |
+| `HeartbeatJob`          | `HeartbeatTrigger`          | `Scheduler` | `0/30 * * * * ?` (every 30s) | Fire once now  | `15s`   | `2m`           | `true` or `false`  | Concurrent allowed |
 
-`ProcessVectorBatchJob` publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] via Wolverine's PostgreSQL outbox in [[container|scheduler-database]]. [[service|scheduler-service]] scans schedule configuration every 1 minute, overwriting existing definitions and failing fast on missing or invalid schedules.
+`ProcessVectorBatchJob` publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] through Wolverine's PostgreSQL outbox in [[container|scheduler-database]]. [[service|scheduler-service]] scans schedule configuration every 1 minute. It overwrites existing definitions and fails fast on missing or invalid schedules.
 
 ### Core Tables
 
@@ -42,68 +42,68 @@ badges:
 
 Primary key: `(sched_name, job_name, job_group)`.
 
-| Column              | Type      | Required | Description                                            |
-| :------------------ | :-------- | :------- | :----------------------------------------------------- |
-| `sched_name`        | `text`    | Yes      | Logical Quartz scheduler name                          |
-| `job_name`          | `text`    | Yes      | Unique job name within `job_group`                     |
-| `job_group`         | `text`    | Yes      | Logical job group (`Scheduler` in BookWorm)            |
-| `description`       | `text`    | No       | Human-readable operator description                    |
-| `job_class_name`    | `text`    | Yes      | Fully qualified job type name                          |
-| `is_durable`        | `boolean` | Yes      | Keeps the job stored when no triggers reference it     |
-| `is_nonconcurrent`  | `boolean` | Yes      | Prevents overlapping runs                              |
-| `is_update_data`    | `boolean` | Yes      | Persists modified `JobDataMap` entries after execution |
-| `requests_recovery` | `boolean` | Yes      | Re-executes the job if a node crashes mid-run          |
-| `job_data`          | `bytea`   | No       | Serialized binary `JobDataMap` payload                 |
+| Column              | Type      | Required | Description                                        |
+| :------------------ | :-------- | :------- | :------------------------------------------------- |
+| `sched_name`        | `text`    | Yes      | Logical Quartz scheduler name                      |
+| `job_name`          | `text`    | Yes      | Unique job name within `job_group`                 |
+| `job_group`         | `text`    | Yes      | Logical job group (`Scheduler` in BookWorm)        |
+| `description`       | `text`    | No       | Human-readable operator description                |
+| `job_class_name`    | `text`    | Yes      | Fully qualified job type name                      |
+| `is_durable`        | `boolean` | Yes      | Keeps the job stored when no triggers reference it |
+| `is_nonconcurrent`  | `boolean` | Yes      | Prevents overlapping runs                          |
+| `is_update_data`    | `boolean` | Yes      | Stores modified `JobDataMap` entries after a run   |
+| `requests_recovery` | `boolean` | Yes      | Runs the job again if a node crashes mid-run       |
+| `job_data`          | `bytea`   | No       | Serialized binary `JobDataMap` payload             |
 
 #### `qrtz_triggers`
 
 Primary key: `(sched_name, trigger_name, trigger_group)`. Foreign key: `(sched_name, job_name, job_group)` -> `qrtz_job_details`.
 
-| Column                                                                        | Type                       | Required | Description                                              |
-| :---------------------------------------------------------------------------- | :------------------------- | :------- | :------------------------------------------------------- |
-| `sched_name`, `trigger_name`, `trigger_group`                                 | `text`                     | Yes      | Composite primary key                                    |
-| `job_name`, `job_group`                                                       | `text`                     | Yes      | Target job in `qrtz_job_details`                         |
-| `description`                                                                 | `text`                     | No       | Human-readable trigger description                       |
-| `next_fire_time`, `prev_fire_time`                                            | `bigint`                   | No       | Next and most recent fire timestamps (UTC ticks)         |
-| `priority`                                                                    | `integer`                  | No       | Firing priority when triggers share a fire time          |
-| `trigger_state`                                                               | `text`                     | Yes      | `WAITING`, `ACQUIRED`, `PAUSED`, `BLOCKED`, or `ERROR`   |
-| `trigger_type`                                                                | `text`                     | Yes      | `CRON`, `SIMPLE`, `SIMPROP`, or `BLOB`                   |
-| `start_time`, `end_time`                                                      | `bigint`                   | Yes / No | Active window timestamps (UTC ticks)                     |
-| `calendar_name`                                                               | `text`                     | No       | Optional exclusion calendar in `qrtz_calendars`          |
-| `misfire_instr`, `misfire_orig_fire_time`, `misfire_threshold`                | `smallint` / `bigint`      | No       | Misfire handling code, original fire time, and threshold |
-| `execution_group`, `preferred_node`, `preferred_node_auto`                    | `varchar(200)` / `boolean` | No / Yes | Execution grouping and cluster node affinity             |
-| `retry_policy`, `retry_attempt`                                               | `varchar(250)` / `integer` | No       | Retry policy descriptor and current attempt count        |
-| `continues_trigger_name`, `continues_trigger_group`, `continuation_condition` | `text` / `integer`         | No       | Follow-on continuation trigger metadata                  |
-| `overlap_policy`, `fixed_delay`                                               | `integer` / `boolean`      | No       | Overlap policy and fixed-delay scheduling flag           |
-| `pause_reason`, `paused_by`, `paused_at`                                      | `varchar` / `bigint`       | No       | Pause audit metadata                                     |
-| `job_data`                                                                    | `bytea`                    | No       | Serialized trigger-scoped `JobDataMap` payload           |
+| Column                                                                        | Type                      | Required | Description                                            |
+| :---------------------------------------------------------------------------- | :------------------------ | :------- | :----------------------------------------------------- |
+| `sched_name`, `trigger_name`, `trigger_group`                                 | `text`                    | Yes      | Composite primary key                                  |
+| `job_name`, `job_group`                                                       | `text`                    | Yes      | Target job in `qrtz_job_details`                       |
+| `description`                                                                 | `text`                    | No       | Human-readable trigger description                     |
+| `next_fire_time`, `prev_fire_time`                                            | `bigint`                  | No       | Next and most recent fire timestamps (UTC ticks)       |
+| `priority`                                                                    | `integer`                 | No       | Priority when triggers share a fire time               |
+| `trigger_state`                                                               | `text`                    | Yes      | `WAITING`, `ACQUIRED`, `PAUSED`, `BLOCKED`, or `ERROR` |
+| `trigger_type`                                                                | `text`                    | Yes      | `CRON`, `SIMPLE`, `SIMPROP`, or `BLOB`                 |
+| `start_time`, `end_time`                                                      | `bigint`                  | Yes, No  | Active window timestamps (UTC ticks)                   |
+| `calendar_name`                                                               | `text`                    | No       | Optional exclusion calendar in `qrtz_calendars`        |
+| `misfire_instr`, `misfire_orig_fire_time`, `misfire_threshold`                | `smallint` or `bigint`    | No       | Misfire code, original fire time, and threshold        |
+| `execution_group`, `preferred_node`, `preferred_node_auto`                    | `varchar(200)`, `boolean` | No, Yes  | Execution group and cluster node affinity              |
+| `retry_policy`, `retry_attempt`                                               | `varchar(250)`, `integer` | No       | Retry policy descriptor and current attempt count      |
+| `continues_trigger_name`, `continues_trigger_group`, `continuation_condition` | `text` or `integer`       | No       | Follow-on continuation trigger metadata                |
+| `overlap_policy`, `fixed_delay`                                               | `integer` or `boolean`    | No       | Overlap policy and fixed-delay schedule flag           |
+| `pause_reason`, `paused_by`, `paused_at`                                      | `varchar` or `bigint`     | No       | Pause audit metadata                                   |
+| `job_data`                                                                    | `bytea`                   | No       | Serialized trigger-scoped `JobDataMap` payload         |
 
 #### `qrtz_cron_triggers`
 
-Primary / foreign key: `(sched_name, trigger_name, trigger_group)` -> `qrtz_triggers`.
+Primary and foreign key: `(sched_name, trigger_name, trigger_group)` -> `qrtz_triggers`.
 
-| Column                                        | Type   | Required | Description                                    |
-| :-------------------------------------------- | :----- | :------- | :--------------------------------------------- |
-| `sched_name`, `trigger_name`, `trigger_group` | `text` | Yes      | Composite primary/foreign key                  |
-| `cron_expression`                             | `text` | Yes      | Quartz cron expression (e.g., `0 0/5 * * * ?`) |
-| `time_zone_id`                                | `text` | No       | Time zone ID (`UTC` in BookWorm)               |
+| Column                                        | Type   | Required | Description                                          |
+| :-------------------------------------------- | :----- | :------- | :--------------------------------------------------- |
+| `sched_name`, `trigger_name`, `trigger_group` | `text` | Yes      | Composite primary and foreign key                    |
+| `cron_expression`                             | `text` | Yes      | Quartz cron expression (for example `0 0/5 * * * ?`) |
+| `time_zone_id`                                | `text` | No       | Time zone ID (`UTC` in BookWorm)                     |
 
 <AccordionGroup>
-	<Accordion title="Trigger Subtypes, Calendars & Pause Tables (Unused by Default)">
+	<Accordion title="Trigger Subtypes, Calendars, and Pause Tables (Unused by Default)">
 
-BookWorm defines cron triggers only. Therefore, `qrtz_simple_triggers`, `qrtz_simprop_triggers`, `qrtz_blob_triggers`, and `qrtz_calendars` remain empty unless an operator adds ad-hoc triggers or calendars at runtime.
+BookWorm defines cron triggers only. So `qrtz_simple_triggers`, `qrtz_simprop_triggers`, `qrtz_blob_triggers`, and `qrtz_calendars` stay empty unless an operator adds ad-hoc triggers or calendars at runtime.
 
 | Table                      | Primary Key                                 | Purpose                                                                                                                                           |
 | :------------------------- | :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `qrtz_simple_triggers`     | `(sched_name, trigger_name, trigger_group)` | Fixed-interval repeat schedules (`repeat_count`, `repeat_interval`, `times_triggered`)                                                            |
 | `qrtz_simprop_triggers`    | `(sched_name, trigger_name, trigger_group)` | Calendar-interval and daily-time-interval property slots (`str_prop_*`, `int_prop_*`, `long_prop_*`, `dec_prop_*`, `bool_prop_*`, `time_zone_id`) |
 | `qrtz_blob_triggers`       | `(sched_name, trigger_name, trigger_group)` | Binary-serialized custom triggers (`blob_data`)                                                                                                   |
-| `qrtz_calendars`           | `(sched_name, calendar_name)`               | Serialized exclusion/inclusion `calendar` definitions                                                                                             |
+| `qrtz_calendars`           | `(sched_name, calendar_name)`               | Serialized exclusion and inclusion `calendar` definitions                                                                                         |
 | `qrtz_paused_trigger_grps` | `(sched_name, trigger_group)`               | Cluster-wide paused trigger groups with `pause_reason`, `paused_by`, `paused_at`                                                                  |
 | `qrtz_paused_job_grps`     | `(sched_name, job_group)`                   | Cluster-wide paused job groups with `pause_reason`, `paused_by`, `paused_at`                                                                      |
 
 </Accordion>
-    <Accordion title="Runtime Locking & Cluster State Tables">
+    <Accordion title="Runtime Lock and Cluster State Tables">
 
 | Table                  | Primary Key                   | Key Columns                                                                                                                                                                                                                                                          |
 | :--------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -112,7 +112,7 @@ BookWorm defines cron triggers only. Therefore, `qrtz_simple_triggers`, `qrtz_si
 | `qrtz_locks`           | `(sched_name, lock_name)`     | Row-level coordination locks (`TRIGGER_ACCESS`, `STATE_ACCESS`)                                                                                                                                                                                                      |
 
 </Accordion>
-    <Accordion title="Execution, Misfire & Job Status History Tables">
+    <Accordion title="Execution, Misfire, and Job Status History Tables">
 
 | Table                    | Primary Key                         | Key Columns                                                                                                                                                                                                                                                                                                                                          |
 | :----------------------- | :---------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -140,20 +140,20 @@ ORDER BY job_group, job_name;
 
 </CodeGroup>
 
-## Guardrails & Constraints
+## Guardrails and Constraints
 
 <Admonition type="warning" title="Do Not Edit qrtz_* Tables Directly">
 	Never modify `qrtz_*` rows directly in PostgreSQL. Manage schedules through declarative
-	configuration or the Quartz Dashboard so Quartz validates cron expressions, updates binary
-	payloads safely, and preserves cluster lock invariants.
+	configuration or the Quartz Dashboard so Quartz checks cron expressions, updates binary payloads
+	safely, and keeps cluster lock invariants intact.
 </Admonition>
 
-<Admonition type="info" title="Timestamp Representation">
+<Admonition type="info" title="Timestamp Format">
 	All `BIGINT` timestamp columns store 100-nanosecond UTC ticks from year `0001`, not Unix epoch
 	milliseconds.
 </Admonition>
 
 ## Related Documentation
 
-- [[doc|platform/003-data-ai-and-messaging-resources]] — Platform storage inventory including [[container|scheduler-database]].
-- [[doc|platform/002-compute-and-container-apps]] — Hosting details for [[service|scheduler-service]] and Quartz Dashboard.
+- [[doc|platform/003-data-ai-and-messaging-resources]] — Platform storage inventory that includes [[container|scheduler-database]].
+- [[doc|platform/002-compute-and-container-apps]] — Host details for [[service|scheduler-service]] and Quartz Dashboard.

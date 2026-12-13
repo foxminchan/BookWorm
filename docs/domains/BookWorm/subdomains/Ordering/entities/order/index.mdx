@@ -68,42 +68,42 @@ properties:
 
 ## Domain Role & Boundary
 
-**Order** is the central Aggregate Root in the [[domain|ordering]] bounded context. It represents an accepted customer purchase with locked purchase-time [[entity|order-item]] lines and authoritative lifecycle status. Owned by [[service|order-api]] (with post-checkout saga coordination by [[service|order-orchestration]]), it records what was bought and at what price. It explicitly does **not** own pre-purchase mutable baskets ([[domain|shopping]]), live catalog metadata ([[domain|catalog]]), payment settlement, or email transport ([[domain|platform]]).
+**Order** is the central Aggregate Root in [[domain|ordering]]. It represents an accepted customer purchase with locked purchase-time [[entity|order-item]] lines and authoritative lifecycle status. [[service|order-api]] owns **Order**, and [[service|order-orchestration]] coordinates post-checkout saga work. It records what the customer bought and at what price. It does **not** own pre-purchase mutable baskets ([[domain|shopping]]), live catalog metadata ([[domain|catalog]]), payment settlement, or email transport ([[domain|platform]]).
 
 ## Entity Profile
 
-| Property                      | Value                                                                                                   |
-| :---------------------------- | :------------------------------------------------------------------------------------------------------ |
-| **Bounded Context / Domain**  | [[domain\|ordering]]                                                                                    |
-| **Owning Service**            | [[service\|order-api]]                                                                                  |
-| **DDD Role**                  | Aggregate Root                                                                                          |
-| **Identifier Strategy**       | UUIDv7 generated at persistence                                                                         |
-| **Persistence Store**         | Ordering relational database (`orders`) and event-sourced summary stream                                |
-| **Deletion Semantics**        | Soft-delete (`isDeleted` flag excludes deleted orders and items without altering `status`)              |
-| **Concurrency Control**       | Optimistic concurrency via row version, paired with buyer-scoped distributed locks and idempotency keys |
-| **PII / Data Classification** | Internal transactional record (`note` may contain customer-provided free text)                          |
+| Property                        | Value                                                                                                    |
+| :------------------------------ | :------------------------------------------------------------------------------------------------------- |
+| **Bounded Context or Domain**   | [[domain\|ordering]]                                                                                     |
+| **Owning Service**              | [[service\|order-api]]                                                                                   |
+| **DDD Role**                    | Aggregate Root                                                                                           |
+| **Identifier Strategy**         | UUIDv7 generated at save time                                                                            |
+| **Persistence Store**           | Ordering relational database (`orders`) and event-sourced summary stream                                 |
+| **Deletion Semantics**          | Soft-delete (`isDeleted` flag excludes deleted orders and items and does not change `status`)            |
+| **Concurrency Control**         | Optimistic concurrency with row version, paired with buyer-scoped distributed locks and idempotency keys |
+| **PII and Data Classification** | Internal transactional record (`note` can contain customer-entered free text)                            |
 
 ## Attributes & Constraints
 
 <EntityPropertiesTable />
 
-| Attribute    | Business Rule / Constraint                                                                                                          | Sensitivity / Notes           |
-| :----------- | :---------------------------------------------------------------------------------------------------------------------------------- | :---------------------------- |
-| `buyerId`    | Links to [[entity\|buyer]]. Becomes null if [[service\|order-api]] hard-deletes the buyer profile so accepted orders remain intact. | Customer reference            |
-| `status`     | Starts as `New`. Transitions once to `Completed` or `Cancelled`.                                                                    | Authoritative lifecycle state |
-| `note`       | Optional free-text customer note, max 500 characters.                                                                               | May contain user-entered PII  |
-| `totalPrice` | Computed dynamically as the sum of `price * quantity` across `orderItems`. Not stored separately.                                   | Derived monetary total        |
-| `isDeleted`  | Defaults to `false`. Hides the order and its items from standard queries when `true`.                                               | Independent of `status`       |
+| Attribute    | Business Rule or Constraint                                                                                                       | Sensitivity or Notes          |
+| :----------- | :-------------------------------------------------------------------------------------------------------------------------------- | :---------------------------- |
+| `buyerId`    | Links to [[entity\|buyer]]. Becomes null if [[service\|order-api]] hard-deletes the buyer profile so accepted orders stay intact. | Customer reference            |
+| `status`     | Starts as `New`. Transitions once to `Completed` or `Cancelled`.                                                                  | Authoritative lifecycle state |
+| `note`       | Optional free-text customer note, maximum 500 characters.                                                                         | Can contain user-entered PII  |
+| `totalPrice` | Calculated dynamically as the sum of `price * quantity` across `orderItems`. Not stored separately.                               | Derived monetary total        |
+| `isDeleted`  | Defaults to `false`. Hides the order and its items from standard queries when `true`.                                             | Independent of `status`       |
 
 ## Domain Invariants & Lifecycle
 
-- **Single terminal transition:** Every new order begins in `New`. Only `New` orders may transition to `Completed` or `Cancelled`. Repeated identical transitions are idempotent, while [[service|order-api]] rejects cross-transitions (`Completed` ↔ `Cancelled`).
-- **Price snapshot isolation:** [[service|order-api]] locks line-item prices from [[domain|catalog]] at checkout time so future catalog price changes never alter accepted orders.
-- **Soft-delete vs. business status:** Soft-deleting an order (for example, during failed basket-cleanup compensation) hides it from standard queries without changing its `status`.
-- **Saga separation:** Post-checkout orchestration progress in [[service|order-orchestration]] and email delivery in [[service|notification-api]] never directly mutate an order's business `status`.
+- **Single terminal transition:** Every new order starts in `New`. Only `New` orders can transition to `Completed` or `Cancelled`. Repeated identical transitions are idempotent, and [[service|order-api]] rejects cross-transitions (`Completed` ↔ `Cancelled`).
+- **Price snapshot isolation:** [[service|order-api]] locks line-item prices from [[domain|catalog]] at checkout so future catalog price changes never change accepted orders.
+- **Soft-delete and business status:** If [[service|order-api]] soft-deletes an order (for example, when basket cleanup fails), it hides the order from standard queries and does not change its `status`.
+- **Saga separation:** Post-checkout orchestration progress in [[service|order-orchestration]] and email delivery in [[service|notification-api]] never directly change an order's business `status`.
 
 :::warning
-If post-checkout basket cleanup fails after bounded retries, [[service|order-orchestration]] issues a compensation command so [[service|order-api]] soft-deletes the order and suppresses confirmation emails.
+If post-checkout basket cleanup fails after bounded retries, [[service|order-orchestration]] sends a compensation command. Then [[service|order-api]] soft-deletes the order and suppresses confirmation emails.
 :::
 
 ### Order Status Lifecycle
@@ -112,10 +112,10 @@ If post-checkout basket cleanup fails after bounded retries, [[service|order-orc
 
 ## Relationships & Associated Operations
 
-| Category                     | Resource                                                                                                                                                  | Role / Interaction                                             |
+| Category                     | Resource                                                                                                                                                  | Role or Interaction                                            |
 | :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------- |
 | **Related Entities**         | [[entity\|buyer]], [[entity\|order-item]]                                                                                                                 | Placed by a buyer. Owns one or more purchase-time order items. |
-| **Cross-Context References** | [[entity\|book]]                                                                                                                                          | Referenced indirectly via [[entity\|order-item]] `bookId`      |
-| **Mutating Commands**        | [[command\|CreateOrder]], [[command\|CompleteOrder]], [[command\|CancelOrder]], [[command\|DeleteOrder]], [[command\|DeleteBasketFailedCommand]]          | Place, complete, cancel, or soft-delete/compensate an order    |
-| **Read Queries**             | [[query\|GetOrder]], [[query\|ListOrders]]                                                                                                                | Retrieve order details or filtered order history               |
-| **Emitted Events**           | [[event\|UserCheckedOutIntegrationEvent]], [[event\|OrderStatusChangedToCompleteIntegrationEvent]], [[event\|OrderStatusChangedToCancelIntegrationEvent]] | Trigger post-checkout saga and lifecycle email notifications   |
+| **Cross-Context References** | [[entity\|book]]                                                                                                                                          | Referenced indirectly with [[entity\|order-item]] `bookId`     |
+| **Mutating Commands**        | [[command\|CreateOrder]], [[command\|CompleteOrder]], [[command\|CancelOrder]], [[command\|DeleteOrder]], [[command\|DeleteBasketFailedCommand]]          | Place, complete, cancel, or soft-delete and compensate order   |
+| **Read Queries**             | [[query\|GetOrder]], [[query\|ListOrders]]                                                                                                                | Get order details or filtered order history                    |
+| **Published Events**         | [[event\|UserCheckedOutIntegrationEvent]], [[event\|OrderStatusChangedToCompleteIntegrationEvent]], [[event\|OrderStatusChangedToCancelIntegrationEvent]] | Start post-checkout saga and lifecycle email notifications     |

@@ -4,7 +4,7 @@ name: Product Ingestion
 version: 1.0.0
 summary: >-
   Catalog API persists product changes in PostgreSQL. Scheduler triggers Catalog
-  Ingestion over Kafka every five minutes to refresh or remove Qdrant vectors and
+  Ingestion over Kafka every five minutes to refresh or delete Qdrant vectors and
   acknowledge unchanged revisions.
 owners:
   - catalog-experience-team
@@ -157,7 +157,7 @@ steps:
       - id: processing-failed
         label: Vector upsert fails
   - id: delete-vector
-    title: Catalog Vector - remove deleted book vectors
+    title: Catalog Vector - delete book vectors
     summary: Deletes Qdrant records keyed by missing or soft-deleted book UUIDs.
     container:
       id: catalog-vector
@@ -204,9 +204,9 @@ steps:
       label: Retry on next scheduled invocation
 ---
 
-## Trigger & Business Outcome
+## Trigger and Business Outcome
 
-This workflow begins when a catalog administrator creates, updates, or soft-deletes a [[entity|book]], [[entity|author]], [[entity|category]], or [[entity|publisher]] through [[service|catalog-api]]. [[service|catalog-ingestion]] then refreshes or removes the corresponding embeddings in [[container|catalog-vector]] and acknowledges only unchanged revision rows in [[container|catalog-database]]. This keeps semantic search eventually consistent without slowing catalog writes.
+This workflow starts when a catalog administrator creates, updates, or soft-deletes a [[entity|book]], [[entity|author]], [[entity|category]], or [[entity|publisher]] through [[service|catalog-api]]. [[service|catalog-ingestion]] then refreshes or deletes the embeddings in [[container|catalog-vector]]. Next, it acknowledges only unchanged revision rows in [[container|catalog-database]]. This design keeps semantic search eventually consistent without slow catalog writes.
 
 ## Interactive Flow Visualization
 
@@ -215,47 +215,47 @@ This workflow begins when a catalog administrator creates, updates, or soft-dele
 ## Step-by-Step Walkthrough
 
 <Steps title="Decoupled Catalog Mutation and Vector Indexing">
-	<Step title="Persist catalog changes and coalesce pending work">
+	<Step title="Save catalog changes and coalesce pending work">
 		[[service|catalog-api]] commits validated catalog changes to [[container|catalog-database]]. In
 		the same transaction, database triggers atomically coalesce each affected book ID into the
-		pending vector queue with a new revision token. This collapses rapid edits into one indexing
+		pending vector queue with a new revision token. This step collapses rapid edits into one index
 		pass.
 	</Step>
-	<Step title="Emit periodic batch trigger">
+	<Step title="Publish periodic batch trigger">
 		Every five minutes in UTC, [[service|scheduler-service]] publishes
-		[[event|ProcessVectorBatchIntegrationEvent]] via its transactional outbox to
+		[[event|ProcessVectorBatchIntegrationEvent]] through its transactional outbox to
 		[[channel|scheduler.process-vector-batch]].
 	</Step>
-	<Step title="Acquire exclusive lock and read bounded batch">
-		[[service|catalog-ingestion]] acquires an exclusive PostgreSQL advisory lock so one worker runs
-		at a time. It then reads up to 200 queued revisions with current book metadata.
+	<Step title="Get exclusive lock and read bounded batch">
+		[[service|catalog-ingestion]] gets an exclusive PostgreSQL advisory lock so one worker runs at a
+		time. It then reads up to 200 queued revisions with current book metadata.
 	</Step>
 	<Step title="Generate embeddings and update Qdrant">
 		[[service|catalog-ingestion]] generates batch embeddings for active books. It upserts active
 		records into [[container|catalog-vector]] and deletes vectors for missing or soft-deleted books.
 	</Step>
 	<Step title="Acknowledge unchanged revisions">
-		Only after all vector operations succeed, [[service|catalog-ingestion]] deletes pending rows
-		whose book ID and revision token match the processed snapshot. This preserves any concurrent
-		edits made during processing.
+		After all vector operations succeed, [[service|catalog-ingestion]] deletes pending rows whose
+		book ID and revision token match the processed snapshot. This check keeps any concurrent edits
+		that occurred during processing.
 	</Step>
 </Steps>
 
-## Failure, Retry & Compensation Behavior
+## Failure, Retry, and Compensation Behavior
 
-| Failure Point                               | System Behavior                                                       | Compensation / Recovery                                                                                   |
+| Failure Point                               | System Behavior                                                       | Compensation or Recovery                                                                                  |
 | :------------------------------------------ | :-------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
-| **Advisory lock already held**              | Worker exits cleanly without touching [[container\|catalog-vector]]   | Pending rows remain intact for the next five-minute trigger                                               |
+| **Advisory lock already held**              | Worker exits cleanly without changes to [[container\|catalog-vector]] | Pending rows remain intact for the next five-minute trigger                                               |
 | **Incomplete AI embedding response**        | Batch aborts before any vector writes                                 | [[service\|catalog-ingestion]] releases the advisory lock, and the next scheduled run retries the batch   |
 | **Vector store or acknowledgement failure** | Error propagates and [[service\|catalog-ingestion]] releases the lock | Unacknowledged rows survive in [[container\|catalog-database]]. Vector writes are idempotent by book UUID |
 
 :::note
-**Eventual consistency window:** Semantic search results lag behind catalog writes by up to five minutes (plus additional cycles if the queue exceeds 200 books). [[service|catalog-api]] always hydrates authoritative book details and prices from [[container|catalog-database]] at query time.
+**Eventual consistency window:** Semantic search results lag behind catalog writes by up to five minutes. That delay increases if the queue has more than 200 books. [[service|catalog-api]] always hydrates authoritative book details and prices from [[container|catalog-database]] at query time.
 :::
 
 ## Participating Resources
 
-- **Domains & Systems:** [[domain|catalog]], [[domain|platform]], [[system|product-catalog-system]], [[system|scheduler-system]]
+- **Domains and Systems:** [[domain|catalog]], [[domain|platform]], [[system|product-catalog-system]], [[system|scheduler-system]]
 - **Services:** [[service|catalog-api]], [[service|scheduler-service]], [[service|catalog-ingestion]]
-- **Messages & Channels:** [[event|ProcessVectorBatchIntegrationEvent]], [[channel|scheduler.process-vector-batch]]
+- **Messages and Channels:** [[event|ProcessVectorBatchIntegrationEvent]], [[channel|scheduler.process-vector-batch]]
 - **Data Stores:** [[container|catalog-database]], [[container|catalog-vector]]

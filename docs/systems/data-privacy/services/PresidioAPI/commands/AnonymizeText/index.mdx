@@ -21,54 +21,54 @@ sidebar:
   badge: "POST"
 ---
 
-`AnonymizeText` requests PII transformation from the internal [[service|presidio-api]] Anonymizer sidecar (`POST /anonymize`) using entity spans produced by [[command|AnalyzeText]]. In BookWorm, [[service|chat-api]] and [[service|rating-api]] call this endpoint to replace detected PII spans with `<PII>`.
+`AnonymizeText` requests PII transformation from the internal [[service|presidio-api]] Anonymizer sidecar (`POST /anonymize`). It uses entity spans from [[command|AnalyzeText]]. In BookWorm, [[service|chat-api]] and [[service|rating-api]] call this endpoint to replace detected PII spans with `<PII>`.
 
 ## Overview
 
-| Property                           | Value                                                            |
-| :--------------------------------- | :--------------------------------------------------------------- |
-| **Bounded Context**                | Data Privacy (External Integration)                              |
-| **Owner Service**                  | [[service\|presidio-api]] (`presidio-anonymizer`)                |
-| **Protocol / Format**              | HTTP `POST /anonymize`, `application/json` request and response  |
-| **Gateway Endpoint**               | Internal sidecar `POST /anonymize` (not exposed via API Gateway) |
-| **Authentication & Authorization** | None (internal service-to-service network boundary)              |
-| **Idempotency / Concurrency**      | Stateless and naturally idempotent                               |
-| **Rate Limit / Caching**           | None (sidecar)                                                   |
-| **Contract Version**               | `1.0.0`                                                          |
+| Property                             | Value                                                                |
+| :----------------------------------- | :------------------------------------------------------------------- |
+| **Bounded Context**                  | Data Privacy (External Integration)                                  |
+| **Owner Service**                    | [[service\|presidio-api]] (`presidio-anonymizer`)                    |
+| **Protocol and Format**              | HTTP `POST /anonymize`, `application/json` request and response      |
+| **Gateway Endpoint**                 | Internal sidecar `POST /anonymize` (not exposed through API Gateway) |
+| **Authentication and Authorization** | None (internal service-to-service network boundary)                  |
+| **Idempotency and Concurrency**      | Stateless and naturally idempotent                                   |
+| **Rate Limit and Caching**           | None (sidecar)                                                       |
+| **Contract Version**                 | `1.0.0`                                                              |
 
 :::warning
-Pass `analyzer_results` computed against the exact same `text` string. Stale character offsets cause Presidio Anonymizer to corrupt unrelated substrings or reject the request.
+Pass `analyzer_results` computed from the exact same `text` string. Stale character offsets cause Presidio Anonymizer to corrupt unrelated substrings or reject the request.
 :::
 
-## Request & Response Contract
+## Request and Response Contract
 
 ### Request Body (`application/json`)
 
 | Name               | Type       | Required | Constraints                                                                                  | Description                                                                                   |
 | :----------------- | :--------- | :------- | :------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- |
-| `text`             | `string`   | Yes      | Exact string analyzed by [[command\|AnalyzeText]]                                            | Original text containing PII spans to transform                                               |
+| `text`             | `string`   | Yes      | Exact string analyzed by [[command\|AnalyzeText]]                                            | Original text that contains PII spans to transform                                            |
 | `analyzer_results` | `object[]` | Yes      | Each item requires `start` (`>= 0`), `end` (`> start`), `score` (`0.0`-`1.0`), `entity_type` | PII detections returned by `POST /analyze`                                                    |
 | `anonymizers`      | `object`   | No       | Map of `DEFAULT` or entity type to operator (`replace`, `redact`, `mask`, `hash`, `encrypt`) | Per-entity or fallback operator configuration (BookWorm defaults to `replace` with `"<PII>"`) |
 
 ### Success Response (`200 OK`)
 
-| Name    | Type       | Required | Constraints                                                                        | Description                                          |
-| :------ | :--------- | :------- | :--------------------------------------------------------------------------------- | :--------------------------------------------------- |
-| `text`  | `string`   | Yes      | —                                                                                  | Transformed text after applying configured operators |
-| `items` | `object[]` | No       | Each item includes `start`, `end`, `entity_type`, and optional `operator` / `text` | Applied operator metadata                            |
+| Name    | Type       | Required | Constraints                                                                         | Description                                     |
+| :------ | :--------- | :------- | :---------------------------------------------------------------------------------- | :---------------------------------------------- |
+| `text`  | `string`   | Yes      | —                                                                                   | Transformed text after configured operators run |
+| `items` | `object[]` | No       | Each item includes `start`, `end`, `entity_type`, and optional `operator` or `text` | Applied operator metadata                       |
 
-## Behavior & Side Effects
+## Behavior and Side Effects
 
-- **Stateless transformation:** Transforms the supplied string in memory and stores no data.
+- **Stateless transformation:** Presidio Anonymizer transforms the input string in memory and stores no data.
 - **Default replacement:** BookWorm configures the `DEFAULT` operator as `{"type": "replace", "new_value": "<PII>"}` for all detected entities.
-- **PII logging restriction:** Raw `text` request bodies must never be logged.
+- **PII logging restriction:** Do not log raw `text` request bodies.
 
 ## Error Responses
 
-| Status / Code              | Condition                                                          | Client Recovery Action                       |
-| :------------------------- | :----------------------------------------------------------------- | :------------------------------------------- |
-| `400 Bad Request`          | Invalid request JSON payload                                       | Fix the request body. Do not retry unchanged |
-| `422 Unprocessable Entity` | Invalid input (e.g., empty text or invalid operator configuration) | Correct the input fields and retry           |
+| Status Code                | Condition                                                               | Client Recovery Action                        |
+| :------------------------- | :---------------------------------------------------------------------- | :-------------------------------------------- |
+| `400 Bad Request`          | Invalid request JSON payload                                            | Fix the request body. Do not retry unchanged. |
+| `422 Unprocessable Entity` | Invalid input, for example empty text or invalid operator configuration | Fix the input fields and retry.               |
 
 ## Related Documentation
 

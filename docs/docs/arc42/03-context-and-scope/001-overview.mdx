@@ -11,11 +11,11 @@ badges:
 
 ## System Boundary Summary
 
-BookWorm is the online bookstore system responsible for helping customers discover books and complete and track purchases. It owns the related catalog, basket, order, review, and administrative workflows. Customers and store staff interact with these capabilities through the platform, while external service providers supply supporting capabilities across the boundary. Payment authorization, physical fulfillment, identity assurance, and message transport are therefore separate responsibilities rather than parts of the bookstore platform itself.
+BookWorm is the online bookstore system that helps customers find books and complete and track purchases. It owns the related catalog, basket, order, review, and administrative workflows. Customers and store staff interact with these capabilities through the platform, and external service providers give support capabilities across the boundary. Payment authorization, physical fulfillment, identity assurance, and message transport are separate responsibilities outside the bookstore platform.
 
-## System Context Diagram (Level 1)
+## System Context (Level 1)
 
-This System Context diagram illustrates the actors (`Customer`, `Back-office user`) interacting with the BookWorm system and the external cloud and infrastructure providers across its boundary.
+This System Context view shows the actors (`Customer` and `Back-office user`) that interact with the BookWorm system and the external cloud and infrastructure providers across its boundary.
 
 <LikeC4View viewId="bookwormContext" project="deployment" />
 
@@ -29,7 +29,7 @@ This System Context diagram illustrates the actors (`Customer`, `Back-office use
 
 ## Out of Scope
 
-- Payment authorization and settlement are owned by external payment providers.
-- Warehouse operations and physical shipment delivery are owned by fulfillment and shipping providers.
-- User identity verification and account authentication are owned by the external identity provider.
-- Final email delivery is owned by the external email transport provider.
+- External payment providers own payment authorization and settlement.
+- Fulfillment and shipping providers own warehouse operations and physical shipment delivery.
+- The external identity provider owns user identity verification and account authentication.
+- The external email transport provider owns final email delivery.

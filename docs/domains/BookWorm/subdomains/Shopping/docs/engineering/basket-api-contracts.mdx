@@ -12,7 +12,7 @@ badges:
 
 ## Purpose & Scope
 
-This document defines the data ownership, consistency model, read-time enrichment rules, and asynchronous checkout cleanup guarantees for [[service|basket-api]] in the [[domain|shopping]] subdomain. Use it when modifying basket endpoints, gRPC contracts, Redis persistence, or post-checkout Kafka handlers.
+This document defines data ownership, consistency rules, read-time enrichment rules, and asynchronous checkout cleanup guarantees for [[service|basket-api]] in [[domain|shopping]]. Use this document when you change basket endpoints, gRPC contracts, Redis persistence, or post-checkout Kafka handlers.
 
 ## Visual Reference
 
@@ -24,48 +24,48 @@ _Basket Persistence, Enrichment, and Checkout Cleanup Boundaries_
 
 ## Core Invariants & Design Rules
 
-- **Customer-scoped identity:** [[service|basket-api]] derives the basket key (`basket:{userId}`) strictly from the authenticated Microsoft Entra ID `ClaimsPrincipal` (`customer` role with `basket_read` / `basket_write` scopes), never from caller-supplied route or body identifiers.
+- **Customer-scoped identity:** [[service|basket-api]] gets the basket key (`basket:{userId}`) strictly from the authenticated Microsoft Entra ID `ClaimsPrincipal` (`customer` role with `basket_read` and `basket_write` scopes). It never uses caller-supplied route or body identifiers.
 - **Transient pre-order intent:** [[entity|basket]] and [[entity|basket-item]] records represent mutable pre-order customer intent only. They are out of scope for order totals, payments, or fulfillment.
-- **No persisted prices or titles:** [[container|basket-database]] stores only `BookId` and a strictly positive `Quantity` (`> 0`). Live titles, regular prices, and sale prices are never persisted in Redis.
-- **Full-set replacement semantics:** Updating a basket replaces the entire item collection atomically rather than merging individual items, and requires at least one item.
-- **Explicit missing-basket semantics:** Reading, updating, or deleting an absent `basket:{userId}` returns `404 Not Found`. The API never masks missing baskets as empty `200 OK` responses.
+- **No saved prices or titles:** [[container|basket-database]] stores only `BookId` and a strictly positive `Quantity` (`> 0`). Live titles, regular prices, and sale prices are never saved in Redis.
+- **Full-set replacement semantics:** When a caller updates a basket, [[service|basket-api]] replaces the entire item collection atomically instead of a partial merge. Updates require at least one item.
+- **Explicit missing-basket semantics:** If a caller reads, updates, or deletes an absent `basket:{userId}`, [[service|basket-api]] returns `404 Not Found`. The API never masks missing baskets as empty `200 OK` responses.
 
 :::warning
-**Read-time enrichment must remain pure.** During `GET /api/v1/baskets`, if [[service|catalog-api]] has no record for a stored `BookId`, [[service|basket-api]] must preserve the stored [[entity|basket-item]] and omit unavailable display fields. Never invent prices or mutate [[container|basket-database]] during a read.
+**Read-time enrichment must stay pure.** On `GET /api/v1/baskets`, if [[service|catalog-api]] has no record for a stored `BookId`, [[service|basket-api]] must keep the stored [[entity|basket-item]] and omit unavailable presentation fields. Never invent prices or change [[container|basket-database]] on a read.
 :::
 
 ## Boundaries & Guarantees
 
-| Concern                       | Strategy & Guarantee                                                                                                                                                                                               | Failure / Edge-Case Behavior                                                                                                                                                                                                                                                                                 | Related Resources                                                                                                                                                                                                                                     |
-| :---------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Persistence**               | [[container\|basket-database]] (Redis) is the sole authoritative store (`basket:{userId}`, camelCase JSON). [[service\|basket-api]] uses no relational database.                                                   | Missing keys return `404 Not Found` on HTTP reads/writes and empty/absent responses over gRPC without auto-creating state.                                                                                                                                                                                   | [[container\|basket-database]], [[entity\|basket]], [[entity\|basket-item]], [[adr\|adr-001-redis-authoritative-basket-store]]                                                                                                                        |
-| **Caching & Enrichment**      | `GET /api/v1/baskets` resolves distinct `BookId` values on demand via [[query\|GetBooksGrpc]] on [[service\|catalog-api]]. [[container\|basket-database]] also backs FusionCache.                                  | [[service\|basket-api]] omits unavailable Catalog fields on read. [[service\|order-api]] snapshots prices independently at checkout via [[query\|GetBasketGrpc]].                                                                                                                                            | [[query\|GetBasket]], [[query\|GetBasketGrpc]], [[query\|GetBooksGrpc]], [[adr\|adr-004-catalog-enrichment-at-read-time]]                                                                                                                             |
-| **Messaging**                 | Consumes [[command\|PlaceOrderCommand]] partitioned by `OrderId` and emits [[event\|BasketDeletedCompleteIntegrationEvent]] or [[event\|BasketDeletedFailedIntegrationEvent]] to [[service\|order-orchestration]]. | Missing basket on cleanup emits [[event\|BasketDeletedFailedIntegrationEvent]] (signals cleanup failure only, never order or payment failure). Unhandled exceptions exhaust Wolverine retries (`50ms / 250ms / 1s` with jitter) and route to [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]]. | [[command\|PlaceOrderCommand]], [[event\|BasketDeletedCompleteIntegrationEvent]], [[event\|BasketDeletedFailedIntegrationEvent]], [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]], [[adr\|adr-005-explicit-checkout-cleanup-outcomes]] |
-| **Concurrency & Idempotency** | A `24h` Redis integration-event idempotency guard keyed by `OrderId` protects `PlaceOrderCommand` handling. All HTTP routes enforce `PerUserRateLimit`.                                                            | Duplicate `OrderId` deliveries within `24h` immediately re-emit [[event\|BasketDeletedCompleteIntegrationEvent]] without touching Redis. Exceptions release the `OrderId` guard so retries can execute cleanly.                                                                                              | [[service\|basket-api]], [[service\|order-orchestration]], [[flow\|user-checkout]]                                                                                                                                                                    |
+| Concern                         | Strategy and Guarantee                                                                                                                                                                                                 | Failure or Edge-Case Behavior                                                                                                                                                                                                                                                                                        | Related Resources                                                                                                                                                                                                                                     |
+| :------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Persistence**                 | [[container\|basket-database]] (Redis) is the sole authoritative store (`basket:{userId}`, camelCase JSON). [[service\|basket-api]] uses no relational database.                                                       | Missing keys return `404 Not Found` on HTTP reads and writes, and empty or absent responses over gRPC without auto-created state.                                                                                                                                                                                    | [[container\|basket-database]], [[entity\|basket]], [[entity\|basket-item]], [[adr\|adr-001-redis-authoritative-basket-store]]                                                                                                                        |
+| **Caching and Enrichment**      | `GET /api/v1/baskets` resolves distinct `BookId` values on demand with [[query\|GetBooksGrpc]] on [[service\|catalog-api]]. [[container\|basket-database]] also backs FusionCache.                                     | [[service\|basket-api]] omits unavailable Catalog fields on read. [[service\|order-api]] snapshots prices independently at checkout with [[query\|GetBasketGrpc]].                                                                                                                                                   | [[query\|GetBasket]], [[query\|GetBasketGrpc]], [[query\|GetBooksGrpc]], [[adr\|adr-004-catalog-enrichment-at-read-time]]                                                                                                                             |
+| **Messaging**                   | Consumes [[command\|PlaceOrderCommand]] partitioned by `OrderId` and publishes [[event\|BasketDeletedCompleteIntegrationEvent]] or [[event\|BasketDeletedFailedIntegrationEvent]] to [[service\|order-orchestration]]. | Missing basket on cleanup publishes [[event\|BasketDeletedFailedIntegrationEvent]] (shows cleanup failure only, never order or payment failure). Unhandled exceptions use all Wolverine retries (`50ms`, `250ms`, and `1s` with jitter) and route to [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]]. | [[command\|PlaceOrderCommand]], [[event\|BasketDeletedCompleteIntegrationEvent]], [[event\|BasketDeletedFailedIntegrationEvent]], [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]], [[adr\|adr-005-explicit-checkout-cleanup-outcomes]] |
+| **Concurrency and Idempotency** | A `24h` Redis integration-event idempotency guard keyed by `OrderId` protects `PlaceOrderCommand` handling. All HTTP routes enforce `PerUserRateLimit`.                                                                | Duplicate `OrderId` deliveries within `24h` immediately publish [[event\|BasketDeletedCompleteIntegrationEvent]] again and do not touch Redis. Exceptions release the `OrderId` guard so retries can run cleanly.                                                                                                    | [[service\|basket-api]], [[service\|order-orchestration]], [[flow\|user-checkout]]                                                                                                                                                                    |
 
 <AccordionGroup>
 	<Accordion title="Why checkout cleanup failure does not fail the order">
-		Once [[service|order-api]] commits an order, [[service|order-orchestration]] issues
+		After [[service|order-api]] commits an order, [[service|order-orchestration]] sends
 		[[command|PlaceOrderCommand]] asynchronously to clean up the customer's basket. If the basket
-		was already deleted or expired, [[service|basket-api]] emits
-		[[event|BasketDeletedFailedIntegrationEvent]] so the saga can record the cleanup outcome without
-		rolling back an already-accepted order.
+		was already deleted or expired, [[service|basket-api]] publishes
+		[[event|BasketDeletedFailedIntegrationEvent]] so the saga can record the cleanup outcome and not
+		roll back an accepted order.
 	</Accordion>
-	<Accordion title="Exception vs. absent-key handling in cleanup">
-		Returning `false` from basket deletion (key absent) is a deterministic business outcome that
-		emits [[event|BasketDeletedFailedIntegrationEvent]]. Throwing a transient infrastructure
-		exception (e.g., Redis timeout) releases the `24h` `OrderId` idempotency guard so Wolverine
-		retries or DLQ replay can re-attempt deletion.
+	<Accordion title="Exception and absent-key handling in cleanup">
+		If basket deletion returns `false` (key absent), that is a deterministic business outcome that
+		publishes [[event|BasketDeletedFailedIntegrationEvent]]. If a transient infrastructure exception
+		(for example, Redis timeout) occurs, [[service|basket-api]] releases the `24h` `OrderId`
+		idempotency guard so Wolverine retries or DLQ replay can try deletion again.
 	</Accordion>
 </AccordionGroup>
 
 ## Safe Change & Verification Checklist
 
-- Keep customer identity derived exclusively from Entra ID claims and preserve `basket:{userId}` key isolation and `customer` authorization policies.
-- Preserve full-set replacement semantics on [[command|UpdateBasket]] and non-empty, positive-quantity validation on [[command|CreateBasket]] and [[command|UpdateBasket]].
-- Verify [[query|GetBasketGrpc]] remains backward-compatible for [[service|order-api]] and [[query|GetBooksGrpc]] degradation never mutates Redis on read.
+- Keep customer identity derived exclusively from Entra ID claims. Keep `basket:{userId}` key isolation and `customer` authorization policies.
+- Keep full-set replacement semantics on [[command|UpdateBasket]] and non-empty, positive-quantity validation on [[command|CreateBasket]] and [[command|UpdateBasket]].
+- Check that [[query|GetBasketGrpc]] stays backward-compatible for [[service|order-api]] and [[query|GetBooksGrpc]] degradation never changes Redis on read.
 - Test both [[event|BasketDeletedCompleteIntegrationEvent]] and [[event|BasketDeletedFailedIntegrationEvent]] outcomes, plus `OrderId` idempotency guard release on exception.
-- Run `mise run format`, `mise run build`, and `mise run test` to verify Basket unit tests and Pact contracts (`Basket-Finance`, `Finance-Basket`).
+- Run `mise run format`, `mise run build`, and `mise run test` to check Basket unit tests and Pact contracts (`Basket-Finance`, `Finance-Basket`).
 
 ## Related Resources
 

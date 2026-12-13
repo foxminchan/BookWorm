@@ -13,11 +13,11 @@ These concepts establish conceptual integrity and uniform rules across every bui
 
 ## Concept Index
 
-| Concept                                                                      | Core Rule / Principle                                                               | Affected Building Blocks                                      | Related ADRs / Quality Goals                |
+| Concept                                                                      | Core Rule and Principle                                                             | Affected Building Blocks                                      | Related ADRs and Quality Goals              |
 | :--------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- | :------------------------------------------------------------ | :------------------------------------------ |
 | [[doc\|arc42/08-crosscutting-concepts/001-security-and-privacy]]             | Authenticate every trust boundary. Authorize explicitly. Minimize and protect data. | Edge and frontends, capability APIs, AI workflows, operations | Identity, data protection, confidentiality  |
-| [[doc\|arc42/08-crosscutting-concepts/002-contracts-and-messaging]]          | Communicate through owned, versioned contracts and tolerate at-least-once delivery. | Every capability, integration edge, messaging infrastructure  | Interoperability, evolvability, reliability |
-| [[doc\|arc42/08-crosscutting-concepts/003-validation-errors-and-resilience]] | Reject invalid work at boundaries and bound all retryable operations.               | Public APIs, workers, external integrations                   | Robustness, availability, recoverability    |
+| [[doc\|arc42/08-crosscutting-concepts/002-contracts-and-messaging]]          | Communicate through owned, versioned contracts and accept at-least-once delivery.   | Every capability, integration edge, message-transport systems | Interoperability, evolvability, reliability |
+| [[doc\|arc42/08-crosscutting-concepts/003-validation-errors-and-resilience]] | Reject invalid work at boundaries and limit all retryable operations.               | Public APIs, workers, external integrations                   | Robustness, availability, recoverability    |
 | [[doc\|arc42/08-crosscutting-concepts/004-observability]]                    | Produce correlated telemetry and prove health from signals, not assumptions.        | Frontends, APIs, workers, AI and data pipelines               | Traceability, operability, diagnosability   |
 | [[doc\|arc42/08-crosscutting-concepts/005-ai-governance]]                    | Apply privacy, policy, identity, and human decision controls before AI actions.     | Conversational discovery, review intelligence, tool catalog   | Responsible AI, privacy, human oversight    |
 | [[doc\|arc42/08-crosscutting-concepts/006-testing-and-change-safety]]        | Require evidence from every change and make releases reversible.                    | Shared foundations, every capability, frontends               | Testability, deployability, change safety   |
@@ -29,7 +29,7 @@ These concepts establish conceptual integrity and uniform rules across every bui
 
 ## Conceptual Integrity Rules
 
-1. **Preserve domain ownership.** A shared library may provide technical primitives, but it must not own business data or replace an authoritative capability.
+1. **Preserve domain ownership.** A shared library can give technical primitives, but it must not own business data or replace an authoritative capability.
 2. **Separate acknowledgment from completion.** A successful network call or broker acceptance proves only that the handoff occurred, not that downstream work finished correctly.
 3. **Design for explicit opt-in.** Identity, resilience, privacy, and governance behavior must be visible in service configuration and tested at the relevant boundary.
 4. **Prefer reversible evolution.** Additive contract changes, staged rollouts, and retained observability reduce the cost of a correction.

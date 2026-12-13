@@ -10,12 +10,12 @@ badges:
     textColor: orange
 ---
 
-## Trigger / Symptom & Blast Radius
+## Trigger, Symptom, and Blast Radius
 
-Newly created, edited, or deleted books appear in direct lookups and structured browse, but are missing or outdated in free-text search. [[service|scheduler-service]] triggers the [[service|catalog-ingestion]] worker every 5 minutes over [[channel|scheduler.process-vector-batch]]. That worker syncs up to 200 queued rows per batch from [[container|catalog-database]] into [[container|catalog-vector]]. This failure affects only free-text search discovery. Checkout and authoritative catalog browsing stay unaffected.
+New, edited, or deleted books appear in direct lookups and structured browse, but are missing or outdated in free-text search. [[service|scheduler-service]] triggers [[service|catalog-ingestion]] every 5 minutes over [[channel|scheduler.process-vector-batch]]. That worker syncs up to 200 queued rows per batch from [[container|catalog-database]] into [[container|catalog-vector]]. This failure affects only free-text search discovery. Checkout and authoritative catalog browse stay unaffected.
 
 <Admonition type="danger">
-	Run a full index rebuild only after proven vector store data loss or an indexed-field schema
+	Run a full index rebuild only after confirmed vector store data loss or an indexed-field schema
 	change. Never manually delete pending queue rows from [[container|catalog-database]] to hide a
 	backlog.
 </Admonition>
@@ -38,7 +38,7 @@ FROM pending_vector_updates;
 <Steps>
 <Step title="Check Scheduler and Kafka delivery">
 
-Open Quartz Dashboard at `/quartz` (requires `admin` role). Check that the 5-minute vector batch job runs without errors. Next, check consumer lag on [[channel|scheduler.process-vector-batch]]:
+Open Quartz Dashboard at `/quartz` (requires `admin` role). Check that the 5-minute vector batch job runs without errors. Check consumer lag on [[channel|scheduler.process-vector-batch]]:
 
 ```bash
 az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --tail 100
@@ -49,7 +49,7 @@ If you run BookWorm locally in Aspire, start the [[service|scheduler-service]] r
 </Step>
 <Step title="Check for a stuck PostgreSQL advisory lock">
 
-If [[service|catalog-ingestion]] logs show skipped runs (`0` processed items), check for an orphaned session. Look for the ingestion advisory lock (`740031001`) in [[container|catalog-database]]:
+If [[service|catalog-ingestion]] logs show skipped runs (`0` processed items), check for an orphaned session. Look for advisory lock `740031001` in [[container|catalog-database]]:
 
 ```sql
 SELECT l.pid, a.usename, a.application_name, a.state, a.query_start
@@ -58,7 +58,7 @@ JOIN pg_stat_activity a ON a.pid = l.pid
 WHERE l.locktype = 'advisory' AND l.objid = 740031001;
 ```
 
-Terminate a session only after you check that it is dead or hung:
+Stop a session only after you check that it is dead or hung:
 
 ```sql
 SELECT pg_terminate_backend(<STUCK_PID>);
@@ -67,12 +67,12 @@ SELECT pg_terminate_backend(<STUCK_PID>);
 </Step>
 <Step title="Check embedding provider and vector store health">
 
-Check [[service|catalog-ingestion]] logs for Microsoft Foundry embedding errors or [[container|catalog-vector]] connection timeouts. Unacknowledged rows remain safely queued in [[container|catalog-database]] and retry automatically on the next 5-minute cycle.
+Check [[service|catalog-ingestion]] logs for Microsoft Foundry embedding errors or [[container|catalog-vector]] connection timeouts. Unacknowledged rows stay safely queued in [[container|catalog-database]]. The next 5-minute cycle retries those rows automatically.
 
 </Step>
 <Step title="Drain backlog or trigger approved full rebuild">
 
-When dependencies are healthy, trigger the vector batch job in Quartz Dashboard to drain a large backlog faster. Only if [[container|catalog-vector]] suffered data loss, re-enqueue all books:
+When dependencies are healthy, trigger the vector batch job in Quartz Dashboard to drain a large backlog faster. If [[container|catalog-vector]] suffered data loss, add all books to the queue again:
 
 ```sql
 INSERT INTO pending_vector_updates (book_id)
@@ -85,7 +85,7 @@ ON CONFLICT (book_id) DO UPDATE SET revision = gen_random_uuid(), updated_at = c
 
 ## Verification
 
-Run the pending queue query again in [[container|catalog-database]]. Check that `pending_books` trends to `0`:
+Run the pending queue query again in [[container|catalog-database]]. Check that `pending_books` moves toward `0`:
 
 ```sql
 SELECT count(*) AS pending_books FROM pending_vector_updates;
@@ -99,7 +99,7 @@ Expected output:
              0
 ```
 
-## Rollback / Escalation
+## Rollback and Escalation
 
 - **Rollback:** If a full rebuild saturates embedding quotas, pause the trigger in Quartz Dashboard (`/quartz`). Resume the trigger after quota recovers.
 - **Escalation:** Escalate persistent embedding, vector store, or ingestion failures to [[team|platform-engineering-team]] or [[team|catalog-experience-team]] with queue age and sanitized logs.

@@ -1,8 +1,8 @@
 ---
 id: adr-002-notification-postgresql-email-outbox
-name: "ADR-002: Persist email work in a PostgreSQL outbox before SMTP submission"
+name: "ADR-002: Save email work in a PostgreSQL outbox before SMTP submission"
 version: 1.0.0
-summary: Notification owns durable email records in PostgreSQL and marks them sent after the sender succeeds, without claiming atomic or exactly-once provider delivery.
+summary: Notification owns durable email records in PostgreSQL and marks them sent after the sender succeeds, without claims of atomic or exactly-once provider delivery.
 status: superseded
 date: 2026-11-01
 owners:
@@ -21,45 +21,45 @@ badges:
 ---
 
 :::warning
-This ADR is **Superseded**. [[service|notification-api]] now operates as a stateless Kafka consumer with Redis idempotency and dead-letter queues rather than a PostgreSQL email outbox. See [[adr|adr-001-notification-kafka-command-intake]] and [[adr|adr-002-durable-outbox-and-bounded-retries]].
+This ADR is **Superseded**. [[service|notification-api]] now operates as a stateless Kafka consumer with Redis idempotency and dead-letter queues instead of a PostgreSQL email outbox. See [[adr|adr-001-notification-kafka-command-intake]] and [[adr|adr-002-durable-outbox-and-bounded-retries]].
 :::
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-External email providers can fail or time out after Notification formats an email. Sending directly in memory without saving first risks losing emails during a crash, restart, or network drop. No record would remain for operations teams to inspect or retry. Furthermore, BookWorm cannot rely on an external provider as its system of record for requested or pending notifications.
+External email providers can fail or time out after Notification formats an email. Direct in-memory sends without a prior save risk lost emails during a crash, restart, or network drop. No record would remain for operations teams to inspect or retry. Furthermore, BookWorm cannot rely on an external provider as its system of record for requested or pending notifications.
 
 ## 2. Business Value
 
-- **Protects pending communications:** Saving email details before contacting the external provider ensures work is not lost during service restarts or pre-send crashes.
-- **Enables inspection and recovery:** Unsent records remain visible in Notification's own storage so scheduled maintenance or operators can inspect backlogs and retry failed sends.
-- **Preserves ownership:** BookWorm retains an explicit local record of pending and submitted work rather than depending on third-party provider logs alone.
+- **Protects pending communications:** Saved email details before external provider calls make sure work is not lost during service restarts or pre-send crashes.
+- **Enables inspection and recovery:** Unsent records stay visible in Notification's own storage so scheduled maintenance or operators inspect backlogs and retry failed sends.
+- **Preserves ownership:** BookWorm keeps an explicit local record of pending and submitted work instead of third-party provider logs alone.
 
 ## 3. How It Works
 
-1. **Save before sending:** When a notification is ready, Notification writes recipient details, subject, and rendered body to its database as an unsent record. It saves this record before calling the external mail sender.
-2. **Submit to the external provider:** Notification then invokes the mail sender to deliver the message externally.
+1. **Save before send:** When a notification is ready, Notification writes recipient details, subject, and rendered body to its database as an unsent record. It saves this record before any call to the external mail sender.
+2. **Submit to the external provider:** Notification then calls the mail sender to deliver the message externally.
 3. **Update sent status:** Once the sender returns without error, Notification updates the record's sent status flag and records the submission timestamp.
-4. **Resend behavior:** When Notification retries an unsent record through the shared sender flow, it creates a new record before attempting delivery. It marks the original record as sent only if the retry succeeds.
+4. **Resend behavior:** When Notification retries an unsent record through the shared sender flow, it creates a new record before delivery. It marks the original record as sent only if the retry succeeds.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
-- **Sent status is not a delivery receipt:** Marking a record as sent confirms only that the local mail sender completed without error. It does not confirm inbox delivery or business action success.
-- **No atomic guarantee across database and mail provider:** Saving to the database and submitting to an external mail provider are separate steps. The provider might accept an email while the response drops or the database update fails. In that case, the record stays unsent and a retry can cause duplicate delivery.
-- **Row counts do not equal unique customer emails:** Resends insert new rows through the shared sender wrapper. A failed resend can leave both rows unsent. Backlog counts therefore reflect database rows rather than distinct logical notifications. Monitoring must consider row age and outcomes alongside raw counts.
-- **Limited failure metadata:** The current outbox table omits attempt counters, next-attempt schedules, failure categories, full provider responses, and per-message uniqueness constraints. Operators should check for ambiguous outcomes before manually retrying items.
-- **Data sensitivity at rest:** Because Notification saves full rendered email content before delivery, database access controls, backup/recovery, and retention policies apply even to pending messages.
+- **Sent status is not a delivery receipt:** A sent flag proves only that the local mail sender finished without error. It does not prove inbox delivery or business action success.
+- **No atomic guarantee across database and mail provider:** Database persistence and external mail submission are separate steps. The provider can accept an email while the response drops or the database update fails. In that case, the record stays unsent and a retry can cause duplicate delivery.
+- **Row counts do not equal unique customer emails:** Resends insert new rows through the shared sender wrapper. A failed resend leaves both rows unsent. Backlog counts therefore reflect database rows instead of distinct logical notifications. Monitoring must consider row age and outcomes alongside raw counts.
+- **Limited failure metadata:** The outbox table omits try counters, next-try schedules, failure categories, full provider responses, and per-message uniqueness rules. Operators must check for ambiguous outcomes before manual retries.
+- **Data sensitivity at rest:** Because Notification saves full rendered email content before delivery, database access controls, backup and recovery, and retention policies apply even to pending messages.
 - **Alternatives rejected:**
-  - _Sending without persisting first:_ Rejected because crashes before or during submission would lose messages completely.
-  - _Updating a single row in place for every retry:_ Would avoid row growth, but requires changing the shared sender wrapper and designing explicit retry-history storage.
-  - _Treating database persistence and external mail delivery as one atomic transaction:_ Not possible because external mail providers do not participate in internal database transactions.
+  - _Send without prior persistence:_ Rejected because crashes before or during submission would lose messages completely.
+  - _Update a single row in place for every retry:_ Would avoid row growth, but requires changes to the shared sender wrapper and explicit retry-history storage.
+  - _Treat database persistence and external mail delivery as one atomic transaction:_ Not possible because external mail providers do not join internal database transactions.
 
 ## 5. Technical Reference
 
-- **Status & Context:** `superseded` (`2026-11-01`). Complements [[adr|adr-002-durable-outbox-and-bounded-retries]], which described bounded lifetime retries, terminal failures, provider-outcome recording, and an exactly-once local transition. This persistence model does not fully implement those rules.
-- **Authoritative Store:** Notification stores application email outbox records separately from Wolverine's durable incoming and outgoing message envelopes. Both reside in the Notification PostgreSQL database.
-- **Outbox & Sender Symbols:**
-  - `EmailOutboxService` saves recipient details, subject, and rendered body before calling `IEmailSender`.
-  - On `IEmailSender` success, it sets `is_sent`, updates the submission timestamp, and saves again.
-  - The email table records identity, sequence ordering, creation time, and sent state (`is_sent`).
-  - The resend handler resolves the same `ISender` outbox wrapper. It inserts a new row before submission and marks the original row sent on success (a failed resend can leave both rows unsent).
+- **Status and Context:** `superseded` (`2026-11-01`). Complements [[adr|adr-002-durable-outbox-and-bounded-retries]], which described bounded lifetime retries, terminal failures, provider-outcome records, and an exactly-once local transition. This persistence model does not implement those rules in full.
+- **Authoritative Store:** Notification stores application email outbox records separately from Wolverine's durable incoming and outgoing message envelopes. Both live in the Notification PostgreSQL database.
+- **Outbox and Sender Behavior:**
+  - The outbox service saves recipient details, subject, and rendered body before a call to the mail sender.
+  - On mail-sender success, it sets `is_sent`, updates the submission timestamp, and saves again.
+  - The email table records identity, sequence order, creation time, and sent state (`is_sent`).
+  - The resend handler uses the same outbox wrapper. It inserts a new row before submission and marks the original row sent on success (a failed resend leaves both rows unsent).
 - **Operational Dependencies:** PostgreSQL availability, schema migrations, retention controls, and database recovery are direct operational dependencies of the notification delivery workflow.

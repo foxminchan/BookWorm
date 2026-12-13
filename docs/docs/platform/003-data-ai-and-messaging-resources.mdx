@@ -9,32 +9,32 @@ badges:
     textColor: blue
 ---
 
-Each BookWorm bounded context owns its authoritative persistence, isolated behind service APIs and authenticated via Microsoft Entra ID RBAC. This reference documents the Azure-managed data and AI stores alongside external messaging, vector search, and email dependencies.
+Each BookWorm bounded context owns its authoritative store, isolated behind service APIs and authenticated with Microsoft Entra ID RBAC. This reference documents the Azure-managed data and AI stores alongside external message, vector search, and email dependencies.
 
-## Data, AI, and Messaging Topology
+## Data, AI, and Message Topology
 
 <MermaidFileLoader file="mermaids/003-data-ai-and-messaging-resources-diagram-1.mmd" />
 
-## Component & Responsibility
+## Component and Responsibility
 
-| Component                      | Role                                            | Protocol / Interface                        | Persistence / State                                                                                                                                      | Notes                                                                                                                                     |
-| :----------------------------- | :---------------------------------------------- | :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| **PostgreSQL Flexible Server** | Relational & event-store persistence            | PostgreSQL 16 (Entra ID auth)               | [[container\|catalog-database]], [[container\|order-database]], [[container\|scheduler-database]]                                                        | Password auth disabled. PgBouncer in Staging and Prod                                                                                     |
-| **Azure Managed Redis**        | Distributed cache, basket state & idempotency   | TLS port `10000` (Entra ID auth)            | [[container\|basket-database]], [[container\|catalog-cache]], [[container\|order-cache]], [[container\|rating-cache]], [[container\|notification-cache]] | Used by [[service\|catalog-api]], [[service\|basket-api]], [[service\|order-api]], [[service\|rating-api]], [[service\|notification-api]] |
-| **Azure Cosmos DB**            | Customer feedback document store                | EF Core Cosmos (Session consistency)        | [[container\|rating-database]] (partitioned by book ID)                                                                                                  | Owned by [[service\|rating-api]] only                                                                                                     |
-| **Azure Storage**              | Blob assets & Azure Functions host state        | HTTPS (TLS 1.2+, Managed Identity)          | [[container\|catalog-blob]], [[container\|chat-session-blob]], Functions host                                                                            | Public blob access disabled                                                                                                               |
-| **Durable Task Scheduler**     | Durable orchestration state & timers            | Managed Identity (`DefaultAzure`)           | [[container\|finance-taskhub]]                                                                                                                           | Owned by [[service\|order-orchestration]] only ([[adr\|adr-bw-025-durable-task-scheduler-managed-state]])                                 |
-| **Microsoft Foundry**          | Managed LLM chat, routing & embedding inference | HTTPS (Cognitive Services User RBAC)        | Stateless inference (`S0` + App Insights)                                                                                                                | Used by [[service\|catalog-api]], [[service\|catalog-ingestion]], [[service\|chat-api]], [[service\|rating-api]]                          |
-| **Kafka Broker**               | Asynchronous event & command transport          | Kafka 4.4.0 KRaft (Dekaf)                   | Topic logs & dead-letter queues                                                                                                                          | Wolverine transport with Confluent Avro (`application/avro`) + Kafbat Kafka UI v1.5.0                                                     |
-| **Schema Registry**            | Avro schema storage & compatibility validation  | Confluent Schema Registry 8.2.0 (HTTP)      | `_schemas` internal Kafka topic                                                                                                                          | Wired to all 8 messaging services (`TopicNameStrategy`, `AutoRegisterSchemas` in Dev)                                                     |
-| **Qdrant Cloud**               | Derived semantic vector search index            | gRPC / HTTP                                 | [[container\|catalog-vector]]                                                                                                                            | [[service\|catalog-api]] reads it. [[service\|catalog-ingestion]] writes to it                                                            |
-| **SMTP Relay**                 | External transactional email delivery           | SMTP port `587` ([[service\|sendgrid-api]]) | Stateless relay                                                                                                                                          | Used by [[service\|notification-api]]. Mailpit handles local run mode                                                                     |
+| Component                      | Role                                             | Protocol or Interface                       | Persistence or State                                                                                                                                     | Notes                                                                                                                                     |
+| :----------------------------- | :----------------------------------------------- | :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| **PostgreSQL Flexible Server** | Relational and event-store persistence           | PostgreSQL 16 (Entra ID auth)               | [[container\|catalog-database]], [[container\|order-database]], [[container\|scheduler-database]]                                                        | Password auth disabled. PgBouncer in Staging and Prod                                                                                     |
+| **Azure Managed Redis**        | Distributed cache, basket state, and idempotency | TLS port `10000` (Entra ID auth)            | [[container\|basket-database]], [[container\|catalog-cache]], [[container\|order-cache]], [[container\|rating-cache]], [[container\|notification-cache]] | Used by [[service\|catalog-api]], [[service\|basket-api]], [[service\|order-api]], [[service\|rating-api]], [[service\|notification-api]] |
+| **Azure Cosmos DB**            | Customer feedback document store                 | EF Core Cosmos (Session consistency)        | [[container\|rating-database]] (partitioned by book ID)                                                                                                  | Owned by [[service\|rating-api]] only                                                                                                     |
+| **Azure Storage**              | Blob assets and Azure Functions host state       | HTTPS (TLS 1.2+, Managed Identity)          | [[container\|catalog-blob]], [[container\|chat-session-blob]], Functions host                                                                            | Public blob access disabled                                                                                                               |
+| **Durable Task Scheduler**     | Durable orchestration state and timers           | Managed Identity (`DefaultAzure`)           | [[container\|finance-taskhub]]                                                                                                                           | Owned by [[service\|order-orchestration]] only ([[adr\|adr-bw-025-durable-task-scheduler-managed-state]])                                 |
+| **Microsoft Foundry**          | Managed LLM chat, route, and vector inference    | HTTPS (Cognitive Services User RBAC)        | Stateless inference (`S0` + App Insights)                                                                                                                | Used by [[service\|catalog-api]], [[service\|catalog-ingestion]], [[service\|chat-api]], [[service\|rating-api]]                          |
+| **Kafka Broker**               | Asynchronous event and command transport         | Kafka 4.4.0 KRaft (Dekaf)                   | Topic logs and dead-letter queues                                                                                                                        | Wolverine transport with Confluent Avro (`application/avro`) + Kafbat Kafka UI v1.5.0                                                     |
+| **Schema Registry**            | Avro schema storage and compatibility checks     | Confluent Schema Registry 8.2.0 (HTTP)      | `_schemas` internal Kafka topic                                                                                                                          | Wired to all 8 message services (`TopicNameStrategy`, `AutoRegisterSchemas` in Dev)                                                       |
+| **Qdrant Cloud**               | Derived semantic vector search index             | gRPC or HTTP                                | [[container\|catalog-vector]]                                                                                                                            | [[service\|catalog-api]] reads it. [[service\|catalog-ingestion]] writes to it                                                            |
+| **SMTP Relay**                 | External transactional email delivery            | SMTP port `587` ([[service\|sendgrid-api]]) | Stateless relay                                                                                                                                          | Used by [[service\|notification-api]]. Mailpit handles local run mode                                                                     |
 
-## Configuration & Operational Defaults
+## Configuration and Operational Defaults
 
 ### Data Ownership per Service
 
-| Service                          | Primary store                                    | Cache / idempotency               | Messaging                         | Other                                                               |
+| Service                          | Primary store                                    | Cache or idempotency              | Messages                          | Other                                                               |
 | :------------------------------- | :----------------------------------------------- | :-------------------------------- | :-------------------------------- | :------------------------------------------------------------------ |
 | [[service\|catalog-api]]         | [[container\|catalog-database]]                  | [[container\|catalog-cache]]      | Kafka + PostgreSQL outbox/inbox   | [[container\|catalog-vector]], [[container\|catalog-blob]], Foundry |
 | [[service\|catalog-ingestion]]   | [[container\|catalog-database]] (read)           | —                                 | Kafka trigger + PostgreSQL outbox | [[container\|catalog-vector]] (write), Foundry, host storage        |
@@ -48,16 +48,16 @@ Each BookWorm bounded context owns its authoritative persistence, isolated behin
 | [[service\|scheduler-service]]   | [[container\|scheduler-database]]                | —                                 | Kafka + PostgreSQL outbox/inbox   | —                                                                   |
 
 :::note
-**Durable Task Scheduler (Local vs. Azure):** Only [[service|order-orchestration]] uses Azure Durable Task Scheduler at runtime ([[service|chat-api]] and [[service|scheduler-service]] do not). Local development runs the persistent Aspire Durable Task Scheduler emulator with `finance-taskhub`, whereas Azure deployments provision a `Consumption` SKU scheduler (`Dedicated` supported) authenticated via `DefaultAzure` Managed Identity. See [[adr|adr-bw-025-durable-task-scheduler-managed-state]].
+**Durable Task Scheduler (Local and Azure):** Only [[service|order-orchestration]] uses Azure Durable Task Scheduler at runtime ([[service|chat-api]] and [[service|scheduler-service]] do not). Local development runs the persistent Aspire Durable Task Scheduler emulator with `finance-taskhub`. Azure deployments provision a `Consumption` SKU scheduler (`Dedicated` supported) authenticated with `DefaultAzure` Managed Identity. Read [[adr|adr-bw-025-durable-task-scheduler-managed-state]].
 :::
 
-### Kafka Messaging Conventions
+### Kafka Message Conventions
 
-- **Transport:** Wolverine with Kafka transport (`Dekaf.Aspire.Hosting`) and Confluent Avro serialization (`application/avro`) backed by Confluent Schema Registry (`TopicNameStrategy` -> `{topic}-value`, auto-registration enabled in `Development` only).
-- **Envelope headers:** Wolverine's native `KafkaEnvelopeMapper` propagates `message-type`, `traceparent`, `requestid`, `x-user-id`, and `userid` as native Kafka headers.
-- **Default topic naming:** `bookworm.{env}.{owner-service}.{topic-name}` (exception: `scheduler.process-vector-batch` has no prefix).
+- **Transport:** Wolverine with Kafka transport (`Dekaf.Aspire.Hosting`) and Confluent Avro format (`application/avro`) backed by Confluent Schema Registry (`TopicNameStrategy` -> `{topic}-value`, auto-registration enabled in `Development` only).
+- **Envelope headers:** Wolverine passes `message-type`, `traceparent`, `request-id`, `x-user-id`, and `userid` as native Kafka headers.
+- **Default topic names:** `bookworm.{env}.{owner-service}.{topic-name}` (exception: `scheduler.process-vector-batch` has no prefix).
 - **Dead-letter queues:** One native dead-letter queue per service (`bookworm.{env}.{service}.dead-letter-queue`).
-- **Retry policy:** Cooldowns of `50ms`, `250ms`, and `1s` with full jitter before routing to the native dead-letter queue.
+- **Retry policy:** Cooldowns of `50ms`, `250ms`, and `1s` with full jitter before routes send to the native dead-letter queue.
 
 <AccordionGroup>
 	<Accordion title="Azure-Managed Store SKUs by Environment">
@@ -66,8 +66,8 @@ Each BookWorm bounded context owns its authoritative persistence, isolated behin
 
 | Property             | `Development`               | `Staging`                            | `Production`                         |
 | :------------------- | :-------------------------- | :----------------------------------- | :----------------------------------- |
-| SKU / tier           | `Standard_B1ms` (Burstable) | `Standard_D2ds_v5` (General Purpose) | `Standard_D4ds_v5` (General Purpose) |
-| High availability    | Disabled                    | Zone-redundant (zones 1 & 2)         | Zone-redundant (zones 1 & 2)         |
+| SKU or tier          | `Standard_B1ms` (Burstable) | `Standard_D2ds_v5` (General Purpose) | `Standard_D4ds_v5` (General Purpose) |
+| High availability    | Disabled                    | Zone-redundant (zones 1 and 2)       | Zone-redundant (zones 1 and 2)       |
 | Backup retention     | 7 days                      | 14 days                              | 35 days                              |
 | Geo-redundant backup | Disabled                    | Disabled                             | Enabled                              |
 | Storage              | 32 GB, auto-grow off        | 128 GB, auto-grow on                 | 256 GB, auto-grow on                 |
@@ -89,10 +89,10 @@ Each BookWorm bounded context owns its authoritative persistence, isolated behin
 
 #### Azure Storage (publish mode only)
 
-| Property          | `Development`  | `Staging`      | `Production`    |
-| :---------------- | :------------- | :------------- | :-------------- |
-| SKU               | `Standard_LRS` | `Standard_ZRS` | `Standard_GZRS` |
-| Access tier / TLS | Hot / TLS 1.2+ | Hot / TLS 1.2+ | Hot / TLS 1.2+  |
+| Property            | `Development`  | `Staging`      | `Production`    |
+| :------------------ | :------------- | :------------- | :-------------- |
+| SKU                 | `Standard_LRS` | `Standard_ZRS` | `Standard_GZRS` |
+| Access tier and TLS | Hot, TLS 1.2+  | Hot, TLS 1.2+  | Hot, TLS 1.2+   |
 
 </Accordion>
     <Accordion title="Microsoft Foundry Model Deployments">
@@ -102,18 +102,18 @@ Foundry provisions SKU `S0` with an `Agents` capability host and links Applicati
 | Deployment  | Model                  | Version      | Purpose                              |
 | :---------- | :--------------------- | :----------- | :----------------------------------- |
 | `chat`      | `model-router`         | `2025-11-18` | Chat completions and agent reasoning |
-| `decision`  | `Microsoft-Decision-1` | `1`          | Chat workflow routing decisions      |
+| `decision`  | `Microsoft-Decision-1` | `1`          | Chat workflow route decisions        |
 | `embedding` | `embed-v-4-0`          | `6`          | Catalog vector embeddings            |
 
 </Accordion>
 </AccordionGroup>
 
-## Guardrails & Constraints
+## Guardrails and Constraints
 
-<Admonition type="warning" title="Restrict Network & CORS Policies Before Production">
+<Admonition type="warning" title="Restrict Network and CORS Policies Before Production">
 	Azure Storage Blob CORS currently permits all origins (`*`, 1-hour cache), and Durable Task
 	Scheduler declares an open IP allowlist (`0.0.0.0/0`). Restrict both to known gateway and workload
-	boundaries before Production. See [[doc|operational/004-security-hardening-checklist]].
+	boundaries before Production. Read [[doc|operational/004-security-hardening-checklist]].
 </Admonition>
 
 <Admonition type="info" title="PostgreSQL Database Isolation">
@@ -128,6 +128,6 @@ Foundry provisions SKU `S0` with an `Agents` capability host and links Applicati
 - [[doc|platform/002-compute-and-container-apps]] — Workloads that consume these resources.
 - [[doc|platform/004-identity-and-rbac-matrix]] — Role assignments for each resource.
 - [[doc|operational/004-security-hardening-checklist]] — Network, backup, and quota hardening.
-- [[doc|operational/003-incident-response-and-runbooks]] — Datastore and messaging recovery steps.
+- [[doc|operational/003-incident-response-and-runbooks]] — Datastore and message recovery steps.
 
 <ArchitectureGraph id="catalog-ingestion" type="service" depth="2" maxHeight="28" />

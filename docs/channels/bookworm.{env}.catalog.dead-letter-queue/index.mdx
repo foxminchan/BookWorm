@@ -33,41 +33,44 @@ protocols:
   - kafka
 ---
 
-## Purpose & Scope
+## Purpose and Scope
 
-This dead-letter channel captures customer feedback integration events that [[service|catalog-api]] could not apply to book rating summaries. [[service|catalog-api]] routes messages here when transient database or lock failures exhaust retries, or when a payload is malformed. For a missing book on feedback creation, [[service|catalog-api]] emits to [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]] instead of this DLQ.
+This dead-letter channel captures integration events for customer feedback that [[service|catalog-api]] could not apply to book rating summaries. [[service|catalog-api]] routes messages here when transient database or lock failures exhaust retries, or when [[service|catalog-api]] receives an invalid payload. If a book is missing on feedback creation, [[service|catalog-api]] publishes to [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]] instead of this DLQ.
 
 ## DLQ Profile
 
-| Property                          | Value                                                                                                                      |
-| :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
-| **Owning Service**                | [[service\|catalog-api]]                                                                                                   |
-| **Address Pattern**               | `bookworm.{env}.catalog.dead-letter-queue`                                                                                 |
-| **Upstream Source Channels**      | [[channel\|bookworm.&#123;env&#125;.rating.feedback-create]], [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]] |
-| **Routing Triggers**              | Exhausted transient retries (database/concurrency faults) or immediate poison/deserialization errors                       |
-| **Retention / Inspection Window** | Governed by Kafka broker retention policy. Inspect and triage before broker expiry.                                        |
-| **Replay Safety**                 | Requires manual validation of current book rating summary and feedback state                                               |
+| Property                            | Value                                                                                                                      |
+| :---------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| **Owning Service**                  | [[service\|catalog-api]]                                                                                                   |
+| **Address Pattern**                 | `bookworm.{env}.catalog.dead-letter-queue`                                                                                 |
+| **Upstream Source Channels**        | [[channel\|bookworm.&#123;env&#125;.rating.feedback-create]], [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]] |
+| **Routing Triggers**                | Exhausted transient retries (database or concurrency faults) or immediate poison or schema errors                          |
+| **Retention and Inspection Window** | Kafka broker retention policy governs retention. Inspect and triage records before expiry.                                 |
+| **Replay Safety**                   | Requires manual validation of current book rating summary and feedback state                                               |
 
-## Triage & Replay Guardrails
+## Triage and Replay Guardrails
 
 :::warning
-Before replaying any record from this DLQ:
+Before you replay any record from this DLQ:
 
-1. Verify [[service|catalog-api]] and [[service|rating-api]] health. Confirm that operators resolved the underlying database or schema issue.
-2. Check whether the feedback record still exists in Rating. Check whether the Catalog book rating summary already reflects the event.
-3. Do not manually edit a book's rating summary instead of replaying the authoritative event. Isolate poison payloads before replaying valid records.
+1. Check [[service|catalog-api]] and [[service|rating-api]] health.
+2. Check if operators resolved the underlying database or schema issue.
+3. Check if the feedback record still exists in Rating.
+4. Check if the Catalog book rating summary already reflects the event.
+5. Do not manually edit a book rating summary instead of event replay.
+6. Isolate poison payloads before you replay valid records.
 
 Follow the operational triage procedures in [[doc|operational/003-incident-response-and-runbooks]].
 :::
 
-<Accordion title="Retention & Correlation Notes">
+<Accordion title="Retention and Correlation Notes">
 
-- **Preserved metadata:** Records retain the raw failed records, native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`), `bookId` Kafka partition key, and failure diagnostic context.
-- **Business compensation vs. DLQ:** When a newly rated book does not exist in Catalog, [[service|catalog-api]] emits [[event|BookUpdatedRatingFailedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]] instead of sending the event here.
+- **Preserved metadata:** Records keep the raw failed records, native Kafka headers (`message-type`, `traceparent`, `request-id`, `x-user-id`), `bookId` Kafka partition key, and failure diagnostic context.
+- **Business compensation vs. DLQ:** When a newly rated book does not exist in Catalog, [[service|catalog-api]] publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]] instead of this DLQ.
 
 </Accordion>
 
-## Channel Details & Visualization
+## Channel Details and Visualization
 
 <ChannelInformation />
 

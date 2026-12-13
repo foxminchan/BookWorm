@@ -20,45 +20,42 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                                                                                                                 |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                                                                                                              |
+| **Date**               | 2026-11-07                                                                                                                                                                                            |
+| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                                                                   |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                                                                  |
+| **Related ADRs**       | [[adr\|adr-bw-008-durable-message-handoffs]], [[adr\|adr-004-finance-bounded-scheduled-retries]], [[adr\|adr-003-idempotent-misfire-aware-jobs]], [[adr\|adr-002-durable-outbox-and-bounded-retries]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|platform-engineering-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-008-durable-message-handoffs]], [[adr\|adr-004-finance-bounded-scheduled-retries]], [[adr\|adr-003-idempotent-misfire-aware-jobs]], [[adr\|adr-002-durable-outbox-and-bounded-retries]] |
-
-## Context & Problem Statement
-
-Transient network or provider faults affect read queries, checkout writes, scheduled batches, and SMTP email delivery differently. Applying identical aggressive retries everywhere can duplicate orders or emails, while disabling retries altogether turns brief blips into customer-visible outages.
+Transient network or provider faults affect read queries, checkout writes, scheduled batches, and SMTP email delivery differently. If services apply identical aggressive retries everywhere, they can duplicate orders or emails. If teams disable retries everywhere, brief blips become customer-visible outages.
 
 ## Decision Drivers
 
-- **Transient recovery:** Absorb brief network or dependency hiccups automatically.
-- **Side-effect safety:** Prevent blind retries from duplicating orders, charges, or emails.
-- **Bounded failure:** Enforce timeouts, circuit breakers, and dead-letter queues so outages stay visible.
+- **Transient recovery:** Services absorb brief network or dependency hiccups automatically.
+- **Side-effect safety:** Blind retries do not duplicate orders, charges, or emails.
+- **Bounded failure:** Services enforce timeouts, circuit breakers, and dead-letter queues so outages stay visible.
 
 ## Options Considered
 
-| Option                                                       | Pros                                                                           | Cons                                                                         |
-| :----------------------------------------------------------- | :----------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
-| **Shared outbound defaults + operation-specific resilience** | Safe retries for reads. Idempotency, circuit breakers, and DLQs protect writes | Each integration must review its timeout and retry semantics                 |
-| **Uniform aggressive retries everywhere**                    | Simple global policy                                                           | Duplicates non-idempotent side effects and amplifies outages                 |
-| **Zero retries anywhere**                                    | Never repeats an external call                                                 | Brief transient blips cause immediate user-facing failures                   |
-| **Assume idempotency guards guarantee exactly-once**         | Simpler mental model                                                           | Time-bounded guards and external SMTP timeouts cannot guarantee exactly-once |
+| Option                                                         | Pros                                                                            | Cons                                                                          |
+| :------------------------------------------------------------- | :------------------------------------------------------------------------------ | :---------------------------------------------------------------------------- |
+| **Shared outbound defaults and operation-specific resilience** | Safe retries for reads. Idempotency, circuit breakers, and DLQs protect writes. | Each integration must review its timeout and retry rules.                     |
+| **Uniform aggressive retries everywhere**                      | Simple global policy.                                                           | Duplicates non-idempotent side effects and amplifies outages.                 |
+| **Zero retries anywhere**                                      | Never repeats an external call.                                                 | Brief transient blips cause immediate user-facing failures.                   |
+| **Assume idempotency guards guarantee exactly-once**           | Simpler mental model.                                                           | Time-bounded guards and external SMTP timeouts cannot guarantee exactly-once. |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Apply shared outbound resilience defaults (timeouts, jittered retries, circuit breakers) tailored to operation semantics. Combine idempotency keys, bounded saga retries ([[service|order-orchestration]]), misfire policies ([[service|scheduler-service]]), and DLQs ([[service|notification-api]]) without claiming exactly-once external side effects.
+**Chosen Option:** Apply shared outbound resilience defaults (timeouts, jittered retries, and circuit breakers) tailored to operation semantics. Combine idempotency keys, bounded saga retries ([[service|order-orchestration]]), misfire policies ([[service|scheduler-service]]), and DLQs ([[service|notification-api]]). Do not claim exactly-once external side effects.
 
-- **Positive:** Read paths recover transparently while stateful and external integrations remain protected against amplification and silent loss.
-- **Negative:** Every new outbound client or consumer must explicitly configure and document its retry/timeout bounds.
+- **Positive:** Read paths recover transparently while stateful and external integrations stay protected against amplification and silent loss.
+- **Negative:** Every new outbound client or consumer must configure and document its retry and timeout bounds.
 
 ### Compliance Criteria
 
-- Non-idempotent write endpoints (such as order creation) must require client idempotency keys (`Request-Id`).
-- Outbound HTTP/gRPC/SMTP clients must configure explicit timeouts and circuit breakers.
-- Architecture and operational docs must describe at-least-once delivery with idempotent handling rather than claiming exactly-once.
+- Non-idempotent write endpoints (such as order creation) must require client idempotency keys (`request-id`).
+- Outbound HTTP, gRPC, and SMTP clients must configure explicit timeouts and circuit breakers.
+- Architecture and operational docs must describe at-least-once delivery with idempotent handlers rather than claim exactly-once.

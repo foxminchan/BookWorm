@@ -4,7 +4,7 @@
 
 ## 1. Compensate Orphaned Feedback When Book Is Missing in Catalog
 
-When **Catalog API** receives `FeedbackCreatedIntegrationEvent` for a `bookId` that does not exist (or was deleted), `FeedbackCreatedIntegrationEventHandler` returns `BookUpdatedRatingFailedIntegrationEvent` so **Rating API** deletes the orphaned feedback record.
+When **Catalog API** receives `FeedbackCreatedIntegrationEvent` for a missing or deleted `bookId`, `FeedbackCreatedIntegrationEventHandler` returns `BookUpdatedRatingFailedIntegrationEvent` so **Rating API** deletes the orphaned feedback record.
 
 ### Payload details
 
@@ -24,7 +24,7 @@ When **Catalog API** receives `FeedbackCreatedIntegrationEvent` for a `bookId` t
 
 ### Using this example
 
-**Rating API** idempotently removes the orphaned feedback record so review counts and catalog book state remain consistent. Messages are serialized in Confluent Avro wire format (`application/avro`) under subject `bookworm.{env}.catalog.book-update-rating-failed-value`.
+**Rating API** idempotently deletes the orphaned feedback record so review counts and catalog book state remain consistent. **Catalog API** serializes messages in Confluent Avro wire format (`application/avro`) under subject `bookworm.{env}.catalog.book-update-rating-failed-value`.
 
 </Column>
 

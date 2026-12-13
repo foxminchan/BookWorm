@@ -19,45 +19,42 @@ decisionMakers:
 x-scope: "Whole system (Kafka-enabled services)"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                                                            |
+| :--------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                                                         |
+| **Date**               | 2026-11-07                                                                                                                                       |
+| **Owners**             | [[team\|platform-engineering-team]]                                                                                                              |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                                                             |
+| **Related ADRs**       | [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-012-operation-aware-resilience]], [[adr\|adr-bw-020-durable-functions-order-saga]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|platform-engineering-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-012-operation-aware-resilience]], [[adr\|adr-bw-020-durable-functions-order-saga]] |
-
-## Context & Problem Statement
-
-A service can crash or restart after committing local state but before publishing an integration event to Kafka. Without durable handoffs, downstream workflows stall silently. At the same time, forcing stateless or Redis-backed workers to adopt a relational database just for an outbox adds unnecessary operational weight.
+A service can crash or restart after it commits local state but before it publishes an integration event to Kafka. Without durable handoffs, downstream workflows stall silently. If teams force stateless or Redis-backed workers to adopt a relational database only for an outbox, they add unnecessary operational weight.
 
 ## Decision Drivers
 
-- **Crash recovery:** Preserve pending outgoing messages across process restarts.
-- **Storage proportionality:** Match durability mechanisms to each service's existing persistence model.
-- **At-least-once honesty:** Require idempotent consumers rather than claiming exactly-once delivery.
+- **Crash recovery:** Services preserve outgoing messages across process restarts.
+- **Storage proportionality:** Durability mechanisms match each service's native storage model.
+- **At-least-once honesty:** Consumers handle duplicates idempotently rather than claim exactly-once delivery.
 
 ## Options Considered
 
-| Option                                                      | Pros                                                                       | Cons                                                             |
-| :---------------------------------------------------------- | :------------------------------------------------------------------------- | :--------------------------------------------------------------- |
-| **Match durable handoffs to each service's native storage** | Atomic outbox where relational DBs exist, and lightweight guards elsewhere | Recovery tooling varies slightly by service storage type         |
-| **Mandate PostgreSQL outbox for every service**             | Uniform SQL outbox pattern everywhere                                      | Forces unnecessary databases onto stateless/Redis services       |
-| **In-memory fire-and-forget publishing**                    | Minimal setup                                                              | Process crashes permanently lose pending integration events      |
-| **Distributed two-phase commit (2PC)**                      | Attempts atomic cross-system commits                                       | Fragile, unsupported by external APIs, and degrades availability |
+| Option                                                      | Pros                                                                        | Cons                                                            |
+| :---------------------------------------------------------- | :-------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| **Match durable handoffs to each service's native storage** | Atomic outbox where relational DBs exist, and lightweight guards elsewhere. | Recovery tools vary slightly by service storage type.           |
+| **Mandate PostgreSQL outbox for every service**             | Uniform SQL outbox pattern everywhere.                                      | Forces unnecessary databases onto stateless and Redis services. |
+| **In-memory fire-and-forget publish**                       | Minimal setup.                                                              | Process crashes permanently lose outgoing integration events.   |
+| **Distributed two-phase commit (2PC)**                      | Tries atomic cross-system commits.                                          | Fragile, unsupported by external APIs, and lowers availability. |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Persist broker handoffs using each service's native durability mechanism. Use transactional PostgreSQL outboxes in [[service|catalog-api]], [[service|order-api]], and [[service|scheduler-service]], and a Cosmos DB outbox in [[service|rating-api]]. Use Azure Durable Task Scheduler orchestration state in [[service|order-orchestration]], and Redis idempotency guards and DLQs in Redis and stateless workers. All consumers must treat delivery as at-least-once and handle duplicates idempotently.
+**Chosen Option:** Save broker handoffs with each service's native durability mechanism. Use transactional PostgreSQL outboxes in [[service|catalog-api]], [[service|order-api]], and [[service|scheduler-service]], and a Cosmos DB outbox in [[service|rating-api]]. Use Azure Durable Task Scheduler orchestration state in [[service|order-orchestration]], and Redis idempotency guards and DLQs in Redis and stateless workers. All consumers must treat delivery as at-least-once and handle duplicates idempotently.
 
-- **Positive:** Prevents lost events on crash without burdening stateless services with extra databases.
-- **Negative:** Operators must understand both SQL outbox inspection and Redis/DLQ recovery paths.
+- **Positive:** Prevents lost events on crash without extra databases on stateless services.
+- **Negative:** Operators must know both SQL outbox inspection and Redis or DLQ recovery paths.
 
 ### Compliance Criteria
 
-- Relational-backed services publishing Kafka messages must use a transactional outbox.
-- All Kafka consumers must implement idempotent handling (e.g., 24-hour idempotency guards or natural idempotency).
+- Relational-backed services that publish Kafka messages must use a transactional outbox.
+- All Kafka consumers must implement idempotent handlers (such as 24-hour idempotency guards or natural idempotency).
 - Documentation must never claim "exactly-once" side effects across external brokers or SMTP providers.

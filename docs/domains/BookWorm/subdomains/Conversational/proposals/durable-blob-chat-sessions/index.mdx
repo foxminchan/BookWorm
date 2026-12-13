@@ -1,6 +1,6 @@
 ---
 id: durable-blob-chat-sessions
-name: Persist conversational workflow sessions in object storage
+name: Save conversational workflow sessions in object storage
 version: 1.0.0
 status: accepted
 date: 2026-11-16
@@ -38,17 +38,17 @@ badges:
 
 ## Problem
 
-Under [[proposal|in-memory-chat-workflow-sessions]], [[service|chat-api]] kept active multi-turn chat sessions inside local process memory. Container restarts, deployments, and horizontal scaling dropped ongoing customer conversations mid-turn.
+Under [[proposal|in-memory-chat-workflow-sessions]], [[service|chat-api]] kept active multi-turn chat sessions inside local process memory. Container restarts, deploys, and horizontal scale actions dropped active customer conversations mid-turn.
 
-Multi-step interactions—such as route disambiguation and follow-up book discovery—need session continuity across requests without introducing a relational database to [[system|chat-system]].
+Multi-step interactions, such as route disambiguation and follow-up book discovery, need session continuity across requests without a relational database in [[system|chat-system]].
 
 ## Proposal
 
-Persist serialized interactive workflow sessions in dedicated object storage owned exclusively by [[service|chat-api]]:
+Save serialized interactive workflow sessions in dedicated object storage owned by [[service|chat-api]]:
 
 - Store serialized conversation sessions in [[container|chat-session-blob]] under a dedicated session prefix.
-- Require container health readiness before [[service|chat-api]] accepts streaming chat traffic.
-- Enforce fail-closed privacy screening through [[service|presidio-api]] before saving or forwarding messages.
+- Require container health readiness before [[service|chat-api]] accepts stream chat traffic.
+- Enforce fail-closed privacy checks through [[service|presidio-api]] before session save or message forward.
 - Restrict storage access to [[service|chat-api]] through managed identity roles with public access disabled.
 
 ## Impacted Scope
@@ -69,4 +69,4 @@ Persist serialized interactive workflow sessions in dedicated object storage own
 
 ## Outcome
 
-The team accepted and deployed this proposal, superseding [[proposal|in-memory-chat-workflow-sessions]] and [[adr|adr-004-in-memory-chat-sessions]]. Interactive sessions now persist in [[container|chat-session-blob]] with fail-closed privacy protection under [[adr|adr-002-fail-closed-pii-middleware]].
+The team accepted and deployed this proposal, which replaced [[proposal|in-memory-chat-workflow-sessions]] and [[adr|adr-004-in-memory-chat-sessions]]. Interactive sessions now save in [[container|chat-session-blob]] with fail-closed privacy protection under [[adr|adr-002-fail-closed-pii-middleware]].

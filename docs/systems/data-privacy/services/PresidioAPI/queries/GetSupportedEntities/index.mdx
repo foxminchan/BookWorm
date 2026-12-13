@@ -19,48 +19,48 @@ sidebar:
   badge: "GET"
 ---
 
-`GetSupportedEntities` queries the internal [[service|presidio-api]] Analyzer sidecar (`GET /supportedentities`) to list the PII entity types the analyzer can detect for a language. This endpoint reports upstream Analyzer capability. BookWorm's runtime PII middleware calls only `POST /analyze`.
+`GetSupportedEntities` queries the internal [[service|presidio-api]] Analyzer sidecar (`GET /supportedentities`) to list the PII entity types that the analyzer can detect for a language. This endpoint reports upstream Analyzer capability. BookWorm runtime PII middleware calls only `POST /analyze`.
 
 ## Overview
 
-| Property                           | Value                                                                   |
-| :--------------------------------- | :---------------------------------------------------------------------- |
-| **Bounded Context**                | Data Privacy (External Integration)                                     |
-| **Owner Service**                  | [[service\|presidio-api]] (`presidio-analyzer`)                         |
-| **Protocol / Format**              | HTTP `GET /supportedentities`, `application/json` response              |
-| **Gateway Endpoint**               | Internal sidecar `GET /supportedentities` (not exposed via API Gateway) |
-| **Authentication & Authorization** | None (internal service-to-service network boundary)                     |
-| **Idempotency / Concurrency**      | Read-only and naturally idempotent                                      |
-| **Rate Limit / Caching**           | None (sidecar)                                                          |
-| **Contract Version**               | `1.0.0`                                                                 |
+| Property                             | Value                                                                       |
+| :----------------------------------- | :-------------------------------------------------------------------------- |
+| **Bounded Context**                  | Data Privacy (External Integration)                                         |
+| **Owner Service**                    | [[service\|presidio-api]] (`presidio-analyzer`)                             |
+| **Protocol and Format**              | HTTP `GET /supportedentities`, `application/json` response                  |
+| **Gateway Endpoint**                 | Internal sidecar `GET /supportedentities` (not exposed through API Gateway) |
+| **Authentication and Authorization** | None (internal service-to-service network boundary)                         |
+| **Idempotency and Concurrency**      | Read-only and naturally idempotent                                          |
+| **Rate Limit and Caching**           | None (sidecar)                                                              |
+| **Contract Version**                 | `1.0.0`                                                                     |
 
 :::note
-**Capability discovery only:** The returned list describes Presidio Analyzer capability rather than a BookWorm allowlist. At runtime, BookWorm calls [[command|AnalyzeText]] (`language: "en"`) without an `entities` filter and replaces all detected spans via [[command|AnonymizeText]].
+**Capability discovery only:** The returned list describes Presidio Analyzer capability rather than a BookWorm allowlist. At runtime, BookWorm calls [[command|AnalyzeText]] (`language: "en"`) without an `entities` filter and replaces all detected spans with [[command|AnonymizeText]].
 :::
 
-## Request & Response Contract
+## Request and Response Contract
 
 ### Query Parameters
 
-| Name       | Type     | Required | Constraints                               | Description                                                                     |
-| :--------- | :------- | :------- | :---------------------------------------- | :------------------------------------------------------------------------------ |
-| `language` | `string` | No       | Two-character ISO 639-1 code (e.g., `en`) | Filters returned PII entity types to those supported for the specified language |
+| Name       | Type     | Required | Constraints                                    | Description                                                                     |
+| :--------- | :------- | :------- | :--------------------------------------------- | :------------------------------------------------------------------------------ |
+| `language` | `string` | No       | Two-character ISO 639-1 code, for example `en` | Filters returned PII entity types to those supported for the specified language |
 
 ### Success Response (`200 OK`)
 
-| Name       | Type       | Required | Constraints                                | Description                                                                                     |
-| :--------- | :--------- | :------- | :----------------------------------------- | :---------------------------------------------------------------------------------------------- |
-| Root value | `string[]` | Yes      | Array of uppercase entity type identifiers | PII entity types Presidio Analyzer can detect (e.g., `EMAIL_ADDRESS`, `PERSON`, `PHONE_NUMBER`) |
+| Name       | Type       | Required | Constraints                                | Description                                                                                                  |
+| :--------- | :--------- | :------- | :----------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
+| Root value | `string[]` | Yes      | Array of uppercase entity type identifiers | PII entity types that Presidio Analyzer can detect, for example `EMAIL_ADDRESS`, `PERSON`, or `PHONE_NUMBER` |
 
-## Behavior & Side Effects
+## Behavior and Side Effects
 
-- **Read-only discovery:** Returns supported entity type identifiers from the sidecar without mutating state.
+- **Read-only discovery:** This endpoint returns supported entity type identifiers from the sidecar and changes no state.
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                              | Client Recovery Action                                  |
-| :-------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------ |
-| `500 Internal Server Error` | Unsupported `language` (`"No matching recognizers were found to serve the request."`) or sidecar error | Supply a supported ISO 639-1 language code (e.g., `en`) |
+| Status Code                 | Condition                                                                                              | Client Recovery Action                                      |
+| :-------------------------- | :----------------------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
+| `500 Internal Server Error` | Unsupported `language` (`"No matching recognizers were found to serve the request."`) or sidecar error | Send a supported ISO 639-1 language code, for example `en`. |
 
 ## Related Documentation
 

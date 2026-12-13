@@ -9,44 +9,44 @@ badges:
     textColor: blue
 ---
 
-BookWorm provides non-interactive **developer coding subagents** for contributors and primary coding agents. These subagents verify .NET architecture, verify frontend changes, and prevent documentation drift before a pull request. Use this guide when you want automated pre-review scans scoped to a specific part of the repository.
+BookWorm provides non-interactive **developer coding subagents** for contributors and primary coding agents. These subagents check .NET architecture, check frontend changes, and prevent documentation drift before a pull request. Use this guide when you want automated pre-review scans scoped to a specific part of the repository.
 
-<Admonition type="info" title="Dev-time subagents vs. runtime AI agents">
+<Admonition type="info" title="Dev-time subagents and runtime AI agents">
 	This page covers **dev-time coding subagents** used during local development and pull-request
-	preparation. For BookWorm's production conversational and review agents, see [[agent|book-agent]],
-	[[agent|qa-agent]], and [[agent|rating-agent]], governed by
+	preparation. For BookWorm's production conversational and review agents, read
+	[[agent|book-agent]], [[agent|qa-agent]], and [[agent|rating-agent]], governed by
 	[[adr|adr-bw-014-composable-ai-governance]].
 </Admonition>
 
 ## Agent directory
 
-| Agent               | Purpose                                                                                                                | Trigger / Entry Point                                                                | Guardrail / Scope Boundary                                                                          |
-| :------------------ | :--------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
-| `arch-reviewer`     | Reviews .NET backend changes for Vertical Slice, DDD, CQRS, messaging, and package rules, and runs architecture tests. | Invoke after changing backend services, building blocks, or contracts.               | Read-only: inspects files and runs architecture and unit tests without editing source code.         |
-| `frontend-verifier` | Diagnoses and resolves frontend lint, type, workspace boundary, and unit-test failures.                                | Invoke after changing storefront, backoffice, commerce, or shared frontend packages. | Bun-only: runs `bun run` commands and applies minimal fixes. Never uses `npm`, `pnpm`, or `yarn`.   |
-| `docs-auditor`      | Detects and reconciles documentation drift across EventCatalog pages, contracts, and architecture visuals.             | Invoke after changing services, contracts, infrastructure, or developer workflows.   | Edits documentation only and verifies changes with EventCatalog lint, formatting, and fitness runs. |
+| Agent               | Purpose                                                                                                              | Trigger or entry point                                                               | Scope boundary                                                                                    |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| `arch-reviewer`     | Reviews .NET backend changes for Vertical Slice, DDD, CQRS, message, and package rules, and runs architecture tests. | Call after you change backend services, building blocks, or contracts.               | Read-only: inspects files and runs architecture and unit tests without editing source code.       |
+| `frontend-verifier` | Diagnoses and resolves frontend lint, type, workspace boundary, and unit-test failures.                              | Call after you change storefront, backoffice, commerce, or shared frontend packages. | Bun-only: runs `bun run` commands and applies minimal fixes. Never uses `npm`, `pnpm`, or `yarn`. |
+| `docs-auditor`      | Detects and reconciles documentation drift across EventCatalog pages, contracts, and architecture visuals.           | Call after you change services, contracts, infrastructure, or developer workflows.   | Edits documentation only and checks changes with EventCatalog lint, format, and fitness runs.     |
 
 ## How to use custom subagents
 
 <Steps>
 <Step title="Select the subagent for your change">
 
-Match your changed area to the directory above. If a change spans multiple boundaries, such as adding an integration event and updating a frontend consumer, run the backend or frontend subagent first. Then run `docs-auditor` to reconcile catalog drift.
+Match your changed area to the directory above. If a change spans multiple boundaries, run the backend or frontend subagent first. Then run `docs-auditor` to reconcile catalog drift.
 
 </Step>
 <Step title="Delegate with a bounded scope">
 
-Provide the subagent with the changed files, intended behavior, and any relevant test or contract context. Subagents run non-interactively with scoped tool permissions so they only inspect or edit the areas they own.
+Give the subagent the changed files, intended behavior, and any relevant test or contract context. Subagents run non-interactively with scoped tool permissions so they only inspect or edit the areas they own.
 
 </Step>
-<Step title="Review findings and verification output">
+<Step title="Review findings and check output">
 
-Inspect the reported file references, rule findings, and exact command outputs. Apply any manual fixes requested by read-only reviewers such as `arch-reviewer`, or review minimal edits made by `frontend-verifier` and `docs-auditor`.
+Inspect the file references, rule findings, and exact command outputs. Apply manual fixes that read-only reviewers such as `arch-reviewer` request. Review minimal edits that `frontend-verifier` and `docs-auditor` make.
 
 </Step>
-<Step title="Verify CI readiness before opening a pull request">
+<Step title="Check CI readiness before you open a pull request">
 
-Verify that all local tests and linters pass, and follow [[doc|development/006-pull-request-process]] to move your change from draft to review.
+Check that all local tests and linters pass. Follow [[doc|development/006-pull-request-process]] to move your change from draft to review.
 
 </Step>
 </Steps>
@@ -56,29 +56,29 @@ Verify that all local tests and linters pass, and follow [[doc|development/006-p
 <AccordionGroup>
 <Accordion title="arch-reviewer: .NET architecture and contract conformance">
 
-`arch-reviewer` verifies backend changes against [[doc|development/004-engineering-standards]] without changing source files:
+`arch-reviewer` checks backend changes against [[doc|development/004-engineering-standards]] without changing source files:
 
-- **Boundaries & DDD:** Verifies Vertical Slice organization, aggregate ownership, and isolation between services.
-- **CQRS & APIs:** Verifies source-generated mediator usage (never `MediatR`), minimal API versioning, consistent error responses, and endpoint authorization and rate-limiting boundaries.
-- **Persistence, messaging & caching:** Verifies `snake_case` PostgreSQL naming, transactional outbox and inbox event patterns, and FusionCache usage.
-- **Dependencies & tests:** Verifies centralized package versioning and proper test project naming conventions, then runs the architecture test suite or targeted unit tests.
+- **Boundaries and DDD:** Checks Vertical Slice organization, aggregate ownership, and isolation between services.
+- **CQRS and APIs:** Checks source-generated mediator usage (never `MediatR`), minimal API versions, consistent error responses, and endpoint authorization and rate-limit boundaries.
+- **Persistence, messages, and cache:** Checks `snake_case` PostgreSQL names, transactional outbox and inbox event patterns, and FusionCache usage.
+- **Dependencies and tests:** Checks centralized package versions and test project name conventions, then runs the architecture test suite or targeted unit tests.
 
 </Accordion>
-<Accordion title="frontend-verifier: Bun, Turborepo, and TypeScript verification">
+<Accordion title="frontend-verifier: Bun, Turborepo, and TypeScript checks">
 
 `frontend-verifier` enforces workspace conventions across the frontend monorepo:
 
-- **Package manager discipline:** Executes all tasks through `bun run` and blocks non-Bun lockfiles.
-- **Workspace boundaries:** Keeps shared UI, API clients, hooks, auth, validation, and utilities separated from app-specific code.
-- **Verification loop:** Runs `bun run lint`, `bun run check-types`, `bun run boundaries`, and `bun run test` (or targeted unit tests), fixes root causes with minimal edits, and re-runs failing commands to verify green output.
+- **Package manager discipline:** Runs all tasks through `bun run` and blocks non-Bun lockfiles.
+- **Workspace boundaries:** Keeps shared UI, API clients, hooks, auth, validation, and utilities separate from app-specific code.
+- **Check loop:** Runs `bun run lint`, `bun run check-types`, `bun run boundaries`, and `bun run test` (or targeted unit tests), fixes root causes with minimal edits, and reruns failing commands to confirm green output.
 
 </Accordion>
-<Accordion title="docs-auditor: EventCatalog drift and quality verification">
+<Accordion title="docs-auditor: EventCatalog drift and quality checks">
 
 `docs-auditor` keeps architecture documentation synchronized with implementation changes:
 
-- **Change-to-docs mapping:** Traces updates across services, events, channels, frontend guides, platform/operational docs, and ADRs.
-- **Catalog standards:** Applies EventCatalog metadata, cross-linking, and plain-language style rules.
+- **Change-to-docs map:** Traces updates across services, events, channels, frontend guides, platform and operational docs, and ADRs.
+- **Catalog standards:** Applies EventCatalog metadata, cross-links, and plain-language style rules.
 - **Validation:** Runs `bun run check` in the documentation workspace, plus `bun run fitness` whenever services, messages, channels, specifications, or ownership metadata change.
 
 </Accordion>
@@ -86,16 +86,16 @@ Verify that all local tests and linters pass, and follow [[doc|development/006-p
 
 Alongside the three subagents, the repository configures shared workspace guardrails:
 
-- **Workspace rules & skills:** Codify C#, Next.js, testing, documentation-sync, and plain-language conventions for all coding agents.
-- **Pre-tool hooks:** Automatically block disallowed package managers (`npm`, `pnpm`, `yarn`) and require explicit human confirmation before changing toolchain or NuGet configuration, or before starting the local Aspire AppHost (`mise run run`).
+- **Workspace rules and skills:** Codify C#, Next.js, test, documentation-sync, and plain-language conventions for all coding agents.
+- **Pre-tool hooks:** Automatically block disallowed package managers (`npm`, `pnpm`, `yarn`) and require explicit human confirmation before you change toolchain or NuGet configuration, or before you start the local Aspire AppHost (`mise run run`).
 
 </Accordion>
 </AccordionGroup>
 
 <Admonition type="warning" title="Guardrails and non-goals">
-	Custom subagents accelerate local verification, but they **do not** replace CI pipelines, Pact
-	contract verification, or human maintainer approval. Never pass secrets, credentials, or
-	production PII in subagent prompts, and always review automated edits before committing.
+	Custom subagents speed up local checks, but they **do not** replace CI pipelines, Pact contract
+	checks, or human maintainer approval. Never pass secrets, credentials, or production PII in
+	subagent prompts, and always review automated edits before you commit.
 </Admonition>
 
 ## Related documentation
@@ -105,7 +105,7 @@ Alongside the three subagents, the repository configures shared workspace guardr
 		icon="ShieldCheckIcon"
 		href="/docs/custom/development/004-engineering-standards/"
 		title="Engineering Standards"
-		description="Coding, API, contract, and formatting rules enforced during review."
+		description="Coding, API, contract, and format rules enforced during review."
 	/>
 	<Tile
 		icon="BeakerIcon"
@@ -123,6 +123,6 @@ Alongside the three subagents, the repository configures shared workspace guardr
 		icon="CodeBracketIcon"
 		href="/docs/custom/development/006-pull-request-process/"
 		title="Pull Request Process"
-		description="Move a locally verified change through draft, review, and merge."
+		description="Move a locally checked change through draft, review, and merge."
 	/>
 </Tiles>

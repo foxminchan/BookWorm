@@ -1,66 +1,82 @@
 ---
 id: adr-bw-027-avro-schema-registry-centralized-contracts
-name: "ADR-BW-027: Adopt Confluent Avro Schema Registry and centralized BookWorm.Contracts"
+name: "ADR-BW-027: Adopt Confluent Avro Schema Registry and centralized contracts"
 version: 1.0.0
-summary: Replace CloudEvents JSON and duplicated per-service contract records with Confluent Avro serialization, Confluent Schema Registry, native Kafka headers, and centralized BookWorm.Contracts.
+summary: Replace CloudEvents JSON and duplicated per-service contracts with Confluent Avro binary serialization, Confluent Schema Registry, native Kafka headers, and one canonical contracts package.
 status: accepted
 date: 2026-12-12
 owners:
   - platform-engineering-team
 appliesTo:
-  - type: domain
-    id: bookworm
+  - type: service
+    id: catalog-api
+  - type: service
+    id: basket-api
+  - type: service
+    id: order-api
+  - type: service
+    id: rating-api
+  - type: service
+    id: notification-api
+  - type: service
+    id: scheduler-service
+  - type: service
+    id: order-orchestration
+  - type: service
+    id: catalog-ingestion
+amends:
+  - id: adr-bw-010-cross-boundary-correlation
 related:
   - id: adr-bw-005-kafka-integration-backbone
-  - id: adr-bw-010-cross-boundary-correlation
   - id: adr-bw-017-compatible-contract-evolution
   - id: adr-bw-024-chassis-capability-modules
 decisionMakers:
   - platform-engineering-team
-x-scope: "Whole system"
+x-scope: "Asynchronous messaging and integration contracts"
 ---
 
-| Field                  | Value                                                                                                                                                                                             |
-| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Status**             | Accepted                                                                                                                                                                                          |
-| **Date**               | 2026-12-12                                                                                                                                                                                        |
-| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                                                               |
-| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                                                              |
-| **Related ADRs**       | [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-010-cross-boundary-correlation]], [[adr\|adr-bw-017-compatible-contract-evolution]], [[adr\|adr-bw-024-chassis-capability-modules]] |
+| Field                  | Value                                                                                                                                                                                                                               |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                                                                                                                                            |
+| **Date**               | 2026-12-12                                                                                                                                                                                                                          |
+| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                                                                                                 |
+| **Affected Resources** | [[service\|catalog-api]], [[service\|basket-api]], [[service\|order-api]], [[service\|rating-api]], [[service\|notification-api]], [[service\|scheduler-service]], [[service\|order-orchestration]], [[service\|catalog-ingestion]] |
+| **Amends ADRs**        | [[adr\|adr-bw-010-cross-boundary-correlation]]                                                                                                                                                                                      |
+| **Related ADRs**       | [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-017-compatible-contract-evolution]], [[adr\|adr-bw-024-chassis-capability-modules]]                                                                                   |
 
-## Context & Problem Statement
+## Context and Problem Statement
 
-BookWorm previously duplicated 29 integration contract files across producing and consuming services and wrapped payloads in CloudEvents JSON envelopes (`application/cloudevents+json`). That approach caused contract drift between services, omitted schema-level compatibility enforcement at the broker boundary, and required custom CloudEvents header and payload mappers (`CloudEventsOnlyKafkaMapper`, `CloudEventsMessageParser`).
-
-BookWorm needs a compact, strongly typed binary wire format with centralized schema governance, automated schema registration in development, and a single source of truth for integration contracts.
+[[domain|bookworm]] previously duplicated integration contracts across producer and consumer services and wrapped payloads in CloudEvents JSON envelopes. That duplication caused schema drift between services and left the broker boundary without automated compatibility checks. [[domain|bookworm]] needs one canonical contract package, a compact binary wire format, and central schema governance.
 
 ## Decision Drivers
 
-- **Single source of truth:** Eliminate duplicated contract definitions across services.
-- **Wire-level schema governance:** Enforce Avro schema structure and compatibility through Confluent Schema Registry.
-- **Native Kafka transport metadata:** Use standard Kafka headers via Wolverine's built-in `KafkaEnvelopeMapper` instead of a custom CloudEvents envelope.
-- **Aspire-native orchestration:** Provision Apache Kafka 4.4.0 KRaft, Kafbat Kafka UI, and Confluent Schema Registry 8.2.0 consistently in local development.
+- **Single source of truth:** Teams maintain each asynchronous integration contract in one canonical package instead of per-service copies.
+- **Broker-boundary compatibility:** Confluent Schema Registry enforces Avro schema structure and evolution rules.
+- **Native transport metadata:** Services carry correlation and route metadata in native Kafka headers instead of a JSON wrapper.
+- **Consistent local orchestration:** Developers run Kafka and Confluent Schema Registry together in local development environments.
 
 ## Options Considered
 
-| Option                                                                  | Pros                                                                         | Cons                                                                     |
-| :---------------------------------------------------------------------- | :--------------------------------------------------------------------------- | :----------------------------------------------------------------------- |
-| **Confluent Avro + Schema Registry + centralized `BookWorm.Contracts`** | Compact binary payloads, schema IDs in wire format, single contract assembly | Requires Schema Registry runtime dependency for all 8 messaging services |
-| **Retain CloudEvents JSON + duplicated per-service contracts**          | Human-readable JSON payloads without a registry                              | Prone to silent schema drift and larger payload overhead                 |
-| **Protobuf with Schema Registry**                                       | Strong typing and compact wire format                                        | Duplicates gRPC `.proto` tooling patterns where Dekaf Avro POCO fits C#  |
+| Option                                                         | Pros                                                                                   | Cons                                                                                 |
+| :------------------------------------------------------------- | :------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| **Confluent Avro, Schema Registry, and Centralized Contracts** | Compact binary payloads, schema IDs in wire frames, single canonical contract package. | Requires Schema Registry runtime connectivity for all eight Kafka services.          |
+| **Retain CloudEvents JSON and Per-Service Contracts**          | Human-readable JSON payloads without a Schema Registry dependency.                     | Permits silent schema drift, duplicates contract definitions, and adds payload size. |
+| **Protobuf and Schema Registry**                               | Strong types, compact wire format, and central schema checks.                          | Introduces separate schema tools where Avro aligns with C# records.                  |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Migrate all asynchronous Kafka integration contracts to centralized `BookWorm.Contracts` (`[AvroRecord]` types implementing `IIntegrationEvent`) serialized with Confluent Avro (`application/avro`) and Confluent Schema Registry via `Dekaf.Aspire.Hosting`.
+**Chosen Option:** Standardize all asynchronous Kafka integration contracts in one canonical contracts package. Serialize payloads with Confluent Avro (`application/avro`) governed by Confluent Schema Registry.
 
-- **Aspire Hosting:** Replace `Aspire.Hosting.Kafka` with `Dekaf.Aspire.Hosting` (`AddDekafKafka` + `AddDekafSchemaRegistry`) and wire `schemaRegistry` to all 8 messaging services (`Catalog`, `Basket`, `Ordering`, `Rating`, `Notification`, `Scheduler`, `Finance`, `Catalog.Ingestion`).
-- **Serialization & Subject Naming:** Use `AvroPocoSchemaRegistryWolverineSerializer` (`application/avro`, Confluent wire format `[0x00][4-byte schema ID][Avro binary]`, `SubjectNameStrategy.TopicName` -> `{topic}-value`, `AutoRegisterSchemas = environment.IsDevelopment()`).
-- **Headers & Azure Functions:** Remove CloudEvents mappers and use Wolverine's native `KafkaEnvelopeMapper` (`message-type`, `traceparent`, `requestid`, `x-user-id`, `userid`). Azure Functions (`Finance`, `Catalog.Ingestion`) deserialize `KafkaRecord` payloads through `IAvroMessageDeserializer`.
-- **Positive:** Eliminates 29 duplicated contract files in favor of 14 canonical records in `BookWorm.Contracts` and enforces Avro schema compatibility.
-- **Negative:** All messaging services and integration tests require Schema Registry connectivity (or a mocked `IAvroMessageDeserializer` in unit/contract tests).
+- **Wire Format and Governance:** Producers and consumers use Confluent Avro binary serialization with 5-byte wire frames (`0x00` and a 4-byte Schema ID). Confluent Schema Registry governs schemas under the `TopicName` (`{topic}-value`) subject name strategy.
+- **Headers and Metadata:** Services transport route and correlation metadata in native Kafka headers (`message-type`, `traceparent`, `request-id`, `source-id`, `user-id`) instead of CloudEvents JSON envelopes.
+- **Schema Registration Boundary:** Teams can use automatic schema registration only in Development environments. Stage and production environments require explicit governed schema registration before deployment.
+- **Scope Boundary:** Only the eight Kafka services ([[service|catalog-api]], [[service|basket-api]], [[service|order-api]], [[service|rating-api]], [[service|notification-api]], [[service|scheduler-service]], [[service|order-orchestration]], and [[service|catalog-ingestion]]) wire Schema Registry dependencies. Services without Kafka channels (such as [[service|chat-api]] and [[service|mcp-server]]) must not reference Schema Registry.
+- **Positive:** Removes duplicated per-service contract files, reduces message payloads, and blocks incompatible schema changes at the broker boundary.
+- **Negative:** Integration tests require live Schema Registry connectivity. Unit and contract tests must isolate serialization behind a mocked deserializer and registry boundary.
 
 ### Compliance Criteria
 
-- All Kafka integration events and commands must reside in `BookWorm.Contracts`, implement `IIntegrationEvent`, and declare `[AvroRecord(Namespace = "bookworm.contracts")]` and `[IntegrationMessageOwner]`.
-- Auto-registration of schemas (`AutoRegisterSchemas`) must remain restricted to `Development` environments.
-- Services without Kafka integration (`Chat`, `McpTools`) must not reference `schemaRegistry`.
+- Every Kafka integration event and command must live in the central contracts package with declared service ownership.
+- Every Kafka topic must use `TopicName` (`{topic}-value`) subject names and 5-byte Confluent Avro wire frames.
+- Automatic schema registration must stay disabled outside Development environments.
+- Services without Kafka channels, such as [[service|chat-api]] and [[service|mcp-server]], must not reference Schema Registry.

@@ -9,18 +9,18 @@ badges:
     textColor: teal
 ---
 
-**Audience & Outcome:** This guide is for frontend developers, backend engineers, and operators working across [[service|basket-api]], [[service|order-api]], and [[service|order-orchestration]]. You will learn how mutable baskets hand off to immutable orders and how [[service|basket-api]] reports explicit basket-cleanup outcomes.
+**Audience and Outcome:** This guide is for frontend developers, backend engineers, and operators who work across [[service|basket-api]], [[service|order-api]], and [[service|order-orchestration]]. You will learn how mutable baskets hand off to immutable orders and how [[service|basket-api]] reports explicit basket-cleanup outcomes.
 
-BookWorm draws a strict boundary between pre-purchase shopping intent and committed commercial orders. [[service|basket-api]] owns the customer's mutable [[entity|basket]] in [[container|basket-database]], and [[service|catalog-api]] supplies live titles and prices. [[service|order-api]] locks an immutable [[entity|order]] snapshot in [[container|order-database]], while [[service|order-orchestration]] coordinates asynchronous basket deletion.
+BookWorm draws a strict boundary between pre-purchase shopping intent and committed commercial orders. [[service|basket-api]] owns the customer's mutable [[entity|basket]] in [[container|basket-database]], and [[service|catalog-api]] sends live titles and prices. [[service|order-api]] locks an immutable [[entity|order]] snapshot in [[container|order-database]], and [[service|order-orchestration]] coordinates asynchronous basket deletion.
 
 ## Context and motivation
 
-Before a customer clicks checkout, their basket changes frequently and requires low-latency reads and writes with live catalog pricing. After checkout, the purchase must become an immutable commercial record that cannot shift when catalog prices change or when the customer starts shopping again.
+Before a customer clicks checkout, their basket changes frequently and requires low-latency reads and writes with live catalog prices. After checkout, the purchase must become an immutable commercial record that cannot shift when catalog prices change or when the customer starts a new basket.
 
-Separating Shopping from Ordering and Finance ensures:
+If you separate Shopping from Ordering and Finance, you make sure:
 
 - **No shared mutable state:** Ordering never shares Redis basket keys with Shopping, and Shopping never writes to [[container|order-database]] or [[container|catalog-database]].
-- **Clean failure isolation:** A temporary Redis or Kafka issue during post-checkout cleanup never blocks or falsifies order status. Explicit cleanup events let Finance and Ordering react deterministically.
+- **Clean failure isolation:** A temporary Redis or Kafka issue when post-checkout cleanup runs never blocks or falsifies order status. Explicit cleanup events let Finance and Ordering react deterministically.
 
 ## How it works
 
@@ -33,12 +33,12 @@ Customers manage their basket and submit checkout through the Commerce microfron
 <Steps>
 <Step title="Review the live basket">
 
-Commerce fetches the authenticated customer's basket from [[service|basket-api]]. The service loads stored book IDs and quantities from [[container|basket-database]]. It enriches them on read via [[service|catalog-api]] gRPC so the customer confirms current titles and prices.
+Commerce gets the authenticated customer's basket from [[service|basket-api]]. The service loads stored book IDs and quantities from [[container|basket-database]]. It enriches them on read with [[service|catalog-api]] gRPC so the customer confirms current titles and prices.
 
 </Step>
 <Step title="Confirm and hand off purchase intent">
 
-When the customer confirms checkout, Commerce submits an order creation request with a unique `Request-Id`. [[service|order-api]] reads the basket over gRPC, resolves and locks prices via [[service|catalog-api]], persists the immutable [[entity|order]] in [[container|order-database]] with status `New`, and publishes [[event|UserCheckedOutIntegrationEvent]].
+When the customer confirms checkout, Commerce submits an order creation request with a unique `Request-Id`. [[service|order-api]] reads the basket over gRPC, resolves and locks prices with [[service|catalog-api]], saves the immutable [[entity|order]] in [[container|order-database]] with status `New`, and publishes [[event|UserCheckedOutIntegrationEvent]].
 
 </Step>
 <Step title="Coordinate post-checkout cleanup">
@@ -46,13 +46,13 @@ When the customer confirms checkout, Commerce submits an order creation request 
 [[service|order-orchestration]] consumes [[event|UserCheckedOutIntegrationEvent]] and publishes [[command|PlaceOrderCommand]] to [[channel|bookworm.&#123;env&#125;.finance.place-order]].
 
 </Step>
-<Step title="Emit an explicit cleanup outcome">
+<Step title="Publish an explicit cleanup outcome">
 
 [[service|basket-api]] acquires a 24-hour idempotency guard keyed by `OrderId` and deletes the customer's basket from [[container|basket-database]]:
 
-**Cleanup succeeds (or already processed):** Emits [[event|BasketDeletedCompleteIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.basket.delete-complete]].
+**Cleanup succeeds (or already processed):** [[service|basket-api]] publishes [[event|BasketDeletedCompleteIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.basket.delete-complete]].
 
-**Cleanup fails (key absent or not deleted):** Emits [[event|BasketDeletedFailedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.basket.delete-failed]].
+**Cleanup fails (key absent or not deleted):** [[service|basket-api]] publishes [[event|BasketDeletedFailedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.basket.delete-failed]].
 
 :::warning
 Neither cleanup event proves payment settlement, order completion, or fulfillment. They report basket cleanup status only.
@@ -63,23 +63,23 @@ Neither cleanup event proves payment settlement, order completion, or fulfillmen
 
 ### Rules for callers and consumers
 
-- **Verify before retrying ambiguous checkouts:** If order creation times out, query [[service|order-api]] before retrying so the customer is not placed into a duplicate order.
+- **Confirm before you retry unclear checkouts:** If order creation times out, query [[service|order-api]] before you retry so the customer does not get a duplicate order.
 - **Treat cleanup failure as distinct from deletion:** Never interpret [[event|BasketDeletedFailedIntegrationEvent]] as a successful cleanup or as a payment failure.
-- **Design idempotent consumers:** Both [[service|basket-api]] and [[service|order-orchestration]] tolerate at-least-once Kafka redelivery.
+- **Design idempotent consumers:** Both [[service|basket-api]] and [[service|order-orchestration]] accept at-least-once Kafka redelivery.
 
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives considered">
 
-| Decision                                            | Benefits                                                                      | Costs and limits                                                                        |
-| :-------------------------------------------------- | :---------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
-| **gRPC snapshot read + asynchronous Kafka cleanup** | Keeps Shopping and Ordering storage decoupled and keeps checkout latency low  | Introduces a brief window after `201 Created` where cleanup is still in flight          |
-| **Live Catalog enrichment on basket read**          | Customers always see current prices before checkout without catalog-sync jobs | Basket reads depend on [[service\|catalog-api]] gRPC availability                       |
-| **Explicit success and failure cleanup events**     | Enables deterministic Finance/Ordering reactions                              | Requires disciplined incident triage so cleanup errors are not misread as cancellations |
+| Decision                                              | Benefits                                                                      | Costs and limits                                                                        |
+| :---------------------------------------------------- | :---------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| **gRPC snapshot read and asynchronous Kafka cleanup** | Keeps Shopping and Ordering storage decoupled and keeps checkout latency low  | Creates a brief window after `201 Created` where cleanup is still active                |
+| **Live Catalog enrichment on basket read**            | Customers always see current prices before checkout without catalog-sync jobs | Basket reads depend on [[service\|catalog-api]] gRPC availability                       |
+| **Explicit success and failure cleanup events**       | Enables deterministic Finance and Ordering reactions                          | Requires disciplined incident triage so cleanup errors are not misread as cancellations |
 
 **Rejected alternatives:**
 
-- **Deleting the basket synchronously inside order creation:** Coupling Ordering's PostgreSQL transaction to a remote Redis deletion creates dual-write failure modes.
-- **Promoting the basket record directly into an Order entity:** Mutable browsing state and immutable financial history have incompatible lifecycles and retention rules.
+- **Delete the basket synchronously inside order creation:** Coupling Ordering's PostgreSQL transaction to a remote Redis deletion creates dual-write failure modes.
+- **Promote the basket record directly into an Order entity:** Mutable browsing state and immutable financial history have incompatible lifecycles and retention rules.
 
 </Accordion>
 </AccordionGroup>
@@ -88,4 +88,4 @@ Neither cleanup event proves payment settlement, order completion, or fulfillmen
 
 - [[flow|user-checkout]] — End-to-end checkout flow across Shopping, Ordering, and Finance.
 - [[adr|adr-004-catalog-enrichment-at-read-time]] — Why [[service|basket-api]] enriches basket items from Catalog at read time.
-- [[adr|adr-005-explicit-checkout-cleanup-outcomes]] — Why basket cleanup emits explicit success and failure events.
+- [[adr|adr-005-explicit-checkout-cleanup-outcomes]] — Why basket cleanup publishes explicit success and failure events.

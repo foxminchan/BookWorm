@@ -174,18 +174,17 @@ This lifecycle begins when a customer submits [[command|CreateOrder]] to create 
 
 <Steps title="Order Lifecycle and Downstream Coordination">
 	<Step title="Accept New order in Ordering">
-		[[service|order-api]] authenticates the buyer and resolves the persisted [[entity|basket]] and
-		[[domain|catalog]] prices. It persists the **New** [[entity|order]] in
-		[[container|order-database]] and publishes [[event|UserCheckedOutIntegrationEvent]] via its
-		transactional outbox.
+		[[service|order-api]] authenticates the buyer and gets the saved [[entity|basket]] and
+		[[domain|catalog]] prices. It saves the **New** [[entity|order]] in [[container|order-database]]
+		and publishes [[event|UserCheckedOutIntegrationEvent]] through its transactional outbox.
 	</Step>
 	<Step title="Coordinate post-checkout work in Finance">
 		[[service|order-orchestration]] consumes [[event|UserCheckedOutIntegrationEvent]] and
-		coordinates basket cleanup (detailed in [[flow|user-checkout]]). The saga remains active until
-		an order-status event arrives or bounded retries exhaust.
+		coordinates basket cleanup (detailed in [[flow|user-checkout]]). The saga stays active until an
+		order-status event arrives or bounded retries run out.
 	</Step>
 	<Step title="Transition to Completed or Cancelled">
-		An authorized business operation invokes [[command|CompleteOrder]] or [[command|CancelOrder]].
+		An authorized business operation calls [[command|CompleteOrder]] or [[command|CancelOrder]].
 		[[service|order-api]] commits the irreversible terminal transition and publishes
 		[[event|OrderStatusChangedToCompleteIntegrationEvent]] or
 		[[event|OrderStatusChangedToCancelIntegrationEvent]].
@@ -199,20 +198,20 @@ This lifecycle begins when a customer submits [[command|CreateOrder]] to create 
 
 ## Failure, Retry & Compensation Behavior
 
-| Failure Point                             | System Behavior                                                                               | Compensation / Recovery                                                                                                    |
-| :---------------------------------------- | :-------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
-| **Invalid transition on terminal order**  | [[service\|order-api]] rejects completion or cancellation once **Completed** or **Cancelled** | Terminal states are immutable. Handle post-finalization exceptions through external compensating workflows.                |
-| **Basket cleanup failure after checkout** | [[service\|order-orchestration]] sends [[command\|DeleteBasketFailedCommand]]                 | [[service\|order-api]] soft-deletes the order record while preserving **New** business status                              |
-| **Finance timeout exhaustion**            | [[service\|order-orchestration]] cancels its own workflow after three attempts                | Sends [[command\|CancelOrderCommand]] for email notification only. Does not mutate order status in [[service\|order-api]]. |
-| **Notification delivery failure**         | [[service\|notification-api]] retries with backoff, then dead-letters                         | Routed to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Order status remains intact.               |
+| Failure Point                             | System Behavior                                                                               | Compensation or Recovery                                                                                                    |
+| :---------------------------------------- | :-------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| **Invalid transition on terminal order**  | [[service\|order-api]] rejects completion or cancellation once **Completed** or **Cancelled** | Terminal states are immutable. Handle post-finalization exceptions through external compensating workflows.                 |
+| **Basket cleanup failure after checkout** | [[service\|order-orchestration]] sends [[command\|DeleteBasketFailedCommand]]                 | [[service\|order-api]] soft-deletes the order record and keeps the **New** business status                                  |
+| **Finance timeout exhaustion**            | [[service\|order-orchestration]] cancels its own workflow after three tries                   | [[service\|order-orchestration]] sends [[command\|CancelOrderCommand]] for email notification only. Order status stays New. |
+| **Notification delivery failure**         | [[service\|notification-api]] retries with backoff, then dead-letters                         | The broker routes the message to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]].                      |
 
 :::warning
 **[[service|order-api]] is the sole authority for order business status.**
 
-Neither [[service|order-orchestration]] nor [[service|notification-api]] can transition an [[entity|order]] to **Completed** or **Cancelled**. Always inspect [[diagram|order-lifecycle]] when distinguishing business cancellation from technical soft deletion or orchestration timeouts.
+Neither [[service|order-orchestration]] nor [[service|notification-api]] can transition an [[entity|order]] to **Completed** or **Cancelled**. When you compare business cancellation with technical soft deletion or orchestration timeouts, always inspect [[diagram|order-lifecycle]].
 :::
 
-## Participating Resources
+## Resources in This Flow
 
 - **Domains & Systems:** [[domain|ordering]], [[domain|shopping]], [[domain|platform]], [[system|order-system]], [[system|finance-system]], [[system|notification-system]]
 - **Services:** [[service|order-api]], [[service|order-orchestration]], [[service|notification-api]]

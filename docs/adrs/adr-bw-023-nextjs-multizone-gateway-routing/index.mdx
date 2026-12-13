@@ -27,13 +27,13 @@ x-scope: "Frontend storefront composition"
 | **Affected Resources** | [[domain\|bookworm]]                                                                                    |
 | **Related ADRs**       | [[adr\|adr-bw-001-capability-aligned-boundaries]], [[adr\|adr-bw-004-explicit-http-and-grpc-contracts]] |
 
-## Context & Problem Statement
+## Context and Problem Statement
 
-Growing catalog discovery, checkout, and back-office surfaces in a single Next.js application coupled release cycles and blurred domain boundaries on the frontend.
+As catalog discovery, checkout, and back-office surfaces expanded in a single Next.js application, release cycles coupled together and domain boundaries blurred on the frontend.
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Split the frontend into independent Next.js zones composed via multi-zone routing behind the API gateway. Zones share UI primitives and auth session boundaries without cross-zone state coupling (see [[doc|frontend/006-microfrontend-architecture]]).
+**Chosen Option:** Split the frontend into independent Next.js zones behind the API gateway through multi-zone routes. Zones share UI primitives and auth session boundaries without cross-zone state coupling (refer to [[doc|frontend/006-microfrontend-architecture]]).
 
-- **Positive:** Independent deployments per frontend surface and clear alignment with backend bounded contexts.
-- **Negative:** Requires coordinated gateway route prefixes and cross-zone navigation links.
+- **Positive:** Teams deploy each frontend surface independently and align zones with backend bounded contexts.
+- **Negative:** Teams must coordinate gateway route prefixes and cross-zone navigation links.

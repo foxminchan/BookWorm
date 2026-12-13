@@ -2,7 +2,7 @@
 id: adr-002-durable-outbox-and-bounded-retries
 name: "ADR-002: Use a durable outbox with bounded provider retries"
 version: 1.0.0
-summary: Notification delivery attempts are driven by durable outbox records and a bounded retry policy so provider outages do not lose work or create unbounded duplicate sends.
+summary: Notification delivery tries are driven by durable outbox records and a bounded retry policy so provider outages do not lose work or create unbounded duplicate sends.
 status: superseded
 date: 2026-10-27
 owners:
@@ -26,55 +26,55 @@ badges:
 This ADR is **Superseded**. [[service|notification-api]] retired its PostgreSQL email outbox and hourly resend job (see [[adr|adr-002-notification-postgresql-email-outbox]] and [[adr|adr-004-notification-scheduled-maintenance-boundary]]). It now runs statelessly with Redis 24-hour idempotency guards and MailKit Polly retries. We keep this ADR for historical context only.
 :::
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-External email providers such as [[system|sendgrid]] can suffer temporary outages, reject malformed requests, or enforce rate limits after BookWorm decides to notify a customer.
+External email providers such as [[system|sendgrid]] can suffer temporary outages, reject invalid requests, or enforce rate limits after BookWorm decides to notify a customer.
 
-Sending emails directly inside a business transaction would lose notifications or fail the customer's primary action during an outage. Conversely, retrying failed deliveries forever would flood the provider, generate duplicates, and hide permanent errors. The architecture must separate durable internal acceptance from external delivery attempts. At the same time, no distributed integration can guarantee strictly single delivery without trade-offs.
+Direct email sends inside a business transaction would lose notifications or fail the customer's primary action during an outage. Conversely, endless retries on failed deliveries would flood the provider, generate duplicates, and hide permanent errors. The architecture must separate durable internal acceptance from external delivery tries. At the same time, no distributed integration can guarantee single delivery without trade-offs.
 
 ## 2. Business Value
 
-- **Zero silent loss during provider outages**: Customer notifications remain safely queued inside BookWorm even when the external email service is unreachable.
-- **Controlled recovery and cost protection**: Bounded retries smooth over temporary network blips and rate limits without creating runaway retry storms.
-- **Faster issue diagnosis**: Distinguishing temporary delivery delays from permanent failures gives operations teams clear visibility into stuck queues, retry volume, and configuration errors.
-- **Realistic operational expectations**: Acknowledging the narrow window where duplicate sends can occur prepares support teams and downstream processes to handle ambiguity safely.
+- **Zero silent loss during provider outages**: Customer notifications stay safely queued inside BookWorm even when the external email service is unreachable.
+- **Controlled recovery and cost protection**: Bounded retries smooth over temporary network blips and rate limits without runaway retry storms.
+- **Faster issue triage**: Separate temporary delivery delays and permanent failures give operations teams clear visibility into stuck queues, retry volume, and configuration errors.
+- **Realistic operational expectations**: Recognition of the narrow window where duplicate sends occur prepares support teams and downstream processes to handle ambiguity safely.
 
 ## 3. How It Works
 
 The [[system|notification-system]] uses a durable outbox paired with a bounded retry policy:
 
-1. **Durable staging**: Before contacting the external provider, the [[system|notification-system]] saves each notification as a durable outbox record.
+1. **Durable staging**: Before any call to the external provider, the [[system|notification-system]] saves each notification as a durable outbox record.
 2. **Background dispatch**: A background delivery worker picks up eligible items, submits them through [[service|sendgrid-api]], and records the provider's response.
 3. **Bounded retry for temporary issues**: When the provider is temporarily unavailable or throttles traffic, the worker retries the item on a bounded, observable schedule.
-4. **Terminal failure for permanent issues**: The worker marks invalid requests or permanent rejections as terminal failures and stops retrying them.
-5. **Single advancement on success**: When the provider confirms receipt, the worker marks the outbox item complete. Each attempt carries a stable ID so operators can trace retries and spot duplicates.
+4. **Terminal failure for permanent issues**: The worker marks invalid requests or permanent rejections as terminal failures and stops retries.
+5. **Single advancement on success**: When the provider confirms receipt, the worker marks the outbox item complete. Each try carries a stable ID so operators trace retries and spot duplicates.
 
-BookWorm's database and the external email service cannot confirm work in one shared transaction. If a response drops right after provider acceptance, the item becomes eligible for another attempt. Stable identifiers and recorded outcomes make that risk visible.
+BookWorm's database and the external email service cannot confirm work in one shared transaction. If a response drops right after provider acceptance, the item becomes eligible for another try. Stable identifiers and recorded outcomes make that risk visible.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
-- **Eventual consistency and operational dependencies**: Notification delivery is asynchronous. Teams must monitor queue age, retry counts, and terminal failures while keeping the notification store and worker healthy.
-- **Ambiguous-outcome window**: Even with durable tracking, a failure between external acceptance and local confirmation can still cause a duplicate email. Support workflows must plan for that possibility.
-- **Policy requires persisted state**: Limiting batch sizes or short-term retries does not set a lifetime limit. Bounded retries require stored attempt counts and an explicit terminal-failure state.
-- **Target design vs. current gap**: An accepted architecture decision sets the target contract, not automatic proof that current code satisfies every guarantee. Until attempt tracking, failure classification, and recovery tests are fully implemented, operations teams must not assume those safeguards are active.
+- **Eventual consistency and operational dependencies**: Notification delivery is asynchronous. Teams must monitor queue age, retry counts, and terminal failures while they keep the notification store and worker healthy.
+- **Ambiguous-outcome window**: Even with durable tracking, a failure between external acceptance and local confirmation can still cause a duplicate email. Support workflows must plan for that case.
+- **Policy requires persisted state**: Batch size limits or short-term retries do not set a lifetime limit. Bounded retries require stored try counts and an explicit terminal-failure state.
+- **Target design vs. current gap**: An accepted architecture decision sets the target contract, not automatic proof that current code satisfies every guarantee. Until try tracking, failure classification, and recovery tests are complete, operations teams must not assume those safeguards are active.
 - **Alternatives rejected**:
-  - _Sending without an outbox_: Risks losing notifications whenever the provider or network fails.
-  - _Retrying indefinitely_: Amplifies outages and conceals permanent errors.
-  - _Claiming exactly-once delivery_: Physically impossible across independent systems without an atomic distributed transaction.
+  - _Send without an outbox_: Risks lost notifications whenever the provider or network fails.
+  - _Retry indefinitely_: Amplifies outages and conceals permanent errors.
+  - _Claim exactly-once delivery_: Physically impossible across independent systems without an atomic distributed transaction.
 
 ## 5. Technical Reference
 
-### Target Outbox & Retry Contract
+### Target Outbox and Retry Contract
 
 - **Components**: [[system|notification-system]], outbox, [[service|sendgrid-api]], [[system|sendgrid]].
-- **Storage boundary**: PostgreSQL and the external email provider do not share an atomic transaction. Durable local state does not remove the ambiguous window between submission and recording results.
-- **Required controls before relying on guarantees**: Keep persisted attempt counts, explicit terminal-failure states, and stable correlation IDs. Run automated recovery tests for duplicates, timeouts, rate limits, and outages.
+- **Storage boundary**: PostgreSQL and the external email provider do not share an atomic transaction. Durable local state does not remove the ambiguous window between submission and result storage.
+- **Required controls before reliance on guarantees**: Keep saved try counts, explicit terminal-failure states, and stable correlation IDs. Run automated recovery tests for duplicates, timeouts, rate limits, and outages.
 
 ### Implementation Alignment Gap
 
-The current Notification implementation does **not** yet fully realize this ADR's bounded-lifetime retry and terminal-failure behavior:
+The Notification implementation does **not** yet fully realize this ADR's bounded-lifetime retry and terminal-failure behavior:
 
-- The existing email outbox has **no persisted attempt count** and **no terminal-failure classification**.
-- An **hourly resend** job re-selects unsent rows, and the resend path can **create a new outbox row for each attempt**.
-- Delivery currently uses **MailKit over SMTP** and does **not** persist provider responses.
+- The email outbox has **no saved try count** and **no terminal-failure classification**.
+- An **hourly resend** job re-selects unsent rows, and the resend path can **create a new outbox row for each try**.
+- Delivery uses **MailKit over SMTP** and does **not** save provider responses.
 - Related implementation ADRs: [[adr|adr-002-notification-postgresql-email-outbox]] and [[adr|adr-003-notification-smtp-provider-boundary]].

@@ -14,56 +14,56 @@ sidebar:
   badge: "gRPC"
 ---
 
-`ListBooksGrpc` invokes the internal `book.v1.BookGrpcService/ListBooks` gRPC unary RPC on [[service|catalog-api]] to search and list books with full metadata (descriptions, images, pricing, stock status, relationships, and rating summaries). [[service|mcp-server]] calls this RPC to power its `search_catalog` tool.
+`ListBooksGrpc` calls the internal `book.v1.BookGrpcService/ListBooks` gRPC unary RPC on [[service|catalog-api]] to search and list books with full metadata (descriptions, images, prices, stock status, relationships, and rating summaries). [[service|mcp-server]] calls this RPC to power its `search_catalog` tool.
 
 ## Overview
 
-| Property                           | Value                                                                                        |
-| :--------------------------------- | :------------------------------------------------------------------------------------------- |
-| **Bounded Context**                | Catalog                                                                                      |
-| **Owner Service**                  | [[service\|catalog-api]]                                                                     |
-| **Protocol / Format**              | gRPC unary RPC (`book.v1.BookGrpcService/ListBooks`), Protobuf `edition = "2023"`            |
-| **Gateway Endpoint**               | Internal gRPC RPC `book.v1.BookGrpcService/ListBooks` (not exposed via API Gateway)          |
-| **Authentication & Authorization** | Internal service-to-service anonymous read                                                   |
-| **Idempotency / Concurrency**      | Read-only and naturally idempotent                                                           |
-| **Rate Limit / Caching**           | Hybrid vector search (cached `5 min`) when `search` is non-empty. Filtered page cached `60s` |
-| **Contract Version**               | `1.0.0`                                                                                      |
+| Property                             | Value                                                                                        |
+| :----------------------------------- | :------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | Catalog                                                                                      |
+| **Owner Service**                    | [[service\|catalog-api]]                                                                     |
+| **Protocol and Format**              | gRPC unary RPC (`book.v1.BookGrpcService/ListBooks`), Protobuf `edition = "2023"`            |
+| **Gateway Endpoint**                 | Internal gRPC RPC `book.v1.BookGrpcService/ListBooks` (not exposed through API Gateway)      |
+| **Authentication and Authorization** | Internal service-to-service anonymous read                                                   |
+| **Idempotency and Concurrency**      | Read-only and naturally idempotent                                                           |
+| **Rate Limit and Cache**             | Hybrid vector search (cached `5 min`) when `search` is non-empty. Filtered page cached `60s` |
+| **Contract Version**                 | `1.0.0`                                                                                      |
 
 :::note
-This RPC uses fixed defaults (`pageIndex = 1`, `pageSize = 20`, `orderBy = "Name"`, `isDescending = false`) and does not expose paging parameters. Callers requiring multi-page traversal or price/relationship filters must use HTTP [[query|ListBooks]].
+This RPC uses fixed defaults (`pageIndex = 1`, `pageSize = 20`, `orderBy = "Name"`, `isDescending = false`) and does not expose page parameters. Callers that need multi-page reads or price and relationship filters must use HTTP [[query|ListBooks]].
 :::
 
-## Request & Response Contract
+## Request and Response Contract
 
 ### Request Message (`ListBooksRequest`)
 
-| Name     | Type     | Required | Constraints                                 | Description                                             |
-| :------- | :------- | :------- | :------------------------------------------ | :------------------------------------------------------ |
-| `search` | `string` | No       | Tag `1`. Blank/whitespace treated as `null` | Free-text search term executed via hybrid vector search |
+| Name     | Type     | Required | Constraints                                    | Description                                            |
+| :------- | :------- | :------- | :--------------------------------------------- | :----------------------------------------------------- |
+| `search` | `string` | No       | Tag `1`. Blank or whitespace treated as `null` | Free-text search term run through hybrid vector search |
 
 ### Success Response (`ListBooksResponse`)
 
-| Name    | Type         | Required | Constraints                          | Description                                                                                                                    |
-| :------ | :----------- | :------- | :----------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
-| `books` | `BookItem[]` | Yes      | Tag `1` (`repeated`). Max `20` items | Matching books with full metadata (empty collection if zero matches). See [[query\|GetBookDetailsGrpc]] for `BookItem` fields. |
+| Name    | Type         | Required | Constraints                          | Description                                                                                                                   |
+| :------ | :----------- | :------- | :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| `books` | `BookItem[]` | Yes      | Tag `1` (`repeated`). Max `20` items | Matched books with full metadata (empty collection if zero matches). See [[query\|GetBookDetailsGrpc]] for `BookItem` fields. |
 
-## Behavior & Side Effects
+## Behavior and Side Effects
 
-- **Hybrid search & caching:** When `search` is non-empty, executes hybrid vector search against Qdrant and filters matching books from PostgreSQL.
-- **No state mutation:** Pure read RPC with no database writes or integration events.
+- **Hybrid search and cache:** When `search` is non-empty, [[service|catalog-api]] runs hybrid vector search against Qdrant and filters matched books from PostgreSQL.
+- **No state mutation:** This RPC is a pure read operation with no database writes or integration events.
 
 ## Error Responses
 
-| Status / Code        | Condition                                                                                      | Client Recovery Action                      |
-| :------------------- | :--------------------------------------------------------------------------------------------- | :------------------------------------------ |
-| `Unavailable` (`14`) | Catalog API (or backing Qdrant/PostgreSQL dependency during an uncached search) is unreachable | Retry within the budgeted resilience policy |
+| Status or Code       | Condition                                                                                     | Client Recovery Action                       |
+| :------------------- | :-------------------------------------------------------------------------------------------- | :------------------------------------------- |
+| `Unavailable` (`14`) | Catalog API (or the Qdrant or PostgreSQL dependency during an uncached search) is unreachable | Retry within the budgeted resilience policy. |
 
 ## Related Documentation
 
 - [[service|catalog-api]] — Service overview, persistence, and gRPC services.
-- [[service|mcp-server]] — Primary caller exposing the `search_catalog` MCP tool.
+- [[service|mcp-server]] — Primary caller that exposes the `search_catalog` MCP tool.
 - [[entity|book]] — Book entity model.
-- [[query|ListBooks]] — Public HTTP `QUERY /catalog/api/v1/books` supporting pagination and rich filters.
+- [[query|ListBooks]] — Public HTTP `QUERY /catalog/api/v1/books` with pagination and rich filters.
 - [[query|GetBookDetailsGrpc]] — Full `BookItem` field schema and single-book lookup.
 
 <NodeGraph />

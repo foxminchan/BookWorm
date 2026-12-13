@@ -9,27 +9,27 @@ badges:
     textColor: blue
 ---
 
-This chapter documents BookWorm's static structure from the whole platform down to service internals and checkout orchestration. It aligns with C4 Container and Component views and isolates ownership boundaries from runtime message sequences and Azure deployment placement.
+This chapter documents BookWorm's static structure from the whole platform down to service internals and checkout orchestration. It aligns with container and component views and separates ownership boundaries from runtime message sequences and Azure deployment placement.
 
 ## Decomposition hierarchy
 
-BookWorm uses three progressive zoom levels so you inspect only the depth required for your task.
+BookWorm uses three progressive zoom levels so you inspect only the depth that your task needs.
 
-This diagram shows how each Building Block View level zooms into the next level of static structure.
+This view shows how each Building Block View level zooms into the next level of static structure.
 
 <MermaidFileLoader file="mermaids/05-building-block-view-diagram-1.mmd" />
 
-| Zoom level  | Document                                                          | Abstraction level           | Scope                                                                                                                                  |
-| :---------- | :---------------------------------------------------------------- | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
-| **Level 1** | [[doc\|arc42/05-building-block-view/001-whitebox-overall-system]] | System / Container overview | Edge tier (`API Gateway`, `Storefront`, `Commerce`, `Backoffice`), six backend bounded contexts, shared foundation, and boundary rules |
-| **Level 2** | [[doc\|arc42/05-building-block-view/002-level-2]]                 | Container / Service detail  | Internal services, dedicated data stores (PostgreSQL, Cosmos DB, Redis, Qdrant, Azure Blob, Durable Task Scheduler), and source paths  |
-| **Level 3** | [[doc\|arc42/05-building-block-view/003-level-3]]                 | Component detail            | Selective detailed view of `Finance` (`BookWorm.Finance`) Azure Durable Functions orchestration components and contracts               |
+| Zoom level  | Document                                                          | Abstraction level             | Scope                                                                                                                                  |
+| :---------- | :---------------------------------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
+| **Level 1** | [[doc\|arc42/05-building-block-view/001-whitebox-overall-system]] | System and container overview | Edge tier (`API Gateway`, `Storefront`, `Commerce`, `Backoffice`), six backend bounded contexts, shared foundation, and boundary rules |
+| **Level 2** | [[doc\|arc42/05-building-block-view/002-level-2]]                 | Container and service detail  | Internal services and dedicated data stores (PostgreSQL, Cosmos DB, Redis, Qdrant, Azure Blob, and Durable Task Scheduler)             |
+| **Level 3** | [[doc\|arc42/05-building-block-view/003-level-3]]                 | Component detail              | Selective detailed view of Finance Azure Durable Functions orchestration components and contracts                                      |
 
 ## Selective refinement rationale
 
-- **Capability-first decomposition:** BookWorm groups code by business ownership ([[domain|catalog]], [[domain|shopping]], [[domain|ordering]], [[domain|reviews]], [[domain|conversational]], [[domain|platform]]) rather than technical tiers, preventing a shared business middle layer.
+- **Capability-first decomposition:** BookWorm groups capabilities by business ownership ([[domain|catalog]], [[domain|shopping]], [[domain|ordering]], [[domain|reviews]], [[domain|conversational]], and [[domain|platform]]) instead of technical tiers. This prevents a shared business middle layer.
 - **Selective Level 3 zoom:** Only [[service|order-orchestration]] expands to Level 3 because it coordinates multi-step checkout outcomes across [[domain|ordering]], [[domain|shopping]], and [[domain|platform]].
-- **Separation of concerns:** External neighbors appear in [[doc|arc42/03-context-and-scope/003-technical-context]], step-by-step message sequences appear in [[doc|arc42/06-runtime-view]], and cloud hosting appears in [[doc|arc42/07-deployment-view]].
+- **Separation of concerns:** External neighbors appear in [[doc|arc42/03-context-and-scope/003-technical-context]], step-by-step message sequences appear in [[doc|arc42/06-runtime-view]], and cloud deployment appears in [[doc|arc42/07-deployment-view]].
 
 ## Related architecture decisions
 

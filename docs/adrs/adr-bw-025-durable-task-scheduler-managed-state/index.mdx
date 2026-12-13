@@ -30,29 +30,29 @@ x-scope: "Ordering / Finance orchestration state"
 | **Affected Resources** | [[service\|order-orchestration]], [[container\|finance-taskhub]]                                    |
 | **Related ADRs**       | [[adr\|adr-bw-019-polyglot-persistence-strategy]], [[adr\|adr-bw-020-durable-functions-order-saga]] |
 
-## Context & Problem Statement
+## Context and Problem Statement
 
-[[service|order-orchestration]] coordinates post-checkout basket cleanup retries and order lifecycle notifications using Azure Durable Functions (see [[adr|adr-bw-020-durable-functions-order-saga]]). Durable orchestrations require a reliable state provider to persist deterministic execution history, instance custom status, and 30-minute durable retry timers across restarts and replays. Neither [[service|chat-api]] nor [[service|scheduler-service]] uses Durable Task orchestration.
+[[service|order-orchestration]] coordinates post-checkout basket cleanup retries and order lifecycle notifications with Azure Durable Functions (refer to [[adr|adr-bw-020-durable-functions-order-saga]]). Durable orchestrations require a reliable state provider to store deterministic execution history, instance custom status, and 30-minute durable retry timers across restarts and replays. Neither [[service|chat-api]] nor [[service|scheduler-service]] uses Durable Task orchestration.
 
 ## Decision Drivers
 
-- **Zero relational schema overhead:** Avoid provisioning a dedicated PostgreSQL database solely for orchestration checkpoints.
-- **Deterministic replay and timer precision:** Support per-order instance keying (`OrderId`), bounded retry timers, and external event correlation without polling loops.
-- **Passwordless cloud authentication:** Authenticate from Azure Functions using Managed Identity without embedding storage account keys.
-- **Local developer parity:** Run a local container emulator during development without requiring an Azure subscription.
+- **Zero relational schema overhead:** Teams avoid a dedicated PostgreSQL database solely for orchestration checkpoints.
+- **Deterministic replay and timer precision:** The provider supports per-order instance keys (`OrderId`), bounded retry timers, and external event correlation without poll loops.
+- **Passwordless cloud authentication:** Azure Functions authenticates with Managed Identity and embeds no storage account keys.
+- **Local developer parity:** Developers run a local container emulator during development without an Azure subscription.
 
 ## Options Considered
 
-| Option                                    | Pros                                                                                | Cons                                                                                                                |
-| :---------------------------------------- | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| **Azure Durable Task Scheduler (Chosen)** | Managed task hub, built-in `DefaultAzure` auth, local Aspire emulator, dedicated UI | Newer Azure resource type (`Microsoft.DurableTask/schedulers`). Cloud baseline allows `0.0.0.0/0` unless restricted |
-| **Azure Storage Queues and Tables**       | Mature default Durable Functions provider                                           | Higher partition-scanning overhead, eventual consistency latency, and storage key/RBAC sprawl                       |
-| **PostgreSQL-backed orchestration state** | Familiar relational engine already used by other BookWorm services                  | Requires custom schema migrations, polling workers, and adds database administration to Finance                     |
+| Option                                    | Pros                                                                                 | Cons                                                                                                                 |
+| :---------------------------------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| **Azure Durable Task Scheduler (Chosen)** | Managed task hub, built-in `DefaultAzure` auth, local Aspire emulator, dedicated UI. | Newer Azure resource type (`Microsoft.DurableTask/schedulers`). Cloud baseline allows `0.0.0.0/0` unless restricted. |
+| **Azure Storage Queues and Tables**       | Mature default Durable Functions provider.                                           | Higher partition-scan overhead, eventual consistency latency, and storage key or RBAC sprawl.                        |
+| **PostgreSQL-backed orchestration state** | Familiar relational engine already used by other [[domain\|bookworm]] services.      | Requires custom schema migrations, poll workers, and database administration for Finance.                            |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Configure [[service|order-orchestration]] to use Azure Durable Task Scheduler (`azureManaged` storage provider) backed by [[container|finance-taskhub]]. Local development runs the persistent Aspire Durable Task Scheduler emulator, while Azure deployments provision a `Consumption` SKU scheduler (`Dedicated` supported) authenticated via `DefaultAzure` Managed Identity.
+**Chosen Option:** Configure [[service|order-orchestration]] to use Azure Durable Task Scheduler (`azureManaged` storage provider) backed by [[container|finance-taskhub]]. Local development runs the persistent Aspire Durable Task Scheduler emulator. Azure deployments provision a `Consumption` SKU scheduler (`Dedicated` supported) authenticated through `DefaultAzure` Managed Identity.
 
-- **Positive:** [[service|order-orchestration]] persists orchestration state and durable timers in [[container|finance-taskhub]] without owning a SQL database.
+- **Positive:** [[service|order-orchestration]] stores orchestration state and durable timers in [[container|finance-taskhub]] without a SQL database.
 - **Positive:** Local emulator and cloud Consumption SKU share the same `DTS_CONNECTION_STRING` and `TASKHUB_NAME` contract.
-- **Negative:** Cloud deployments must monitor `finance-taskhub` independently of Kafka dead-letter queues and restrict the scheduler IP allowlist before production hardening.
+- **Negative:** Cloud deployments must monitor `finance-taskhub` separately from Kafka dead-letter queues and restrict the scheduler IP allowlist before production use.

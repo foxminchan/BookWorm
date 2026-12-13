@@ -21,48 +21,48 @@ styles:
   icon: /icons/database/blob.svg
 ---
 
-## Purpose & Ownership Boundary
+## Purpose and Ownership Boundary
 
-Catalog Blob Storage (`catalog-blob`) is the authoritative object store owned exclusively by [[service|catalog-api]] in the Catalog bounded context for binary book cover images. Object storage keeps large binary payloads out of [[container|catalog-database]], which stores only permanent blob URNs (`books.image`). [[service|catalog-api]] mints short-lived, read-only Shared Access Signature (SAS) URLs on demand.
+Catalog Blob Storage (`catalog-blob`) is the authoritative object store owned solely by [[service|catalog-api]] in [[domain|catalog]] for binary book cover images. Object storage keeps large binary payloads out of [[container|catalog-database]], which stores only permanent blob URNs (`books.image`). [[service|catalog-api]] creates short-lived, read-only Shared Access Signature (SAS) URLs on demand.
 
 ## Data Store Profile
 
-| Property                            | Value                                                                                   |
-| :---------------------------------- | :-------------------------------------------------------------------------------------- |
-| **Bounded Context / Owner**         | Catalog — [[team\|catalog-experience-team]]                                             |
-| **Engine / Technology**             | Azure Blob Storage (Azure Storage Account in cloud, Azurite emulator locally)           |
-| **Store Type**                      | Object Storage                                                                          |
-| **Primary Writer(s)**               | [[service\|catalog-api]]                                                                |
-| **Primary Reader(s)**               | [[service\|catalog-api]] (mints SAS URLs so clients fetch blobs directly via SAS)       |
-| **Authoritative / Source of Truth** | Yes                                                                                     |
-| **Data Classification**             | Internal                                                                                |
-| **Retention / TTL Policy**          | 10 years (deleted explicitly on book or image removal, with no automatic lifecycle TTL) |
+| Property                             | Value                                                                                   |
+| :----------------------------------- | :-------------------------------------------------------------------------------------- |
+| **Bounded Context or Owner**         | Catalog — [[team\|catalog-experience-team]]                                             |
+| **Engine or Technology**             | Azure Blob Storage (Azure Storage Account in cloud, Azurite emulator locally)           |
+| **Store Type**                       | Object Storage                                                                          |
+| **Primary Writers**                  | [[service\|catalog-api]]                                                                |
+| **Primary Readers**                  | [[service\|catalog-api]] (creates SAS URLs so clients get blobs directly through SAS)   |
+| **Authoritative or Source of Truth** | Yes                                                                                     |
+| **Data Classification**              | Internal                                                                                |
+| **Retention or TTL Policy**          | 10 years (deleted explicitly on book or image removal, with no automatic lifecycle TTL) |
 
-## Logical Data Layout & Key Patterns
+## Logical Data Layout and Key Patterns
 
-| Container / Key Pattern                         | Stored Data                                                        | TTL / Eviction                                                                | Invalidation / Update Trigger                                                             |
+| Container or Key Pattern                        | Stored Data                                                        | TTL or Eviction                                                               | Invalidation or Update Trigger                                                            |
 | :---------------------------------------------- | :----------------------------------------------------------------- | :---------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
 | `catalog-blob` / `{uuidv7}-{safeName}{safeExt}` | Binary book cover images (`image/jpeg`, `image/png`, `image/webp`) | `10y` retention, with `1 hour` default read-only SAS URL expiry               | Explicit deletion (including snapshots) on image replacement or [[entity\|book]] removal. |
-| URN reference (`books.image` in `catalogdb`)    | `urn:{account}:catalog-blob:{blobName}`                            | Permanent until [[service\|catalog-api]] updates or deletes the book or image | Validated on every read/delete to match target storage account and container.             |
+| URN reference (`books.image` in `catalogdb`)    | `urn:{account}:catalog-blob:{blobName}`                            | Permanent until [[service\|catalog-api]] updates or deletes the book or image | Checked on every read and delete to match target storage account and container.           |
 
-## Consistency, Isolation & Security Guardrails
+## Consistency, Isolation, and Security Guardrails
 
 - **No public blob access:** The storage configuration disables public container and blob access (`AllowBlobPublicAccess = false`). [[service|catalog-api]] uses Managed Identity RBAC (`StorageBlobDataContributor`). Browser downloads use HTTPS-only, read-only SAS URLs (User Delegation Keys in Azure, or account-key SAS in local Azurite).
-- **Strict URN & overwrite protection:** Uploads enforce non-empty allowed image MIME types, sanitize filenames (`[a-zA-Z0-9._-]`, max 100 chars), and guard against accidental overwrites via `If-None-Match: *`. URN validation rejects path traversal (`/`, `\`, `..`) or cross-account mismatches.
+- **Strict URN and overwrite protection:** Uploads enforce non-empty allowed image MIME types, sanitize filenames (`[a-zA-Z0-9._-]`, max 100 chars), and guard against accidental overwrites with `If-None-Match: *`. URN checks reject path traversal (`/`, `\`, `..`) or cross-account mismatches.
 - **No cross-store distributed transaction:** PostgreSQL and Blob Storage do not share a two-phase commit. A failed database transaction after upload can leave an unreferenced blob that requires periodic reconciliation against `books.image`.
 
 :::warning
-**Shared Storage Account Isolation:** `catalog-blob` shares the Azure Storage Account with [[container|chat-session-blob]] (`chatting-blob`) and Azure Functions host storage. Services must use container-scoped references—[[service|catalog-api]] must never access `chatting-blob`, and external services must never read `catalog-blob` directly or persist expiring SAS URLs.
+**Shared Storage Account Isolation:** `catalog-blob` shares the Azure Storage Account with [[container|chat-session-blob]] (`chatting-blob`) and Azure Functions host storage. Services must use container-scoped references. [[service|catalog-api]] must never access `chatting-blob`, and external services must never read `catalog-blob` directly or save short-lived SAS URLs.
 :::
 
-## Operational & Resilience Notes
+## Operational and Resilience Notes
 
 <AccordionGroup>
-<Accordion title="Hosting, redundancy, and failure recovery">
+<Accordion title="Host environments, redundancy, and failure recovery">
 
-- **Local vs. Cloud:** Local development uses a persistent Azurite emulator with Azure Storage Explorer. Cloud environments use an Azure Storage Account with TLS 1.2 minimum (`StandardLrs` in Dev, `StandardZrs` in Staging, `StandardGzrs` in Production).
-- **Expired SAS (`403`):** Re-fetch the book from [[service|catalog-api]] to mint a fresh 1-hour SAS URL.
-- **Cross-environment URN mismatch:** Never copy `books.image` URNs across environments without migrating the corresponding blobs and updating the storage account segment.
+- **Local and Cloud:** Local development uses a persistent Azurite emulator with Azure Storage Explorer. Cloud environments use an Azure Storage Account with TLS 1.2 minimum (`StandardLrs` in Dev, `StandardZrs` in Staging, `StandardGzrs` in Production).
+- **Expired SAS (`403`):** Get the book again from [[service|catalog-api]] to create a fresh 1-hour SAS URL.
+- **Cross-environment URN mismatch:** Never copy `books.image` URNs across environments unless you migrate the blobs and update the storage account segment.
 
 </Accordion>
 </AccordionGroup>
@@ -75,8 +75,8 @@ Catalog Blob Storage (`catalog-blob`) is the authoritative object store owned ex
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Owning service managing image uploads, URN persistence, and SAS minting.
-- [[container|catalog-database]] — Relational store holding `books.image` URNs.
+- [[service|catalog-api]] — Owning service for image uploads, URN storage, and SAS URL generation.
+- [[container|catalog-database]] — Relational store that holds `books.image` URNs.
 - [[container|chat-session-blob]] — Sibling container on the shared Azure Storage Account.
-- [[adr|adr-005-blob-storage-for-book-images]] — Decision separating binary cover media from PostgreSQL.
+- [[adr|adr-005-blob-storage-for-book-images]] — Decision that separates binary cover media from PostgreSQL.
 - [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.

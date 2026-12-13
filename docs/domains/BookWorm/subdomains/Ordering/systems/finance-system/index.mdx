@@ -44,28 +44,28 @@ badges:
 
 ## System Purpose & Boundary
 
-The Finance System coordinates post-checkout basket cleanup, bounded retry timers, and order lifecycle notification requests within the [[domain|ordering]] domain. It reacts to checkout and order-status events emitted by [[system|order-system]] and orchestrates follow-up actions across [[system|cart-system]] and [[system|notification-system]]. Authorizing or settling payments, exposing customer-facing APIs, and owning authoritative Order status are explicitly out of scope.
+The Finance System coordinates post-checkout basket cleanup, bounded retry timers, and order lifecycle notification requests in [[domain|ordering]]. It reacts to checkout and order-status events that [[system|order-system]] publishes. Then it orchestrates follow-up actions across [[system|cart-system]] and [[system|notification-system]]. Payment authorization, payment settlement, customer-facing APIs, and authoritative Order status are out of scope.
 
 :::warning
-Despite its name, the Finance System does **not** process payments or own Order truth. [[system|order-system]] remains the sole authority for Order aggregates and business status (`New`, `Completed`, `Cancelled`). Finance orchestration timeouts or cancellations never automatically cancel an Order in Ordering.
+Despite its name, the Finance System does **not** process payments or own Order truth. [[system|order-system]] is the sole authority for Order aggregates and business status (`New`, `Completed`, `Cancelled`). Finance orchestration timeouts or cancellations never cancel an Order in Ordering.
 :::
 
 ## Contained Capabilities
 
-| Service / Agent                  | Role in System                                                                                             | Primary Data Store             | Interaction Style (Sync / Async)    |
-| :------------------------------- | :--------------------------------------------------------------------------------------------------------- | :----------------------------- | :---------------------------------- |
-| [[service\|order-orchestration]] | Runs one durable saga instance per Order to coordinate basket cleanup retries and lifecycle email commands | [[container\|finance-taskhub]] | Async (Kafka triggers & publishers) |
+| Service or Agent                 | Role in System                                                                                             | Primary Data Store             | Interaction Style (Sync or Async)     |
+| :------------------------------- | :--------------------------------------------------------------------------------------------------------- | :----------------------------- | :------------------------------------ |
+| [[service\|order-orchestration]] | Runs one durable saga instance per Order to coordinate basket cleanup retries and lifecycle email commands | [[container\|finance-taskhub]] | Async (Kafka triggers and publishers) |
 
 ## External Interactions & Trust Boundaries
 
-- **Ordering integration:** Consumes [[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], and [[event|OrderStatusChangedToCancelIntegrationEvent]] from [[system|order-system]], and reports basket-cleanup outcomes via [[command|DeleteBasketCompleteCommand]] and [[command|DeleteBasketFailedCommand]].
-- **Shopping integration:** Issues [[command|PlaceOrderCommand]] to [[system|cart-system]] to clear the submitted basket and consumes [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]].
-- **Notification integration:** Dispatches [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], and [[command|CancelOrderCommand]] to [[system|notification-system]] for customer email rendering and SMTP delivery.
+- **Ordering integration:** Consumes [[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], and [[event|OrderStatusChangedToCancelIntegrationEvent]] from [[system|order-system]]. It reports basket-cleanup outcomes with [[command|DeleteBasketCompleteCommand]] and [[command|DeleteBasketFailedCommand]].
+- **Shopping integration:** Sends [[command|PlaceOrderCommand]] to [[system|cart-system]] to clear the submitted basket. It consumes [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]].
+- **Notification integration:** Sends [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], and [[command|CancelOrderCommand]] to [[system|notification-system]] for customer email delivery.
 
 <Accordion title="Saga Lifecycle & Retry Trade-offs">
 
-- **Bounded retries:** Durable timers retry basket cleanup up to 3 attempts on a 30-minute interval before marking the orchestration instance cancelled.
-- **Shared placement command:** Because both [[system|cart-system]] and [[system|notification-system]] consume [[command|PlaceOrderCommand]], timeout retries can trigger duplicate placement email attempts.
+- **Bounded retries:** Durable timers retry basket cleanup up to 3 tries on a 30-minute interval before [[service|order-orchestration]] marks the orchestration instance cancelled.
+- **Shared placement command:** Both [[system|cart-system]] and [[system|notification-system]] consume [[command|PlaceOrderCommand]], so timeout retries can cause duplicate placement email tries.
 
 </Accordion>
 

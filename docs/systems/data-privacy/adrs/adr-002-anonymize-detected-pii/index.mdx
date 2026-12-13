@@ -24,37 +24,22 @@ related:
 
 ## Context
 
-PII detection alone does not remove sensitive values. The Reviews and Chat
-pipelines must prevent detected values from reaching a model or appearing in
-returned text. They must also preserve the ownership and contents of persisted
-feedback. Output filtering must finish before the pipeline sends streamed text
-to a caller.
+PII detection alone does not remove sensitive values. The Reviews and Chat pipelines must block detected values before text reaches a model. They must also block detected values before they return text to a caller.
+
+The pipelines must also preserve the ownership and contents of saved feedback. Output filtering must finish before a pipeline sends streamed text to a caller.
 
 ## Decision
 
-Use [[service|presidio-api]]'s Anonymize API with the original text and analysis
-results. Transform text before it reaches a model and before the pipeline returns
-it. Apply the configured anonymization operators to the detected entities. Do not assume that detection or anonymization changes the
-original feedback persisted by [[system|rating-system]] or the
-[[domain|catalog]] rating projection.
+Use the [[service|presidio-api]] Anonymize API with the original text and analysis results. Transform text before it reaches a model. Transform text again before the pipeline returns it.
 
-Do not log raw text, detected PII, or anonymized request/response payloads. If
-analysis or anonymization fails, propagate the failure rather than bypassing
-the middleware. Buffer streamed output until privacy processing is complete,
-so unfiltered chunks are not released.
+Apply the configured anonymization operators to the detected entities. Detection and anonymization do not change original feedback in [[system|rating-system]]. They also do not change the rating projection in [[domain|catalog]].
+
+Do not log raw text, detected PII, or anonymized payloads. If analysis or anonymization fails, return the failure and do not bypass the middleware. Buffer streamed output until privacy checks finish so the pipeline does not release unfiltered chunks.
 
 ## Consequences
 
-- The model and caller receive transformed text for entities that Presidio
-  detected and the configured operators handled. This does not remove
-  undetected sensitive values.
-- Reviews remains responsible for feedback storage. Privacy processing does
-  not rewrite stored feedback or Catalog's derived rating projection.
-- Fail-closed processing protects against silently sending unfiltered content,
-  but Analyzer or Anonymizer outages can make summarization or chat requests
-  unavailable. Monitor failures without recording sensitive payloads.
-- Buffering streamed output delays delivery until filtering completes and
-  requires the middleware to hold the response temporarily.
-- Anonymization effectiveness depends on detection coverage and operator
-  configuration. Changes to either require validation against both input and
-  output paths.
+- The model and caller receive transformed text for entities that Presidio detected and configured operators handled. Undetected sensitive values remain in the text.
+- Reviews stays responsible for feedback storage. Privacy checks do not rewrite stored feedback or the Catalog rating projection.
+- Fail-closed checks stop the pipeline from sending unfiltered content. However, Analyzer or Anonymizer outages make summary or chat requests unavailable. Monitor failures without saving sensitive payloads.
+- Buffering streamed output delays delivery until checks finish. The middleware must hold the response temporarily.
+- Anonymization effectiveness depends on detection coverage and operator configuration. If you change either, validate both input and output paths.

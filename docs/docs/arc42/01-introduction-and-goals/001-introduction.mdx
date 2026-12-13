@@ -9,15 +9,15 @@ badges:
     textColor: blue
 ---
 
-BookWorm is an online bookstore platform. It helps customers find books, maintain a basket, place and track orders, share reviews, and receive AI-assisted guidance. Store teams use it to manage catalog and customer information.
+BookWorm is an online bookstore platform. It helps customers find books, keep a basket, place and track orders, share reviews, and get AI-assisted guidance. Store teams use it to manage catalog and customer information.
 
-The platform separates its responsibilities into six areas so that each area can grow and change without taking ownership of another area's information.
+The platform separates its responsibilities into six areas. Each area grows and changes without taking ownership of another area's information.
 
 ## Business purpose and user roles
 
 BookWorm serves two primary user groups:
 
-- **Customers:** Find and compare books, ask for recommendations, maintain a basket, place checkout requests, track orders, and publish reviews.
+- **Customers:** Find and compare books, ask for recommendations, keep a basket, place checkout requests, track orders, and publish reviews.
 - **Store administrators and business users:** Manage books, authors, categories, publishers, customer orders, buyer information, and review moderation.
 
 ## Platform scope and bounded contexts
@@ -35,20 +35,20 @@ Each area owns its business rules and records. Services share information only t
 
 ## System boundary and external dependencies
 
-The diagram shows the BookWorm platform boundary, its users, its six internal areas, and its external services.
+The view below shows the BookWorm platform boundary, its users, its six internal areas, and its external services.
 
 <MermaidFileLoader file="mermaids/001-introduction-diagram-1.mmd" />
 
-### Verified vs. unimplemented external boundaries
+### Verified and unimplemented external boundaries
 
-- **Implemented external integrations:** Identity and access services authenticate users and control access for customers, administrators, and business users. AI model services provide conversational, decision-support, and search capabilities. Email services send messages in local and cloud environments. Messaging distributes work between services, while vector storage enables semantic search. Internal privacy services detect and remove sensitive personal information.
+- **Implemented external integrations:** Identity and access services authenticate users and control access for customers, administrators, and business users. AI model services give conversational, decision-support, and search capabilities. Email services send messages in local and cloud environments. Message transport distributes work between services, and vector storage enables semantic search. Internal privacy services detect and remove sensitive personal information.
 - **Out-of-scope conceptual boundaries:** Payment providers and shipping providers are not implemented. Post-checkout coordination manages basket cleanup and notifications. It does not accept or settle payments.
 
 ## Architectural scope trade-offs
 
-- **Separate areas over a shared model:** Keeping domain data separate prevents hidden dependencies and protects checkout accuracy. It requires clear interfaces between areas.
-- **Shared services vs. business ownership:** Keeping notification and scheduled work separate prevents shared infrastructure from taking over commerce responsibilities.
-- **Specialist services:** Using established identity, AI, email, messaging, and search services lets the team focus on bookstore capabilities.
+- **Separate areas over a shared model:** Separate domain data prevents hidden dependencies and protects checkout accuracy. It requires clear interfaces between areas.
+- **Shared services over business ownership:** Separate notification and scheduled work prevent shared infrastructure from taking over commerce responsibilities.
+- **Specialist services:** Established identity, AI, email, message transport, and search services let the team focus on bookstore capabilities.
 
 ## Related architecture documentation
 
@@ -57,4 +57,4 @@ The diagram shows the BookWorm platform boundary, its users, its six internal ar
 - [[doc|arc42/01-introduction-and-goals/004-stakeholders]] — Stakeholder roles and their documentation needs.
 - [[doc|arc42/02-architecture-constraints]] — Technical, organizational, and coding constraints.
 - [[doc|arc42/03-context-and-scope]] — Detailed business and technical context views.
-- [[doc|arc42/00-c4-overview]] — Visual C4 Context and Container diagrams.
+- [[doc|arc42/00-c4-overview]] — Visual system context and container views.

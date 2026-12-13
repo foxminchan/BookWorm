@@ -14,20 +14,20 @@ owners:
 schemaPath: schema.avsc
 ---
 
-`DeleteBasketFailedCommand` (v1.0.0) is an asynchronous Kafka integration command published by [[service|order-orchestration]]. It instructs [[service|order-api]] to soft-delete an order whose post-checkout basket cleanup failed or whose orchestration rolled back. [[service|order-api]] marks the order deleted without transitioning its business status to `Cancelled`.
+`DeleteBasketFailedCommand` (v1.0.0) is an asynchronous Kafka integration command that [[service|order-orchestration]] publishes. It tells [[service|order-api]] to soft-delete an order whose post-checkout basket cleanup failed or whose orchestration rolled back. [[service|order-api]] marks the order deleted and does not change its business status to `Cancelled`.
 
 ## Overview
 
-| Property                             | Value                                                                                |
-| :----------------------------------- | :----------------------------------------------------------------------------------- |
-| **Bounded Context**                  | Ordering                                                                             |
-| **Producer**                         | [[service\|order-orchestration]]                                                     |
-| **Consumer(s)**                      | [[service\|order-api]]                                                               |
-| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)         |
-| **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-failed]]                   |
-| **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]                     |
-| **Partition Key**                    | `OrderId`                                                                            |
-| **Delivery / Idempotency Guarantee** | At-least-once delivery. Consumed with Redis-backed 24-hour idempotency keyed by `id` |
+| Property                               | Value                                                                                |
+| :------------------------------------- | :----------------------------------------------------------------------------------- |
+| **Bounded Context**                    | Ordering                                                                             |
+| **Producer**                           | [[service\|order-orchestration]]                                                     |
+| **Consumer(s)**                        | [[service\|order-api]]                                                               |
+| **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)         |
+| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-failed]]                   |
+| **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]                     |
+| **Partition Key**                      | `OrderId`                                                                            |
+| **Delivery and Idempotency Guarantee** | At-least-once delivery. Consumed with Redis-backed 24-hour idempotency keyed by `id` |
 
 :::note
 `DeleteBasketFailedCommand` is distinct from [[event|BasketDeletedFailedIntegrationEvent]]. [[service|basket-api]] publishes `BasketDeletedFailedIntegrationEvent` to [[service|order-orchestration]], which then publishes `DeleteBasketFailedCommand` to [[service|order-api]].
@@ -44,15 +44,23 @@ schemaPath: schema.avsc
 | `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                      | Identifier of the basket whose cleanup failed                   |
 | `email`        | `string \| null`            | No       | Nullable Avro union (`null`)    | Customer email address when available (`null` when unavailable) |
 | `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID. Kafka partition key | Identifier of the affected order to soft-delete                 |
-| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Total purchase amount associated with the order                 |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Total purchase amount for the order                             |
+
+### Native Kafka Envelope Headers
+
+| Header         | Value or Source                                                         | Purpose                                                        |
+| :------------- | :---------------------------------------------------------------------- | :------------------------------------------------------------- |
+| `message-type` | `BookWorm.Contracts.DeleteBasketFailedCommand`                          | Explicit message identity                                      |
+| `traceparent`  | Propagated W3C trace context                                            | Distributed tracing across services                            |
+| `request-id`   | Propagated from incoming [[event\|BasketDeletedFailedIntegrationEvent]] | Correlates basket cleanup compensation across Basket and Order |
 
 ## Delivery Guarantees & Error Handling
 
-| Condition                               | System Behavior                                                                | Recovery / Compensation                                                                      |
-| :-------------------------------------- | :----------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------- |
-| Duplicate delivery within 24 hours      | Consumer skips reprocessing via Redis-backed 24-hour idempotency keyed by `id` | Safe at-least-once delivery                                                                  |
-| Order not found or already soft-deleted | Consumer exits cleanly without error                                           | Naturally idempotent no-op                                                                   |
-| Transient database or broker failure    | Retried with cooldown (`50ms`, `250ms`, `1s` with full jitter)                 | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
+| Condition                               | System Behavior                                                                 | Recovery or Compensation                                                                     |
+| :-------------------------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------- |
+| Duplicate delivery within 24 hours      | Consumer skips reprocessing with Redis-backed 24-hour idempotency keyed by `id` | Safe at-least-once delivery                                                                  |
+| Order not found or already soft-deleted | Consumer exits cleanly without error                                            | Naturally idempotent no-op                                                                   |
+| Transient database or broker failure    | Retried with cooldown (`50ms`, `250ms`, `1s` with full jitter)                  | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
 
 ## Related Documentation
 

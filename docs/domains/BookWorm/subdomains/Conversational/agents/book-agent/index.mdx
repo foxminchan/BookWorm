@@ -13,12 +13,12 @@ sends:
     version: 1.0.0
     edge:
       label: detects PII entities
-      description: Screens agent prompts and responses for sensitive personal data via Presidio.
+      description: Screens agent prompts and responses for sensitive personal data through Presidio.
   - id: AnonymizeText
     version: 1.0.0
     edge:
       label: redacts detected PII
-      description: Anonymizes sensitive entities before returning responses to the customer.
+      description: Anonymizes sensitive entities before responses return to the customer.
   - id: SearchCatalogMcp
     version: 1.0.0
   - id: GetBookMcp
@@ -31,7 +31,7 @@ sends:
     version: 1.0.0
     edge:
       label: loads recommendation prompt
-      description: Fetches the curated recommendation prompt template from MCP Server.
+      description: Gets the curated recommendation prompt template from MCP Server.
   - id: ReadMcpSkillResource
     version: 1.0.0
     edge:
@@ -48,7 +48,7 @@ tools:
   - name: get_book
     type: mcp
     icon: /icons/languages/dotnet.svg
-    description: Retrieves full catalog details for a known book identifier.
+    description: Gets full catalog details for a known book identifier.
   - name: list_categories
     type: mcp
     icon: /icons/languages/dotnet.svg
@@ -68,11 +68,11 @@ tools:
   - name: handoff_to_rating
     type: handoff
     icon: /icons/languages/dotnet.svg
-    description: Transfers review summary and rating quality requests to the Rating Agent over A2A gRPC after resolving an exact book ID.
+    description: Transfers review summary and rating quality requests to the Rating Agent over A2A gRPC after an exact book ID is found.
   - name: handoff_to_qa
     type: handoff
     icon: /icons/languages/dotnet.svg
-    description: Transfers store policy, shipping, returns, account, order, or billing inquiries to the QA Agent.
+    description: Transfers store policy, shipment, return, account, order, or invoice inquiries to the QA Agent.
 badges:
   - content: AI Agent
     backgroundColor: purple
@@ -83,88 +83,88 @@ model:
   version: "2025-11-18"
 ---
 
-## Role & Autonomy Boundary
+## Role and Autonomy Boundary
 
-Book Agent is the primary conversational book discovery and recommendation specialist hosted in [[service|chat-api]]. The intent router inside [[flow|agent-orchestration]] invokes it for authenticated book discovery, catalog lookup, or recommendation turns. [[agent|qa-agent]] can also hand off book-specific follow-ups to it.
+Book Agent is the primary conversational book discovery and recommendation specialist hosted in [[service|chat-api]]. The intent router inside [[flow|agent-orchestration]] calls it for authenticated book discovery, catalog lookup, or recommendation turns. [[agent|qa-agent]] can also hand off book-specific follow-ups to it.
 
-Book Agent operates strictly inside a **read-only discovery boundary**. It must never place orders, mutate baskets, or publish or edit reviews. It must also never bypass caller authorization or invent unverified prices, availability, or ratings.
+Book Agent operates inside a **read-only discovery boundary**. It must never place orders, mutate baskets, or publish or edit reviews. It must also never bypass caller authorization or invent unverified prices, availability, or ratings.
 
-## Agent Profile & Model Governance
+## Agent Profile and Model Governance
 
 | Property                     | Value                                                                                                                                 |
 | :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
-| **Bounded Context / Domain** | Conversational ([[domain\|bookworm]])                                                                                                 |
+| **Bounded Context**          | Conversational ([[domain\|bookworm]])                                                                                                 |
 | **Owner Team**               | [[team\|ai-capabilities-team]]                                                                                                        |
-| **Hosting Service**          | [[service\|chat-api]]                                                                                                                 |
-| **LLM Provider & Model**     | Microsoft Foundry `model-router` (`2025-11-18`, `temperature: 0.7`, `maxOutputTokens: 2000`, `reasoningEffort: high`)                 |
-| **Interaction Protocol**     | Streaming AG-UI over HTTP (inbound). MCP Streamable HTTP (outbound to [[service\|mcp-server]]). A2A gRPC (handoff to reviews).        |
-| **Memory / Context Scope**   | Durable AG-UI session state in [[container\|chat-session-blob]], user-scoped reading preference memory, and local planning/file state |
-| **Fallback Behavior**        | Falls back to Markdown responses if storefront UI tools are absent. Fails closed on PII screening or policy denial.                   |
+| **Host Service**             | [[service\|chat-api]]                                                                                                                 |
+| **LLM Provider and Model**   | Microsoft Foundry `model-router` (`2025-11-18`, `temperature: 0.7`, `maxOutputTokens: 2000`, `reasoningEffort: high`)                 |
+| **Interaction Protocol**     | Stream AG-UI over HTTP (inbound). MCP Streamable HTTP (outbound to [[service\|mcp-server]]). A2A gRPC (handoff to reviews).           |
+| **Memory and Context Scope** | Durable AG-UI session state in [[container\|chat-session-blob]], user-scoped reading preference memory, and local plan and file state |
+| **Fallback Behavior**        | Falls back to Markdown responses if storefront UI tools are absent. Fails closed on PII checks or policy denial.                      |
 
-## Tools & Capabilities
+## Tools and Capabilities
 
 <AgentTools />
 
-| Capability / Tool                                                   | Access Level | Target Resource                                                          | Guardrail / Constraint                                                                                                                                                                                                                                                                                                 |
-| :------------------------------------------------------------------ | :----------- | :----------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `search_catalog`, `get_book`, `list_categories`, `list_authors`     | Read         | [[service\|mcp-server]]                                                  | Governed by default-deny policy. Executes with On-Behalf-Of (OBO) caller identity.                                                                                                                                                                                                                                     |
-| `Book Catalog Researcher`                                           | Delegate     | [[agent\|book-catalog-researcher]]                                       | Invoked only for multi-part factual lookups. Inherits parent PII and guardrail middleware.                                                                                                                                                                                                                             |
-| `Book Recommendation Researcher`                                    | Delegate     | [[agent\|book-recommendation-researcher]]                                | Invoked in parallel for preference-based shortlists. Inherits parent middleware.                                                                                                                                                                                                                                       |
-| `handoff_to_rating`                                                 | Delegate     | [[agent\|rating-agent]]                                                  | Permitted only after resolving a single exact book identifier and title                                                                                                                                                                                                                                                |
-| `handoff_to_qa`                                                     | Delegate     | [[agent\|qa-agent]]                                                      | Transfers store policy, shipping, returns, account, order, or billing questions                                                                                                                                                                                                                                        |
-| Planning & skill harness (`load_skill`, `todos_*`, `mode_*`)        | Read / Write | Scoped session planning & `book-catalog` skill ([[service\|mcp-server]]) | Multi-step plans pause in Plan Mode for user approval before switching to Execute Mode. In Execute Mode, a bounded `LoopAgent` (max `5` passes) runs until todos complete or a handoff or UI call triggers. `BookAgentTodoLoopEvaluator` wraps `TodoCompletionLoopEvaluator`. The agent loads `book-catalog` over MCP. |
-| Storefront UI tools (`showBookCard`, `showBookList`, `addToBasket`) | Delegate     | Storefront AG-UI client                                                  | Emitted only when advertised by the client. Cart actions execute client-side under user auth.                                                                                                                                                                                                                          |
+| Capability or Tool                                                  | Access Level   | Target Resource                                                              | Guardrail or Constraint                                                                                                                                                                                                                      |
+| :------------------------------------------------------------------ | :------------- | :--------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_catalog`, `get_book`, `list_categories`, `list_authors`     | Read           | [[service\|mcp-server]]                                                      | Governed by default-deny policy. Runs with On-Behalf-Of (OBO) caller identity.                                                                                                                                                               |
+| `Book Catalog Researcher`                                           | Delegate       | [[agent\|book-catalog-researcher]]                                           | Called only for multi-part factual lookups. Inherits parent PII and guardrail middleware.                                                                                                                                                    |
+| `Book Recommendation Researcher`                                    | Delegate       | [[agent\|book-recommendation-researcher]]                                    | Called in parallel for preference-based shortlists. Inherits parent middleware.                                                                                                                                                              |
+| `handoff_to_rating`                                                 | Delegate       | [[agent\|rating-agent]]                                                      | Permitted only after resolution of a single exact book identifier and title                                                                                                                                                                  |
+| `handoff_to_qa`                                                     | Delegate       | [[agent\|qa-agent]]                                                          | Transfers store policy, shipment, return, account, order, or invoice questions                                                                                                                                                               |
+| Plan and skill harness (`load_skill`, `todos_*`, `mode_*`)          | Read and Write | Scoped session plan state and `book-catalog` skill ([[service\|mcp-server]]) | Multi-step plans pause in Plan Mode for user approval before a switch to Execute Mode. In Execute Mode, a bounded loop (max `5` passes) runs until todos complete or a handoff or UI call triggers. The agent loads `book-catalog` over MCP. |
+| Storefront UI tools (`showBookCard`, `showBookList`, `addToBasket`) | Delegate       | Storefront AG-UI client                                                      | Sent only when advertised by the client. Cart actions run client-side under user auth.                                                                                                                                                       |
 
-## Data, Messaging & Handoff Boundaries
+## Data, Message, and Handoff Boundaries
 
-- **Data Stores:** Book Agent does not read or write relational or document domain databases directly. [[service|chat-api]] manages durable conversation transcripts in [[container|chat-session-blob]], while user reading preferences and scratchpad planning files remain isolated from business domain stores.
-- **Messages:** [[service|presidio-api]] screens every input prompt and buffered streaming output using [[command|AnalyzeText]] and [[command|AnonymizeText]].
-- **Delegation & Handoffs:** Complex multi-constraint queries fan out in parallel to [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]]. Review quality questions hand off over A2A gRPC to [[agent|rating-agent]], and operational support questions hand off in-process to [[agent|qa-agent]].
+- **Data Stores:** Book Agent does not read or write relational or document domain databases directly. [[service|chat-api]] manages durable conversation transcripts in [[container|chat-session-blob]]. User reading preferences and scratchpad plan files remain isolated from business domain stores.
+- **Messages:** [[service|presidio-api]] screens every input prompt and buffered stream output with [[command|AnalyzeText]] and [[command|AnonymizeText]].
+- **Delegation and Handoffs:** Complex multi-constraint queries fan out in parallel to [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]]. Review quality questions hand off over A2A gRPC to [[agent|rating-agent]], and operational support questions hand off in-process to [[agent|qa-agent]].
 
 <Steps>
 <Step title="Receive routed turn and client context">
 
-The orchestrator validates the prompt, injects live storefront context, and filters candidate tools using the decision model before invoking Book Agent.
+The orchestrator validates the prompt, injects live storefront context, and filters candidate tools with the decision model before it calls Book Agent.
 
 </Step>
 <Step title="Delegate parallel research when needed">
 
-For multi-part queries, Book Agent delegates factual verification to [[agent|book-catalog-researcher]] and preference matching to [[agent|book-recommendation-researcher]] concurrently.
+For multi-part queries, Book Agent delegates factual checks to [[agent|book-catalog-researcher]] and preference matches to [[agent|book-recommendation-researcher]] in parallel.
 
 </Step>
-<Step title="Synthesize grounded response or hand off">
+<Step title="Build grounded response or hand off">
 
 Book Agent merges verified catalog identifiers into structured storefront UI cards or Markdown. When intent crosses specialist boundaries, it hands off to [[agent|rating-agent]] or [[agent|qa-agent]].
 
 </Step>
 </Steps>
 
-## Safety, Privacy & AI Governance
+## Safety, Privacy, and AI Governance
 
-- **Fail-Closed PII Redaction:** Input and buffered streaming output pass through [[service|presidio-api]] (`AnalyzeText` followed by `AnonymizeText`, replacing detected entities with `<PII>`). Any screening failure aborts the turn.
-- **Default-Deny Tool Governance:** Only explicitly allow-listed tools for Book Agent's workload identity can execute. Policy blocks unapproved tools and cross-domain mutations.
-- **Conversation Guardian & Loop Protection:** Enforces a maximum of `30` conversation turns, caps retry cycles at `3`, and screens for multi-turn prompt injection and escalating or offensive rhetoric.
-- **Context Compaction & Observability:** Applies full conversation compaction before reaching model context limits and emits OpenTelemetry traces correlated to the caller's session.
+- **Fail-Closed PII Redaction:** Input and buffered stream output pass through [[service|presidio-api]] (`AnalyzeText` followed by `AnonymizeText`, which replaces detected entities with `<PII>`). Any check failure aborts the turn.
+- **Default-Deny Tool Governance:** Only explicitly allow-listed tools for Book Agent's workload identity can run. Policy blocks unapproved tools and cross-domain mutations.
+- **Conversation Guardian and Loop Protection:** Enforces a maximum of `30` conversation turns, caps retry cycles at `3`, and screens for multi-turn prompt injection and offensive rhetoric.
+- **Context Compaction and Observability:** Applies full conversation compaction before model context limits and sends OpenTelemetry traces correlated to the caller's session.
 
 <Admonition type="warning">
 	Book Agent must never claim a book is in stock, quote unverified prices, or fabricate ratings. All
 	product claims must come from live [[service|mcp-server]] responses. Book Agent must hand off
-	review quality analysis to [[agent|rating-agent]] only after resolving one exact book ID.
+	review quality analysis to [[agent|rating-agent]] only after it resolves one exact book ID.
 </Admonition>
 
 :::warning
-**Identity Isolation & Least Privilege:** Outbound calls to [[service|mcp-server]] and handoffs to [[agent|rating-agent]] use [[service|chat-api]]'s Entra Agent Identity via OBO delegation in Azure publish mode. This isolates agent permissions from end-user and parent service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
+**Identity Isolation and Least Privilege:** Outbound calls to [[service|mcp-server]] and handoffs to [[agent|rating-agent]] use [[service|chat-api]]'s Entra Agent Identity through OBO delegation in Azure publish mode. This isolates agent permissions from end-user and parent service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
 :::
 
-<Accordion title="Fallback Behavior & Evaluation Criteria">
+<Accordion title="Fallback Behavior and Evaluation Criteria">
 
-- **Absent UI Tools:** When storefront interactive card tools are not advertised in the client context, Book Agent falls back to structured Markdown links and summaries.
-- **Ambiguous Intent:** Low-confidence routing pauses for human-in-the-loop disambiguation before invoking Book Agent.
-- **Evaluation:** Verified against deterministic tool allow/deny tests, adversarial multi-turn prompt-injection suites, and Presidio fail-closed fault injection.
+- **Absent UI Tools:** When storefront interactive card tools are absent from the client context, Book Agent falls back to structured Markdown links and summaries.
+- **Ambiguous Intent:** Low-confidence route results pause for human-in-the-loop disambiguation before a call to Book Agent.
+- **Evaluation:** Checked against deterministic tool allow and deny tests, adversarial multi-turn prompt-injection suites, and Presidio fail-closed fault injection.
 
 </Accordion>
 
-## Architecture Visualizations
+## Architecture Views
 
 <NodeGraph />
 
@@ -174,14 +174,14 @@ Book Agent merges verified catalog identifiers into structured storefront UI car
 
 ## Related Documentation
 
-- [[service|chat-api]] — Hosting AG-UI server, workflow orchestration, and Entra ID authorization.
-- [[flow|agent-orchestration]] — End-to-end conversational routing, disambiguation, and handoff flow.
+- [[service|chat-api]] — Host AG-UI server, workflow orchestration, and Entra ID authorization.
+- [[flow|agent-orchestration]] — End-to-end conversational route, disambiguation, and handoff flow.
 - [[agent|book-catalog-researcher]] — Delegated subagent for factual catalog lookups.
 - [[agent|book-recommendation-researcher]] — Delegated subagent for preference-based shortlists.
-- [[agent|qa-agent]] — Peer specialist handling store policy and support handoffs.
-- [[agent|rating-agent]] — Remote A2A specialist handling review and rating handoffs.
+- [[agent|qa-agent]] — Peer specialist for store policy and support handoffs.
+- [[agent|rating-agent]] — Remote A2A specialist for review and rating handoffs.
 - [[container|chat-session-blob]] — Durable AG-UI session storage managed by [[service|chat-api]].
-- [[doc|arc42/08-crosscutting-concepts/005-ai-governance]] — Cross-cutting AI governance rules and standards.
+- [[doc|arc42/08-crosscutting-concepts/005-ai-governance]] — Cross-domain AI governance rules and standards.
 - [[adr|adr-bw-014-composable-ai-governance]] — Shared governance composition across AI paths.
-- [[adr|adr-002-fail-closed-pii-middleware]] — Fail-closed PII screening decision.
+- [[adr|adr-002-fail-closed-pii-middleware]] — Fail-closed PII check decision.
 - [[adr|adr-005-govern-agent-tools-per-agent]] — Per-agent default-deny tool governance.

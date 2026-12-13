@@ -24,18 +24,18 @@ sidebar:
 
 ## Overview
 
-| Property                           | Value                                                                                                                                     |
-| :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                | Catalog                                                                                                                                   |
-| **Owner Service**                  | [[service\|catalog-api]]                                                                                                                  |
-| **Protocol / Format**              | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                                                                     |
-| **Gateway Endpoint**               | `DELETE /catalog/api/v1/publishers/{id}` (service path `/api/v1/publishers/{id}`)                                                         |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)              |
-| **Idempotency / Concurrency**      | Not idempotent across retries. Repeating a completed delete returns `404 Not Found`. The endpoint does not enforce a `Request-Id` header. |
-| **Rate Limit / Caching**           | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates publisher and book caches.    |
-| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                |
+| Property                             | Value                                                                                                                                       |
+| :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Bounded Context**                  | Catalog                                                                                                                                     |
+| **Owner Service**                    | [[service\|catalog-api]]                                                                                                                    |
+| **Protocol and Format**              | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                                                                       |
+| **Gateway Endpoint**                 | `DELETE /catalog/api/v1/publishers/{id}` (service path `/api/v1/publishers/{id}`)                                                           |
+| **Authentication and Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)                |
+| **Idempotency and Concurrency**      | Not idempotent across retries. A repeat of a completed delete returns `404 Not Found`. The endpoint does not enforce a `request-id` header. |
+| **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates publisher and book cache.       |
+| **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                                  |
 
-## Request & Response Contract
+## Request and Response Contract
 
 ### Path Parameters
 
@@ -43,30 +43,30 @@ sidebar:
 | :--- | :---------------- | :------- | :----------------------------------------------------- | :------------------------------------------- |
 | `id` | `string` (`uuid`) | Yes      | Valid UUID. Must have no references from active books. | Unique identifier of the publisher to delete |
 
-## Behavior & Side Effects
+## Behavior and Side Effects
 
-- **Referential integrity guard:** Rejects deletion with `400 Bad Request` (`"Publisher has books and cannot be deleted"`) if any active (non-soft-deleted) book references the publisher.
-- **Hard delete:** Permanently removes the [[entity|publisher]] record (no soft delete). Soft-deleted books referencing the publisher have their publisher reference set to `NULL`.
-- **Cache invalidation:** Clears `catalog:publishers:v1` and invalidates `book` and `books:list` cache tags.
-- **Vector index queueing:** Database triggers enqueue any linked book IDs for asynchronous vector reconciliation by [[service|catalog-ingestion]].
+- **Referential integrity guard:** [[service|catalog-api]] rejects deletion with `400 Bad Request` (`"Publisher has books and cannot be deleted"`) if any active (non-soft-deleted) book references the publisher.
+- **Hard delete:** [[service|catalog-api]] permanently deletes the [[entity|publisher]] record (no soft delete). Soft-deleted books that reference the publisher have their publisher reference set to `NULL`.
+- **Cache invalidation:** [[service|catalog-api]] clears `catalog:publishers:v1` and invalidates `book` and `books:list` cache tags.
+- **Vector index queue:** Database triggers add any linked book IDs to the queue for asynchronous vector reconciliation by [[service|catalog-ingestion]].
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                       | Client Recovery Action                                                                      |
+| Status or Code              | Condition                                                                                       | Client Recovery Action                                                                      |
 | :-------------------------- | :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
 | `400 Bad Request`           | Publisher is still linked to one or more active books, or `{id}` is not a valid UUID            | Reassign or delete linked books first, or fix the UUID. Do not retry the unchanged request. |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                       | Acquire a valid Entra ID access token and retry                                             |
-| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write` | Request the required Entra ID app role and scopes                                           |
-| `404 Not Found`             | No publisher exists with the supplied `{id}`                                                    | Verify the UUID. Treat as already absent only if your workflow allows it.                   |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                       | Wait for the `Retry-After` interval before retrying                                         |
-| `500 Internal Server Error` | Unhandled server or database failure (`traceId` included)                                       | Inspect service logs using `traceId`                                                        |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                       | Get a valid Entra ID access token and retry.                                                |
+| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write` | Request the required Entra ID app role and scopes.                                          |
+| `404 Not Found`             | No publisher exists with the supplied `{id}`                                                    | Check the UUID. Treat as already absent only if your workflow allows it.                    |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                       | Wait for the `Retry-After` interval before a retry.                                         |
+| `500 Internal Server Error` | Unhandled server or database failure (`traceId` included)                                       | Inspect service logs with `traceId`.                                                        |
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Service overview, routing, and authorization policies.
+- [[service|catalog-api]] — Service overview, routes, and authorization policies.
 - [[entity|publisher]] — Publisher entity model.
 - [[command|CreatePublisher]] — Create a new publisher record.
-- [[command|UpdatePublisher]] — Rename an existing publisher.
+- [[command|UpdatePublisher]] — Rename a publisher.
 
 <NodeGraph />
 

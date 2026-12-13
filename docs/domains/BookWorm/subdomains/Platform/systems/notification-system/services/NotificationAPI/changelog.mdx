@@ -1,5 +1,5 @@
 ---
-createdAt: 2026-11-23
+createdAt: 2026-12-12
 badges:
   - content: Architecture change
     backgroundColor: blue
@@ -9,15 +9,19 @@ badges:
     textColor: red
 ---
 
-### 2026-11-23 — Redis Idempotency Guard & MailKit Resilience
+### 2026-12-12 — Confluent Avro and Schema Registry Migration
 
-- Added Redis-backed 24-hour integration event idempotency guards (`IIntegrationEventIdempotencyGuard`) across `[[command|PlaceOrderCommand]]`, `[[command|CompleteOrderCommand]]`, and `[[command|CancelOrderCommand]]` handlers in commit `9412e794d`.
-- Hardened MailKit SMTP client resilience and dead-letter routing to `[[channel|bookworm.{env}.notification.dead-letter-queue]]` across commits `92f2074db` and `9412e794d`.
+- Switched Kafka command consumers from CloudEvents JSON to binary Confluent Avro (`application/avro`), native Kafka headers, and Confluent Schema Registry under `TopicName` subjects ([[adr|adr-bw-027-avro-schema-registry-centralized-contracts]]).
 
-### 2026-11-19 — Stateless MailKit SMTP Migration & Outbox Retirement
+### 2026-11-23 — Redis Idempotency Guard and MailKit Resilience
 
-- Retired the PostgreSQL email outbox (`NotificationDbContext`, `Outbox`, `EmailOutboxService`) and hourly Scheduler maintenance jobs (`ResendErrorEmailIntegrationEvent`, `CleanUpSentEmailIntegrationEvent`) in commit `4cd31e716`.
-- Migrated to stateless Kafka command consumption with MailKit SMTP delivery over TLS port 587 via `[[service|sendgrid-api]]` and Polly retries, superseding [[adr|adr-002-notification-postgresql-email-outbox]], [[adr|adr-004-notification-scheduled-maintenance-boundary]], and [[adr|adr-002-durable-outbox-and-bounded-retries]].
+- Added Redis-backed 24-hour integration event idempotency guards across `[[command|PlaceOrderCommand]]`, `[[command|CompleteOrderCommand]]`, and `[[command|CancelOrderCommand]]` handlers in commit `9412e794d`.
+- Hardened MailKit SMTP client resilience and dead-letter routes to `[[channel|bookworm.{env}.notification.dead-letter-queue]]` across commits `92f2074db` and `9412e794d`.
+
+### 2026-11-19 — Stateless MailKit SMTP Migration and Outbox Retirement
+
+- Retired the PostgreSQL email outbox and hourly Scheduler maintenance jobs in commit `4cd31e716`.
+- Migrated to stateless Kafka command consumption with MailKit SMTP delivery over TLS port 587 through `[[service|sendgrid-api]]` and Polly retries, which replaced [[adr|adr-002-notification-postgresql-email-outbox]], [[adr|adr-004-notification-scheduled-maintenance-boundary]], and [[adr|adr-002-durable-outbox-and-bounded-retries]].
 
 ### 2026-05-07 — WolverineFx Event Bus Migration
 

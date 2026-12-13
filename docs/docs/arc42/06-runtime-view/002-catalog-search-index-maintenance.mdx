@@ -9,9 +9,9 @@ badges:
     textColor: purple
 ---
 
-Catalog API records revisions to authoritative book data, while scheduled work refreshes the derived search index in bounded batches. The search index may lag catalog changes but must never overwrite a newer revision.
+Catalog API records revisions to authoritative book data, and scheduled work refreshes the derived search index in bounded batches. The search index can lag catalog changes, but it must never overwrite a newer revision.
 
-## Purpose & Trigger
+## Purpose and Trigger
 
 The flow keeps the semantic search index aligned with book creations, updates, and removals. It starts from a catalog data change or a scheduled batch trigger.
 
@@ -23,24 +23,24 @@ _Catalog Search Index Refresh_
 
 ## Step-by-Step Walkthrough
 
-1. Catalog API commits a book change synchronously and records a pending revision for indexing.
+1. Catalog API commits a book change synchronously and records a pending revision for the index.
 2. PostgreSQL stores the pending work with the latest revision for the affected book.
 3. Scheduler periodically publishes an asynchronous batch trigger to Kafka.
-4. Catalog Ingestion receives the trigger and attempts exclusive access to the catalog batch.
-5. If another run owns the batch or no work is pending, the run exits without changing data.
+4. Catalog Ingestion gets the trigger and tries to take exclusive access to the catalog batch.
+5. If another run owns the batch or no work is pending, the run exits with no data change.
 6. Otherwise, Catalog Ingestion reads at most 200 revisions and synchronously requests embeddings from Microsoft Foundry for active books.
 7. Catalog Ingestion upserts active vectors and removes vectors for removed or missing books in Qdrant.
-8. It acknowledges a revision only when it still matches the revision processed, preserving later edits for the next batch.
+8. It acknowledges a revision only when it still matches the processed revision. This keeps later edits for the next batch.
 
-## Error Handling & Edge Cases
+## Error Handling and Edge Cases
 
 - Lock contention and an empty queue are successful no-op outcomes.
 - An embedding or search-index failure leaves pending revisions unchanged and releases exclusive access.
-- The acknowledgement is revision-safe, so an edit made during processing is not lost.
-- Kafka redelivery may start another batch, but the exclusive lock prevents overlapping processing.
+- The acknowledgement is revision-safe, so an edit made during the batch run is not lost.
+- Kafka redelivery can start another batch, but the exclusive lock prevents two runs at the same time.
 
-## Quality & Consistency Notes
+## Quality and Consistency Notes
 
-- Catalog state is authoritative. Qdrant holds derived data and may lag by up to one scheduled interval plus processing time.
-- Batch size and scheduling bound the amount of concurrent embedding and search-index work.
-- Revision matching provides eventual consistency without overwriting a newer catalog change.
+- Catalog state is authoritative. Qdrant holds derived data and can lag by up to one scheduled interval plus batch time.
+- Batch size and schedule rules limit concurrent embedding and search-index work.
+- Revision matching gives eventual consistency and does not overwrite a newer catalog change.

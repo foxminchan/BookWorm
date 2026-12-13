@@ -1,8 +1,8 @@
 ---
 id: adr-002-fail-closed-pii-middleware
-name: "ADR-002: Apply PII filtering to agent input and output"
+name: "ADR-002: Apply PII filter to agent input and output"
 version: 1.0.0
-summary: Chat agents use Presidio middleware to analyze and anonymize sensitive text, and privacy-processing failures are not bypassed.
+summary: Chat agents use Presidio middleware to analyze and anonymize sensitive text, and privacy-check failures are not bypassed.
 status: accepted
 date: 2026-11-04
 owners:
@@ -28,42 +28,42 @@ badges:
     textColor: red
 ---
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-Customer conversations can contain personally identifiable information (PII). Sending unfiltered customer text to an AI model—or returning unfiltered model output to a caller—risks exposing sensitive values beyond the intended processing boundary.
+Customer conversations can contain personally identifiable information (PII). Unfiltered customer text sent to an AI model—or unfiltered model output returned to a caller—risks exposure of sensitive values beyond the intended boundary.
 
-Filtering only incoming requests leaves sensitive response content unprotected. Filtering only final answers sends unredacted input to the AI model. BookWorm needed a consistent, bidirectional privacy boundary across all conversational assistants.
+Checks on only incoming requests leave sensitive response content unprotected. Checks on only final answers send unredacted input to the AI model. BookWorm needed a consistent, bidirectional privacy boundary across all conversational assistants.
 
 ## 2. Business Value
 
 - **Bidirectional data protection**: Screens and anonymizes personal information both before text reaches an AI model and before replies return to the customer.
-- **Uniform enforcement across all assistants**: Ensures primary specialists and delegated research assistants all follow the same application-level privacy control without relying on prompt instructions alone.
-- **Fail-safe privacy posture**: Guarantees that privacy screening is never silently skipped if the privacy service experiences an outage or configuration error.
+- **Uniform enforcement across all assistants**: Makes sure primary specialists and delegated research assistants all follow the same application-level privacy control instead of prompt instructions alone.
+- **Fail-safe privacy posture**: Guarantees that privacy checks are never silently skipped if the privacy service has an outage or configuration error.
 
 ## 3. How It Works
 
-1. **Universal coverage**: All five Chat assistants—primary specialists and delegated researchers alike—route every non-empty interaction through a shared privacy screening step.
-2. **Analyze and anonymize**: The screening step runs before text goes to an AI model, and again before [[service|chat-api]] returns generated output. It analyzes the text for personal information and anonymizes any sensitive values found.
-3. **Hold streamed replies until checked**: When an assistant generates a streamed reply, the middleware holds the output until privacy screening finishes. It then releases the full reply.
-4. **Fail closed on errors**: If privacy screening fails for any reason, the middleware stops the request instead of allowing unfiltered text through.
+1. **Universal coverage**: All five Chat assistants—primary specialists and delegated researchers alike—route every non-empty interaction through a shared privacy check step.
+2. **Analyze and anonymize**: The check step runs before text goes to an AI model, and again before [[service|chat-api]] returns generated output. It analyzes the text for personal information and anonymizes any sensitive values found.
+3. **Hold streamed replies until checked**: When an assistant generates a streamed reply, the middleware holds the output until privacy checks finish. It then releases the full reply.
+4. **Fail closed on errors**: If privacy checks fail for any reason, the middleware stops the request instead of a bypass with unfiltered text.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
-- **Privacy assurance vs. availability (Fail-closed)**: Requests stop when privacy processing fails. The availability and configuration of the privacy service therefore govern whether chat requests complete. Failing open preserves uptime during an outage, but defeats the privacy boundary when its dependency is unhealthy.
-- **Bidirectional filtering vs. latency and streaming**: Screening both inputs and outputs adds processing calls. Holding streamed responses until output screening finishes also delays delivery to the caller.
-- **Defense in depth, not a silver bullet**: Automated detection and anonymization cannot guarantee that the service recognizes every sensitive value or prevents reidentification. Callers and agents must still practice data minimization.
-- **Delegated assistant discipline**: Future or modified delegated researchers must continue using the shared wrapped client path. This keeps subagent model calls behind input and output filtering.
+- **Privacy assurance vs. availability (Fail-closed)**: Requests stop when privacy checks fail. So the availability and configuration of the privacy service govern whether chat requests complete. Fail-open behavior preserves uptime during an outage, but defeats the privacy boundary when its dependency is unhealthy.
+- **Bidirectional checks vs. latency and stream delivery**: Checks on both inputs and outputs add calls. Held stream responses until output checks finish also delay delivery to the caller.
+- **Defense in depth, not a silver bullet**: Automated detection and anonymization cannot guarantee that the service finds every sensitive value or prevents reidentification. Callers and agents must still practice data minimization.
+- **Delegated assistant discipline**: Future or modified delegated researchers must continue to use the shared wrapped client path. This keeps subagent model calls behind input and output checks.
 
 ### Alternatives Considered
 
-- **Fail open when privacy processing is unavailable**: This option preserves response availability during an outage. However, it exposes unfiltered input to the model or unfiltered output to the caller.
-- **Filter only input or only output**: Leaves either the AI model or the caller exposed to unprotected sensitive text.
-- **Rely only on agent instructions**: Prompt guidance cannot enforce a consistent application-level processing boundary across registered assistants.
+- **Fail open when privacy checks are unavailable**: This option preserves response availability during an outage. However, it exposes unfiltered input to the model or unfiltered output to the caller.
+- **Check only input or only output**: Leaves either the AI model or the caller exposed to unprotected sensitive text.
+- **Rely only on agent instructions**: Prompt guidance cannot enforce a consistent application-level boundary across registered assistants.
 
 ## 5. Technical Reference
 
 - **Decision status**: `accepted` (`2026-11-04`)
 - **Coverage**: All five Chat agents use the shared PII middleware, either registered directly or through the Book Agent's wrapped client inherited by its delegated researchers.
-- **Privacy service integration**: For non-empty text, the middleware calls [[service|presidio-api]] in [[system|data-privacy]] to analyze content via [[command|AnalyzeText]]. When [[service|presidio-api]] detects PII, the middleware anonymizes it via [[command|AnonymizeText]].
-- **Execution behavior**: Applies symmetrically to model input and output. The middleware buffers streaming output until output filtering completes, then emits it. Failures propagate (fail-closed) instead of bypassing privacy processing.
+- **Privacy service integration**: For non-empty text, the middleware calls [[service|presidio-api]] in [[system|data-privacy]] to analyze content through [[command|AnalyzeText]]. When [[service|presidio-api]] detects PII, the middleware anonymizes it through [[command|AnonymizeText]].
+- **Run behavior**: Applies symmetrically to model input and output. The middleware buffers stream output until output checks finish, then sends it. Failures stop the turn (fail-closed) instead of a privacy bypass.
 - **Scope note**: Governs the shared model-call middleware. It does not imply 100% detection recall or irreversibility of anonymized text.

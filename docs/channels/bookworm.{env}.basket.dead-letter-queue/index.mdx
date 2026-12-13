@@ -33,42 +33,44 @@ protocols:
   - kafka
 ---
 
-## Purpose & Scope
+## Purpose and Scope
 
-This dead-letter channel captures failed checkout cleanup commands that [[service|basket-api]] could not process. Messages arrive here after [[service|basket-api]] exhausts bounded transient retries, such as for Redis connectivity or timeout errors. Messages also arrive here immediately when a record fails deserialization or schema validation as a poison message.
+This dead-letter channel captures failed checkout cleanup commands that [[service|basket-api]] could not process. Messages arrive here after [[service|basket-api]] exhausts bounded transient retries, such as for Redis connection or timeout errors. Messages also arrive here immediately when a record fails deserialization or schema validation as a poison message.
 
 ## DLQ Profile
 
-| Property                          | Value                                                                                           |
-| :-------------------------------- | :---------------------------------------------------------------------------------------------- |
-| **Owning Service**                | [[service\|basket-api]]                                                                         |
-| **Address Pattern**               | `bookworm.{env}.basket.dead-letter-queue`                                                       |
-| **Upstream Source Channels**      | [[channel\|bookworm.&#123;env&#125;.finance.place-order]]                                       |
-| **Routing Triggers**              | Exhausted transient retries (storage/network faults) or immediate poison/deserialization errors |
-| **Retention / Inspection Window** | Governed by Kafka broker retention policy. Inspect and triage before broker expiry.             |
-| **Replay Safety**                 | Idempotent if the basket is already deleted. Verify order and basket state first.               |
+| Property                            | Value                                                                                        |
+| :---------------------------------- | :------------------------------------------------------------------------------------------- |
+| **Owning Service**                  | [[service\|basket-api]]                                                                      |
+| **Address Pattern**                 | `bookworm.{env}.basket.dead-letter-queue`                                                    |
+| **Upstream Source Channels**        | [[channel\|bookworm.&#123;env&#125;.finance.place-order]]                                    |
+| **Routing Triggers**                | Exhausted transient retries (storage or network faults) or immediate poison or schema errors |
+| **Retention and Inspection Window** | Kafka broker retention policy governs retention. Inspect and triage records before expiry.   |
+| **Replay Safety**                   | Idempotent if the basket is already deleted. Check order and basket state first.             |
 
-## Triage & Replay Guardrails
+## Triage and Replay Guardrails
 
 :::warning
-Before replaying any record from this DLQ:
+Before you replay any record from this DLQ:
 
-1. Verify that the order still exists. Check whether [[service|order-orchestration]] completed or compensated the checkout saga.
-2. Confirm that Redis basket storage is healthy. Check whether [[service|basket-api]] already removed the target basket.
-3. Isolate permanent schema or deserialization errors rather than replaying poison records.
-4. **Replay only to [[service|basket-api]].** Never replay to [[channel|bookworm.&#123;env&#125;.finance.place-order]], because [[service|notification-api]] also consumes it and would send duplicate order emails.
+1. Check if the order still exists.
+2. Check if [[service|order-orchestration]] completed or compensated the checkout saga.
+3. Check if Redis basket storage is healthy.
+4. Check if [[service|basket-api]] already deleted the target basket.
+5. Isolate permanent schema or deserialization errors, and do not replay poison records.
+6. **Replay only to [[service|basket-api]].** Never replay to [[channel|bookworm.&#123;env&#125;.finance.place-order]], because [[service|notification-api]] also consumes that topic and would send duplicate order emails.
 
 Follow the operational triage procedures in [[doc|operational/003-incident-response-and-runbooks]].
 :::
 
-<Accordion title="Retention, Correlation & Consumer Isolation">
+<Accordion title="Retention, Correlation, and Consumer Isolation">
 
-- **Preserved metadata:** Records retain the raw failed records, native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`), `orderId` Kafka partition key, and failure diagnostic headers (error reason, timestamp, and attempt count).
-- **Cross-consumer isolation:** [[service|notification-api]] failures on the same upstream topic route separately to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
+- **Preserved metadata:** Records keep the raw failed records, native Kafka headers (`message-type`, `traceparent`, `request-id`, `x-user-id`), `orderId` Kafka partition key, and failure diagnostic headers (error reason, timestamp, and try count).
+- **Cross-consumer isolation:** Failures in [[service|notification-api]] on the same upstream topic route separately to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
 
 </Accordion>
 
-## Channel Details & Visualization
+## Channel Details and Visualization
 
 <ChannelInformation />
 

@@ -1,0 +1,118 @@
+---
+title: Schema Registry Governance and Avro Evolution
+summary: CLI-first runbook for Confluent Schema Registry compatibility checks, staging and production subject registration, and safe schema rollback.
+owners:
+  - platform-engineering-team
+badges:
+  - content: SRE / Operations
+    backgroundColor: red
+    textColor: red
+---
+
+Use this runbook before you deploy asynchronous contract changes to `Staging` or `Production`. Automatic schema registration runs only in `Development`. Non-development environments reject unregistered `{topic}-value` subjects at publish time.
+
+<Admonition type="warning" title="Automatic Registration Boundary">
+	[[service|catalog-api]], [[service|basket-api]], [[service|order-api]], [[service|rating-api]],
+	[[service|notification-api]], [[service|scheduler-service]], [[service|order-orchestration]], and
+	[[service|catalog-ingestion]] disable automatic registration outside `Development`. Register every
+	updated `.avsc` schema before you deploy producers or consumers.
+</Admonition>
+
+## Pre-Flight Check
+
+Set the target Confluent Schema Registry URL and inspect the active global compatibility mode:
+
+```bash
+export SCHEMA_REGISTRY_URL="https://<SCHEMA_REGISTRY_HOST>"
+
+curl -sS "${SCHEMA_REGISTRY_URL}/config"
+curl -sS "${SCHEMA_REGISTRY_URL}/subjects"
+```
+
+BookWorm uses the `TopicName` subject strategy. Each Kafka topic maps to a `{topic}-value` subject.
+
+## Governance Procedure
+
+<Steps>
+<Step title="Verify schema compatibility">
+
+Test the candidate `.avsc` file against the latest registered version for `<TOPIC>`:
+
+```bash
+jq -n --rawfile schema "<SCHEMA_FILE>.avsc" '{schema: $schema}' \
+  | curl -sS -X POST \
+      -H "Content-Type: application/vnd.schemaregistry.v1+json" \
+      --data @- \
+      "${SCHEMA_REGISTRY_URL}/compatibility/subjects/<TOPIC>-value/versions/latest"
+```
+
+Confirm that the response returns `{"is_compatible":true}`. If it returns `false`, stop and fix the Avro contract.
+
+</Step>
+
+<Step title="Register the schema in Staging or Production">
+
+Register the validated `.avsc` payload under the `{topic}-value` subject:
+
+```bash
+jq -n --rawfile schema "<SCHEMA_FILE>.avsc" '{schema: $schema}' \
+  | curl -sS -X POST \
+      -H "Content-Type: application/vnd.schemaregistry.v1+json" \
+      --data @- \
+      "${SCHEMA_REGISTRY_URL}/subjects/<TOPIC>-value/versions"
+```
+
+Record the returned schema `id`. Verify that the new version appears under `/subjects/<TOPIC>-value/versions`.
+
+</Step>
+
+<Step title="Confirm service consumer readiness">
+
+Deploy consumers before producers when you add optional fields with Avro defaults. Verify that the active revision starts without deserialization errors:
+
+```bash
+az containerapp logs show \
+  --name "<APP_NAME>" \
+  --resource-group "<RESOURCE_GROUP>" \
+  --type console \
+  --tail 50
+```
+
+</Step>
+
+<Step title="Roll back an incompatible registration">
+
+If a newly registered version causes serialization failures, check the registered versions first:
+
+```bash
+curl -sS "${SCHEMA_REGISTRY_URL}/subjects/<TOPIC>-value/versions"
+curl -sS "${SCHEMA_REGISTRY_URL}/subjects/<TOPIC>-value/versions/<BAD_VERSION>"
+```
+
+Roll back the producer Container App revision first with [[doc|operational/001-azure-deployment-guide]]. Then soft-delete the bad schema version:
+
+```bash
+curl -sS -X DELETE "${SCHEMA_REGISTRY_URL}/subjects/<TOPIC>-value/versions/<BAD_VERSION>"
+```
+
+Keep soft-deleted versions out of production use until you permanently purge them during a maintenance window.
+
+</Step>
+</Steps>
+
+## Subject Inventory by Service
+
+| Service                          | Primary Published Subjects                                                                                                             | Owner                               |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------- |
+| [[service\|order-api]]           | `bookworm.{env}.ordering.user-checked-out-value`, `bookworm.{env}.ordering.order-status-change-to-complete-value`                      | [[team\|commerce-fulfillment-team]] |
+| [[service\|order-orchestration]] | `bookworm.{env}.finance.place-order-value`, `bookworm.{env}.finance.complete-order-value`, `bookworm.{env}.finance.cancel-order-value` | [[team\|commerce-fulfillment-team]] |
+| [[service\|basket-api]]          | `bookworm.{env}.basket.delete-complete-value`, `bookworm.{env}.basket.delete-failed-value`                                             | [[team\|commerce-fulfillment-team]] |
+| [[service\|rating-api]]          | `bookworm.{env}.rating.feedback-create-value`, `bookworm.{env}.rating.feedback-delete-value`                                           | [[team\|catalog-experience-team]]   |
+| [[service\|catalog-api]]         | `bookworm.{env}.catalog.book-update-rating-failed-value`                                                                               | [[team\|catalog-experience-team]]   |
+| [[service\|scheduler-service]]   | `scheduler.process-vector-batch-value`                                                                                                 | [[team\|platform-engineering-team]] |
+
+## Related Documentation
+
+- [[adr|adr-bw-027-avro-schema-registry-centralized-contracts]] — Confluent Avro and Schema Registry decision record.
+- [[doc|operational/010-avro-dlq-inspection-and-safe-replay]] — Inspect binary Avro dead-letter payloads and replay messages.
+- [[doc|development/010-centralized-avro-contracts-workflow]] — Developer guide for contract evolution and testing.

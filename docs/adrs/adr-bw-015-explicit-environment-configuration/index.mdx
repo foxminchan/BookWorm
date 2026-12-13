@@ -19,45 +19,42 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                                                               |
+| :--------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                                                            |
+| **Date**               | 2026-11-07                                                                                                                                          |
+| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                 |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                |
+| **Related ADRs**       | [[adr\|adr-bw-003-aspire-shared-service-defaults]], [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-013-opentelemetry-observability]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|platform-engineering-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-003-aspire-shared-service-defaults]], [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-013-opentelemetry-observability]] |
-
-## Context & Problem Statement
-
-BookWorm runs locally under Aspire orchestration using emulators (Mailpit, Azurite, and local Kafka, Cosmos, and Redis). It deploys to Azure Container Apps using managed services (Confluent Cloud, SendGrid, Azure Managed Redis, Cosmos DB, and Entra ID). Hardcoding environment assumptions into logical architecture docs or treating local emulators as production-equivalent creates operational blind spots.
+[[domain|bookworm]] runs locally under Aspire orchestration with emulators (Mailpit, Azurite, and local Kafka, Cosmos, and Redis). It deploys to Azure Container Apps with managed services (Confluent Cloud, SendGrid, Azure Managed Redis, Cosmos DB, and Entra ID). If teams hardcode environment assumptions in logical architecture docs or treat local emulators as production-equivalent, they create operational blind spots.
 
 ## Decision Drivers
 
-- **Operational accuracy:** Distinguish local emulator behavior from managed production SLAs and security.
-- **Portability:** Keep business contracts identical across environments.
-- **Release safety:** Make environment-specific parameters explicit and verifiable before promotion.
+- **Operational accuracy:** Teams separate local emulator behavior from managed production SLAs and security.
+- **Portability:** Business contracts stay identical across environments.
+- **Release safety:** Teams make environment parameters explicit and check them before promotion.
 
 ## Options Considered
 
-| Option                                                             | Pros                                                                       | Cons                                                            |
-| :----------------------------------------------------------------- | :------------------------------------------------------------------------- | :-------------------------------------------------------------- |
-| **Separate logical architecture from explicit environment config** | Simple local development, managed production services, and stable diagrams | Environment overrides must be maintained and verified           |
-| **Treat local Aspire setup as production**                         | Single config to document                                                  | Local emulators lack production durability, RBAC, and scaling   |
-| **Identical settings in all environments**                         | Fewer config knobs                                                         | Hides critical security, sampling, and scaling differences      |
-| **Embed live hosting details into logical ADRs**                   | Concrete hosting specs                                                     | Routine infra changes invalidate logical architecture decisions |
+| Option                                                             | Pros                                                                            | Cons                                                             |
+| :----------------------------------------------------------------- | :------------------------------------------------------------------------------ | :--------------------------------------------------------------- |
+| **Separate logical architecture from explicit environment config** | Simple local setup, managed production services, and stable architecture views. | Teams must maintain and check environment overrides.             |
+| **Treat local Aspire setup as production**                         | Single config to document.                                                      | Local emulators lack production durability, RBAC, and scale.     |
+| **Identical settings in all environments**                         | Fewer config knobs.                                                             | Hides critical security, sample rate, and scale differences.     |
+| **Embed live host details into logical ADRs**                      | Concrete host specs.                                                            | Routine infra changes invalidate logical architecture decisions. |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Keep logical service and contract architecture separate from explicit environment configuration. Local environments use lightweight emulators, while staging and production environments use managed Azure services, Entra ID RBAC, and environment-tuned observability.
+**Chosen Option:** Keep logical service and contract architecture separate from explicit environment configuration. Local environments use lightweight emulators. Stage and production environments use managed Azure services, Entra ID RBAC, and environment-tuned observability.
 
-- **Positive:** Logical architecture stays stable while environment-specific differences remain transparent and auditable.
-- **Negative:** Promotion pipelines must validate environment parameters, RBAC, and health endpoints per target.
+- **Positive:** Logical architecture stays stable while environment differences stay transparent and auditable.
+- **Negative:** Promotion pipelines must check environment parameters, RBAC, and health endpoints per target.
 
 ### Compliance Criteria
 
-- Service contracts and business logic must not branch on hardcoded environment names where configuration parameters suffice.
+- Service contracts and business logic must not branch on hardcoded environment names when configuration parameters suffice.
 - Services must disable development-only endpoints (such as unauthenticated health and scalar helpers) in production.
-- Teams must inject secrets and connection strings via user secrets locally and Key Vault or Managed Identity in Azure. Never commit secrets.
+- Teams must inject secrets and connection strings through user secrets locally and Key Vault or Managed Identity in Azure. Never commit secrets.

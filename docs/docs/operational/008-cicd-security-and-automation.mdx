@@ -9,40 +9,40 @@ badges:
     textColor: amber
 ---
 
-Use this guide to inspect automated quality gates and verify supply-chain security attestations. It also covers GitHub CLI (`gh`) pipeline troubleshooting. For local test execution and contract pairs, see [[doc|development/008-testing-matrix]].
+Use this guide to inspect automated quality gates and check supply-chain security attestations. It also covers GitHub CLI (`gh`) pipeline troubleshooting. For local test runs and contract pairs, read [[doc|development/008-testing-matrix]].
 
-## Pipeline & Quality Gates Matrix
+## Pipeline and Quality Gates Matrix
 
-| Pipeline                 | Trigger                                                                | Blocking vs. Advisory | Scope & Artifacts                                                                                                                                                        |
-| :----------------------- | :--------------------------------------------------------------------- | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pull Request Validation  | Pull requests touching backend, frontend, build, or workflow paths     | Blocking              | Path-filtered backend style/format/analyzers, contract tests, frontend CI, workflow/script linting (`shellcheck`), dependency snapshot submission, and dependency review |
-| Backend CI               | Push to `main` (backend paths) or manual dispatch                      | Blocking              | Formatting, code style, Roslyn analyzers, plus Release build and full unit/contract tests on manual dispatch                                                             |
-| Frontend CI              | Push to `main` (frontend paths) or manual dispatch                     | Blocking              | Turborepo boundary gates, type analysis, linting, affected builds, coverage, and mocked Playwright E2E matrix                                                            |
-| SonarQube Analysis       | Push to `main` or pull requests touching code, tests, or build configs | Blocking              | Frontend coverage, Release build, full unit/architecture/Pact suites, SonarCloud scan, and Allure reports                                                                |
-| Security Analysis (SAST) | Push to `main`, pull requests (non-docs), weekly schedule, or dispatch | Blocking (SARIF gate) | CodeQL analysis (`csharp`, `javascript-typescript`), dependency submission, and CycloneDX SBOM attestation                                                               |
-| Supply Chain Security    | Push to `main`, weekly schedule, release creation, or manual dispatch  | Advisory / Release    | OpenSSF Scorecard SARIF upload (`main`/schedule) and SLSA Level 3 provenance generation on releases                                                                      |
-| Documentation            | Push/PR touching documentation, or post-CI completion on `main`        | Blocking on PR        | EventCatalog lint, Prettier formatting, architecture fitness, static build, and GitHub Pages deployment                                                                  |
-| AppHost CD               | Manual dispatch with target environment, cache, and log-level inputs   | Manual (serialized)   | OIDC Azure login, environment validation, and Aspire Container Apps deployment (uploads CLI logs on failure)                                                             |
-| Release                  | Manual dispatch with semantic version and prerelease flags             | Manual (serialized)   | Version validation, source archive with SHA-256 digest, build provenance attestation, and GitHub Release                                                                 |
+| Pipeline                 | Trigger                                                                  | Block Mode            | Scope and Artifacts                                                                                                                                                             |
+| :----------------------- | :----------------------------------------------------------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pull Request Validation  | Pull requests that touch backend, frontend, build, or workflow paths     | Blocking              | Path-filtered backend style, format, and analyzers, contract tests, frontend CI, workflow and script lint (`shellcheck`), dependency snapshot submission, and dependency review |
+| Backend CI               | Push to `main` (backend paths) or manual dispatch                        | Blocking              | Format, code style, Roslyn analyzers, plus Release build and full unit and contract tests on manual dispatch                                                                    |
+| Frontend CI              | Push to `main` (frontend paths) or manual dispatch                       | Blocking              | Turborepo boundary gates, type analysis, lint, affected builds, coverage, and mocked Playwright E2E matrix                                                                      |
+| SonarQube Analysis       | Push to `main` or pull requests that touch code, tests, or build configs | Blocking              | Frontend coverage, Release build, full unit, architecture, and Pact suites, SonarCloud scan, and Allure reports                                                                 |
+| Security Analysis (SAST) | Push to `main`, pull requests (non-docs), weekly schedule, or dispatch   | Blocking (SARIF gate) | CodeQL analysis (`csharp`, `javascript-typescript`), dependency submission, and CycloneDX SBOM attestation                                                                      |
+| Supply Chain Security    | Push to `main`, weekly schedule, release creation, or manual dispatch    | Advisory or Release   | OpenSSF Scorecard SARIF upload (`main` or schedule) and SLSA Level 3 provenance generation on releases                                                                          |
+| Documentation            | Push or PR that touches documentation, or post-CI completion on `main`   | Blocking on PR        | EventCatalog lint, Prettier format, architecture fitness, static build, and GitHub Pages deployment                                                                             |
+| AppHost CD               | Manual dispatch with target environment, cache, and log-level inputs     | Manual (serialized)   | OIDC Azure sign-in, environment checks, and Aspire Container Apps deployment (uploads CLI logs on failure)                                                                      |
+| Release                  | Manual dispatch with semantic version and prerelease flags               | Manual (serialized)   | Version checks, source archive with SHA-256 digest, build provenance attestation, and GitHub Release                                                                            |
 
-## Security & Supply-Chain Guardrails
+## Security and Supply-Chain Guardrails
 
-BookWorm enforces defense-in-depth across source analysis, third-party dependencies, and workflow execution:
+BookWorm enforces defense-in-depth across source analysis, third-party dependencies, and workflow runs:
 
-- **Static application security testing (CodeQL):** Scans C# (manual Release build) and JavaScript/TypeScript on every code push and pull request, plus weekly `security-extended` scans. Results publish as SARIF to GitHub Code Scanning.
-- **Static quality & coverage gate (SonarCloud):** Runs the full backend unit, architecture, and Pact contract suites alongside frontend coverage. It then publishes SonarCloud Quality Gate status signals on pull requests.
-- **Dependency review & licensing:** Pull requests fail immediately on high-severity vulnerabilities across runtime and development scopes. They also fail on non-approved SPDX licenses (MIT-compatible allow-list with explicit exceptions) and OpenSSF Scorecard warnings below level 3.
-- **Pinned workflow actions:** All third-party GitHub Actions are locked to resolved SHA-1 commits, repository IDs, and transitive dependencies in the actions lockfile.
-- **SBOM & SLSA Level 3 provenance:** Pushes to `main` generate and attest a CycloneDX SBOM via Trivy. Releases generate signed build provenance and SLSA Level 3 attestations.
-- **Least-privilege tokens & OIDC:** Top-level workflow permissions default to empty (`{}`), checkouts disable persisted credentials, and Azure deployments authenticate via federated OIDC rather than static secrets.
+- **Static application security tests (CodeQL):** Scans C# (manual Release build) and JavaScript or TypeScript on every code push and pull request, plus weekly `security-extended` scans. Results publish as SARIF to GitHub Code Scan.
+- **Static quality and coverage gate (SonarCloud):** Runs the full backend unit, architecture, and Pact contract suites alongside frontend coverage. It then publishes SonarCloud Quality Gate status signals on pull requests.
+- **Dependency review and licenses:** Pull requests fail immediately on high-severity vulnerabilities across runtime and development scopes. They also fail on non-approved SPDX licenses (MIT-compatible allow-list with explicit exceptions) and OpenSSF Scorecard warnings below level 3.
+- **Pinned workflow actions:** The repository locks all third-party GitHub Actions to resolved SHA-1 commits, repository IDs, and transitive dependencies in the actions lockfile.
+- **SBOM and SLSA Level 3 provenance:** Pushes to `main` generate and attest a CycloneDX SBOM with Trivy. Releases generate signed build provenance and SLSA Level 3 attestations.
+- **Least-privilege tokens and OIDC:** Top-level workflow permissions default to empty (`{}`), checkouts disable persisted credentials, and Azure deployments authenticate with federated OIDC instead of static secrets.
 
 :::warning
-**Security Escalation Policy:** Never bypass or weaken a failing CodeQL, Dependency Review, SonarCloud, or actions-lock gate to unblock a merge. Escalate high-severity advisories, license exceptions, or unexpected action SHA drift to [[team|platform-engineering-team]] before overriding branch protection.
+**Security Escalation Policy:** Never bypass or weaken a failing CodeQL, Dependency Review, SonarCloud, or actions-lock gate to unblock a merge. Escalate high-severity advisories, license exceptions, or unexpected action SHA drift to [[team|platform-engineering-team]] before you override branch protection.
 :::
 
-## Operator Verification & Troubleshooting
+## Operator Check and Troubleshooting
 
-Use the GitHub CLI (`gh`) to inspect recent workflow runs, download diagnostic artifacts, and verify security attestations:
+Use the GitHub CLI (`gh`) to inspect recent workflow runs, download diagnostic artifacts, and check security attestations:
 
 ```bash
 # 1. List recent workflow runs and filter by status
@@ -62,28 +62,28 @@ gh attestation verify "<ARCHIVE_FILE>" --owner "foxminchan"
 
 <Accordion title="PR blocked by Dependency Review or license gate">
 
-- **Likely Cause:** A newly added or bumped NuGet/Bun dependency introduces a high-severity advisory or a non-allow-listed SPDX license.
-- **Exact Fix:** Inspect the `dependency-review` job summary via `gh run view "<RUN_ID>" --log-failed`. Upgrade to a patched version or request a documented license exception from [[team|platform-engineering-team]].
+- **Likely Cause:** A newly added or bumped NuGet or Bun dependency adds a high-severity advisory or a non-allow-listed SPDX license.
+- **Exact Fix:** Inspect the `dependency-review` job summary with `gh run view "<RUN_ID>" --log-failed`. Upgrade to a patched version or request a documented license exception from [[team|platform-engineering-team]].
 
 </Accordion>
 
-<Accordion title="SonarQube Analysis fails before scanning">
+<Accordion title="SonarQube Analysis fails before scan">
 
 - **Likely Cause:** A unit, architecture, or Pact contract test failed, or frontend coverage artifacts failed to upload.
-- **Exact Fix:** Reproduce locally with `mise run test` and `bun run test:coverage` in the frontend workspace. Fix the failing test or contract mismatch before re-running CI.
+- **Exact Fix:** Reproduce locally with `mise run test` and `bun run test:coverage` in the frontend workspace. Fix the failing test or contract mismatch before you rerun CI.
 
 </Accordion>
 
 <Accordion title="Actions lockfile or workflow validation failure">
 
-- **Likely Cause:** A workflow action version changed without updating the pinned SHA-1 lockfile.
-- **Exact Fix:** Refresh action locks with `gh actions-lock` before pushing.
+- **Likely Cause:** A workflow action version changed without an update to the pinned SHA-1 lockfile.
+- **Exact Fix:** Refresh action locks with `gh actions-lock` before you push.
 
 </Accordion>
 
 <Accordion title="AppHost CD deployment fails during Azure rollout">
 
 - **Likely Cause:** Expired or misconfigured Azure OIDC federated credentials, invalid environment inputs, or transient Container Apps provisioning errors.
-- **Exact Fix:** Download the `aspire-cli-logs-<ENV>` artifact from the failed run using `gh run download` and follow [[doc|operational/001-azure-deployment-guide]].
+- **Exact Fix:** Download the `aspire-cli-logs-<ENV>` artifact from the failed run with `gh run download` and follow [[doc|operational/001-azure-deployment-guide]].
 
 </Accordion>

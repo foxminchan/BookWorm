@@ -9,35 +9,35 @@ badges:
     textColor: teal
 ---
 
-Use this roadmap to move from orientation to a small, reviewed contribution. It points to the right guide for each task instead of repeating setup, testing, or review instructions.
+Use this roadmap to move from orientation to a small, reviewed contribution. The roadmap points to the right guide for each task instead of duplicating setup, test, or review instructions.
 
 _Developer Onboarding Path_
 
 <MermaidFileLoader file="mermaids/001-developer-onboarding-diagram-1.mmd" />
 
-## Day 1: orient and verify
+## Day 1: orient and check
 
-1. Read this roadmap, then skim [[doc|arc42/01-introduction-and-goals/001-introduction]].
-2. To run BookWorm immediately, follow [[doc|development/000-local-quickstart]]. For a more deliberate environment setup, use [[doc|development/002-getting-started]] instead.
-3. Identify the service or frontend that owns the behavior you want to understand. Keep changes inside that boundary and follow [[doc|development/004-engineering-standards]].
-4. Verify one local application endpoint and one relevant suite before changing code. Use [[doc|development/007-troubleshoot-local-dev]] if setup blocks you.
+1. Read this roadmap, then read [[doc|arc42/01-introduction-and-goals/001-introduction]].
+2. To run BookWorm immediately, follow [[doc|development/000-local-quickstart]]. For a more deliberate environment setup, use [[doc|development/002-getting-started]].
+3. Identify the service or frontend that owns the behavior you want to understand. Keep changes inside that boundary. Follow [[doc|development/004-engineering-standards]].
+4. Check one local application endpoint and one relevant test suite before you change code. If setup blocks you, use [[doc|development/007-troubleshoot-local-dev]].
 
-| Milestone            | Evidence                                                                        |
-| :------------------- | :------------------------------------------------------------------------------ |
-| Workspace ready      | The required tools are available and dependencies are restored.                 |
-| Application verified | The Aspire dashboard is reachable and the public application endpoint responds. |
-| Change identified    | You can name the owning business capability and the behavior to change.         |
+| Milestone           | Evidence                                                                        |
+| :------------------ | :------------------------------------------------------------------------------ |
+| Workspace ready     | The required tools are available and dependencies are restored.                 |
+| Application checked | The Aspire dashboard is reachable and the public application endpoint responds. |
+| Change identified   | You can name the owning business capability and the behavior to change.         |
 
 ## Week 1: learn the contribution loop
 
-| Focus                      | Read or do                                                                                                                          |
-| :------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
-| Architecture and ownership | Follow the system introduction and trace one request or event across its owning boundaries.                                         |
-| Daily workflow             | Use [[doc\|development/003-development-workflow]] for branches, focused changes, formatting, and synchronization.                   |
-| Quality expectations       | Review [[doc\|development/004-engineering-standards]] before implementing.                                                          |
-| Verification               | Choose the appropriate test layer with [[doc\|development/008-testing-matrix]], then run it using [[doc\|development/005-testing]]. |
-| Custom AI agents           | Review [[doc\|development/009-custom-agents]] to learn when to use `arch-reviewer`, `frontend-verifier`, and `docs-auditor`.        |
-| First contribution         | Select a bounded issue, make one cohesive change, and follow [[doc\|development/006-pull-request-process]].                         |
+| Focus                      | Action                                                                                                                             |
+| :------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| Architecture and ownership | Follow the system introduction. Trace one request or event across its owning boundaries.                                           |
+| Daily workflow             | Use [[doc\|development/003-development-workflow]] for branches, focused changes, format rules, and synchronization.                |
+| Quality expectations       | Review [[doc\|development/004-engineering-standards]] before you write code.                                                       |
+| Verification               | Choose the appropriate test layer with [[doc\|development/008-testing-matrix]], then run it with [[doc\|development/005-testing]]. |
+| Custom AI agents           | Review [[doc\|development/009-custom-agents]] to learn when to use `arch-reviewer`, `frontend-verifier`, and `docs-auditor`.       |
+| First contribution         | Select a bounded issue, make one cohesive change, and follow [[doc\|development/006-pull-request-process]].                        |
 
 ## Continue with a focused guide
 
@@ -58,18 +58,18 @@ _Developer Onboarding Path_
 		icon="BeakerIcon"
 		href="/docs/custom/development/005-testing/"
 		title="Run suites"
-		description="Choose and execute the relevant test suites."
+		description="Choose and run the relevant test suites."
 	/>
 	<Tile
 		icon="CodeBracketIcon"
 		href="/docs/custom/development/006-pull-request-process/"
 		title="Open a pull request"
-		description="Move a verified change through review and merge."
+		description="Move a checked change through review and merge."
 	/>
 </Tiles>
 
 ## A good first contribution
 
-Choose a change with a clear owner, observable outcome, and testable acceptance criteria. Verify the expected behavior with a maintainer when those criteria are unclear. Keep the patch focused, run the suites for the changed area, and describe both the change and its verification in the pull request.
+Choose a change with a clear owner, observable outcome, and testable acceptance criteria. When acceptance criteria are unclear, check the expected behavior with a maintainer. Keep the patch focused. Run the suites for the changed area. Describe both the change and your test results in the pull request.
 
 For common startup failures, use [[doc|development/007-troubleshoot-local-dev]]. For production-only incidents, follow [[doc|operational/003-incident-response-and-runbooks]].

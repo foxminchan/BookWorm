@@ -1,6 +1,6 @@
 ---
 title: Agent and workflow change checklist
-summary: Pre-merge engineering checklist for Conversational agents, routing guardrails, governance policies, and MCP/A2A contracts.
+summary: Pre-merge technical checklist for Conversational agents, route guardrails, governance policies, and MCP and A2A contracts.
 version: 1.0.0
 type: engineering
 order: 2
@@ -10,51 +10,50 @@ badges:
     textColor: green
 ---
 
-## Purpose & Scope
+## Purpose and Scope
 
-This checklist defines the mandatory pre-merge verification steps for engineers modifying [[service|chat-api]], [[service|mcp-server]], or any specialist agent in the [[domain|conversational]] subdomain. Use it whenever changing agent instructions, routing thresholds, governance policies, MCP tool signatures, or A2A gRPC integrations.
+This checklist defines the mandatory pre-merge verification steps for engineers who change [[service|chat-api]], [[service|mcp-server]], or any specialist agent in the [[domain|conversational]] subdomain. Use it whenever you change agent instructions, route thresholds, governance policies, MCP tool signatures, or A2A gRPC integrations.
 
-## Core Invariants & Design Rules
+## Core Invariants and Design Rules
 
 - **Preserve domain ownership:** [[service|catalog-api]], [[service|basket-api]], [[service|order-api]], and [[service|rating-api]] remain the sole authoritative owners of catalog, basket, order, and [[entity|feedback]] state.
-- **Grounding & uncertainty:** [[agent|book-agent]], [[agent|book-catalog-researcher]], and [[agent|book-recommendation-researcher]] must cite only [[service|mcp-server]] results and report missing prices, availability, or ratings as unavailable rather than guessing.
-- **Inline sentiment without persistence:** [[agent|book-agent]] handles emotional book feedback inline without adding a separate sentiment agent. It never implies that it persisted a Reviews [[entity|feedback]] record.
-- **Policy-only support:** [[agent|qa-agent]] must answer strictly from static store-policy guidance and never claim live access to customer accounts, baskets, or orders.
+- **Ground answers in tool output:** [[agent|book-agent]], [[agent|book-catalog-researcher]], and [[agent|book-recommendation-researcher]] must cite only [[service|mcp-server]] results. They must state when prices, availability, or ratings are unavailable instead of a guess.
+- **Handle sentiment inline without persistence:** [[agent|book-agent]] handles emotional book feedback inline without a separate sentiment agent. It never implies that it saved a Reviews [[entity|feedback]] record.
+- **Keep support policy-only:** [[agent|qa-agent]] must answer strictly from static store-policy guidance and never claim live access to customer accounts, baskets, or orders.
 
 :::warning
-**Governance rules default to deny.** Adding a tool to an agent prompt or [[service|mcp-server]] without updating the corresponding agent's governance allowlist will silently block or reject tool execution at runtime.
+**Governance rules default to deny.** If you add a tool to an agent prompt or [[service|mcp-server]] without an update to the agent's governance allowlist, runtime governance silently blocks or rejects the tool call.
 :::
 
-## Boundaries & Guarantees
+## Boundaries and Guarantees
 
-| Concern                      | Strategy & Guarantee                                                                                                                                                                         | Failure / Edge-Case Behavior                                                                                              | Related Resources                                                                                                     |
-| :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------- |
-| **Persistence**              | AG-UI sessions persist in [[container\|chat-session-blob]] (`ag-ui/`) per Entra ID user. Foundry memory stores reading preferences. Local file memory is ephemeral.                          | Session blobs survive container restarts. Local research scratchpads do not.                                              | [[container\|chat-session-blob]], [[adr\|adr-006-user-scoped-episodic-and-semantic-memory]]                           |
-| **Caching & Contracts**      | [[service\|mcp-server]] tool schemas (`search_catalog`, `get_book`, `list_categories`, `list_authors`) must stay aligned with agent definitions and [[service\|catalog-api]] gRPC contracts. | Schema drift between [[service\|mcp-server]] and agent definitions breaks tool invocation or degrades research synthesis. | [[service\|mcp-server]], [[adr\|adr-004-use-domain-apis-as-mcp-backends]]                                             |
-| **Messaging & Protocols**    | Handoff to [[agent\|rating-agent]] uses A2A gRPC (`2m` timeout, Entra Agent Identity token exchange). Storefront UI tools execute client-side with user confirmation.                        | Unresolved book IDs must block `Book -> Rating` handoff. `Rating` remains terminal with no back-handoff.                  | [[service\|chat-api]], [[agent\|rating-agent]], [[adr\|adr-003-separate-interactive-and-agent-protocols]]             |
-| **Concurrency & Governance** | Input truncation (`> 2000` → `1900`), decision guardrails (`< 0.5` reject, `< 0.6` HITL pause), Presidio PII redaction, and `PerUserRateLimit` protect every turn.                           | Multi-turn injection patterns or turn/retry limits (`30` turns / `3` retries) halt execution safely before tool misuse.   | [[service\|presidio-api]], [[adr\|adr-002-fail-closed-pii-middleware]], [[adr\|adr-005-govern-agent-tools-per-agent]] |
+| Concern                        | Strategy and Guarantee                                                                                                                                                                       | Failure or Edge-Case Behavior                                                                                            | Related Resources                                                                                                     |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| **Persistence**                | AG-UI sessions save in [[container\|chat-session-blob]] (`ag-ui/`) per Entra ID user. Foundry memory stores reading preferences. Local file memory is ephemeral.                             | Session blobs survive container restarts. Local research scratchpads do not.                                             | [[container\|chat-session-blob]], [[adr\|adr-006-user-scoped-episodic-and-semantic-memory]]                           |
+| **Cache and Contracts**        | [[service\|mcp-server]] tool schemas (`search_catalog`, `get_book`, `list_categories`, `list_authors`) must stay aligned with agent definitions and [[service\|catalog-api]] gRPC contracts. | Schema drift between [[service\|mcp-server]] and agent definitions breaks tool calls or degrades research quality.       | [[service\|mcp-server]], [[adr\|adr-004-use-domain-apis-as-mcp-backends]]                                             |
+| **Messages and Protocols**     | Handoff to [[agent\|rating-agent]] uses A2A gRPC (`2m` timeout, Entra Agent Identity token exchange). Storefront UI tools run client-side with user confirmation.                            | Unresolved book IDs must block `Book -> Rating` handoff. `Rating` remains terminal with no back-handoff.                 | [[service\|chat-api]], [[agent\|rating-agent]], [[adr\|adr-003-separate-interactive-and-agent-protocols]]             |
+| **Concurrency and Governance** | Input truncation (`> 2000` → `1900`), decision guardrails (`< 0.5` reject, `< 0.6` HITL pause), Presidio PII redaction, and `PerUserRateLimit` protect every turn.                           | Multi-turn injection patterns or turn and retry limits (`30` turns, `3` retries) halt the run safely before tool misuse. | [[service\|presidio-api]], [[adr\|adr-002-fail-closed-pii-middleware]], [[adr\|adr-005-govern-agent-tools-per-agent]] |
 
-## Safe Change & Verification Checklist
+## Safe Change and Verification Checklist
 
 <Steps title="Pre-merge verification workflow">
-	<Step title="Audit workflow layer & boundary impact">
-		Confirm whether the change affects input validation, decision routing/disambiguation, specialist
-		sub-workflows, or response formatting. Verify you introduced no backend write clients or
-		databases.
+	<Step title="Audit workflow layer and boundary impact">
+		Check whether the change affects input validation, decision routes, specialist sub-workflows, or
+		response format. Confirm that you added no backend write clients or databases.
 	</Step>
-	<Step title="Update governance allowlists & PII/auth middleware">
-		Add explicit allow rules in the agent governance policy for any new tools. Preserve `qa-agent`
-		Catalog tool denials. Keep Presidio PII middleware, Entra ID `customer` authorization, and
-		`PerUserRateLimit` active.
+	<Step title="Update governance allowlists and PII or auth middleware">
+		Add explicit allow rules in the agent governance policy for any new tools. Keep `qa-agent`
+		Catalog tool denials intact. Keep Presidio PII middleware, Entra ID `customer` authorization,
+		and `PerUserRateLimit` active.
 	</Step>
-	<Step title="Verify MCP Tools & Rating A2A contracts">
-		Confirm [[service|mcp-server]] tool signatures match specialist definitions and
-		[[service|rating-api]] A2A gRPC token exchange remains intact.
+	<Step title="Check MCP Tools and Rating A2A contracts">
+		Check that [[service|mcp-server]] tool signatures match specialist definitions. Confirm that
+		[[service|rating-api]] A2A gRPC token exchange stays intact.
 	</Step>
-	<Step title="Validate routing, handoff, and session test cases">
-		Run `mise run format`, `mise run build`, and `mise run test`. Verify input validation, decision
-		thresholds (`0.5` / `0.6`), HITL resume normalization, handoff preconditions, formatting
-		fallbacks, and [[container|chat-session-blob]] round-trips.
+	<Step title="Run route, handoff, and session test cases">
+		Run `mise run format`, `mise run build`, and `mise run test`. Check input validation, decision
+		thresholds (`0.5` and `0.6`), HITL resume, handoff preconditions, format fallbacks, and
+		[[container|chat-session-blob]] round-trips.
 	</Step>
 </Steps>
 

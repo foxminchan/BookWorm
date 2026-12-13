@@ -10,48 +10,48 @@ badges:
     textColor: teal
 ---
 
-**Audience & Outcome:** This guide is for AI engineers and catalog integrators working with [[agent|book-agent]] inside [[service|chat-api]]. You will learn how [[agent|book-agent]] balances direct catalog lookups, concurrent sub-agent research, Plan Mode approvals, and strict catalog grounding.
+**Audience and Outcome:** This guide is for AI engineers and catalog integrators who work with [[agent|book-agent]] inside [[service|chat-api]]. You learn how [[agent|book-agent]] balances direct catalog lookups, concurrent sub-agent research, Plan Mode approvals, and strict catalog grounding.
 
-BookWorm handles catalog search, title lookups, and tailored recommendations through [[agent|book-agent]]. Rather than running a heavy multi-step research pipeline on every turn, [[agent|book-agent]] answers simple lookups directly via read-only [[service|mcp-server]] tools. It delegates complex multi-criteria requests to two concurrent specialist researchers and enforces catalog grounding so it never invents missing facts.
+BookWorm handles catalog search, title lookups, and tailored recommendations through [[agent|book-agent]]. Instead of a heavy multi-step research pipeline on every turn, [[agent|book-agent]] answers simple lookups directly through read-only [[service|mcp-server]] tools. It delegates complex multi-criteria requests to two concurrent specialist researchers and enforces catalog grounding so it never invents absent facts.
 
 ## Context and motivation
 
-Customer book discovery spans a wide complexity spectrum—from single-step factual questions (_"Do you have books by Frank Herbert?"_) to open-ended, multi-constraint recommendations (_"Find two short science-fiction novels under \$20 similar to Dune and verify which authors are in stock"_).
+Customer book discovery spans a wide complexity spectrum—from single-step factual questions (_"Do you have books by Frank Herbert?"_) to open-ended, multi-constraint recommendations (_"Find two short science-fiction novels under \$20 similar to Dune and check which authors are in stock"_).
 
-Running multi-agent research on simple queries adds unnecessary latency and token cost. Answering complex queries with a single shallow lookup produces incomplete or hallucinated recommendations. BookWorm resolves this tension by combining direct MCP tool calls, optional Plan Mode approval, concurrent sub-agent delegation, and strict catalog-only grounding.
+Multi-agent research on simple queries adds unnecessary latency and token cost. A single shallow lookup on complex queries produces incomplete or invented recommendations. BookWorm resolves this tension when it combines direct MCP tool calls, optional Plan Mode approval, concurrent sub-agent delegation, and catalog-only grounding.
 
 ## How it works
 
-The visual below shows how [[agent|book-agent]] retrieves catalog facts through [[service|mcp-server]], fans out complex queries to parallel researchers, and coordinates handoffs or rich UI rendering.
+The visual below shows how [[agent|book-agent]] gets catalog facts through [[service|mcp-server]], fans out complex queries to parallel researchers, and coordinates handoffs or rich UI output.
 
 <MermaidFileLoader file="mermaids/02-handle-book-discovery-diagram-1.mmd" />
 
 ### Five core discovery mechanisms
 
-1. **Read-only MCP catalog grounding:** [[agent|book-agent]] and both researchers call only four read-only tools exposed by [[service|mcp-server]] (`search_catalog`, `get_book`, `list_categories`, `list_authors`), backed by [[service|catalog-api]] over gRPC. When a price, rating, or availability fact is absent from tool output, [[agent|book-agent]] states that the detail is unavailable instead of guessing.
-2. **Direct handling vs. concurrent researcher delegation:** For single-step lookups or preference clarifications, [[agent|book-agent]] calls MCP tools directly. For complex requests combining factual verification and preference curation, it invokes [[agent|book-catalog-researcher]] (temperature `0.2` for factual precision) and [[agent|book-recommendation-researcher]] (temperature `0.4` for curation) concurrently. It then synthesizes and deduplicates their findings.
-3. **Plan Mode and Execute Mode harness:** For multi-step research, **Plan Mode** decomposes the work into tracked todos and optionally persists the plan. It waits for customer approval before switching to **Execute Mode**. Single-step lookups bypass planning and approval.
-4. **User-scoped memory and compaction:** Episodic and semantic memory recalls user-scoped reading preferences (keyed by Microsoft Entra ID user claims) without inferring demographics or stereotypes. Context compaction preserves multi-step research findings across long conversations.
-5. **Client-side UI tools and specialist handoffs:** When Storefront supplies client-side UI tools, [[agent|book-agent]] invokes rich cards or basket actions with browser-side user confirmation. Otherwise it falls back to Markdown. For review analysis, it resolves a single book ID before handing off to [[agent|rating-agent]]. For store policies, it hands off to [[agent|qa-agent]].
+1. **Read-only MCP catalog grounding:** [[agent|book-agent]] and both researchers call only four read-only tools exposed by [[service|mcp-server]] (`search_catalog`, `get_book`, `list_categories`, `list_authors`), backed by [[service|catalog-api]] over gRPC. When a price, rating, or availability fact is absent from tool output, [[agent|book-agent]] states that the detail is unavailable instead of a guess.
+2. **Direct handling vs. concurrent researcher delegation:** For single-step lookups or preference clarifications, [[agent|book-agent]] calls MCP tools directly. For complex requests that combine factual verification and preference curation, it calls [[agent|book-catalog-researcher]] (temperature `0.2` for factual precision) and [[agent|book-recommendation-researcher]] (temperature `0.4` for curation) in parallel. It then synthesizes and deduplicates their results.
+3. **Plan Mode and Execute Mode harness:** For multi-step research, **Plan Mode** decomposes the work into tracked todos and optionally saves the plan. It waits for customer approval before a switch to **Execute Mode**. Single-step lookups bypass plan steps and approval.
+4. **User-scoped memory and compaction:** Episodic and semantic memory recalls user-scoped reading preferences (keyed by Microsoft Entra ID user claims) without demographic inference or bias. Context compaction preserves multi-step research results across long conversations.
+5. **Client-side UI tools and specialist handoffs:** When Storefront sends client-side UI tools, [[agent|book-agent]] calls rich cards or basket actions with browser-side user confirmation. Otherwise it falls back to Markdown. For review analysis, it resolves a single book ID before a handoff to [[agent|rating-agent]]. For store policies, it hands off to [[agent|qa-agent]].
 
 :::note
 All [[agent|book-agent]] and researcher tool calls pass through [[service|presidio-api]] PII middleware, guardrail middleware, decision-based tool selection, and default-deny governance policies.
 :::
 
 <AccordionGroup>
-<Accordion title="Design trade-offs and alternatives considered">
+<Accordion title="Design trade-offs and alternatives">
 
-| Decision                                                  | Benefits                                                                                                                     | Costs and limits                                                                 |
-| :-------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
-| **Conditional delegation to two specialized researchers** | Keeps simple lookups fast while pairing factual verification with recommendation curation on complex queries                 | Adds synthesis and deduplication logic when one branch returns partial results   |
-| **Plan Mode approval gate for multi-step research**       | Prevents wasted tool calls when criteria are ambiguous and keeps steps transparent                                           | Adds an extra conversational turn if the customer has not approved the plan      |
-| **Strict catalog-only grounding**                         | Eliminates fabricated titles, authors, prices, or stock states                                                               | Produces narrower answers when catalog metadata or vector matches are incomplete |
-| **Client-side Storefront basket tools**                   | Lets customers inspect or add books without giving [[service\|chat-api]] direct write authority over [[service\|basket-api]] | Rich cards and basket actions depend on Storefront tool registration             |
+| Decision                                                  | Benefits                                                                                                                   | Costs and limits                                                                 |
+| :-------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
+| **Conditional delegation to two specialized researchers** | Keeps simple lookups fast while pairing factual verification with recommendation curation on complex queries               | Adds synthesis and deduplication logic when one branch returns partial results   |
+| **Plan Mode approval gate for multi-step research**       | Prevents wasted tool calls when criteria are ambiguous and keeps steps transparent                                         | Adds an extra conversational turn if the customer has not approved the plan      |
+| **Strict catalog-only grounding**                         | Eliminates fabricated titles, authors, prices, or stock states                                                             | Produces narrower answers when catalog metadata or vector matches are incomplete |
+| **Client-side Storefront basket tools**                   | Lets customers inspect or add books without direct write authority over [[service\|basket-api]] from [[service\|chat-api]] | Rich cards and basket actions depend on Storefront tool registration             |
 
 **Rejected alternatives:**
 
-- **Running parallel researchers on every query:** Doubles latency and token usage on simple title or author lookups without improving accuracy.
-- **Exposing [[service|catalog-api]] gRPC directly inside [[service|chat-api]]:** Bypassed central MCP governance, inspector debugging, and reuse across [[system|chat-system]] and [[system|rating-system]].
+- **Parallel researchers on every query:** Doubles latency and token usage on simple title or author lookups without better accuracy.
+- **Direct [[service|catalog-api]] gRPC inside [[service|chat-api]]:** Bypassed central MCP governance, inspector checks, and reuse across [[system|chat-system]] and [[system|rating-system]].
 
 </Accordion>
 </AccordionGroup>

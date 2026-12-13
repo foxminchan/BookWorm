@@ -2,7 +2,7 @@
 id: platform
 name: Platform
 summary: |
-  Provides cross-cutting capabilities for recurring scheduled triggers and durable,
+  Gives cross-domain capabilities for scheduled jobs and durable,
   idempotent transactional email notification delivery across BookWorm.
 version: 1.0.0
 owners:
@@ -33,42 +33,42 @@ badges:
     icon: ArrowsRightLeftIcon
 ---
 
-## Business Purpose & Boundary
+## Business Purpose and Boundary
 
-[[domain|platform]] is BookWorm's Generic bounded context for cross-cutting background job scheduling and transactional email delivery. Through [[service|scheduler-service]] and [[service|notification-api]], it emits recurring operational triggers (such as catalog vector-batch refreshes) and renders and submits order lifecycle emails via [[service|sendgrid-api]]. The domain does not own books, baskets, orders, payments, or reviews. It also does not guarantee inbox placement after SMTP handoff or maintain a relational email-outbox database.
+[[domain|platform]] is BookWorm's Generic bounded context for cross-domain background job schedules and transactional email delivery. Through [[service|scheduler-service]] and [[service|notification-api]], it publishes scheduled operational triggers (such as catalog vector-batch refreshes) and renders and submits order lifecycle emails through [[service|sendgrid-api]]. The domain does not own books, baskets, orders, payments, or reviews. It also does not guarantee inbox placement after SMTP handoff or maintain a relational email-outbox database.
 
 :::warning
-Platform delivery outcomes and scheduled job executions **never** mutate authoritative business state in upstream domains. A successful scheduler trigger confirms event publication only—not downstream indexing completion—and email delivery status never alters an [[entity|order]]'s lifecycle state.
+Platform delivery outcomes and scheduled job runs **never** mutate authoritative business state in upstream domains. A successful scheduler trigger proves event publication only—not downstream index completion—and email delivery status never alters an [[entity|order]]'s lifecycle state.
 :::
 
-## Core Responsibilities & Capabilities
+## Core Responsibilities and Capabilities
 
-| Capability                                              | Owning Service / Agent         | Primary Entities                |
-| :------------------------------------------------------ | :----------------------------- | :------------------------------ |
-| **Recurring Job Scheduling & Operational History**      | [[service\|scheduler-service]] | — (Operational schedules only)  |
-| **Transactional Order Email Rendering & Deduplication** | [[service\|notification-api]]  | — (Stateless idempotency guard) |
-| **External SMTP Relay Boundary**                        | [[service\|sendgrid-api]]      | — (External delivery provider)  |
+| Capability                                         | Service or Agent               | Primary Entities                |
+| :------------------------------------------------- | :----------------------------- | :------------------------------ |
+| **Scheduled Job Controls and Operational History** | [[service\|scheduler-service]] | — (Operational schedules only)  |
+| **Transactional Order Email Render and Dedupe**    | [[service\|notification-api]]  | — (Stateless idempotency guard) |
+| **External SMTP Relay Boundary**                   | [[service\|sendgrid-api]]      | — (External delivery provider)  |
 
 ## Cross-Domain Interactions (Context Map)
 
-| Neighboring Domain / System | Direction                            | Integration Mechanism | Business Data Exchanged                                                                                                        |
-| :-------------------------- | :----------------------------------- | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
-| **[[domain\|catalog]]**     | Upstream (`Platform` → `Catalog`)    | Async (Event)         | [[event\|ProcessVectorBatchIntegrationEvent]] triggers periodic vector embedding refreshes                                     |
-| **[[domain\|ordering]]**    | Downstream (`Ordering` → `Platform`) | Async (Commands)      | [[command\|PlaceOrderCommand]], [[command\|CompleteOrderCommand]], and [[command\|CancelOrderCommand]] trigger customer emails |
-| **[[system\|sendgrid]]**    | Downstream (`Platform` → `SendGrid`) | Sync (SMTP)           | Rendered MIME HTML order confirmation, completion, and cancellation emails                                                     |
+| Related Domain or System | Direction                            | Integration Mechanism | Business Data Exchanged                                                                                                        |
+| :----------------------- | :----------------------------------- | :-------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| **[[domain\|catalog]]**  | Upstream (`Platform` → `Catalog`)    | Async (Event)         | [[event\|ProcessVectorBatchIntegrationEvent]] triggers periodic vector embed refreshes                                         |
+| **[[domain\|ordering]]** | Downstream (`Ordering` → `Platform`) | Async (Commands)      | [[command\|PlaceOrderCommand]], [[command\|CompleteOrderCommand]], and [[command\|CancelOrderCommand]] trigger customer emails |
+| **[[system\|sendgrid]]** | Downstream (`Platform` → `SendGrid`) | Sync (SMTP)           | Rendered MIME HTML order confirmation, completion, and cancellation emails                                                     |
 
 :::note
-**Idempotency & Dead-Letter Resilience:** Because [[service|notification-api]] operates statelessly without a relational outbox, it protects customers from duplicate emails using a 24-hour Redis idempotency guard. [[service|notification-api]] skips commands with blank recipient addresses safely. Messages that exhaust transient delivery retries route to the notification dead-letter queue for operator triage.
+**Idempotency and Dead-Letter Resilience:** Because [[service|notification-api]] operates statelessly without a relational outbox, it protects customers from duplicate emails with a 24-hour Redis idempotency guard. [[service|notification-api]] skips commands with blank recipient addresses safely. Messages that exhaust transient delivery retries route to the notification dead-letter queue for operator triage.
 :::
 
 ## Ubiquitous Language Highlights
 
-- **Vector Batch Job:** A recurring scheduled trigger that asks [[domain|catalog]] ingestion to refresh search embeddings without owning book records.
-- **Idempotency Guard:** A time-bounded deduplication check ensuring repeated notification commands do not send duplicate customer emails.
+- **Vector Batch Job:** A scheduled trigger that asks [[domain|catalog]] ingestion to refresh search embeddings without ownership of book records.
+- **Idempotency Guard:** A time-bounded deduplication check that makes sure repeated notification commands do not send duplicate customer emails.
 - **Email Template:** Responsive email markup compiled into HTML at runtime for transactional order notifications.
-- **Dead-Letter Queue:** A dedicated message channel holding commands that exhausted transient delivery retries for inspection and replay.
+- **Dead-Letter Queue:** A dedicated message channel that holds commands with exhausted transient delivery retries for inspection and replay.
 
-## Architecture Visualizations
+## Architecture Views
 
 <NodeGraph />
 
@@ -76,12 +76,12 @@ Platform delivery outcomes and scheduled job executions **never** mutate authori
 
 <LikeC4View viewId="platformContext" project="platform" />
 
-## Related Governance & Documentation
+## Related Governance and Documentation
 
-- [[system|scheduler-system]] — Recurring job scheduling boundary and [[service|scheduler-service]].
-- [[system|notification-system]] — Stateless email rendering and [[service|notification-api]].
+- [[system|scheduler-system]] — Scheduled job boundary and [[service|scheduler-service]].
+- [[system|notification-system]] — Stateless email render worker and [[service|notification-api]].
 - [[system|sendgrid]] — External SMTP relay boundary.
 - [[flow|notification-delivery]] — End-to-end order notification delivery workflow.
 - [[flow|product-ingestion]] — Scheduled vector batch trigger to Catalog ingestion.
-- [[adr|adr-bw-005-kafka-integration-backbone]] — Standardized asynchronous messaging backbone.
-- [[doc|arc42/12-glossary]] — Shared platform and operational terminology.
+- [[adr|adr-bw-005-kafka-integration-backbone]] — Standardized asynchronous message backbone.
+- [[doc|arc42/12-glossary]] — Shared platform and operational terms.

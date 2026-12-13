@@ -13,53 +13,53 @@ badges:
     textColor: blue
 ---
 
-`OrderStatusChangedToCancelIntegrationEvent` (v1.0.0) reports that [[service|order-api]] transitioned an [[entity|order]] from `New` to `Cancelled`. [[service|order-orchestration]] consumes this authoritative status change to terminate its orchestration instance and dispatch [[command|CancelOrderCommand]] for customer notification. This event represents a confirmed transition, not a cancellation request or soft deletion.
+`OrderStatusChangedToCancelIntegrationEvent` (v1.0.0) notifies consumers that [[service|order-api]] moved an [[entity|order]] from `New` to `Cancelled`. [[service|order-orchestration]] consumes this authoritative status change to stop its orchestration instance and send [[command|CancelOrderCommand]] for customer notification. This event represents an explicit transition, not a cancellation request or soft deletion.
 
 ## Overview
 
-| Property                             | Value                                                                                                |
-| :----------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                  | Ordering                                                                                             |
-| **Producer**                         | [[service\|order-api]]                                                                               |
-| **Consumer(s)**                      | [[service\|order-orchestration]]                                                                     |
-| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                         |
-| **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]]                         |
-| **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]                                     |
-| **Partition Key**                    | `OrderId`                                                                                            |
-| **Delivery / Idempotency Guarantee** | Published via transactional outbox (at-least-once). Orchestration routes idempotently per `OrderId`. |
+| Property                               | Value                                                                                                                                                                                                                                                          |
+| :------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                    | Ordering                                                                                                                                                                                                                                                       |
+| **Producer**                           | [[service\|order-api]]                                                                                                                                                                                                                                         |
+| **Consumer(s)**                        | [[service\|order-orchestration]]                                                                                                                                                                                                                               |
+| **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                                                                                                                                                   |
+| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]]                                                                                                                                                                                   |
+| **Dead-Letter Channel**                | None on consumer. [[service\|order-orchestration]] uses retries from the Azure Functions Kafka trigger and Durable Task Hub diagnostics. [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] is only for [[service\|order-api]] inbound failures. |
+| **Partition Key**                      | `OrderId`                                                                                                                                                                                                                                                      |
+| **Delivery and Idempotency Guarantee** | Published through the transactional outbox (at-least-once). Orchestration routes idempotently per `OrderId`.                                                                                                                                                   |
 
 ## Payload Fields & Envelope
 
 ### Event Payload
 
-| Name           | Type                        | Required | Constraints                        | Description                                                                     |
-| :------------- | :-------------------------- | :------- | :--------------------------------- | :------------------------------------------------------------------------------ |
-| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                             | Unique identifier for this integration event instance                           |
-| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                      | UTC timestamp when the producer created the event                               |
-| `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID and Kafka partition key | Identifier of the cancelled order                                               |
-| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                         | Buyer-linked basket reference supplied by the producer                          |
-| `fullName`     | `string \| null`            | No       | Nullable Avro union (`null`)       | Customer full name when available on the buyer record                           |
-| `email`        | `string \| null`            | No       | Nullable Avro union (`null`)       | Customer email address when available. Email dispatch does not occur if absent. |
-| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)                 | Total purchase amount associated with the cancelled order                       |
+| Name           | Type                        | Required | Constraints                        | Description                                                                 |
+| :------------- | :-------------------------- | :------- | :--------------------------------- | :-------------------------------------------------------------------------- |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                             | Unique identifier for this integration event instance                       |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                      | UTC timestamp when the producer created the event                           |
+| `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID and Kafka partition key | Identifier of the cancelled order                                           |
+| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                         | Buyer-linked basket reference sent by the producer                          |
+| `fullName`     | `string \| null`            | No       | Nullable Avro union (`null`)       | Customer full name when available on the buyer record                       |
+| `email`        | `string \| null`            | No       | Nullable Avro union (`null`)       | Customer email address when available. Email send does not occur if absent. |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)                 | Total purchase amount for the cancelled order                               |
 
 :::note
-The current producer populates `basketId` with the order's `BuyerId`. Downstream consumers must not assume `basketId` was independently resolved from [[service|basket-api]].
+The current producer populates `basketId` with the order's `BuyerId`. Downstream consumers must not assume `basketId` came from [[service|basket-api]].
 :::
 
 ### Native Kafka Envelope Headers
 
-| Header         | Value / Source                                                  | Purpose                                                                  |
+| Header         | Value or Source                                                 | Purpose                                                                  |
 | :------------- | :-------------------------------------------------------------- | :----------------------------------------------------------------------- |
-| `message-type` | `BookWorm.Contracts.OrderStatusChangedToCancelIntegrationEvent` | Explicit message identity via Wolverine `KafkaEnvelopeMapper`            |
+| `message-type` | `BookWorm.Contracts.OrderStatusChangedToCancelIntegrationEvent` | Explicit message identity                                                |
 | `traceparent`  | Propagated W3C trace context                                    | Distributed tracing across services                                      |
-| `requestid`    | Propagated from the triggering HTTP request                     | Correlates order cancellation across Ordering, Finance, and Notification |
+| `request-id`   | Propagated from the triggering HTTP request                     | Correlates order cancellation across Ordering, Finance, and Notification |
 
 ## Delivery Guarantees & Error Handling
 
-| Condition                               | System Behavior                                                                                                                             | Recovery / Compensation                                                                                   |
-| :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------- |
-| `email` or `fullName` is `null`         | Payload remains valid. [[service\|order-orchestration]] checks notification eligibility before dispatching [[command\|CancelOrderCommand]]. | Consumers must tolerate `null` contact fields without failing deserialization                             |
-| Transient broker or orchestration error | Transactional outbox guarantees at-least-once publication. Kafka trigger retries delivery.                                                  | Inspect orchestration instance state and [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
+| Condition                               | System Behavior                                                                                                                        | Recovery or Compensation                                                                    |
+| :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| `email` or `fullName` is `null`         | Payload stays valid. [[service\|order-orchestration]] checks notification eligibility before it sends [[command\|CancelOrderCommand]]. | Consumers must accept `null` contact fields and not fail deserialization                    |
+| Transient broker or orchestration error | Transactional outbox guarantees at-least-once publication. Azure Functions Kafka trigger retries delivery.                             | Inspect Durable Task Hub diagnostics. [[service\|order-orchestration]] has no consumer DLQ. |
 
 ## Related Documentation
 

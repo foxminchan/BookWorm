@@ -33,42 +33,42 @@ protocols:
   - kafka
 ---
 
-## Purpose & Scope
+## Purpose and Scope
 
-This dead-letter channel captures order lifecycle email commands that [[service|notification-api]] failed to process. Records land here after [[service|notification-api]] exhausts bounded SMTP/MailKit retries and listener cooldowns, or immediately when template or deserialization failures occur.
+This dead-letter channel captures order lifecycle email commands that [[service|notification-api]] failed to process. Records land here after [[service|notification-api]] exhausts bounded SMTP and MailKit retries and listener cooldowns, or immediately when template or deserialization failures occur.
 
 ## DLQ Profile
 
-| Property                          | Value                                                                                                                                                                               |
-| :-------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Owning Service**                | [[service\|notification-api]]                                                                                                                                                       |
-| **Address Pattern**               | `bookworm.{env}.notification.dead-letter-queue`                                                                                                                                     |
-| **Upstream Source Channels**      | [[channel\|bookworm.&#123;env&#125;.finance.place-order]], [[channel\|bookworm.&#123;env&#125;.finance.complete-order]], [[channel\|bookworm.&#123;env&#125;.finance.cancel-order]] |
-| **Routing Triggers**              | Exhausted SMTP/provider retries or immediate poison/deserialization/rendering errors                                                                                                |
-| **Retention / Inspection Window** | Kafka broker retention policy governs retention. Inspect and triage records before broker expiry                                                                                    |
-| **Replay Safety**                 | Requires manual validation — check mail provider logs to avoid duplicate customer emails                                                                                            |
+| Property                            | Value                                                                                                                                                                               |
+| :---------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Owning Service**                  | [[service\|notification-api]]                                                                                                                                                       |
+| **Address Pattern**                 | `bookworm.{env}.notification.dead-letter-queue`                                                                                                                                     |
+| **Upstream Source Channels**        | [[channel\|bookworm.&#123;env&#125;.finance.place-order]], [[channel\|bookworm.&#123;env&#125;.finance.complete-order]], [[channel\|bookworm.&#123;env&#125;.finance.cancel-order]] |
+| **Routing Triggers**                | Exhausted SMTP or provider retries, or immediate poison, schema, or template errors                                                                                                 |
+| **Retention and Inspection Window** | Kafka broker retention policy governs retention. Inspect and triage records before expiry.                                                                                          |
+| **Replay Safety**                   | Requires manual validation. Check mail provider logs to prevent duplicate customer emails.                                                                                          |
 
-## Triage & Replay Guardrails
+## Triage and Replay Guardrails
 
 :::warning
-Before replaying any record from this DLQ:
+Before you replay any record from this DLQ:
 
-1. Check [[service|sendgrid-api]] (mail provider) activity logs first. An SMTP timeout may have occurred _after_ the provider already accepted the email.
-2. Confirm how the 24-hour message-ID deduplication cache works. Replaying a newly issued command ID can send a duplicate email.
-3. **Never replay [[command|PlaceOrderCommand]] to [[channel|bookworm.&#123;env&#125;.finance.place-order]]** to recover email alone, as [[service|basket-api]] also consumes that topic.
-4. Keep customer names and email addresses out of incident notes. Correlate using `orderId` and message IDs only.
+1. Check [[service|sendgrid-api]] (mail provider) activity logs first. An SMTP timeout can occur _after_ the provider already accepted the email.
+2. Check how the 24-hour message-ID deduplication cache works. If you replay a newly issued command ID, [[service|notification-api]] can send a duplicate email.
+3. **Never replay [[command|PlaceOrderCommand]] to [[channel|bookworm.&#123;env&#125;.finance.place-order]]** to recover email alone, because [[service|basket-api]] also consumes that topic.
+4. Keep customer names and email addresses out of incident notes. Correlate with `orderId` and message IDs only.
 
 Follow the operational triage procedures in [[doc|operational/003-incident-response-and-runbooks]].
 :::
 
-<Accordion title="Retention & Privacy Notes">
+<Accordion title="Retention and Privacy Notes">
 
 - **PII sensitivity:** Dead-lettered payloads contain customer contact fields (`fullName`, `email`). Restrict DLQ inspection access to authorized operators.
-- **Preserved metadata:** Records retain the `orderId` Kafka partition key and raw failed records and native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`).
+- **Preserved metadata:** Records keep the `orderId` Kafka partition key, raw failed records, and native Kafka headers (`message-type`, `traceparent`, `request-id`, `x-user-id`).
 
 </Accordion>
 
-## Channel Details & Visualization
+## Channel Details and Visualization
 
 <ChannelInformation />
 

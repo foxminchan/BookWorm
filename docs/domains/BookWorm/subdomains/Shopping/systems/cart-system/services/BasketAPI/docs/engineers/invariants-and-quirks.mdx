@@ -4,17 +4,17 @@ summary: Redis-only authoritative storage, OBO gRPC authentication, idempotent c
 version: 1.0.0
 ---
 
-Engineering invariants and known contract quirks for [[service|basket-api]].
+This document lists engineering invariants and known contract quirks for [[service|basket-api]].
 
 ## Storage, Auth & Idempotency Invariants
 
-- **Redis-only authoritative store:** [[service|basket-api]] persists customer baskets exclusively in [[container|basket-database]] (Redis) keyed by authenticated customer identifier. There is no relational backing store.
-- **On-Behalf-Of (OBO) gRPC auth:** [[service|order-api]] calls [[query|GetBasketGrpc]] during checkout using delegated customer identity. This keeps basket ownership strictly scoped to the authenticated customer.
+- **Redis-only authoritative store:** [[service|basket-api]] saves customer baskets only in [[container|basket-database]] (Redis) keyed by authenticated customer identifier. There is no relational backing store.
+- **On-Behalf-Of (OBO) gRPC auth:** [[service|order-api]] calls [[query|GetBasketGrpc]] at checkout with delegated customer identity. This keeps basket ownership strictly scoped to the authenticated customer.
 - **Checkout cleanup idempotency:** [[service|basket-api]] consumes [[command|PlaceOrderCommand]] with a `24`-hour Redis idempotency lock keyed by `OrderId`. On transient Redis errors, the service releases the lock and retries. Exhausted messages route to [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]].
-- **Explicit cleanup outcomes:** Emits [[event|BasketDeletedCompleteIntegrationEvent]] when deletion succeeds, or [[event|BasketDeletedFailedIntegrationEvent]] when Redis deletion returns `false` so [[service|order-orchestration]] can compensate.
+- **Explicit cleanup outcomes:** [[service|basket-api]] publishes [[event|BasketDeletedCompleteIntegrationEvent]] when deletion succeeds, or [[event|BasketDeletedFailedIntegrationEvent]] when Redis deletion returns `false` so [[service|order-orchestration]] can compensate.
 
 ## Known Contract & Runtime Quirks
 
 :::note
-[[query|GetBasketGrpc]] returns an empty basket response instead of `NotFound` when no Redis key exists for the customer. Upstream callers such as [[command|CreateOrder]] must explicitly validate item counts if empty baskets are not allowed.
+[[query|GetBasketGrpc]] returns an empty basket response instead of `NotFound` when no Redis key exists for the customer. Upstream callers such as [[command|CreateOrder]] must explicitly check item counts if empty baskets are not allowed.
 :::

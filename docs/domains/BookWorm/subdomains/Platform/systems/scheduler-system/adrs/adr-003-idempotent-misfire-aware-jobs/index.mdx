@@ -2,7 +2,7 @@
 id: adr-003-idempotent-misfire-aware-jobs
 name: "ADR-003: Make scheduled jobs misfire-aware and safe to repeat"
 version: 1.0.0
-summary: Scheduled jobs use explicit misfire handling, bounded execution, and target-side idempotency so restarts, timeouts, and retries do not silently lose or duplicate business work.
+summary: Scheduled jobs use explicit misfire rules, bounded runs, and target-side idempotency so restarts, timeouts, and retries do not silently lose or duplicate business work.
 status: accepted
 date: 2026-10-27
 owners:
@@ -22,42 +22,42 @@ badges:
     textColor: green
 ---
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-Service restarts, database outages, or timeouts can make scheduled jobs miss their planned windows. They can also leave it uncertain whether a triggered task completed. Dropping missed runs silently risks leaving maintenance undone. Yet replaying every missed interval or retrying forever can overwhelm downstream systems and create duplicate effects. Each job needs an explicit recovery policy matched to its downstream contract.
+Service restarts, database outages, or timeouts can make scheduled jobs miss their planned windows. They can also leave uncertainty about whether a triggered task completed. Silent drops of missed runs risk undone maintenance. Yet replay of every missed interval or endless retries can overwhelm downstream systems and create duplicate effects. Each job needs an explicit recovery policy matched to its downstream contract.
 
 ## 2. Business Value
 
-- **System stability after outages**: Prevents sudden traffic bursts after downtime by running a single recovery execution rather than replaying an entire backlog of missed intervals.
-- **Duplicate-safe reliability**: Ensures recurring jobs can be safely re-run after interruptions without corrupting business data or repeating side effects.
-- **Bounded, predictable workloads**: Keeps individual maintenance runs sized responsibly while preserving operational visibility into missed schedules and recovery attempts.
+- **System stability after outages**: Prevents sudden traffic bursts after downtime through a single recovery run instead of replay for an entire backlog of missed intervals.
+- **Duplicate-safe reliability**: Makes sure scheduled jobs run safely again after interruptions without data corruption or repeated side effects.
+- **Bounded, predictable workloads**: Keeps individual maintenance runs sized responsibly while it preserves operational visibility into missed schedules and recovery tries.
 
 ## 3. How It Works
 
-1. Every durable job defines an explicit missed-schedule recovery policy and keeps observable firing history. If recurring jobs miss scheduled times during an outage, the scheduler runs one catch-up execution upon recovery. It does not replay every missed slot.
-2. Non-overlapping jobs use configuration that prevents two runs of the same job from executing concurrently in the scheduler.
-3. Restarts, timeouts, manual triggers, or downstream retries can still request the same work multiple times. Receiving systems protect themselves using their own locks, duplicate detection, and durable work tracking.
-4. Per-run batch limits (such as 200 books per catalog vector batch trigger) control load per invocation. Remaining eligible items stay queued for later scheduled runs instead of being lost.
-5. Retries remain bounded and visible, and a successful trigger handoff is never treated as proof that the downstream business task completed.
+1. Every durable job defines an explicit missed-schedule recovery policy and keeps observable run history. If scheduled jobs miss times during an outage, the scheduler runs one catch-up run upon recovery. It does not replay every missed slot.
+2. Non-overlap jobs use configuration that prevents two runs of the same job in parallel in the scheduler.
+3. Restarts, timeouts, manual triggers, or downstream retries can still request the same work multiple times. Receiver systems protect themselves with their own locks, duplicate detection, and durable work tracking.
+4. Per-run batch limits (such as 200 books per catalog vector batch trigger) control load per call. Other eligible items stay queued for later scheduled runs instead of loss.
+5. Retries remain bounded and visible, and a successful trigger handoff never serves as proof that the downstream business task completed.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
-- **Single catch-up vs. full interval replay**: Running once after a misfire avoids catch-up spikes. This assumes missed recurring maintenance intervals do not represent distinct business events that need individual replay.
-- **Scheduler non-concurrency is not complete protection**: Preventing overlapping scheduler runs does not block manual calls, other consumers, or target-side retries. Target systems must still enforce duplicate-safe processing.
+- **Single catch-up vs. full interval replay**: One run after a misfire avoids catch-up spikes. This assumes missed maintenance intervals do not represent distinct business events that need individual replay.
+- **Scheduler non-concurrency is not complete protection**: Prevention of overlap in scheduler runs does not block manual calls, other consumers, or target-side retries. Target systems must still enforce duplicate-safe work.
 - **Batch caps are not lifetime retry limits**: A 100-record cap controls single-run volume, not total backlog size. It also does not limit how often future runs retry an item. Monitoring must track queue age, backlog, and per-item outcomes separately from trigger frequency.
 - **Alternatives considered**:
-  - _Replay every missed interval_: Preserves nominal execution counts, but risks a burst of redundant catch-up work after downtime.
-  - _Skip all missed executions_: Avoids catch-up load, but silently loses scheduled maintenance opportunities.
+  - _Replay every missed interval_: Preserves nominal run counts, but risks a burst of redundant catch-up work after downtime.
+  - _Skip all missed runs_: Avoids catch-up load, but silently loses scheduled maintenance runs.
   - _Rely only on scheduler-level non-concurrency_: Cannot cover manual calls, external consumers, or downstream retries.
-  - _Treat bounded batches as bounded retry policies_: Confuses per-invocation work limits with per-record terminal failure rules.
+  - _Treat bounded batches as bounded retry policies_: Confuses per-call work limits with per-record terminal failure rules.
 
 ## 5. Technical Reference
 
 - **Decision status**: Accepted (`2026-10-27`)
 - **Applies to**: [[system|scheduler-system]] durable Quartz jobs.
-- **Misfire & concurrency policy**:
-  - Current recurring jobs use `FireOnceNow` for misfires (making one execution eligible after a misfire without replaying every missed interval) and disallow concurrent executions.
-  - Quartz persists misfire and execution history, but retry limits and idempotency belong to the specific job and target contract.
-- **Target-side duplicate protection & batching**:
+- **Misfire and concurrency policy**:
+  - Current scheduled jobs use `FireOnceNow` for misfires (one run eligible after a misfire without replay of every missed interval) and disallow concurrent runs.
+  - Quartz saves misfire and run history, but retry limits and idempotency belong to the specific job and target contract.
+- **Target-side duplicate protection and batch rules**:
   - **Catalog batch (`ProcessVectorBatchJob`, every 5 minutes)**: Protected by its own PostgreSQL advisory lock (`740031001`) and revision-aware queue acknowledgement (`200` books per batch).
   - **Heartbeat (`HeartbeatJob`, every 30 seconds)**: Lightweight scheduler liveness check with `DisallowConcurrentExecution`.

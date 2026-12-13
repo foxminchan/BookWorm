@@ -19,45 +19,42 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                                                                      |
+| :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                                                                   |
+| **Date**               | 2026-11-07                                                                                                                                                 |
+| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                        |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                       |
+| **Related ADRs**       | [[adr\|adr-bw-003-aspire-shared-service-defaults]], [[adr\|adr-bw-010-cross-boundary-correlation]], [[adr\|adr-bw-015-explicit-environment-configuration]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|platform-engineering-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-003-aspire-shared-service-defaults]], [[adr\|adr-bw-010-cross-boundary-correlation]], [[adr\|adr-bw-015-explicit-environment-configuration]] |
-
-## Context & Problem Statement
-
-BookWorm journeys cross microfrontends, gateways, APIs, background workers, and AI providers. Isolated text logs cannot diagnose cross-service latency or failures, while unredacted full-capture telemetry in production risks exposing customer PII and inflating observability costs.
+Journeys in [[domain|bookworm]] cross microfrontends, gateways, APIs, background workers, and AI providers. Isolated text logs cannot diagnose cross-service latency or failures. Unredacted full-capture telemetry in production risks customer PII exposure and raises observability costs.
 
 ## Decision Drivers
 
-- **Cross-service visibility:** Correlate logs, traces, and metrics across sync and async boundaries.
-- **Vendor neutrality:** Standardize on OpenTelemetry rather than proprietary SDKs.
-- **Privacy and cost control:** Redact PII and apply environment-appropriate sampling.
+- **Cross-service visibility:** Operators correlate logs, traces, and metrics across sync and async boundaries.
+- **Vendor neutrality:** The platform standardizes on OpenTelemetry rather than proprietary SDKs.
+- **Privacy and cost control:** Services redact PII and apply environment-appropriate sample rates.
 
 ## Options Considered
 
-| Option                                                               | Pros                                                                            | Cons                                                                |
-| :------------------------------------------------------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------------ |
-| **OpenTelemetry + structured logging with PII redaction & sampling** | Unified local (Aspire) and Azure telemetry, vendor-neutral, and cost-controlled | Deployments must verify exporter and redaction configuration        |
-| **Unstructured per-service text logs**                               | Minimal setup                                                                   | Impossible to trace distributed latency or async failures           |
-| **100% unsampled production tracing**                                | Captures every request                                                          | Prohibitive ingestion/storage cost at scale                         |
-| **Proprietary vendor APM SDKs**                                      | Rich vendor-specific UI                                                         | Locks services to one vendor and diverges from local Aspire tooling |
+| Option                                                                    | Pros                                                                         | Cons                                                               |
+| :------------------------------------------------------------------------ | :--------------------------------------------------------------------------- | :----------------------------------------------------------------- |
+| **OpenTelemetry and structured logs with PII redaction and sample rates** | Unified local (Aspire) and Azure telemetry, vendor-neutral, cost-controlled. | Deployments must check exporter and redaction configuration.       |
+| **Unstructured per-service text logs**                                    | Minimal setup.                                                               | Impossible to trace distributed latency or async failures.         |
+| **Full unsampled production traces**                                      | Captures every request.                                                      | High ingestion and storage cost at scale.                          |
+| **Proprietary vendor APM SDKs**                                           | Rich vendor-specific UI.                                                     | Locks services to one vendor and diverges from local Aspire tools. |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Standardize on OpenTelemetry traces, metrics, and structured logs across all services and frontends. Export telemetry to the Aspire Dashboard locally and to Azure Monitor and Log Analytics in cloud environments, with PII redaction and environment-tuned sampling. Health probes report process/dependency readiness only, never business-workflow completion.
+**Chosen Option:** Standardize on OpenTelemetry traces, metrics, and structured logs across all services and frontends. Services export telemetry to the Aspire Dashboard locally and to Azure Monitor and Log Analytics in cloud environments. Services apply PII redaction and environment-tuned sample rates. Health probes show process and dependency readiness only, never business-workflow completion.
 
 - **Positive:** Operators trace requests from Storefront, Commerce, and Backoffice through Kafka and Durable Functions.
-- **Negative:** Production sampling can omit low-frequency traces unless operators configure error-based or tail sampling.
+- **Negative:** Production sample rates can omit low-frequency traces unless operators configure error-based or tail sample rules.
 
 ### Compliance Criteria
 
-- All services must export OpenTelemetry traces, metrics, and structured logs via shared defaults.
+- All services must export OpenTelemetry traces, metrics, and structured logs through shared defaults.
 - Telemetry must never record raw customer prompts, emails, addresses, or auth tokens.
-- Health endpoints (`/health`, `/alive`) must report liveness/readiness only, not business state.
+- Health endpoints (`/health` and `/alive`) must show liveness and readiness only, not business state.

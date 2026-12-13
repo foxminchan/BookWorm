@@ -27,48 +27,48 @@ badges:
 x-scope: "`product-catalog-system`, [[service|catalog-api]], [[container|catalog-blob]], [[container|catalog-database]]"
 ---
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-[[entity|book]] cover images are large binary files with very different storage and delivery needs than structured catalog details like titles, prices, and descriptions. Storing image files directly inside the product database would bloat storage, slow down backups and restores, and tie transactional product operations to heavy file transfers.
+[[entity|book]] cover images are large binary files with very different storage and delivery needs than structured catalog details like titles, prices, and descriptions. If Catalog stores image files inside the product database, backups and restores slow down and transactional product operations tie to heavy file transfers.
 
-At the same time, direct download links used by storefronts are intentionally time-limited for security reasons. Because those links expire, the database cannot rely on saving a temporary web address as a permanent identifier for a book's cover image. Catalog needs a durable asset reference that survives link expiration while keeping media files outside the core database.
+At the same time, direct download links for storefronts are intentionally time-limited for security reasons. Because those links expire, the database cannot save a temporary web address as a permanent identifier for a book's cover image. Catalog needs a durable asset reference that survives link expiration and keeps media files outside the core database.
 
 ## 2. Business Value
 
-- **Leaner, faster core database:** Keeping heavy image bytes out of the product database keeps catalog queries focused and reduces backup and replication size and duration.
-- **Independent scaling for media assets:** Dedicated object storage holds and serves cover images independently of relational product queries.
-- **Safer image delivery:** Storefronts receive short-lived, read-only access links generated on demand rather than exposing long-lived or permanent credentials.
-- **Durable catalog links:** Each book record holds a permanent asset reference that remains valid even as temporary access links expire and rotate.
+- **Leaner, faster core database:** Object storage keeps heavy image bytes out of the product database, so catalog queries stay focused and backup sizes stay small.
+- **Independent scale for media assets:** Dedicated object storage holds and serves cover images independently of relational product queries.
+- **Safer image delivery:** Storefronts receive short-lived, read-only access links generated on demand instead of long-lived or permanent credentials.
+- **Durable catalog links:** Each book record holds a permanent asset reference that stays valid even as temporary access links expire and rotate.
 
 ## 3. How It Works
 
-When a user uploads a [[entity|book]] cover image through [[service|catalog-api]], the API saves the file to [[container|catalog-blob]]. It assigns a unique generated name and keeps its file type. Instead of storing the image content in [[container|catalog-database]], the book record stores only a permanent asset reference identifying where the file lives.
+When a user uploads a [[entity|book]] cover image through [[service|catalog-api]], the API saves the file to [[container|catalog-blob]]. It assigns a unique generated name and keeps its file type. Instead of image bytes, the book record in [[container|catalog-database]] stores only a permanent asset reference that identifies where the file lives.
 
-Whenever a client or storefront requests book details, Catalog API checks that the saved asset reference matches the active storage location. It then generates a fresh, read-only, time-limited access link for viewing the image. Catalog API never writes these temporary links back to the database. When a user removes an image or deletes the book, Catalog API deletes both the stored image file and any saved snapshots from object storage.
+Whenever a client or storefront requests book details, [[service|catalog-api]] checks that the saved asset reference matches the active storage location. It then generates a fresh, read-only, time-limited access link for the image. [[service|catalog-api]] never writes these temporary links back to the database. When a user deletes an image or a book, [[service|catalog-api]] deletes both the stored image file and any saved snapshots from object storage.
 
 ### Alternatives considered
 
-- **Store images directly on the book record:** Keeping image files in the book row combines everything in one system. However, it enlarges catalog tables, slows down backup and restore operations, and mixes large binaries into transactional product updates.
-- **Store images in a separate database table:** Moving image bytes into another relational table still traps media assets inside the database's backup and storage footprint. Object storage does not get clean file ownership.
-- **Save long-lived signed links in the database:** Saving pre-signed links avoids generating links on each read. However, it turns an expiring security credential into permanent product data, increasing stale-link risk and complicating security management.
+- **Store images directly on the book record:** This puts everything in one system. However, it enlarges catalog tables, slows down backup and restore operations, and mixes large binaries into transactional product updates.
+- **Store images in a separate database table:** This still traps media assets inside the database's backup and storage footprint. Object storage does not gain clean file ownership.
+- **Save long-lived signed links in the database:** This avoids link generation on each read. However, it turns a time-limited security credential into permanent product data, which increases stale-link risk and complicates security management.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
 - **Non-atomic updates and orphan risk:** The product database and object storage do not share a single all-or-nothing transaction. If an image upload succeeds before a book update fails, an unreferenced file can remain in object storage. Operational reconciliation must clean up orphaned files or repair broken links.
-- **On-demand link resolution:** Reading a book requires generating a fresh access link. Client applications must handle time-limited links by fetching current book data rather than caching image links indefinitely.
-- **Operational recovery rules:** An expired image link does not mean the cover image is missing. Fetching the book again resolves a fresh link. When moving or restoring records, teams must preserve the asset reference and restore the image under the exact same name in the configured storage location. If an image cannot be recovered, replace or remove it through [[service|catalog-api]] rather than hand-editing database records.
-- **Storage-target coupling:** Because the asset reference encodes the storage account and container, moving images between targets requires coordinated updates across object storage and catalog references.
+- **On-demand link resolution:** Every book read generates a fresh access link. Client applications must handle time-limited links and get current book data instead of long-term link caches.
+- **Operational recovery rules:** An expired image link does not mean the cover image is missing. A fresh book read resolves a fresh link. When teams move or restore records, they must keep the asset reference and restore the image under the exact same name in the configured storage location. If an image cannot be recovered, replace or delete it through [[service|catalog-api]] instead of hand-edits to database records.
+- **Storage-target coupling:** Because the asset reference encodes the storage account and container, moves between targets require coordinated updates across object storage and catalog references.
 
 ## 5. Technical Reference
 
 - **Related decision:** [[adr|adr-001-postgresql-system-of-record]]
 
 - **Asset identity and URN contract:**
-  - Uploaded blobs receive a unique `UUIDv7`-based `blobName` and retain their uploaded content type.
-  - The stable reference persisted on the book record has the format `urn:{account}:{container}:{blobName}`.
+  - Uploaded blobs receive a unique `UUIDv7`-based `blobName` and keep their uploaded content type.
+  - The stable reference saved on the book record has the format `urn:{account}:{container}:{blobName}`.
 - **Read-time SAS URL resolution:**
-  - On book reads, `catalog-api` validates the URN's account and container against the configured storage target and resolves a fresh, read-only, time-limited SAS URL.
+  - On book reads, `catalog-api` checks the URN's account and container against the configured storage target and resolves a fresh, read-only, time-limited SAS URL.
   - `SasExpiryHours` controls URL lifetime.
-  - Catalog API never persists generated SAS URLs in PostgreSQL.
-- **Deletion behavior:** Explicit image removal and book deletion remove the referenced blob and its snapshots from Azure Blob Storage.
-- **Recovery rules:** Preserve the URN when restoring records, and restore the object under the same `blobName` in the configured account and container. Otherwise, replace or remove the asset via [[service|catalog-api]] instead of editing PostgreSQL manually.
+  - [[service|catalog-api]] never saves generated SAS URLs in PostgreSQL.
+- **Deletion behavior:** Explicit image deletion and book deletion delete the referenced blob and its snapshots from Azure Blob Storage.
+- **Recovery rules:** Keep the URN when you restore records, and restore the object under the same `blobName` in the configured account and container. Otherwise, replace or delete the asset through [[service|catalog-api]] instead of manual PostgreSQL edits.

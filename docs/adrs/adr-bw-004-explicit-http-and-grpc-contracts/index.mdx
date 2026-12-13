@@ -19,45 +19,42 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                                                               |
+| :--------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                                                            |
+| **Date**               | 2026-11-07                                                                                                                                          |
+| **Owners**             | [[team\|architecture-enabling-team]]                                                                                                                |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                |
+| **Related ADRs**       | [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-017-compatible-contract-evolution]], [[adr\|adr-004-use-domain-apis-as-mcp-backends]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|architecture-enabling-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-017-compatible-contract-evolution]], [[adr\|adr-004-use-domain-apis-as-mcp-backends]] |
-
-## Context & Problem Statement
-
-Synchronous interactions—such as checkout price validation between [[service|order-api]] and [[service|catalog-api]], basket reads, and [[service|mcp-server]] tool calls—require immediate responses. Reading another service's database or invoking internal handlers directly couples callers to private implementation details and bypasses authorization.
+Synchronous operations require immediate responses. Examples include checkout price checks between [[service|order-api]] and [[service|catalog-api]], basket reads, and [[service|mcp-server]] tool calls. If a service reads another service database or calls internal handlers directly, it couples callers to private details and bypasses authorization.
 
 ## Decision Drivers
 
-- **Encapsulation:** Separate public contracts from private persistence and internal handlers.
-- **Protocol fit:** Serve external clients via RESTful HTTP and internal service-to-service queries via typed gRPC.
-- **Synchronous restraint:** Reserve request-response calls for operations that genuinely require an immediate answer.
+- **Encapsulation:** Services separate public contracts from private storage and internal handlers.
+- **Protocol fit:** Services expose RESTful HTTP to external clients and typed gRPC for internal service-to-service queries.
+- **Synchronous restraint:** Teams reserve request-response calls for operations that require an immediate answer.
 
 ## Options Considered
 
-| Option                                              | Pros                                                                        | Cons                                                                      |
-| :-------------------------------------------------- | :-------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
-| **Owned HTTP APIs + typed internal gRPC contracts** | Strong encapsulation, authorization at boundaries, and typed internal calls | Requires maintaining both OpenAPI and Protocol Buffer definitions         |
-| **Direct cross-service database reads**             | Zero network hop                                                            | Exposes private schemas and bypasses domain validation and auth           |
-| **HTTP/JSON only for all calls**                    | Uniform tooling everywhere                                                  | Higher serialization overhead and weaker schema typing for internal calls |
-| **gRPC only for all calls**                         | Single typed contract format                                                | Browsers and external clients still require an HTTP/REST gateway          |
+| Option                                                | Pros                                                                         | Cons                                                                      |
+| :---------------------------------------------------- | :--------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| **Owned HTTP APIs and typed internal gRPC contracts** | Strong encapsulation, authorization at boundaries, and typed internal calls. | Teams must maintain both OpenAPI and Protocol Buffer definitions.         |
+| **Direct cross-service database reads**               | Zero network hop.                                                            | Exposes private schemas and bypasses domain validation and auth.          |
+| **HTTP and JSON only for all calls**                  | Uniform tools everywhere.                                                    | Higher serialization overhead and weaker schema types for internal calls. |
+| **gRPC only for all calls**                           | Single typed contract format.                                                | Browsers and external clients still require an HTTP and REST gateway.     |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Integrate synchronous operations only through service-owned HTTP APIs and typed gRPC contracts. Use HTTP APIs for frontend and external consumers, and use typed gRPC contracts for internal service-to-service reads such as [[service|catalog-api]] and [[service|basket-api]]. Work that does not require an immediate response must use asynchronous messaging instead.
+**Chosen Option:** Integrate synchronous operations only through service-owned HTTP APIs and typed gRPC contracts. Use HTTP APIs for frontend and external consumers. Use typed gRPC contracts for internal service-to-service reads such as [[service|catalog-api]] and [[service|basket-api]]. Work that does not require an immediate response must use asynchronous messages instead.
 
 - **Positive:** Callers depend only on versioned public contracts. Owning services enforce all validation and authorization.
-- **Negative:** Synchronous calls remain sensitive to downstream availability and require explicit timeouts and fallbacks.
+- **Negative:** Synchronous calls depend on downstream availability and require explicit timeouts and fallbacks.
 
 ### Compliance Criteria
 
-- Services must never query another service's database, cache, or internal mediator handlers.
-- External and frontend endpoints must expose documented HTTP/OpenAPI contracts. Internal synchronous reads should prefer typed gRPC contracts.
-- Services must offload long-running or post-commit side effects to asynchronous events instead of blocking HTTP or gRPC calls.
+- Services must never query another service database, cache, or internal mediator handlers.
+- External and frontend endpoints must expose documented HTTP and OpenAPI contracts. Internal synchronous reads must prefer typed gRPC contracts.
+- Services must offload long or post-commit side effects to asynchronous events instead of HTTP or gRPC calls that block.

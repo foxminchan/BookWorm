@@ -9,9 +9,9 @@ dictionary:
     icon: ShieldCheck
   - id: Dead-Letter Queue
     name: Dead-Letter Queue
-    summary: Message channel holding commands that exhausted delivery retries.
+    summary: Message channel that holds commands with exhausted delivery retries.
     description: |
-      When transient delivery or rendering retries are exhausted, failed
+      When transient delivery or render retries are exhausted, failed
       notification commands route to a dead-letter queue for operator
       inspection and replay.
     icon: AlertTriangle
@@ -20,45 +20,45 @@ dictionary:
     summary: Responsive email markup compiled to HTML at runtime for order emails.
     description: |
       Platform compiles responsive email templates into HTML messages before
-      submitting them through the external email relay.
+      submission through the external email relay.
     icon: FileCode
   - id: Vector Batch Job
     name: Vector Batch Job
     summary: Scheduled work that asks Catalog ingestion to refresh vector search data.
     description: |
-      The Vector Batch Job runs on a five-minute schedule and emits a trigger
-      for Catalog ingestion without owning book information.
+      The Vector Batch Job runs on a five-minute schedule and publishes a trigger
+      for Catalog ingestion without ownership of book information.
     icon: Database
 ---
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-Platform provides shared background scheduling and stateless email notification capabilities used across BookWorm without owning orders, books, baskets, or reviews. Without a shared vocabulary, readers can misunderstand terms like "idempotency", "dead-letter queue", "template", or "batch job". For example, someone might assume Notification persists an email outbox table or that a scheduled job owns the business data it triggers.
+Platform gives shared background schedule and stateless email notification capabilities used across BookWorm without ownership of orders, books, baskets, or reviews. Without a shared vocabulary, readers can misunderstand terms such as "idempotency", "dead-letter queue", "template", or "batch job". For example, someone could assume Notification saves an email outbox table or that a scheduled job owns the business data it triggers.
 
-The Platform ubiquitous language establishes one consistent set of definitions for stateless notification delivery and scheduled operational jobs across the subdomain.
+The Platform ubiquitous language sets one consistent set of definitions for stateless notification delivery and scheduled operational jobs across the subdomain.
 
 ## 2. Business Value
 
-- **Shared operational clarity:** Gives product, operations, architecture, and engineering teams a single language for stateless email delivery and recurring platform jobs.
-- **Clear domain boundaries:** Makes explicit that scheduled jobs coordinate work (such as catalog vector ingestion) without taking ownership of business data like books or orders.
-- **Predictable reliability:** Defines how Redis message-ID deduplication, MJML rendering, MailKit SMTP resilience, and Kafka dead-letter queues work together without a relational email outbox.
-- **Faster troubleshooting and onboarding:** Helps contributors and support staff immediately understand where delivery state lives and how the platform routes exhausted failures.
+- **Shared operational clarity:** Gives product, operations, architecture, and technical teams a single language for stateless email delivery and scheduled platform jobs.
+- **Clear domain boundaries:** States explicitly that scheduled jobs coordinate work (such as catalog vector ingestion) without ownership of business data such as books or orders.
+- **Predictable reliability:** Defines how Redis message-ID deduplication, MJML render steps, MailKit SMTP resilience, and Kafka dead-letter queues work together without a relational email outbox.
+- **Faster triage and onboarding:** Helps contributors and support staff see right away where delivery state lives and how the platform routes exhausted failures.
 
 ## 3. How It Works
 
 Two closely linked areas organize the Platform vocabulary:
 
 - **Stateless Notification Delivery:**
-  - **Idempotency Guard:** Time-bounded deduplication keyed by message and handler identity with a 24-hour TTL so duplicate deliveries are safely skipped.
+  - **Idempotency Guard:** Time-bounded deduplication keyed by message and handler identity with a 24-hour TTL so duplicate deliveries skip safely.
   - **Email Template:** Responsive email markup compiled into HTML at runtime before message delivery.
   - **Dead-Letter Queue:** Dedicated message channel where failed commands route after the service exhausts transient delivery retries.
 - **Scheduled Platform Jobs:**
-  - **Vector Batch Job:** Scheduled work that emits a refresh trigger for Catalog ingestion, supporting search indexing without owning book information.
+  - **Vector Batch Job:** Scheduled work that publishes a refresh trigger for Catalog ingestion, which supports search index updates without ownership of book information.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
-- **Stateless delivery over a relational email outbox.** **Idempotency Guard** deduplication, in-memory **Email Template** rendering, transient retries, and the **Dead-Letter Queue** replace a relational database and sweep jobs. The trade-off is relying on dead-letter tooling to replay exhausted failures.
-- **Coordination without data ownership:** Defining **Vector Batch Job** strictly as a trigger for catalog ingestion preserves clean domain boundaries. Downstream systems remain responsible for validating and maintaining their own data.
+- **Stateless delivery over a relational email outbox:** **Idempotency Guard** deduplication, in-memory **Email Template** render steps, transient retries, and the **Dead-Letter Queue** replace a relational database and sweep jobs. The trade-off is reliance on dead-letter tools to replay exhausted failures.
+- **Coordination without data ownership:** Definition of **Vector Batch Job** strictly as a trigger for catalog ingestion preserves clean domain boundaries. Downstream systems remain responsible for checks and updates to their own data.
 
 ## 5. Technical Reference
 
@@ -66,9 +66,9 @@ Two closely linked areas organize the Platform vocabulary:
 
 The YAML `dictionary` frontmatter above defines the authoritative Platform glossary entries rendered by EventCatalog:
 
-| Dictionary ID       | Summary                                                                   | Operational & Boundary Notes                                         | Icon            |
-| ------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------- |
-| `Idempotency Guard` | Time-bounded deduplication guard for incoming notification commands.      | 24-hour TTL deduplicating repeated notification deliveries.          | `ShieldCheck`   |
-| `Dead-Letter Queue` | Message channel holding commands that exhausted delivery retries.         | Routes exhausted failures for operator triage and replay.            | `AlertTriangle` |
-| `Email Template`    | Responsive email markup compiled to HTML at runtime for order emails.     | Compiles responsive templates into HTML messages for email delivery. | `FileCode`      |
-| `Vector Batch Job`  | Scheduled work that asks Catalog ingestion to refresh vector search data. | Emits periodic refresh triggers without owning book data.            | `Database`      |
+| Dictionary ID       | Summary                                                                   | Operational and Boundary Notes                                      | Icon            |
+| ------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------- |
+| `Idempotency Guard` | Time-bounded deduplication guard for incoming notification commands.      | 24-hour TTL that deduplicates repeated notification deliveries.     | `ShieldCheck`   |
+| `Dead-Letter Queue` | Message channel that holds commands with exhausted delivery retries.      | Routes exhausted failures for operator triage and replay.           | `AlertTriangle` |
+| `Email Template`    | Responsive email markup compiled to HTML at runtime for order emails.     | Compiles responsive templates into HTML messages for email relay.   | `FileCode`      |
+| `Vector Batch Job`  | Scheduled work that asks Catalog ingestion to refresh vector search data. | Publishes periodic refresh triggers without ownership of book data. | `Database`      |

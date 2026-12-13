@@ -15,13 +15,13 @@ relationships:
   - id: product-catalog-system
     version: 1.0.0
     edge:
-      label: queries catalog via gRPC
+      label: queries catalog through gRPC
       description: Translates MCP tool calls into read-only gRPC queries against Catalog API.
   - id: rating-system
     version: 1.0.0
     edge:
-      label: supplies review prompts and book data
-      description: Serves book details, summarization prompts, and the review-analysis skill to Rating API.
+      label: sends review prompts and book data
+      description: Serves book details, summary prompts, and the review-analysis skill to Rating API.
   - id: identity-provider
     version: 1.0.0
     edge:
@@ -37,34 +37,34 @@ badges:
     icon: LockClosedIcon
 ---
 
-## System Purpose & Boundary
+## System Purpose and Boundary
 
-MCP Tools provides a stateless, read-only Model Context Protocol (MCP) integration layer within the [[domain|conversational]] domain for BookWorm's internal AI clients ([[system|chat-system]] and [[system|rating-system]]). It exposes curated catalog lookup tools, reusable AI prompt templates, and Agent Skills (`book-catalog`, `store-policies`, and `review-analysis`). The source systems still own all product and review data. Mutating catalog or review records, storing conversation state, and serving public storefront traffic are explicitly out of scope.
+MCP Tools gives a stateless, read-only Model Context Protocol (MCP) integration layer within the [[domain|conversational]] domain for BookWorm's internal AI clients ([[system|chat-system]] and [[system|rating-system]]). It exposes curated catalog lookup tools, reusable AI prompt templates, and Agent Skills (`book-catalog`, `store-policies`, and `review-analysis`). The source systems still own all product and review data. Mutations to catalog or review records, conversation state storage, and public storefront traffic are out of scope.
 
 :::note
-MCP Tools is completely stateless and owns no databases, caches, or messaging channels. Server-side authorization and default-deny governance policies enforce read-only access regardless of which tools a client chooses to load.
+MCP Tools is stateless and owns no databases, caches, or message channels. Server-side authorization and default-deny governance policies enforce read-only access regardless of which tools a client loads.
 :::
 
 ## Contained Capabilities
 
-| Service / Agent         | Role in System                                                                                              | Primary Data Store | Interaction Style (Sync / Async) |
-| :---------------------- | :---------------------------------------------------------------------------------------------------------- | :----------------- | :------------------------------- |
-| [[service\|mcp-server]] | Exposes read-only Catalog lookup tools, reusable AI prompt templates, and Agent Skills over Streamable HTTP | None (Stateless)   | Sync (Streamable HTTP / gRPC)    |
+| Service or Agent        | Role in System                                                                                              | Primary Data Store | Interaction Style (Sync or Async) |
+| :---------------------- | :---------------------------------------------------------------------------------------------------------- | :----------------- | :-------------------------------- |
+| [[service\|mcp-server]] | Exposes read-only Catalog lookup tools, reusable AI prompt templates, and Agent Skills over Streamable HTTP | None (Stateless)   | Sync (Streamable HTTP and gRPC)   |
 
-## External Interactions & Trust Boundaries
+## External Interactions and Trust Boundaries
 
-- **AI consumers:** [[service|chat-api]] and [[service|rating-api]] connect over internal Streamable HTTP using [[system|identity-provider]] On-Behalf-Of (OBO) token exchange and required read scopes.
-- **Upstream catalog reads:** [[service|mcp-server]] translates tool invocations into read-only gRPC queries against [[service|catalog-api]] in [[system|product-catalog-system]].
+- **AI consumers:** [[service|chat-api]] and [[service|rating-api]] connect over internal Streamable HTTP with [[system|identity-provider]] On-Behalf-Of (OBO) token exchange and required read scopes.
+- **Upstream catalog reads:** [[service|mcp-server]] translates tool calls into read-only gRPC queries against [[service|catalog-api]] in [[system|product-catalog-system]].
 - **No public gateway exposure:** The service is internal-only and not exposed as a public storefront API.
 
-<Accordion title="Capability Selection & Governance Notes">
+<Accordion title="Capability Selection and Governance Notes">
 
-- **Selective client loading:** [[system|chat-system]] loads catalog search, book detail, category, and author tools for [[agent|book-agent]] and its researchers. It also loads scoped Agent Skills (`book-catalog` for [[agent|book-agent]], `store-policies` for [[agent|qa-agent]]) over MCP. [[system|rating-system]] uses the book detail tool, review-summarization and quality-analysis prompts, and the `review-analysis` skill. It reads raw reviews in-process.
-- **Fail-explicitly:** Upstream catalog errors or missing records return explicit error or not-found responses without mutating state.
+- **Selective client load:** [[system|chat-system]] loads catalog search, book detail, category, and author tools for [[agent|book-agent]] and its researchers. It also loads scoped Agent Skills (`book-catalog` for [[agent|book-agent]], `store-policies` for [[agent|qa-agent]]) over MCP. [[system|rating-system]] uses the book detail tool, review-summary and quality-analysis prompts, and the `review-analysis` skill. It reads raw reviews in-process.
+- **Fail explicitly:** Upstream catalog errors or absent records return explicit error or not-found responses without state mutations.
 
 </Accordion>
 
-## System Visualizations
+## System Views
 
 ### System Context
 
@@ -80,6 +80,6 @@ MCP Tools is completely stateless and owns no databases, caches, or messaging ch
 
 ## Related Documentation
 
-- [[flow|agent-orchestration]] — Conversational flow invoking catalog MCP tools.
-- [[flow|feedback-publication]] — Review summarization flow consuming MCP book lookups and prompts.
+- [[flow|agent-orchestration]] — Conversational flow that calls catalog MCP tools.
+- [[flow|feedback-publication]] — Review summary flow that consumes MCP book lookups and prompts.
 - [Conversation architecture and boundaries](/BookWorm/docs/domains/conversational/1.0.0/engineering/conversation-architecture) — Conversational and MCP governance architecture.

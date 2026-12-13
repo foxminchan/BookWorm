@@ -1,6 +1,6 @@
 ---
 title: Scheduled job failure
-summary: Investigate missed, failing, or apparently successful jobs in the Platform Scheduler.
+summary: Investigate missed, failed, or apparently successful jobs in the Platform Scheduler.
 version: 1.0.0
 type: runbooks
 order: 2
@@ -10,15 +10,15 @@ badges:
     textColor: orange
 ---
 
-## Trigger / Symptom & Blast Radius
+## Trigger, Symptom, and Blast Radius
 
-Trigger this runbook when any of these conditions occur in [[service|scheduler-service]]:
+Run this runbook when any of these conditions occur in [[service|scheduler-service]]:
 
 - A Quartz.NET job misses its UTC schedule.
 - A job appears paused or failed in Quartz Dashboard (`/quartz`).
-- A job reports success while [[service|catalog-ingestion]] makes no vector indexing progress.
+- A job shows success while [[service|catalog-ingestion]] makes no vector index progress.
 
-The blast radius covers scheduled background jobs only (5-minute vector batching and 30-second heartbeat). This issue does not affect transactional APIs or email notifications.
+The blast radius covers scheduled background jobs only (5-minute vector batch and 30-second heartbeat). This issue does not affect transactional APIs or email notifications.
 
 <Admonition type="danger">
 	Never edit [[container|catalog-database]] rows through [[container|scheduler-database]]. Never
@@ -47,7 +47,7 @@ In local Aspire runs, start [[service|scheduler-service]] manually in the Aspire
 </Step>
 <Step title="Check Scheduler database and Kafka outbox">
 
-If jobs fail with execution exceptions, check [[service|scheduler-service]] logs. Look for [[container|scheduler-database]] or Kafka errors when publishing [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]]:
+If jobs fail with run exceptions, check [[service|scheduler-service]] logs. Look for [[container|scheduler-database]] or Kafka errors when the service publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]]:
 
 ```bash
 az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --tail 100
@@ -56,12 +56,12 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 </Step>
 <Step title="Check downstream Catalog Ingestion if Scheduler succeeds">
 
-A successful job run shows only that [[service|scheduler-service]] published the Kafka trigger. Check consumer lag on [[channel|scheduler.process-vector-batch]]. Also check [[service|catalog-ingestion]] logs for advisory lock contention, Microsoft Foundry embedding errors, or [[container|catalog-vector]] errors.
+A successful job run shows only that [[service|scheduler-service]] published the Kafka trigger. Check consumer lag on [[channel|scheduler.process-vector-batch]]. Also check [[service|catalog-ingestion]] logs for advisory lock contention, Microsoft Foundry embed errors, or [[container|catalog-vector]] errors.
 
 </Step>
 <Step title="Restore dependencies and resume triggers">
 
-Restore [[container|scheduler-database]], Kafka, or downstream [[service|catalog-ingestion]] dependencies. Resume any paused trigger in `/quartz` under approved change procedures. Allow the next 5-minute cycle (or `FireOnceNow` catch-up) to drain the queue.
+Restore [[container|scheduler-database]], Kafka, or downstream [[service|catalog-ingestion]] dependencies. Resume any paused trigger in `/quartz` under approved change procedures. Let the next 5-minute cycle (or `FireOnceNow` catch-up) drain the queue.
 
 </Step>
 </Steps>
@@ -82,10 +82,10 @@ Expected output:
              0
 ```
 
-## Rollback / Escalation
+## Rollback and Escalation
 
 - **Rollback:** Pause the affected trigger in `/quartz` to protect an overloaded downstream dependency. Resume the trigger after the dependency recovers.
-- **Escalation:** Escalate Scheduler, [[container|scheduler-database]], or Kafka issues to [[team|platform-engineering-team]]. Escalate ingestion or embedding issues to [[team|platform-engineering-team]].
+- **Escalation:** Escalate Scheduler, [[container|scheduler-database]], or Kafka issues to [[team|platform-engineering-team]]. Escalate ingestion or embed issues to [[team|platform-engineering-team]].
 
 ## Related documentation
 

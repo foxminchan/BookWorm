@@ -32,13 +32,13 @@ x-scope: "AI & Privacy boundary"
 | **Affected Resources** | [[service\|presidio-api]], [[service\|chat-api]], [[service\|rating-api]], [[system\|data-privacy]] |
 | **Related ADRs**       | [[adr\|adr-bw-014-composable-ai-governance]]                                                        |
 
-## Context & Problem Statement
+## Context and Problem Statement
 
-Conversational discovery ([[service|chat-api]]) and AI review summarization ([[service|rating-api]]) process free-form user text before and after LLM invocation. This text may contain names, emails, or other personal identifiers.
+Conversational discovery ([[service|chat-api]]) and AI review summary generation ([[service|rating-api]]) process free-form user text before and after LLM calls. This text can contain names, emails, or other personal identifiers.
 
-## Decision & Consequences
+## Decision and Consequences
 
 **Chosen Option:** Deploy [[service|presidio-api]] as a dedicated privacy boundary and enforce fail-closed PII detection and anonymization on inbound prompts, outbound AI responses, and feedback summaries.
 
-- **Positive:** Centralizes NLP-based PII detection without embedding Python NER models inside .NET services.
+- **Positive:** Centralizes NLP-based PII detection without Python NER models inside .NET services.
 - **Negative:** Adds an internal network hop on AI paths and requires fail-closed degradation if [[service|presidio-api]] is unavailable.

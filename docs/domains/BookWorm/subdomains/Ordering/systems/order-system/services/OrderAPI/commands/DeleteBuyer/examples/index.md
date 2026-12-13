@@ -4,7 +4,7 @@
 
 ## 1. Delete a Buyer Profile
 
-An admin removes a Buyer record by its UUID via **Ordering API**.
+An admin deletes a Buyer record by its UUID via **Ordering API**.
 
 ### Payload details
 
@@ -13,7 +13,7 @@ An admin removes a Buyer record by its UUID via **Ordering API**.
 
 ### Using this example
 
-Returns `204 No Content` and removes the Buyer record from PostgreSQL.
+Returns `204 No Content` and deletes the Buyer record from PostgreSQL.
 
 </Column>
 

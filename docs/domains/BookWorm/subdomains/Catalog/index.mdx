@@ -37,43 +37,43 @@ badges:
     icon: ShieldCheckIcon
 ---
 
-## Business Purpose & Boundary
+## Business Purpose and Boundary
 
-[[domain|catalog]] is BookWorm's Core bounded context for authoritative book information, classification taxonomies ([[entity|author]], [[entity|category]], [[entity|publisher]]), pricing, availability, and hybrid text-and-semantic search. It serves low-latency product discovery reads, manages book cover assets, and projects aggregate rating summaries asynchronously from customer feedback events. Explicitly **out of scope** are customer shopping baskets ([[domain|shopping]]), accepted purchase snapshots ([[domain|ordering]]), and individual customer feedback records ([[domain|reviews]]).
+[[domain|catalog]] is the Core bounded context in BookWorm for authoritative book data, taxonomies ([[entity|author]], [[entity|category]], [[entity|publisher]]), prices, availability, and hybrid search. It serves low-latency discovery reads, manages book cover assets, and projects aggregate rating summaries asynchronously from customer feedback events. [[domain|catalog]] excludes customer baskets ([[domain|shopping]]), accepted purchase snapshots ([[domain|ordering]]), and individual customer feedback records ([[domain|reviews]]).
 
 :::warning
-Catalog listing availability describes whether a title is in stock for discovery. It is **not** an inventory reservation held by a basket or a fulfillment guarantee. Catalog price updates never retroactively alter purchase-time prices locked onto accepted orders.
+Catalog listing availability describes whether a title is in stock for discovery. It is **not** an inventory reservation in a basket or a fulfillment guarantee. Catalog price updates never change purchase-time prices locked onto accepted orders.
 :::
 
-## Core Responsibilities & Capabilities
+## Core Responsibilities and Capabilities
 
-| Capability                          | Owning Service / Agent         | Primary Entities                                                                  |
-| :---------------------------------- | :----------------------------- | :-------------------------------------------------------------------------------- |
-| **Product Lifecycle & Taxonomies**  | [[service\|catalog-api]]       | [[entity\|book]], [[entity\|author]], [[entity\|category]], [[entity\|publisher]] |
-| **Hybrid Text & Semantic Search**   | [[service\|catalog-api]]       | [[entity\|book]]                                                                  |
-| **Rating Summary Projection**       | [[service\|catalog-api]]       | [[entity\|book]]                                                                  |
-| **Scheduled Vector Embedding Sync** | [[service\|catalog-ingestion]] | [[entity\|book]]                                                                  |
+| Capability                           | Owning Service or Agent        | Primary Entities                                                                  |
+| :----------------------------------- | :----------------------------- | :-------------------------------------------------------------------------------- |
+| **Product Lifecycle and Taxonomies** | [[service\|catalog-api]]       | [[entity\|book]], [[entity\|author]], [[entity\|category]], [[entity\|publisher]] |
+| **Hybrid Text and Semantic Search**  | [[service\|catalog-api]]       | [[entity\|book]]                                                                  |
+| **Rating Summary Projection**        | [[service\|catalog-api]]       | [[entity\|book]]                                                                  |
+| **Scheduled Vector Embedding Sync**  | [[service\|catalog-ingestion]] | [[entity\|book]]                                                                  |
 
 ## Cross-Domain Interactions (Context Map)
 
-| Neighboring Domain             | Direction                                 | Integration Mechanism | Business Data Exchanged                                                                        |
-| :----------------------------- | :---------------------------------------- | :-------------------- | :--------------------------------------------------------------------------------------------- |
-| **[[domain\|shopping]]**       | Downstream (`Catalog` → `Shopping`)       | Sync (gRPC)           | Book titles, current prices, and availability for basket display enrichment                    |
-| **[[domain\|ordering]]**       | Downstream (`Catalog` → `Ordering`)       | Sync (gRPC)           | Authoritative unit and discount prices resolved at checkout time                               |
-| **[[domain\|reviews]]**        | Upstream (`Reviews` → `Catalog`)          | Async (Events)        | Feedback created/deleted events updating aggregate rating, and missing-book compensation event |
-| **[[domain\|platform]]**       | Upstream (`Platform` → `Catalog`)         | Async (Events)        | Recurring vector-batch trigger initiating semantic index refreshes                             |
-| **[[domain\|conversational]]** | Downstream (`Catalog` → `Conversational`) | Sync (via MCP Tools)  | Read-only catalog search, book details, categories, and authors                                |
+| Neighboring Domain             | Direction                                 | Integration Mechanism | Business Data Exchanged                                                                                  |
+| :----------------------------- | :---------------------------------------- | :-------------------- | :------------------------------------------------------------------------------------------------------- |
+| **[[domain\|shopping]]**       | Downstream (`Catalog` → `Shopping`)       | Sync (gRPC)           | Book titles, current prices, and availability for basket display                                         |
+| **[[domain\|ordering]]**       | Downstream (`Catalog` → `Ordering`)       | Sync (gRPC)           | Authoritative unit and discount prices that [[domain\|ordering]] resolves at checkout time               |
+| **[[domain\|reviews]]**        | Upstream (`Reviews` → `Catalog`)          | Async (Events)        | Feedback created and deleted events that update aggregate ratings, and a missing-book compensation event |
+| **[[domain\|platform]]**       | Upstream (`Platform` → `Catalog`)         | Async (Events)        | Recurring vector-batch trigger that starts semantic index refreshes                                      |
+| **[[domain\|conversational]]** | Downstream (`Catalog` → `Conversational`) | Sync (with MCP Tools) | Read-only catalog search, book details, categories, and authors                                          |
 
 :::note
-**Eventual Consistency & Compensation:** Catalog never queries [[domain|reviews]] synchronously, keeping storefront discovery available even if Reviews is degraded. Instead, rating summaries and semantic search vectors are rebuildable derived projections. If a rating event references a nonexistent or deleted book, [[service|catalog-api]] publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] so [[domain|reviews]] can compensate idempotently.
+**Eventual Consistency and Compensation:** [[domain|catalog]] never queries [[domain|reviews]] synchronously, so storefront discovery stays available even when [[domain|reviews]] is degraded. Rating summaries and semantic search vectors are rebuildable derived projections. If a rating event references a nonexistent or deleted book, [[service|catalog-api]] publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] so [[domain|reviews]] can compensate idempotently.
 :::
 
 ## Ubiquitous Language Highlights
 
-- **Book:** The canonical listed title available for discovery, carrying descriptive metadata, cover image, pricing, availability, and taxonomy links.
-- **Price:** A book's original price paired with an optional discount price (never negative and never exceeding the original price). Catalog models it as an attribute of [[entity|book]] rather than a separate product.
+- **Book:** The canonical listed title available for discovery. It holds descriptive metadata, a cover image, prices, availability, and taxonomy links.
+- **Price:** A book's original price paired with an optional discount price. A discount price is never negative and is never more than the original price. [[domain|catalog]] models it as an attribute of [[entity|book]] instead of a separate product.
 - **Availability:** Whether a catalog listing is in stock or out of stock, independent of any customer basket.
-- **Rating Summary:** The derived average rating and total review count displayed for a book—an aggregate projection rather than individual customer feedback.
+- **Rating Summary:** The derived average rating and total review count that [[service|catalog-api]] shows for a book. It is an aggregate projection, not individual customer feedback.
 
 ## Architecture Visualizations
 
@@ -85,11 +85,11 @@ Catalog listing availability describes whether a title is in stock for discovery
 
 <LikeC4View viewId="catalogContext" project="catalog" />
 
-## Related Governance & Documentation
+## Related Governance and Documentation
 
 - [[system|product-catalog-system]] — System boundary, containers, and owned services.
 - [[flow|product-ingestion]] — End-to-end scheduled vector indexing workflow.
 - [[adr|adr-bw-004-explicit-http-and-grpc-contracts]] — Versioned synchronous HTTP and gRPC contract boundaries.
 - [[adr|adr-bw-006-service-owned-business-state]] — Service-owned persistence isolation.
-- [[adr|adr-bw-007-derived-eventually-consistent-views]] — Authoritative state vs. rebuildable derived projections.
+- [[adr|adr-bw-007-derived-eventually-consistent-views]] — Authoritative state and rebuildable derived projections.
 - [[doc|arc42/12-glossary]] — Shared catalog and cross-domain vocabulary.

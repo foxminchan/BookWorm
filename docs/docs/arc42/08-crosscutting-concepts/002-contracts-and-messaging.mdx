@@ -11,7 +11,7 @@ badges:
 
 ## Purpose and Scope
 
-Contracts and messaging preserve service autonomy by preventing cross-service data access and making every interaction explicit. They govern synchronous APIs, AI and tool protocols, integration events, and the durability assumptions of asynchronous delivery across all capabilities.
+Contracts and message rules preserve service autonomy. They prevent cross-service data access and make every interaction explicit. They govern synchronous APIs, AI and tool protocols, integration events, and the durability rules of asynchronous delivery across all capabilities.
 
 ## Visual Reference
 
@@ -23,42 +23,42 @@ Contracts and messaging preserve service autonomy by preventing cross-service da
 
 1. **Keep data ownership local.** No capability reads or writes another capability's authoritative store.
 2. **Use the owned contract.** REST, gRPC, AI tool, agent, or event schemas belong to the owner and must describe stable externally visible behavior.
-3. **Version compatibility explicitly.** Prefer additive evolution and backward-compatible defaults. Treat renaming or removing fields and changing semantics as breaking changes.
+3. **Version compatibility explicitly.** Prefer additive changes and backward-compatible defaults. Treat field renames, field removals, and semantic changes as breaking changes.
 4. **Carry meaningful envelope metadata.** Include message identity, event type and version, source, correlation, trace context, and causation where applicable.
-5. **Treat delivery as at least once.** Consumers must tolerate duplicates, retries, restart recovery, and out-of-order work unless a documented protocol provides stronger guarantees.
-6. **Make side effects idempotent.** Use stable operation or event identifiers to detect duplicate execution and verify authoritative state before compensating.
+5. **Treat delivery as at least once.** Consumers must accept duplicates, retries, restart recovery, and out-of-order work unless a documented protocol gives stronger guarantees.
+6. **Make side effects idempotent.** Use stable operation or event identifiers to detect duplicate runs and verify authoritative state before compensation.
 7. **Route exhausted work safely.** Retry only bounded, classified failures and isolate poison or permanently invalid records for review.
 
 <Admonition type="warning">
 	Schema compatibility is necessary but not sufficient. A field-compatible change can still break a
-	consumer if names, units, meaning, ordering, or ownership semantics change.
+	consumer if names, units, meaning, order, or ownership rules change.
 </Admonition>
 
-## Mechanism / How It Works
+## Mechanism and How It Works
 
-| Contract Type            | Standard                                                                                                                                        | Evolution Rule                                                                                  |
-| :----------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
-| HTTP                     | Versioned resources and explicit media behavior                                                                                                 | Add optional fields and endpoints. Retire old behavior through a published transition           |
-| gRPC                     | Stable typed schemas and verified operations                                                                                                    | Use schema compatibility verification and avoid renaming or repurposing fields                  |
-| Agent and tool protocols | Authenticated, least-privilege operations with machine-readable schemas                                                                         | Change permissions or tool behavior only through reviewed policy and consumer updates           |
-| Integration events       | Centralized `BookWorm.Contracts` `[AvroRecord]` types serialized with Confluent Avro (`application/avro`) and Schema Registry (`{topic}-value`) | Add backward-compatible fields with Avro defaults. Publish new event types for semantic changes |
+| Contract Type            | Standard                                                                                                           | Evolution Rule                                                                                  |
+| :----------------------- | :----------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| HTTP                     | Versioned resources and explicit media behavior                                                                    | Add optional fields and endpoints. Retire old behavior through a published transition           |
+| gRPC                     | Stable typed schemas and verified operations                                                                       | Use schema compatibility checks and avoid field renames or purpose changes                      |
+| Agent and tool protocols | Authenticated, least-privilege operations with machine-readable schemas                                            | Change permissions or tool behavior only through reviewed policy and consumer updates           |
+| Integration events       | Shared Avro record types serialized with Confluent Avro (`application/avro`) and Schema Registry (`{topic}-value`) | Add backward-compatible fields with Avro defaults. Publish new event types for semantic changes |
 
 ## Messaging Pipeline
 
-| Stage     | Responsibility                                                                                                                                                                                                                |
-| :-------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Publish   | Serialize with Confluent Avro wire format (`[0x00][4-byte schema ID][payload]`) via Schema Registry (`TopicNameStrategy`) and attach native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`, `userid`) |
-| Transport | Preserve native Kafka envelope headers and delivery acknowledgement                                                                                                                                                           |
-| Persist   | Select outbox, inbox, or idempotency storage according to durability and duplicate needs                                                                                                                                      |
-| Consume   | Resolve schema by wire-format ID from Schema Registry, enforce authorization, execute idempotently, and commit state atomically where possible                                                                                |
-| Fail      | Classify transient, permanent, and poison failures. Retry transient work. Route exhausted work for inspection                                                                                                                 |
+| Stage     | Responsibility                                                                                                                                                                                                                     |
+| :-------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Publish   | Serialize with Confluent Avro wire format (`[0x00][4-byte schema ID][payload]`) through Schema Registry (`TopicNameStrategy`) and attach native Kafka headers (`message-type`, `traceparent`, `request-id`, `x-user-id`, `userid`) |
+| Transport | Preserve native Kafka envelope headers and delivery acknowledgement                                                                                                                                                                |
+| Persist   | Select outbox, inbox, or idempotency storage according to durability and duplicate needs                                                                                                                                           |
+| Consume   | Resolve schema by wire-format ID from Schema Registry, enforce authorization, run idempotently, and commit state atomically where possible                                                                                         |
+| Fail      | Classify transient, permanent, and poison failures. Retry transient work. Route exhausted work for inspection                                                                                                                      |
 
 ## Verification and Governance
 
-- Run consumer and provider contract tests before merging contract changes.
+- Run consumer and provider contract tests before you merge contract changes.
 - Verify additive and breaking schema changes against published baselines.
 - Test duplicate delivery, replay, missing metadata, partial commit, and exhausted retries.
-- Verify production partitioning, retention, access, and replay ownership with the broker operator.
+- Check production partition rules, retention, access, and replay ownership with the broker operator.
 - Document event semantics and business effects, not only payload shape.
 
 ## Related Documentation

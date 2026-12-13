@@ -47,28 +47,28 @@ badges:
 
 ## System Purpose & Boundary
 
-The Cart System owns transient, customer-scoped shopping [[entity|basket]] state throughout the pre-order journey within the [[domain|shopping]] domain. It serves **Customers** creating, viewing, replacing, and clearing their active [[entity|basket-item]] selections. Product metadata and pricing ([[domain|catalog]]), accepted order history ([[domain|ordering]]), and post-checkout orchestration ([[system|finance-system]]) are explicitly out of scope.
+The Cart System owns transient, customer-scoped shopping [[entity|basket]] state throughout the pre-order journey in [[domain|shopping]]. It serves **Customers** who create, view, replace, and clear their active [[entity|basket-item]] selections. Product metadata and prices ([[domain|catalog]]), accepted order history ([[domain|ordering]]), and post-checkout orchestration ([[system|finance-system]]) are out of scope.
 
 :::note
-[[container|basket-database]] is authoritative only for active pre-order shopping intent—never for reconstructing accepted orders. Basket updates replace the entire item list rather than merging partial edits, and read responses enrich items with live Catalog titles and prices.
+[[container|basket-database]] is authoritative only for active pre-order shopping intent—never for accepted orders. Basket updates replace the entire item list instead of a partial merge, and read responses enrich items with live Catalog titles and prices.
 :::
 
 ## Contained Capabilities
 
-| Service / Agent         | Role in System                                                                                            | Primary Data Store             | Interaction Style (Sync / Async) |
-| :---------------------- | :-------------------------------------------------------------------------------------------------------- | :----------------------------- | :------------------------------- |
-| [[service\|basket-api]] | Serves customer HTTP basket endpoints, internal gRPC basket snapshots, and post-checkout cleanup handlers | [[container\|basket-database]] | Sync (HTTP/gRPC) & Async (Kafka) |
+| Service or Agent        | Role in System                                                                                            | Primary Data Store             | Interaction Style (Sync or Async) |
+| :---------------------- | :-------------------------------------------------------------------------------------------------------- | :----------------------------- | :-------------------------------- |
+| [[service\|basket-api]] | Serves customer HTTP basket endpoints, internal gRPC basket snapshots, and post-checkout cleanup handlers | [[container\|basket-database]] | Sync (HTTP, gRPC) & Async (Kafka) |
 
 ## External Interactions & Trust Boundaries
 
 - **Customer entry point:** Authenticated customers manage their own basket through the API Gateway, with ownership derived strictly from the [[system|identity-provider]] token.
-- **Catalog & Ordering sync calls:** [[service|basket-api]] batch-resolves book titles and prices from [[service|catalog-api]] over gRPC on read. It also serves basket snapshots to [[service|order-api]] over gRPC during checkout.
-- **Post-checkout cleanup:** Consumes [[command|PlaceOrderCommand]] from [[system|finance-system]] over Kafka and publishes [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]] so Finance and Ordering can track cleanup outcomes.
+- **Catalog and Ordering sync calls:** [[service|basket-api]] batch-resolves book titles and prices from [[service|catalog-api]] over gRPC on read. It also sends basket snapshots to [[service|order-api]] over gRPC at checkout.
+- **Post-checkout cleanup:** [[service|basket-api]] consumes [[command|PlaceOrderCommand]] from [[system|finance-system]] over Kafka and publishes [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]] so Finance and Ordering can track cleanup outcomes.
 
 <Accordion title="Enrichment & Cleanup Notes">
 
-- **Read-time enrichment:** [[service|basket-api]] batches distinct book IDs into a single Catalog lookup. Missing catalog items remain in the basket response without inventing metadata.
-- **Explicit cleanup outcomes:** Reporting deletion success or failure explicitly prevents downstream services from reusing stale baskets after checkout.
+- **Read-time enrichment:** [[service|basket-api]] batches distinct book IDs into one Catalog lookup. Missing catalog items stay in the basket response and do not invent metadata.
+- **Explicit cleanup outcomes:** Explicit deletion success or failure reports prevent downstream services from reuse of stale baskets after checkout.
 
 </Accordion>
 

@@ -2,50 +2,51 @@
 id: ai-capabilities-team
 name: AI Capabilities Team
 summary: |
-  Complicated-Subsystem team owning BookWorm's multi-agent conversational discovery, MCP/A2A protocols, vector ingestion, and AI governance guardrails.
+  Complicated-Subsystem team that owns BookWorm multi-agent conversational
+  discovery, MCP and A2A protocols, vector ingestion, and AI governance guardrails.
 members:
   - nxnhan
 ---
 
-## Mission & Topology Boundary
+## Mission and Topology Boundary
 
-The **AI Capabilities Team** encapsulates specialized AI engineering complexity within [[domain|conversational]]. This keeps stream-aligned teams free from managing LLM orchestration, embedding pipelines, or agentic protocol details. It owns multi-agent routing, Model Context Protocol (MCP) adapters, Agent-to-Agent (A2A) integration, vector batch scheduling contracts, and composable AI governance. Explicitly **out of scope** are authoritative book inventory, basket mutations, order state transitions, and core PII detection engine hosting (consumed from [[system|data-privacy]]).
+The **AI Capabilities Team** isolates specialized AI engineering complexity within [[domain|conversational]]. This boundary keeps stream-aligned teams free from LLM orchestration, embedding pipelines, or agentic protocol details. The team owns multi-agent routing, Model Context Protocol (MCP) adapters, Agent-to-Agent (A2A) integration, vector batch contracts, and composable AI governance. The team does not own authoritative book inventory, basket mutations, order state transitions, or core PII detection hosts (consumed from [[system|data-privacy]]).
 
-## Team Profile & Interaction Modes
+## Team Profile and Interaction Modes
 
-| Property                            | Value                                                                                                                                |
-| :---------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| **Topology Type**                   | Complicated-Subsystem                                                                                                                |
-| **Primary Mission**                 | Deliver safe, privacy-filtered conversational book discovery and read-only store guidance                                            |
-| **Default Interaction Mode**        | _X-as-a-Service_ for conversational and MCP endpoints, and _Collaboration_ with Catalog and Platform on embeddings and guardrails    |
-| **Key Partner Teams**               | [[team\|catalog-experience-team]], [[team\|platform-engineering-team]], [[team\|architecture-enabling-team]]                         |
-| **Escalation / Engagement Channel** | [GitHub Discussions](https://github.com/foxminchan/BookWorm/discussions) · [[doc\|arc42/08-crosscutting-concepts/005-ai-governance]] |
+| Property                              | Value                                                                                                                                |
+| :------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
+| **Topology Type**                     | Complicated-Subsystem                                                                                                                |
+| **Primary Mission**                   | Deliver safe, privacy-filtered conversational book discovery and read-only store guidance                                            |
+| **Default Interaction Mode**          | _X-as-a-Service_ for conversational and MCP endpoints, and _Collaboration_ with Catalog and Platform on embeddings and guardrails    |
+| **Key Partner Teams**                 | [[team\|catalog-experience-team]], [[team\|platform-engineering-team]], [[team\|architecture-enabling-team]]                         |
+| **Escalation and Engagement Channel** | [GitHub Discussions](https://github.com/foxminchan/BookWorm/discussions) · [[doc\|arc42/08-crosscutting-concepts/005-ai-governance]] |
 
-## Owned Capabilities & Assets
+## Owned Capabilities and Assets
 
 - **Domain:** [[domain|conversational]]
 - **Systems:** [[system|chat-system]], [[system|mcp-tools]]
 - **Services:** [[service|chat-api]], [[service|mcp-server]]
 - **Agents:** [[agent|book-agent]], [[agent|book-catalog-researcher]], [[agent|book-recommendation-researcher]], [[agent|qa-agent]]
-- **Flows & Channels:** [[flow|agent-orchestration]], [[channel|scheduler.process-vector-batch]]
-- **Governance & Decisions:** [[doc|arc42/08-crosscutting-concepts/005-ai-governance]]
+- **Flows and Channels:** [[flow|agent-orchestration]], [[channel|scheduler.process-vector-batch]]
+- **Governance and Decisions:** [[doc|arc42/08-crosscutting-concepts/005-ai-governance]]
 
 <Accordion title="Interaction Modes with Neighboring Teams">
 
-- **With [[team|catalog-experience-team]] (_Collaboration_):** Consumes read-only book and review summaries via MCP tools and A2A contracts without duplicating authoritative domain state.
-- **With [[team|platform-engineering-team]] (_X-as-a-Service_):** Enforces fail-closed PII filtering via [[service|presidio-api]], agent identities via [[system|identity-provider]], and scheduled batch triggers via [[service|scheduler-service]].
-- **With [[team|architecture-enabling-team]] (_Facilitating_):** Validates AI governance controls, tool-scoping boundaries, and episodic/semantic memory policies against platform ADRs.
+- **With [[team|catalog-experience-team]] (_Collaboration_):** Consumes read-only book and review summaries through MCP tools and A2A contracts and does not duplicate authoritative domain state.
+- **With [[team|platform-engineering-team]] (_X-as-a-Service_):** Enforces fail-closed PII filters through [[service|presidio-api]], agent identities through [[system|identity-provider]], and scheduled batch triggers through [[service|scheduler-service]].
+- **With [[team|architecture-enabling-team]] (_Facilitating_):** Checks AI governance controls, tool-scoping boundaries, and episodic and semantic memory policies against platform ADRs.
 
 </Accordion>
 
 ## Working Agreements
 
 - Enforce fail-closed PII detection and anonymization on every inbound prompt and outbound response.
-- Keep [[service|mcp-server]] strictly read-only over domain APIs. Conversational agents never bypass domain boundaries to mutate catalog, basket, or order state.
+- Keep [[service|mcp-server]] strictly read-only over domain APIs. Conversational agents never bypass domain boundaries to change catalog, basket, or order state.
 - Govern tool access per agent and maintain explicit model-routing decisions.
 
 :::warning
-Agents must never fabricate order or inventory state. All factual book and review responses must ground in live read-only lookups from [[domain|catalog]] and [[domain|reviews]].
+Agents must never fabricate order or inventory state. All factual book and review responses must rely on live read-only lookups from [[domain|catalog]] and [[domain|reviews]].
 :::
 
 <Tiles columns={2}>

@@ -8,7 +8,7 @@ An authenticated reader submits a 5-star review for _"The Left Hand of Darkness"
 
 ### Payload details
 
-- `bookId`: Required UUID of the Catalog book being reviewed.
+- `bookId`: Required UUID of the Catalog book under review.
 - `firstName`: Reviewer's first name (`string | null`).
 - `lastName`: Reviewer's last name (`string | null`).
 - `comment`: Optional written review (`string | null`).

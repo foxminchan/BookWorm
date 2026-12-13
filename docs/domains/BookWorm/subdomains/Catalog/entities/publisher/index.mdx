@@ -22,47 +22,47 @@ properties:
     description: Unique publisher display name (non-whitespace, up to 100 characters).
 ---
 
-## Domain Role & Boundary
+## Domain Role and Boundary
 
-**Publisher** is an Aggregate Root in the [[domain|catalog]] bounded context representing the publishing house or imprint that issues a book. Owned by [[service|catalog-api]], it maintains canonical publisher names for catalog filtering and attribution. It explicitly does **not** own book inventory, author contracts, or royalty/order accounting.
+**Publisher** is an Aggregate Root in the [[domain|catalog]] bounded context. It represents the publishing house or imprint that issues a book. [[service|catalog-api]] owns **Publisher** and maintains canonical publisher names for catalog filters and attribution. **Publisher** does **not** own book inventory, author contracts, or royalty and order accounting.
 
 ## Entity Profile
 
-| Property                      | Value                                                                          |
-| :---------------------------- | :----------------------------------------------------------------------------- |
-| **Bounded Context / Domain**  | [[domain\|catalog]]                                                            |
-| **Owning Service**            | [[service\|catalog-api]]                                                       |
-| **DDD Role**                  | Aggregate Root                                                                 |
-| **Identifier Strategy**       | UUIDv7 generated at persistence                                                |
-| **Persistence Store**         | Catalog relational database (`publishers`)                                     |
-| **Deletion Semantics**        | Hard-delete. Clears `publisherId` to null on affected [[entity\|book]] records |
-| **Concurrency Control**       | Last-write-wins (unique name constraint enforced by store)                     |
-| **PII / Data Classification** | Public catalog metadata (non-PII)                                              |
+| Property                       | Value                                                                          |
+| :----------------------------- | :----------------------------------------------------------------------------- |
+| **Bounded Context or Domain**  | [[domain\|catalog]]                                                            |
+| **Owning Service**             | [[service\|catalog-api]]                                                       |
+| **DDD Role**                   | Aggregate Root                                                                 |
+| **Identifier Strategy**        | UUIDv7 generated at save time                                                  |
+| **Persistence Store**          | Catalog relational database (`publishers`)                                     |
+| **Deletion Semantics**         | Hard-delete. Clears `publisherId` to null on affected [[entity\|book]] records |
+| **Concurrency Control**        | Last-write-wins (unique name constraint enforced by store)                     |
+| **PII or Data Classification** | Public catalog metadata (non-PII)                                              |
 
-## Attributes & Constraints
+## Attributes and Constraints
 
 <EntityPropertiesTable />
 
-| Attribute | Business Rule / Constraint                                                       | Sensitivity / Notes   |
+| Attribute | Business Rule or Constraint                                                      | Sensitivity or Notes  |
 | :-------- | :------------------------------------------------------------------------------- | :-------------------- |
 | `id`      | Immutable primary identifier generated as UUIDv7.                                | Public identifier     |
 | `name`    | Required, non-whitespace, max 100 characters, globally unique across publishers. | Unique index enforced |
 
-## Domain Invariants & Lifecycle
+## Domain Invariants and Lifecycle
 
-- **Name required:** The domain model rejects creating or renaming a publisher with a null, empty, or whitespace-only name.
-- **Global uniqueness:** The persistence layer rejects duplicate publisher names.
-- **Non-cascading hard delete:** Removing a publisher permanently deletes the publisher record and sets `publisherId` to null on any linked [[entity|book]] without deleting the books themselves.
-- **Lifecycle events:** Creation, renaming, and deletion raise internal domain events within [[service|catalog-api]].
+- **Name required:** The domain model rejects a publisher with a null, empty, or whitespace-only name.
+- **Global uniqueness:** The database rejects duplicate publisher names.
+- **Non-cascading hard delete:** Publisher deletion permanently removes the publisher record and sets `publisherId` to null on linked [[entity|book]] records without book deletion.
+- **Lifecycle events:** Creation, rename, and deletion actions publish internal domain events inside [[service|catalog-api]].
 
 :::note
-Publishers have no audit timestamps or soft-delete state. If you remove a publisher by mistake, create a new record and link it to affected books again.
+Publishers have no audit timestamps or soft-delete state. If you delete a publisher by mistake, create a new record and link it to affected books again.
 :::
 
-## Relationships & Associated Operations
+## Relationships and Associated Operations
 
-| Category              | Resource                                                                                 | Role / Interaction                                              |
-| :-------------------- | :--------------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
-| **Related Entities**  | [[entity\|book]]                                                                         | One publisher issues zero or more books via `books.publisherId` |
-| **Mutating Commands** | [[command\|CreatePublisher]], [[command\|UpdatePublisher]], [[command\|DeletePublisher]] | Create, rename, or remove a publisher                           |
-| **Read Queries**      | [[query\|ListPublishers]]                                                                | Storefront and backoffice publisher listings                    |
+| Category              | Resource                                                                                 | Role or Interaction                                                 |
+| :-------------------- | :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| **Related Entities**  | [[entity\|book]]                                                                         | One publisher issues zero or more books through `books.publisherId` |
+| **Mutating Commands** | [[command\|CreatePublisher]], [[command\|UpdatePublisher]], [[command\|DeletePublisher]] | Create, rename, or delete a publisher                               |
+| **Read Queries**      | [[query\|ListPublishers]]                                                                | Storefront and backoffice publisher lists                           |

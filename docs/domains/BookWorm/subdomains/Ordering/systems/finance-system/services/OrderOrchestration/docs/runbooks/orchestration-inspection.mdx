@@ -4,11 +4,11 @@ summary: CLI-first runbook to inspect, diagnose, or terminate stuck checkout sag
 version: 1.0.0
 ---
 
-Operational runbook for [[service|order-orchestration]] when a checkout saga stalls or enters a failed state.
+Use this operational runbook for [[service|order-orchestration]] when a checkout saga stalls or enters a failed state.
 
 <Steps>
   <Step title="Query orchestration instance status by OrderId">
-    Use the Azure Functions Durable Task status endpoint (instance ID equals `OrderId`):
+    Query the Azure Functions Durable Task status endpoint (the instance ID equals `OrderId`):
 
     ```bash
     curl -sS -H "x-functions-key: $FUNCTIONS_MASTER_KEY" \
@@ -16,8 +16,8 @@ Operational runbook for [[service|order-orchestration]] when a checkout saga sta
     ```
 
   </Step>
-  <Step title="Terminate a stuck instance">
-    If an instance is permanently stuck after manual remediation of [[service|order-api]] and [[service|basket-api]], terminate it cleanly:
+  <Step title="Stop a stuck instance">
+    If an instance stays stuck after manual recovery of [[service|order-api]] and [[service|basket-api]], stop it cleanly:
 
     ```bash
     curl -sS -X POST -H "x-functions-key: $FUNCTIONS_MASTER_KEY" \

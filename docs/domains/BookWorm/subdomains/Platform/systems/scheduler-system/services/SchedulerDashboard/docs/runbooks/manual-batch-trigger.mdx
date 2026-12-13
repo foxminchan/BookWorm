@@ -4,7 +4,7 @@ summary: CLI-first runbook to inspect Quartz scheduler state and manually trigge
 version: 1.0.0
 ---
 
-Operational runbook for [[service|scheduler-service]] when scheduled jobs stall or an out-of-band vector index catch-up is required.
+Operational runbook for [[service|scheduler-service]] when scheduled jobs stall or operators need an out-of-band vector index catch-up.
 
 <Steps>
   <Step title="Check Quartz trigger state in PostgreSQL">
@@ -16,7 +16,7 @@ Operational runbook for [[service|scheduler-service]] when scheduled jobs stall 
 
   </Step>
   <Step title="Publish an on-demand batch trigger">
-    If immediate indexing is needed without waiting for the next cron tick, publish [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]]:
+    If you need immediate index updates without a wait for the next cron tick, publish [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]]:
 
     ```bash
     echo '{"id":"'"$(uuidgen)"'","creationDate":"'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'"}' | kcat -P -b "$KAFKA_BOOTSTRAP" -t "scheduler.process-vector-batch"

@@ -1,0 +1,94 @@
+---
+title: Presidio PII Screening Outage Triage and Recovery
+summary: CLI-first runbook to diagnose and restore fail-closed Presidio PII screening for Chat API and aborted AG-UI turns.
+version: 1.0.0
+---
+
+Operational runbook for [[service|chat-api]] when [[service|presidio-api]] fails or times out during [[command|RunAgentChatTurn]].
+
+<Admonition type="warning" title="Fail-Closed Privacy Boundary">
+	[[service|chat-api]] enforces fail-closed PII screening through [[service|presidio-api]]. When
+	Presidio sidecars fail, [[service|chat-api]] aborts AG-UI turns with `500 Internal Server Error`
+	and never streams unscreened text.
+</Admonition>
+
+## Triage and Recovery Procedure
+
+<Steps>
+<Step title="Verify Presidio sidecar health">
+
+Check Container App revision status and replica counts for the Presidio analyzer and anonymizer workloads in `<RESOURCE_GROUP>`:
+
+```bash
+az containerapp revision list \
+  --name "<PRESIDIO_ANALYZER_APP>" \
+  --resource-group "<RESOURCE_GROUP>" \
+  --query "[].{Revision:name, Active:properties.active, Health:properties.healthState, Replicas:properties.replicas}" \
+  -o table
+
+az containerapp revision list \
+  --name "<PRESIDIO_ANONYMIZER_APP>" \
+  --resource-group "<RESOURCE_GROUP>" \
+  --query "[].{Revision:name, Active:properties.active, Health:properties.healthState, Replicas:properties.replicas}" \
+  -o table
+```
+
+</Step>
+
+<Step title="Inspect aborted AG-UI turns">
+
+Query Log Analytics for `500` responses on `/ag-ui` and Presidio client errors in [[service|chat-api]]:
+
+```bash
+WORKSPACE_ID=$(az monitor log-analytics workspace list \
+  --resource-group "<RESOURCE_GROUP>" \
+  --query "[0].customerId" -o tsv)
+
+az monitor log-analytics query \
+  --workspace "${WORKSPACE_ID}" \
+  --analytics-query "ContainerAppConsoleLogs_CL | where TimeGenerated > ago(30m) | where ContainerAppName_s has_any ('chat','presidio') | where Log_s has_any ('presidio','AnalyzeText','AnonymizeText','500','Exception') | project TimeGenerated, ContainerAppName_s, Log_s | order by TimeGenerated desc | take 40" \
+  -o table
+```
+
+Verify that [[container|chat-session-blob]] did not store partial or unscreened assistant messages.
+
+</Step>
+
+<Step title="Restore the Presidio sidecar service">
+
+Restart the stalled Presidio analyzer or anonymizer revision:
+
+```bash
+az containerapp revision restart \
+  --name "<PRESIDIO_APP_NAME>" \
+  --resource-group "<RESOURCE_GROUP>" \
+  --revision "<REVISION_NAME>"
+```
+
+If a recent deployment broke sidecar startup, shift traffic back to the previous healthy revision with [[doc|operational/001-azure-deployment-guide]].
+
+</Step>
+
+<Step title="Verify AG-UI turn recovery">
+
+Send a synthetic authenticated `POST /chatting/ag-ui` test turn or inspect live [[service|chat-api]] logs:
+
+```bash
+az containerapp logs show \
+  --name "<CHAT_API_APP>" \
+  --resource-group "<RESOURCE_GROUP>" \
+  --type console \
+  --tail 30
+```
+
+Confirm that new turns complete without `500` errors and that [[service|presidio-api]] logs show healthy `200` responses.
+
+</Step>
+</Steps>
+
+## Related Documentation
+
+- [[service|chat-api]] — Conversational host and fail-closed privacy rules.
+- [[service|presidio-api]] — PII detection and anonymization sidecars.
+- [[command|RunAgentChatTurn]] — AG-UI streaming endpoint contract.
+- [[doc|operational/003-incident-response-and-runbooks]] — Platform-wide incident triage runbook.

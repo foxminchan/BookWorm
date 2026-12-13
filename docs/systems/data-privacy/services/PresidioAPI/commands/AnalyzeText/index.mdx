@@ -19,69 +19,69 @@ sidebar:
   badge: "POST"
 ---
 
-`AnalyzeText` requests PII detection from the internal [[service|presidio-api]] Analyzer sidecar (`POST /analyze`). In BookWorm, [[service|chat-api]] and [[service|rating-api]] call this endpoint before anonymizing user-supplied text.
+`AnalyzeText` requests PII detection from the internal [[service|presidio-api]] Analyzer sidecar (`POST /analyze`). In BookWorm, [[service|chat-api]] and [[service|rating-api]] call this endpoint before they anonymize user text.
 
 ## Overview
 
-| Property                           | Value                                                          |
-| :--------------------------------- | :------------------------------------------------------------- |
-| **Bounded Context**                | Data Privacy (External Integration)                            |
-| **Owner Service**                  | [[service\|presidio-api]] (`presidio-analyzer`)                |
-| **Protocol / Format**              | HTTP `POST /analyze`, `application/json` request and response  |
-| **Gateway Endpoint**               | Internal sidecar `POST /analyze` (not exposed via API Gateway) |
-| **Authentication & Authorization** | None (internal service-to-service network boundary)            |
-| **Idempotency / Concurrency**      | Stateless and naturally idempotent                             |
-| **Rate Limit / Caching**           | None (sidecar)                                                 |
-| **Contract Version**               | `1.0.0`                                                        |
+| Property                             | Value                                                              |
+| :----------------------------------- | :----------------------------------------------------------------- |
+| **Bounded Context**                  | Data Privacy (External Integration)                                |
+| **Owner Service**                    | [[service\|presidio-api]] (`presidio-analyzer`)                    |
+| **Protocol and Format**              | HTTP `POST /analyze`, `application/json` request and response      |
+| **Gateway Endpoint**                 | Internal sidecar `POST /analyze` (not exposed through API Gateway) |
+| **Authentication and Authorization** | None (internal service-to-service network boundary)                |
+| **Idempotency and Concurrency**      | Stateless and naturally idempotent                                 |
+| **Rate Limit and Caching**           | None (sidecar)                                                     |
+| **Contract Version**                 | `1.0.0`                                                            |
 
 :::note
-The Presidio Analyzer (`presidio-analyzer`) and Anonymizer (`presidio-anonymizer`) run as separate sidecar containers with independent endpoints. Never assume a shared base URL.
+The Presidio Analyzer (`presidio-analyzer`) and Anonymizer (`presidio-anonymizer`) run as separate sidecar containers with independent endpoints. Do not assume a shared base URL.
 :::
 
-## Request & Response Contract
+## Request and Response Contract
 
 ### Request Body (`application/json`)
 
-| Name                      | Type                 | Required | Constraints                                                | Description                                                              |
-| :------------------------ | :------------------- | :------- | :--------------------------------------------------------- | :----------------------------------------------------------------------- |
-| `text`                    | `string \| string[]` | Yes      | Non-empty string or array of strings                       | Input text to scan for PII entities (BookWorm sends a single `string`)   |
-| `language`                | `string`             | Yes      | Two-character ISO 639-1 code (BookWorm defaults to `"en"`) | Language model used for PII recognition                                  |
-| `correlation_id`          | `string`             | No       | —                                                          | Caller-supplied correlation identifier echoed for request tracing        |
-| `score_threshold`         | `number`             | No       | Default `0.0`, floating-point confidence floor             | Minimum confidence score required to include a detection                 |
-| `entities`                | `string[]`           | No       | Valid Presidio entity names                                | Optional allowlist of PII entity types (e.g., `PERSON`, `EMAIL_ADDRESS`) |
-| `return_decision_process` | `boolean`            | No       | Default `false`                                            | When `true`, includes recognizer decision-process metadata per detection |
-| `ad_hoc_recognizers`      | `object[]`           | No       | Presidio recognizer objects                                | Request-scoped custom pattern or deny-list recognizers                   |
-| `context`                 | `string[]`           | No       | —                                                          | Surrounding context words that can boost recognizer confidence           |
+| Name                      | Type                 | Required | Constraints                                                | Description                                                                     |
+| :------------------------ | :------------------- | :------- | :--------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| `text`                    | `string \| string[]` | Yes      | Non-empty string or array of strings                       | Input text to scan for PII entities (BookWorm sends one `string`)               |
+| `language`                | `string`             | Yes      | Two-character ISO 639-1 code (BookWorm defaults to `"en"`) | Language model for PII recognition                                              |
+| `correlation_id`          | `string`             | No       | —                                                          | Caller correlation identifier echoed for request traces                         |
+| `score_threshold`         | `number`             | No       | Default `0.0`, decimal confidence floor                    | Minimum confidence score to include a detection                                 |
+| `entities`                | `string[]`           | No       | Valid Presidio entity names                                | Optional allowlist of PII entity types, for example `PERSON` or `EMAIL_ADDRESS` |
+| `return_decision_process` | `boolean`            | No       | Default `false`                                            | When `true`, includes recognizer decision-process metadata for each detection   |
+| `ad_hoc_recognizers`      | `object[]`           | No       | Presidio recognizer objects                                | Request-scoped custom pattern or deny-list recognizers                          |
+| `context`                 | `string[]`           | No       | —                                                          | Nearby context words that can boost recognizer confidence                       |
 
 ### Success Response (`200 OK`)
 
-For a single-string request, returns a JSON array of detection objects. For a batch (`string[]`) request, returns an array of detection arrays (one per input string).
+For a single-string request, the endpoint returns a JSON array of detection objects. For a batch (`string[]`) request, it returns an array of detection arrays (one per input string).
 
-| Name                   | Type      | Required | Constraints                                      | Description                                             |
-| :--------------------- | :-------- | :------- | :----------------------------------------------- | :------------------------------------------------------ |
-| `entity_type`          | `string`  | Yes      | Presidio entity label                            | Detected PII category (e.g., `PERSON`, `EMAIL_ADDRESS`) |
-| `start`                | `integer` | Yes      | `>= 0`                                           | Zero-based inclusive start character index in `text`    |
-| `end`                  | `integer` | Yes      | `> start`                                        | Zero-based exclusive end character index in `text`      |
-| `score`                | `number`  | Yes      | `0.0`-`1.0`                                      | Confidence score assigned by the recognizer             |
-| `analysis_explanation` | `object`  | No       | Present when `return_decision_process` is `true` | Optional recognizer decision metadata                   |
+| Name                   | Type      | Required | Constraints                                      | Description                                                    |
+| :--------------------- | :-------- | :------- | :----------------------------------------------- | :------------------------------------------------------------- |
+| `entity_type`          | `string`  | Yes      | Presidio entity label                            | Detected PII category, for example `PERSON` or `EMAIL_ADDRESS` |
+| `start`                | `integer` | Yes      | `>= 0`                                           | Zero-based inclusive start character index in `text`           |
+| `end`                  | `integer` | Yes      | `> start`                                        | Zero-based exclusive end character index in `text`             |
+| `score`                | `number`  | Yes      | `0.0`-`1.0`                                      | Confidence score assigned by the recognizer                    |
+| `analysis_explanation` | `object`  | No       | Present when `return_decision_process` is `true` | Optional recognizer decision metadata                          |
 
-## Behavior & Side Effects
+## Behavior and Side Effects
 
-- **Stateless analysis:** Performs in-memory NLP and pattern-based PII detection with no persistent state.
+- **Stateless analysis:** Presidio Analyzer runs in-memory NLP and pattern-based PII detection with no saved state.
 - **Client guard:** BookWorm callers skip calls when `text` is null or whitespace. They return the original text unchanged when Presidio returns no detections.
-- **PII logging restriction:** Raw `text` payloads and unredacted detection excerpts must never be logged.
+- **PII logging restriction:** Do not log raw `text` payloads or unredacted detection excerpts.
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                                | Client Recovery Action                                  |
-| :-------------------------- | :------------------------------------------------------------------------------------------------------- | :------------------------------------------------------ |
-| `400 Bad Request`           | Malformed request payload or invalid ad-hoc recognizer definition                                        | Fix the request body. Do not retry unchanged            |
-| `500 Internal Server Error` | Unsupported `language` (`"No matching recognizers were found to serve the request."`) or sidecar failure | Supply a supported ISO 639-1 language code (e.g., `en`) |
+| Status Code                 | Condition                                                                                                | Client Recovery Action                                      |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
+| `400 Bad Request`           | Invalid request payload or invalid ad-hoc recognizer definition                                          | Fix the request body. Do not retry unchanged.               |
+| `500 Internal Server Error` | Unsupported `language` (`"No matching recognizers were found to serve the request."`) or sidecar failure | Send a supported ISO 639-1 language code, for example `en`. |
 
 ## Related Documentation
 
 - [[service|presidio-api]] — Overview of the Presidio Analyzer and Anonymizer sidecars.
-- [[command|AnonymizeText]] — Transform text using detections returned by `AnalyzeText`.
+- [[command|AnonymizeText]] — Transform text with detections from `AnalyzeText`.
 - [[query|GetRecognizers]] — List active Presidio Analyzer recognizers.
 - [[query|GetSupportedEntities]] — List detectable PII entity types.
 

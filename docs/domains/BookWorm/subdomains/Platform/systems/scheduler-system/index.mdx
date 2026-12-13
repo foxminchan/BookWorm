@@ -3,8 +3,8 @@ id: scheduler-system
 name: Scheduler System
 version: 1.0.0
 summary: |
-  Internal Quartz-based platform system that persists schedules, coordinates
-  recurring jobs, and dispatches background work without owning domain data.
+  Internal Quartz-based platform system that saves schedules, coordinates
+  scheduled jobs, and sends background work without ownership of domain data.
 scope: internal
 owners:
   - platform-engineering-team
@@ -21,8 +21,8 @@ relationships:
   - id: product-catalog-system
     version: 1.0.0
     edge:
-      label: triggers vector batch indexing
-      description: Publishes ProcessVectorBatchIntegrationEvent every 5 minutes UTC via transactional outbox.
+      label: triggers vector batch index updates
+      description: Publishes ProcessVectorBatchIntegrationEvent every 5 minutes UTC through transactional outbox.
   - id: notification-system
     version: 1.0.0
     edge:
@@ -39,7 +39,7 @@ actors:
     direction: inbound
     edge:
       label: manages schedules and job history
-      description: Operators inspecting triggers, execution history, and pausing or resuming recurring jobs.
+      description: Operators who inspect triggers, run history, and pause or resume scheduled jobs.
 badges:
   - content: Internal
     backgroundColor: gray
@@ -47,34 +47,34 @@ badges:
     icon: LockClosedIcon
 ---
 
-## System Purpose & Boundary
+## System Purpose and Boundary
 
-The Scheduler System coordinates recurring background job schedules and operational trigger inspection within the [[domain|platform]] domain. It serves **Administrators** monitoring and controlling job schedules while triggering downstream maintenance work in [[system|product-catalog-system]] and [[system|notification-system]]. Owning domain business tables, executing search-index mutations directly, and storing credentials or business payloads in job metadata are explicitly out of scope.
+The Scheduler System coordinates scheduled background job schedules and operational trigger checks within the [[domain|platform]] domain. It serves **Administrators** who monitor and control job schedules while it triggers downstream maintenance work in [[system|product-catalog-system]] and [[system|notification-system]]. Domain business tables, direct search-index mutations, and credential or business payload storage in job metadata are out of scope.
 
 :::note
-A completed job firing confirms only that the Scheduler System dispatched the trigger. It does not confirm that downstream business processing succeeded. Operators must check target-side metrics (such as pending catalog vector updates) to verify end-to-end completion.
+A completed job run proves only that the Scheduler System sent the trigger. It does not prove that downstream business work succeeded. Operators must check target-side metrics (such as pending catalog vector updates) to confirm end-to-end completion.
 :::
 
 ## Contained Capabilities
 
-| Service / Agent                | Role in System                                                                                                                                | Primary Data Store                | Interaction Style (Sync / Async)          |
-| :----------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------- | :---------------------------------------- |
-| [[service\|scheduler-service]] | Executes durable UTC cron schedules, persists execution history, publishes batch triggers via outbox, and exposes an admin operator dashboard | [[container\|scheduler-database]] | Async (Kafka publisher) & Sync (Admin UI) |
+| Service or Agent               | Role in System                                                                                                                       | Primary Data Store                | Interaction Style (Sync or Async)        |
+| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------- | :--------------------------------------- |
+| [[service\|scheduler-service]] | Runs durable UTC cron schedules, saves run history, publishes batch triggers through outbox, and exposes an admin operator dashboard | [[container\|scheduler-database]] | Async (Kafka publisher) and Sync (Admin) |
 
-## External Interactions & Trust Boundaries
+## External Interactions and Trust Boundaries
 
-- **Administrator access:** Administrators authenticate via [[system|identity-provider]] OIDC (`admin` role) to inspect triggers, review execution history, and pause or resume schedules in the operator dashboard.
-- **Catalog indexing trigger:** Every five minutes UTC, [[service|scheduler-service]] publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] through a transactional outbox. [[service|catalog-ingestion]] consumes the trigger and processes pending updates under its own lock.
-- **No direct domain table access:** The scheduler never reads or writes domain tables in Catalog or Notification. All coordination uses explicit messaging or service contracts.
+- **Administrator access:** Administrators authenticate through [[system|identity-provider]] OIDC (`admin` role) to inspect triggers, review run history, and pause or resume schedules in the operator dashboard.
+- **Catalog index trigger:** Every five minutes UTC, [[service|scheduler-service]] publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] through a transactional outbox. [[service|catalog-ingestion]] consumes the trigger and processes pending updates under its own lock.
+- **No direct domain table access:** The scheduler never reads or writes domain tables in Catalog or Notification. All coordination uses explicit message or service contracts.
 
-<Accordion title="Reliability & Secret Hygiene Notes">
+<Accordion title="Reliability and Secret Hygiene Notes">
 
-- **Misfire & concurrency safety:** Durable trigger state survives restarts, misfires follow explicit recovery policies rather than silent skips, and non-concurrent job execution prevents overlapping runs.
-- **Secret isolation:** Outbound credentials reside in runtime secret configuration and must never appear in schedule metadata or routine logs.
+- **Misfire and concurrency safety:** Durable trigger state survives restarts, misfires follow explicit recovery policies instead of silent skips, and non-concurrent job runs prevent overlap.
+- **Secret isolation:** Outbound credentials live in runtime secret configuration and must never appear in schedule metadata or routine logs.
 
 </Accordion>
 
-## System Visualizations
+## System Views
 
 ### System Context
 

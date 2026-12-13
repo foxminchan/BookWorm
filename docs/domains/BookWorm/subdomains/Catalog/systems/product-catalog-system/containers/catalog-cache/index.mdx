@@ -21,52 +21,52 @@ styles:
   icon: /icons/database/redis.svg
 ---
 
-## Purpose & Ownership Boundary
+## Purpose and Ownership Boundary
 
-Catalog Cache is the non-authoritative, read-through caching tier owned by [[service|catalog-api]] in the Catalog bounded context in front of [[container|catalog-database]]. It pairs an in-process L1 memory tier with a shared Redis L2 distributed tier and backplane. This setup accelerates repeated book detail lookups and dashboard aggregations across replicas.
+Catalog Cache is the non-authoritative, read-through cache tier owned by [[service|catalog-api]] in [[domain|catalog]] in front of [[container|catalog-database]]. It pairs an in-process L1 memory tier with a shared Redis L2 distributed tier and backplane. This setup speeds up repeated book detail lookups and dashboard aggregations across replicas.
 
 ## Data Store Profile
 
-| Property                            | Value                                                                               |
-| :---------------------------------- | :---------------------------------------------------------------------------------- |
-| **Bounded Context / Owner**         | Catalog — [[team\|catalog-experience-team]]                                         |
-| **Engine / Technology**             | Redis + FusionCache (Azure Managed Redis in cloud, Redis container locally)         |
-| **Store Type**                      | Cache                                                                               |
-| **Primary Writer(s)**               | [[service\|catalog-api]]                                                            |
-| **Primary Reader(s)**               | [[service\|catalog-api]]                                                            |
-| **Authoritative / Source of Truth** | Derived Read Model (Ephemeral)                                                      |
-| **Data Classification**             | Internal                                                                            |
-| **Retention / TTL Policy**          | Transient (30-minute default TTL, 15-second dashboard TTL, 2-hour fail-safe window) |
+| Property                             | Value                                                                               |
+| :----------------------------------- | :---------------------------------------------------------------------------------- |
+| **Bounded Context or Owner**         | Catalog — [[team\|catalog-experience-team]]                                         |
+| **Engine or Technology**             | Redis and FusionCache (Azure Managed Redis in cloud, Redis container locally)       |
+| **Store Type**                       | Cache                                                                               |
+| **Primary Writers**                  | [[service\|catalog-api]]                                                            |
+| **Primary Readers**                  | [[service\|catalog-api]]                                                            |
+| **Authoritative or Source of Truth** | Derived Read Model (Ephemeral)                                                      |
+| **Data Classification**              | Internal                                                                            |
+| **Retention or TTL Policy**          | Transient (30-minute default TTL, 15-second dashboard TTL, 2-hour fail-safe window) |
 
-## Logical Data Layout & Key Patterns
+## Logical Data Layout and Key Patterns
 
-| Key Pattern                                    | Stored Data                                                                                                                             | TTL / Eviction                              | Invalidation / Update Trigger                                                                |
-| :--------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------ | :------------------------------------------------------------------------------------------- |
-| `book:{id}` / `book:summary:{id}`              | Pre-DTO [[entity\|book]] projection (title, description, permanent blob URN, pricing, status, relations, rating summary, `row_version`) | `30 minutes` (`Caching:Expiration` default) | Event-driven eviction on book mutations, propagated across replicas via the Redis backplane. |
-| `catalog:dashboard:v1`                         | Aggregated catalog dashboard counts and summary metrics                                                                                 | `15 seconds`                                | Time-based TTL expiration only (no event-driven eviction).                                   |
-| `catalog:books:list:v1:{hash}`                 | Paginated catalog book list payloads                                                                                                    | `60 seconds`                                | Short TTL expiration or tag/key eviction on catalog updates.                                 |
-| `catalog:books:search:v1:{hash}:{pageSize}`    | Vector search candidate IDs from [[container\|catalog-vector]]                                                                          | `5 minutes`                                 | Short TTL expiration or tag/key eviction on catalog updates.                                 |
-| `catalog:{categories\|authors\|publishers}:v1` | Taxonomy list payloads (categories, authors, publishers)                                                                                | `30 minutes` (`Caching:Expiration` default) | TTL expiration or tag/key eviction on taxonomy updates.                                      |
-| Integration idempotency keys                   | 24-hour message deduplication markers                                                                                                   | `24 hours`                                  | Automatic TTL expiration after consumer processing.                                          |
+| Key Pattern                                    | Stored Data                                                                                                                            | TTL or Eviction                             | Invalidation or Update Trigger                                                               |
+| :--------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------ | :------------------------------------------------------------------------------------------- |
+| `book:{id}` and `book:summary:{id}`            | Pre-DTO [[entity\|book]] projection (title, description, permanent blob URN, prices, status, relations, rating summary, `row_version`) | `30 minutes` (`Caching:Expiration` default) | Event-driven eviction on book mutations, passed across replicas through the Redis backplane. |
+| `catalog:dashboard:v1`                         | Aggregated catalog dashboard counts and summary metrics                                                                                | `15 seconds`                                | Time-based TTL expiration only (no event-driven eviction).                                   |
+| `catalog:books:list:v1:{hash}`                 | Paginated catalog book list payloads                                                                                                   | `60 seconds`                                | Short TTL expiration or tag and key eviction on catalog updates.                             |
+| `catalog:books:search:v1:{hash}:{pageSize}`    | Vector search candidate IDs from [[container\|catalog-vector]]                                                                         | `5 minutes`                                 | Short TTL expiration or tag and key eviction on catalog updates.                             |
+| `catalog:{categories\|authors\|publishers}:v1` | Taxonomy list payloads (categories, authors, publishers)                                                                               | `30 minutes` (`Caching:Expiration` default) | TTL expiration or tag and key eviction on taxonomy updates.                                  |
+| Integration idempotency keys                   | 24-hour message deduplication markers                                                                                                  | `24 hours`                                  | Automatic TTL expiration after consumer processing.                                          |
 
-## Consistency, Isolation & Security Guardrails
+## Consistency, Isolation, and Security Guardrails
 
-- **Permanent URNs over SAS URLs:** Cached book entries store the permanent blob URN from [[container|catalog-database]] rather than expiring SAS URLs. Every API read resolves a fresh read-only SAS token from [[container|catalog-blob]].
-- **Fail-safe & stampede protection:** Distributed Redis locking coordinates cache-miss factories across replicas. A 2-hour fail-safe window serves stale entries briefly if the backing database degrades momentarily.
+- **Permanent URNs over SAS URLs:** Cached book entries store the permanent blob URN from [[container|catalog-database]] instead of short-lived SAS URLs. Every API read resolves a fresh read-only SAS token from [[container|catalog-blob]].
+- **Fail-safe and stampede protection:** Distributed Redis locks coordinate cache-miss factories across replicas. A 2-hour fail-safe window serves stale entries briefly if the backing database degrades momentarily.
 - **Dashboard staleness window:** Dashboard aggregates (`catalog:dashboard:v1`) can lag live writes by up to `15 seconds` due to TTL-only expiration.
 
 :::warning
-**Shared Redis Key-Prefix & Flush Isolation:** Catalog Cache shares the `redis` cluster with [[container|basket-database]], [[container|order-cache]], [[container|rating-cache]], and Notification idempotency markers. Never issue a global `FLUSHALL`/`FLUSHDB` on the shared instance—doing so simultaneously erases active customer baskets, distributed checkout locks, and 24-hour Kafka idempotency guards across five services. Always target `book:{id}` or `catalog:*` keys for manual invalidation.
+**Shared Redis Key-Prefix and Flush Isolation:** Catalog Cache shares the `redis` cluster with [[container|basket-database]], [[container|order-cache]], [[container|rating-cache]], and Notification idempotency markers. Never run a global `FLUSHALL` or `FLUSHDB` on the shared instance. A global flush erases active customer baskets, distributed checkout locks, and 24-hour Kafka idempotency guards across five services. Always target `book:{id}` or `catalog:*` keys for manual invalidation.
 :::
 
-## Operational & Resilience Notes
+## Operational and Resilience Notes
 
 <AccordionGroup>
-<Accordion title="Hosting, scaling, and environment parity">
+<Accordion title="Host environments, scale, and environment parity">
 
-- **Local vs. Cloud:** Local development runs a persistent single-container Redis instance with RedisInsight. Cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with HA in Staging, `BalancedB5` with HA in Production).
+- **Local and Cloud:** Local development runs a persistent single-container Redis instance with RedisInsight. Cloud environments run Azure Managed Redis (`BalancedB0` in Dev, `BalancedB1` with HA in Staging, `BalancedB5` with HA in Production).
 - **Disposable state:** Every entry in Catalog Cache is fully rebuildable from [[container|catalog-database]] on cache miss.
-- **Observability:** Monitor FusionCache OpenTelemetry hit/miss metrics and Redis latency when diagnosing elevated PostgreSQL read load.
+- **Observability:** Monitor FusionCache OpenTelemetry hit and miss metrics and Redis latency when you diagnose elevated PostgreSQL read load.
 
 </Accordion>
 </AccordionGroup>
@@ -79,8 +79,8 @@ Catalog Cache is the non-authoritative, read-through caching tier owned by [[ser
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Owning service read/write paths and cache eviction handlers.
+- [[service|catalog-api]] — Owning service read and write paths and cache eviction handlers.
 - [[container|catalog-database]] — Authoritative PostgreSQL system of record behind this cache.
 - [[container|catalog-blob]] — SAS URL resolution for cached book image URNs.
-- [[adr|adr-004-fusioncache-redis-for-catalog-reads]] — Decision adopting two-tier FusionCache with Redis backplane.
+- [[adr|adr-004-fusioncache-redis-for-catalog-reads]] — Decision that adopts two-tier FusionCache with Redis backplane.
 - [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.

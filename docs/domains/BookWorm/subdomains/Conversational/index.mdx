@@ -39,46 +39,48 @@ badges:
     icon: ShieldCheckIcon
 ---
 
-## Business Purpose & Boundary
+## Business Purpose and Boundary
 
-[[domain|conversational]] is BookWorm's Core bounded context for AI-assisted customer book discovery and store-policy guidance. It validates incoming customer requests and routes them in a single pass across safety, language, scope, and specialist selection. It protects all prompts and responses with fail-closed PII redaction. It also coordinates specialist agents ([[agent|book-agent]], [[agent|qa-agent]], and delegated research subagents) backed by read-only [[service|mcp-server]] tools. Explicitly **out of scope** are mutating books ([[domain|catalog]]), modifying shopping baskets ([[domain|shopping]]), creating or canceling orders ([[domain|ordering]]), and persisting customer feedback ([[domain|reviews]]).
+[[domain|conversational]] is BookWorm's Core bounded context for AI-assisted customer book discovery and store-policy guidance. It validates incoming customer requests and routes them in a single pass across safety, language, scope, and specialist selection. It protects all prompts and responses with fail-closed PII redaction. It also coordinates specialist agents ([[agent|book-agent]], [[agent|qa-agent]], and delegated research subagents) backed by read-only [[service|mcp-server]] tools.
+
+This domain excludes book mutations ([[domain|catalog]]), basket changes ([[domain|shopping]]), order creation or cancellation ([[domain|ordering]]), and customer feedback persistence ([[domain|reviews]]).
 
 :::warning
-Conversational agents operate strictly **read-only** across transactional domains. When a customer asks about orders, shipping, or baskets, [[agent|qa-agent]] provides policy guidance only, and privacy middleware fails closed rather than forwarding unredacted text.
+Conversational agents operate **read-only** across transactional domains. When a customer asks about orders, shipments, or baskets, [[agent|qa-agent]] gives policy guidance only. Privacy middleware fails closed instead of forwarding unredacted text.
 :::
 
-## Core Responsibilities & Capabilities
+## Core Responsibilities and Capabilities
 
-| Capability                                         | Owning Service / Agent                                                                               | Primary Entities              |
-| :------------------------------------------------- | :--------------------------------------------------------------------------------------------------- | :---------------------------- |
-| **Multi-Agent Chat Orchestration & Session State** | [[service\|chat-api]]                                                                                | — (Session state only)        |
-| **Single-Pass Safety, Scope & Specialist Routing** | [[service\|chat-api]]                                                                                | —                             |
-| **Book Discovery & Recommendations**               | [[agent\|book-agent]], [[agent\|book-catalog-researcher]], [[agent\|book-recommendation-researcher]] | — (Reads [[domain\|catalog]]) |
-| **Store Policy & Support Guidance**                | [[agent\|qa-agent]]                                                                                  | —                             |
-| **Read-Only Catalog Tool & Prompt Exposure**       | [[service\|mcp-server]]                                                                              | — (Reads [[domain\|catalog]]) |
+| Capability                                      | Service or Agent                                                                                     | Primary Entities              |
+| :---------------------------------------------- | :--------------------------------------------------------------------------------------------------- | :---------------------------- |
+| **Multi-Agent Chat Orchestration and Sessions** | [[service\|chat-api]]                                                                                | — (Session state only)        |
+| **Single-Pass Safety, Scope, and Route Logic**  | [[service\|chat-api]]                                                                                | —                             |
+| **Book Discovery and Recommendations**          | [[agent\|book-agent]], [[agent\|book-catalog-researcher]], [[agent\|book-recommendation-researcher]] | — (Reads [[domain\|catalog]]) |
+| **Store Policy and Support Guidance**           | [[agent\|qa-agent]]                                                                                  | —                             |
+| **Read-Only Catalog Tool and Prompt Exposure**  | [[service\|mcp-server]]                                                                              | — (Reads [[domain\|catalog]]) |
 
 ## Cross-Domain Interactions (Context Map)
 
-| Neighboring Domain / System       | Direction                                         | Integration Mechanism                   | Business Data Exchanged                                                             |
-| :-------------------------------- | :------------------------------------------------ | :-------------------------------------- | :---------------------------------------------------------------------------------- |
-| **[[domain\|catalog]]**           | Upstream (`Catalog` → `Conversational`)           | Sync (gRPC via [[service\|mcp-server]]) | Read-only book searches, book details, categories, and authors                      |
-| **[[domain\|reviews]]**           | Upstream (`Reviews` → `Conversational`)           | Sync (A2A gRPC)                         | Delegated requests to [[agent\|rating-agent]] for summarized book feedback          |
-| **[[system\|data-privacy]]**      | Upstream (`Data Privacy` → `Conversational`)      | Sync (HTTP)                             | Fail-closed PII analysis and anonymization on incoming prompts and buffered replies |
-| **[[system\|identity-provider]]** | Upstream (`Identity Provider` → `Conversational`) | Sync (OIDC / OBO)                       | Customer and agent identity tokens with per-agent claim isolation                   |
+| Related Domain or System          | Direction                                         | Integration Mechanism                       | Business Data Exchanged                                                    |
+| :-------------------------------- | :------------------------------------------------ | :------------------------------------------ | :------------------------------------------------------------------------- |
+| **[[domain\|catalog]]**           | Upstream (`Catalog` → `Conversational`)           | Sync (gRPC through [[service\|mcp-server]]) | Read-only book searches, book details, categories, and authors             |
+| **[[domain\|reviews]]**           | Upstream (`Reviews` → `Conversational`)           | Sync (A2A gRPC)                             | Delegated requests to [[agent\|rating-agent]] for summarized book feedback |
+| **[[system\|data-privacy]]**      | Upstream (`Data Privacy` → `Conversational`)      | Sync (HTTP)                                 | Fail-closed PII analysis and anonymization on prompts and buffered replies |
+| **[[system\|identity-provider]]** | Upstream (`Identity Provider` → `Conversational`) | Sync (OIDC and OBO)                         | Customer and agent identity tokens with per-agent claim isolation          |
 
 :::note
-**Read-Only Boundary & Fail-Closed Privacy:** Conversational has no transactional SQL database or broker integration. Any recommendation that a customer chooses to add to a basket requires explicit customer confirmation in the storefront UI, preserving [[domain|shopping]]'s ownership of basket mutations.
+**Read-Only Boundary and Fail-Closed Privacy:** Conversational has no transactional SQL database or broker integration. Any recommendation that a customer adds to a basket requires explicit customer confirmation in the storefront UI. This preserves [[domain|shopping]]'s ownership of basket mutations.
 :::
 
 ## Ubiquitous Language Highlights
 
-- **Customer Request:** An incoming BookWorm conversation turn. Referencing a book, basket, or order never transfers ownership of that record into Conversational.
-- **Decision Router:** The single-pass entry gatekeeper that evaluates safety, English compliance, domain scope, and target specialist before invoking a generative agent.
-- **Book Agent & Research Subagents:** [[agent|book-agent]] handles catalog discovery and delegates deep lookups and personalized synthesis to [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]].
-- **QA Agent:** [[agent|qa-agent]] answers shipping, returns, account, and store-policy questions without accessing live customer records.
-- **Handoff:** A transfer of conversational control between specialists (never a transactional business workflow).
+- **Customer Request:** An incoming BookWorm conversation turn. References to a book, basket, or order never transfer ownership of that record into Conversational.
+- **Decision Router:** The single-pass entry gatekeeper that evaluates safety, English compliance, domain scope, and target specialist before a call to a generative agent.
+- **Book Agent and Research Subagents:** [[agent|book-agent]] handles catalog discovery and delegates deep lookups and personalized synthesis to [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]].
+- **QA Agent:** [[agent|qa-agent]] answers shipment, return, account, and store-policy questions without access to live customer records.
+- **Handoff:** A transfer of conversational control between specialists, never a transactional business workflow.
 
-## Architecture Visualizations
+## Architecture Views
 
 <NodeGraph />
 
@@ -86,11 +88,11 @@ Conversational agents operate strictly **read-only** across transactional domain
 
 <LikeC4View viewId="conversationalContext" project="conversational" />
 
-## Related Governance & Documentation
+## Related Governance and Documentation
 
 - [[system|chat-system]] — Chat orchestration boundary and [[service|chat-api]].
 - [[system|mcp-tools]] — Read-only MCP tool server boundary and [[service|mcp-server]].
-- [[flow|agent-orchestration]] — End-to-end request validation, routing, privacy screening, and agent delegation.
+- [[flow|agent-orchestration]] — End-to-end request validation, route selection, privacy checks, and agent delegation.
 - [[adr|adr-bw-014-composable-ai-governance]] — Composable validation, PII, and guardrail controls on every AI path.
-- [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]] — Single-pass decision routing design and lessons learned.
-- [[doc|arc42/12-glossary]] — Shared conversational and cross-domain terminology.
+- [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]] — Single-pass decision route design and lessons learned.
+- [[doc|arc42/12-glossary]] — Shared conversational and cross-domain terms.

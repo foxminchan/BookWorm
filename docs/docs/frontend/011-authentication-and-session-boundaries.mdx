@@ -12,47 +12,47 @@ badges:
     textColor: blue
 ---
 
-## Purpose & Scope
+## Purpose and scope
 
 This reference defines the authentication, session management, and authorization boundaries across **Storefront**, **Commerce**, and **Backoffice**. It governs how **Microsoft Entra ID** establishes user identities and how origin-scoped session cookies flow behind the **API Gateway**. It also defines how frontend route protection pairs with backend API enforcement.
 
 ## Authentication and Session Boundary
 
-The visual below traces how an unauthenticated user transitions through the **API Gateway** and completes OAuth2/OIDC handoff with **Microsoft Entra ID**. It also shows how the user establishes an origin-scoped session cookie and accesses protected APIs with a Bearer token.
+The visual below traces how an unauthenticated user transitions through the **API Gateway** and completes an OAuth2 and OIDC handoff with **Microsoft Entra ID**. It also shows how the user establishes an origin-scoped session cookie and accesses protected APIs with a Bearer token.
 
 <MermaidFileLoader file="mermaids/011-authentication-and-session-boundaries-diagram-1.mmd" />
 
-## Architectural Principles & Rules
+## Architectural principles and rules
 
-- **External identity delegation:** BookWorm does not store passwords or issue standalone user credentials. All customer and staff authentication delegates to **Microsoft Entra ID** via OAuth2/OIDC.
-- **Two distinct session owners:** **Storefront** owns the customer authentication callback and session lifecycle (shared transparently with **Commerce** over the single gateway origin). **Backoffice** owns a separate staff session handler with administrative OAuth2 scopes.
-- **Edge & layout route protection:** **Commerce** enforces session-cookie presence at the edge proxy before rendering protected basket, checkout, or account routes. It redirects unauthenticated users to **Storefront** sign-in with a preserved return URL. **Backoffice** enforces an administrative authentication guard at the layout boundary.
-- **Defense-in-depth authorization:** UI gating and route guards improve user experience only. Every backend capability API independently validates JWT Bearer tokens, audiences, and Entra ID roles/scopes on every request.
+- **External identity delegation:** BookWorm does not store passwords or issue standalone user credentials. All customer and staff authentication delegates to **Microsoft Entra ID** through OAuth2 and OIDC.
+- **Two distinct session owners:** **Storefront** owns the customer authentication callback and session lifecycle, shared transparently with **Commerce** over the single gateway origin. **Backoffice** owns a separate staff session handler with administrative OAuth2 scopes.
+- **Edge and layout route protection:** **Commerce** enforces session-cookie presence at the edge proxy before it renders protected basket, checkout, or account routes. It redirects unauthenticated users to **Storefront** sign-in with a saved return URL. **Backoffice** enforces an administrative authentication guard at the layout boundary.
+- **Defense-in-depth authorization:** UI gates and route guards improve user experience only. Every backend capability API independently checks JWT Bearer tokens, audiences, and Entra ID roles and scopes on every request.
 
-<Admonition type="warning" title="Never Rely Solely on Client UI Gating">
+<Admonition type="warning" title="Never Rely Solely on Client UI Gates">
 	Hiding a button or protecting a frontend route is never a security boundary. Backend APIs must
 	enforce role and scope authorization on every operation regardless of frontend state.
 </Admonition>
 
-## Patterns & Boundaries
+## Patterns and boundaries
 
-| Concern / Surface                            | Architectural Approach                                                                | Responsibility Boundary                                                                                      | Key Trade-off                                                                  |
-| :------------------------------------------- | :------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| **Customer Session (Storefront + Commerce)** | Single origin-scoped session cookie owned by **Storefront** and read by **Commerce**  | **Storefront** owns the OAuth2 callback. **Commerce** validates the session cookie on protected routes       | **Commerce** depends on **Storefront** availability for initial login handoffs |
-| **Staff Session (Backoffice)**               | Dedicated staff session handler mounted under the **Backoffice** base path            | **Backoffice** owns staff sign-in and requests elevated catalog/ordering/review scopes                       | Separate session lifecycle isolates staff credentials from customer browsing   |
-| **API Token Propagation**                    | Centralized token provider injects Bearer tokens into gateway-bound API requests      | Auth layer supplies the current access token. Transport layer attaches authorization headers                 | Requires clean token refresh and immediate redirect on `401 Unauthorized`      |
-| **AI Assistant Identity**                    | Server-side assistant runtime forwards authenticated customer context to **Chat API** | **Storefront** server runtime bridges the session to AG-UI. **Chat API** handles the downstream OBO exchange | Keeps Entra Agent Identity OBO credentials strictly on the backend             |
+| Concern or surface                           | Architectural Approach                                                                | Responsibility Boundary                                                                                       | Key Trade-off                                                                  |
+| :------------------------------------------- | :------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------- |
+| **Customer session (Storefront + Commerce)** | Single origin-scoped session cookie owned by **Storefront** and read by **Commerce**  | **Storefront** owns the OAuth2 callback. **Commerce** checks the session cookie on protected routes.          | **Commerce** depends on **Storefront** availability for initial login handoffs |
+| **Staff session (Backoffice)**               | Dedicated staff session handler mounted under the **Backoffice** base path            | **Backoffice** owns staff sign-in and requests elevated catalog, order, and review scopes.                    | Separate session lifecycle isolates staff credentials from customer sessions   |
+| **API token propagation**                    | Centralized token provider injects Bearer tokens into gateway-bound API requests      | Auth layer gives the current access token. Transport layer attaches authorization headers.                    | Requires clean token refresh and immediate redirect on `401 Unauthorized`      |
+| **AI assistant identity**                    | Server-side assistant runtime forwards authenticated customer context to **Chat API** | **Storefront** server runtime bridges the session to AG-UI. **Chat API** handles the downstream OBO exchange. | Keeps Entra Agent Identity OBO credentials strictly on the backend             |
 
-<Accordion title="Role & Scope Alignment">
+<Accordion title="Role and Scope Alignment">
 
-- **Customer Role:** Grants access to **Commerce** basket, checkout, and order history, plus authenticated **Storefront** reviews and AI assistant interactions.
-- **Business User & Admin Roles:** Grant access to **Backoffice** catalog, customer, order, and review moderation capabilities, enforced by backend API scopes (`catalog_write`, `ordering_write`, `rating_write`).
-- **Anonymous Visitors:** Can browse the **Storefront** catalog, book details, and reviews. Auth-gated client state suppresses basket queries until a valid session exists.
+- **Customer role:** Grants access to **Commerce** basket, checkout, and order history, plus authenticated **Storefront** reviews and AI assistant interactions.
+- **Business User and Admin roles:** Grant access to **Backoffice** catalog, customer, order, and review moderation capabilities, enforced by backend API scopes (`catalog_write`, `ordering_write`, `rating_write`).
+- **Anonymous visitors:** Can browse the **Storefront** catalog, book details, and reviews. Auth-gated client state suppresses basket queries until a valid session exists.
 
 </Accordion>
 
-## Quality & Operational Impact
+## Quality and operational impact
 
-- **Single Sign-In Customer Journey:** Origin-scoped session cookies allow shoppers to sign in on **Storefront** and immediately buy in **Commerce** without re-authenticating.
-- **Reduced Attack Surface:** Keeping OAuth2 callbacks and token exchanges server-side behind the **API Gateway** prevents exposing client secrets or OBO credentials to browser code.
-- **Zero Silent Auth Failures:** Failing `401` responses halt retries immediately and guide users cleanly through re-authentication.
+- **Single sign-in customer journey:** Origin-scoped session cookies let shoppers sign in on **Storefront** and immediately buy in **Commerce** without a second sign-in.
+- **Reduced attack surface:** Server-side OAuth2 callbacks and token exchanges behind the **API Gateway** prevent exposure of client secrets or OBO credentials to browser code.
+- **Zero silent auth failures:** Failing `401` responses stop retries immediately and guide users cleanly through re-authentication.

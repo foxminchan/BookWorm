@@ -30,35 +30,35 @@ badges:
 
 ## 1. Context & Problem
 
-Once checkout passes a customer's purchase intent to downstream order processing, the submitted [[entity|basket]] must be cleared so it cannot be reused by mistake. However, deleting the basket can fail on its own after the order has already started. Treating a failed cleanup as a success would leave an already-submitted cart active. Confusing a cleanup failure with a failed order would cause serious business and customer-support errors.
+After checkout passes a customer's purchase intent to downstream order processing, the system must clear the submitted [[entity|basket]] so callers cannot reuse it by mistake. However, basket deletion can fail on its own after the order has started. If a system treats a failed cleanup as a success, it leaves a submitted cart active. If a team confuses a cleanup failure with a failed order, that causes business and customer-support errors.
 
 ## 2. Business Value
 
-- **Prevents accidental cart reuse**: Confirms when the service safely cleared a checked-out basket.
-- **Protects order integrity**: Ensures a temporary cart cleanup issue is never misinterpreted as a failed order or failed payment.
-- **Actionable failure recovery**: Gives downstream teams and operations clear visibility when cleanup fails so they can trigger targeted recovery or follow-up steps.
+- **Prevents accidental cart reuse**: Confirms when the service safely cleared a submitted basket.
+- **Protects order integrity**: Makes sure a temporary cart cleanup issue is never misread as a failed order or failed payment.
+- **Actionable failure recovery**: Gives downstream teams and operations clear visibility when cleanup fails so they can start targeted recovery or follow-up steps.
 
 ## 3. How It Works
 
-After checkout begins processing an order, it sends a cleanup request to delete the customer's basket. If the deletion succeeds, the cart service announces a cleanup-completed outcome. If deletion fails, it announces a separate cleanup-failed outcome instead.
+After checkout starts an order, it sends a cleanup request to delete the customer's basket. If the deletion succeeds, the cart service announces a cleanup-completed outcome. If deletion fails, it announces a separate cleanup-failed outcome instead.
 
-These two outcomes travel along separate communication channels so downstream systems and monitoring tools can tell successful cleanups apart from cases that need recovery. Neither announcement means that payment or order processing finished, and a cleanup failure never cancels or alters ownership of the confirmed order. Finance may resend the cleanup request after a timeout, and Notification also listens to that request to send new-order emails. Therefore, every receiving system must safely handle duplicate messages.
+These two outcomes travel along separate communication channels so downstream systems and monitoring tools can separate successful cleanups from cases that need recovery. Neither announcement means that payment or order processing finished, and a cleanup failure never cancels or changes ownership of the confirmed order. Finance can resend the cleanup request after a timeout, and Notification also listens to that request to send new-order emails. So every receiver must handle duplicate messages safely.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Duplicate-safe consumers required**: Services may retry cleanup requests and outcome messages after timeouts. Every downstream consumer, including basket cleanup and order notification emails, must safely handle duplicate messages.
+- **Duplicate-safe consumers required**: Services can retry cleanup requests and outcome messages after timeouts. Every downstream consumer, such as basket cleanup and order notification emails, must handle duplicate messages safely.
 - **Independent monitoring needed**: Operations teams must monitor both the completion and failure channels separately to spot repeated outcomes and unresolved cleanup failures.
-- **Outcome reporting, not delivery guarantees**: Publishing explicit outcomes tells downstream systems what happened during cleanup. However, it does not guarantee single-attempt execution or prescribe a specific retry schedule.
+- **Outcome reporting, not delivery guarantees**: When [[service|basket-api]] publishes explicit outcomes, it tells downstream systems what happened at cleanup. However, it does not guarantee single-try execution or prescribe a specific retry schedule.
 
 ## 5. Technical Reference
 
 - **Publisher**: [[service|basket-api]]
-- **Completion event & channel**:
+- **Completion event and channel**:
   - Event: [[event|BasketDeletedCompleteIntegrationEvent]] (published only when deletion succeeds)
   - Channel: `bookworm.{env}.basket.delete-complete`
   - Payload: order ID, basket ID, and total
-- **Failure event & channel**:
+- **Failure event and channel**:
   - Event: [[event|BasketDeletedFailedIntegrationEvent]] (published when deletion fails)
   - Channel: `bookworm.{env}.basket.delete-failed`
-  - Payload: order ID, basket ID, total, and customer email (may be `null`)
-- **Cross-service interaction & idempotency**: Finance may reissue the checkout cleanup command after a timeout, and Notification also consumes that command for new-order email processing. All command and integration-event consumers must be idempotent and cannot assume single delivery.
+  - Payload: order ID, basket ID, total, and customer email (can be `null`)
+- **Cross-service interaction and idempotency**: Finance can reissue the checkout cleanup command after a timeout, and Notification also consumes that command for new-order email work. All command and integration-event consumers must be idempotent and cannot assume single delivery.

@@ -26,42 +26,42 @@ badges:
 This ADR is **Superseded**. BookWorm retired hourly Notification resend and cleanup maintenance jobs in favor of native Kafka retries and dead-letter queues. See [[adr|adr-002-scheduler-invocation-boundary]] and [[adr|adr-001-notification-kafka-command-intake]].
 :::
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-Two routine maintenance tasks keep BookWorm's notification system healthy. One retries unsent emails after transient provider problems, and the other cleans up sent records to bound table growth. Direct scheduler queries or deletes on Notification tables would tightly couple both systems around database schema. Operators might also mistake a "job completed" signal for proof that Notification sent or deleted emails.
+Two routine maintenance tasks keep BookWorm's notification system healthy. One retries unsent emails after transient provider problems, and the other cleans up sent records to bound table growth. Direct scheduler queries or deletes on Notification tables would tightly link both systems around database schema. Operators could also mistake a "job completed" notice for proof that Notification sent or deleted emails.
 
 ## 2. Business Value
 
-- **Independent system evolution:** The scheduler and the notification service can update their internal databases and schedules without breaking one another.
-- **Protected system resources:** Processing maintenance work in fixed-size batches prevents large backlogs from overloading the database or mail provider in a single run.
-- **Clear operational ownership:** The scheduler decides _when_ to request maintenance, while Notification decides _which_ records qualify and _how_ to retry or remove them.
+- **Independent system evolution:** The scheduler and the notification service update their internal databases and schedules without impact on one another.
+- **Protected system resources:** Maintenance work in fixed-size batches prevents large backlogs from overload on the database or mail provider in a single run.
+- **Clear operational ownership:** The scheduler decides _when_ to request maintenance, while Notification decides _which_ records qualify and _how_ to retry or delete them.
 
 ## 3. How It Works
 
-1. **Hourly maintenance triggers:** Every hour, the scheduler publishes two lightweight maintenance requests—one to retry unsent emails and one to clean up sent records. These requests carry only timing and identity metadata, with no recipient data, batch sizes, or retention rules.
+1. **Hourly maintenance triggers:** Every hour, the scheduler publishes two lightweight maintenance requests: one to retry unsent emails and one to clean up sent records. These requests carry only time and identity metadata, with no recipient data, batch sizes, or retention rules.
 2. **Bounded retry batch:** When Notification receives a resend request, it picks up to 100 unsent records in oldest-first order.
    - Eligibility checks only whether the record is unsent (it does not require a prior recorded error).
-   - Notification attempts delivery for each item, logs individual send failures while continuing through the batch, and marks successful original records as sent.
+   - Notification tries delivery for each item, logs individual send failures while it continues through the batch, and marks successful original records as sent.
 3. **Bounded cleanup batch:** When Notification receives a cleanup request, it picks up to 100 sent records in oldest-first order and deletes them.
 4. **No return status to Scheduler:** Scheduler never touches Notification's tables and receives no maintenance completion event back.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
 - **A successful job run is not a delivery SLA:** Each run processes at most 100 records, and individual sends can fail while the batch continues. A completed hourly job therefore does not guarantee an empty backlog or all-successful emails. Operators must correlate job history with pending counts, oldest pending age, resend outcomes, and mail-provider health.
-- **Head-of-line delay for newer emails:** Notification processes unsent records strictly oldest-first without a lifetime retry cap. Repeatedly failing old records can therefore occupy batch slots and delay newer unsent messages.
+- **Head-of-line delay for newer emails:** Notification processes unsent records strictly oldest-first without a lifetime retry cap. Repeatedly bad old records can therefore occupy batch slots and delay newer unsent messages.
 - **Cleanup is operational deletion, not an audit archive:** Cleanup deletes sent records without a minimum age, retention window, or audit-hold check. As a result, the outbox table cannot serve as a long-term delivery audit log.
-- **Row growth and duplicate risk:** Resends reuse the shared sender flow and create an extra row per attempt. Notification also has no row locks or exactly-once guarantees across duplicate maintenance triggers or overlapping consumers.
+- **Row growth and duplicate risk:** Resends reuse the shared sender flow and create an extra row per try. Notification also has no row locks or exactly-once guarantees across duplicate maintenance triggers or overlapping consumers.
 - **Alternatives rejected:**
-  - _Letting Scheduler query and delete Notification tables directly:_ Rejected because it couples Scheduler to Notification's internal schema and data semantics.
-  - _Processing the entire backlog in one run:_ Rejected because unbounded runs can exhaust memory, connections, or provider limits as backlogs grow.
-  - _Treating Scheduler completion as delivery completion:_ Rejected because Scheduler owns only invocation timing, not downstream email processing.
+  - _Let Scheduler query and delete Notification tables directly:_ Rejected because it links Scheduler to Notification's internal schema and data semantics.
+  - _Process the entire backlog in one run:_ Rejected because unbounded runs can exhaust memory, connections, or provider limits as backlogs grow.
+  - _Treat Scheduler completion as delivery completion:_ Rejected because Scheduler owns only trigger timing, not downstream email work.
 
 ## 5. Technical Reference
 
-- **Status & Context:** `superseded` (`2026-11-01`). Complements [[adr|adr-002-scheduler-invocation-boundary]]. It does not add a terminal-failure policy or lifetime attempt cap.
-- **Scheduler Triggers:** [[system|scheduler-system]] uses Quartz jobs firing **hourly (UTC)** to publish `ResendErrorEmailIntegrationEvent` and `CleanUpSentEmailIntegrationEvent` over Kafka with inherited identity and creation time only.
-- **Notification Processing ([[service|notification-api]] / Notification PostgreSQL):**
+- **Status and Context:** `superseded` (`2026-11-01`). Complements [[adr|adr-002-scheduler-invocation-boundary]]. It does not add a terminal-failure policy or lifetime try cap.
+- **Scheduler Triggers:** [[system|scheduler-system]] uses Quartz jobs that fire **hourly (UTC)** to publish `ResendErrorEmailIntegrationEvent` and `CleanUpSentEmailIntegrationEvent` over Kafka with inherited identity and creation time only.
+- **Notification Processing ([[service|notification-api]] and Notification PostgreSQL):**
   - Notification bounds batch size to at most **100 records** per request, ordered by `sequence_number`.
-  - **Resend:** Selects all unsent records with tracking enabled (does not require a recorded error despite the event name). Notification logs individual delivery failures and continues the batch. It marks successful originals sent while the shared `ISender` outbox wrapper creates a new outbox row per attempt. Handler-token cancellation, selection failures, and final save failures propagate.
-  - **Cleanup:** Selects sent records without a minimum age, retention duration, or audit-hold check, removes the batch, and saves. Notification logs and rethrows failures.
+  - **Resend:** Selects all unsent records with tracking enabled (does not require a recorded error despite the event name). Notification logs individual delivery failures and continues the batch. It marks successful originals sent while the shared outbox wrapper creates a new outbox row per try. Handler-token cancellation, selection failures, and final save failures propagate.
+  - **Cleanup:** Selects sent records without a minimum age, retention duration, or audit-hold check, deletes the batch, and saves. Notification logs and rethrows failures.
 - **Boundary Rules:** Scheduler never accesses Notification tables directly, and Notification publishes no application-level maintenance result event.

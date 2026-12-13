@@ -1,6 +1,6 @@
 ---
 title: Notification delivery backlog
-summary: Diagnose and safely recover when unsent email records accumulate or stop progressing.
+summary: Diagnose and safely recover when unsent email records accumulate or stop progress.
 version: 1.0.0
 type: runbooks
 order: 1
@@ -10,9 +10,9 @@ badges:
     textColor: orange
 ---
 
-## Trigger / Symptom & Blast Radius
+## Trigger, Symptom, and Blast Radius
 
-Trigger this runbook when any of these conditions occur:
+Run this runbook when any of these conditions occur:
 
 - Order emails do not send on time.
 - Kafka consumer lag grows on Finance order command topics.
@@ -57,21 +57,21 @@ Check [[service|notification-api]] logs for these faults:
 
 **SMTP auth failures:** Configuration has an invalid SMTP username, invalid password, or unverified sender address.
 
-**Redis errors:** Worker cannot reach the Redis idempotency store (24-hour deduplication guard).
+**Redis errors:** The worker cannot reach the Redis idempotency store (24-hour deduplication guard).
 
 **Blank recipient email:** [[service|notification-api]] skips commands with blank or whitespace email addresses without an error or DLQ entry.
 
 </Step>
 <Step title="Restore dependencies and replay DLQ messages">
 
-Fix the failing dependency (SMTP credentials or egress, Redis connectivity, or Kafka broker). Active lag drains automatically. For messages in [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], check provider delivery logs first to minimize duplicates after ambiguous SMTP timeouts. Then replay recoverable messages to their original Finance topic.
+Fix the failing dependency (SMTP credentials or egress, Redis connectivity, or Kafka broker). Active lag drains automatically. For messages in [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], check provider delivery logs first to reduce duplicates after ambiguous SMTP timeouts. Then replay recoverable messages to their original Finance topic.
 
 </Step>
 </Steps>
 
 ## Verification
 
-Check these recovery signals:
+Check these recovery signs:
 
 - Consumer lag on all three Finance command topics trends to `0`.
 - No new messages enter [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
@@ -81,9 +81,9 @@ Check these recovery signals:
 az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --tail 50
 ```
 
-## Rollback / Escalation
+## Rollback and Escalation
 
-- **Rollback:** If a recent [[service|notification-api]] deployment caused template or SMTP regressions, roll back to the previous revision in `<RESOURCE_GROUP>`.
+- **Rollback:** If a recent [[service|notification-api]] deploy caused template or SMTP regressions, roll back to the prior revision in `<RESOURCE_GROUP>`.
 - **Escalation:** Escalate SMTP provider or credential issues to [[team|platform-engineering-team]]. Escalate template or handler defects to [[team|platform-engineering-team]].
 
 ## Related documentation

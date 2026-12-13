@@ -18,45 +18,42 @@ decisionMakers:
 x-scope: "Whole system (documentation and governance)"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                    |
+| :--------------------- | :------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                 |
+| **Date**               | 2026-11-07                                                                                               |
+| **Owners**             | [[team\|architecture-enabling-team]]                                                                     |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                     |
+| **Related ADRs**       | [[adr\|adr-bw-016-layered-architecture-verification]], [[adr\|adr-bw-017-compatible-contract-evolution]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|architecture-enabling-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-016-layered-architecture-verification]], [[adr\|adr-bw-017-compatible-contract-evolution]] |
-
-## Context & Problem Statement
-
-BookWorm documents its architecture in arc42 chapters alongside EventCatalog ADRs. Duplicating full decision rationale across both places causes status drift and conflicting guidance whenever authors update or supersede a decision.
+[[domain|bookworm]] documents its architecture in arc42 chapters alongside EventCatalog ADRs. If authors duplicate full decision rationale across both places, status drifts and guidance conflicts whenever a team updates or supersedes a decision.
 
 ## Decision Drivers
 
-- **Single source of truth:** Maintain one authoritative record per decision with clear status and history.
-- **Zero duplication:** Keep arc42 Section 9 as an index linking to ADRs rather than copying prose.
-- **Clear scoping:** Separate platform-wide decisions from system-specific decisions.
+- **Single source of truth:** Authors maintain one authoritative record per decision with clear status and history.
+- **Zero duplication:** Arc42 Section 9 acts as an index that links to ADRs rather than copy prose.
+- **Clear scope:** Authors separate platform-wide decisions from system-specific decisions.
 
 ## Options Considered
 
-| Option                                                    | Pros                                                             | Cons                                                 |
-| :-------------------------------------------------------- | :--------------------------------------------------------------- | :--------------------------------------------------- |
-| **Root platform ADRs + system-scoped ADRs + arc42 index** | Clear scope, single source of truth, native EventCatalog linking | New ADRs require updating both the ADR and the index |
-| **Duplicate full ADR text inside arc42**                  | Everything on one page                                           | Quickly drifts out of sync with ADR status           |
-| **Flat ungrouped ADR folder**                             | Simple folder path                                               | Mixes platform-wide and local system decisions       |
-| **System folders only (no root ADRs)**                    | Local team autonomy                                              | Fragments cross-cutting platform decisions           |
+| Option                                                      | Pros                                                            | Cons                                               |
+| :---------------------------------------------------------- | :-------------------------------------------------------------- | :------------------------------------------------- |
+| **Root platform ADRs, system-scoped ADRs, and arc42 index** | Clear scope, single source of truth, native EventCatalog links. | New ADRs require updates to the ADR and the index. |
+| **Duplicate full ADR text inside arc42**                    | Everything stays on one page.                                   | Quickly drifts out of sync with ADR status.        |
+| **Flat ungrouped ADR folder**                               | Simple folder path.                                             | Mixes platform-wide and local system decisions.    |
+| **System folders only (no root ADRs)**                      | Local team autonomy.                                            | Fragments cross-cutting platform decisions.        |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Store whole-system ADRs at the catalog root (`ADR-BW-*`), keep system-specific ADRs nested under their owning system, and maintain [[doc|arc42/09-architecture-decisions]] as a reference register. Superseded decisions remain immutable in history and link to their replacement via `supersededBy`.
+**Chosen Option:** Store whole-system ADRs at the catalog root (`ADR-BW-*`), keep system-specific ADRs under their owning system, and maintain [[doc|arc42/09-architecture-decisions]] as a reference register. Superseded decisions stay immutable in history and link to their replacement through `supersededBy`.
 
-- **Positive:** Readers always see one authoritative status, scope, and supersession chain.
+- **Positive:** Readers always see one authoritative status, scope, and replacement chain.
 - **Negative:** Authors must link new ADRs into `appliesTo` and the central register.
 
 ### Compliance Criteria
 
 - Platform-wide decisions must live at the catalog root. System-scoped decisions must live under their owning system.
-- Arc42 documentation must link to ADRs via `[[adr|...]]` rather than duplicating decision rationale.
-- Superseded ADRs must set `status: superseded`, populate `supersededBy`, and display a top warning callout.
+- Arc42 documentation must link to ADRs through `[[adr|...]]` rather than duplicate decision rationale.
+- Superseded ADRs must set `status: superseded`, set `supersededBy`, and show a top notice callout.

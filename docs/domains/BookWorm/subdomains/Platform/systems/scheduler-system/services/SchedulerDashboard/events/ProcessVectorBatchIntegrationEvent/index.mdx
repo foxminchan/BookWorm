@@ -4,7 +4,7 @@ name: Process vector batch
 version: 1.0.0
 summary: |
   Integration event published by Scheduler every five minutes to trigger
-  Catalog Ingestion vector batch processing over Kafka.
+  Catalog Ingestion vector batch work over Kafka.
 owners:
   - platform-engineering-team
 badges:
@@ -15,30 +15,30 @@ badges:
 schemaPath: schema.avsc
 ---
 
-`ProcessVectorBatchIntegrationEvent` (v1.0.0) is a lightweight scheduled trigger published every five minutes by [[service|scheduler-service]] over Kafka. [[service|catalog-ingestion]] consumes this event to fetch changed catalog records from PostgreSQL, generate embeddings, and update the Qdrant vector index.
+`ProcessVectorBatchIntegrationEvent` (v1.0.0) is a lightweight scheduled trigger published every five minutes by [[service|scheduler-service]] over Kafka. [[service|catalog-ingestion]] consumes this event to get changed catalog records from PostgreSQL, generate embeddings, and update the Qdrant vector index.
 
 ## Overview
 
-| Property                             | Value                                                                           |
-| :----------------------------------- | :------------------------------------------------------------------------------ |
-| **Bounded Context**                  | Platform / Scheduler                                                            |
-| **Producer**                         | [[service\|scheduler-service]]                                                  |
-| **Consumer(s)**                      | [[service\|catalog-ingestion]] (consumer group `catalog-ingestion`)             |
-| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)    |
-| **Channel / Topic**                  | [[channel\|scheduler.process-vector-batch]] (unprefixed across environments)    |
-| **Dead-Letter Channel**              | None (pending records remain queued in PostgreSQL for the next scheduled batch) |
-| **Partition Key**                    | None (single trigger event per 5-minute cron `0 0/5 * * * ?` UTC)               |
-| **Delivery / Idempotency Guarantee** | Published via transactional outbox. Misfire policy is `FireOnceNow`             |
+| Property                     | Value                                                                        |
+| :--------------------------- | :--------------------------------------------------------------------------- |
+| **Bounded Context**          | Platform and Scheduler                                                       |
+| **Producer**                 | [[service\|scheduler-service]]                                               |
+| **Consumer**                 | [[service\|catalog-ingestion]] (consumer group `catalog-ingestion`)          |
+| **Protocol and Format**      | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`) |
+| **Channel or Topic**         | [[channel\|scheduler.process-vector-batch]] (unprefixed across environments) |
+| **Dead-Letter Channel**      | None (queued records stay in PostgreSQL for the next scheduled batch)        |
+| **Partition Key**            | None (single trigger event per 5-minute cron `0 0/5 * * * ?` UTC)            |
+| **Delivery and Idempotency** | Published through transactional outbox. Misfire policy is `FireOnceNow`      |
 
 :::note
-Unlike every other BookWorm integration topic, `scheduler.process-vector-batch` is **unprefixed** (omits `bookworm.{env}.`) so the static Azure Functions Kafka trigger binding matches across environments.
+Unlike every other BookWorm integration topic, `scheduler.process-vector-batch` is **unprefixed** (omits `bookworm.{env}.`) so the static Azure Functions Kafka trigger matches across environments.
 :::
 
-## Payload Fields & Envelope
+## Payload Fields and Envelope
 
 ### Event Payload
 
-The event carries only the two base envelope fields. [[service|catalog-ingestion]] owns batch sizing, selection order, and vector upsert logic.
+The event carries only the two base envelope fields. [[service|catalog-ingestion]] owns batch size, selection order, and vector upsert logic.
 
 | Name           | Type                        | Required | Constraints   | Description                                            |
 | :------------- | :-------------------------- | :------- | :------------ | :----------------------------------------------------- |
@@ -47,17 +47,17 @@ The event carries only the two base envelope fields. [[service|catalog-ingestion
 
 ### Native Kafka Envelope Headers
 
-| Header         | Value / Source                                          | Purpose                                                       |
-| :------------- | :------------------------------------------------------ | :------------------------------------------------------------ |
-| `message-type` | `BookWorm.Contracts.ProcessVectorBatchIntegrationEvent` | Explicit message identity via Wolverine `KafkaEnvelopeMapper` |
-| `traceparent`  | Propagated W3C trace context                            | Distributed tracing across services                           |
+| Header         | Value or Source                                         | Purpose                           |
+| :------------- | :------------------------------------------------------ | :-------------------------------- |
+| `message-type` | `BookWorm.Contracts.ProcessVectorBatchIntegrationEvent` | Explicit message identity         |
+| `traceparent`  | Distributed W3C trace context                           | Distributed trace across services |
 
-## Delivery Guarantees & Error Handling
+## Delivery Guarantees and Error Handling
 
-| Condition                            | System Behavior                                  | Recovery / Compensation                                     |
-| :----------------------------------- | :----------------------------------------------- | :---------------------------------------------------------- |
-| Misfire during Scheduler downtime    | Scheduler applies `FireOnceNow` misfire handling | Scheduler publishes one catch-up event when it resumes      |
-| Catalog Ingestion processing failure | Azure Functions Kafka trigger invocation fails   | Pending records remain eligible on the next five-minute run |
+| Condition                         | System Behavior                               | Recovery or Compensation                                 |
+| :-------------------------------- | :-------------------------------------------- | :------------------------------------------------------- |
+| Misfire during Scheduler downtime | Scheduler applies `FireOnceNow` misfire rules | Scheduler publishes one catch-up event when it resumes   |
+| Catalog Ingestion error           | Azure Functions Kafka trigger fails           | Queued records stay eligible on the next five-minute run |
 
 ## Related Documentation
 

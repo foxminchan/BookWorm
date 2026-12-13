@@ -3,8 +3,8 @@ id: rating-api
 name: Rating API
 version: 1.0.0
 summary: |
-  Internal HTTP and A2A gRPC service for collecting, listing, deleting, and
-  summarizing customer feedback for Catalog books.
+  Internal HTTP and A2A gRPC service that collects, lists, deletes, and
+  summarizes customer feedback for Catalog books.
 readsFrom:
   - id: rating-database
     version: 1.0.0
@@ -109,37 +109,37 @@ repository:
   url: "https://github.com/foxminchan/BookWorm"
 ---
 
-## Service Responsibility & Boundary
+## Service Responsibility and Boundary
 
-Rating API is the system of record within the [[domain|reviews]] domain for individual customer [[entity|feedback]] records on Catalog books. It exposes versioned HTTP endpoints for feedback management and read-time AI summarization. It also hosts BookWorm's Agent-to-Agent (A2A) gRPC server for [[agent|rating-agent]] and synchronizes rating deltas with [[service|catalog-api]] over Kafka. Book metadata and derived rating totals remain owned by [[service|catalog-api]].
+Rating API is the system of record within the [[domain|reviews]] domain for individual customer [[entity|feedback]] records on Catalog books. It exposes versioned HTTP endpoints for feedback management and read-time AI summaries. It also hosts BookWorm's Agent-to-Agent (A2A) gRPC server for [[agent|rating-agent]] and synchronizes rating deltas with [[service|catalog-api]] over Kafka. Book metadata and derived rating totals remain owned by [[service|catalog-api]].
 
 ## Service Profile
 
-| Property                                  | Value                                                                                                                                                                                  |
-| :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain**              | [[domain\|reviews]]                                                                                                                                                                    |
-| **Owner Team**                            | [[team\|catalog-experience-team]]                                                                                                                                                      |
-| **Runtime Style**                         | REST API, A2A gRPC Server, and Async Kafka Producer/Consumer                                                                                                                           |
-| **Public / Gateway Exposure**             | Yes via API Gateway (HTTP) and Internal Only (A2A gRPC)                                                                                                                                |
-| **Authentication & Authorization Policy** | Microsoft Entra ID JWT and Entra Agent Identity via [[system\|identity-provider]]. Uses `admin` policy for deletion and `rating_read` scope for A2A gRPC                               |
-| **Owned Data Store(s)**                   | [[container\|rating-database]] (Azure Cosmos DB partitioned by book ID), [[container\|rating-cache]] (Redis read cache & idempotency)                                                  |
-| **Key Resilience / Idempotency Pattern**  | Compensating delete on Catalog rejection, fail-closed PII screening, per-user rate limiting, and dead-letter routing on [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] |
+| Property                             | Value                                                                                                                                                                           |
+| :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Bounded Context**                  | [[domain\|reviews]]                                                                                                                                                             |
+| **Owner Team**                       | [[team\|catalog-experience-team]]                                                                                                                                               |
+| **Runtime Style**                    | REST API, A2A gRPC Server, and Async Kafka Producer and Consumer                                                                                                                |
+| **Public or Gateway Exposure**       | Yes through API Gateway (HTTP) and Internal Only (A2A gRPC)                                                                                                                     |
+| **Authentication and Authorization** | Microsoft Entra ID JWT and Entra Agent Identity through [[system\|identity-provider]]. Uses `admin` policy for deletion and `rating_read` scope for A2A gRPC                    |
+| **Owned Data Stores**                | [[container\|rating-database]] (Azure Cosmos DB partitioned by book ID), [[container\|rating-cache]] (Redis read cache and idempotency)                                         |
+| **Resilience and Idempotency**       | Compensating delete on Catalog rejection, fail-closed PII checks, per-user rate limits, and dead-letter route on [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] |
 
-## Contracts & Data Ownership
+## Contracts and Data Ownership
 
 Rating API owns the [[entity|feedback]] aggregate in [[container|rating-database]] (partitioned by `/bookId` with ETag optimistic concurrency).
 
 :::note
-Read-time summarization via [[agent|rating-agent]] retrieves book metadata and analysis prompts from [[service|mcp-server]] and reads raw reviews in-process under a rate cap. It screens inputs and outputs fail-closed through [[service|presidio-api]] without mutating stored feedback.
+Read-time summaries through [[agent|rating-agent]] get book metadata and analysis prompts from [[service|mcp-server]] and read raw reviews in-process under a rate cap. The agent screens inputs and outputs fail-closed through [[service|presidio-api]] without changes to stored feedback.
 :::
 
 :::warning
-If [[service|catalog-api]] emits [[event|BookUpdatedRatingFailedIntegrationEvent]] because a reviewed book does not exist, Rating API executes an idempotent compensating delete on the orphaned feedback record.
+If [[service|catalog-api]] publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] because a reviewed book does not exist, Rating API runs an idempotent compensating delete on the orphaned feedback record.
 :::
 
 <MessageTable format="all" limit={10} showChannels={true} />
 
-## Architecture Visualizations & Specifications
+## Architecture Views and Specifications
 
 ### Rating API Context
 
@@ -153,12 +153,12 @@ If [[service|catalog-api]] emits [[event|BookUpdatedRatingFailedIntegrationEvent
 
 <EntityMap />
 
-## Attached Resources & Related Docs
+## Attached Resources and Related Docs
 
 <Attachments />
 
 - [[doc|platform/006-api-and-contracts]] — Consolidated service, HTTP, gRPC, and Kafka directory.
-- [[agent|rating-agent]] — AI review summarization agent contract.
+- [[agent|rating-agent]] — AI review summary agent contract.
 - [[container|rating-database]] — Azure Cosmos DB persistence reference.
-- [[container|rating-cache]] — Redis caching and idempotency reference.
-- [[diagram|rating-summarizer-workflow]] — Read-time feedback summarization flow.
+- [[container|rating-cache]] — Redis cache and idempotency reference.
+- [[diagram|rating-summarizer-workflow]] — Read-time feedback summary flow.

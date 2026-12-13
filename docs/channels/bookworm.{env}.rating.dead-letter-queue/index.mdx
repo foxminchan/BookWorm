@@ -33,40 +33,41 @@ protocols:
   - kafka
 ---
 
-## Purpose & Scope
+## Purpose and Scope
 
-This dead-letter channel captures Catalog compensation events that [[service|rating-api]] could not process when attempting to remove orphaned feedback. Messages land here after [[service|rating-api]] exhausts transient database retries, or immediately if a compensation payload is invalid.
+This dead-letter channel captures Catalog compensation events that [[service|rating-api]] could not process when it tried to remove orphaned feedback. Messages land here after [[service|rating-api]] exhausts transient database retries, or immediately if a compensation payload is invalid.
 
 ## DLQ Profile
 
-| Property                          | Value                                                                                            |
-| :-------------------------------- | :----------------------------------------------------------------------------------------------- |
-| **Owning Service**                | [[service\|rating-api]]                                                                          |
-| **Address Pattern**               | `bookworm.{env}.rating.dead-letter-queue`                                                        |
-| **Upstream Source Channels**      | [[channel\|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]                          |
-| **Routing Triggers**              | Exhausted transient retries (database/network faults) or immediate poison/deserialization errors |
-| **Retention / Inspection Window** | Kafka broker retention policy governs retention. Inspect and triage records before broker expiry |
-| **Replay Safety**                 | Idempotent if feedback is already absent. Verify book absence first                              |
+| Property                            | Value                                                                                         |
+| :---------------------------------- | :-------------------------------------------------------------------------------------------- |
+| **Owning Service**                  | [[service\|rating-api]]                                                                       |
+| **Address Pattern**                 | `bookworm.{env}.rating.dead-letter-queue`                                                     |
+| **Upstream Source Channels**        | [[channel\|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]                       |
+| **Routing Triggers**                | Exhausted transient retries (database or network faults) or immediate poison or schema errors |
+| **Retention and Inspection Window** | Kafka broker retention policy governs retention. Inspect and triage records before expiry.    |
+| **Replay Safety**                   | Idempotent if feedback is already absent. Check book absence first.                           |
 
-## Triage & Replay Guardrails
+## Triage and Replay Guardrails
 
 :::warning
-Before replaying any record from this DLQ:
+Before you replay any record from this DLQ:
 
-1. Confirm that the referenced book is still absent from [[service|catalog-api]] before replaying compensation. If the book now exists, investigate the projection mismatch instead of deleting feedback.
-2. Verify [[service|rating-api]] database health and check if the feedback record still exists. Deleting already-removed feedback is a safe no-op.
-3. Isolate poison or schema-incompatible records rather than replaying them blindly.
+1. Check if the referenced book is still absent from [[service|catalog-api]] before you replay compensation. If the book now exists, investigate the projection mismatch instead of feedback deletion.
+2. Check [[service|rating-api]] database health.
+3. Check if the feedback record still exists. If the feedback is already removed, deletion is a safe no-op.
+4. Isolate poison or schema-incompatible records, and do not replay them blindly.
 
 Follow the operational triage procedures in [[doc|operational/003-incident-response-and-runbooks]].
 :::
 
-<Accordion title="Retention & Correlation Notes">
+<Accordion title="Retention and Correlation Notes">
 
-- **Preserved metadata:** Records retain the `feedbackId` Kafka partition key, raw failed records and native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`), and failure diagnostics.
+- **Preserved metadata:** Records keep the `feedbackId` Kafka partition key, raw failed records, native Kafka headers (`message-type`, `traceparent`, `request-id`, `x-user-id`), and failure diagnostics.
 
 </Accordion>
 
-## Channel Details & Visualization
+## Channel Details and Visualization
 
 <ChannelInformation />
 

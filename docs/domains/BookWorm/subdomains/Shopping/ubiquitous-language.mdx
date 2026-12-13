@@ -23,7 +23,7 @@ dictionary:
     name: Checkout
     summary: The action that starts order placement for a Basket.
     description: |
-      Checkout begins coordination across Shopping, Ordering, and the order
+      Checkout starts coordination across Shopping, Ordering, and the order
       workflow. It is not synonymous with completing or cancelling an Order.
     icon: CreditCard
   - id: Checked-out Event
@@ -37,29 +37,29 @@ dictionary:
 
 ## 1. Context & Problem
 
-The Shopping subdomain captures what a customer intends to purchase before an order is formally placed. Teams include business analysts, product managers, solution architects, and developers. Without a shared vocabulary, they can confuse pre-order terms with confirmed orders, catalog records, or inventory holds. These pre-order terms include "basket", "item", "customer", and "checkout".
+The Shopping subdomain captures what a customer intends to purchase before an order is placed. Teams include business analysts, product managers, solution architects, and developers. Without a shared vocabulary, they can confuse pre-order terms with accepted orders, catalog records, or inventory holds. These pre-order terms include "basket", "item", "customer", and "checkout".
 
 This ubiquitous language defines the authoritative meanings and boundaries for Shopping concepts across BookWorm.
 
 ## 2. Business Value
 
-- **Clear pre-order boundaries:** Keeps teams from treating a mutable shopping basket as a committed order, an inventory reservation, or a copy of the product catalog.
-- **Unambiguous identity handoff:** Clarifies that the customer identifier used to address a basket is distinct from the buyer identifier managed during ordering.
-- **Aligned checkout expectations:** Establishes that checkout starts cross-team order coordination rather than immediately completing or cancelling an order.
+- **Clear pre-order boundaries:** Teams do not treat a mutable shopping basket as a committed order, an inventory reservation, or a copy of the product catalog.
+- **Unambiguous identity handoff:** Clarifies that the customer identifier used to address a basket is separate from the buyer identifier managed in ordering.
+- **Aligned checkout expectations:** Shows that checkout starts cross-team order coordination rather than immediate order completion or cancellation.
 
 ## 3. How It Works
 
-The Shopping vocabulary covers pre-purchase state, customer addressing, and checkout initiation:
+The Shopping vocabulary covers pre-purchase state, customer identity, and checkout start:
 
-- **Basket & Basket Item:** A **Basket** is a customer's changeable collection of items before purchase. It represents shopping intent rather than an order, inventory reservation, or catalog copy. Each **Basket Item** holds a book identifier and a positive quantity without embedding the catalog book record or an order price.
-- **Customer Identifier:** The **Customer Identifier** addresses a customer's basket within Shopping and is not automatically identical to the buyer identifier used by Ordering.
-- **Checkout & Checked-out Event:** **Checkout** initiates order placement for a basket. It starts coordination across Shopping, Ordering, and the order workflow rather than completing or cancelling an order. The **Checked-out Event** is the integration message that carries order and basket identifiers, buyer contact details, and total money into that workflow.
+- **Basket and Basket Item:** A **Basket** is a customer's changeable collection of items before purchase. It represents shopping intent rather than an order, inventory reservation, or catalog copy. Each **Basket Item** holds a book identifier and a positive quantity, and does not embed the catalog book record or an order price.
+- **Customer Identifier:** The **Customer Identifier** addresses a customer's basket in Shopping and is not automatically identical to the buyer identifier used by Ordering.
+- **Checkout and Checked-out Event:** **Checkout** starts order placement for a basket. It starts coordination across Shopping, Ordering, and the order workflow rather than order completion or cancellation. The **Checked-out Event** is the integration message that carries order and basket identifiers, buyer contact details, and total money into that workflow.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Slim basket items:** Excluding catalog book details and locked order prices from **Basket Item** keeps shopping intent lightweight and prevents stale catalog data. Display requires live catalog enrichment, and order creation records explicit prices.
-- **Decoupled customer and buyer identities:** Separating **Customer Identifier** from Ordering's buyer identity protects bounded-context autonomy, requiring explicit identity mapping when checkout begins.
-- **Checkout as workflow initiation:** **Checkout** and **Checked-out Event** mark the start of coordination rather than a synchronous completion guarantee. This allows downstream workflows to run independently and handle failures or retries explicitly.
+- **Slim basket items:** Because **Basket Item** excludes catalog book details and locked order prices, shopping intent stays lightweight and avoids stale catalog data. Display requires live catalog enrichment, and order creation records explicit prices.
+- **Decoupled customer and buyer identities:** Separate **Customer Identifier** and Ordering buyer identity protect bounded-context autonomy. This requires explicit identity mapping when checkout starts.
+- **Checkout as workflow start:** **Checkout** and **Checked-out Event** mark the start of coordination rather than a synchronous completion guarantee. This lets downstream workflows run independently and handle failures or retries explicitly.
 
 ## 5. Technical Reference
 
@@ -72,5 +72,5 @@ The YAML `dictionary` frontmatter above defines the authoritative Shopping gloss
 | `Basket`              | A customer's current collection of items before purchase. | Mutable shopping intent. Not an `Order`, inventory reservation, or copy of Catalog.           | `ShoppingBasket` |
 | `Basket Item`         | A book identifier and positive quantity in a Basket.      | Does not store the Catalog `Book` or an `Order` price.                                        | `Package`        |
 | `Customer Identifier` | The identifier used to address a customer's Basket.       | Not automatically the `Buyer` identifier used by Ordering.                                    | `Fingerprint`    |
-| `Checkout`            | The action that starts order placement for a Basket.      | Begins coordination across Shopping, Ordering, and the order workflow. Not order completion.  | `CreditCard`     |
+| `Checkout`            | The action that starts order placement for a Basket.      | Starts coordination across Shopping, Ordering, and the order workflow. Not order completion.  | `CreditCard`     |
 | `Checked-out Event`   | An integration message that coordinates checkout.         | Carries order and basket identifiers, buyer contact details, and total money to the workflow. | `Send`           |

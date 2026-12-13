@@ -21,38 +21,38 @@ badges:
 ---
 
 :::warning
-This ADR is **Superseded**. `chat-api` now persists AG-UI workflow sessions durably in Azure Blob Storage (`chatting-blob` under the `ag-ui/` prefix) as documented in [[container|chat-session-blob]]. We keep this record for historical context only.
+This ADR is **Superseded**. `chat-api` now saves AG-UI workflow sessions durably in Azure Blob Storage (`chatting-blob` under the `ag-ui/` prefix) as documented in [[container|chat-session-blob]]. We keep this record for historical context only.
 :::
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-The conversational workflow needs short-term session state to coordinate an ongoing exchange with a customer. However, permanently storing full conversation histories would introduce significant data-retention, privacy, availability, and lifecycle management obligations beyond what the current chat workflow requires.
+The conversational workflow needs short-term session state to coordinate a live exchange with a customer. However, permanent storage of full conversation histories would introduce data-retention, privacy, availability, and lifecycle management duties beyond what the current chat workflow requires.
 
 The service also needs a clear boundary between three data types. It separates temporary interaction state, authoritative business records (catalog, basket, or order data), and future personalization memory.
 
 ## 2. Business Value
 
-- **Reduced privacy and compliance overhead:** Avoids retaining full conversational transcripts and the associated retention, access, and deletion obligations when durable history is not required.
+- **Reduced privacy and compliance overhead:** Avoids retention of full conversational transcripts and the associated retention, access, and deletion duties when durable history is not required.
 - **Simpler operations and lower cost:** Eliminates the need to provision, replicate, back up, and purge a persistent transcript database for routine workflow sessions.
-- **Clear data boundaries:** Prevents temporary chat scratchpad state from being mistaken for durable business records or long-term customer profiles.
+- **Clear data boundaries:** Prevents temporary chat scratchpad state from confusion with durable business records or long-term customer profiles.
 
 ## 3. How It Works
 
-- During an active conversation, the chat workflow holds interaction state in temporary, in-memory storage on the running service instance.
-- [[service|chat-api]] treats conversation history purely as transient workflow state. It is not an authoritative business record and does not survive service restarts or move across service instances.
-- This rule governs workflow sessions only. It does not prevent a separately designed personalization feature from storing approved, user-scoped preferences or summaries under dedicated identity, privacy, retention, inspection, and deletion controls.
+- During an active conversation, the chat workflow holds interaction state in temporary, in-memory storage on the active service instance.
+- [[service|chat-api]] treats conversation history strictly as transient workflow state. It is not an authoritative business record and does not survive service restarts or move across service instances.
+- This rule governs workflow sessions only. It does not prevent a separately designed personalization feature from saving approved, user-scoped preferences or summaries under dedicated identity, privacy, retention, inspection, and deletion controls.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
-- **No cross-restart or cross-instance recovery:** Deployment, scaling, and failover behavior must not assume a shared, durable session database exists.
-- **Explicit design required for durable features:** Future requirements for persistent chat history, cross-instance continuity, or retention controls need a dedicated architecture decision. Teams must cover storage, identity, privacy, and lifecycle rather than modifying the session store silently.
+- **No cross-restart or cross-instance recovery:** Deployment, scale, and failover behavior must not assume a shared, durable session database exists.
+- **Explicit design required for durable features:** Future requirements for persistent chat history, cross-instance continuity, or retention controls need a dedicated architecture decision. Teams must cover storage, identity, privacy, and lifecycle instead of a silent change to the session store.
 - **Alternatives considered:**
-  - _Persist full conversation history:_ This enables recovery and continuity. However, it makes the service responsible for retaining, protecting, and deleting full transcripts beyond current workflow needs.
+  - _Save full conversation history:_ This enables recovery and continuity. However, it makes the service responsible for retention, protection, and deletion of full transcripts beyond current workflow needs.
   - _Use a shared distributed session store:_ This lets session state survive instance changes. However, it adds a shared persistence dependency and operational lifecycle without a current requirement.
   - _Treat session state as long-term user memory:_ Workflow session state covers only a single interaction. It lacks verified customer ownership, explicit memory controls, and retention rules. Cross-session personalization requires a separate design.
 
 ## 5. Technical Reference
 
 - **Target scope:** [[service|chat-api]] within [[system|chat-system]].
-- **Session store behavior:** The composed Chat workflow uses an in-memory session store scoped to the running service instance lifetime. It uses no durable transcript store or shared distributed session database.
+- **Session store behavior:** The composed Chat workflow uses an in-memory session store scoped to the active service instance lifetime. It uses no durable transcript store or shared distributed session database.
 - **Related proposal:** User-scoped episodic and semantic memory described in [[adr|adr-006-user-scoped-episodic-and-semantic-memory]] remains `proposed` and does not change the current in-memory session-store behavior.

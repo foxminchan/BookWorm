@@ -1,6 +1,6 @@
 ---
 title: Conversational Book Discovery
-summary: Routing, grounding, privacy, and response generation for a chat turn.
+summary: Route selection, grounding, privacy, and response generation for a chat turn.
 owners:
   - ai-capabilities-team
 badges:
@@ -9,11 +9,11 @@ badges:
     textColor: purple
 ---
 
-Chat API coordinates a synchronous, streaming conversation turn across routing, privacy, specialist agents, and read-only knowledge sources. It never mutates baskets or orders.
+Chat API coordinates a synchronous, live conversation turn across route selection, privacy, specialist agents, and read-only knowledge sources. It never changes baskets or orders.
 
-## Purpose & Trigger
+## Purpose and Trigger
 
-The flow helps a customer discover books, answer store questions, or summarize ratings. It starts when Storefront sends an authenticated chat turn.
+The flow helps a customer find books, answer store questions, or summarize ratings. It starts when Storefront sends an authenticated chat turn.
 
 ## Visual References
 
@@ -24,23 +24,23 @@ _Conversational Book Discovery_
 ## Step-by-Step Walkthrough
 
 1. Storefront sends the turn through API Gateway. Chat API validates the caller and rate limit, loads session state, and rejects unsafe or oversized input.
-2. Microsoft Foundry routing determines whether the request concerns a book, store policy, or rating and whether disambiguation is needed.
+2. Microsoft Foundry routing determines whether the request concerns a book, store policy, or rating and whether the request needs clarification.
 3. When intent is unclear, Chat API pauses and asks Storefront to collect a clarification. Execution resumes after the customer chooses an intended route.
-4. For book or policy work, Chat API anonymizes outbound PII through Presidio and invokes the appropriate specialist and model.
+4. For book or policy work, Chat API anonymizes outbound PII through Presidio and calls the appropriate specialist and model.
 5. Book specialists synchronously query MCP Tools for read-only catalog facts. The tools return grounded data from Catalog API.
-6. Rating requests invoke the remote Rating API specialist synchronously over the agent interface.
-7. Chat API validates tool permissions and applies response safeguards, formats the result, and persists the updated session.
+6. Rating requests call the remote Rating API specialist synchronously over the agent interface.
+7. Chat API validates tool permissions, applies response safeguards, formats the result, and saves the updated session.
 8. The final response streams to Storefront over the conversation channel.
 
-## Error Handling & Edge Cases
+## Error Handling and Edge Cases
 
-- Prompt validation and routing rejection short-circuit unsafe or out-of-scope turns.
-- A stalled disambiguation remains bounded by workflow timeouts and conversation limits.
-- MCP Tools or Rating API failures return a bounded workflow error rather than a mutation or fallback write.
-- Model and tool outputs are validated for privacy and policy compliance before delivery.
+- Prompt validation and route rejection stop unsafe or out-of-scope turns early.
+- A stalled clarification stays bounded by workflow timeouts and conversation limits.
+- MCP Tools or Rating API failures return a bounded workflow error instead of a mutation or fallback write.
+- Chat API validates model and tool outputs for privacy and policy compliance before delivery.
 
-## Quality & Consistency Notes
+## Quality and Consistency Notes
 
-- Session data and conversation state are persisted separately from catalog and review state.
+- Chat API saves session data and conversation state separately from catalog and review state.
 - Catalog and rating answers reflect live read boundaries at the time of the tool call.
 - The flow is advisory: it cannot reserve inventory, change prices, or create commerce state.

@@ -3,8 +3,8 @@ id: FeedbackCreatedIntegrationEvent
 name: Feedback created
 version: 1.0.0
 summary: |
-  Indicates that a customer feedback rating was created for a book. Rating API
-  publishes this event so Catalog can update its denormalized rating summary.
+  Tells Catalog that a customer feedback rating was created for a book. Rating API
+  publishes this event so Catalog updates its denormalized rating summary.
 owners:
   - catalog-experience-team
 schemaPath: schema.avsc
@@ -14,58 +14,58 @@ badges:
     textColor: purple
 ---
 
-`FeedbackCreatedIntegrationEvent` (v1.0.0) signals that [[service|rating-api]] persisted a new customer [[entity|feedback]] document in Azure Cosmos DB. [[service|catalog-api]] consumes this event to increment the target book's denormalized rating summary in PostgreSQL.
+`FeedbackCreatedIntegrationEvent` (v1.0.0) notifies consumers that [[service|rating-api]] saved a new customer [[entity|feedback]] document in Azure Cosmos DB. [[service|catalog-api]] consumes this event to increment the target book's denormalized rating summary in PostgreSQL.
 
 ## Overview
 
-| Property                             | Value                                                                                            |
-| :----------------------------------- | :----------------------------------------------------------------------------------------------- |
-| **Bounded Context**                  | Reviews                                                                                          |
-| **Producer**                         | [[service\|rating-api]]                                                                          |
-| **Consumer(s)**                      | [[service\|catalog-api]]                                                                         |
-| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                     |
-| **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.rating.feedback-create]]                                     |
-| **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]                                  |
-| **Partition Key**                    | `BookId`                                                                                         |
-| **Delivery / Idempotency Guarantee** | Published via transactional outbox. Consumed with Redis-backed 24-hour idempotency keyed by `id` |
+| Property                     | Value                                                                                                |
+| :--------------------------- | :--------------------------------------------------------------------------------------------------- |
+| **Bounded Context**          | Reviews                                                                                              |
+| **Producer**                 | [[service\|rating-api]]                                                                              |
+| **Consumer**                 | [[service\|catalog-api]]                                                                             |
+| **Protocol and Format**      | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                         |
+| **Channel or Topic**         | [[channel\|bookworm.&#123;env&#125;.rating.feedback-create]]                                         |
+| **Dead-Letter Channel**      | [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]                                      |
+| **Partition Key**            | `BookId`                                                                                             |
+| **Delivery and Idempotency** | Published through transactional outbox. Consumed with Redis-backed 24-hour idempotency keyed by `id` |
 
-## Payload Fields & Envelope
+## Payload Fields and Envelope
 
 ### Event Payload
 
-| Name           | Type                        | Required | Constraints                        | Description                                                                                   |
-| :------------- | :-------------------------- | :------- | :--------------------------------- | :-------------------------------------------------------------------------------------------- |
-| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                             | Unique event identifier used by [[service\|catalog-api]] as the Redis idempotency key         |
-| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                      | UTC timestamp when [[service\|rating-api]] created the event                                  |
-| `bookId`       | `string` (`uuid`)           | Yes      | Valid UUID and Kafka partition key | Identifier of the book whose rating summary must be updated                                   |
-| `rating`       | `int`                       | Yes      | `0`-`5`                            | Rating score to add to the book's denormalized rating summary                                 |
-| `feedbackId`   | `string` (`uuid`)           | Yes      | Valid UUID                         | Identifier of the newly created feedback record, used for compensation if the book is missing |
+| Name           | Type                        | Required | Constraints                        | Description                                                                                  |
+| :------------- | :-------------------------- | :------- | :--------------------------------- | :------------------------------------------------------------------------------------------- |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                             | Unique event identifier used by [[service\|catalog-api]] as the Redis idempotency key        |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                      | UTC timestamp when [[service\|rating-api]] created the event                                 |
+| `bookId`       | `string` (`uuid`)           | Yes      | Valid UUID and Kafka partition key | Identifier of the book whose rating summary must be updated                                  |
+| `rating`       | `int`                       | Yes      | `0`-`5`                            | Rating score to add to the book's denormalized rating summary                                |
+| `feedbackId`   | `string` (`uuid`)           | Yes      | Valid UUID                         | Identifier of the newly created feedback record, used for compensation if the book is absent |
 
 ### Native Kafka Envelope Headers
 
-| Header         | Value / Source                                       | Purpose                                                       |
-| :------------- | :--------------------------------------------------- | :------------------------------------------------------------ |
-| `message-type` | `BookWorm.Contracts.FeedbackCreatedIntegrationEvent` | Explicit message identity via Wolverine `KafkaEnvelopeMapper` |
-| `traceparent`  | Propagated W3C trace context                         | Distributed tracing across services                           |
-| `requestid`    | Propagated from `POST /rating/api/v1/feedbacks`      | Correlates review creation with catalog projection updates    |
+| Header         | Value or Source                                      | Purpose                                                    |
+| :------------- | :--------------------------------------------------- | :--------------------------------------------------------- |
+| `message-type` | `BookWorm.Contracts.FeedbackCreatedIntegrationEvent` | Explicit message identity                                  |
+| `traceparent`  | Distributed W3C trace context                        | Distributed trace across services                          |
+| `request-id`   | Passed from `POST /rating/api/v1/feedbacks`          | Correlates review creation with catalog projection updates |
 
-## Delivery Guarantees & Error Handling
+## Delivery Guarantees and Error Handling
 
-| Condition                                         | System Behavior                                                                     | Recovery / Compensation                                                                     |
-| :------------------------------------------------ | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
-| Duplicate delivery within 24 hours                | Consumer skips reprocessing via Redis-backed 24-hour idempotency keyed by `id`      | Prevents double-counting a rating on retries                                                |
-| Target book not found in [[service\|catalog-api]] | Consumer emits [[event\|BookUpdatedRatingFailedIntegrationEvent]] with `feedbackId` | [[service\|rating-api]] reverts and deletes the orphaned feedback record                    |
-| Transient database or concurrency error           | Retried with cooldown (`50ms`, `250ms`, `1s`) and full jitter                       | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] |
-| Deserialization failure                           | Routed directly to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]  | Inspect dead-letter payload against Schema Registry Avro schema                             |
+| Condition                                         | System Behavior                                                                         | Recovery or Compensation                                                                    |
+| :------------------------------------------------ | :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| Duplicate delivery within 24 hours                | Consumer skips repeat work through Redis-backed 24-hour idempotency keyed by `id`       | Prevents double-counted ratings on retries                                                  |
+| Target book not found in [[service\|catalog-api]] | Consumer publishes [[event\|BookUpdatedRatingFailedIntegrationEvent]] with `feedbackId` | [[service\|rating-api]] deletes the orphaned feedback record                                |
+| Transient database or concurrency error           | Retried with cooldown (`50ms`, `250ms`, `1s`) and full jitter                           | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] |
+| Deserialization failure                           | Routed directly to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]      | Inspect dead-letter payload against Schema Registry Avro schema                             |
 
 ## Related Documentation
 
-- [[service|rating-api]] — Producer service owning feedback records.
-- [[service|catalog-api]] — Consumer service maintaining denormalized book ratings.
+- [[service|rating-api]] — Producer service that owns feedback records.
+- [[service|catalog-api]] — Consumer service that maintains denormalized book ratings.
 - [[channel|bookworm.&#123;env&#125;.rating.feedback-create]] — Kafka channel specification.
 - [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] — Dead-letter channel for failed Catalog consumers.
-- [[event|BookUpdatedRatingFailedIntegrationEvent]] — Compensating event emitted when the referenced book does not exist.
-- [[event|FeedbackDeletedIntegrationEvent]] — Companion event for removing a deleted rating.
+- [[event|BookUpdatedRatingFailedIntegrationEvent]] — Compensating event published when the referenced book does not exist.
+- [[event|FeedbackDeletedIntegrationEvent]] — Companion event to remove a deleted rating.
 - [[entity|feedback]] — Feedback document schema.
 
 <NodeGraph />

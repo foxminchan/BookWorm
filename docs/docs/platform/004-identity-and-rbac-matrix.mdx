@@ -9,25 +9,25 @@ badges:
     textColor: purple
 ---
 
-Microsoft Entra ID authenticates users and AI agents across BookWorm, while user-assigned Managed Identities authorize service-to-resource access in Azure without static passwords or connection keys. Frontends maintain user sessions with Better Auth backed by Entra ID, and AI agents exchange user assertions via On-Behalf-Of (OBO) federated credentials.
+Microsoft Entra ID authenticates users and AI agents across BookWorm, while user-assigned Managed Identities authorize service-to-resource access in Azure without static passwords or connection keys. Frontends maintain user sessions with Better Auth backed by Entra ID, and AI agents exchange user assertions with On-Behalf-Of (OBO) federated credentials.
 
 ## Identity, Agent OBO, and RBAC Boundaries
 
 <MermaidFileLoader file="mermaids/004-identity-and-rbac-matrix-diagram-1.mmd" />
 
-## Component & Responsibility
+## Component and Responsibility
 
-| Component                  | Role                                        | Protocol / Interface            | Persistence / State             | Notes                                                    |
-| :------------------------- | :------------------------------------------ | :------------------------------ | :------------------------------ | :------------------------------------------------------- |
-| [[service\|oauth-api]]     | Primary user and API identity provider      | OAuth 2.0 / OIDC / JWT Bearer   | External tenant                 | Local dev cert in run mode. Federated MI in publish mode |
-| **Entra Agent Identities** | Federated OBO agent blueprints & identities | Token Exchange FIC              | External tenant (single-tenant) | Provisioned in publish mode only                         |
-| **Frontend Sessions**      | Browser session & OAuth2 callback handling  | Better Auth + Entra ID          | Cookie / session state          | Commerce shares the Storefront session                   |
-| **Quartz Dashboard Auth**  | Administrative UI authentication            | OpenID Connect (`/signin-oidc`) | Session cookie                  | Requires Entra ID `admin` app role                       |
-| **Managed Identities**     | Passwordless service-to-Azure RBAC          | Azure Workload Identity         | Azure RBAC assignments          | Environment identity holds `AcrPull`                     |
+| Component                  | Role                                      | Protocol or Interface           | Persistence or State            | Notes                                                    |
+| :------------------------- | :---------------------------------------- | :------------------------------ | :------------------------------ | :------------------------------------------------------- |
+| [[service\|oauth-api]]     | Primary user and API identity provider    | OAuth 2.0, OIDC, JWT Bearer     | External tenant                 | Local dev cert in run mode. Federated MI in publish mode |
+| **Entra Agent Identities** | Federated OBO agent blueprints and IDs    | Token Exchange FIC              | External tenant (single-tenant) | Provisioned in publish mode only                         |
+| **Frontend Sessions**      | Browser session and OAuth2 callback rules | Better Auth + Entra ID          | Cookie and session state        | Commerce shares the Storefront session                   |
+| **Quartz Dashboard Auth**  | Administrative UI authentication          | OpenID Connect (`/signin-oidc`) | Session cookie                  | Requires Entra ID `admin` app role                       |
+| **Managed Identities**     | Passwordless service-to-Azure RBAC        | Azure Workload Identity         | Azure RBAC assignments          | Environment identity holds `AcrPull`                     |
 
-## Configuration & Operational Defaults
+## Configuration and Operational Defaults
 
-### App Roles & OAuth2 Scopes
+### App Roles and OAuth2 Scopes
 
 | Role value      | Display name | Allowed member types  | Description                              |
 | :-------------- | :----------- | :-------------------- | :--------------------------------------- |
@@ -65,19 +65,19 @@ Each protected .NET API registers read and write scopes (12 total):
 PostgreSQL assigns each service principal as a Flexible Server administrator. Redis uses the default database access policy. Cosmos DB assigns the built-in Data Contributor role at the account scope.
 
 <AccordionGroup>
-	<Accordion title="OAuth2 Redirect URIs & Quartz OIDC">
+	<Accordion title="OAuth2 Redirect URIs and Quartz OIDC">
 
-| Client               | Callback path                                                           |
-| :------------------- | :---------------------------------------------------------------------- |
-| **Storefront**       | `/api/auth/oauth2/callback/microsoft-entra-id` (via Gateway)            |
-| **Backoffice**       | `/backoffice/api/auth/oauth2/callback/microsoft-entra-id` (via Gateway) |
-| **Commerce**         | — (shares Storefront session)                                           |
-| **Quartz Dashboard** | `/signin-oidc` (via Quartz Dashboard host)                              |
+| Client               | Callback path                                                               |
+| :------------------- | :-------------------------------------------------------------------------- |
+| **Storefront**       | `/api/auth/oauth2/callback/microsoft-entra-id` (through Gateway)            |
+| **Backoffice**       | `/backoffice/api/auth/oauth2/callback/microsoft-entra-id` (through Gateway) |
+| **Commerce**         | — (shares Storefront session)                                               |
+| **Quartz Dashboard** | `/signin-oidc` (through Quartz Dashboard host)                              |
 
 In local run mode, the gateway's local HTTP endpoint is also registered as a redirect URI. Quartz Dashboard uses OpenID Connect against the tenant v2.0 authority and restricts access to the `admin` role.
 
 </Accordion>
-    <Accordion title="Entra Agent Identities & Azure Role GUIDs">
+    <Accordion title="Entra Agent Identities and Azure Role GUIDs">
 
 Each Federated Identity Credential (FIC) trusts the parent Entra ID service principal (`api://AzureADTokenExchange` audience) within the deployment environment.
 
@@ -99,7 +99,7 @@ Each Federated Identity Credential (FIC) trusts the parent Entra ID service prin
 
 | Secret                       | Consumers                                                                      | Origin                                  |
 | :--------------------------- | :----------------------------------------------------------------------------- | :-------------------------------------- |
-| **HMAC signing key**         | [[service\|basket-api]], [[service\|order-api]], [[service\|notification-api]] | Generated (min length 32, alphanumeric) |
+| **HMAC signature key**       | [[service\|basket-api]], [[service\|order-api]], [[service\|notification-api]] | Generated (min length 32, alphanumeric) |
 | **Better Auth secret**       | Storefront, Backoffice                                                         | Generated (min length 32, alphanumeric) |
 | **Kafka credentials**        | Kafka consumers and producers                                                  | External                                |
 | **Qdrant Cloud credentials** | [[service\|catalog-api]], [[service\|catalog-ingestion]]                       | External                                |
@@ -108,17 +108,17 @@ Each Federated Identity Credential (FIC) trusts the parent Entra ID service prin
 </Accordion>
 </AccordionGroup>
 
-## Guardrails & Constraints
+## Guardrails and Constraints
 
 <Admonition type="warning" title="Rotate Non-Entra Secrets Regularly">
-	HMAC signing keys, Better Auth secrets, and external provider credentials (Kafka, Qdrant Cloud,
+	HMAC signature keys, Better Auth secrets, and external provider credentials (Kafka, Qdrant Cloud,
 	and SMTP) sit outside Managed Identity coverage. Rotate them per
 	[[doc|operational/004-security-hardening-checklist]].
 </Admonition>
 
 <Admonition type="info" title="Notification Identity Boundary">
-	[[service|notification-api]] has a Managed Identity binding only for Azure Managed Redis. It
-	authenticates to Kafka and the SendGrid SMTP relay using external credentials.
+	[[service|notification-api]] has a Managed Identity bind only for Azure Managed Redis. It
+	authenticates to Kafka and the SendGrid SMTP relay with external credentials.
 </Admonition>
 
 ## Related Documentation

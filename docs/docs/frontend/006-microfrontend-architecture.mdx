@@ -12,9 +12,9 @@ badges:
     textColor: blue
 ---
 
-## Purpose & Scope
+## Purpose and scope
 
-This reference explains BookWorm's multi-zone microfrontend architecture for customer-facing experiences: **Storefront** (public discovery) and **Commerce** (authenticated shopping and account management). It explains why BookWorm separates these two zones behind one **API Gateway** origin and how they coordinate routing, assets, and authentication.
+This reference explains BookWorm's multi-zone microfrontend architecture for customer-facing experiences: **Storefront** (public discovery) and **Commerce** (authenticated shopping and account management). It explains why BookWorm separates these two zones behind one **API Gateway** origin and how they coordinate routes, assets, and authentication.
 
 ## Cross-Zone Sign-In Handoff
 
@@ -22,38 +22,38 @@ The visual below shows how the gateway redirects an unauthenticated shopper from
 
 <MermaidFileLoader file="mermaids/006-microfrontend-architecture-diagram-2.mmd" />
 
-## Architectural Principles & Rules
+## Architectural principles and rules
 
-- **Workload isolation by caching profile:** Public catalog discovery (**Storefront**) and private transactional workflows (**Commerce**) run as separate deployments. Aggressive component caching and SEO optimization never risk leaking user-specific basket or order state.
-- **Single-origin presentation:** Both customer zones share one HTTPS origin via the **API Gateway**, eliminating cross-domain cookie complexity, extra identity redirect URIs, and CORS overhead.
-- **Shared routing manifest:** Both the reverse proxy and the microfrontend framework read one authoritative route manifest. That manifest keeps path ownership and static asset prefixes synchronized.
-- **Document-level zone isolation:** Transitions across the **Storefront**–**Commerce** boundary use full-document navigation with prefetching instead of runtime bundle federation. This prevents React tree or global state coupling across deployments.
+- **Workload isolation by cache profile:** Public catalog discovery (**Storefront**) and private transactional workflows (**Commerce**) run as separate deployments. Aggressive component cache rules and SEO optimization never risk leaks of user-specific basket or order state.
+- **Single-origin presentation:** Both customer zones share one HTTPS origin through the **API Gateway**. This removes cross-domain cookie complexity, extra identity redirect URIs, and CORS overhead.
+- **Shared route manifest:** Both the reverse proxy and the microfrontend framework read one authoritative route manifest. That manifest keeps path ownership and static asset prefixes synchronized.
+- **Document-level zone isolation:** Transitions across the **Storefront** and **Commerce** boundary use full-document navigation with prefetch instead of runtime bundle federation. This prevents React tree or global state coupling across deployments.
 
 <Admonition type="info" title="Single Customer Authentication Owner">
 	**Storefront** owns the customer authentication callback and identity provider integration.
 	**Commerce** does not host its own login handler. It validates the shared origin-scoped session
-	cookie and redirects unauthenticated visitors back to **Storefront**'s sign-in flow.
+	cookie and redirects unauthenticated visitors back to **Storefront** sign-in.
 </Admonition>
 
-## Patterns & Boundaries
+## Patterns and boundaries
 
-| Concern / Surface         | Architectural Approach                                  | Responsibility Boundary                                                                    | Key Trade-off                                                                             |
+| Concern or surface        | Architectural Approach                                  | Responsibility Boundary                                                                    | Key Trade-off                                                                             |
 | :------------------------ | :------------------------------------------------------ | :----------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
-| **Zone Split**            | Two independent web runtimes behind one **API Gateway** | **Storefront** owns discovery and AI chat. **Commerce** owns basket, checkout, and orders. | Two customer containers to operate, repaid by independent scaling and cache isolation     |
-| **Asset Isolation**       | Dedicated asset prefix per non-root zone                | **Commerce** serves static bundles under an isolated asset path                            | Prevents static asset collisions, but requires gateway route registration for zone assets |
-| **Shared Chrome**         | Build-time shared customer shell package                | Shared shell owns header, footer, mobile nav, and basket indicator                         | Visual consistency without runtime federation. Shell updates rebuild both customer apps.  |
-| **Cross-Zone Navigation** | Prefetched cross-zone link abstraction                  | Shared shell provides zone-aware links. Browser performs clean runtime handoff.            | Slightly heavier transition across zones than intra-app routing, mitigated by prefetching |
+| **Zone split**            | Two independent web runtimes behind one **API Gateway** | **Storefront** owns discovery and AI chat. **Commerce** owns basket, checkout, and orders. | Two customer containers to operate, repaid by independent scale and cache isolation       |
+| **Asset isolation**       | Dedicated asset prefix per non-root zone                | **Commerce** serves static bundles under an isolated asset path.                           | Prevents static asset collisions, but requires gateway route registration for zone assets |
+| **Shared chrome**         | Build-time shared customer shell package                | Shared shell owns header, footer, mobile nav, and basket indicator.                        | Visual consistency without runtime federation. Shell updates rebuild both customer apps.  |
+| **Cross-zone navigation** | Prefetched cross-zone link abstraction                  | Shared shell provides zone-aware links. Browser handles clean runtime handoff.             | Slightly heavier transition across zones than intra-app routes, reduced by prefetch       |
 
-<Accordion title="Alternatives Considered & Rejected">
+<Accordion title="Alternatives Considered and Rejected">
 
-- **Single customer monolith:** Couples public catalog caching, heavy conversational AI dependencies, and private checkout routes into one build and failure domain.
-- **Separate subdomains:** Simplifies path routing, but introduces cross-subdomain cookie scoping, fragmented SEO authority, and multiple identity callback registrations.
+- **Single customer monolith:** Couples public catalog cache rules, heavy conversational AI dependencies, and private checkout routes into one build and failure domain.
+- **Separate subdomains:** Simplifies path routes, but introduces cross-subdomain cookie scope issues, fragmented SEO authority, and multiple identity callback registrations.
 - **Client-side Module Federation:** Avoids document reloads across zones, but introduces bundler runtime coupling, version-skew risks across Server Components, and complex hydration.
 
 </Accordion>
 
-## Quality & Operational Impact
+## Quality and operational impact
 
-- **Deployment Agility:** Teams can release **Storefront** catalog or AI assistant updates without redeploying or risking **Commerce** checkout stability.
-- **Security & Privacy:** Separating caching profiles at the application boundary provides defense-in-depth against accidental caching of authenticated customer data.
-- **Reliability:** A fault or memory spike in conversational AI streaming remains isolated to **Storefront** and cannot degrade **Commerce** checkout.
+- **Deployment agility:** Teams can release **Storefront** catalog or AI assistant updates without new deployments or risk to **Commerce** checkout stability.
+- **Security and privacy:** Separate cache profiles at the application boundary give defense-in-depth against accidental cache hits on authenticated customer data.
+- **Reliability:** A fault or memory spike in conversational AI streams stays isolated to **Storefront** and cannot degrade **Commerce** checkout.

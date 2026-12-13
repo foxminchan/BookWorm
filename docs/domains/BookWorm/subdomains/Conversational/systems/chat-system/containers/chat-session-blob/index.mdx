@@ -21,53 +21,53 @@ styles:
   icon: /icons/database/blob.svg
 ---
 
-## Purpose & Ownership Boundary
+## Purpose and Ownership Boundary
 
-Chat Session Blob Storage (`chatting-blob`) is the authoritative Azure Blob Storage container owned exclusively by [[service|chat-api]] in the Conversational bounded context. Object storage persists durable AG-UI multi-turn conversation sessions under the `ag-ui/` prefix so chat continuity survives container restarts without introducing a relational database into [[service|chat-api]].
+Chat Session Blob Storage (`chatting-blob`) is the authoritative Azure Blob Storage container owned by [[service|chat-api]] in the Conversational bounded context. Object storage saves durable AG-UI multi-turn conversation sessions under the `ag-ui/` prefix so chat continuity survives container restarts without a relational database in [[service|chat-api]].
 
 ## Data Store Profile
 
-| Property                            | Value                                                                          |
-| :---------------------------------- | :----------------------------------------------------------------------------- |
-| **Bounded Context / Owner**         | Conversational — [[team\|ai-capabilities-team]]                                |
-| **Engine / Technology**             | Azure Blob Storage (Azure Storage Account in cloud, Azurite emulator locally)  |
-| **Store Type**                      | Object Storage                                                                 |
-| **Primary Writer(s)**               | [[service\|chat-api]]                                                          |
-| **Primary Reader(s)**               | [[service\|chat-api]]                                                          |
-| **Authoritative / Source of Truth** | Yes                                                                            |
-| **Data Classification**             | Confidential                                                                   |
-| **Retention / TTL Policy**          | Indefinite (no automatic lifecycle TTL configured in infrastructure templates) |
+| Property                | Value                                                                         |
+| :---------------------- | :---------------------------------------------------------------------------- |
+| **Bounded Context**     | Conversational — [[team\|ai-capabilities-team]]                               |
+| **Engine**              | Azure Blob Storage (Azure Storage Account in cloud, Azurite emulator locally) |
+| **Store Type**          | Object Storage                                                                |
+| **Primary Writer**      | [[service\|chat-api]]                                                         |
+| **Primary Reader**      | [[service\|chat-api]]                                                         |
+| **Authoritative**       | Yes                                                                           |
+| **Data Classification** | Confidential                                                                  |
+| **Retention and TTL**   | Indefinite (no automatic lifecycle TTL configured in infra templates)         |
 
-## Logical Data Layout & Key Patterns
+## Logical Data Layout and Key Patterns
 
-| Container / Prefix          | Stored Data                                          | TTL / Eviction                                                    | Invalidation / Update Trigger                           |
-| :-------------------------- | :--------------------------------------------------- | :---------------------------------------------------------------- | :------------------------------------------------------ |
-| `chatting-blob` / `ag-ui/*` | Serialized AG-UI workflow conversation session state | Indefinite (verify any externally managed Azure lifecycle policy) | Updated per conversation turn by [[service\|chat-api]]. |
+| Container or Prefix         | Stored Data                                          | TTL or Eviction                                                  | Invalidation or Update Trigger                          |
+| :-------------------------- | :--------------------------------------------------- | :--------------------------------------------------------------- | :------------------------------------------------------ |
+| `chatting-blob` / `ag-ui/*` | Serialized AG-UI workflow conversation session state | Indefinite (check any externally managed Azure lifecycle policy) | Updated per conversation turn by [[service\|chat-api]]. |
 
-BookWorm splits conversational state by concern. AG-UI workflow sessions live in `chatting-blob`, and long-term user reading preferences live in Microsoft Foundry memory. Agent scratchpads live on local ephemeral filesystem storage, and business domain records remain in their owning service stores.
+BookWorm splits conversational state by concern. AG-UI workflow sessions live in `chatting-blob`, and long-term user reading preferences live in Microsoft Foundry memory. Agent scratchpads live on local ephemeral filesystem storage, and business domain records remain in their owner service stores.
 
-## Consistency, Isolation & Security Guardrails
+## Consistency, Isolation, and Security Guardrails
 
-- **Confidential data & PII masking:** Conversation transcripts can contain customer preferences and session context. Presidio PII middleware masks detected PII before model calls and outputs. Infrastructure disables public blob access (`AllowBlobPublicAccess = false`) and restricts access to [[service|chat-api]] via Managed Identity RBAC (`StorageBlobDataContributor`).
-- **Startup readiness:** [[service|chat-api]] waits for `chatting-blob` health before accepting `/ag-ui` traffic.
-- **No domain state leakage:** Business entities (books, baskets, orders, reviews) are never persisted in `chatting-blob`.
+- **Confidential data and PII mask:** Conversation transcripts can contain customer preferences and session context. Presidio PII middleware masks detected PII before model calls and outputs. Infrastructure disables public blob access (`AllowBlobPublicAccess = false`) and restricts access to [[service|chat-api]] through Managed Identity RBAC (`StorageBlobDataContributor`).
+- **Startup readiness:** [[service|chat-api]] waits for `chatting-blob` health before it accepts `/ag-ui` traffic.
+- **No domain state leakage:** Business entities (books, baskets, orders, reviews) never save in `chatting-blob`.
 
 :::warning
-**Strict Single-Service & Shared Account Isolation:** `chatting-blob` shares the Azure Storage Account with [[container|catalog-blob]] and Azure Functions host storage. No other BookWorm service or agent may read or write `chatting-blob` directly. All conversational interactions must flow through [[service|chat-api]].
+**Single-Service and Shared Account Isolation:** `chatting-blob` shares the Azure Storage Account with [[container|catalog-blob]] and Azure Functions host storage. No other BookWorm service or agent can read or write `chatting-blob` directly. All conversational interactions must flow through [[service|chat-api]].
 :::
 
-## Operational & Resilience Notes
+## Operational and Resilience Notes
 
 <AccordionGroup>
 <Accordion title="Hosting, redundancy, and environment parity">
 
-- **Local vs. Cloud:** Local development uses a persistent Azurite emulator with Azure Storage Explorer. Cloud environments use Azure Storage Account with TLS 1.2 minimum (`StandardLrs` in Dev, `StandardZrs` in Staging, `StandardGzrs` in Production).
+- **Local vs. Cloud:** Local development uses a persistent Azurite emulator with Azure Storage Explorer. Cloud environments use Azure Storage Account with TLS 1.2 minimum (`StandardLrs` in Dev, `StandardZrs` in Stage, `StandardGzrs` in Production).
 - **Retention governance:** Repository infrastructure templates declare no automatic blob lifecycle policy. Coordinate any GDPR or retention purge policies directly at the Azure Storage Account level.
 
 </Accordion>
 </AccordionGroup>
 
-## Architecture Visualizations
+## Architecture Views
 
 <NodeGraph />
 
@@ -75,7 +75,7 @@ BookWorm splits conversational state by concern. AG-UI workflow sessions live in
 
 ## Related Documentation
 
-- [[service|chat-api]] — Owning AG-UI server, multi-agent workflow, and Microsoft Entra ID policies.
-- [[agent|book-agent]] — Primary conversational agent operating over AG-UI sessions.
+- [[service|chat-api]] — Owner AG-UI server, multi-agent workflow, and Microsoft Entra ID policies.
+- [[agent|book-agent]] — Primary conversational agent that operates over AG-UI sessions.
 - [[container|catalog-blob]] — Sibling container on the shared Azure Storage Account.
 - [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.

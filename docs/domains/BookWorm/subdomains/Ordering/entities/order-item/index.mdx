@@ -42,46 +42,46 @@ properties:
 
 ## Domain Role & Boundary
 
-**Order Item** is a child Entity owned by the [[entity|order]] Aggregate Root in the [[domain|ordering]] bounded context. Persisted by [[service|order-api]], it records a single purchased title, its quantity, and its immutable checkout-time unit price. It explicitly does **not** own live book titles, descriptions, or promotional pricing (owned by [[domain|catalog]] and referenced strictly by `bookId`).
+**Order Item** is a child Entity owned by the [[entity|order]] Aggregate Root in [[domain|ordering]]. [[service|order-api]] saves each item and records a single purchased title, its quantity, and its immutable checkout-time unit price. It does **not** own live book titles, descriptions, or promotional prices (owned by [[domain|catalog]] and referenced strictly by `bookId`).
 
 ## Entity Profile
 
-| Property                      | Value                                                                                                                        |
-| :---------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain**  | [[domain\|ordering]]                                                                                                         |
-| **Owning Service**            | [[service\|order-api]]                                                                                                       |
-| **DDD Role**                  | Child Entity (owned by [[entity\|order]])                                                                                    |
-| **Identifier Strategy**       | UUIDv7 generated at persistence                                                                                              |
-| **Persistence Store**         | Ordering relational database (`order_items`)                                                                                 |
-| **Deletion Semantics**        | Cascade-deleted on parent purge. Hidden automatically when [[service\|order-api]] soft-deletes the parent [[entity\|order]]. |
-| **Concurrency Control**       | Governed by parent [[entity\|order]] aggregate concurrency token                                                             |
-| **PII / Data Classification** | Internal transactional record (non-PII)                                                                                      |
+| Property                        | Value                                                                                                                        |
+| :------------------------------ | :--------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context or Domain**   | [[domain\|ordering]]                                                                                                         |
+| **Owning Service**              | [[service\|order-api]]                                                                                                       |
+| **DDD Role**                    | Child Entity (owned by [[entity\|order]])                                                                                    |
+| **Identifier Strategy**         | UUIDv7 generated at save time                                                                                                |
+| **Persistence Store**           | Ordering relational database (`order_items`)                                                                                 |
+| **Deletion Semantics**          | Cascade-deleted on parent purge. Hidden automatically when [[service\|order-api]] soft-deletes the parent [[entity\|order]]. |
+| **Concurrency Control**         | Governed by parent [[entity\|order]] aggregate concurrency token                                                             |
+| **PII and Data Classification** | Internal transactional record (non-PII)                                                                                      |
 
 ## Attributes & Constraints
 
 <EntityPropertiesTable />
 
-| Attribute  | Business Rule / Constraint                                                                 | Sensitivity / Notes        |
-| :--------- | :----------------------------------------------------------------------------------------- | :------------------------- |
-| `orderId`  | Required foreign key to parent [[entity\|order]].                                          | Aggregate containment      |
-| `bookId`   | Required. Unique per `(bookId, orderId)` so each book appears at most once per order.      | Cross-context ID reference |
-| `quantity` | Required. Must be strictly greater than zero (`> 0`).                                      | Domain invariant           |
-| `price`    | Required. Must be non-negative (`>= 0`), snapshotted from [[domain\|catalog]] at checkout. | Immutable after creation   |
+| Attribute  | Business Rule or Constraint                                                           | Sensitivity or Notes       |
+| :--------- | :------------------------------------------------------------------------------------ | :------------------------- |
+| `orderId`  | Required foreign key to parent [[entity\|order]].                                     | Aggregate containment      |
+| `bookId`   | Required. Unique per `(bookId, orderId)` so each book appears at most once per order. | Cross-context ID reference |
+| `quantity` | Required. Must be strictly greater than zero (`> 0`).                                 | Domain invariant           |
+| `price`    | Required. Must be non-negative (`>= 0`), copied from [[domain\|catalog]] at checkout. | Immutable after creation   |
 
 ## Domain Invariants & Lifecycle
 
 - **Positive quantity:** [[service|order-api]] rejects zero or negative item quantities at creation.
-- **Non-negative price snapshot:** Unit prices must be zero or greater and remain immutable even when [[entity|book]] prices later change in [[domain|catalog]].
+- **Non-negative price snapshot:** Unit prices must be zero or greater and stay immutable even when [[entity|book]] prices later change in [[domain|catalog]].
 - **One line per book:** An [[entity|order]] cannot contain duplicate line items for the same `bookId`.
-- **Parent visibility coupling:** Order items have no independent lifecycle. Soft-deleting the parent [[entity|order]] excludes all of its items from standard queries.
+- **Parent visibility coupling:** Order items have no independent lifecycle. When [[service|order-api]] soft-deletes the parent [[entity|order]], it hides all items from standard queries.
 
 :::note
-Order Item calculates its line subtotal (`price * quantity`), which the parent [[entity|order]] sums to derive `totalPrice`.
+Order Item calculates its line subtotal (`price * quantity`). The parent [[entity|order]] sums those subtotals to calculate `totalPrice`.
 :::
 
 ## Relationships & Associated Operations
 
-| Category                     | Resource                                           | Role / Interaction                                                     |
+| Category                     | Resource                                           | Role or Interaction                                                    |
 | :--------------------------- | :------------------------------------------------- | :--------------------------------------------------------------------- |
 | **Parent Aggregate**         | [[entity\|order]]                                  | Owned child collection (`orderItems`)                                  |
 | **Cross-Context References** | [[entity\|book]]                                   | Referenced strictly by `bookId` (no database foreign key)              |

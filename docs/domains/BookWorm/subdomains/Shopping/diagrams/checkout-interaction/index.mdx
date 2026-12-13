@@ -13,7 +13,7 @@ badges:
 
 ## Purpose & Scope
 
-This interaction view explains how BookWorm separates synchronous checkout acceptance in [[service|order-api]] from asynchronous basket deletion, customer email delivery, and bounded timeout coordination in [[service|order-orchestration]]. Solution architects, platform engineers, and incident responders should use this view to understand failure isolation and recovery boundaries across [[domain|shopping]], [[domain|ordering]], [[domain|catalog]], and [[domain|platform]].
+This interaction view explains how BookWorm separates synchronous checkout acceptance in [[service|order-api]] from asynchronous basket deletion, customer email delivery, and bounded timeout coordination in [[service|order-orchestration]]. Solution architects, platform engineers, and incident responders can use this view to understand failure isolation and recovery boundaries across [[domain|shopping]], [[domain|ordering]], [[domain|catalog]], and [[domain|platform]].
 
 ## Visual Reference
 
@@ -23,15 +23,15 @@ _Checkout Acceptance and Independent Post-Checkout Coordination_
 
 ## Key Takeaways & Boundaries
 
-- **Immediate order acceptance**: [[service|order-api]] reads persisted quantities from [[service|basket-api]] and authoritative prices from [[service|catalog-api]]. It saves the **New** [[entity|order]] snapshot in [[container|order-database]] and confirms checkout without waiting on cleanup or email providers.
-- **Independent parallel consumers**: [[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] independently from [[channel|bookworm.&#123;env&#125;.finance.place-order]], so an email delay never blocks basket cleanup and vice versa.
-- **Stateless email delivery**: [[service|notification-api]] uses a Redis idempotency guard and submits MIME emails over SMTP to [[system|sendgrid]] (or Mailpit locally), routing exhausted failures to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
-- **Bounded timeout retries**: [[service|order-orchestration]] reissues [[command|PlaceOrderCommand]] on a 30-minute timer (up to two reissues) while active. When retries exhaust, it cancels only its own orchestration, never the customer's [[entity|order]].
+- **Immediate order acceptance**: [[service|order-api]] reads saved quantities from [[service|basket-api]] and authoritative prices from [[service|catalog-api]]. It saves the **New** [[entity|order]] snapshot in [[container|order-database]] and confirms checkout immediately without cleanup or email provider delays.
+- **Independent parallel consumers**: [[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] independently from [[channel|bookworm.&#123;env&#125;.finance.place-order]]. An email delay never blocks basket cleanup, and a basket delay never blocks email delivery.
+- **Stateless email delivery**: [[service|notification-api]] uses a Redis idempotency guard and sends MIME emails over SMTP to [[system|sendgrid]] (or Mailpit locally). It routes all failed deliveries to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
+- **Bounded timeout retries**: [[service|order-orchestration]] reissues [[command|PlaceOrderCommand]] on a 30-minute timer (up to two reissues) while active. When retries run out, it cancels only its own orchestration, never the customer's [[entity|order]].
 
 :::warning
 **Soft deletion and orchestration timeouts do not cancel an accepted order.**
 
-If [[service|basket-api]] reports deletion failure via [[event|BasketDeletedFailedIntegrationEvent]], [[service|order-api]] soft-deletes the order record on [[command|DeleteBasketFailedCommand]] while preserving its **New** status. Always inspect [[flow|user-checkout]] before replaying failed messages.
+If [[service|basket-api]] reports deletion failure through [[event|BasketDeletedFailedIntegrationEvent]], [[service|order-api]] soft-deletes the order record on [[command|DeleteBasketFailedCommand]] and keeps its **New** status. Always inspect [[flow|user-checkout]] before you replay failed messages.
 :::
 
 ## Related Resources

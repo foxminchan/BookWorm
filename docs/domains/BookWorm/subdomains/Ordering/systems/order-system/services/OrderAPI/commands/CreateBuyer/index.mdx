@@ -20,7 +20,7 @@ sidebar:
   badge: "POST"
 ---
 
-`CreateBuyer` creates a [[entity|buyer]] profile in [[service|order-api]] (`POST /ordering/api/v1/buyers`) using the supplied shipping address. It derives the buyer's identifier and display name from the authenticated Microsoft Entra ID token.
+`CreateBuyer` creates a [[entity|buyer]] profile in [[service|order-api]] (`POST /ordering/api/v1/buyers`) with the supplied shipping address. It gets the buyer's identifier and display name from the authenticated Microsoft Entra ID token.
 
 ## Overview
 
@@ -28,11 +28,11 @@ sidebar:
 | :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
 | **Bounded Context**                | Ordering                                                                                                                          |
 | **Owner Service**                  | [[service\|order-api]]                                                                                                            |
-| **Protocol / Format**              | HTTP `POST`, `application/json` request and response                                                                              |
+| **Protocol or Format**             | HTTP `POST`, `application/json` request and response                                                                              |
 | **Gateway Endpoint**               | `POST /ordering/api/v1/buyers` (service path `/api/v1/buyers`)                                                                    |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` or `admin` role plus scopes `ordering_read`, `ordering_write`                                 |
-| **Idempotency / Concurrency**      | Required `Request-Id` header (Redis-backed 3600s TTL. Returns `409 Conflict` on duplicate)                                        |
-| **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` or `admin` role plus scopes `ordering_read` and `ordering_write`                              |
+| **Idempotency and Concurrency**    | Required `Request-Id` header (Redis-backed 3600s TTL. Returns `409 Conflict` on duplicate)                                        |
+| **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
 
 ## Request & Response Contract
@@ -53,32 +53,32 @@ sidebar:
 
 ### Success Response (`201 Created`)
 
-| Name              | Type              | Required | Constraints                             | Description                            |
-| :---------------- | :---------------- | :------- | :-------------------------------------- | :------------------------------------- |
-| `Location` header | `string`          | Yes      | Relative path `/api/v1/buyers/{id}`     | URI to fetch the created buyer profile |
-| Root body         | `string` (`uuid`) | Yes      | Matches caller's `NameIdentifier` claim | Newly created buyer identifier         |
+| Name              | Type              | Required | Constraints                             | Description                          |
+| :---------------- | :---------------- | :------- | :-------------------------------------- | :----------------------------------- |
+| `Location` header | `string`          | Yes      | Relative path `/api/v1/buyers/{id}`     | URI to get the created buyer profile |
+| Root body         | `string` (`uuid`) | Yes      | Matches caller's `NameIdentifier` claim | Newly created buyer identifier       |
 
 ## Behavior & Side Effects
 
-- **Identity derivation:** Extracts the buyer ID from the `NameIdentifier` claim (must be a valid UUID). Extracts the display name from the `name` claim (falls back to `"anonymous"` if absent. Stored max length `20` characters).
-- **Transactional persistence:** Persists the [[entity|buyer]] aggregate and address value object inside a database transaction. Emits no domain or integration events.
+- **Identity derivation:** Gets the buyer ID from the `NameIdentifier` claim (must be a valid UUID). Gets the display name from the `name` claim (falls back to `"anonymous"` if absent, stored max length `20` characters).
+- **Transactional persistence:** Saves the [[entity|buyer]] aggregate and address value object inside a database transaction. Publishes no domain or integration events.
 - **PII redaction:** [[service|order-api]] automatically redacts address fields (`street`, `city`, `province`) in structured logs.
 - **Idempotency key lifecycle:** Claims `Request-Id` in Redis for 3600 seconds (`409 Conflict` on replay) and deletes the key if the operation fails with `5xx`.
 
 :::warning
-The endpoint derives the buyer ID directly from the authenticated user's token. Therefore, a second `CreateBuyer` call for the same user with a new `Request-Id` collides with the existing primary key and fails with `500 Internal Server Error`. Use [[command|UpdateAddress]] to update an existing profile.
+The endpoint gets the buyer ID directly from the authenticated user's token. So a second `CreateBuyer` call for the same user with a new `Request-Id` collides with the existing primary key and fails with `500 Internal Server Error`. Use [[command|UpdateAddress]] to update an existing profile.
 :::
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                                                        | Client Recovery Action                                                        |
-| :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
-| `400 Bad Request`           | Missing `Request-Id` header, empty/whitespace address field, field exceeding `50` characters, or non-UUID `NameIdentifier` claim | Fix headers, payload fields, or token claims. Do not retry unchanged          |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                                               | Acquire a fresh Entra ID access token and retry                               |
-| `403 Forbidden`             | Caller lacks `customer`/`admin` role or `ordering_read`/`ordering_write` scopes                                                  | Request the required Entra ID role and scopes before retrying                 |
-| `409 Conflict`              | Duplicate `Request-Id` for this path within the 3600-second TTL                                                                  | Treat as a duplicate submission and fetch the profile via [[query\|GetBuyer]] |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                                        | Wait for the `Retry-After` interval before retrying                           |
-| `500 Internal Server Error` | Duplicate buyer profile for the authenticated user, display name exceeding `20` characters, or unhandled persistence error       | Inspect service logs and verify whether the buyer profile already exists      |
+| Status or Code              | Condition                                                                                                                           | Client Recovery Action                                                       |
+| :-------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| `400 Bad Request`           | Missing `Request-Id` header, empty or whitespace address field, field more than `50` characters, or non-UUID `NameIdentifier` claim | Fix headers, payload fields, or token claims. Do not retry unchanged         |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                                                  | Get a fresh Entra ID access token and retry                                  |
+| `403 Forbidden`             | Caller lacks `customer` or `admin` role or `ordering_read` and `ordering_write` scopes                                              | Request the required Entra ID role and scopes before you retry               |
+| `409 Conflict`              | Duplicate `Request-Id` for this path within the 3600-second TTL                                                                     | Treat as a duplicate submission and get the profile with [[query\|GetBuyer]] |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                                           | Wait for the `Retry-After` interval before you retry                         |
+| `500 Internal Server Error` | Duplicate buyer profile for the authenticated user, display name more than `20` characters, or unhandled persistence error          | Inspect service logs and check whether the buyer profile already exists      |
 
 ## Related Documentation
 
@@ -86,7 +86,7 @@ The endpoint derives the buyer ID directly from the authenticated user's token. 
 - [[entity|buyer]] — Buyer aggregate schema and address value object.
 - [[command|UpdateAddress]] — Update the authenticated customer's address.
 - [[command|DeleteBuyer]] — Administrative permanent removal of a buyer profile.
-- [[query|GetBuyer]] — Retrieve a buyer profile.
+- [[query|GetBuyer]] — Get a buyer profile.
 
 <NodeGraph />
 

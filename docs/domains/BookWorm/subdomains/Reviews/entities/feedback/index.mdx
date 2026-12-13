@@ -22,14 +22,14 @@ properties:
   - name: bookId
     type: UUID
     required: true
-    description: Cross-context identifier of the Catalog Book being reviewed (also the partition key).
+    description: Cross-context identifier of the Catalog Book under review (also the partition key).
     references: book
     referencesIdentifier: id
     relationType: references
   - name: userId
     type: UUID
     required: true
-    description: Authenticated user identifier from Microsoft Entra ID (`sub` / `NameIdentifier`).
+    description: Authenticated user identifier from Microsoft Entra ID (`sub` or `NameIdentifier`).
   - name: firstName
     type: string
     required: true
@@ -49,57 +49,57 @@ properties:
   - name: createdAt
     type: datetime
     required: true
-    description: UTC timestamp when the feedback was submitted.
+    description: UTC timestamp when the customer submitted the feedback.
   - name: lastModifiedAt
     type: datetime
     required: false
     description: UTC timestamp of the most recent modification.
 ---
 
-## Domain Role & Boundary
+## Domain Role and Boundary
 
-**Feedback** is the Aggregate Root in the [[domain|reviews]] bounded context representing one customer's numeric rating and optional written review for a book. Owned by [[service|rating-api]], it serves as the authoritative source for individual customer sentiment and AI-assisted review summarization via [[agent|rating-agent]]. It explicitly does **not** own canonical book metadata or the aggregate rating summary displayed on product listings (both owned by [[domain|catalog]]).
+**Feedback** is the Aggregate Root in the [[domain|reviews]] bounded context. It represents one customer's numeric rating and optional written review for a book. Owned by [[service|rating-api]], it serves as the authoritative source for individual customer sentiment and AI-assisted review summaries through [[agent|rating-agent]]. It does **not** own canonical book metadata or the aggregate rating summary shown on product listings (both owned by [[domain|catalog]]).
 
 ## Entity Profile
 
-| Property                      | Value                                                                                     |
-| :---------------------------- | :---------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain**  | [[domain\|reviews]]                                                                       |
-| **Owning Service**            | [[service\|rating-api]]                                                                   |
-| **DDD Role**                  | Aggregate Root                                                                            |
-| **Identifier Strategy**       | UUIDv7 generated at creation                                                              |
-| **Persistence Store**         | Reviews document store (`feedbacks`, partitioned by `bookId`)                             |
-| **Deletion Semantics**        | Hard-delete (explicit admin removal or automated compensation)                            |
-| **Concurrency Control**       | Optimistic concurrency via document ETag                                                  |
-| **PII / Data Classification** | Confidential PII (`firstName`, `lastName`) — screened fail-closed before AI summarization |
+| Property                   | Value                                                                                    |
+| :------------------------- | :--------------------------------------------------------------------------------------- |
+| **Bounded Context**        | [[domain\|reviews]]                                                                      |
+| **Owner Service**          | [[service\|rating-api]]                                                                  |
+| **DDD Role**               | Aggregate Root                                                                           |
+| **Identifier Strategy**    | UUIDv7 generated at creation                                                             |
+| **Persistence Store**      | Reviews document store (`feedbacks`, partitioned by `bookId`)                            |
+| **Deletion Semantics**     | Hard-delete (explicit admin removal or automated compensation)                           |
+| **Concurrency Control**    | Optimistic concurrency through document ETag                                             |
+| **PII and Classification** | Confidential PII (`firstName`, `lastName`) — screened fail-closed before AI summary runs |
 
-## Attributes & Constraints
+## Attributes and Constraints
 
 <EntityPropertiesTable />
 
-| Attribute               | Business Rule / Constraint                                                                              | Sensitivity / Notes                   |
+| Attribute               | Business Rule or Constraint                                                                             | Sensitivity or Notes                  |
 | :---------------------- | :------------------------------------------------------------------------------------------------------ | :------------------------------------ |
 | `bookId`                | Required non-empty UUID. It serves as both the cross-context book reference and document partition key. | Cross-context ID reference            |
 | `firstName`, `lastName` | Required at API boundary. Non-empty, max 50 characters each.                                            | PII — redacted in logs and AI prompts |
-| `comment`               | Optional free text, max 1,000 characters.                                                               | Screened for PII during summarization |
+| `comment`               | Optional free text, max 1,000 characters.                                                               | Screened for PII during summary runs  |
 | `rating`                | Required integer from `0` through `5`, inclusive.                                                       | Domain invariant                      |
 
-## Domain Invariants & Lifecycle
+## Domain Invariants and Lifecycle
 
 - **Bounded rating score:** The domain model rejects ratings outside `0`–`5` (inclusive).
-- **Asynchronous rating projection:** Creating or deleting feedback emits integration events so [[service|catalog-api]] can update [[entity|book]] `averageRating` and `totalReviews` eventually.
+- **Asynchronous rating projection:** Feedback creation or deletion publishes integration events so [[service|catalog-api]] updates [[entity|book]] `averageRating` and `totalReviews` eventually.
 - **Compensating deletion:** [[service|catalog-api]] can reject a rating delta because the target book does not exist or was soft-deleted. When this happens, [[service|rating-api]] runs an idempotent compensating delete on the orphaned feedback.
-- **Read-only AI summarization:** [[agent|rating-agent]] reads feedback for a book and screens inputs/outputs fail-closed through [[service|presidio-api]] without mutating persisted records.
+- **Read-only AI summary:** [[agent|rating-agent]] reads feedback for a book and screens inputs and outputs fail-closed through [[service|presidio-api]] without changes to saved records.
 
 :::warning
-Because Reviews references [[entity|book]] strictly by `bookId` without synchronous Catalog validation on write, [[event|BookUpdatedRatingFailedIntegrationEvent]] resolves orphaned feedback asynchronously.
+Reviews references [[entity|book]] by `bookId` only without synchronous Catalog checks on write. Because of this, [[event|BookUpdatedRatingFailedIntegrationEvent]] resolves orphaned feedback asynchronously.
 :::
 
-## Relationships & Associated Operations
+## Relationships and Associated Operations
 
-| Category                     | Resource                                                                                                                                   | Role / Interaction                                          |
+| Category                     | Resource                                                                                                                                   | Role or Interaction                                         |
 | :--------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
-| **Cross-Context References** | [[entity\|book]]                                                                                                                           | Referenced strictly by `bookId` across service boundaries   |
-| **Mutating Commands**        | [[command\|CreateFeedback]], [[command\|DeleteFeedback]]                                                                                   | Submit a new review or remove an existing review            |
+| **Cross-Context References** | [[entity\|book]]                                                                                                                           | Referenced by `bookId` across service boundaries            |
+| **Mutating Commands**        | [[command\|CreateFeedback]], [[command\|DeleteFeedback]]                                                                                   | Submit a new review or delete an active review              |
 | **Read Queries**             | [[query\|ListFeedbacks]], [[query\|SummarizeFeedback]]                                                                                     | List book reviews or generate a privacy-screened AI summary |
-| **Events**                   | [[event\|FeedbackCreatedIntegrationEvent]], [[event\|FeedbackDeletedIntegrationEvent]], [[event\|BookUpdatedRatingFailedIntegrationEvent]] | Propagate rating deltas to Catalog and handle compensation  |
+| **Events**                   | [[event\|FeedbackCreatedIntegrationEvent]], [[event\|FeedbackDeletedIntegrationEvent]], [[event\|BookUpdatedRatingFailedIntegrationEvent]] | Send rating deltas to Catalog and handle compensation       |

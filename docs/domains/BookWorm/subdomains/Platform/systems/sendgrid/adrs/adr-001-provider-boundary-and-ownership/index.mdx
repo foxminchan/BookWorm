@@ -22,52 +22,52 @@ badges:
     textColor: purple
 ---
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-BookWorm uses [[system|sendgrid]] to deliver customer and operational email notifications. However, an external provider knows nothing about the business workflows, such as an order placement, that triggered a message. Relying on the provider to store status or prove completion would couple domain state to a third-party service.
+BookWorm uses [[system|sendgrid]] to deliver customer and operational email notifications. However, an external provider knows nothing about the business workflows, such as order placement, that triggered a message. Reliance on the provider to store status or prove completion would link domain state to a third-party service.
 
 The architecture must draw a clear line between three distinct milestones:
 
-- BookWorm recording that a notification needs to be sent.
-- The external provider accepting a message for delivery processing.
-- The message actually reaching a recipient or confirming the originating business transaction.
+- BookWorm records that a notification needs delivery.
+- The external provider accepts a message for delivery.
+- The message reaches a recipient or confirms the origin business transaction.
 
 ## 2. Business Value
 
-- **Vendor independence and flexibility**: BookWorm can switch email providers or delivery transports without rewriting core business services or migrating notification history.
-- **Accurate customer and support visibility**: Support teams and user-facing statuses do not misrepresent a provider's intake acknowledgment as guaranteed inbox delivery or completed business processing.
-- **Domain isolation**: Notification policies handle temporary email delays, rate limits, or delivery errors instead of corrupting or blocking order records.
-- **Centralized governance**: One dedicated boundary holds credentials, retry rules, and formatting standards so business services never duplicate them.
+- **Vendor independence and flexibility**: BookWorm switches email providers or delivery transports without rewrites to core business services or notification history migrations.
+- **Accurate customer and support visibility**: Support teams and user statuses do not misrepresent a provider's intake receipt as guaranteed inbox delivery or completed business work.
+- **Domain isolation**: Notification policies handle temporary email delays, rate limits, or delivery errors instead of order record corruption or blocks.
+- **Centralized governance**: One dedicated boundary holds credentials, retry rules, and format standards so business services never duplicate them.
 
 ## 3. How It Works
 
 BookWorm treats [[system|sendgrid]] strictly as an external delivery boundary. The [[system|notification-system]] remains the single system of record for notification state, outbox records, retry policies, deduplication, and delivery meaning.
 
-1. A business capability initiates a notification need, and the [[system|notification-system]] records the work internally in its outbox.
+1. A business capability starts a notification need, and the [[system|notification-system]] records the work internally in its outbox.
 2. The [[service|sendgrid-api]] integration translates BookWorm's internal notification data into the structure expected by the external provider.
 3. When the provider accepts a submission, it only queued the message. Acceptance does not mean the email reached the inbox or the business action finished.
-4. The [[system|notification-system]] translates the provider's response back into its own internal delivery state and links it to the originating outbox item. Provider reference identifiers may be kept for troubleshooting, but ownership never leaves BookWorm.
+4. The [[system|notification-system]] translates the provider's response back into its own internal delivery state and links it to the origin outbox item. BookWorm can keep provider reference identifiers for triage, but ownership never leaves BookWorm.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
 - **Translation and correlation overhead**: BookWorm must keep its own delivery states and map provider outcomes into internal statuses. It also correlates internal records with external reference IDs when available.
-- **Distinguishing acceptance from delivery**: Support tools and downstream consumers must treat BookWorm's notification states and business events as authoritative. Never assume provider acceptance equals final delivery.
+- **Distinguish acceptance from delivery**: Support tools and downstream consumers must treat BookWorm's notification states and business events as authoritative. Never assume provider acceptance equals final delivery.
 - **Alternatives rejected**:
-  - _Letting the provider own notification state_: Would lock BookWorm into third-party status lifecycles and data retention limits.
-  - _Treating provider acceptance as completion_: Would create false-positive confirmations when messages bounce, delay, or fail downstream.
-  - _Embedding provider logic in every business service_: Would scatter credentials, formatting, and error-handling rules across the platform.
-- **Documented contract vs. active transport**: Documenting an integration contract in the catalog does not mean that transport runs in production. Switching delivery mechanisms requires explicit engineering and operational rollout.
+  - _Let the provider own notification state_: Would lock BookWorm into third-party status lifecycles and data retention limits.
+  - _Treat provider acceptance as completion_: Would create false confirmations when messages bounce, delay, or fail downstream.
+  - _Embed provider logic in every business service_: Would scatter credentials, format rules, and error handling across the platform.
+- **Documented contract vs. active transport**: A documented integration contract in the catalog does not mean that transport runs in production. A switch of delivery mechanisms requires explicit technical and operational rollout.
 
 ## 5. Technical Reference
 
-### Ownership & Integration Boundary
+### Ownership and Integration Boundary
 
 - **Applies to**: [[system|sendgrid]], [[system|notification-system]], and [[service|sendgrid-api]].
 - **System of record**: The [[system|notification-system]] owns notification state, outbox persistence, retry policies, idempotency decisions, and domain interpretation of provider responses.
-- **Provider adapter role**: [[service|sendgrid-api]] represents the external SMTP delivery boundary. [[service|notification-api]] translates internal notification payloads into rendered MIME messages and submits them over authenticated SMTP via MailKit without transferring data ownership.
+- **Provider adapter role**: [[service|sendgrid-api]] represents the external SMTP delivery boundary. [[service|notification-api]] translates internal notification payloads into rendered MIME messages and submits them over authenticated SMTP through MailKit without transfer of data ownership.
 
 ### Current Implementation Alignment
 
-- The cataloged [[service|sendgrid-api]] resource is scoped as an external SMTP boundary (`externalSystem: true`).
-- [[service|notification-api]] integrates strictly over **authenticated SMTP via MailKit** (using **MailPit** in local development and a configured SMTP relay such as SendGrid in publish environments). It does **not** call the SendGrid HTTP Mail Send API or persist provider HTTP responses.
-- Switching to SendGrid's HTTP API or another transport would require an explicit integration and operational change.
+- BookWorm scopes the cataloged [[service|sendgrid-api]] resource as an external SMTP boundary (`externalSystem: true`).
+- [[service|notification-api]] integrates strictly over **authenticated SMTP through MailKit** (with **MailPit** in local development and a configured SMTP relay such as SendGrid in publish environments). It does **not** call the SendGrid HTTP Mail Send API or save provider HTTP responses.
+- A switch to SendGrid's HTTP API or another transport would require an explicit integration and operational change.

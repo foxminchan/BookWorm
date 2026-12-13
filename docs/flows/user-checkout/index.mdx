@@ -3,8 +3,8 @@ id: user-checkout
 name: User Checkout
 version: 1.0.0
 summary: >-
-  An authenticated customer checks out a persisted basket through Ordering API.
-  Finance coordinates asynchronous basket cleanup and Notification submits the
+  An authenticated customer checks out a saved basket through Ordering API.
+  Finance coordinates asynchronous basket cleanup and Notification sends the
   order email over SMTP with independent outcomes and bounded retries.
 owners:
   - commerce-fulfillment-team
@@ -17,7 +17,7 @@ badges:
     textColor: purple
 annotations:
   - title: Synchronous Checkout Acceptance
-    description: Customer signs in, Ordering reads persisted basket and authoritative Catalog prices, and persists the New order with immediate confirmation.
+    description: The customer signs in, Ordering reads the saved basket and authoritative Catalog prices, and Ordering saves the New order with immediate confirmation.
     color: blue
     steps:
       - customer
@@ -31,16 +31,16 @@ annotations:
       - catalog-pricing
       - persist-order
       - checkout-confirmation
-  - title: Finance Saga & Parallel Fan-Out
-    description: Ordering outbox triggers the durable Finance orchestration, which fans out PlaceOrderCommand to Basket and Notification.
+  - title: Finance Saga and Parallel Fan-Out
+    description: The Ordering outbox triggers the durable Finance orchestration, which sends PlaceOrderCommand to Basket and Notification.
     color: purple
     steps:
       - checked-out
       - start-finance-saga
       - place-order
       - placement-channel
-  - title: Basket Cleanup & Compensation
-    description: Basket API deletes the Redis basket; failure triggers Finance finalization and soft-deletion of the order.
+  - title: Basket Cleanup and Compensation
+    description: Basket API deletes the Redis basket. Failure triggers Finance finalization and soft-deletion of the order.
     color: teal
     steps:
       - delete-basket
@@ -52,8 +52,8 @@ annotations:
       - finance-cleanup-failure
       - report-cleanup-failure
       - ordering-cleanup-failure
-  - title: Email Delivery & Dead-Lettering
-    description: Notification applies 24-hour Redis idempotency and submits over SMTP with MailKit resilience, routing exhausted failures to DLQ.
+  - title: Email Delivery and Dead-Lettering
+    description: Notification uses a 24-hour Redis idempotency guard and sends email over SMTP with MailKit resilience. Exhausted failures route to DLQ.
     color: green
     steps:
       - prepare-email
@@ -62,7 +62,7 @@ annotations:
       - email-submitted
       - email-failed
   - title: Bounded Timeout Retries
-    description: 30-minute orchestration timeouts allow up to two reissues (three total attempts) before cancelling the saga.
+    description: Thirty-minute orchestration timeouts allow up to two reissues (three total tries) before Finance cancels the saga.
     color: amber
     steps:
       - saga-timeout
@@ -81,8 +81,8 @@ steps:
   - id: authenticate
     title: OAuth API - Entra ID sign-in
     summary: >-
-      Storefront authenticates the customer via Microsoft Entra ID with PKCE and
-      customer scopes. Protected APIs derive buyer identity, full name, and
+      Storefront authenticates the customer through Microsoft Entra ID with PKCE
+      and customer scopes. Protected APIs get buyer identity, full name, and
       email from verified token claims.
     service:
       id: oauth-api
@@ -91,10 +91,10 @@ steps:
       id: review-basket
       label: Authenticated customer reviews basket
   - id: review-basket
-    title: Basket API - load persisted basket
+    title: Basket API - load saved basket
     summary: >-
-      Commerce loads the customer-scoped basket and displays items enriched
-      with Catalog details. Edits must be saved to affect checkout.
+      Commerce loads the customer-scoped basket and shows items enriched with
+      Catalog details. Customers must save edits before checkout.
     service:
       id: basket-api
       version: 1.0.0
@@ -104,9 +104,9 @@ steps:
   - id: submit-checkout
     title: Create order
     summary: >-
-      Commerce submits the checkout command through the gateway with a unique
-      request key for idempotency. Ordering reads the customer's persisted
-      basket rather than trusting client-supplied totals.
+      Commerce sends the checkout command through the gateway with a unique
+      request key for idempotency. Ordering reads the customer saved basket
+      instead of client totals.
     message:
       id: CreateOrder
       version: 1.0.0
@@ -114,8 +114,8 @@ steps:
   - id: create-order
     title: Ordering API - validate and build order
     summary: >-
-      Enforces customer authorization, per-user rate limiting, and request
-      idempotency before reading the persisted basket and current prices.
+      Ordering API enforces customer authorization, per-user rate limits, and
+      request idempotency before it reads the saved basket and current prices.
     service:
       id: order-api
       version: 1.0.0
@@ -127,10 +127,10 @@ steps:
       version: 1.0.0
     next_step: basket-checkout-read
   - id: basket-checkout-read
-    title: Basket API - return persisted quantities
+    title: Basket API - return saved quantities
     summary: >-
-      Returns the authoritative item quantities stored in the basket cache.
-      Unsaved browser edits are not included.
+      Basket API returns the authoritative item quantities stored in the basket
+      cache. Unsaved browser edits are excluded.
     service:
       id: basket-api
       version: 1.0.0
@@ -142,10 +142,10 @@ steps:
       version: 1.0.0
     next_step: catalog-pricing
   - id: catalog-pricing
-    title: Catalog API - provide authoritative prices
+    title: Catalog API - give authoritative prices
     summary: >-
-      Resolves each book ID and supplies the sale price when active, otherwise
-      the regular price. A missing book aborts order creation.
+      Catalog API resolves each book ID and gives the sale price when active, or
+      the regular price. A missing book stops order creation.
     service:
       id: catalog-api
       version: 1.0.0
@@ -153,7 +153,7 @@ steps:
   - id: persist-order
     title: Order Database - save New order snapshot
     summary: >-
-      Under a per-buyer distributed lock, Ordering persists the New order and
+      Under a per-buyer distributed lock, Ordering saves the New order and
       item-price snapshot and atomically queues the checkout integration event
       in the transactional outbox.
     container:
@@ -163,13 +163,13 @@ steps:
       - id: checkout-confirmation
         label: Confirm order acceptance immediately
       - id: checked-out
-        label: Publish checkout event via outbox
+        label: Publish checkout event through outbox
   - id: checkout-confirmation
     title: Customer receives checkout confirmation
     summary: >-
-      Commerce displays the confirmation page with the Order ID. This confirms
-      order acceptance only—not basket deletion, payment settlement, or email
-      delivery.
+      Commerce shows the confirmation page with the Order ID. This page
+      confirms order acceptance only—not basket deletion, payment settlement, or
+      email delivery.
     actor:
       name: Customer
   - id: checked-out
@@ -178,13 +178,14 @@ steps:
       version: 1.0.0
     next_step:
       id: start-finance-saga
-      label: Deliver via ordering.user-checked-out
+      label: Deliver through ordering.user-checked-out
   - id: start-finance-saga
     title: Finance - start tracked orchestration
     summary: >-
-      Starts a durable orchestration correlated by Order ID, publishes the
-      placement command, and schedules a 30-minute timeout. Finance coordinates
-      messages and does not process card payments or own order status.
+      Finance starts a durable orchestration correlated by Order ID, publishes
+      the placement command, and schedules a 30-minute timeout. Finance
+      coordinates messages and does not process card payments or own order
+      status.
     service:
       id: order-orchestration
       version: 1.0.0
@@ -202,8 +203,8 @@ steps:
     title: Finance placement channel
     summary: >-
       Basket API and Notification consume the same command independently. Email
-      submission does not wait for basket cleanup, and retries can repeat both
-      consumers' work.
+      delivery does not wait for basket cleanup, and retries can repeat work in
+      both consumers.
     channel:
       id: bookworm.{env}.finance.place-order
       version: 1.0.0
@@ -215,8 +216,8 @@ steps:
   - id: delete-basket
     title: Basket API - delete submitted basket
     summary: >-
-      Deletes the customer's basket from Redis. Returns a completion event on
-      success or a failure event if deletion returns false.
+      Basket API deletes the customer basket from Redis. It returns a
+      completion event on success or a failure event if deletion returns false.
     service:
       id: basket-api
       version: 1.0.0
@@ -231,12 +232,12 @@ steps:
       version: 1.0.0
     next_step:
       id: finance-cleanup-success
-      label: Deliver via basket.delete-complete
+      label: Deliver through basket.delete-complete
   - id: finance-cleanup-success
     title: Finance - forward cleanup completion
     summary: >-
-      Records cleanup progress and notifies Ordering. Orchestration remains
-      active for explicit order completion, cancellation, or timeout.
+      Finance records cleanup progress and notifies Ordering. The orchestration
+      stays active for explicit order completion, cancellation, or timeout.
     service:
       id: order-orchestration
       version: 1.0.0
@@ -247,12 +248,12 @@ steps:
       version: 1.0.0
     next_step:
       id: ordering-cleanup-success
-      label: Deliver via finance.delete-basket-complete
+      label: Deliver through finance.delete-basket-complete
   - id: ordering-cleanup-success
     title: Ordering API - log basket cleanup
     summary: >-
-      Logs the cleanup completion for observability without changing the
-      order's New business status.
+      Ordering API logs cleanup completion for observability and does not change
+      the New business status of the order.
     service:
       id: order-api
       version: 1.0.0
@@ -262,12 +263,13 @@ steps:
       version: 1.0.0
     next_step:
       id: finance-cleanup-failure
-      label: Deliver via basket.delete-failed
+      label: Deliver through basket.delete-failed
   - id: finance-cleanup-failure
     title: Finance - finalize failed cleanup
     summary: >-
-      Marks the orchestration as failed, ends coordination, and instructs
-      Ordering to soft-delete the order. Does not request a cancellation email.
+      Finance marks the orchestration as failed, stops coordination, and tells
+      Ordering to soft-delete the order. It does not request a cancellation
+      email.
     service:
       id: order-orchestration
       version: 1.0.0
@@ -278,20 +280,20 @@ steps:
       version: 1.0.0
     next_step:
       id: ordering-cleanup-failure
-      label: Deliver via finance.delete-basket-failed
+      label: Deliver through finance.delete-basket-failed
   - id: ordering-cleanup-failure
     title: Ordering API - soft-delete order
     summary: >-
-      Marks the order as soft-deleted while preserving its New business status
-      and without emitting an order-cancellation event.
+      Ordering API marks the order as soft-deleted while it keeps the New
+      business status and publishes no order-cancellation event.
     service:
       id: order-api
       version: 1.0.0
   - id: prepare-email
     title: Notification - check idempotency and render email
     summary: >-
-      Applies a 24-hour Redis idempotency guard keyed by message ID, skips
-      blank recipient addresses, and renders the order email template.
+      Notification applies a 24-hour Redis idempotency guard keyed by message
+      ID, skips blank recipient addresses, and renders the order email template.
     service:
       id: notification-api
       version: 1.0.0
@@ -303,18 +305,18 @@ steps:
   - id: skip-email
     title: Skip email delivery
     summary: >-
-      Returns without rendering or sending email. Does not affect the accepted
-      order or basket cleanup.
+      Notification returns without email render or delivery. This outcome does
+      not affect the accepted order or basket cleanup.
     custom:
       title: Email skipped
       type: Outcome
       icon: CheckCircleIcon
       color: gray
   - id: submit-email
-    title: SendGrid - SMTP submission
+    title: SendGrid - SMTP delivery
     summary: >-
-      Submits the MIME message over SMTP with MailKit resilience (Mailpit in
-      local development, SendGrid in Azure). SMTP acceptance confirms provider
+      Notification sends the MIME message over SMTP with MailKit resilience
+      (Mailpit locally, SendGrid in Azure). SMTP acceptance confirms provider
       handoff, not inbox delivery.
     service:
       id: sendgrid-api
@@ -323,11 +325,11 @@ steps:
       - id: email-submitted
         label: Provider accepted message
       - id: email-failed
-        label: Submission failed after retries
+        label: Delivery failed after retries
   - id: email-submitted
     title: Email submitted to provider
     summary: >-
-      Notification emits no delivery-result callback and never mutates order
+      Notification publishes no delivery-result callback and never changes order
       status or Finance orchestration state.
     custom:
       title: Email submitted
@@ -345,21 +347,21 @@ steps:
   - id: saga-timeout
     title: Finance - evaluate 30-minute timeout
     summary: >-
-      Increments the retry counter while orchestration remains active. Up to
-      two reissues are allowed (three total attempts) before exhaustion.
+      Finance increments the retry counter while orchestration stays active. Up
+      to two reissues are allowed (three total tries) before exhaustion.
     service:
       id: order-orchestration
       version: 1.0.0
     next_steps:
       - id: retry-placement
-        label: Retry count below maximum attempts
+        label: Retry count below maximum tries
       - id: timeout-exhausted
         label: Retry limit reached
   - id: retry-placement
     title: Finance - reissue placement command
     summary: >-
-      Reissues the shared placement command with a new message ID and schedules
-      the next 30-minute timeout.
+      Finance reissues the shared placement command with a new message ID and
+      schedules the next 30-minute timeout.
     service:
       id: order-orchestration
       version: 1.0.0
@@ -371,9 +373,9 @@ steps:
   - id: timeout-exhausted
     title: Finance - cancel orchestration only
     summary: >-
-      Marks the orchestration cancelled when retries exhaust. Emits a
-      cancellation email command if contact details are present, without
-      cancelling the order in Ordering.
+      When retries exhaust, Finance cancels the orchestration. If contact
+      details exist, it publishes a cancellation email command and does not
+      cancel the order in Ordering.
     service:
       id: order-orchestration
       version: 1.0.0
@@ -388,11 +390,11 @@ steps:
       version: 1.0.0
     next_step:
       id: prepare-email
-      label: Deliver via finance.cancel-order
+      label: Deliver through finance.cancel-order
   - id: saga-ended-without-email
     title: Orchestration ended without email
     summary: >-
-      Retry exhaustion ends Finance coordination without changing the order's
+      Retry exhaustion stops Finance coordination and does not change the order
       business status.
     custom:
       title: Orchestration ended
@@ -401,9 +403,9 @@ steps:
       color: orange
 ---
 
-## Trigger & Business Outcome
+## Trigger and Business Outcome
 
-An authenticated customer triggers this flow by confirming checkout in the Commerce storefront to convert their persisted shopping basket into an immutable purchase snapshot. The flow succeeds when [[service|order-api]] persists a **New** [[entity|order]] in [[container|order-database]] and returns immediate confirmation. [[service|order-orchestration]] then asynchronously coordinates basket deletion in [[service|basket-api]] and order email submission via [[service|notification-api]].
+An authenticated customer starts this flow in the Commerce storefront to convert a saved shopping basket into an immutable purchase snapshot. The flow succeeds when [[service|order-api]] saves a **New** [[entity|order]] in [[container|order-database]] and returns immediate confirmation. [[service|order-orchestration]] then asynchronously coordinates basket deletion in [[service|basket-api]] and order email delivery through [[service|notification-api]].
 
 ## Interactive Flow Visualization
 
@@ -412,19 +414,19 @@ An authenticated customer triggers this flow by confirming checkout in the Comme
 ## Step-by-Step Walkthrough
 
 <Steps title="Checkout Acceptance and Post-Checkout Coordination">
-	<Step title="Authenticate and review persisted basket">
-		The customer signs in with [[system|identity-provider]] ([[service|oauth-api]]) and reviews
-		their basket in Commerce, which loads customer-scoped items from [[service|basket-api]]. Only
-		saved basket quantities participate in checkout.
+	<Step title="Authenticate and review saved basket">
+		The customer signs in with [[system|identity-provider]] ([[service|oauth-api]]) and reviews the
+		basket in Commerce. Commerce loads customer-scoped items from [[service|basket-api]]. Only saved
+		basket quantities participate in checkout.
 	</Step>
 	<Step title="Accept order synchronously in Ordering">
 		[[service|order-api]] handles [[command|CreateOrder]] with request-level idempotency and
-		per-user rate limiting. It fetches persisted quantities via [[query|GetBasketGrpc]] from
-		[[service|basket-api]] and authoritative prices via [[query|GetBooksGrpc]] from
-		[[service|catalog-api]] (preferring sale price when active). Under a per-buyer distributed lock,
-		it persists the **New** [[entity|order]] in [[container|order-database]], queues
-		[[event|UserCheckedOutIntegrationEvent]] in its transactional outbox, and confirms acceptance
-		immediately.
+		per-user rate limits. It gets saved quantities through [[query|GetBasketGrpc]] from
+		[[service|basket-api]] and authoritative prices through [[query|GetBooksGrpc]] from
+		[[service|catalog-api]] (and prefers the sale price when active). Under a per-buyer distributed
+		lock, [[service|order-api]] saves the **New** [[entity|order]] in [[container|order-database]],
+		queues [[event|UserCheckedOutIntegrationEvent]] in the transactional outbox, and returns
+		acceptance immediately.
 	</Step>
 	<Step title="Start asynchronous Finance orchestration">
 		[[service|order-orchestration]] consumes [[event|UserCheckedOutIntegrationEvent]] from{" "}
@@ -435,42 +437,42 @@ An authenticated customer triggers this flow by confirming checkout in the Comme
 	<Step title="Fan out independently to Basket and Notification">
 		[[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] in
 		parallel. [[service|basket-api]] deletes the basket from [[container|basket-database]] and
-		reports either [[event|BasketDeletedCompleteIntegrationEvent]] or
+		notifies Finance with [[event|BasketDeletedCompleteIntegrationEvent]] or
 		[[event|BasketDeletedFailedIntegrationEvent]]. Meanwhile, [[service|notification-api]] applies a
-		24-hour Redis idempotency guard, renders the order email template, and submits it over SMTP to
+		24-hour Redis idempotency guard, renders the order email template, and sends it over SMTP to
 		[[service|sendgrid-api]] (or Mailpit locally).
 	</Step>
 	<Step title="Enforce bounded timeout retries">
-		While orchestration remains active, each 30-minute timeout reissues
-		[[command|PlaceOrderCommand]] up to two times (three total attempts). When the retry limit is
-		reached, [[service|order-orchestration]] cancels its own orchestration and—if contact details
-		are present—publishes [[command|CancelOrderCommand]] to [[service|notification-api]] without
-		cancelling the [[entity|order]] in [[service|order-api]].
+		While orchestration stays active, each 30-minute timeout reissues [[command|PlaceOrderCommand]]
+		up to two times (three total tries). When the retry limit is reached,
+		[[service|order-orchestration]] cancels its own orchestration. If contact details exist,
+		[[service|order-orchestration]] publishes [[command|CancelOrderCommand]] to
+		[[service|notification-api]] and does not cancel the [[entity|order]] in [[service|order-api]].
 	</Step>
 </Steps>
 
-## Failure, Retry & Compensation Behavior
+## Failure, Retry, and Compensation Behavior
 
-| Failure Point                            | System Behavior                                                              | Compensation / Recovery                                                                                                                                                              |
-| :--------------------------------------- | :--------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Missing catalog book or gRPC timeout** | [[service\|order-api]] aborts order creation before committing               | Customer remains on checkout. Ordering creates no [[entity\|order]] or outbox event                                                                                                  |
-| **Basket deletion returns false**        | [[service\|basket-api]] emits [[event\|BasketDeletedFailedIntegrationEvent]] | [[service\|order-orchestration]] finalizes as failed and sends [[command\|DeleteBasketFailedCommand]]. [[service\|order-api]] soft-deletes the order while preserving **New** status |
-| **Basket repository exception**          | Exception propagates to message-broker retries                               | Broker retries automatically. Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]]                                                             |
-| **SMTP submission failure**              | MailKit resilience and worker retries execute with backoff                   | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Order status does not change                                                       |
-| **Orchestration timeout exhaustion**     | [[service\|order-orchestration]] reaches its three-attempt cap               | Cancels orchestration only and requests a cancellation email via [[command\|CancelOrderCommand]] if contact details exist                                                            |
+| Failure Point                            | System Behavior                                                                  | Compensation and Recovery                                                                                                                                                      |
+| :--------------------------------------- | :------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Missing catalog book or gRPC timeout** | [[service\|order-api]] stops order creation before it commits                    | The customer stays on checkout. Ordering creates no [[entity\|order]] or outbox event.                                                                                         |
+| **Basket deletion returns false**        | [[service\|basket-api]] publishes [[event\|BasketDeletedFailedIntegrationEvent]] | [[service\|order-orchestration]] finalizes as failed and sends [[command\|DeleteBasketFailedCommand]]. [[service\|order-api]] soft-deletes the order and keeps **New** status. |
+| **Basket repository exception**          | The exception passes to message-broker retries                                   | The broker retries automatically. Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]].                                                  |
+| **SMTP delivery failure**                | MailKit resilience and worker retries run with backoff                           | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Order status does not change.                                                |
+| **Orchestration timeout exhaustion**     | [[service\|order-orchestration]] reaches its three-try cap                       | [[service\|order-orchestration]] cancels orchestration only. If contact details exist, it requests a cancellation email through [[command\|CancelOrderCommand]].               |
 
 :::warning
 **Confirmation means order acceptance—not basket deletion, payment settlement, or email delivery.**
 
-- Because [[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] independently, a placement email may be submitted even if basket cleanup later fails.
-- Reissued timeout commands carry new message IDs, which bypass per-message-ID deduplication in [[service|notification-api]] and can result in a duplicate email.
-- Always inspect both order business status and soft-deletion state in [[container|order-database]] before replaying failed checkout messages.
+- Because [[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] independently, [[service|notification-api]] can send a placement email even if basket cleanup later fails.
+- Reissued timeout commands carry new message IDs. Those new IDs bypass per-message-ID deduplication in [[service|notification-api]] and can send a duplicate email.
+- Always inspect both order business status and soft-deletion state in [[container|order-database]] before you replay failed checkout messages.
   :::
 
 ## Participating Resources
 
-- **Domains & Systems:** [[domain|shopping]], [[domain|ordering]], [[domain|catalog]], [[domain|platform]], [[system|identity-provider]], [[system|sendgrid]]
+- **Domains and Systems:** [[domain|shopping]], [[domain|ordering]], [[domain|catalog]], [[domain|platform]], [[system|identity-provider]], [[system|sendgrid]]
 - **Services:** [[service|oauth-api]], [[service|basket-api]], [[service|catalog-api]], [[service|order-api]], [[service|order-orchestration]], [[service|notification-api]], [[service|sendgrid-api]]
 - **Messages:** [[command|CreateOrder]], [[query|GetBasketGrpc]], [[query|GetBooksGrpc]], [[event|UserCheckedOutIntegrationEvent]], [[command|PlaceOrderCommand]], [[event|BasketDeletedCompleteIntegrationEvent]], [[command|DeleteBasketCompleteCommand]], [[event|BasketDeletedFailedIntegrationEvent]], [[command|DeleteBasketFailedCommand]], [[command|CancelOrderCommand]]
-- **Channels & Stores:** [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]], [[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], [[container|basket-database]], [[container|order-database]]
+- **Channels and Stores:** [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]], [[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], [[container|basket-database]], [[container|order-database]]
 - **Related Views:** [[diagram|checkout-interaction]], [[flow|order-lifecycle]], [[flow|notification-delivery]]

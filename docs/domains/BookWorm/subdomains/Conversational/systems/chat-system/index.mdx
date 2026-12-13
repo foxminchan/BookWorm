@@ -25,30 +25,30 @@ relationships:
   - id: mcp-tools
     version: 1.0.0
     edge:
-      label: retrieves catalog tools and skills
+      label: gets catalog tools and skills
       description: Queries read-only book data, prompt templates, and Agent Skills over Streamable HTTP MCP.
   - id: rating-system
     version: 1.0.0
     edge:
-      label: delegates review insights via A2A
+      label: delegates review insights through A2A
       description: Calls Rating Agent over Agent-to-Agent gRPC with OBO token exchange for review summaries.
   - id: data-privacy
     version: 1.0.0
     edge:
-      label: screens PII via Presidio
+      label: screens PII through Presidio
       description: Runs fail-closed PII detection and anonymization on all agent inputs and buffered outputs.
   - id: identity-provider
     version: 1.0.0
     edge:
-      label: validates user and agent tokens
-      description: Verifies Entra ID JWTs and performs OBO delegation for MCP and A2A calls.
+      label: checks user and agent tokens
+      description: Verifies Entra ID JWTs and runs OBO delegation for MCP and A2A calls.
 actors:
   - id: customer
     name: Customer
     direction: inbound
     edge:
       label: asks bookstore or discovery questions
-      description: Authenticated storefront shoppers interacting with the streaming AG-UI chat assistant.
+      description: Authenticated storefront shoppers who interact with the stream AG-UI chat assistant.
 repository:
   language: C#
   url: https://github.com/foxminchan/BookWorm
@@ -59,39 +59,39 @@ badges:
     icon: LockClosedIcon
 ---
 
-## System Purpose & Boundary
+## System Purpose and Boundary
 
-The Chat System delivers BookWorm's interactive conversational assistant and multi-agent orchestration within the [[domain|conversational]] domain. It serves **Customers** seeking store-policy answers, catalog-backed book discovery, personalized recommendations, and review insights. Modifying shopping baskets ([[domain|shopping]]), placing or mutating orders ([[domain|ordering]]), and persisting customer reviews ([[domain|reviews]]) are explicitly out of scope. The system operates strictly as a read-only advisor.
+The Chat System delivers BookWorm's interactive conversational assistant and multi-agent orchestration within the [[domain|conversational]] domain. It serves **Customers** who want store-policy answers, catalog-backed book discovery, personalized recommendations, and review insights. Basket changes ([[domain|shopping]]), order placement or mutations ([[domain|ordering]]), and customer review persistence ([[domain|reviews]]) are out of scope. The system operates as a read-only advisor.
 
 :::warning
-All conversational inputs and outputs pass through fail-closed PII detection and anonymization in [[system|data-privacy]]. [[service|chat-api]] buffers streaming replies until privacy screening succeeds. If privacy screening is unavailable, the turn fails rather than bypassing redaction.
+All conversational inputs and outputs pass through fail-closed PII detection and anonymization in [[system|data-privacy]]. [[service|chat-api]] buffers stream replies until privacy checks succeed. If privacy checks are unavailable, the turn fails instead of a bypass.
 :::
 
 ## Contained Capabilities
 
-| Service / Agent                           | Role in System                                                                                       | Primary Data Store               | Interaction Style (Sync / Async) |
-| :---------------------------------------- | :--------------------------------------------------------------------------------------------------- | :------------------------------- | :------------------------------- |
-| [[service\|chat-api]]                     | Hosts the interactive AG-UI conversational workflow, routing, safety validation, and agent discovery | [[container\|chat-session-blob]] | Sync (HTTP / Streaming)          |
-| [[agent\|qa-agent]]                       | Answers store policy and general service questions from approved policy context                      | [[container\|chat-session-blob]] | Sync (In-process)                |
-| [[agent\|book-agent]]                     | Coordinates book search, catalog details, recommendations, and feedback discussions                  | [[container\|chat-session-blob]] | Sync (In-process + MCP / A2A)    |
-| [[agent\|book-catalog-researcher]]        | Investigates catalog-backed book, author, and category facts                                         | None (Stateless)                 | Sync (In-process + MCP)          |
-| [[agent\|book-recommendation-researcher]] | Builds catalog-backed book shortlists tailored to stated reader preferences                          | None (Stateless)                 | Sync (In-process + MCP)          |
+| Service or Agent                          | Role in System                                                                                 | Primary Data Store               | Interaction Style (Sync or Async) |
+| :---------------------------------------- | :--------------------------------------------------------------------------------------------- | :------------------------------- | :-------------------------------- |
+| [[service\|chat-api]]                     | Hosts the interactive AG-UI conversational workflow, route logic, safety checks, and discovery | [[container\|chat-session-blob]] | Sync (HTTP and Stream)            |
+| [[agent\|qa-agent]]                       | Answers store policy and general service questions from approved policy context                | [[container\|chat-session-blob]] | Sync (In-process)                 |
+| [[agent\|book-agent]]                     | Coordinates book search, catalog details, recommendations, and feedback discussions            | [[container\|chat-session-blob]] | Sync (In-process, MCP, and A2A)   |
+| [[agent\|book-catalog-researcher]]        | Researches catalog-backed book, author, and category facts                                     | None (Stateless)                 | Sync (In-process and MCP)         |
+| [[agent\|book-recommendation-researcher]] | Builds catalog-backed book shortlists matched to stated reader preferences                     | None (Stateless)                 | Sync (In-process and MCP)         |
 
-## External Interactions & Trust Boundaries
+## External Interactions and Trust Boundaries
 
-- **Customer entry point:** Customers interact over the authenticated AG-UI streaming surface via the API Gateway, backed by [[system|identity-provider]] token validation and per-user rate limiting.
-- **Catalog tooling:** Book specialists connect to [[system|mcp-tools]] using delegated On-Behalf-Of (OBO) tokens to invoke read-only catalog lookup tools. [[agent|qa-agent]] has no catalog tool access.
+- **Customer entry point:** Customers interact over the authenticated AG-UI stream surface through the API Gateway, backed by [[system|identity-provider]] token checks and per-user rate limits.
+- **Catalog tools:** Book specialists connect to [[system|mcp-tools]] with delegated On-Behalf-Of (OBO) tokens to call read-only catalog lookup tools. [[agent|qa-agent]] has no catalog tool access.
 - **Review insights:** [[agent|book-agent]] or the conversational router delegates book-specific review analysis to [[agent|rating-agent]] in [[system|rating-system]] over Agent-to-Agent (A2A) gRPC.
-- **Privacy boundary:** [[system|data-privacy]] screens and redacts personal information on every turn before model invocation and before responses reach the customer.
+- **Privacy boundary:** [[system|data-privacy]] screens and redacts personal information on every turn before model calls and before responses reach the customer.
 
-<Accordion title="Governance & Session Persistence Notes">
+<Accordion title="Governance and Session Persistence Notes">
 
-- **Prompt safety & scope routing:** [[service|chat-api]] rejects empty inputs and prompt-injection attempts upfront. Non-English or out-of-scope requests receive a boundary response without invoking specialist agents.
-- **Session memory:** [[service|chat-api]] persists conversation transcripts and agent memory in [[container|chat-session-blob]] across turns.
+- **Prompt safety and scope routes:** [[service|chat-api]] rejects empty inputs and prompt-injection tries upfront. Non-English or out-of-scope requests receive a boundary response without specialist agent calls.
+- **Session memory:** [[service|chat-api]] saves conversation transcripts and agent memory in [[container|chat-session-blob]] across turns.
 
 </Accordion>
 
-## System Visualizations
+## System Views
 
 ### System Context
 
@@ -107,7 +107,7 @@ All conversational inputs and outputs pass through fail-closed PII detection and
 
 ## Related Documentation
 
-- [[flow|agent-orchestration]] — End-to-end conversational routing and specialist handoff flow.
+- [[flow|agent-orchestration]] — End-to-end conversational route and specialist handoff flow.
 - [Conversation architecture and boundaries](/BookWorm/docs/domains/conversational/1.0.0/engineering/conversation-architecture) — Conversational workflow architecture and governance boundaries.
-- [Route customer requests](/BookWorm/docs/domains/conversational/1.0.0/guides/route-customer-requests) — Request routing and scope enforcement guide.
+- [Route customer requests](/BookWorm/docs/domains/conversational/1.0.0/guides/route-customer-requests) — Request route and scope rules guide.
 - [Handle book discovery requests](/BookWorm/docs/domains/conversational/1.0.0/guides/handle-book-discovery) — Catalog-backed book discovery guide.

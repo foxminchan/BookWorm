@@ -4,7 +4,7 @@
 
 ## 1. Summarize Reviews for a Top-Rated Book
 
-A shopper or backoffice analyst requests an AI-generated sentiment summary for _"The Left Hand of Darkness"_ after multiple customer reviews have been recorded.
+A shopper or backoffice analyst requests an AI-generated sentiment summary for _"The Left Hand of Darkness"_ after customers record multiple reviews.
 
 ### Payload details
 

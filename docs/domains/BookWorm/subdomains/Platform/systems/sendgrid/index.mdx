@@ -21,9 +21,9 @@ badges:
     icon: GlobeAltIcon
 ---
 
-## System Purpose & Boundary
+## System Purpose and Boundary
 
-SendGrid provides BookWorm's external SMTP email relay boundary within the [[domain|platform]] domain, offloading internet mail routing, sender reputation, and downstream ISP delivery. Only [[system|notification-system]] integrates with SendGrid at runtime to submit rendered order lifecycle emails. Owning BookWorm's notification state, managing retry queues, and dictating order or payment status are explicitly out of scope.
+SendGrid gives BookWorm's external SMTP email relay boundary within the [[domain|platform]] domain. It handles internet mail routes, sender reputation, and downstream ISP delivery. Only [[system|notification-system]] integrates with SendGrid at runtime to submit rendered order lifecycle emails. BookWorm's notification state, retry queues, and order or payment status are out of scope.
 
 :::note
 SendGrid acceptance confirms only that the provider accepted the SMTP submission. It does not guarantee inbox delivery or confirm that the underlying business order succeeded.
@@ -31,17 +31,17 @@ SendGrid acceptance confirms only that the provider accepted the SMTP submission
 
 ## Contained Capabilities
 
-| Service / Agent           | Role in System                                                                        | Primary Data Store          | Interaction Style (Sync / Async) |
-| :------------------------ | :------------------------------------------------------------------------------------ | :-------------------------- | :------------------------------- |
-| [[service\|sendgrid-api]] | External email delivery integration boundary accepting authenticated SMTP submissions | External (Provider-managed) | Sync (SMTP submission)           |
+| Service or Agent          | Role in System                                                                           | Primary Data Store          | Interaction Style (Sync or Async) |
+| :------------------------ | :--------------------------------------------------------------------------------------- | :-------------------------- | :-------------------------------- |
+| [[service\|sendgrid-api]] | External email delivery integration boundary that accepts authenticated SMTP submissions | External (Provider-managed) | Sync (SMTP submission)            |
 
-## External Interactions & Trust Boundaries
+## External Interactions and Trust Boundaries
 
 - **Sole BookWorm consumer:** [[service|notification-api]] submits rendered MIME emails over TLS-encrypted SMTP in publish environments (and uses a local test inbox during development).
-- **Resilience & dead-lettering:** [[system|notification-system]] retains full ownership of 24-hour message-ID deduplication, bounded client retries, and dead-letter routing when SendGrid is unavailable or throttles requests.
-- **Credential & PII boundary:** Runtime configuration injects API keys and sender secrets strictly as secrets. Routine telemetry never logs recipient addresses or message bodies.
+- **Resilience and dead-letter routes:** [[system|notification-system]] keeps full ownership of 24-hour message-ID deduplication, bounded client retries, and dead-letter routes when SendGrid is unavailable or throttles requests.
+- **Credential and PII boundary:** Runtime configuration injects API keys and sender secrets strictly as secrets. Routine telemetry never logs recipient addresses or message bodies.
 
-## System Visualizations
+## System Views
 
 ### System Context
 
@@ -57,7 +57,7 @@ SendGrid acceptance confirms only that the provider accepted the SMTP submission
 
 ## Related Documentation
 
-- [[flow|user-checkout]] — Checkout flow triggering transactional order emails.
-- [[system|notification-system]] — Internal email rendering and retry boundary.
+- [[flow|user-checkout]] — Checkout flow that triggers transactional order emails.
+- [[system|notification-system]] — Internal email render and retry boundary.
 - [[service|sendgrid-api]] — External SMTP integration details and credential practices.
 - [Platform integration boundaries](/BookWorm/docs/domains/platform/1.0.0/engineering/platform-integration-boundaries) — Platform external integration boundaries.

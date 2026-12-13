@@ -44,45 +44,45 @@ properties:
 
 ## Domain Role & Boundary
 
-**Buyer** is an Aggregate Root in the [[domain|ordering]] bounded context representing a customer's ordering profile and delivery address. Owned by [[service|order-api]], it links an authenticated customer identity to their placed [[entity|order]] history. It explicitly does **not** own authentication credentials or roles (owned by [[system|identity-provider]]) or pre-purchase shopping baskets (owned by [[domain|shopping]]).
+**Buyer** is an Aggregate Root in [[domain|ordering]] that represents a customer's ordering profile and delivery address. [[service|order-api]] owns **Buyer** and links an authenticated customer identity to placed [[entity|order]] records. It does **not** own authentication credentials or roles (owned by [[system|identity-provider]]) or pre-purchase shopping baskets (owned by [[domain|shopping]]).
 
 ## Entity Profile
 
-| Property                      | Value                                                                                                |
-| :---------------------------- | :--------------------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain**  | [[domain\|ordering]]                                                                                 |
-| **Owning Service**            | [[service\|order-api]]                                                                               |
-| **DDD Role**                  | Aggregate Root                                                                                       |
-| **Identifier Strategy**       | Authenticated customer UUID                                                                          |
-| **Persistence Store**         | Ordering relational database (`buyers`)                                                              |
-| **Deletion Semantics**        | Hard-delete. Clears `buyerId` to null on existing [[entity\|order]] records without deleting orders. |
-| **Concurrency Control**       | Buyer-scoped distributed write locks during mutations                                                |
-| **PII / Data Classification** | Confidential PII (`name`, `address`) — redacted from logs, events, and incident reports              |
+| Property                        | Value                                                                                                   |
+| :------------------------------ | :------------------------------------------------------------------------------------------------------ |
+| **Bounded Context or Domain**   | [[domain\|ordering]]                                                                                    |
+| **Owning Service**              | [[service\|order-api]]                                                                                  |
+| **DDD Role**                    | Aggregate Root                                                                                          |
+| **Identifier Strategy**         | Authenticated customer UUID                                                                             |
+| **Persistence Store**           | Ordering relational database (`buyers`)                                                                 |
+| **Deletion Semantics**          | Hard-delete. Clears `buyerId` to null on existing [[entity\|order]] records and does not delete orders. |
+| **Concurrency Control**         | Buyer-scoped distributed write locks when [[service\|order-api]] mutates a buyer                        |
+| **PII and Data Classification** | Confidential PII (`name`, `address`) — redacted from logs, events, and incident reports                 |
 
 ## Attributes & Constraints
 
 <EntityPropertiesTable />
 
-| Attribute | Business Rule / Constraint                                                                        | Sensitivity / Notes             |
-| :-------- | :------------------------------------------------------------------------------------------------ | :------------------------------ |
-| `id`      | Required. Derived from the authenticated customer identity.                                       | Internal/Customer identifier    |
-| `name`    | Required. Non-whitespace, max 20 characters.                                                      | PII — redact in structured logs |
-| `address` | Embedded value object (`street`, `city`, `province` each required, non-whitespace, max 50 chars). | PII — redact in structured logs |
+| Attribute | Business Rule or Constraint                                                                       | Sensitivity or Notes             |
+| :-------- | :------------------------------------------------------------------------------------------------ | :------------------------------- |
+| `id`      | Required. Derived from the authenticated customer identity.                                       | Internal and customer identifier |
+| `name`    | Required. Non-whitespace, maximum 20 characters.                                                  | PII — redact in structured logs  |
+| `address` | Embedded value object (`street`, `city`, `province` each required, non-whitespace, max 50 chars). | PII — redact in structured logs  |
 
 ## Domain Invariants & Lifecycle
 
-- **Required profile fields:** Both the buyer's name and all three delivery address components (`street`, `city`, `province`) must be non-whitespace. [[service|order-api]] rejects invalid inputs at creation and update.
-- **Whole-address replacement:** Updating a buyer's delivery address replaces the entire `address` value object atomically rather than patching individual fields.
-- **Order preservation on delete:** Deleting a buyer removes the buyer profile while preserving historical [[entity|order]] records with `buyerId` set to null.
+- **Required profile fields:** The buyer's name and all three delivery address fields (`street`, `city`, `province`) must be non-whitespace. [[service|order-api]] rejects invalid inputs at creation and update.
+- **Whole-address replacement:** When [[service|order-api]] updates a buyer's delivery address, it replaces the entire `address` value object atomically. It does not patch individual fields.
+- **Order preservation on delete:** When [[service|order-api]] deletes a buyer, it removes the buyer profile and keeps historical [[entity|order]] records with `buyerId` set to null.
 
 :::warning
-`name` and `address` are Personal Identifiable Information (PII). Never emit raw buyer names or street addresses into structured application logs, integration events, or telemetry traces.
+`name` and `address` are Personal Identifiable Information (PII). Never write raw buyer names or street addresses into structured application logs, integration events, or telemetry traces.
 :::
 
 ## Relationships & Associated Operations
 
-| Category              | Resource                                                                       | Role / Interaction                                                  |
+| Category              | Resource                                                                       | Role or Interaction                                                 |
 | :-------------------- | :----------------------------------------------------------------------------- | :------------------------------------------------------------------ |
 | **Related Entities**  | [[entity\|order]]                                                              | One buyer places zero or more orders                                |
-| **Mutating Commands** | [[command\|CreateBuyer]], [[command\|UpdateAddress]], [[command\|DeleteBuyer]] | Register buyer profile, replace delivery address, or remove profile |
-| **Read Queries**      | [[query\|GetBuyer]], [[query\|ListBuyers]]                                     | Retrieve individual buyer details or paginated buyer lists          |
+| **Mutating Commands** | [[command\|CreateBuyer]], [[command\|UpdateAddress]], [[command\|DeleteBuyer]] | Register buyer profile, replace delivery address, or delete profile |
+| **Read Queries**      | [[query\|GetBuyer]], [[query\|ListBuyers]]                                     | Get individual buyer details or paginated buyer lists               |

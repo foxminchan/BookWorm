@@ -2,7 +2,7 @@
 
 <Column>
 
-## 1. Notify Finance When an Order Is Completed
+## 1. Notify Finance When Ordering Completes an Order
 
 When **Ordering API** transitions an order from `New` to `Completed` via `CompleteOrderCommand`, it dispatches `OrderStatusChangedToCompleteIntegrationEvent` so **Finance** completes the orchestration and requests a completion email.
 

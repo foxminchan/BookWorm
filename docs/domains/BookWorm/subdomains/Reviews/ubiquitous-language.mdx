@@ -21,7 +21,7 @@ dictionary:
     icon: Star
   - id: Comment
     name: Comment
-    summary: Optional written text supplied with Feedback.
+    summary: Optional written text sent with Feedback.
     description: A Comment records the customer's written response about a Book.
     icon: MessageSquareText
   - id: Book Reference
@@ -35,42 +35,42 @@ dictionary:
     name: Rating Summary
     summary: Catalog's aggregate average and review count for a Book.
     description: |
-      A Rating summary is not an individual Review. It is updated from feedback
+      A Rating summary is not an individual Review. Catalog updates it from feedback
       changes for use in Catalog discovery.
     icon: BarChart3
 ---
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-Across product discussions, storefront design, and service implementation, teams often use words like "review," "feedback," "rating," and "rating summary" interchangeably. Without shared definitions, stakeholders can confuse an individual customer submission with a book's star summary. They can also assume Reviews owns book details that belong to Catalog. This glossary establishes one unambiguous vocabulary for the Reviews subdomain.
+Across product discussions, storefront design, and service code, teams often use words such as "review," "feedback," "rating," and "rating summary" interchangeably. Without shared definitions, stakeholders confuse an individual customer submission with a book's star summary. Teams can also assume Reviews owns book details that belong to Catalog. This glossary sets one unambiguous vocabulary for the Reviews subdomain.
 
 ## 2. Business Value
 
-- **Shared cross-role alignment**: Business analysts, product managers, architects, and developers speak the same language when writing requirements, designing UI screens, and reviewing domain behavior.
-- **Clear domain boundaries**: Explicitly distinguishing individual submissions from Catalog-owned book definitions and rating aggregates prevents accidental cross-domain coupling.
-- **Fewer requirement ambiguities**: Documenting rules up front—such as the allowed rating scale and which fields are optional—prevents costly rework later.
+- **Shared cross-role alignment**: Business analysts, product managers, architects, and developers use the same terms for requirements, UI screens, and domain behavior.
+- **Clear domain boundaries**: The glossary separates individual submissions from Catalog book definitions and rating totals. This prevents accidental cross-domain links.
+- **Fewer requirement ambiguities**: Upfront rules, such as the allowed rating scale and optional fields, prevent costly rework later.
 
 ## 3. How It Works
 
 The Reviews vocabulary organizes customer opinions into six connected concepts:
 
-- **Feedback and Review**: Both terms refer to the same individual customer submission about a book. Storefront experiences typically present this to shoppers as a "Review," while the underlying Reviews domain model calls it "Feedback."
-- **Rating and Comment**: Each Feedback submission contains a numeric Rating from 0 through 5. It may optionally include a reviewer name and a written Comment.
-- **Book Reference**: Instead of copying title, author, or price details, each Feedback entry holds only a reference to the Book managed by Catalog.
-- **Rating Summary**: Separate from any individual Review, a Rating Summary is Catalog's aggregated average rating and total review count for a book. It updates as feedback changes so shoppers can filter and discover titles in Catalog.
+- **Feedback and Review**: Both terms refer to the same individual customer submission about a book. Storefront experiences present this to shoppers as a "Review," while the Reviews domain model calls it "Feedback."
+- **Rating and Comment**: Each Feedback submission contains a numeric Rating from 0 through 5. It optionally includes a reviewer name and a written Comment.
+- **Book Reference**: Instead of title, author, or price copies, each Feedback entry holds only a reference to the Book managed by Catalog.
+- **Rating Summary**: Separate from any individual Review, a Rating Summary is Catalog's aggregated average rating and total review count for a book. It updates as feedback changes so shoppers filter and discover titles in Catalog.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
-- **Bridging UI and domain naming**: Customer-facing copy does not need to adopt internal naming, and existing domain models stay unchanged. Instead, the glossary maps "Review" and "Feedback" as synonyms for the same concept.
-- **Reference-by-identifier boundary**: Storing only a Book Reference keeps Reviews decoupled from Catalog metadata changes. However, storefront displays and Catalog discovery aggregates must coordinate across service boundaries.
+- **UI and domain naming alignment**: Customer copy does not need internal names, and domain models stay unchanged. Instead, the glossary maps "Review" and "Feedback" as synonyms for the same concept.
+- **Reference-by-identifier boundary**: A Book Reference keeps Reviews independent of Catalog metadata changes. However, storefront displays and Catalog discovery totals must coordinate across service boundaries.
 
 ## 5. Technical Reference
 
-| Term ID          | Domain Owner | Required / Value Rules                   | Domain Notes                                                            |
+| Term ID          | Domain Owner | Required and Value Rules                 | Domain Notes                                                            |
 | ---------------- | ------------ | ---------------------------------------- | ----------------------------------------------------------------------- |
 | `Feedback`       | Reviews      | Individual submission record             | Contains `Book Reference`, `Rating`, optional name, optional `Comment`. |
-| `Review`         | Reviews      | Synonym for `Feedback`                   | Customer-facing name. Service model uses `Feedback`.                    |
+| `Review`         | Reviews      | Synonym for `Feedback`                   | Customer name. Service model uses `Feedback`.                           |
 | `Rating`         | Reviews      | Integer from `0` through `5`             | Belongs to one `Feedback` submission.                                   |
 | `Comment`        | Reviews      | Optional written text                    | Records the customer's written response about a `Book`.                 |
-| `Book Reference` | Reviews      | Book identifier referencing Catalog      | Reviews references a `Book` by ID. Catalog owns and defines `Book`.     |
+| `Book Reference` | Reviews      | Book identifier that points to Catalog   | Reviews references a `Book` by ID. Catalog owns and defines `Book`.     |
 | `Rating Summary` | Catalog      | Aggregate average score and review count | Updated from feedback changes for Catalog discovery. Not a `Review`.    |

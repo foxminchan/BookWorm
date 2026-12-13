@@ -4,7 +4,7 @@
 
 ## 1. Delete a Publisher by UUID
 
-A backoffice catalog manager removes a publisher record (`DELETE /api/v1/publishers/{id}`).
+A backoffice catalog manager deletes a publisher record (`DELETE /api/v1/publishers/{id}`).
 
 ### Payload details
 
@@ -13,7 +13,7 @@ A backoffice catalog manager removes a publisher record (`DELETE /api/v1/publish
 
 ### Using this example
 
-Returns `204 No Content` and removes the publisher record from **Catalog API**.
+Returns `204 No Content` and deletes the publisher record from **Catalog API**.
 
 </Column>
 

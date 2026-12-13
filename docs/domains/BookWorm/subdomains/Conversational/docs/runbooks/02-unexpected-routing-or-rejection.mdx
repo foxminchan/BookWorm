@@ -10,19 +10,19 @@ badges:
     textColor: orange
 ---
 
-## Trigger / Symptom & Blast Radius
+## Trigger, Symptom, and Blast Radius
 
-[[service|chat-api]] rejects a request, returns an English-only or out-of-scope reply, or pauses with a disambiguation prompt. In other cases, it routes to the wrong specialist or partially answers a mixed request. The impact covers only conversational routing quality. Transactional services remain unaffected.
+[[service|chat-api]] rejects a request, returns an English-only or out-of-scope reply, or pauses with a disambiguation prompt. In other cases, it routes to the wrong specialist or partially answers a mixed request. The impact covers only conversational route quality. Transactional services remain unaffected.
 
 <Admonition type="warning">
 	[[service|chat-api]] truncates prompts over `2,000` characters to the first `1,900` characters
-	before routing. This truncation may clip a book UUID or primary question at the end of a long
-	prompt and cause misrouting.
+	before route selection. This truncation can clip a book UUID or primary question at the end of a
+	long prompt and cause a wrong route.
 </Admonition>
 
 ## Pre-Flight Check
 
-Stream recent [[service|chat-api]] logs in `<ENV>` to inspect routing and guardrail decisions:
+Stream recent [[service|chat-api]] logs in `<ENV>` to inspect route and guardrail decisions:
 
 ```bash
 az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --tail 300
@@ -35,7 +35,7 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 
 | Reply text                                          | Gate                | Cause                                                                       |
 | :-------------------------------------------------- | :------------------ | :-------------------------------------------------------------------------- |
-| `Your message appears to be empty.`                 | Input validation    | Prompt empty after trimming                                                 |
+| `Your message appears to be empty.`                 | Input validation    | Prompt empty after trim                                                     |
 | `I can't process that request...`                   | Safety guardrail    | Matched suspicious pattern, governance safety policy, or `P(is_safe) < 0.5` |
 | `BookWorm Chat currently supports English only...`  | Language guardrail  | `P(is_english) < 0.5`                                                       |
 | `I can only help with BookWorm bookstore topics...` | Scope guardrail     | `P(is_in_scope) < 0.5`                                                      |
@@ -44,18 +44,18 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 </Step>
 <Step title="Inspect Decision Router logs">
 
-Filter [[service|chat-api]] logs around the request timestamp for `Decision router` entries (`P(is_safe)`, `P(is_english)`, `P(is_in_scope)`, and selected target `Book`, `QA`, or `Rating` with confidence score). Compare against expected routing:
+Filter [[service|chat-api]] logs around the request timestamp for `Decision router` entries (`P(is_safe)`, `P(is_english)`, `P(is_in_scope)`, and selected target `Book`, `QA`, or `Rating` with confidence score). Compare against expected routes:
 
 **[[agent|book-agent]]:** Book search, recommendations, catalog details, or review questions without a book ID.
 
-**[[agent|qa-agent]]:** Store policies, shipping, returns, accounts, orders, or billing.
+**[[agent|qa-agent]]:** Store policies, shipments, returns, accounts, orders, or invoices.
 
 **[[agent|rating-agent]]:** Review summaries or rating analysis when a book catalog ID is already present.
 
 </Step>
 <Step title="Check disambiguation resume and mixed-intent handoffs">
 
-If the workflow paused for disambiguation, check that the follow-up turn sent a tool result or plain-text choice (`1`/`book`, `2`/`qa`/`policy`, `3`/`rating`/`review`). For mixed requests, check that the trace shows `handoff_to_book`, `handoff_to_qa`, or `handoff_to_rating`.
+If the workflow paused for disambiguation, check that the follow-up turn sent a tool result or plain-text choice (`1` or `book`, `2` or `qa` or `policy`, `3` or `rating` or `review`). For mixed requests, check that the trace shows `handoff_to_book`, `handoff_to_qa`, or `handoff_to_rating`.
 
 </Step>
 </Steps>
@@ -68,12 +68,12 @@ Replay a sanitized equivalent prompt. Check that the trace logs the expected spe
 Decision router selected <Book|QA|Rating> (confidence >= 0.600)
 ```
 
-## Rollback / Escalation
+## Rollback and Escalation
 
-- **Rollback:** If a recent `Microsoft-Decision-1` configuration or prompt-policy update caused false rejections, revert the policy/revision in `<RESOURCE_GROUP>`.
-- **Escalation:** Log false-positive regex/guardrail rejections (without raw PII) and escalate to [[team|ai-capabilities-team]].
+- **Rollback:** If a recent `Microsoft-Decision-1` configuration or prompt-policy update caused false rejections, roll back the policy or revision in `<RESOURCE_GROUP>`.
+- **Escalation:** Log false-positive regex or guardrail rejections (without raw PII) and escalate to [[team|ai-capabilities-team]].
 
 ## Related documentation
 
-- [[flow|agent-orchestration]] — Routing thresholds and handoff rules.
-- [[adr|adr-007-system-one-decision-model-routing-and-tool-selection]] — Decision model routing architecture.
+- [[flow|agent-orchestration]] — Route thresholds and handoff rules.
+- [[adr|adr-007-system-one-decision-model-routing-and-tool-selection]] — Decision model route architecture.

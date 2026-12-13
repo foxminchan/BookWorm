@@ -9,16 +9,16 @@ badges:
     textColor: green
 ---
 
-## When to Use & Blast Radius
+## When to Use and Blast Radius
 
-Use this runbook to deploy releases to `Development`, `Staging`, or `Production`. You can also shift revision traffic or roll back a broken release. Provisioning and production rollouts modify live Container Apps, identity bindings, and ingress routing.
+Use this runbook to deploy releases to `Development`, `Staging`, or `Production`. You can also shift revision traffic or roll back a broken release. Environment provisioning and production rollouts modify live Container Apps, identity binds, and ingress routes.
 
-<Admonition type="warning" title="Blast Radius & Deployment Tooling">
+<Admonition type="warning" title="Blast Radius and Deployment Tools">
 
-BookWorm deploys exclusively via `aspire deploy` or the CI/CD workflow (`apphost-cd.yml`). Do not
-use `azd up` or manual template deployments. In single-active-revision mode, deploying a new
-revision replaces live traffic immediately. Verify candidate revisions or enable multiple-revision
-mode before shifting production traffic.
+BookWorm deploys exclusively with `aspire deploy` or the CI and CD workflow (`apphost-cd.yml`). Do
+not use `azd up` or manual template deployments. In single-active-revision mode, a new revision
+replaces live traffic immediately. Check candidate revisions or enable multiple-revision mode before
+you shift production traffic.
 
 </Admonition>
 
@@ -26,9 +26,9 @@ mode before shifting production traffic.
 
 <MermaidFileLoader file="mermaids/001-azure-deployment-guide-diagram-1.mmd" />
 
-## Pre-Flight Verification
+## Pre-Flight Check
 
-Verify Azure authentication, target subscription, and current Container App health before deploying or shifting traffic:
+Before you deploy or shift traffic, check Azure authentication, target subscription, and current Container App health:
 
 ```bash
 az login
@@ -44,7 +44,7 @@ az resource list --resource-group "<RESOURCE_GROUP>" --resource-type "Microsoft.
 <Steps>
 <Step title="Export deployment environment variables (workstation deploys)">
 
-Set the target Azure context and external partner connection strings before running `aspire deploy`:
+Before you run `aspire deploy`, set the target Azure context and external partner connection strings:
 
 ```bash
 export Azure__SubscriptionId="<SUBSCRIPTION_ID>"
@@ -65,9 +65,9 @@ export Parameters__email_sender_name="BookWorm Support"
 
 </Step>
 
-<Step title="Deploy via Aspire CLI or dispatch GitHub Actions">
+<Step title="Deploy with Aspire CLI or dispatch GitHub Actions">
 
-Run `aspire deploy` for direct operator releases, or dispatch the CI/CD workflow for audited environment promotion:
+Run `aspire deploy` for direct operator releases, or dispatch the CI and CD workflow for audited environment promotion:
 
 ```bash
 # Option A: Direct CLI deploy
@@ -82,7 +82,7 @@ gh workflow run apphost-cd.yml \
 
 </Step>
 
-<Step title="Monitor CI/CD run status (if using GitHub Actions)">
+<Step title="Monitor CI and CD run status (if you use GitHub Actions)">
 
 Watch the active workflow run until all build, push, and Container App rollout steps complete:
 
@@ -93,7 +93,7 @@ gh run watch "<RUN_ID>"
 
 </Step>
 
-<Step title="Perform staged traffic shifting (optional blue/green)">
+<Step title="Shift staged traffic (optional blue and green)">
 
 Switch a target Container App to multiple-revision mode to split traffic between the previous and candidate revisions:
 
@@ -113,7 +113,7 @@ az containerapp ingress traffic set \
 
 <Step title="Promote candidate revision to 100% traffic">
 
-Once smoke tests and error rates remain clean, shift full traffic to the new revision:
+Once smoke tests and error rates stay clean, shift full traffic to the new revision:
 
 ```bash
 az containerapp ingress traffic set \
@@ -128,7 +128,7 @@ az containerapp ingress traffic set \
 
 ## Verification
 
-Verify all 16 application Container Apps report `Running` and the **API Gateway** serves HTTP `200`:
+Check that all 16 application Container Apps show `Running` and the **API Gateway** serves HTTP `200`:
 
 ```bash
 GATEWAY_FQDN=$(az containerapp show --name gateway --resource-group "<RESOURCE_GROUP>" --query "properties.configuration.ingress.fqdn" -o tsv)
@@ -152,9 +152,9 @@ catalog              Running   False
 HTTP/2 200
 ```
 
-## Rollback / Escape Hatch
+## Rollback or Escape Hatch
 
-If a release causes `5xx` spikes, probe failures, or broken journeys, shift 100% traffic back to the previous healthy revision. Alternatively, re-run the last known-good CI/CD commit:
+If a release causes `5xx` spikes, probe failures, or broken journeys, shift 100% traffic back to the previous healthy revision. Alternatively, rerun the last known-good CI and CD commit:
 
 ```bash
 # 1. List recent revisions to identify <PREVIOUS_REVISION>
@@ -176,12 +176,12 @@ To redeploy the previous release from GitHub Actions:
 gh workflow run apphost-cd.yml --ref "<PREVIOUS_TAG_OR_COMMIT>" -f environment="<ENV>" -f clear_cache=true
 ```
 
-<Accordion title="Non-Production Environment Cleanup & Common Deploy Failures">
+<Accordion title="Non-Production Environment Cleanup and Common Deploy Failures">
 
 <Admonition type="danger" title="Destructive Action">
 
-Deleting a resource group permanently destroys all Container Apps, databases, storage accounts,
-and logs inside it. Never run this against Production.
+If you delete a resource group, Azure permanently destroys all Container Apps, databases, storage
+accounts, and logs inside it. Never run this against Production.
 
 </Admonition>
 
@@ -189,11 +189,11 @@ and logs inside it. Never run this against Production.
 az group delete --name "<RESOURCE_GROUP>" --yes --no-wait
 ```
 
-| Symptom                                                         | Cause                                                             | Fix                                                                       |
-| :-------------------------------------------------------------- | :---------------------------------------------------------------- | :------------------------------------------------------------------------ |
-| Missing parameter error for `broker`, `vectordb`, or email      | Required environment variable is unset                            | Export all variables in Step 1 and re-run `aspire deploy`                 |
-| `AuthorizationFailed` during provisioning                       | Deploying identity lacks `User Access Administrator` or `Owner`   | Assign `Contributor` + `User Access Administrator` on `<SUBSCRIPTION_ID>` |
-| `403` or PostgreSQL token login errors right after first deploy | Newly assigned Entra ID RBAC roles take 5–10 minutes to propagate | Wait 10 minutes and restart the failing revision                          |
-| Unexpected resource drift                                       | Cached Aspire deployment state is stale                           | Re-run `aspire deploy` with `--clear-cache`                               |
+| Symptom                                                         | Cause                                                         | Fix                                                                       |
+| :-------------------------------------------------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------------ |
+| Missing parameter error for `broker`, `vectordb`, or email      | Required environment variable is unset                        | Export all variables in Step 1 and rerun `aspire deploy`                  |
+| `AuthorizationFailed` during provisioning                       | Deploy identity lacks `User Access Administrator` or `Owner`  | Assign `Contributor` + `User Access Administrator` on `<SUBSCRIPTION_ID>` |
+| `403` or PostgreSQL token login errors right after first deploy | Newly assigned Entra ID RBAC roles take 5–10 minutes to apply | Wait 10 minutes and restart the failing revision                          |
+| Unexpected resource drift                                       | Cached Aspire deployment state is stale                       | Rerun `aspire deploy` with `--clear-cache`                                |
 
 </Accordion>

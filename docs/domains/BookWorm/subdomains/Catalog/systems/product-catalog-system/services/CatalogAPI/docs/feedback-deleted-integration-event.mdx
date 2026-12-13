@@ -9,123 +9,35 @@ badges:
     textColor: green
 ---
 
-This reference defines the `FeedbackDeletedIntegrationEvent` Kafka integration contract for **Catalog API** (`BookWorm.Catalog`). **Rating API** (`BookWorm.Rating`) publishes this event after deleting a `Feedback` document from Azure Cosmos DB (`ratingdb`/`feedbacks`). **Catalog API** consumes it to remove that review's score from the book's `average_rating` and `total_reviews` projection in PostgreSQL (`catalogdb`).
+This reference defines how [[service|catalog-api]] consumes [[event|FeedbackDeletedIntegrationEvent]]. [[service|rating-api]] publishes this event after it deletes a [[entity|feedback]] document from Azure Cosmos DB. [[service|catalog-api]] consumes the event to subtract that rating from the book's `average_rating` and `total_reviews` projection in PostgreSQL.
 
 ## Overview
 
-| Property              | Value                                                                                                                                                          |
-| :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Owner (producer)**  | Reviews bounded context — **Rating API** (`src/Services/Rating/BookWorm.Rating`)                                                                               |
-| **Consumer**          | Catalog bounded context — **Catalog API** (`src/Services/Catalog/BookWorm.Catalog`)                                                                            |
-| **Source**            | `src/Services/Catalog/BookWorm.Catalog/IntegrationEvents/Events/FeedbackDeletedIntegrationEvent.cs`, `EventHandlers/FeedbackDeletedIntegrationEventHandler.cs` |
-| **Kafka topic**       | `bookworm.{env}.rating.feedback-delete` (`AppendPrefix = true`)                                                                                                |
-| **Message identity**  | `BookWorm.Contracts.FeedbackDeletedIntegrationEvent`                                                                                                           |
-| **Protocol / format** | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`), partitioned by `BookId` / `FeedbackId`                                           |
-| **Idempotency**       | Redis-backed `IIntegrationEventIdempotencyGuard` (24-hour TTL keyed by `Id` + `FeedbackDeletedIntegrationEventHandler`)                                        |
-| **Contract tests**    | Pact messaging tests in `BookWorm.Catalog.ContractTests` and `tests/pacts/` (`Catalog-Rating`, `Rating-Catalog`)                                               |
+| Property                | Value                                                                                                   |
+| :---------------------- | :------------------------------------------------------------------------------------------------------ |
+| **Owner (producer)**    | Reviews bounded context — [[service\|rating-api]]                                                       |
+| **Consumer**            | Catalog bounded context — [[service\|catalog-api]]                                                      |
+| **Kafka topic**         | [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]]                                            |
+| **Message identity**    | `BookWorm.Contracts.FeedbackDeletedIntegrationEvent`                                                    |
+| **Protocol and format** | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`), partitioned by `BookId` |
+| **Idempotency**         | Redis 24-hour TTL keyed by `id`                                                                         |
+| **Contract tests**      | Pact messaging tests (`Catalog-Rating`, `Rating-Catalog`)                                               |
 
 ## Parameters and fields
 
-| Name         | Type   | Required | Default   | Constraints                       | Description                                                                  |
-| :----------- | :----- | :------- | :-------- | :-------------------------------- | :--------------------------------------------------------------------------- |
-| `Id`         | `Guid` | Yes      | Generated | Inherited from `IntegrationEvent` | Unique event identifier used as the Redis idempotency key                    |
-| `BookId`     | `Guid` | Yes      | —         | Non-empty UUID                    | Target Catalog book identifier to adjust                                     |
-| `Rating`     | `int`  | Yes      | —         | `1`-`5`                           | Original star rating of the deleted feedback removed via `Book.RemoveRating` |
-| `FeedbackId` | `Guid` | Yes      | —         | Non-empty UUID                    | Identifier of the deleted Cosmos DB feedback record for traceability         |
+| Name         | Type     | Required | Default   | Constraints | Description                                               |
+| :----------- | :------- | :------- | :-------- | :---------- | :-------------------------------------------------------- |
+| `id`         | `string` | Yes      | Generated | UUIDv7      | Unique event identifier used as the Redis idempotency key |
+| `bookId`     | `string` | Yes      | —         | Valid UUID  | Target Catalog book identifier to adjust                  |
+| `rating`     | `int`    | Yes      | —         | `1` to `5`  | Original star rating of the deleted feedback              |
+| `feedbackId` | `string` | Yes      | —         | Valid UUID  | Identifier of the deleted Cosmos DB feedback record       |
 
 ## Processing and error behavior
 
-| Condition                                | Handler behavior                                                                                                                                                             | Recovery / downstream effect                                                                                        |
-| :--------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| **Book exists (`TotalReviews > 1`)**     | Calls `book.RemoveRating(@event.Rating)` (`((AverageRating * TotalReviews) - rating) / (TotalReviews - 1)`, `TotalReviews--`) and commits via `UnitOfWork.SaveEntitiesAsync` | Updates `catalogdb` summary and invalidates cached book entry                                                       |
-| **Book exists (`TotalReviews <= 1`)**    | `book.RemoveRating` resets `AverageRating = 0` and `TotalReviews = 0` and commits                                                                                            | Prevents divide-by-zero or negative review counts                                                                   |
-| **Book missing (`book is null`)**        | Returns without writing or publishing any compensation event                                                                                                                 | Safe no-op. No local rating projection exists to adjust                                                             |
-| **Duplicate event within 24 hours**      | `IIntegrationEventIdempotencyGuard` skips re-execution for the same `@event.Id`                                                                                              | Prevents double-decrementing `TotalReviews` on Kafka redelivery                                                     |
-| **Transient DB or infrastructure error** | Exception propagates to Wolverine                                                                                                                                            | Wolverine retries (`50ms / 250ms / 1s` with full jitter), then routes to `bookworm.{env}.catalog.dead-letter-queue` |
-
-## Examples
-
-### Contract record (`FeedbackDeletedIntegrationEvent.cs`)
-
-<CodeGroup>
-
-```csharp
-using BookWorm.Constants.Aspire;
-using Wolverine.Attributes;
-
-namespace BookWorm.Contracts;
-
-[IntegrationMessageOwner(ServiceName = Services.Rating, TopicName = "feedback-delete")]
-[MessageIdentity("BookWorm.Contracts.FeedbackDeletedIntegrationEvent")]
-public sealed record FeedbackDeletedIntegrationEvent(Guid BookId, int Rating, Guid FeedbackId)
-    : IntegrationEvent;
-```
-
-</CodeGroup>
-
-### Catalog consumer handler (`FeedbackDeletedIntegrationEventHandler.cs`)
-
-<CodeGroup>
-
-```csharp
-using BookWorm.Chassis.EventBus.Idempotency;
-using BookWorm.Contracts;
-using Wolverine.Attributes;
-
-namespace BookWorm.Catalog.IntegrationEvents.EventHandlers;
-
-internal sealed class FeedbackDeletedIntegrationEventHandler(
-    IBookRepository repository,
-    IIntegrationEventIdempotencyGuard? idempotencyGuard = null
-)
-{
-    [WolverineHandler]
-    public async Task Handle(
-        FeedbackDeletedIntegrationEvent @event,
-        CancellationToken cancellationToken
-    )
-    {
-        await idempotencyGuard.ExecuteAsync(
-            @event.Id,
-            nameof(FeedbackDeletedIntegrationEventHandler),
-            async ct =>
-            {
-                var book = await repository.GetByIdAsync(@event.BookId, ct);
-
-                if (book is null)
-                {
-                    return;
-                }
-
-                book.RemoveRating(@event.Rating);
-
-                await repository.UnitOfWork.SaveEntitiesAsync(ct);
-            },
-            cancellationToken: cancellationToken
-        );
-    }
-}
-```
-
-</CodeGroup>
-
-### Example JSON payload
-
-<CodeGroup>
-
-```json
-{
-	"id": "0193f1a2-7b4c-7d8e-9f01-23456789abce",
-	"bookId": "0193f1a2-1111-7d8e-9f01-234567890001",
-	"rating": 4,
-	"feedbackId": "0193f1a2-2222-7d8e-9f01-234567890002"
-}
-```
-
-</CodeGroup>
-
-## Related documentation
-
-- Catalog feedback-created contract reference — Companion contract for new feedback and missing-book compensation.
-- [[flow|feedback-publication]] — End-to-end Reviews-to-Catalog projection design.
-- How to resolve a Catalog rating summary mismatch — Operational runbook for rating drift and Cosmos DB reconciliation.
+| Condition                                | Consumer behavior                                                                   | Recovery or downstream effect                                                               |
+| :--------------------------------------- | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| **Book exists (`totalReviews > 1`)**     | [[service\|catalog-api]] subtracts `rating` from the book summary and saves         | [[service\|catalog-api]] commits the updated summary and clears the cached book entry       |
+| **Book exists (`totalReviews <= 1`)**    | [[service\|catalog-api]] resets `averageRating` to `0` and `totalReviews` to `0`    | Prevents division by zero or negative review counts                                         |
+| **Book missing**                         | [[service\|catalog-api]] returns without writing or publishing a compensation event | Safe no-op. No local rating projection exists to adjust                                     |
+| **Duplicate event within 24 hours**      | The Redis idempotency guard skips reprocessing for the same `id`                    | Prevents double-decrementing `totalReviews` on Kafka redelivery                             |
+| **Transient DB or infrastructure error** | Wolverine retries (`50ms`, `250ms`, `1s` with full jitter)                          | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] |

@@ -46,13 +46,13 @@ badges:
 
 ## Responsibility & Boundary
 
-Commerce App is the authenticated transactional Next.js zone in BookWorm's multi-zone web platform. Mounted at explicit checkout and account routes behind the unified API Gateway, it owns shopping basket editing and shipping address updates. It also owns checkout order submission and customer order tracking. It shares the origin-scoped customer session established by [[service|storefront-app]] via [[service|oauth-api]] and redirects unauthenticated visitors back to Storefront sign-in. It never owns public catalog discovery or staff administration.
+Commerce App is the authenticated transactional Next.js zone in BookWorm's multi-zone web platform. Mounted at explicit checkout and account routes behind the unified API Gateway, it owns shopping basket editing and shipping address updates. It also owns checkout order submission and customer order tracking. It shares the origin-scoped customer session established by [[service|storefront-app]] through [[service|oauth-api]] and redirects unauthenticated visitors back to Storefront sign-in. It never owns public catalog discovery or staff administration.
 
 ## Service Profile
 
 | Property                         | Value                                                                                                                                            |
 | :------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain**     | [[domain\|shopping]] (also spans [[domain\|ordering]])                                                                                           |
+| **Bounded Context or Domain**    | [[domain\|shopping]] (also spans [[domain\|ordering]])                                                                                           |
 | **Owner Team**                   | [[team\|commerce-fulfillment-team]]                                                                                                              |
 | **Target Audience**              | Authenticated `customer` users                                                                                                                   |
 | **Rendering & Hosting Mode**     | Next.js App Router on internal Container Apps ingress behind the API Gateway (dynamic uncached rendering, noindex)                               |
@@ -60,7 +60,7 @@ Commerce App is the authenticated transactional Next.js zone in BookWorm's multi
 | **Consumed Backend Services**    | [[service\|basket-api]], [[service\|order-api]], [[service\|oauth-api]]                                                                          |
 
 :::note
-Commerce App also fetches per-order lifecycle history from [[service|order-api]]. Because that history query is not currently modeled as an EventCatalog query resource, it is omitted from the message table below.
+Commerce App also gets per-order lifecycle history from [[service|order-api]]. Because EventCatalog does not currently model that history query as a query resource, the message table below omits it.
 :::
 
 ## Contracts & Dependencies

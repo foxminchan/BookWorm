@@ -1,22 +1,23 @@
 ---
-createdAt: 2026-11-23
+createdAt: 2026-12-12
 badges:
-  - content: Initial release
-    backgroundColor: green
-    textColor: green
   - content: Architecture change
     backgroundColor: blue
     textColor: blue
 ---
 
-### 2026-11-23 — Vector Batch Resilience Hardening
+### 2026-12-12 — Confluent Avro and Schema Registry Migration
 
-- Hardened vector batch processing and client resilience in commit `9412e794d`.
+- Switched Kafka trigger consumption from CloudEvents JSON to binary Confluent Avro (`application/avro`), native Kafka headers, and Confluent Schema Registry under `TopicName` subjects ([[adr|adr-bw-027-avro-schema-registry-centralized-contracts]]).
 
-### 2026-11-20 — Batch Execution Optimization
+### 2026-11-23 — Vector Batch Resilience Improvements
 
-- Optimized pending vector batch processing and query execution in commit `92f2074db`.
+- Commit `9412e794d` improved vector batch resilience and client retry behavior.
+
+### 2026-11-20 — Batch Run Optimization
+
+- Commit `92f2074db` improved pending vector batch processing and query speed.
 
 ### 2026-10-05 — Initial Azure Functions Vector Ingestion Worker
 
-- Introduced `[[service|catalog-ingestion]]` as a dedicated Kafka-triggered Azure Functions worker consuming `[[event|ProcessVectorBatchIntegrationEvent]]` to synchronize `[[container|catalog-database]]` book mutations into `[[container|catalog-vector]]` in commit `ec6d56cb0`.
+- Commit `ec6d56cb0` introduced `[[service|catalog-ingestion]]` as a dedicated Kafka-triggered Azure Functions worker that consumes `[[event|ProcessVectorBatchIntegrationEvent]]` to synchronize `[[container|catalog-database]]` book mutations into `[[container|catalog-vector]]`.

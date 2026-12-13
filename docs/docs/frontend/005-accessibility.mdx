@@ -12,43 +12,43 @@ badges:
     textColor: blue
 ---
 
-## Purpose & Scope
+## Purpose and scope
 
-This reference defines the UI governance model, shared component system, theming standards, and responsive design rules for **Storefront**, **Commerce**, and **Backoffice**. It ensures visual consistency, accessible interaction patterns, and long-term maintainability across customer and staff experiences.
+This reference defines the UI governance model, shared component system, theme standards, and responsive design rules for **Storefront**, **Commerce**, and **Backoffice**. It makes sure visual consistency, accessible interaction patterns, and long-term maintainability hold across customer and staff experiences.
 
-## Architectural Principles & Rules
+## Architectural principles and rules
 
-- **Headless accessible primitives first:** Build interactive controls (dialogs, menus, popovers, selects, tabs) on shared headless primitives. Those primitives provide standard ARIA roles, keyboard navigation, focus trapping, and focus restoration.
-- **Token-driven styling:** Centralized design tokens govern colors, typography, spacing, and elevation instead of ad-hoc values. Tokens maintain WCAG-compliant contrast ratios across themes.
+- **Headless accessible primitives first:** Build interactive controls (dialogs, menus, popovers, selects, tabs) on shared headless primitives. Those primitives give standard ARIA roles, keyboard navigation, focus traps, and focus restoration.
+- **Token-driven styles:** Centralized design tokens govern colors, typography, space, and elevation instead of ad-hoc values. Tokens maintain WCAG-compliant contrast ratios across themes.
 - **Shared customer chrome:** **Storefront** and **Commerce** share a unified navigation shell (header, footer, mobile bottom bar, basket indicator, and cross-zone links). Shoppers keep consistent chrome across microfrontend boundaries.
-- **Mobile-first responsive discipline:** Customer surfaces prioritize touch-friendly targets, responsive grids, and layouts readable up to 200% zoom without horizontal overflow. **Backoffice** optimizes for dense data tables with horizontal scrolling and clear hierarchy.
-- **Internationalization readiness:** User-facing formatting (currency, dates, numbers) uses centralized locale-aware utilities instead of string concatenation. Layouts avoid fixed pixel widths that break under translated text expansion.
+- **Mobile-first responsive discipline:** Customer surfaces prioritize touch-friendly targets, responsive grids, and layouts readable up to 200% zoom without horizontal overflow. **Backoffice** optimizes for dense data tables with horizontal scroll and clear hierarchy.
+- **Internationalization readiness:** User-facing formatters (currency, dates, numbers) use centralized locale-aware utilities instead of string concatenation. Layouts avoid fixed pixel widths that break under translated text expansion.
 
 <Admonition type="tip" title="Governance Rule for New UI Components">
 	Never hand-roll custom modal dialogs, dropdowns, or form controls inside an application feature
-	slice. Extend or compose the shared UI primitive library so keyboard, focus, and contrast
-	guarantees apply uniformly.
+	slice. Extend or compose the shared UI primitive library so keyboard, focus, and contrast rules
+	apply uniformly.
 </Admonition>
 
-## Patterns & Boundaries
+## Patterns and boundaries
 
-| Concern / Surface        | Architectural Approach                                                                            | Responsibility Boundary                                                              | Key Trade-off                                                                                |
+| Concern or surface       | Architectural Approach                                                                            | Responsibility Boundary                                                              | Key Trade-off                                                                                |
 | :----------------------- | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------- |
-| **Shared UI Primitives** | Centralized component library wrapping accessible headless primitives and utility tokens          | Domain UI layer owns reusable primitives. Feature slices own domain composition.     | Changes to core primitives affect all three surfaces and require cross-app regression checks |
-| **Customer Shell**       | Shared header, footer, mobile navigation, and basket badge across **Storefront** and **Commerce** | Domain shell layer owns chrome. **Storefront** and **Commerce** inject page content. | Couples customer shell releases across both customer zones                                   |
-| **Theming & Contrast**   | Semantic design tokens for surfaces, text, borders, and status states                             | Design tokens enforce 4.5:1 normal text and 3:1 UI/large text contrast               | Restricts arbitrary one-off colors in feature components                                     |
-| **Validation & Forms**   | Schema-driven form validation paired with explicit field labels and error associations            | Shared validation layer owns schemas. Feature slices own form layout.                | Adds upfront schema definition before rendering forms                                        |
+| **Shared UI primitives** | Centralized component library that wraps accessible headless primitives and utility tokens        | Domain UI layer owns reusable primitives. Feature slices own domain composition.     | Changes to core primitives affect all three surfaces and require cross-app regression checks |
+| **Customer shell**       | Shared header, footer, mobile navigation, and basket badge across **Storefront** and **Commerce** | Domain shell layer owns chrome. **Storefront** and **Commerce** inject page content. | Couples customer shell releases across both customer zones                                   |
+| **Themes and contrast**  | Semantic design tokens for surfaces, text, borders, and status states                             | Design tokens enforce 4.5:1 normal text and 3:1 UI or large text contrast.           | Restricts arbitrary one-off colors in feature components                                     |
+| **Validation and forms** | Schema-driven form validation paired with explicit field labels and error associations            | Shared validation layer owns schemas. Feature slices own form layout.                | Adds upfront schema definition before forms render                                           |
 
-<Accordion title="Responsive & Localization Guardrails">
+<Accordion title="Responsive and Localization Guardrails">
 
-- **Touch & Viewport:** Interactive controls maintain minimum touch target sizing on mobile viewports, and **Storefront** provides dedicated bottom navigation for thumb-friendly browsing.
-- **Text Expansion & Zoom:** Layouts use flexible containers and relative units so content reflows cleanly at mobile widths and 200% browser zoom.
-- **Locale-Safe Formatting:** Shared utilities encapsulate price, date, and order-status formatting to simplify future multi-locale expansion.
+- **Touch and viewport:** Interactive controls maintain minimum touch target size on mobile viewports. **Storefront** provides dedicated bottom navigation for thumb-friendly use.
+- **Text expansion and zoom:** Layouts use flexible containers and relative units so content reflows cleanly at mobile widths and 200% browser zoom.
+- **Locale-safe formatters:** Shared utilities encapsulate price, date, and order-status formatters to simplify future multi-locale expansion.
 
 </Accordion>
 
-## Quality & Operational Impact
+## Quality and operational impact
 
-- **Visual Continuity:** Customers move between **Storefront** discovery and **Commerce** checkout with identical chrome and interaction behavior.
-- **Engineering Velocity:** Teams compose pre-verified, accessible building blocks instead of rebuilding dialogs, tables, and form controls per surface.
-- **Inclusive Compliance:** Tokenized contrast and headless primitives eliminate entire classes of keyboard and screen-reader defects at authoring time.
+- **Visual continuity:** Customers move between **Storefront** discovery and **Commerce** checkout with identical chrome and interaction behavior.
+- **Engineering velocity:** Teams compose checked, accessible building blocks instead of custom dialogs, tables, and form controls per surface.
+- **Inclusive compliance:** Tokenized contrast and headless primitives eliminate entire classes of keyboard and screen-reader defects at author time.

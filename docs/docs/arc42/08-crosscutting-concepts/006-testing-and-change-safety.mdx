@@ -11,7 +11,7 @@ badges:
 
 ## Purpose and Scope
 
-Testing and change safety establish evidence that code, contracts, policies, data effects, and user journeys remain acceptable from development through release. These rules apply to shared foundations and every frontend, API, worker, event, integration, and AI boundary.
+Tests and change safety give evidence that code, contracts, policies, data effects, and user journeys stay acceptable from development through release. These rules apply to shared foundations and every frontend, API, worker, event, integration, and AI boundary.
 
 ## Visual Reference
 
@@ -34,14 +34,14 @@ Testing and change safety establish evidence that code, contracts, policies, dat
 	and rollout risks require targeted tests or a documented human release gate.
 </Admonition>
 
-## Mechanism / How It Works
+## Mechanism and How It Works
 
 | Layer        | Primary Evidence                                                                                 |
 | :----------- | :----------------------------------------------------------------------------------------------- |
 | Unit         | Domain rules, validation, state transitions, pure transformations, and failure classification    |
 | Component    | UI behavior, endpoint behavior, handler behavior, policy decisions, and data access boundaries   |
 | Integration  | Real interactions among a host and its database, broker, cache, identity, or external dependency |
-| Contract     | Consumer/provider compatibility for HTTP, RPC, events, AI tools, and message envelopes           |
+| Contract     | Consumer and provider compatibility for HTTP, RPC, events, AI tools, and message envelopes       |
 | End-to-end   | Critical journeys across frontends, gateways, capabilities, and asynchronous completion          |
 | Architecture | Dependency direction, domain isolation, forbidden references, and infrastructure conventions     |
 
@@ -49,7 +49,7 @@ Testing and change safety establish evidence that code, contracts, policies, dat
 
 <Steps>
 	<Step title="Local evidence">
-		Run focused tests and formatting or static analysis while code is still under development.
+		Run focused tests and format or static analysis checks while code is under development.
 	</Step>
 	<Step title="Change evidence">
 		Run the relevant unit, contract, architecture, integration, and user-flow tests for the changed
@@ -60,35 +60,34 @@ Testing and change safety establish evidence that code, contracts, policies, dat
 		deployment.
 	</Step>
 	<Step title="Controlled rollout">
-		Deploy incrementally, observe health and business signals, and retain the previous reversible
-		artifact.
+		Deploy in steps, observe health and business signals, and keep the previous reversible artifact.
 	</Step>
 	<Step title="Decision and rollback">
-		Promote when agreed criteria hold. Halt or roll back when a breach occurs or you cannot verify
-		the outcome.
+		When agreed criteria hold, promote the release. When a breach occurs or you cannot verify the
+		outcome, halt or roll back.
 	</Step>
 </Steps>
 
 ## Rollout and Rollback Criteria
 
-| Concern              | Promote When                                                   | Roll Back or Halt When                                                    |
-| :------------------- | :------------------------------------------------------------- | :------------------------------------------------------------------------ |
-| Availability         | Readiness and liveness remain stable at the approved threshold | Health probes fail or traffic sheds unexpectedly                          |
-| Latency and errors   | Error and latency budgets remain within release limits         | Sustained breaches correlate with the change                              |
-| Contracts            | Consumers pass compatibility tests and replay remains safe     | Additive or breaking incompatibility appears                              |
-| Privacy and security | Policy tests pass with no leaked secrets or PII                | Unauthorized access, PII exposure, or policy bypass occurs                |
-| Business outcome     | Authoritative state and key journeys complete correctly        | Reconciliation gaps, duplicate side effects, or incorrect outcomes appear |
+| Concern              | Promote When                                                 | Roll Back or Halt When                                                    |
+| :------------------- | :----------------------------------------------------------- | :------------------------------------------------------------------------ |
+| Availability         | Readiness and liveness stay stable at the approved threshold | Health probes fail or traffic sheds unexpectedly                          |
+| Latency and errors   | Error and latency budgets stay within release limits         | Sustained breaches correlate with the change                              |
+| Contracts            | Consumers pass compatibility tests and replay stays safe     | Additive or breaking incompatibility appears                              |
+| Privacy and security | Policy tests pass with no leaked secrets or PII              | Unauthorized access, PII exposure, or policy bypass occurs                |
+| Business outcome     | Authoritative state and key journeys complete correctly      | Reconciliation gaps, duplicate side effects, or incorrect outcomes appear |
 
 ## Verification and Governance
 
 - Map each shared library or boundary change to its owning test layer and contract.
 - Keep known gaps explicit and prioritize them with release risk.
 - Review failed, flaky, or skipped tests as release evidence, not merely CI noise.
-- Retain rollback evidence and operational criteria with every promoted release.
+- Keep rollback evidence and operational criteria with every promoted release.
 
 ## Related Documentation
 
-- [[doc|development/005-testing]] — Test commands and focused execution.
+- [[doc|development/005-testing]] — Test commands and focused runs.
 - [[doc|development/008-testing-matrix]] — Framework and coverage details.
 - [[doc|development/006-pull-request-process]] — Pull-request and review requirements.
 - [[doc|operational/008-cicd-security-and-automation]] — CI/CD quality gates, SAST, supply-chain security, and repository automation.

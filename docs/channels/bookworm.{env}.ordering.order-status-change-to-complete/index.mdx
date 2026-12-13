@@ -33,41 +33,41 @@ protocols:
   - kafka
 ---
 
-## Purpose & Scope
+## Purpose and Scope
 
-This topic transports order completion events published by [[service|order-api]] when an order transitions from `New` to `Completed`. [[service|order-orchestration]] consumes these events to advance the order saga and dispatch a completion email command to [[channel|bookworm.&#123;env&#125;.finance.complete-order]]. This event reports order status only and does not confirm email delivery.
+This topic transports order completion events published by [[service|order-api]] when an order transitions from `New` to `Completed`. [[service|order-orchestration]] consumes these events to advance the order saga and send a completion email command to [[channel|bookworm.&#123;env&#125;.finance.complete-order]]. This event notifies of order status only and does not guarantee email delivery.
 
 :::note
-In current payloads, the `basketId` field carries the buyer identifier rather than an independent Basket service record identifier.
+In current payloads, the `basketId` field carries the buyer identifier instead of an independent Basket service record identifier.
 :::
 
 ## Channel Specification
 
-| Property                               | Value                                                                        |
-| :------------------------------------- | :--------------------------------------------------------------------------- |
-| **Bounded Context / Owner**            | [[domain\|ordering]] / [[team\|commerce-fulfillment-team]]                   |
-| **Channel Type**                       | Topic                                                                        |
-| **Address Pattern**                    | `bookworm.{env}.ordering.order-status-change-to-complete`                    |
-| **Parameters**                         | `env` (`development`, `staging`, `production`, default: `development`)       |
-| **Protocol & Envelope Format**         | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`) |
-| **Partition Key & Ordering Guarantee** | Keyed by `orderId`. Preserves per-order event ordering within a partition    |
-| **Delivery Semantics**                 | At-least-once                                                                |
-| **Dead-Letter Channel**                | None (direct worker consumption by [[service\|order-orchestration]])         |
+| Property                                 | Value                                                                          |
+| :--------------------------------------- | :----------------------------------------------------------------------------- |
+| **Bounded Context and Owner**            | [[domain\|ordering]] and [[team\|commerce-fulfillment-team]]                   |
+| **Channel Type**                         | Topic                                                                          |
+| **Address Pattern**                      | `bookworm.{env}.ordering.order-status-change-to-complete`                      |
+| **Parameters**                           | `env` (`development`, `staging`, `production`, default: `development`)         |
+| **Protocol and Envelope Format**         | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`) |
+| **Partition Key and Ordering Guarantee** | Keyed by `orderId`. Keeps per-order event order within a partition             |
+| **Delivery Semantics**                   | At-least-once                                                                  |
+| **Dead-Letter Channel**                  | None (direct worker consumption by [[service\|order-orchestration]])           |
 
-## Messages & Participants
+## Messages and Participants
 
-| Message                                                 | Type  | Producer               | Consumer(s)                      | Consumer Group               |
+| Message                                                 | Type  | Producer               | Consumers                        | Consumer Group               |
 | :------------------------------------------------------ | :---- | :--------------------- | :------------------------------- | :--------------------------- |
 | [[event\|OrderStatusChangedToCompleteIntegrationEvent]] | Event | [[service\|order-api]] | [[service\|order-orchestration]] | Finance orchestration worker |
 
-## Ordering, Retries & Failure Handling
+## Ordering, Retries, and Failure Handling
 
-- **Partition-key ordering:** Keying by `orderId` serializes completion events per order within a partition.
-- **Transient retries:** [[service|order-orchestration]] applies bounded retry/backoff on transient orchestration host or state faults.
-- **Poison & failure posture:** Direct worker consumption has no dedicated service DLQ. Inspect Finance worker logs and saga state before replaying or resetting offsets.
+- **Partition-key order:** Producers use `orderId` as the partition key to serialize completion events per order within a partition.
+- **Transient retries:** [[service|order-orchestration]] applies bounded retry and backoff on transient orchestration host or state faults.
+- **Poison and failure posture:** Direct worker consumption has no dedicated service DLQ. Inspect Finance worker logs and saga state before you replay or reset offsets.
 - **Consumer idempotency:** Completed orchestration instances ignore late or duplicate completion events.
 
-## Channel Details & Visualization
+## Channel Details and Visualization
 
 <ChannelInformation />
 

@@ -23,12 +23,12 @@ The priorities describe the current architectural baseline. Numerical service ta
 | **2**    | **Interoperability** | One area communicates with another through a documented, compatible interface.                                         | Clear responsibility and safe independent changes          | Contract tests and compatibility checks               | `QS-03`            |
 | **3**    | **Deployability**    | A compatible change can be released without unnecessarily releasing unrelated areas.                                   | Independent releases and lower coordination cost           | Automated builds, tests, and deployment checks        | `QS-04`            |
 | **4**    | **Modifiability**    | A business rule changes within its owning area without changing another area's records or rules.                       | Localized changes and bounded responsibility               | Data separation and architecture checks               | `QS-05`, `QS-17`   |
-| **5**    | **Operability**      | Failed work is traceable to the responsible area and does not appear to reverse accepted business results.             | Faster diagnosis and clear incident ownership              | Execution history, traces, and failed-message records | `QS-06`            |
+| **5**    | **Operability**      | Engineers trace failed work to the responsible area. Failures do not reverse accepted business results.                | Faster diagnosis and clear incident ownership              | Execution history, traces, and failed-message records | `QS-06`            |
 
 ## Governing trade-offs
 
-- **Correctness over convenience:** Checkout never trusts client-supplied book prices or bypasses **Catalog** validation to reduce latency.
-- **Explicit contracts over shared state:** Separate persistence across **Catalog**, **Shopping**, **Ordering**, **Reviews**, **Conversational**, and **Platform** adds contract maintenance overhead. However, it keeps dependencies visible and independently testable.
+- **Correctness over convenience:** Checkout never trusts client-supplied book prices or skips **Catalog** validation to reduce latency.
+- **Explicit contracts over shared state:** Separate persistence across **Catalog**, **Shopping**, **Ordering**, **Reviews**, **Conversational**, and **Platform** adds contract maintenance work. However, it keeps dependencies visible and independently testable.
 - **Delivery state is not business completion:** A failed scheduled job or email does not, by itself, change an accepted order.
 - **Current verification gap:** Unit, contract, architecture, and frontend checks exist. Backend integration test coverage is still incomplete.
 

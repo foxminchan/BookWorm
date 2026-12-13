@@ -9,15 +9,15 @@ badges:
     textColor: red
 ---
 
-## When to Use & Blast Radius
+## When to Use and Blast Radius
 
-Use this runbook first during any live service degradation, failed checkout, search staleness, or authentication outage. Each triage command runs in read-only mode. Mitigation commands (restarting revisions or modifying RBAC) affect live traffic for the targeted `<APP_NAME>`.
+Use this runbook first during any live service degradation, failed checkout, search staleness, or authentication outage. Each triage command runs in read-only mode. Mitigation commands (revision restarts or RBAC changes) affect live traffic for the targeted `<APP_NAME>`.
 
-<Admonition type="warning" title="Production Verification Note">
+<Admonition type="warning" title="Production Health Check Note">
 
 In `Staging` and `Production`, internal `/health` and `/alive` routes are not exposed externally.
-Verify service health using Container App revision status, platform system logs, and **API
-Gateway** HTTP responses.
+Check service health with Container App revision status, platform system logs, and **API Gateway**
+HTTP responses.
 
 </Admonition>
 
@@ -25,7 +25,7 @@ Gateway** HTTP responses.
 
 <MermaidFileLoader file="mermaids/003-incident-response-and-runbooks-diagram-1.mmd" />
 
-## Pre-Flight Verification
+## Pre-Flight Check
 
 Set the active Azure subscription and list all Container Apps in `<RESOURCE_GROUP>` to identify unhealthy workloads:
 
@@ -40,7 +40,7 @@ az containerapp list --resource-group "<RESOURCE_GROUP>" \
 <Steps>
 <Step title="Inspect revision health and replica counts">
 
-Verify whether the active revision of `<APP_NAME>` is `Healthy` or stuck in `Activating` / `Failed`:
+Check whether the active revision of `<APP_NAME>` is `Healthy` or stuck in `Activating` or `Failed`:
 
 ```bash
 az containerapp revision list --name "<APP_NAME>" --resource-group "<RESOURCE_GROUP>" \
@@ -63,7 +63,7 @@ az containerapp logs show --name "<APP_NAME>" --resource-group "<RESOURCE_GROUP>
 
 <Step title="Inspect Message Broker dead-letter queue activity">
 
-Verify whether **Ordering Service**, **Basket Service**, **Notification Service**, or **Finance Orchestrator** are routing poison messages to native dead-letter queues (`bookworm.<ENV>.<SERVICE>.dead-letter-queue`):
+Check whether **Ordering Service**, **Basket Service**, **Notification Service**, or **Finance Orchestrator** route poison messages to native dead-letter queues (`bookworm.<ENV>.<SERVICE>.dead-letter-queue`):
 
 ```bash
 WORKSPACE_ID=$(az monitor log-analytics workspace list --resource-group "<RESOURCE_GROUP>" --query "[0].customerId" -o tsv)
@@ -76,7 +76,7 @@ az monitor log-analytics query --workspace "${WORKSPACE_ID}" \
 
 <Step title="Restart a stalled revision or roll back">
 
-Restart the active revision if the container deadlocks or recovers from a transient dependency or RBAC propagation delay. If a recent release caused the regression, roll back immediately via [[doc|operational/001-azure-deployment-guide]].
+If the container deadlocks or recovers from a transient dependency or RBAC propagation delay, restart the active revision. If a recent release caused the regression, roll back immediately with [[doc|operational/001-azure-deployment-guide]].
 
 ```bash
 az containerapp revision restart \
@@ -89,7 +89,7 @@ az containerapp revision restart \
 
 <Step title="Consult Azure SRE Agent for automated root-cause correlation">
 
-If you attach an **Azure SRE Agent** to `<RESOURCE_GROUP>`, inspect its active investigation threads first. Correlate Container Apps revision failures, Application Insights exceptions, and recent deployments before applying manual fixes:
+If you attach an **Azure SRE Agent** to `<RESOURCE_GROUP>`, inspect its active investigation threads first. Correlate Container Apps revision failures, Application Insights exceptions, and recent deployments before you apply manual fixes:
 
 ```bash
 # Retrieve the Azure SRE Agent endpoint and list recent investigation threads
@@ -100,7 +100,7 @@ SRE_TOKEN=$(az account get-access-token --resource https://azuresre.dev --query 
 curl -s -H "Authorization: Bearer ${SRE_TOKEN}" "${SRE_ENDPOINT}/api/v1/threads"
 ```
 
-Review any proposed mitigation, such as scaling overrides or revision restarts, in the Azure Portal under your **SRE Agent** resource. Approve execution in **Review** mode, or use the `az sre` CLI extension (`az sre --help`).
+Review any proposed mitigation, such as scale overrides or revision restarts, in the Azure Portal under your **SRE Agent** resource. Approve execution in **Review** mode, or use the `az sre` CLI extension (`az sre --help`).
 
 </Step>
 
@@ -110,9 +110,9 @@ Review any proposed mitigation, such as scaling overrides or revision restarts, 
 
 <Accordion title="Playbook 1: Container App Startup or Image Pull Failure">
 
-**Symptoms:** Revision stuck in `Activating`/`Failed`, `ImagePullFailed`, or crash loop.
+**Symptoms:** Revision stuck in `Activating` or `Failed`, `ImagePullFailed`, or crash loop.
 
-1. Verify the Container Apps environment Managed Identity holds `AcrPull` on `<ACR_NAME>`:
+1. Check that the Container Apps environment Managed Identity holds `AcrPull` on `<ACR_NAME>`:
 
 ```bash
 ACR_ID=$(az acr show --name "<ACR_NAME>" --resource-group "<RESOURCE_GROUP>" --query id -o tsv)
@@ -120,21 +120,21 @@ az role assignment list --scope "${ACR_ID}" \
  --query "[?roleDefinitionName=='AcrPull'].{Principal:principalId, Role:roleDefinitionName}" -o table
 ```
 
-2. Verify the target image tag exists in `<ACR_NAME>`:
+2. Check that the target image tag exists in `<ACR_NAME>`:
 
 ```bash
 az acr repository show-tags --name "<ACR_NAME>" --repository "<APP_NAME>" --orderby time_desc -o table
 ```
 
-3. Inspect console logs for missing external parameters (Message Broker, Vector Database, or SMTP relay), then redeploy via `aspire deploy --environment "<ENV>"`.
+3. Inspect console logs for missing external parameters (Message Broker, Vector Database, or SMTP relay), then redeploy with `aspire deploy --environment "<ENV>"`.
 
 </Accordion>
 
-<Accordion title="Playbook 2: Passwordless Auth & Entra RBAC Failure (401/403, Token Login Errors)">
+<Accordion title="Playbook 2: Passwordless Auth and Entra RBAC Failure (401 or 403, Token Login Errors)">
 
-**Symptoms:** PostgreSQL token login failure, Redis `NOAUTH`/`NOPERM`, or `403 Forbidden` on Cosmos DB, Blob Storage, or Microsoft Foundry. Never re-enable static passwords or shared keys as a workaround.
+**Symptoms:** PostgreSQL token login failure, Redis `NOAUTH` or `NOPERM`, or `403 Forbidden` on Cosmos DB, Blob Storage, or Microsoft Foundry. Never re-enable static passwords or shared keys as a workaround.
 
-1. Verify PostgreSQL Entra ID admin registration (**Catalog Service**, **Catalog Ingestion**, **Ordering Service**, **Scheduler Service** only):
+1. Check PostgreSQL Entra ID admin registration (**Catalog Service**, **Catalog Ingestion**, **Ordering Service**, **Scheduler Service** only):
 
 ```bash
 az postgres flexible-server ad-admin list --resource-group "<RESOURCE_GROUP>" --server-name "<POSTGRES_SERVER>" -o table
@@ -160,52 +160,52 @@ Expected datastore bindings:
 
 **Symptoms:** Orders stay in `New` status, customer baskets do not clear, or checkout emails never send.
 
-1. Verify **Finance Orchestrator** (`finance`) has **Durable Task Scheduler** and broker settings populated:
+1. Check that **Finance Orchestrator** (`finance`) has **Durable Task Scheduler** and broker settings populated:
 
 ```bash
 az containerapp show --name finance --resource-group "<RESOURCE_GROUP>" \
  --query "properties.template.containers[0].env[?name=='DTS_CONNECTION_STRING' || name=='TASKHUB_NAME' || name=='BrokerList']" -o table
 ```
 
-2. Verify **Finance Orchestrator** holds `Storage Blob Data Owner` on `<STORAGE_ACCOUNT>`. Verify that the Durable Task Scheduler allowlist includes the Container Apps outbound static IP.
-3. Inspect logs and dead-letter queues for **Ordering Service**, **Finance Orchestrator**, **Basket Service**, and **Notification Service**. For missing checkout emails, verify **Notification Service** connectivity to the Message Broker, Redis, and SMTP relay.
+2. Check that **Finance Orchestrator** holds `Storage Blob Data Owner` on `<STORAGE_ACCOUNT>`. Check that the Durable Task Scheduler allowlist includes the Container Apps outbound static IP.
+3. Inspect logs and dead-letter queues for **Ordering Service**, **Finance Orchestrator**, **Basket Service**, and **Notification Service**. For missing checkout emails, check **Notification Service** connectivity to the Message Broker, Redis, and SMTP relay.
 
 </Accordion>
 
-<Accordion title="Playbook 4: Vector Search & Catalog Ingestion Lag">
+<Accordion title="Playbook 4: Vector Search and Catalog Ingestion Lag">
 
 **Symptoms:** Newly created or updated books do not appear in semantic search.
 
-1. Sign in to **Quartz Dashboard** (`https://quartz-dashboard.<DOMAIN>/quartz`) and verify the 5-minute vector batch job is executing without misfires.
+1. Sign in to **Quartz Dashboard** (`https://quartz-dashboard.<DOMAIN>/quartz`) and check that the 5-minute vector batch job runs without misfires.
 2. Tail **Catalog Ingestion** logs:
 
 ```bash
 az containerapp logs show --name catalog-ingestion --resource-group "<RESOURCE_GROUP>" --type console --tail 100
 ```
 
-3. If Microsoft Foundry returns HTTP `429` on `embedding`, increase model capacity. If **Qdrant Cloud** fails, verify the vector database connection secret.
+3. If Microsoft Foundry returns HTTP `429` on `embedding`, increase model capacity. If **Qdrant Cloud** fails, check the vector database connection secret.
 
 </Accordion>
 
-<Accordion title="Playbook 5: AI Chat & PII Redaction Degradation">
+<Accordion title="Playbook 5: AI Chat and PII Redaction Degradation">
 
-**Symptoms:** **Chat Service** (`chatting`) or **Rating Service** (`rating`) returns HTTP `502`/`503`, `429`, or high latency.
+**Symptoms:** **Chat Service** (`chatting`) or **Rating Service** (`rating`) returns HTTP `502`, `503`, `429`, or high latency.
 
-1. Verify **Privacy Analyzer** and **Privacy Anonymizer** status:
+1. Check **Privacy Analyzer** and **Privacy Anonymizer** status:
 
 ```bash
 az containerapp list --resource-group "<RESOURCE_GROUP>" \
  --query "[?name=='presidio-analyzer' || name=='presidio-anonymizer'].{Name:name, Status:properties.runningStatus}" -o table
 ```
 
-2. Inspect Application Insights **Failures** for HTTP `429` throttling on `chat`, `decision`, or `embedding` deployments.
-3. If Agent-to-Agent calls return `401`/`403`, verify Entra Agent Identity Federated Identity Credentials using [[doc|operational/006-secrets-certificates-and-secops-rotation]].
+2. Inspect Application Insights **Failures** for HTTP `429` limits on `chat`, `decision`, or `embedding` deployments.
+3. If Agent-to-Agent calls return `401` or `403`, check Entra Agent Identity Federated Identity Credentials with [[doc|operational/006-secrets-certificates-and-secops-rotation]].
 
 </Accordion>
 
 ## Verification
 
-Verify the affected Container App revision is `Healthy` with active replicas and zero new errors in Log Analytics:
+Check that the affected Container App revision is `Healthy` with active replicas and zero new errors in Log Analytics:
 
 ```bash
 az containerapp revision list --name "<APP_NAME>" --resource-group "<RESOURCE_GROUP>" \
@@ -220,6 +220,6 @@ Revision                    Health    Replicas
 <APP_NAME>--<REVISION_ID>   Healthy   1
 ```
 
-## Rollback / Escape Hatch
+## Rollback or Escape Hatch
 
-If a revision restart or RBAC adjustment does not restore service within 10 minutes, roll back to the previous known-good revision using [[doc|operational/001-azure-deployment-guide]].
+If a revision restart or RBAC adjustment does not restore service within 10 minutes, roll back to the previous known-good revision with [[doc|operational/001-azure-deployment-guide]].

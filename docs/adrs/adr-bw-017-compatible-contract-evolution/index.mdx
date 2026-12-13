@@ -20,45 +20,42 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                                                                                                                                       |
+| :--------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                                                                                                                                    |
+| **Date**               | 2026-11-07                                                                                                                                                                                                                  |
+| **Owners**             | [[team\|architecture-enabling-team]]                                                                                                                                                                                        |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                                                                                        |
+| **Related ADRs**       | [[adr\|adr-bw-004-explicit-http-and-grpc-contracts]], [[adr\|adr-bw-010-cross-boundary-correlation]], [[adr\|adr-bw-016-layered-architecture-verification]], [[adr\|adr-bw-027-avro-schema-registry-centralized-contracts]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|architecture-enabling-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-004-explicit-http-and-grpc-contracts]], [[adr\|adr-bw-010-cross-boundary-correlation]], [[adr\|adr-bw-016-layered-architecture-verification]], [[adr\|adr-bw-027-avro-schema-registry-centralized-contracts]] |
-
-## Context & Problem Statement
-
-Independent service deployments break when a publisher removes fields, renames topics, or alters semantic meaning in HTTP, gRPC, or Kafka contracts without coordinating with consumers. BookWorm needs clear evolution rules so routine additive changes ship independently while breaking changes follow a controlled migration.
+Independent service deployments break when a publisher removes fields, renames topics, or changes semantic meaning in HTTP, gRPC, or Kafka contracts without consumer coordination. [[domain|bookworm]] needs clear rules so additive changes ship independently while incompatible changes follow a controlled migration.
 
 ## Decision Drivers
 
-- **Rolling-upgrade safety:** Keep producers and consumers compatible during staggered deployments.
-- **Independent velocity:** Ship additive contract improvements without lockstep releases.
-- **Semantic integrity:** Protect business meaning and topic routing, not just wire syntax.
+- **Rollout safety:** Producers and consumers stay compatible during staggered deployments.
+- **Independent speed:** Teams ship additive contract improvements without lockstep releases.
+- **Semantic integrity:** Teams protect business meaning and topic routes, not only wire syntax.
 
 ## Options Considered
 
-| Option                                                                 | Pros                                                 | Cons                                                       |
-| :--------------------------------------------------------------------- | :--------------------------------------------------- | :--------------------------------------------------------- |
-| **Backward-compatible evolution + impact review for breaking changes** | Safe independent deploys and a clear versioning path | Automated checks cannot catch every semantic shift         |
-| **Unrestricted publisher changes**                                     | Fast for single-team iteration                       | Breaks downstream consumers and customer journeys          |
-| **Overwrite contract baselines before testing**                        | Checks pass immediately                              | Defeats the safety net of contract testing                 |
-| **Lockstep releases across all services**                              | Versions always match                                | Eliminates independent deployability and adds rollout risk |
+| Option                                                                  | Pros                                               | Cons                                                  |
+| :---------------------------------------------------------------------- | :------------------------------------------------- | :---------------------------------------------------- |
+| **Backward-compatible changes and impact review for incompatible ones** | Safe independent deploys and a clear version path. | Automated checks cannot catch every semantic shift.   |
+| **Unrestricted publisher changes**                                      | Fast for single-team iteration.                    | Breaks downstream consumers and customer journeys.    |
+| **Overwrite contract baselines before tests**                           | Checks pass immediately.                           | Defeats the safety net of contract tests.             |
+| **Lockstep releases across all services**                               | Versions always match.                             | Removes independent deployment and adds rollout risk. |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Require backward-compatible (additive, optional) evolution for existing HTTP, gRPC, and Kafka contracts, gated by consumer-impact review and automated contract/schema checks. Unavoidable breaking changes must introduce a new API version or topic and coordinate consumer migration.
+**Chosen Option:** Require backward-compatible (additive, optional) changes for HTTP, gRPC, and Kafka contracts, gated by consumer-impact review and automated contract and schema checks. Unavoidable incompatible changes must introduce a new API version or topic and coordinate consumer migration.
 
-- **Positive:** Services deploy independently without breaking active consumers.
-- **Negative:** Breaking migrations require dual-support periods and explicit deprecation.
+- **Positive:** Services deploy independently without impact on active consumers.
+- **Negative:** Incompatible migrations require dual-support periods and explicit deprecation.
 
 ### Compliance Criteria
 
-- Publishers must not remove or rename existing required fields, enum values, or topic names in place.
-- Authors must update OpenAPI, Protobuf, or Avro schemas (`schema.avsc` and Confluent Schema Registry) for contract changes and verify them against consumer contract tests.
-- Breaking HTTP changes must increment the explicit API version (e.g., `v1` to `v2`).
+- Publishers must not remove or rename required fields, enum values, or topic names in place.
+- Authors must update OpenAPI, Protobuf, or Avro schemas (`schema.avsc` and Confluent Schema Registry) for contract changes and check them against consumer contract tests.
+- Incompatible HTTP changes must increment the explicit API version (for example, `v1` to `v2`).

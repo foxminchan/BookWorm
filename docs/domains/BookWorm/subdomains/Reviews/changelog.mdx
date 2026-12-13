@@ -1,23 +1,27 @@
 ---
-createdAt: 2026-12-01
+createdAt: 2026-12-12
 badges:
   - content: Architecture change
     backgroundColor: blue
     textColor: blue
 ---
 
-### 2026-12-01 — Strongly Typed UserId & GUID Guards
+### 2026-12-12 — Confluent Avro and Schema Registry Migration
 
-- Introduced strongly typed `UserId` value objects and GUID validation guards in `[[service|rating-api]]` in commit `5422ca1f7`.
+- Migrated [[service|rating-api]] from CloudEvents JSON to Confluent Avro (`application/avro`), native Kafka headers, and Confluent Schema Registry under `TopicName` (`{topic}-value`) subjects ([[adr|adr-bw-027-avro-schema-registry-centralized-contracts]]).
 
-### 2026-11-28 — Feedback & Event Schema Alignment
+### 2026-12-01 — Strongly Typed UserId and GUID Guards
 
-- Updated `[[command|CreateFeedback]]` validation constraints and added inherited `IntegrationEvent` fields (`id`, `creationDate`) to `[[event|FeedbackCreatedIntegrationEvent]]` and `[[event|FeedbackDeletedIntegrationEvent]]` in commit `94a255663`.
+- Added strongly typed `UserId` value objects and GUID validation guards in `[[service|rating-api]]` in commit `5422ca1f7`.
+
+### 2026-11-28 — Feedback and Event Schema Alignment
+
+- Updated `[[command|CreateFeedback]]` validation rules and added inherited `IntegrationEvent` fields (`id`, `creationDate`) to `[[event|FeedbackCreatedIntegrationEvent]]` and `[[event|FeedbackDeletedIntegrationEvent]]` in commit `94a255663`.
 
 ### 2026-11-19 — Azure Cosmos DB Persistence Migration
 
-- Migrated `[[container|rating-database]]` from PostgreSQL to Azure Cosmos DB (`ratingdb` / `feedbacks`, partitioned by `/bookId`) in commit `4cd31e716`, superseding [[adr|adr-001-postgresql-feedback-system-of-record]] and aligning with [[adr|adr-bw-019-polyglot-persistence-strategy]].
+- Migrated `[[container|rating-database]]` from PostgreSQL to Azure Cosmos DB (`ratingdb` and `feedbacks`, partitioned by `/bookId`) in commit `4cd31e716`. This change replaced [[adr|adr-001-postgresql-feedback-system-of-record]] and aligned with [[adr|adr-bw-019-polyglot-persistence-strategy]].
 
-### 2026-11-01 — Multi-Turn Feedback Summarization Workflow
+### 2026-11-01 — Multi-Turn Feedback Summary Workflow
 
-- Added the `[[agent|rating-agent]]` multi-turn summarization workflow in commit `01152425a`.
+- Added the `[[agent|rating-agent]]` multi-turn summary workflow in commit `01152425a`.

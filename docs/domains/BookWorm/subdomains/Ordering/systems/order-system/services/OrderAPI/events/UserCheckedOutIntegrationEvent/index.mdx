@@ -14,20 +14,20 @@ badges:
     textColor: blue
 ---
 
-`UserCheckedOutIntegrationEvent` (v1.0.0) reports that [[service|order-api]] accepted and persisted a new [[entity|order]] during customer checkout. [[service|order-orchestration]] consumes this event to start a Durable Task saga instance, which dispatches [[command|PlaceOrderCommand]] to [[service|basket-api]] (for basket cleanup) and [[service|notification-api]] (for order confirmation email). Receiving this event confirms order placement only, not basket cleanup or order completion.
+`UserCheckedOutIntegrationEvent` (v1.0.0) notifies consumers that [[service|order-api]] accepted and saved a new [[entity|order]] at checkout. [[service|order-orchestration]] consumes this event to start a Durable Task saga instance, which sends [[command|PlaceOrderCommand]] to [[service|basket-api]] (for basket cleanup) and [[service|notification-api]] (for order confirmation email). This event shows order placement only, not basket cleanup or order completion.
 
 ## Overview
 
-| Property                             | Value                                                                                                |
-| :----------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                  | Ordering                                                                                             |
-| **Producer**                         | [[service\|order-api]]                                                                               |
-| **Consumer(s)**                      | [[service\|order-orchestration]]                                                                     |
-| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                         |
-| **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.ordering.user-checked-out]]                                      |
-| **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]                                     |
-| **Partition Key**                    | `OrderId`                                                                                            |
-| **Delivery / Idempotency Guarantee** | Published via transactional outbox (at-least-once). Orchestration starts idempotently per `OrderId`. |
+| Property                               | Value                                                                                                                                                                                                                                                          |
+| :------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                    | Ordering                                                                                                                                                                                                                                                       |
+| **Producer**                           | [[service\|order-api]]                                                                                                                                                                                                                                         |
+| **Consumer(s)**                        | [[service\|order-orchestration]]                                                                                                                                                                                                                               |
+| **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                                                                                                                                                   |
+| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.ordering.user-checked-out]]                                                                                                                                                                                                |
+| **Dead-Letter Channel**                | None on consumer. [[service\|order-orchestration]] uses retries from the Azure Functions Kafka trigger and Durable Task Hub diagnostics. [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] is only for [[service\|order-api]] inbound failures. |
+| **Partition Key**                      | `OrderId`                                                                                                                                                                                                                                                      |
+| **Delivery and Idempotency Guarantee** | Published through the transactional outbox (at-least-once). Orchestration starts idempotently per `OrderId`.                                                                                                                                                   |
 
 ## Payload Fields & Envelope
 
@@ -38,10 +38,10 @@ badges:
 | `id`           | `string` (`uuid`)           | Yes      | UUIDv7                             | Unique identifier for this integration event instance                                |
 | `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                      | UTC timestamp when the producer created the event                                    |
 | `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID and Kafka partition key | Identifier of the accepted order                                                     |
-| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                         | Buyer-linked basket reference supplied by the producer                               |
+| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                         | Buyer-linked basket reference sent by the producer                                   |
 | `fullName`     | `string \| null`            | No       | Nullable Avro union (`null`)       | Customer full name when available on the buyer record                                |
 | `email`        | `string \| null`            | No       | Nullable Avro union (`null`)       | Customer email address when available. Used to decide whether to send notifications. |
-| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)                 | Total purchase amount associated with the accepted order                             |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)                 | Total purchase amount for the accepted order                                         |
 
 :::note
 The current producer populates `basketId` with the order's `BuyerId`. Downstream consumers must not treat `basketId` as an independently resolved [[service|basket-api]] record.
@@ -49,18 +49,18 @@ The current producer populates `basketId` with the order's `BuyerId`. Downstream
 
 ### Native Kafka Envelope Headers
 
-| Header         | Value / Source                                      | Purpose                                                                |
+| Header         | Value or Source                                     | Purpose                                                                |
 | :------------- | :-------------------------------------------------- | :--------------------------------------------------------------------- |
-| `message-type` | `BookWorm.Contracts.UserCheckedOutIntegrationEvent` | Explicit message identity via Wolverine `KafkaEnvelopeMapper`          |
+| `message-type` | `BookWorm.Contracts.UserCheckedOutIntegrationEvent` | Explicit message identity                                              |
 | `traceparent`  | Propagated W3C trace context                        | Distributed tracing across services                                    |
-| `requestid`    | Propagated from `POST /ordering/api/v1/orders`      | Correlates checkout across Ordering, Finance, Basket, and Notification |
+| `request-id`   | Propagated from `POST /ordering/api/v1/orders`      | Correlates checkout across Ordering, Finance, Basket, and Notification |
 
 ## Delivery Guarantees & Error Handling
 
-| Condition                               | System Behavior                                                                                                                  | Recovery / Compensation                                                                             |
-| :-------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
-| `email` or `fullName` is `null`         | Payload remains valid. [[service\|order-orchestration]] still coordinates basket cleanup and evaluates notification eligibility. | Consumers must tolerate `null` contact fields without failing deserialization                       |
-| Transient broker or orchestration error | Transactional outbox guarantees at-least-once publication. Orchestration starts idempotently per `OrderId`.                      | Inspect orchestration task hub and [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
+| Condition                               | System Behavior                                                                                                             | Recovery or Compensation                                                                    |
+| :-------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| `email` or `fullName` is `null`         | Payload stays valid. [[service\|order-orchestration]] still coordinates basket cleanup and checks notification eligibility. | Consumers must accept `null` contact fields and not fail deserialization                    |
+| Transient broker or orchestration error | Transactional outbox guarantees at-least-once publication. Orchestration starts idempotently per `OrderId`.                 | Inspect Durable Task Hub diagnostics. [[service\|order-orchestration]] has no consumer DLQ. |
 
 ## Related Documentation
 
@@ -68,8 +68,8 @@ The current producer populates `basketId` with the order's `BuyerId`. Downstream
 - [[service|order-orchestration]] — Consumer orchestration service.
 - [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]] — Kafka channel specification.
 - [[channel|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] — Dead-letter queue for failed Ordering consumers.
-- [[event|OrderStatusChangedToCompleteIntegrationEvent]] — Subsequent completion event.
-- [[event|OrderStatusChangedToCancelIntegrationEvent]] — Subsequent cancellation event.
+- [[event|OrderStatusChangedToCompleteIntegrationEvent]] — Later completion event.
+- [[event|OrderStatusChangedToCancelIntegrationEvent]] — Later cancellation event.
 - [[entity|order]] — Ordering aggregate schema and lifecycle.
 
 <NodeGraph />

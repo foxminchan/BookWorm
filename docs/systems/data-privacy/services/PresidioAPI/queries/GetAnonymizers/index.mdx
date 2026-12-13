@@ -19,46 +19,46 @@ sidebar:
   badge: "GET"
 ---
 
-`GetAnonymizers` queries the internal [[service|presidio-api]] Anonymizer sidecar (`GET /anonymizers`) to list its built-in anonymization operator names. This endpoint is an upstream capability discovery query. BookWorm's runtime PII middleware calls only `POST /anonymize` with the `replace` operator.
+`GetAnonymizers` queries the internal [[service|presidio-api]] Anonymizer sidecar (`GET /anonymizers`) to list its built-in anonymization operator names. This endpoint is an upstream capability discovery query. BookWorm runtime PII middleware calls only `POST /anonymize` with the `replace` operator.
 
 ## Overview
 
-| Property                           | Value                                                             |
-| :--------------------------------- | :---------------------------------------------------------------- |
-| **Bounded Context**                | Data Privacy (External Integration)                               |
-| **Owner Service**                  | [[service\|presidio-api]] (`presidio-anonymizer`)                 |
-| **Protocol / Format**              | HTTP `GET /anonymizers`, `application/json` response              |
-| **Gateway Endpoint**               | Internal sidecar `GET /anonymizers` (not exposed via API Gateway) |
-| **Authentication & Authorization** | None (internal service-to-service network boundary)               |
-| **Idempotency / Concurrency**      | Read-only and naturally idempotent                                |
-| **Rate Limit / Caching**           | None (sidecar)                                                    |
-| **Contract Version**               | `1.0.0`                                                           |
+| Property                             | Value                                                                 |
+| :----------------------------------- | :-------------------------------------------------------------------- |
+| **Bounded Context**                  | Data Privacy (External Integration)                                   |
+| **Owner Service**                    | [[service\|presidio-api]] (`presidio-anonymizer`)                     |
+| **Protocol and Format**              | HTTP `GET /anonymizers`, `application/json` response                  |
+| **Gateway Endpoint**                 | Internal sidecar `GET /anonymizers` (not exposed through API Gateway) |
+| **Authentication and Authorization** | None (internal service-to-service network boundary)                   |
+| **Idempotency and Concurrency**      | Read-only and naturally idempotent                                    |
+| **Rate Limit and Caching**           | None (sidecar)                                                        |
+| **Contract Version**                 | `1.0.0`                                                               |
 
 :::note
-**Capability discovery only:** BookWorm's runtime privacy middleware does not call `GET /anonymizers`. It uses the built-in `replace` operator (`"<PII>"`) via [[command|AnonymizeText]].
+**Capability discovery only:** BookWorm runtime privacy middleware does not call `GET /anonymizers`. It uses the built-in `replace` operator (`"<PII>"`) with [[command|AnonymizeText]].
 :::
 
-## Request & Response Contract
+## Request and Response Contract
 
 ### Request Parameters
 
-Accepts no path parameters, query parameters, or request body.
+This endpoint accepts no path parameters, query parameters, or request body.
 
 ### Success Response (`200 OK`)
 
-| Name       | Type       | Required | Constraints                   | Description                                                                                      |
-| :--------- | :--------- | :------- | :---------------------------- | :----------------------------------------------------------------------------------------------- |
-| Root value | `string[]` | Yes      | Array of operator identifiers | Names of built-in anonymization operators (e.g., `hash`, `mask`, `redact`, `replace`, `encrypt`) |
+| Name       | Type       | Required | Constraints                   | Description                                                                                              |
+| :--------- | :--------- | :------- | :---------------------------- | :------------------------------------------------------------------------------------------------------- |
+| Root value | `string[]` | Yes      | Array of operator identifiers | Names of built-in anonymization operators, for example `hash`, `mask`, `redact`, `replace`, or `encrypt` |
 
-## Behavior & Side Effects
+## Behavior and Side Effects
 
-- **Read-only discovery:** Returns supported operator names from the sidecar without mutating state.
+- **Read-only discovery:** This endpoint returns supported operator names from the sidecar and changes no state.
 
 ## Error Responses
 
-| Status / Code               | Condition                             | Client Recovery Action                                   |
+| Status Code                 | Condition                             | Client Recovery Action                                   |
 | :-------------------------- | :------------------------------------ | :------------------------------------------------------- |
-| `500 Internal Server Error` | Sidecar unreachable or internal error | Verify the `presidio-anonymizer` sidecar health endpoint |
+| `500 Internal Server Error` | Sidecar unreachable or internal error | Check the `presidio-anonymizer` sidecar health endpoint. |
 
 ## Related Documentation
 

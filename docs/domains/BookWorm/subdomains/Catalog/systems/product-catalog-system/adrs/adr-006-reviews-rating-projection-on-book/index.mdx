@@ -31,44 +31,44 @@ badges:
 x-scope: "`product-catalog-system`, [[service|catalog-api]], [[container|catalog-database]]"
 ---
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-Storefront product listings need to display each [[entity|book]]'s customer rating and let shoppers sort or filter results by rating. Querying the [[domain|reviews]] domain for every book on every listing page would tightly couple catalog browsing to Reviews availability and add runtime overhead.
+Storefront product lists must show each [[entity|book]]'s customer rating and let shoppers sort or filter results by rating. If [[service|catalog-api]] queries [[domain|reviews]] for every book on every list page, catalog browse ties directly to Reviews availability and adds runtime overhead.
 
-On the other hand, copying full [[entity|feedback]] records into the Catalog domain would blur domain ownership and duplicate review content, moderation rules, and lifecycle logic. Catalog needs a local rating summary to support product discovery without taking ownership of individual customer reviews.
+On the other hand, full [[entity|feedback]] records inside [[domain|catalog]] would blur domain ownership and duplicate review content, moderation rules, and lifecycle logic. Catalog needs a local rating summary to support product discovery without ownership of individual customer reviews.
 
 ## 2. Business Value
 
-- **Fast, resilient product discovery:** Catalog listings display, sort, and filter by book ratings locally. They avoid calling the Reviews domain on every read.
+- **Fast, resilient product discovery:** Catalog lists show, sort, and filter by book ratings locally. They avoid calls to the Reviews domain on every read.
 - **Clean domain boundaries:** The Reviews domain remains the single authority for customer feedback, moderation, and customer-specific rules, while Catalog focuses on product information and discovery.
-- **Auditable recovery:** Because Catalog's rating values are strictly derived from Reviews notifications, any drift or failed update can be reconciled directly from authoritative Reviews records.
+- **Auditable recovery:** Catalog rating values derive strictly from Reviews notifications, so teams can reconcile any drift or failed update directly from authoritative Reviews records.
 
 ## 3. How It Works
 
-The [[domain|reviews]] domain remains the sole owner of individual customer [[entity|feedback]]. Rather than storing review text or individual ratings, Catalog keeps only an average rating and a total review count alongside each [[entity|book]] in [[container|catalog-database]].
+The [[domain|reviews]] domain remains the sole owner of individual customer [[entity|feedback]]. Instead of review text or individual ratings, Catalog keeps only an average rating and a total review count alongside each [[entity|book]] in [[container|catalog-database]].
 
-When a customer creates or removes feedback in Reviews, Reviews sends an asynchronous notification to [[service|catalog-api]] identifying both the book and the feedback entry. Catalog API adds the rating on creation and removes it on deletion. Business users creating or updating book records cannot manually edit these summary figures.
+When a customer creates or deletes feedback in Reviews, Reviews sends an asynchronous notification to [[service|catalog-api]] that identifies both the book and the feedback entry. [[service|catalog-api]] adds the rating on creation and subtracts it on deletion. Business users who create or update book records cannot manually edit these summary figures.
 
-If a new feedback notification arrives for a missing book, Catalog API publishes a failure notification with the feedback ID. Reviews can then handle the discrepancy. If a deletion notification arrives for an unknown book, Catalog safely takes no action because there is no local summary to adjust.
+If a new feedback notification arrives for a missing book, [[service|catalog-api]] publishes a failure notification with the feedback ID. Reviews can then handle the discrepancy. If a deletion notification arrives for an unknown book, Catalog safely takes no action because there is no local summary to adjust.
 
 ### Alternatives considered
 
-- **Copy full feedback records into Catalog:** Keeping full reviews locally answers feedback queries inside Catalog. However, it creates ownership conflicts and risks inconsistent moderation or deletion behavior across domains.
-- **Have storefronts read Reviews directly:** Fetching ratings straight from Reviews for every listing creates a runtime dependency on Reviews availability during basic catalog browsing.
-- **Store the rating summary in an unlinked summary table:** Separating the summary from the book record requires extra lookups or joins. This adds overhead for data shown on nearly every product listing.
+- **Copy full feedback records into Catalog:** Local reviews answer feedback queries inside Catalog. However, this creates ownership conflicts and risks inconsistent moderation or deletion behavior across domains.
+- **Have storefronts read Reviews directly:** Direct rating reads from Reviews for every list create a runtime dependency on Reviews availability during basic catalog browse.
+- **Store the rating summary in an unlinked summary table:** A separate summary table requires extra lookups or joins. This adds overhead for data shown on nearly every product list.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
-- **Eventual consistency:** Because [[service|catalog-api]] updates rating summaries asynchronously, a book's rating and review count can briefly lag behind new or deleted feedback.
-- **Reconciliation over manual fixes:** When message delivery or handling fails and leaves a book's summary stale, operators must inspect message delivery and handler logs. They should replay failed messages or recalculate summaries from Reviews through an approved recovery process. Never invent rating values by editing the book record directly.
-- **Independent from search indexing:** Rating summaries live in the relational catalog database for browsing and sorting, not inside the semantic search index. Catalog manages search-index membership and rating freshness as separate concerns.
-- **Explicit missing-book handling:** Catalog explicitly surfaces missing-book errors when new feedback cannot be applied, while treating deletions for unknown books as harmless no-ops.
+- **Eventual consistency:** [[service|catalog-api]] updates rating summaries asynchronously, so a book's rating and review count can briefly lag behind new or deleted feedback.
+- **Reconciliation over manual fixes:** When message delivery or handler execution fails and leaves a book's summary stale, operators must inspect message delivery and handler logs. They must replay failed messages or recalculate summaries from Reviews through an approved recovery process. Never invent rating values by direct edits to the book record.
+- **Independent from search index updates:** Rating summaries live in the relational catalog database for browse and sort operations, not inside the semantic search index. Catalog manages search-index membership and rating freshness as separate concerns.
+- **Explicit missing-book handling:** Catalog surfaces missing-book errors when new feedback cannot apply, and treats deletions for unknown books as harmless no-ops.
 
 ## 5. Technical Reference
 
 - **Related decision:** [[adr|adr-001-postgresql-system-of-record]]
 
-- **Stored projection columns:** `average_rating` and `total_reviews` on the book record in PostgreSQL. These read-only columns must not be writable on business-user book create/update operations, and Qdrant search records exclude them.
+- **Stored projection columns:** `average_rating` and `total_reviews` on the book record in PostgreSQL. These read-only columns must not be writable on business-user book create or update operations, and Qdrant search records exclude them.
 - **Integration event handling:**
-  - [[event|FeedbackCreatedIntegrationEvent]]: Identifies both book and feedback. It adds the feedback rating to `average_rating` and increments `total_reviews`. If the target book does not exist, `catalog-api` publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] using the feedback ID.
-  - [[event|FeedbackDeletedIntegrationEvent]]: Identifies both book and feedback. It removes the rating from the book's projection. If the target book does not exist, the handler does nothing.
+  - [[event|FeedbackCreatedIntegrationEvent]]: Identifies both book and feedback. It adds the feedback rating to `average_rating` and increments `total_reviews`. If the target book does not exist, `catalog-api` publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] with the feedback ID.
+  - [[event|FeedbackDeletedIntegrationEvent]]: Identifies both book and feedback. It subtracts the rating from the book's projection. If the target book does not exist, the handler does nothing.

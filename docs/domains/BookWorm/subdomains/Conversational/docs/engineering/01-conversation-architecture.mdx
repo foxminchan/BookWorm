@@ -10,62 +10,62 @@ badges:
     textColor: green
 ---
 
-## Purpose & Scope
+## Purpose and Scope
 
-This document defines the runtime workflow stages, three-tier session and memory model, governance controls, and cross-domain boundaries for [[service|chat-api]] and [[service|mcp-server]] in the [[domain|conversational]] subdomain. Use it to verify where Conversational responsibilities start and end relative to [[domain|catalog]], [[domain|shopping]], [[domain|ordering]], and [[domain|reviews]].
+This document defines the runtime workflow layers, three-tier session and memory model, governance controls, and cross-domain boundaries for [[service|chat-api]] and [[service|mcp-server]] in the [[domain|conversational]] subdomain. Use it to check where Conversational duties start and end relative to [[domain|catalog]], [[domain|shopping]], [[domain|ordering]], and [[domain|reviews]].
 
 ## Visual Reference
 
-The visual below shows how storefront chat requests traverse the API Gateway and [[service|chat-api]] workflow layers to reach Microsoft Foundry, [[container|chat-session-blob]], [[service|presidio-api]], [[service|mcp-server]], and [[service|rating-api]].
+The visual below shows how storefront chat requests move through the API Gateway and [[service|chat-api]] workflow layers to reach Microsoft Foundry, [[container|chat-session-blob]], [[service|presidio-api]], [[service|mcp-server]], and [[service|rating-api]].
 
 <MermaidFileLoader file="mermaids/01-conversation-architecture-diagram-1.mmd" />
 
 _Conversational Workflow, Governance, and Integration Boundaries_
 
-## Core Invariants & Design Rules
+## Core Invariants and Design Rules
 
-- **No relational database or message broker:** [[service|chat-api]] uses **no** PostgreSQL or Kafka. State is split across durable AG-UI session blobs in [[container|chat-session-blob]], ephemeral container-local research scratchpads, and user-scoped Microsoft Foundry preference memory.
-- **Strict read-only domain boundaries:** [[service|chat-api]] and [[service|mcp-server]] never mutate backend domain state. [[service|mcp-server]] reads catalog data over gRPC from [[service|catalog-api]]. [[agent|rating-agent]] on [[service|rating-api]] summarizes reviews over A2A gRPC. Store-policy answers come strictly from static policy skills with zero live access to [[service|basket-api]] or [[service|order-api]].
-- **Client-side basket isolation:** Any user-confirmed basket UI actions (`addToBasket`, `viewBasket`, `showBasketSummary`) execute strictly in the Storefront browser client, never as server-side mutations in [[service|chat-api]].
-- **Layered safety & confidence gating:**
-  - **Input validation:** Enforces non-empty prompts, truncates inputs over `2000` characters to `1900` characters, and rejects prompt-injection patterns before model routing (bypassing pure tool-result resume turns).
-  - **Decision routing & HITL disambiguation:** Evaluates safety, English language, and in-scope confidence (`< 0.5` rejects) plus route confidence (`< 0.6` pauses for human-in-the-loop disambiguation across `book`, `qa`, and `rating`).
-  - **Response formatting:** Strips leaked system-prompt markers, passes empty strings on tool-call-only turns, and falls back to a safe rephrase prompt if no assistant text remains.
-- **Constrained specialist handoffs:** [[agent|book-agent]] may hand off to [[agent|rating-agent]] when it resolves one book UUID, or to [[agent|qa-agent]] for store-policy questions. A handoff to [[agent|rating-agent]] is terminal and cannot hand back. [[agent|qa-agent]] may hand off book-specific portions to [[agent|book-agent]]. [[agent|book-agent]] handles emotional book feedback inline without persisting Reviews [[entity|feedback]].
+- **No relational database or message broker:** [[service|chat-api]] uses **no** PostgreSQL or Kafka. State splits across durable AG-UI session blobs in [[container|chat-session-blob]], ephemeral container-local research scratchpads, and user-scoped Microsoft Foundry preference memory.
+- **Read-only domain boundaries:** [[service|chat-api]] and [[service|mcp-server]] never mutate backend domain state. [[service|mcp-server]] reads catalog data over gRPC from [[service|catalog-api]]. [[agent|rating-agent]] on [[service|rating-api]] summarizes reviews over A2A gRPC. Store-policy answers come from static policy skills with zero live access to [[service|basket-api]] or [[service|order-api]].
+- **Client-side basket isolation:** Any user-approved basket UI actions (`addToBasket`, `viewBasket`, `showBasketSummary`) run only in the Storefront browser client, never as server-side mutations in [[service|chat-api]].
+- **Layered safety and confidence gates:**
+  - **Input validation:** Enforces non-empty prompts, truncates inputs over `2000` characters to `1900` characters, and rejects prompt-injection patterns before model route selection (it bypasses pure tool-result resume turns).
+  - **Decision route and HITL disambiguation:** Evaluates safety, English language, and in-scope confidence (`< 0.5` rejects) plus route confidence (`< 0.6` pauses for human-in-the-loop disambiguation across `book`, `qa`, and `rating`).
+  - **Response format:** Strips leaked system-prompt markers, passes empty strings on tool-call-only turns, and falls back to a safe rephrase prompt if no assistant text remains.
+- **Constrained specialist handoffs:** [[agent|book-agent]] can hand off to [[agent|rating-agent]] when it resolves one book UUID, or to [[agent|qa-agent]] for store-policy questions. A handoff to [[agent|rating-agent]] is terminal and cannot hand back. [[agent|qa-agent]] can hand off book-specific portions to [[agent|book-agent]]. [[agent|book-agent]] handles emotional book feedback inline without Reviews [[entity|feedback]] persistence.
 
 :::warning
-**Tool governance is default-deny.** Any new MCP, skill, Storefront UI, or handoff tool must appear in the calling agent's allowlist. Otherwise, it fails silently or returns a governance denial. `qa-agent` must remain explicitly denied access to Catalog tools.
+**Tool governance is default-deny.** Any new MCP, skill, Storefront UI, or handoff tool must appear in the calling agent's allowlist. Otherwise, it fails silently or returns a governance denial. `qa-agent` must keep explicit denial of Catalog tools.
 :::
 
-## Boundaries & Guarantees
+## Boundaries and Guarantees
 
-| Concern                      | Strategy & Guarantee                                                                                                                                                                                                                               | Failure / Edge-Case Behavior                                                                                                                                 | Related Resources                                                                                                            |
-| :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
-| **Persistence**              | AG-UI transcripts persist durably in [[container\|chat-session-blob]] (`ag-ui/` prefix) with claims-based per-user isolation. Foundry memory stores cross-session reading preferences by Entra ID subject. Working file memory is container-local. | Container restarts preserve AG-UI transcripts and Foundry preferences but discard ephemeral working file scratchpads unless backed by persistent storage.    | [[container\|chat-session-blob]], [[adr\|adr-006-user-scoped-episodic-and-semantic-memory]]                                  |
-| **Caching & Transport**      | [[service\|mcp-server]] operates as a stateless Streamable HTTP (`/mcp`) adapter backed by [[service\|catalog-api]] gRPC. [[service\|chat-api]] exposes `/ag-ui` and `/agents` with `PerUserRateLimit`.                                            | Rate-limit exhaustion returns `429 Too Many Requests` with `Retry-After`. The server reports missing Catalog attributes as unavailable rather than guessing. | [[service\|mcp-server]], [[adr\|adr-001-mcp-read-only-domain-adapter]], [[adr\|adr-002-stateless-streamable-http-transport]] |
-| **Messaging & Protocols**    | No Kafka messaging. [[service\|chat-api]] uses HTTP (`/ag-ui`), MCP Streamable HTTP (`/mcp`), and A2A gRPC (`2m` timeout with Entra Agent Identity token exchange to [[service\|rating-api]]).                                                     | Unavailable downstream MCP or A2A gRPC calls surface partial-evidence or fallback responses without fabricating catalog or review data.                      | [[service\|chat-api]], [[agent\|rating-agent]], [[adr\|adr-003-separate-interactive-and-agent-protocols]]                    |
-| **Concurrency & Governance** | Per-user token-bucket rate limiting (`30` limit, `20` per `10s`, queue `5`) and global concurrency limits protect traffic. Presidio PII middleware redacts sensitive entities on specialist turns. Guardian bounds turns (`30`) and retries (`3`). | Guardrail, injection, or threshold violations short-circuit the turn with a structured rejection message before invoking specialist tools.                   | [[service\|presidio-api]], [[adr\|adr-002-fail-closed-pii-middleware]], [[adr\|adr-005-govern-agent-tools-per-agent]]        |
+| Concern                        | Strategy and Guarantee                                                                                                                                                                                                                           | Failure or Edge-Case Behavior                                                                                                                              | Related Resources                                                                                                            |
+| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| **Persistence**                | AG-UI transcripts save durably in [[container\|chat-session-blob]] (`ag-ui/` prefix) with claims-based per-user isolation. Foundry memory stores cross-session reading preferences by Entra ID subject. Working file memory is container-local.  | Container restarts preserve AG-UI transcripts and Foundry preferences, but discard ephemeral working file scratchpads unless stored in persistent storage. | [[container\|chat-session-blob]], [[adr\|adr-006-user-scoped-episodic-and-semantic-memory]]                                  |
+| **Cache and Transport**        | [[service\|mcp-server]] operates as a stateless Streamable HTTP (`/mcp`) adapter backed by [[service\|catalog-api]] gRPC. [[service\|chat-api]] exposes `/ag-ui` and `/agents` with `PerUserRateLimit`.                                          | Rate-limit exhaustion returns `429 Too Many Requests` with `Retry-After`. The server flags absent Catalog attributes as unavailable instead of a guess.    | [[service\|mcp-server]], [[adr\|adr-001-mcp-read-only-domain-adapter]], [[adr\|adr-002-stateless-streamable-http-transport]] |
+| **Messages and Protocols**     | No Kafka messages. [[service\|chat-api]] uses HTTP (`/ag-ui`), MCP Streamable HTTP (`/mcp`), and A2A gRPC (`2m` timeout with Entra Agent Identity token exchange to [[service\|rating-api]]).                                                    | Unavailable downstream MCP or A2A gRPC calls surface partial-evidence or fallback responses without invented catalog or review data.                       | [[service\|chat-api]], [[agent\|rating-agent]], [[adr\|adr-003-separate-interactive-and-agent-protocols]]                    |
+| **Concurrency and Governance** | Per-user token-bucket rate limits (`30` limit, `20` per `10s`, queue `5`) and global concurrency limits protect traffic. Presidio PII middleware redacts sensitive entities on specialist turns. Guardian bounds turns (`30`) and retries (`3`). | Guardrail, injection, or threshold violations short-circuit the turn with a structured rejection message before a call to specialist tools.                | [[service\|presidio-api]], [[adr\|adr-002-fail-closed-pii-middleware]], [[adr\|adr-005-govern-agent-tools-per-agent]]        |
 
 <AccordionGroup>
-	<Accordion title="Specialist delegation & research fan-out">
-		[[agent|book-agent]] can delegate multi-step catalog and recommendation lookups concurrently to
+	<Accordion title="Specialist delegation and research fan-out">
+		[[agent|book-agent]] can delegate multi-step catalog and recommendation lookups in parallel to
 		[[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]]. It synthesizes
-		and deduplicates results while surfacing partial-evidence gaps transparently.
+		and deduplicates results while it surfaces partial-evidence gaps clearly.
 	</Accordion>
 	<Accordion title="HITL disambiguation resume normalization">
-		When route confidence is below `0.6`, execution pauses at the disambiguation interrupt with
+		When route confidence is below `0.6`, the workflow pauses at the disambiguation interrupt with
 		three choices (`book`, `qa`, `rating`). The workflow normalizes both structured tool-result
-		responses and plain-text customer replies (such as `1`/`book`, `2`/`qa`, `3`/`rating`) to resume
-		the selected specialist at `1.0` confidence.
+		responses and plain-text customer replies (such as `1` or `book`, `2` or `qa`, `3` or `rating`)
+		to resume the selected specialist at `1.0` confidence.
 	</Accordion>
 </AccordionGroup>
 
-## Safe Change & Verification Checklist
+## Safe Change and Verification Checklist
 
-- Preserve read-only boundaries across [[service|chat-api]] and [[service|mcp-server]]. Never introduce PostgreSQL, Kafka, or direct backend write clients.
-- Update per-agent governance allowlists whenever adding MCP, skill, harness, or Storefront UI tools, keeping `qa-agent` denied from Catalog tools.
-- Keep Presidio PII middleware, Entra ID `customer` authorization (`chatting_read` / `chatting_write`), claims-based session isolation, and Entra Agent Identity token exchange intact.
-- Verify prompt validation, routing thresholds (`0.5` / `0.6`), HITL disambiguation resume, specialist handoff preconditions, and session persistence in Chat unit tests via `mise run test`.
+- Keep read-only boundaries across [[service|chat-api]] and [[service|mcp-server]]. Never add PostgreSQL, Kafka, or direct backend write clients.
+- Update per-agent governance allowlists whenever you add MCP, skill, harness, or Storefront UI tools. Keep `qa-agent` denied from Catalog tools.
+- Keep Presidio PII middleware, Entra ID `customer` authorization (`chatting_read` and `chatting_write`), claims-based session isolation, and Entra Agent Identity token exchange intact.
+- Run `mise run test` to verify prompt validation, route thresholds (`0.5` and `0.6`), HITL disambiguation resume, specialist handoff preconditions, and session persistence in Chat unit tests.
 
 ## Related Resources
 
@@ -74,4 +74,4 @@ _Conversational Workflow, Governance, and Integration Boundaries_
 - [[agent|book-agent]], [[agent|book-catalog-researcher]], [[agent|book-recommendation-researcher]], [[agent|qa-agent]], [[agent|rating-agent]] — Conversational specialists
 - [[flow|agent-orchestration]] — End-to-end conversational orchestration flow
 - [[adr|adr-001-chat-agent-orchestration-boundary]], [[adr|adr-002-fail-closed-pii-middleware]], [[adr|adr-005-govern-agent-tools-per-agent]], [[adr|adr-007-system-one-decision-model-routing-and-tool-selection]]
-- [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]] — Routing decision model design and lessons learned
+- [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]] — Route decision model design and lessons learned

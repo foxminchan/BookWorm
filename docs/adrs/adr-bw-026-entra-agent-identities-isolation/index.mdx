@@ -44,29 +44,29 @@ x-scope: "AI agent identity and token delegation"
 | **Affected Resources** | [[service\|chat-api]], [[service\|rating-api]], [[service\|mcp-server]], [[service\|oauth-api]], [[agent\|book-agent]], [[agent\|book-catalog-researcher]], [[agent\|book-recommendation-researcher]], [[agent\|qa-agent]], [[agent\|rating-agent]] |
 | **Related ADRs**       | [[adr\|adr-bw-014-composable-ai-governance]], [[adr\|adr-005-govern-agent-tools-per-agent]]                                                                                                                                                         |
 
-## Context & Problem Statement
+## Context and Problem Statement
 
-BookWorm AI agents execute downstream calls across [[service|chat-api]], [[service|rating-api]], and [[service|mcp-server]] on behalf of signed-in customers. Sharing a single parent service principal or forwarding raw user tokens across agent hops blurs audit attribution. It also prevents least-privilege identity isolation between user actions and agent actions.
+AI agents in [[domain|bookworm]] run downstream calls across [[service|chat-api]], [[service|rating-api]], and [[service|mcp-server]] on behalf of signed-in customers. If agents share a single parent service principal or pass raw user tokens across agent hops, they blur audit attribution. That practice also prevents least-privilege identity isolation between user actions and agent actions.
 
 ## Decision Drivers
 
-- **Identity isolation:** Separate agent identities from end-user identities and parent service principals in [[service|oauth-api]] audit logs and token claims.
-- **Least-privilege OBO delegation:** Exchange caller assertions via On-Behalf-Of (OBO) with explicit agent identity bindings and scoped downstream tokens (`api://<clientId>/.default`).
-- **Zero static secrets:** Use Microsoft Entra Federated Identity Credentials (FICs) trusting the parent Entra ID service principal (`api://AzureADTokenExchange`) in Azure deployments.
-- **Local developer ergonomics:** Allow local development to run without provisioning Microsoft Graph agent applications.
+- **Identity isolation:** [[service|oauth-api]] audit logs and token claims separate agent identities from end-user identities and parent service principals.
+- **Least-privilege OBO delegation:** Services exchange caller assertions through On-Behalf-Of (OBO) with explicit agent identity bindings and scoped downstream tokens (`api://<clientId>/.default`).
+- **Zero static secrets:** Azure deployments use Microsoft Entra Federated Identity Credentials (FICs) that trust the parent Entra ID service principal (`api://AzureADTokenExchange`).
+- **Local developer ergonomics:** Local development runs without Microsoft Graph agent application setup.
 
 ## Options Considered
 
-| Option                                           | Pros                                                                                   | Cons                                                                                               |
-| :----------------------------------------------- | :------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
-| **Entra Agent Identities with OBO FIC (Chosen)** | Distinct agent principal attribution, secretless federated OBO exchange, per-agent IDs | Provisioned in Azure publish mode only. Local run mode falls back to parent app user OBO           |
-| **Shared parent service principal (app-only)**   | Simple single-app setup                                                                | Loses caller user context and grants every agent the parent service's full permissions             |
-| **Raw user bearer token passthrough**            | Zero token exchange overhead                                                           | Cannot distinguish direct user calls from agent-initiated calls or apply per-agent identity policy |
+| Option                                           | Pros                                                                                    | Cons                                                                                             |
+| :----------------------------------------------- | :-------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
+| **Entra Agent Identities with OBO FIC (Chosen)** | Distinct agent principal attribution, secretless federated OBO exchange, per-agent IDs. | Provisioned in Azure publish mode only. Local run mode falls back to parent app user OBO.        |
+| **Shared parent service principal (app-only)**   | Simple single-app setup.                                                                | Loses caller user context and grants every agent the parent service full permissions.            |
+| **Raw user bearer token passthrough**            | Zero token exchange overhead.                                                           | Cannot separate direct user calls from agent-initiated calls or apply per-agent identity policy. |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Provision an Entra Agent Identity Blueprint with `BookWorm Chat Agent` and `BookWorm Rating Agent` registrations in Azure publish mode. Bind each registration via a Federated Identity Credential that trusts the parent Entra ID service principal. [[service|chat-api]] and [[service|rating-api]] attach the resolved agent identity during outbound OBO token exchange to [[service|mcp-server]] and A2A targets. Local run mode omits agent identity overrides and falls back to standard user OBO using the local developer certificate credential.
+**Chosen Option:** Provision an Entra Agent Identity Blueprint with `BookWorm Chat Agent` and `BookWorm Rating Agent` registrations in Azure publish mode. Bind each registration through a Federated Identity Credential that trusts the parent Entra ID service principal. [[service|chat-api]] and [[service|rating-api]] attach the resolved agent identity during outbound OBO token exchange to [[service|mcp-server]] and A2A targets. Local run mode omits agent identity overrides and falls back to standard user OBO with the local developer certificate credential.
 
-- **Positive:** Downstream services (`[[service|mcp-server]]`, `[[service|rating-api]]`) validate standard JWT bearer tokens while preserving distinct agent and user delegation boundaries.
-- **Positive:** No client secrets are stored or rotated for agent OBO token exchange in Azure.
-- **Negative:** Local development does not exercise distinct Entra Agent Identity claims, so operators must verify FIC bindings and `AgentIdentities` environment outputs in Azure deployments.
+- **Positive:** Downstream services ([[service|mcp-server]] and [[service|rating-api]]) check standard JWT bearer tokens and preserve distinct agent and user delegation boundaries.
+- **Positive:** Services do not store or rotate client secrets for agent OBO token exchange in Azure.
+- **Negative:** Local development does not exercise distinct Entra Agent Identity claims, so operators must check FIC bindings and `AgentIdentities` environment outputs in Azure deployments.

@@ -98,26 +98,26 @@ badges:
     textColor: teal
 ---
 
-## Responsibility & Boundary
+## Responsibility and Boundary
 
-Backoffice App is the isolated administrative Next.js zone in BookWorm's multi-zone web platform. Mounted under a dedicated administrative base path behind the API Gateway, it provides staff workflows. Staff can manage books, authors, categories, and publishers, manage customer accounts and orders, monitor live order metrics, and moderate reviews. It maintains its own staff OAuth2/OIDC session handler against [[service|oauth-api]] with elevated administrative scopes, isolated from customer browsing sessions.
+Backoffice App is the isolated administrative Next.js zone in the BookWorm multi-zone web platform. It runs under a dedicated administrative base path behind the API Gateway and supports staff workflows. Staff can manage books, authors, categories, and publishers, manage customer accounts and orders, monitor live order metrics, and moderate reviews. Backoffice App maintains its own staff OAuth2 and OIDC session handler against [[service|oauth-api]] with elevated administrative scopes, isolated from customer browse sessions.
 
 ## Service Profile
 
-| Property                         | Value                                                                                                                           |
-| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
-| **Bounded Context / Domain**     | [[domain\|catalog]] (also spans [[domain\|ordering]] and [[domain\|reviews]])                                                   |
-| **Owner Team**                   | [[team\|catalog-experience-team]]                                                                                               |
-| **Target Audience**              | Authenticated staff (`admin` and `business_user` roles)                                                                         |
-| **Rendering & Hosting Mode**     | Next.js App Router on internal Container Apps ingress behind the API Gateway (isolated admin base path, noindex)                |
-| **Authentication & Auth Policy** | Dedicated staff OAuth2 session handler via [[service\|oauth-api]]. Layout guard + backend `admin` / `business_user` enforcement |
-| **Consumed Backend Services**    | [[service\|catalog-api]], [[service\|order-api]], [[service\|rating-api]], [[service\|oauth-api]]                               |
+| Property                           | Value                                                                                                                             |
+| :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context or Domain**      | [[domain\|catalog]] (also spans [[domain\|ordering]] and [[domain\|reviews]])                                                     |
+| **Owner Team**                     | [[team\|catalog-experience-team]]                                                                                                 |
+| **Target Audience**                | Authenticated staff (`admin` and `business_user` roles)                                                                           |
+| **Render and Host Mode**           | Next.js App Router on internal Container Apps ingress behind the API Gateway (isolated admin base path, noindex)                  |
+| **Authentication and Auth Policy** | Dedicated staff OAuth2 session handler through [[service\|oauth-api]]. Layout guard and backend `admin` or `business_user` checks |
+| **Consumed Backend Services**      | [[service\|catalog-api]], [[service\|order-api]], [[service\|rating-api]], [[service\|oauth-api]]                                 |
 
 :::note
-Backoffice App also consumes [[service|order-api]]'s operational dashboard metrics, Server-Sent Events (SSE) dashboard stream, order summary, and order history endpoints. Because those read endpoints are not currently modeled as EventCatalog queries, they do not appear in the message table below.
+Backoffice App also consumes [[service|order-api]] operational dashboard metrics, the Server-Sent Events (SSE) dashboard stream, order summary, and order history endpoints. Those read endpoints are not modeled as EventCatalog queries, so they do not appear in the message table below.
 :::
 
-## Contracts & Dependencies
+## Contracts and Dependencies
 
 <MessageTable format="all" limit={30} showChannels={false} />
 
@@ -129,5 +129,5 @@ Backoffice App also consumes [[service|order-api]]'s operational dashboard metri
 
 - [[doc|frontend]] — Frontend platform topology and reference index.
 - [[doc|frontend/002-applications-and-routing]] — Zone boundaries and administrative base-path isolation.
-- [[doc|frontend/011-authentication-and-session-boundaries]] — Dedicated staff session handler and role gating.
-- [[adr|adr-bw-023-nextjs-multizone-gateway-routing]] — Decision to decouple storefront into Next.js multi-zones.
+- [[doc|frontend/011-authentication-and-session-boundaries]] — Dedicated staff session handler and role gates.
+- [[adr|adr-bw-023-nextjs-multizone-gateway-routing]] — Decision to separate storefront into Next.js multi-zones.

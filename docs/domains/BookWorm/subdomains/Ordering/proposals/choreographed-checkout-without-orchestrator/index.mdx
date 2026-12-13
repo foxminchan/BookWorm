@@ -46,13 +46,13 @@ badges:
 
 ## Problem
 
-Running [[service|order-orchestration]] inside [[system|finance-system]] requires hosting an Azure Functions runtime and Azure Durable Task Scheduler alongside [[system|order-system]]. Some reviewers asked whether pure event choreography could coordinate post-checkout work without a separate orchestrator service.
+To run [[service|order-orchestration]] inside [[system|finance-system]], the platform must host an Azure Functions runtime and Azure Durable Task Scheduler next to [[system|order-system]]. Some reviewers asked whether pure event choreography can coordinate post-checkout work without a separate orchestrator service.
 
 ## Proposal
 
 Remove [[service|order-orchestration]] and let services coordinate post-checkout steps directly over Kafka events:
 
-- Have [[service|basket-api]] subscribe directly to [[event|UserCheckedOutIntegrationEvent]] and emit cleanup results.
+- Have [[service|basket-api]] subscribe directly to [[event|UserCheckedOutIntegrationEvent]] and publish cleanup results.
 - Have [[service|order-api]] listen directly for basket cleanup failure events to compensate orders.
 - Have [[service|notification-api]] subscribe directly to order creation, completion, and cancellation events.
 
@@ -69,10 +69,10 @@ Remove [[service|order-orchestration]] and let services coordinate post-checkout
 
 ## Alternatives
 
-- **Retain durable saga orchestration:** Keeps [[service|order-orchestration]] with deterministic per-order instances, bounded retry timers, and explicit compensation paths.
+- **Keep durable saga orchestration:** Keeps [[service|order-orchestration]] with deterministic per-order instances, bounded retry timers, and explicit compensation paths.
 
 ## Outcome
 
 The architecture and commerce teams rejected this proposal. Pure event choreography scatters bounded retry timers, failure state, and compensation rules across [[service|order-api]], [[service|basket-api]], and [[service|notification-api]].
 
-Operators lose a single place to inspect stalled checkouts or trace why a basket cleanup failure triggered order compensation. The teams retained durable per-order orchestration in [[adr|adr-bw-020-durable-functions-order-saga]] and [[adr|adr-001-finance-persisted-order-saga]].
+Operators lose a single place to inspect stalled checkouts or trace why a basket cleanup failure caused order compensation. The teams kept durable per-order orchestration in [[adr|adr-bw-020-durable-functions-order-saga]] and [[adr|adr-001-finance-persisted-order-saga]].

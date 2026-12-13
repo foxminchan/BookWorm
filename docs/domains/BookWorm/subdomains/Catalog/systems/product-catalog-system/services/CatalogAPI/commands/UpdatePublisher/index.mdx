@@ -21,26 +21,26 @@ sidebar:
   badge: "PUT"
 ---
 
-`UpdatePublisher` updates the display name of an existing publisher in [[service|catalog-api]] (`PUT /catalog/api/v1/publishers`) and returns `204 No Content`. Callers pass both `id` and `name` in the JSON request body rather than as a path parameter.
+`UpdatePublisher` updates the display name of a publisher in [[service|catalog-api]] (`PUT /catalog/api/v1/publishers`) and returns `204 No Content`. Callers pass both `id` and `name` in the JSON request body instead of a path parameter.
 
 ## Overview
 
-| Property                           | Value                                                                                                                                 |
-| :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
-| **Bounded Context**                | Catalog                                                                                                                               |
-| **Owner Service**                  | [[service\|catalog-api]]                                                                                                              |
-| **Protocol / Format**              | HTTP `PUT`, `application/json` request and empty response (`204 No Content`)                                                          |
-| **Gateway Endpoint**               | `PUT /catalog/api/v1/publishers` (service path `/api/v1/publishers`)                                                                  |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)          |
-| **Idempotency / Concurrency**      | Naturally idempotent for repeated requests with the same `id` and `name`. The endpoint enforces no `Request-Id` header                |
-| **Rate Limit / Caching**           | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates publisher and book caches |
-| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                            |
+| Property                             | Value                                                                                                                                |
+| :----------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | Catalog                                                                                                                              |
+| **Owner Service**                    | [[service\|catalog-api]]                                                                                                             |
+| **Protocol and Format**              | HTTP `PUT`, `application/json` request and empty response (`204 No Content`)                                                         |
+| **Gateway Endpoint**                 | `PUT /catalog/api/v1/publishers` (service path `/api/v1/publishers`)                                                                 |
+| **Authentication and Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)         |
+| **Idempotency and Concurrency**      | Naturally idempotent for repeated requests with the same `id` and `name`. The endpoint enforces no `request-id` header.              |
+| **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates publisher and book cache |
+| **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                           |
 
-## Request & Response Contract
+## Request and Response Contract
 
 ### Request Body (`application/json`)
 
-Deserialization trims leading and trailing whitespace from string properties.
+[[service|catalog-api]] trims whitespace from string properties at the start and end during deserialization.
 
 | Name   | Type              | Required | Constraints                            | Description                                |
 | :----- | :---------------- | :------- | :------------------------------------- | :----------------------------------------- |
@@ -48,29 +48,29 @@ Deserialization trims leading and trailing whitespace from string properties.
 | `name` | `string`          | Yes      | Non-empty, max `50` characters, unique | Replacement display name for the publisher |
 
 :::note
-`UpdatePublisher` enforces a `50`-character maximum, which is narrower than the `100`-character limit allowed by [[command|CreatePublisher]]. Updating a publisher to a name between 51 and 100 characters returns `400 Bad Request`.
+`UpdatePublisher` enforces a `50`-character maximum, which is narrower than the `100`-character limit allowed by [[command|CreatePublisher]]. A publisher update with a name between 51 and 100 characters returns `400 Bad Request`.
 :::
 
-## Behavior & Side Effects
+## Behavior and Side Effects
 
-- **Persistence & uniqueness:** Updates the [[entity|publisher]] display name. Publisher names use a unique index, so renaming to an existing publisher's name fails with `500 Internal Server Error`.
-- **Cache invalidation:** Clears `catalog:publishers:v1` and invalidates `book` and `books:list` cache tags.
-- **Vector index queueing:** Database triggers enqueue all linked book IDs for asynchronous vector embedding refresh by [[service|catalog-ingestion]].
+- **Persistence and uniqueness:** [[service|catalog-api]] updates the [[entity|publisher]] display name. Publisher names use a unique index, so a duplicate name fails with `500 Internal Server Error`.
+- **Cache invalidation:** [[service|catalog-api]] clears `catalog:publishers:v1` and invalidates `book` and `books:list` cache tags.
+- **Vector index queue:** Database triggers add all linked book IDs to the queue for asynchronous vector refresh by [[service|catalog-ingestion]].
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                               | Client Recovery Action                                                  |
-| :-------------------------- | :------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------- |
-| `400 Bad Request`           | `id` is empty or invalid UUID, or `name` is missing, empty, whitespace-only, or exceeds `50` characters | Fix the request body. Do not retry unchanged input                      |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                               | Acquire a valid Entra ID access token and retry                         |
-| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write`         | Request the required Entra ID app role and scopes                       |
-| `404 Not Found`             | No publisher exists with the supplied `id`                                                              | Verify the UUID. Do not treat `404` as a completed update               |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                               | Wait for the `Retry-After` interval before retrying                     |
-| `500 Internal Server Error` | Duplicate `name` violating the unique constraint or unhandled server error (`traceId` included)         | Check for a conflicting publisher name and inspect logs using `traceId` |
+| Status or Code              | Condition                                                                                                   | Client Recovery Action                                                           |
+| :-------------------------- | :---------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
+| `400 Bad Request`           | `id` is empty or invalid UUID, or `name` is absent, empty, whitespace-only, or is more than `50` characters | Fix the request body. Do not retry unchanged input.                              |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                                   | Get a valid Entra ID access token and retry.                                     |
+| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write`             | Request the required Entra ID app role and scopes.                               |
+| `404 Not Found`             | No publisher exists with the supplied `id`                                                                  | Check the UUID. Do not treat `404` as a completed update.                        |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                   | Wait for the `Retry-After` interval before a retry.                              |
+| `500 Internal Server Error` | Duplicate `name` that violates the unique constraint or unhandled server error (`traceId` included)         | Check that no conflicting publisher name exists and inspect logs with `traceId`. |
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Service overview, routing, and authorization policies.
+- [[service|catalog-api]] — Service overview, routes, and authorization policies.
 - [[entity|publisher]] — Publisher entity model.
 - [[command|CreatePublisher]] — Create a new publisher record.
 - [[command|DeletePublisher]] — Permanently delete a publisher with no active books.

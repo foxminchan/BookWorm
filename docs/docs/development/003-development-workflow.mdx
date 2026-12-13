@@ -17,7 +17,7 @@ _Branching and Change Flow_
 
 ## Create a focused branch
 
-After configuring the `upstream` remote, update `main` and branch from it:
+After you configure the `upstream` remote, update `main` and create a branch from it:
 
 ```bash
 git fetch upstream
@@ -28,14 +28,14 @@ git switch -c feature/<short-description>
 
 Replace `<short-description>` with a concise lowercase-kebab-case name. Use `feature/`, `fix/`, or `docs/` to identify the change type.
 
-## Implement and verify in small steps
+## Implement and check in small steps
 
-1. Verify the owning service, frontend, or documentation area before editing.
-2. Make one cohesive change and add or update focused tests when behavior changes.
-3. Run the smallest relevant build, test, and formatting tasks. See [[doc|development/005-testing]] for test commands and [[doc|development/004-engineering-standards]] for enforced rules.
+1. Check the owning service, frontend, or documentation area before you edit files.
+2. Make one cohesive change. When behavior changes, add or update focused tests.
+3. Run the smallest relevant build, test, and format tasks. Read [[doc|development/005-testing]] for test commands and [[doc|development/004-engineering-standards]] for enforced rules.
 4. For rapid iteration, run `dotnet watch` in the .NET project or `bun run dev` in the frontend workspace.
 
-Useful formatting tasks include `mise run format:cs`, `mise run format:fe`, and `mise run format:docs`. Use `mise run format` when you want to format every supported workspace.
+Useful format tasks include `mise run format:cs`, `mise run format:fe`, and `mise run format:docs`. When you want to format every supported workspace, run `mise run format`.
 
 ## Keep the branch current
 
@@ -46,10 +46,10 @@ git fetch upstream
 git merge upstream/main
 ```
 
-Resolve conflicts deliberately, rerun the affected suites, and push the branch to your fork. Do not reset a branch unless you verify its work is safe to discard.
+Resolve conflicts carefully. Rerun the affected suites. Push the branch to your fork. Do not reset a branch unless you check that its work is safe to discard.
 
 ## Commit and hand off
 
-Use a Conventional Commit prefix (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, or `chore:`) and an imperative summary. Repository hooks run formatting, analyzers, and build tasks on commit.
+Use a Conventional Commit prefix (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, or `chore:`) and an imperative summary. Repository hooks run format, analyzer, and build tasks on commit.
 
 When the change is ready, follow [[doc|development/006-pull-request-process]]. Do not start the full Aspire application for routine code or documentation tasks.

@@ -19,54 +19,54 @@ appliesTo:
 ---
 
 :::warning
-This ADR is **Superseded**. Finance orchestration now uses Azure Durable Task Scheduler as documented in [[adr|adr-001-finance-persisted-order-saga]]. This record remains for historical context only.
+This ADR is **Superseded**. Finance orchestration now uses Azure Durable Task Scheduler as documented in [[adr|adr-001-finance-persisted-order-saga]]. This record stays for historical context only.
 :::
 
 ## 1. Context & Problem
 
-When Finance handles a checkout update, it often needs to save workflow progress and schedule follow-up instructions for other capabilities at the same time. If those two saves happened separately, a crash in between could leave workflow state updated without sending the next instruction, or vice versa.
+When Finance handles a checkout update, it often must save workflow progress and schedule follow-up instructions at the same time. If those two saves happened separately, a crash in between could leave workflow state updated and not send the next instruction, or vice versa.
 
-Finance also requires its own isolated storage rather than accessing Ordering or Basket data directly. That storage must support reliable local workflow recovery. Teams must not mistake it for a shared domain store or an atomic transaction coordinator across external systems.
+Finance also needs its own isolated storage and must not access Ordering or Basket data directly. That storage must support reliable local workflow recovery. Teams must not mistake it for a shared domain store or an atomic transaction coordinator across external systems.
 
-_Note: This retrospective decision record has a **superseded** status and documents a historical implementation approach rather than a new deployment._
+_Note: This retrospective decision record has a **superseded** status and documents a historical approach rather than a new deployment._
 
 ## 2. Business Value
 
-- **Eliminated local failure gaps:** Saving workflow progress and outgoing follow-up messages together prevents partial updates during interruptions.
-- **Strong domain isolation:** Keeping Finance data in its own store avoids coupling to Ordering or Basket internals.
-- **Lower maintenance overhead:** Relying on built-in framework transaction and message persistence avoids bespoke, error-prone synchronization code.
+- **Eliminated local failure gaps:** When Finance saves workflow progress and outgoing follow-up messages together, it prevents partial updates during interruptions.
+- **Strong domain isolation:** Because Finance keeps data in its own store, it avoids coupling to Ordering or Basket internals.
+- **Lower maintenance overhead:** Built-in framework transaction and message persistence avoids custom, error-prone synchronization code.
 
 ## 3. How It Works
 
 Finance keeps both its active checkout workflow records and its durable queue of incoming and outgoing messages in its own dedicated storage:
 
-- **Combined local updates:** When a workflow step runs, Finance saves changes to the workflow record and resulting follow-up messages together in one local transaction.
-- **Conflict detection:** Concurrency checks detect when two updates attempt to modify the same workflow record simultaneously, preventing silent overwrites.
+- **Combined local updates:** When a workflow step runs, Finance saves changes to the workflow record and follow-up messages together in one local transaction.
+- **Conflict detection:** Concurrency checks detect when two updates try to change the same workflow record at once, which prevents silent overwrites.
 - **Clear external boundary:** Local workflow updates and queued messages stay consistent inside Finance. Downstream delivery to message brokers, Basket, Ordering, Notification, or email servers happens asynchronously outside that boundary.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Local transaction safety vs. distributed guarantees:** Combining workflow state and message storage closes internal dual-write failure windows. It cannot guarantee all-or-nothing execution or exactly-once side effects across remote services or email delivery.
-- **Storage availability & concurrency recovery:** Making Finance's store a runtime dependency means storage outages pause workflow progress. Conflict detections require handlers and operators to handle retries and recovery.
-- **Schema compatibility & inspection:** Deployed code must remain compatible with stored workflow and message structures. Do not assume historical persistence scripts reflect current runtime storage without checking the active model.
-- **Confidential data handling:** Storing recipient details and message payloads requires confidential-data protection, with no specific retention or residency policy implied by the storage choice itself.
+- **Local transaction safety vs. distributed guarantees:** Combined workflow state and message storage closes internal dual-write failure windows. It cannot guarantee all-or-nothing execution or exactly-once side effects across remote services or email delivery.
+- **Storage availability and concurrency recovery:** Because Finance depends on its store at runtime, storage outages pause workflow progress. Conflict detections require handlers and operators to handle retries and recovery.
+- **Schema compatibility and inspection:** Deployed code must stay compatible with stored workflow and message structures. Do not assume historical persistence scripts reflect current runtime storage without a check of the active model.
+- **Confidential data handling:** Stored recipient details and message payloads require confidential-data protection, with no specific retention or residency policy implied by the storage choice itself.
 - **Alternatives rejected:**
-  - _Saving workflow state without durable messages:_ Leaves incoming and outbound message processing exposed to failure windows.
-  - _Custom dual-write logic:_ Requires complex, bespoke recovery for partial failures.
-  - _Sharing Ordering or Basket storage:_ Couples Finance to external schemas and blurs data ownership.
-  - _Treating local storage as a distributed transaction boundary:_ Cannot atomically commit remote messaging, external service side effects, or email delivery.
+  - _Save workflow state without durable messages:_ Leaves incoming and outbound message work exposed to failure windows.
+  - _Custom dual-write logic:_ Requires complex, custom recovery for partial failures.
+  - _Share Ordering or Basket storage:_ Couples Finance to external schemas and blurs data ownership.
+  - _Treat local storage as a distributed transaction boundary:_ Cannot atomically commit remote messaging, external service side effects, or email delivery.
 
 ## 5. Technical Reference
 
-_Retrospective note: This ADR (`status: superseded`, dated `2026-11-03`) records the PostgreSQL/EF Core/Wolverine implementation approach, not a new database deployment or an assertion about historical approval._
+_Retrospective note: This ADR (`status: superseded`, dated `2026-11-03`) records the PostgreSQL, EF Core, and Wolverine approach, not a new database deployment or an assertion about historical approval._
 
-- **Persistence & transaction configuration:**
-  - Uses the Finance PostgreSQL database (`financedb` resource provided by AppHost) for EF Core saga storage and Wolverine durable message envelopes.
+- **Persistence and transaction configuration:**
+  - Uses the Finance PostgreSQL database (`financedb` resource from AppHost) for EF Core saga storage and Wolverine durable message envelopes.
   - When the Finance connection string is available, configures `PersistMessagesWithPostgresql` with the `wolverine` schema and enables `UseEntityFrameworkCoreTransactions`.
-  - Transaction integration is conditional on the Finance connection string and must remain aligned with the actual EF Core and Wolverine persistence configuration.
-- **Model mapping & concurrency:**
-  - Maps saga records through `FinanceDbContext` and `OrderSagaConfiguration`.
+  - Transaction integration depends on the Finance connection string and must stay aligned with the actual EF Core and Wolverine persistence configuration.
+- **Model mapping and concurrency:**
+  - Maps saga records with `FinanceDbContext` and `OrderSagaConfiguration`.
   - Uses the PostgreSQL `xmin` row-version token for optimistic concurrency and `numeric(18,2)` for the saga total.
 - **Boundaries:**
-  - Covers Finance's local saga and Wolverine-managed message envelopes only. It does not create an atomic transaction with Kafka consumers, Basket, Ordering, Notification, or SMTP, or provide exactly-once downstream side effects.
-  - Historical inbox/outbox migrations are not a substitute for inspecting the current Wolverine-managed storage and EF Core model.
+  - Covers Finance's local saga and Wolverine-managed message envelopes only. It does not create an atomic transaction with Kafka consumers, Basket, Ordering, Notification, or SMTP, or give exactly-once downstream side effects.
+  - Historical inbox and outbox migrations are not a substitute for an inspection of the current Wolverine-managed storage and EF Core model.

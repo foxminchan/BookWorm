@@ -23,7 +23,7 @@ description: Rules, governance allowlists, routing thresholds, and pre-merge che
 
 ## Pre-Merge Checklist
 
-- [ ] Verify no backend write clients, SQL databases, or Kafka producers/consumers were added.
+- [ ] Verify you added no backend write clients, SQL databases, or Kafka producers/consumers.
 - [ ] Update per-agent governance allowlists for any new tools while keeping `qa-agent` denied from Catalog tools.
 - [ ] Verify `MCPServer` tool schemas (`search_catalog`, `get_book`, `list_categories`, `list_authors`) match `CatalogAPI` gRPC contracts.
 - [ ] Run validation loop: execute `mise run format`, `mise run build`, and `mise run test` (covering validation, `0.5`/`0.6` routing, HITL resume, handoffs, and `chat-session-blob` round-trips). Fix failures and re-run until green.

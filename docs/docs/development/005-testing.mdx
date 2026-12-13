@@ -9,7 +9,7 @@ badges:
     textColor: green
 ---
 
-Use this guide to execute checks and diagnose their results. For the test-layer inventory, dependencies, and CI triggers, see [[doc|development/008-testing-matrix]].
+Use this guide to run checks and diagnose their results. For the test-layer inventory, dependencies, and CI triggers, read [[doc|development/008-testing-matrix]].
 
 ## Run backend tests
 
@@ -27,7 +27,7 @@ To run one project directly, replace `<test-project>` with the relevant test pro
 </Step>
 <Step title="Run message contract tests">
 
-Run consumer generation followed by provider checks directly on the `*.ContractTests.csproj` projects with Microsoft.Testing.Platform category filters:
+Run consumer generation and then provider checks on the contract test projects with Microsoft.Testing.Platform category filters:
 
 ```bash
 dotnet test <contract-test-project> --treenode-filter '/*/*/*/*[Category=PactConsumer]'
@@ -36,7 +36,7 @@ dotnet test <contract-test-project> --treenode-filter '/*/*/*/*[Category=PactPro
 
 Run the consumer phase before the provider phase. Do not run provider checks against stale or missing consumer contracts.
 
-By default, provider checks read local pact files from `tests/pacts/` (offline fallback). To check against a local or self-hosted open-source Pact Broker backed by PostgreSQL:
+By default, provider checks read local pact files from the repository offline fallback directory. To check against a local or self-hosted open-source Pact Broker backed by PostgreSQL:
 
 ```bash
 docker compose -f docker-compose.pact-broker.yml up -d
@@ -57,7 +57,7 @@ Run backend and frontend unit tests together:
 mise run test
 ```
 
-For backend coverage, run `mise run test:coverage`. To run only frontend unit tests via mise, run `mise run test:fe`.
+For backend coverage, run `mise run test:coverage`. To run only frontend unit tests with mise, run `mise run test:fe`.
 
 </Step>
 <Step title="Filter a test run">
@@ -68,7 +68,7 @@ Use the Microsoft.Testing.Platform tree-node filter rather than VSTest's `--filt
 dotnet test <test-project> --treenode-filter '<filter-expression>'
 ```
 
-Replace the placeholders with the relevant test project and filter. For Pact tests, category filters look like `/*/*/*/*[Category=PactConsumer]` or `/*/*/*/*[Category=PactProvider]`. Select a test by its test-tree path when iterating on a single case.
+Replace the placeholders with the relevant test project and filter. For Pact tests, category filters look like `/*/*/*/*[Category=PactConsumer]` or `/*/*/*/*[Category=PactProvider]`. When you iterate on a single case, select a test by its test-tree path.
 
 </Step>
 </Steps>
@@ -84,7 +84,7 @@ bun run lint
 bun run test
 ```
 
-For browser journeys, install the Playwright browser once with `bunx turbo run playwright:install`. Ensure the target application is running, then run `bun run e2e`. The browser suite is not part of the shared pull-request test job. See [[doc|development/008-testing-matrix]].
+For browser journeys, install the Playwright browser once with `bunx turbo run playwright:install`. Make sure the target application runs, then run `bun run e2e`. The browser suite is not part of the shared pull-request test job. Read [[doc|development/008-testing-matrix]].
 
 Run documentation checks from the documentation workspace:
 
@@ -96,16 +96,16 @@ bun run build
 
 ## Understand results
 
-- A passing run exits successfully with **zero failed tests**. Review skipped tests and check each skip is intentional.
-- TUnit reports the discovered, passed, failed, and skipped test counts. Use the failed test name and assertion output to locate the first failure.
-- If provider checks report a missing or outdated contract, rerun the consumer contract tests (`Category=PactConsumer`) to regenerate consumer contracts first.
+- A passing run exits successfully with **zero failed tests**. Review skipped tests and check that each skip is intentional.
+- TUnit shows the discovered, passed, failed, and skipped test counts. Use the failed test name and assertion output to locate the first failure.
+- If provider checks show a missing or outdated contract, rerun the consumer contract tests (`Category=PactConsumer`) to regenerate consumer contracts first.
 - CI publishes test and coverage reports as artifacts when the corresponding workflow produces them.
 - No backend `.IntegrationTests` projects currently exist. Do not treat the absence of that layer as a failed or skipped suite.
 
 <Admonition type="info" title="Container requirement">
 	Backend unit, architecture, and message contract suites do not require Docker. Browser end-to-end
-	checks require a running application environment. Choose the appropriate test layer in
+	checks require an active application environment. Choose the appropriate test layer in
 	[[doc|development/008-testing-matrix]].
 </Admonition>
 
-For frontend test scope and user-journey details, see [[doc|frontend/004-testing-and-quality-gates]]. For required pull-request checks, see [[doc|development/006-pull-request-process]].
+For frontend test scope and user-journey details, read [[doc|frontend/004-testing-and-quality-gates]]. For required pull-request checks, read [[doc|development/006-pull-request-process]].

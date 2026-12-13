@@ -4,7 +4,7 @@
 
 ## 1. Clear the Authenticated Shopper's Basket
 
-An authenticated shopper clears their shopping basket from the storefront cart drawer. The basket owner is resolved from the Entra ID JWT subject claim, so no request body or path ID is required.
+An authenticated shopper clears their shopping basket from the storefront cart drawer. The service resolves the basket owner from the Entra ID JWT subject claim and requires no request body or path ID.
 
 ### Payload details
 

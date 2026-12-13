@@ -14,20 +14,20 @@ owners:
 schemaPath: schema.avsc
 ---
 
-`DeleteBasketCompleteCommand` (v1.0.0) is an asynchronous Kafka integration command published by [[service|order-orchestration]] to inform [[service|order-api]] that post-checkout basket cleanup succeeded. [[service|order-api]] logs the outcome for operational visibility without modifying the order's business status.
+`DeleteBasketCompleteCommand` (v1.0.0) is an asynchronous Kafka integration command that [[service|order-orchestration]] publishes to tell [[service|order-api]] that post-checkout basket cleanup succeeded. [[service|order-api]] logs the outcome for operational visibility and leaves the order's business status unchanged.
 
 ## Overview
 
-| Property                             | Value                                                                          |
-| :----------------------------------- | :----------------------------------------------------------------------------- |
-| **Bounded Context**                  | Ordering                                                                       |
-| **Producer**                         | [[service\|order-orchestration]]                                               |
-| **Consumer(s)**                      | [[service\|order-api]]                                                         |
-| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)   |
-| **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-complete]]           |
-| **Dead-Letter Channel**              | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]               |
-| **Partition Key**                    | `OrderId`                                                                      |
-| **Delivery / Idempotency Guarantee** | At-least-once delivery. Consumer is side-effect-free (structured logging only) |
+| Property                               | Value                                                                          |
+| :------------------------------------- | :----------------------------------------------------------------------------- |
+| **Bounded Context**                    | Ordering                                                                       |
+| **Producer**                           | [[service\|order-orchestration]]                                               |
+| **Consumer(s)**                        | [[service\|order-api]]                                                         |
+| **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)   |
+| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-complete]]           |
+| **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]               |
+| **Partition Key**                      | `OrderId`                                                                      |
+| **Delivery and Idempotency Guarantee** | At-least-once delivery. Consumer is side-effect-free (structured logging only) |
 
 :::note
 `DeleteBasketCompleteCommand` is distinct from [[event|BasketDeletedCompleteIntegrationEvent]]. [[service|basket-api]] publishes `BasketDeletedCompleteIntegrationEvent` to [[service|order-orchestration]], which then publishes `DeleteBasketCompleteCommand` to [[service|order-api]].
@@ -42,14 +42,22 @@ schemaPath: schema.avsc
 | `id`           | `string` (`uuid`)           | Yes      | UUIDv7                                                | Unique identifier assigned to the integration message  |
 | `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                                         | UTC timestamp when the producer created the command    |
 | `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID. Kafka partition key. PII-redacted in logs | Identifier of the order whose basket cleanup succeeded |
-| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)                                    | Total purchase amount associated with the order        |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)                                    | Total purchase amount for the order                    |
+
+### Native Kafka Envelope Headers
+
+| Header         | Value or Source                                                           | Purpose                                                    |
+| :------------- | :------------------------------------------------------------------------ | :--------------------------------------------------------- |
+| `message-type` | `BookWorm.Contracts.DeleteBasketCompleteCommand`                          | Explicit message identity                                  |
+| `traceparent`  | Propagated W3C trace context                                              | Distributed tracing across services                        |
+| `request-id`   | Propagated from incoming [[event\|BasketDeletedCompleteIntegrationEvent]] | Correlates basket cleanup outcomes across Basket and Order |
 
 ## Delivery Guarantees & Error Handling
 
-| Condition                             | System Behavior                                                                 | Recovery / Compensation                                                                      |
+| Condition                             | System Behavior                                                                 | Recovery or Compensation                                                                     |
 | :------------------------------------ | :------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------- |
 | Duplicate delivery                    | Consumer logs the message again with no database or status side effects         | Naturally idempotent (no state mutation)                                                     |
-| Activity publish failure in producer  | Durable orchestration retries up to 3 times (`5s` initial delay, `2.0` backoff) | Runs LIFO saga compensations if all retries fail                                             |
+| Activity publish failure in producer  | Durable orchestration retries up to 3 tries (`5s` initial delay, `2.0` backoff) | Runs LIFO saga compensations if all retries fail                                             |
 | Deserialization or processing failure | Retried with cooldown (`50ms`, `250ms`, `1s` with full jitter)                  | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
 
 ## Related Documentation

@@ -64,27 +64,27 @@ badges:
 
 ## System Purpose & Boundary
 
-The Order System owns accepted customer purchases, [[entity|buyer]] profiles, and the authoritative [[entity|order]] lifecycle (`New`, `Completed`, `Cancelled`) within the [[domain|ordering]] domain. It serves **Customers** placing and tracking orders and **Administrators** managing fulfillment status and viewing backoffice dashboards. Mutable shopping baskets ([[domain|shopping]]), live product catalog pricing ([[domain|catalog]]), payment settlement, and post-checkout orchestration ([[system|finance-system]]) are explicitly out of scope.
+The Order System owns accepted customer purchases, [[entity|buyer]] profiles, and the authoritative [[entity|order]] lifecycle (`New`, `Completed`, `Cancelled`) in [[domain|ordering]]. It serves **Customers** who place and track orders, and **Administrators** who manage fulfillment status and view backoffice dashboards. Mutable shopping baskets ([[domain|shopping]]), live product catalog prices ([[domain|catalog]]), payment settlement, and post-checkout orchestration ([[system|finance-system]]) are out of scope.
 
 :::note
-At checkout, the Order System snapshots book quantities and active prices onto [[entity|order-item]] records so future catalog edits never alter accepted orders. The system separates soft deletion from business status: failed basket cleanup soft-deletes the order record for auditability without changing its business status.
+At checkout, the Order System snapshots book quantities and active prices onto [[entity|order-item]] records so future catalog edits never change accepted orders. The system separates soft deletion from business status: failed basket cleanup soft-deletes the order record for auditability and does not change its business status.
 :::
 
 ## Contained Capabilities
 
-| Service / Agent        | Role in System                                                                                                    | Primary Data Store                                        | Interaction Style (Sync / Async) |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------- | :------------------------------- |
-| [[service\|order-api]] | Exposes authenticated HTTP endpoints and SSE dashboards, snapshots checkout items, and publishes lifecycle events | [[container\|order-database]], [[container\|order-cache]] | Sync (HTTP/gRPC) & Async (Kafka) |
+| Service or Agent       | Role in System                                                                                                    | Primary Data Store                                        | Interaction Style (Sync or Async) |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------- | :-------------------------------- |
+| [[service\|order-api]] | Exposes authenticated HTTP endpoints and SSE dashboards, snapshots checkout items, and publishes lifecycle events | [[container\|order-database]], [[container\|order-cache]] | Sync (HTTP, gRPC) & Async (Kafka) |
 
 ## External Interactions & Trust Boundaries
 
-- **Customer & admin entry points:** Authenticated requests enter via the API Gateway with [[system|identity-provider]] JWT validation and per-user rate limiting. State-changing order operations also require idempotency keys.
-- **Checkout enrichment:** During order creation, [[service|order-api]] synchronously queries [[system|cart-system]] for the customer's basket and [[system|product-catalog-system]] for authoritative prices over internal gRPC.
-- **Post-checkout coordination:** Publishes [[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], and [[event|OrderStatusChangedToCancelIntegrationEvent]] to [[system|finance-system]] over Kafka, and consumes basket-cleanup outcomes back from Finance.
+- **Customer and admin entry points:** Authenticated requests enter through the API Gateway with [[system|identity-provider]] JWT validation and per-user rate limits. State-changing order operations also require idempotency keys.
+- **Checkout enrichment:** When a customer creates an order, [[service|order-api]] synchronously queries [[system|cart-system]] for the customer's basket and [[system|product-catalog-system]] for authoritative prices over internal gRPC.
+- **Post-checkout coordination:** [[service|order-api]] publishes [[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], and [[event|OrderStatusChangedToCancelIntegrationEvent]] to [[system|finance-system]] over Kafka. It also consumes basket-cleanup outcomes from Finance.
 
 <Accordion title="Concurrency & Idempotency Notes">
 
-- **Buyer write locks & idempotency:** Distributed locks and short-lived idempotency markers in [[container|order-cache]] prevent duplicate checkouts and concurrent buyer mutations.
+- **Buyer write locks and idempotency:** Distributed locks and short-lived idempotency markers in [[container|order-cache]] prevent duplicate checkouts and concurrent buyer mutations.
 - **Event-sourced audit trail:** Order domain events append to an event stream in [[container|order-database]] to support order history and summary views.
 
 </Accordion>

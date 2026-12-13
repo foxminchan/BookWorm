@@ -5,13 +5,13 @@ description: Integration boundaries, unprefixed topic rules, idempotency, and co
 
 # Operating and Changing Platform Safely
 
-`Platform` provides cross-cutting recurring scheduling (`SchedulerService` + `scheduler-database`) and stateless transactional email delivery (`NotificationAPI` + `SendGridAPI`). Neither service is exposed on the public API Gateway.
+`Platform` provides cross-cutting recurring scheduling (`SchedulerService` + `scheduler-database`) and stateless transactional email delivery (`NotificationAPI` + `SendGridAPI`). The public API Gateway exposes neither service.
 
 ## Gotchas
 
 - **Preserve unprefixed topic `scheduler.process-vector-batch`:** `CatalogIngestion` binds directly to the unprefixed topic name. Adding an `{env}` prefix or renaming it breaks scheduled vector indexing silently.
 - **`NotificationAPI` has NO SQL database:** It uses Redis solely for FusionCache and a `24h` idempotency guard keyed by `message.Id` + handler name.
-- **Trigger/SMTP success != downstream completion:** A completed `ProcessVectorBatchJob` proves only that `ProcessVectorBatchIntegrationEvent` was enqueued to the PostgreSQL outbox, not that `CatalogIngestion` finished. SMTP acceptance proves only relay handoff, never inbox delivery or `Order.Status`.
+- **Trigger/SMTP success != downstream completion:** A completed `ProcessVectorBatchJob` proves only that `SchedulerService` enqueued `ProcessVectorBatchIntegrationEvent` to the PostgreSQL outbox, not that `CatalogIngestion` finished. SMTP acceptance proves only relay handoff, never inbox delivery or `Order.Status`.
 - **Blank recipient addresses must skip safely:** `NotificationAPI` must skip `PlaceOrderCommand`, `CompleteOrderCommand`, and `CancelOrderCommand` with null/empty/whitespace recipient emails without throwing or poisoning the queue.
 - **Confidentiality in telemetry:** Never log customer email addresses or rendered HTML bodies—emit only `OrderId`, `MessageId`, counts, timestamps, and sanitized exception types.
 

@@ -19,32 +19,32 @@ sidebar:
   badge: "GET"
 ---
 
-`GetRecognizers` queries the internal [[service|presidio-api]] Analyzer sidecar (`GET /recognizers`) to list the PII recognizers available for a language. This endpoint is an upstream capability discovery query. BookWorm's runtime PII middleware calls only `POST /analyze` (defaulting to `language: "en"`).
+`GetRecognizers` queries the internal [[service|presidio-api]] Analyzer sidecar (`GET /recognizers`) to list the PII recognizers available for a language. This endpoint is an upstream capability discovery query. BookWorm runtime PII middleware calls only `POST /analyze` with `language: "en"` by default.
 
 ## Overview
 
-| Property                           | Value                                                             |
-| :--------------------------------- | :---------------------------------------------------------------- |
-| **Bounded Context**                | Data Privacy (External Integration)                               |
-| **Owner Service**                  | [[service\|presidio-api]] (`presidio-analyzer`)                   |
-| **Protocol / Format**              | HTTP `GET /recognizers`, `application/json` response              |
-| **Gateway Endpoint**               | Internal sidecar `GET /recognizers` (not exposed via API Gateway) |
-| **Authentication & Authorization** | None (internal service-to-service network boundary)               |
-| **Idempotency / Concurrency**      | Read-only and naturally idempotent                                |
-| **Rate Limit / Caching**           | None (sidecar)                                                    |
-| **Contract Version**               | `1.0.0`                                                           |
+| Property                             | Value                                                                 |
+| :----------------------------------- | :-------------------------------------------------------------------- |
+| **Bounded Context**                  | Data Privacy (External Integration)                                   |
+| **Owner Service**                    | [[service\|presidio-api]] (`presidio-analyzer`)                       |
+| **Protocol and Format**              | HTTP `GET /recognizers`, `application/json` response                  |
+| **Gateway Endpoint**                 | Internal sidecar `GET /recognizers` (not exposed through API Gateway) |
+| **Authentication and Authorization** | None (internal service-to-service network boundary)                   |
+| **Idempotency and Concurrency**      | Read-only and naturally idempotent                                    |
+| **Rate Limit and Caching**           | None (sidecar)                                                        |
+| **Contract Version**                 | `1.0.0`                                                               |
 
 :::note
-**Capability discovery only:** BookWorm's runtime privacy middleware does not call `GET /recognizers`. It calls [[command|AnalyzeText]] with `language: "en"`.
+**Capability discovery only:** BookWorm runtime privacy middleware does not call `GET /recognizers`. It calls [[command|AnalyzeText]] with `language: "en"`.
 :::
 
-## Request & Response Contract
+## Request and Response Contract
 
 ### Query Parameters
 
-| Name       | Type     | Required | Constraints                               | Description                                                             |
-| :--------- | :------- | :------- | :---------------------------------------- | :---------------------------------------------------------------------- |
-| `language` | `string` | No       | Two-character ISO 639-1 code (e.g., `en`) | Filters returned recognizers to those loaded for the specified language |
+| Name       | Type     | Required | Constraints                                    | Description                                                             |
+| :--------- | :------- | :------- | :--------------------------------------------- | :---------------------------------------------------------------------- |
+| `language` | `string` | No       | Two-character ISO 639-1 code, for example `en` | Filters returned recognizers to those loaded for the specified language |
 
 ### Success Response (`200 OK`)
 
@@ -52,15 +52,15 @@ sidebar:
 | :--------- | :--------- | :------- | :------------------------ | :--------------------------------------------------------- |
 | Root value | `string[]` | Yes      | Array of recognizer names | Names of PII recognizers loaded for the requested language |
 
-## Behavior & Side Effects
+## Behavior and Side Effects
 
-- **Read-only discovery:** Returns loaded recognizer names from the sidecar without mutating state.
+- **Read-only discovery:** This endpoint returns loaded recognizer names from the sidecar and changes no state.
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                              | Client Recovery Action                                  |
-| :-------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------ |
-| `500 Internal Server Error` | Unsupported `language` (`"No matching recognizers were found to serve the request."`) or sidecar error | Supply a supported ISO 639-1 language code (e.g., `en`) |
+| Status Code                 | Condition                                                                                              | Client Recovery Action                                      |
+| :-------------------------- | :----------------------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
+| `500 Internal Server Error` | Unsupported `language` (`"No matching recognizers were found to serve the request."`) or sidecar error | Send a supported ISO 639-1 language code, for example `en`. |
 
 ## Related Documentation
 

@@ -48,28 +48,28 @@ dictionary:
 
 ## 1. Context & Problem
 
-Order management touches customer identity, delivery locations, line-item pricing, financial totals, and lifecycle states. Business analysts, product managers, solution architects, and developers need a shared vocabulary. Without it, readers can interpret terms like "item", "total", or "cancelled" differently across storefront, checkout, and fulfillment discussions.
+Order management covers customer identity, delivery locations, line-item prices, financial totals, and lifecycle states. Business analysts, product managers, solution architects, and developers need a shared vocabulary. Without it, readers can interpret terms such as "item", "total", or "cancelled" differently across storefront, checkout, and fulfillment discussions.
 
-This ubiquitous language defines the core concepts and lifecycle rules for BookWorm's Ordering subdomain.
+This ubiquitous language defines the core concepts and lifecycle rules for the Ordering subdomain in BookWorm.
 
 ## 2. Business Value
 
-- **Aligned requirements and design**: Gives business and technical stakeholders a single, unambiguous definition for buyers, orders, line items, totals, and lifecycle states.
-- **Consistent financial rules**: Order rules derive line totals and order totals strictly from positive item quantities and non-negative unit prices.
-- **Clear lifecycle governance**: Establishes which order states are active versus terminal so workflows, customer communications, and reports stay consistent.
+- **Aligned requirements and design**: Gives business and technical stakeholders a single, clear definition for buyers, orders, line items, totals, and lifecycle states.
+- **Consistent financial rules**: Order rules calculate line totals and order totals strictly from positive item quantities and non-negative unit prices.
+- **Clear lifecycle governance**: Defines which order states are active or terminal so workflows, customer communications, and reports stay consistent.
 
 ## 3. How It Works
 
 This document organizes the Ordering vocabulary around customer identity, purchase structure, and lifecycle state:
 
-- **Buyer & Address**: A **Buyer** is the named person associated with one or more orders and holds a delivery **Address** containing street, city, and province details.
-- **Order, Order Item & Order Total**: An **Order** is a purchase record belonging to a buyer and containing one or more **Order Items**. Each **Order Item** captures a book reference, a positive quantity, and a non-negative price, with its line total equal to price multiplied by quantity. The **Order Total** is the sum of all order item line totals on that order.
-- **Lifecycle States (New, Completed, Cancelled)**: Every order begins in **New** and transitions from **New** to either **Completed** (successfully finished) or **Cancelled** (will not complete). Both **Completed** and **Cancelled** are terminal states.
+- **Buyer & Address**: A **Buyer** is the named person linked to one or more orders. A **Buyer** holds a delivery **Address** that contains street, city, and province details.
+- **Order, Order Item & Order Total**: An **Order** is a purchase record that belongs to a buyer and contains one or more **Order Items**. Each **Order Item** records a book reference, a positive quantity, and a non-negative price. Its line total equals price multiplied by quantity. The **Order Total** is the sum of all order item line totals on that order.
+- **Lifecycle States (New, Completed, Cancelled)**: Every order starts in **New** and moves from **New** to either **Completed** or **Cancelled**. Both **Completed** and **Cancelled** are terminal states.
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Strict terminal states**: Treating **Completed** and **Cancelled** as final outcomes prevents ambiguous state reversals in reporting and downstream workflows. Teams must handle any post-completion adjustments as separate processes rather than reopening a closed order.
-- **Derived totals over manual overrides**: Computing **Order Total** strictly from recorded **Order Item** quantities and prices preserves arithmetic integrity. If teams introduce discounts or fees later, they must model them as explicit items or adjustments.
+- **Strict terminal states**: If teams treat **Completed** and **Cancelled** as final outcomes, they prevent ambiguous state reversals in reporting and downstream workflows. Teams must handle post-completion adjustments as separate processes and never reopen a closed order.
+- **Derived totals over manual overrides**: When the system calculates **Order Total** strictly from recorded **Order Item** quantities and prices, it keeps arithmetic integrity. If teams add discounts or fees later, they must model them as explicit items or adjustments.
 
 ## 5. Technical Reference
 

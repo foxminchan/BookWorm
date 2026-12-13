@@ -2,7 +2,7 @@
 id: adr-002-scheduler-invocation-boundary
 name: "ADR-002: Keep business ownership outside the Scheduler"
 version: 1.0.0
-summary: The Scheduler System coordinates when work is attempted, while Catalog and Notification systems own validation, processing, business data, and final outcomes.
+summary: The Scheduler System coordinates when work starts, while Catalog and Notification systems own validation, data work, business data, and final outcomes.
 status: accepted
 date: 2026-10-27
 owners:
@@ -26,39 +26,39 @@ badges:
     textColor: purple
 ---
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-The scheduler triggers recurring work for domains like Catalog (search vector indexing) and Notification (email maintenance). However, it does not own the business rules behind those tasks. Reading or modifying downstream domain databases directly would tightly couple the scheduler to other teams' data structures. That coupling weakens security boundaries, and teams could mistake a successful firing for a completed business operation.
+The scheduler triggers scheduled work for domains such as Catalog (search vector index updates) and Notification (email maintenance). However, it does not own the business rules behind those tasks. Direct reads or writes to downstream domain databases would tightly link the scheduler to other teams' data structures. That link weakens security boundaries, and teams could mistake a successful run for a completed business operation.
 
 ## 2. Business Value
 
-- **Independent domain evolution**: Catalog, Notification, and future domain systems can update their internal storage and business rules without breaking scheduler deployments.
-- **Stronger security and governance**: Each receiving system authenticates and validates incoming trigger requests and retains full control over its own data and concurrency rules.
+- **Independent domain evolution**: Catalog, Notification, and future domain systems update their internal storage and business rules without impact on scheduler deploys.
+- **Stronger security and governance**: Each receiver system authenticates and validates incoming trigger requests and keeps full control over its own data and concurrency rules.
 - **Clear operational accountability**: Separates _when_ the scheduler triggers work from _how_ each domain runs, retries, and measures business work.
 
 ## 3. How It Works
 
-1. The scheduler serves purely as a timing and trigger boundary, carrying only the minimal invocation data needed by the target contract.
-2. When a schedule fires, the job either publishes a versioned integration message to the target domain or invokes an authenticated domain entry point.
-3. The receiving system selects qualifying records and enforces its own validation and concurrency rules. It then runs the processing and manages domain retries and final outcomes.
-4. The scheduler never reads or writes Catalog, Notification, or other domain tables directly. A successful firing confirms only that the scheduler completed its handoff—not that downstream processing succeeded.
+1. The scheduler serves strictly as a time and trigger boundary, and carries only the minimal trigger data needed by the target contract.
+2. When a schedule fires, the job either publishes a versioned integration message to the target domain or calls an authenticated domain entry point.
+3. The receiver system selects qualified records and enforces its own validation and concurrency rules. It then runs the work and manages domain retries and final outcomes.
+4. The scheduler never reads or writes Catalog, Notification, or other domain tables directly. A successful run proves only that the scheduler completed its handoff—not that downstream work succeeded.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
-- **Eventual consistency**: Triggering and execution operate independently. A natural delay exists between when a schedule fires and when the downstream system finishes processing.
-- **Correlated monitoring**: Operators must pair scheduler execution history and health checks with target queues and processing metrics. This confirms whether business work completed.
-- **Clear failure boundary**: Authentication errors, target outages, or message-delivery failures appear as scheduler invocation failures. The receiving system owns target-side recovery and data repair.
+- **Eventual consistency**: Trigger and execution operate independently. A natural delay exists between when a schedule fires and when the downstream system finishes work.
+- **Correlated monitoring**: Operators must pair scheduler run history and health probes with target queues and metrics. This shows whether business work completed.
+- **Clear failure boundary**: Authentication errors, target outages, or message-delivery failures appear as scheduler call failures. The receiver system owns target-side recovery and data repair.
 - **Alternatives considered**:
-  - _Query or mutate downstream databases directly from jobs_: Avoids an integration hop, but couples the scheduler to domain schemas. It also bypasses target validation, authorization, and processing rules.
-  - _Treat a successful firing as a successful business operation_: Endpoint acceptance or message publication confirms handoff only. The target may still reject, defer, or fail the work.
-  - _Make the scheduler own target retries and result state_: Duplicates domain-specific work queues and recovery logic that belong inside each owning system.
+  - _Query or mutate downstream databases directly from jobs_: Avoids an integration hop, but links the scheduler to domain schemas. It also bypasses target validation, authorization, and business rules.
+  - _Treat a successful run as a successful business operation_: Endpoint acceptance or message publication proves handoff only. The target can still reject, defer, or fail the work.
+  - _Make the scheduler own target retries and result state_: Duplicates domain-specific work queues and recovery logic that belong inside each owner system.
 
 ## 5. Technical Reference
 
 - **Decision status**: Accepted (`2026-10-27`)
-- **Boundary owner**: [[system|scheduler-system]] acts strictly as an invocation and coordination boundary.
+- **Boundary owner**: [[system|scheduler-system]] acts strictly as a trigger and coordination boundary.
 - **Integration pattern**:
   - Scheduled jobs publish versioned integration contracts such as [[event|ProcessVectorBatchIntegrationEvent]] over Kafka, or call authenticated target endpoints. Examples include the Catalog Ingestion endpoint and Notification email maintenance requests.
-  - Receiving contracts must explicitly define authentication, request validation, and idempotency behavior.
+  - Receiver contracts must explicitly define authentication, request validation, and idempotency behavior.
   - Scheduler must never read or write Catalog, Notification, or other domain tables directly in Quartz jobs.
-- **Observability**: Correlate Quartz execution history and health checks with downstream target queues, outboxes, and processing metrics to verify final business completion.
+- **Observability**: Correlate Quartz run history and health probes with downstream target queues, outboxes, and metrics to validate final business completion.

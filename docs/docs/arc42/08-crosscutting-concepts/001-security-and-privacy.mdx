@@ -1,6 +1,6 @@
 ---
 title: Security and Privacy
-summary: Identity, authorization, and sensitive-data protections at BookWorm's API, AI, and logging boundaries.
+summary: Identity, authorization, and sensitive-data protections at BookWorm's API, AI, and log boundaries.
 owners:
   - platform-engineering-team
 badges:
@@ -11,7 +11,7 @@ badges:
 
 ## Purpose and Scope
 
-Security and privacy govern every entry point, delegated identity, internal service call, and external model or tool integration. These rules protect customer, staff, operational, and AI-processing data while allowing independent teams to own and evolve their capabilities.
+Security and privacy govern every entry point, delegated identity, internal service call, and external model or tool integration. These rules protect customer, staff, operational, and AI data, and they let independent teams own and evolve their capabilities.
 
 ## Visual Reference
 
@@ -24,10 +24,10 @@ Security and privacy govern every entry point, delegated identity, internal serv
 1. **Use one identity authority.** Human users authenticate through the approved identity provider, and public APIs validate signed access tokens before authorization.
 2. **Authorize at every protected boundary.** Combine authenticated identity, required roles, and operation-specific permissions. Do not rely on network placement as authorization.
 3. **Apply least privilege.** Grant the smallest role, scope, data access, model capability, and tool permission needed for a declared purpose.
-4. **Propagate identity safely.** Forward verified claims only through explicit security and trace metadata. Never copy identity values into application authorization decisions by themselves.
+4. **Pass identity safely.** Forward verified claims only through explicit security and trace metadata. Never copy identity values into application authorization decisions by themselves.
 5. **Keep secrets out of code and logs.** Use managed identities or short-lived credentials for hosted integrations, and prohibit credentials and raw customer payloads in telemetry.
 6. **Minimize and classify sensitive data.** Collect only required PII, apply classification consistently, and anonymize or redact it before model, log, support, or export boundaries.
-7. **Deny unsafe AI actions by default.** AI agents may call only explicitly allowed tools and may not substitute conversational confidence for authorization.
+7. **Deny unsafe AI actions by default.** AI agents can call only explicitly allowed tools and must not substitute conversational confidence for authorization.
 
 <Admonition type="warning">
 	The presence of a shared authentication or redaction helper is not evidence that a service enabled
@@ -35,15 +35,15 @@ Security and privacy govern every entry point, delegated identity, internal serv
 	boundary.
 </Admonition>
 
-## Mechanism / How It Works
+## Mechanism and How It Works
 
-| Boundary                     | Standard Pattern                                                                                     | Expected Outcome                                                                                        |
-| :--------------------------- | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
-| Public user ingress          | Authenticate the user, validate issuer and audience, then evaluate role and operation policy         | Unauthenticated callers receive a denied response. Authorized callers receive only permitted operations |
-| API-to-API calls             | Propagate verified caller context and use least-privilege service identity for infrastructure access | Internal calls remain attributable and cannot bypass endpoint policy                                    |
-| Agent-to-agent calls         | Use federated workload identity and claims-based isolation                                           | Each agent acts only for the authorized workload and user context                                       |
-| Sensitive field handling     | Classify data, redact structured logs, and avoid serializing raw command or response values          | Support and telemetry remain useful without exposing customer secrets                                   |
-| AI model and tool boundaries | Screen input, anonymize PII, isolate untrusted content, and enforce deny-by-default policies         | The boundary rejects unsafe prompts, tools, or data before side effects occur                           |
+| Boundary                     | Standard Pattern                                                                                   | Expected Outcome                                                                                |
+| :--------------------------- | :------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| Public user ingress          | Authenticate the user, validate issuer and audience, then evaluate role and operation policy       | Unauthenticated callers get a denied response. Authorized callers get only permitted operations |
+| API-to-API calls             | Forward verified caller context and use least-privilege service identity for infrastructure access | Internal calls stay attributable and cannot bypass endpoint policy                              |
+| Agent-to-agent calls         | Use federated workload identity and claims-based isolation                                         | Each agent acts only for the authorized workload and user context                               |
+| Sensitive field controls     | Classify data, redact structured logs, and avoid raw command or response values in logs            | Support and telemetry stay useful and do not expose customer secrets                            |
+| AI model and tool boundaries | Screen input, anonymize PII, isolate untrusted content, and enforce deny-by-default policies       | The boundary rejects unsafe prompts, tools, or data before side effects occur                   |
 
 ## Threat Considerations
 
@@ -59,9 +59,9 @@ Security and privacy govern every entry point, delegated identity, internal serv
 ## Verification and Governance
 
 - Review the role, scope, resource, and secret requirements for every new endpoint, worker, model, or agent.
-- Exercise unauthorized, expired, malformed, and over-privileged requests in automated tests.
-- Audit secret, PII, and prompt handling. Validate managed credentials and log redaction in deployed environments.
-- Treat a control as compliant only after you demonstrate runtime registration and an effective policy decision.
+- Exercise unauthorized, expired, invalid, and over-privileged requests in automated tests.
+- Audit secret, PII, and prompt controls. Validate managed credentials and log redaction in deployed environments.
+- Treat a control as compliant only after you show runtime registration and an effective policy decision.
 
 ## Related Documentation
 

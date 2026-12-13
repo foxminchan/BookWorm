@@ -10,7 +10,7 @@ badges:
     textColor: orange
 ---
 
-## Trigger / Symptom & Blast Radius
+## Trigger, Symptom, and Blast Radius
 
 [[service|catalog-api]] returns outdated book details after a database update, Backoffice dashboard totals lag, or Redis connectivity errors increase read latency. [[container|catalog-cache]] is disposable, and [[container|catalog-database]] is always the source of truth. During Redis outages, [[service|catalog-api]] falls back to PostgreSQL or its 2-hour fail-safe.
 
@@ -39,7 +39,7 @@ WHERE id = '<BOOK_ID>';
 <Steps>
 <Step title="Compare gateway output against PostgreSQL">
 
-Fetch the book through the API Gateway and compare it to the SQL result:
+Get the book through the API Gateway. Compare it to the SQL result:
 
 ```bash
 curl -sS "https://<GATEWAY_HOST>/catalog/api/v1/books/<BOOK_ID>"
@@ -50,13 +50,13 @@ If they match, the cache is not stale.
 </Step>
 <Step title="Evict only affected Catalog keys">
 
-For a single stale book, delete only its detail and summary keys (never flush the database):
+For a single stale book, delete only its detail and summary keys. Never flush the database:
 
 ```bash
 redis-cli -u "<REDIS_URL>" UNLINK "book:<BOOK_ID>" "book:summary:<BOOK_ID>"
 ```
 
-For wide Catalog staleness after a bulk change or schema update, evict only Catalog-prefixed keys using non-blocking `SCAN` + `UNLINK`:
+For wide Catalog staleness after a bulk change or schema update, evict only Catalog-prefixed keys with non-blocking `SCAN` and `UNLINK`:
 
 ```bash
 redis-cli -u "<REDIS_URL>" --scan --pattern "catalog:*" | xargs -r redis-cli -u "<REDIS_URL>" UNLINK
@@ -66,14 +66,14 @@ redis-cli -u "<REDIS_URL>" --scan --pattern "book:*" | xargs -r redis-cli -u "<R
 </Step>
 <Step title="Handle a full Redis outage">
 
-During a Redis outage, [[service|catalog-api]] automatically falls back to [[container|catalog-database]]. Monitor PostgreSQL CPU and connection saturation. Restore Azure Managed Redis connectivity. Scale [[service|catalog-api]] or enforce rate limits if database load spikes.
+During a Redis outage, [[service|catalog-api]] falls back to [[container|catalog-database]]. Monitor PostgreSQL CPU and connection count. Restore Azure Managed Redis connectivity. Scale [[service|catalog-api]] or enforce rate limits if database load spikes.
 
 </Step>
 </Steps>
 
 ## Verification
 
-Fetch the book again through the API Gateway. Check that it returns the authoritative PostgreSQL values:
+Get the book again through the API Gateway. Check that it returns the authoritative PostgreSQL values:
 
 ```bash
 curl -sS "https://<GATEWAY_HOST>/catalog/api/v1/books/<BOOK_ID>"
@@ -89,7 +89,7 @@ Expected output:
 }
 ```
 
-## Rollback / Escalation
+## Rollback and Escalation
 
 - **Rollback:** Cache eviction is safe and self-healing. Entries repopulate automatically on next read.
 - **Escalation:** Escalate persistent Redis connectivity or backplane invalidation failures to [[team|platform-engineering-team]].
@@ -97,11 +97,11 @@ Expected output:
 <AccordionGroup>
 <Accordion title="Troubleshooting edge cases">
 
-| Symptom                                      | Cause                                                  | Fix                                                                                 |
-| :------------------------------------------- | :----------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| Single book still stale after Redis `UNLINK` | Replica serving in-process L1 memory cache             | Trigger a no-op update via [[service\|catalog-api]] or restart the affected replica |
-| Dashboard totals lag by a few seconds        | Dashboard cache uses a 15-second TTL                   | Wait 15 seconds and fetch again without manual eviction                             |
-| Rising [[container\|catalog-database]] CPU   | Redis is unreachable, so reads fall back to PostgreSQL | Restore Azure Managed Redis connectivity and monitor DB connections                 |
+| Symptom                                      | Cause                                                  | Fix                                                                                     |
+| :------------------------------------------- | :----------------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| Single book still stale after Redis `UNLINK` | Replica serves in-process L1 memory cache              | Trigger a no-op update through [[service\|catalog-api]] or restart the affected replica |
+| Dashboard totals lag by a few seconds        | Dashboard cache uses a 15-second TTL                   | Wait 15 seconds and get the value again without manual eviction                         |
+| Rising [[container\|catalog-database]] CPU   | Redis is unreachable, so reads fall back to PostgreSQL | Restore Azure Managed Redis connectivity and monitor DB connections                     |
 
 </Accordion>
 </AccordionGroup>

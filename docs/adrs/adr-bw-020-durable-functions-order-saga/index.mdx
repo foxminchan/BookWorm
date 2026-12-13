@@ -33,13 +33,13 @@ x-scope: "Ordering / Finance checkout saga"
 | **Affected Resources** | [[service\|order-orchestration]], [[service\|order-api]], [[service\|basket-api]], [[service\|notification-api]] |
 | **Related ADRs**       | [[adr\|adr-bw-005-kafka-integration-backbone]], [[adr\|adr-bw-008-durable-message-handoffs]]                     |
 
-## Context & Problem Statement
+## Context and Problem Statement
 
 Customer checkout spans [[service|order-api]], [[service|basket-api]], and [[service|notification-api]]. Pure event choreography makes multi-step failure compensation (such as basket cleanup failure) hard to trace and reason about.
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Implement [[service|order-orchestration]] as an Azure Durable Functions orchestrator keyed deterministically by `OrderId`. Upon receiving [[event|UserCheckedOutIntegrationEvent]], it dispatches [[command|PlaceOrderCommand]] and awaits [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]], issuing LIFO compensations ([[command|DeleteBasketFailedCommand]]) when cleanup fails.
+**Chosen Option:** Implement [[service|order-orchestration]] as an Azure Durable Functions orchestrator keyed deterministically by `OrderId`. When [[service|order-orchestration]] receives [[event|UserCheckedOutIntegrationEvent]], it sends [[command|PlaceOrderCommand]] and waits for [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]]. If cleanup fails, it sends LIFO compensations ([[command|DeleteBasketFailedCommand]]).
 
-- **Positive:** Deterministic per-order instance state, built-in Durable Task Hub history, and explicit compensation paths.
-- **Negative:** Uses Azure Functions Kafka triggers rather than Wolverine's Kafka transport, requiring Durable Task Hub inspection instead of a Kafka DLQ.
+- **Positive:** Teams get deterministic per-order instance state, built-in Durable Task Hub history, and explicit compensation paths.
+- **Negative:** The service uses Azure Functions Kafka triggers rather than Wolverine Kafka transport, so operators inspect the Durable Task Hub instead of a Kafka DLQ.

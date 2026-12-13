@@ -2,7 +2,7 @@
 id: adr-003-secret-and-sensitive-data-boundary
 name: "ADR-003: Keep SendGrid credentials and message data within the delivery boundary"
 version: 1.0.0
-summary: SendGrid credentials are runtime secrets, while email addresses and message content are restricted to the components that require them for delivery and support.
+summary: SendGrid credentials are runtime secrets, while email addresses and message content stay restricted to the components that need them for delivery and support.
 status: accepted
 date: 2026-10-27
 owners:
@@ -22,50 +22,50 @@ badges:
     textColor: red
 ---
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-Integrating with [[system|sendgrid]] requires sensitive provider credentials and processes personal customer data, including email addresses, subject lines, and full message bodies.
+Integration with [[system|sendgrid]] requires sensitive provider credentials and processes personal customer data, such as email addresses, subject lines, and full message bodies.
 
 If credentials or message contents leak into repositories, docs, job payloads, or routine logs, exposure risk grows sharply. Because notifications pass through local storage and external calls, security boundaries must govern stored records, active transmissions, and telemetry alike.
 
 ## 2. Business Value
 
 - **Reduced breach and compliance risk**: Keeping personal email addresses and message contents out of routine logs and shared telemetry limits exposure of sensitive customer data.
-- **Safer, faster credential rotation**: Managing provider credentials purely through runtime configuration allows operations teams to rotate keys without editing code or documentation.
-- **Least-privilege operations**: Separating access to credentials, stored messages, and operational metrics ensures support and monitoring teams see only what they need to do their jobs.
+- **Safer, faster credential rotation**: Provider credentials managed purely through runtime configuration let operations teams rotate keys without edits to code or documentation.
+- **Least-privilege operations**: Separate access to credentials, stored messages, and operational metrics makes sure support and monitoring teams see only what they need for their jobs.
 
 ## 3. How It Works
 
 BookWorm enforces a strict boundary around both authentication secrets and customer message data:
 
 1. **Runtime-only credentials**: Deployment injects [[system|sendgrid]] secrets strictly through runtime configuration. Secrets never appear in source code, catalog docs, or logs.
-2. **Need-to-know content access**: Only [[system|notification-system]] and [[service|sendgrid-api]] may access recipient addresses, sender details, and message content. They use this data only for delivery or authorized support checks.
+2. **Need-to-know content access**: Only [[system|notification-system]] and [[service|sendgrid-api]] can access recipient addresses, sender details, and message content. They use this data only for delivery or authorized support checks.
 3. **Identifier-first telemetry**: Routine logs, scheduler messages, and delivery records use stable notification IDs, provider status, and error categories. They omit message content and recipient addresses.
-4. **Controlled retention and diagnostics**: Any diagnostic capture of sensitive fields must be explicitly authorized, access-restricted, and governed by platform retention rules.
+4. **Controlled retention and diagnostics**: Any diagnostic capture of sensitive fields must have explicit authorization, restricted access, and platform retention rules.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
-- **Extra step for detailed troubleshooting**: Omitting addresses and bodies from logs makes telemetry safer to share. However, operators must look up protected notification records by stable ID for deep checks.
-- **Internal storage remains in scope**: Protecting the external connection is not enough. BookWorm's outbox records, databases, and logs hold rendered messages and need least-privilege access and secret scanning.
-- **Retention and logging remediation needed**: Documenting a security policy does not automatically make existing code compliant. Current cleanup lacks a formal retention period. Existing resend and failure logs also still record sensitive details that teams must fix.
+- **Extra step for detailed triage**: Omitted addresses and bodies in logs make telemetry safer to share. However, operators must look up protected notification records by stable ID for deep checks.
+- **Internal storage remains in scope**: Protection on the external connection is not enough. BookWorm's outbox records, databases, and logs hold rendered messages and need least-privilege access and secret scans.
+- **Retention and log remediation needed**: A documented security policy does not automatically make existing code compliant. Current cleanup lacks a formal retention period. Existing resend and failure logs also still record sensitive details that teams must fix.
 - **Alternatives rejected**:
-  - _Storing credentials in source code or durable scheduler metadata_: Increases exposure risk and complicates key rotation.
-  - _Copying full message content into logs and events_: Spreads personal data across too many downstream monitoring systems.
-  - _Treating the external provider as the sole confidential boundary_: Ignores local storage, telemetry, and internal support surfaces.
+  - _Store credentials in source code or durable scheduler metadata_: Increases exposure risk and complicates key rotation.
+  - _Copy full message content into logs and events_: Spreads personal data across too many downstream monitoring systems.
+  - _Treat the external provider as the sole confidential boundary_: Ignores local storage, telemetry, and internal support surfaces.
 
 ## 5. Technical Reference
 
-### Security & Access Surfaces
+### Security and Access Surfaces
 
 - **Applies to**: [[system|sendgrid]], [[system|notification-system]], [[service|sendgrid-api]].
-- **Secret injection**: Provider credentials must be supplied via runtime secret configuration—never in source control, EventCatalog documentation, logs, or durable **Quartz** job metadata.
+- **Secret injection**: Provider credentials must come through runtime secret configuration—never in source control, EventCatalog documentation, logs, or durable **Quartz** job metadata.
 - **Distinct least-privilege surfaces**:
   1. Provider API credentials
   2. Database credentials
-  3. Notification / outbox records (confidential while pending and after submission until cleanup)
+  3. Notification and outbox records (confidential while queued and after submission until cleanup)
   4. Operational telemetry and routine logs
 
 ### Known Remediation Gaps
 
 - **Retention policy gap**: Current outbox cleanup behavior does **not** define a formal privacy retention period or audit-retention policy.
-- **Sensitive logging gap**: Current Notification documentation identifies **resend logs** with recipient addresses and **SMTP failure logs** with recipients and subjects. Teams must fix these paths rather than treating them as compliant because we accepted this ADR.
+- **Sensitive log gap**: Current Notification documentation identifies **resend logs** with recipient addresses and **SMTP failure logs** with recipients and subjects. Teams must fix these paths instead of treating them as compliant because we accepted this ADR.

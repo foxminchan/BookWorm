@@ -1,19 +1,23 @@
 ---
-createdAt: 2026-11-22
+createdAt: 2026-12-12
 badges:
   - content: Architecture change
     backgroundColor: blue
     textColor: blue
 ---
 
-### 2026-11-22 — Quartz Dashboard Agent & Entra OIDC Admin Auth
+### 2026-12-12 — Confluent Avro and Schema Registry Migration
+
+- Switched `[[event|ProcessVectorBatchIntegrationEvent]]` publishing from CloudEvents JSON to binary Confluent Avro (`application/avro`), native Kafka headers, and Confluent Schema Registry under `TopicName` subjects ([[adr|adr-bw-027-avro-schema-registry-centralized-contracts]]).
+
+### 2026-11-22 — Quartz Dashboard Agent and Entra OIDC Admin Auth
 
 - Integrated the Quartz dashboard agent and Microsoft Entra ID OIDC `admin` role authorization in commit `27cb486eb`.
 
 ### 2026-11-19 — Retired Hourly Notification Maintenance Jobs
 
-- Retired hourly `ResendErrorEmailIntegrationEvent` and `CleanUpSentEmailIntegrationEvent` jobs in commit `4cd31e716`, narrowing scheduled Kafka triggers to `[[event|ProcessVectorBatchIntegrationEvent]]` on `[[channel|scheduler.process-vector-batch]]` (superseding [[adr|adr-004-notification-scheduled-maintenance-boundary]]).
+- Retired hourly `ResendErrorEmailIntegrationEvent` and `CleanUpSentEmailIntegrationEvent` jobs in commit `4cd31e716`, which narrowed scheduled Kafka triggers to `[[event|ProcessVectorBatchIntegrationEvent]]` on `[[channel|scheduler.process-vector-batch]]` (and replaced [[adr|adr-004-notification-scheduled-maintenance-boundary]]).
 
 ### 2025-08-01 — Initial Quartz.NET Scheduler Service
 
-- Introduced `[[service|scheduler-service]]` backed by PostgreSQL Quartz persistence (`[[container|scheduler-database]]`) in commit `2e4b0e51e`.
+- Added `[[service|scheduler-service]]` backed by PostgreSQL Quartz persistence (`[[container|scheduler-database]]`) in commit `2e4b0e51e`.

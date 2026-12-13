@@ -9,7 +9,7 @@ badges:
     textColor: teal
 ---
 
-Open a pull request when the change is understandable, scoped, and locally verified. Keep it in draft while implementation or validation is still in progress.
+When the change is clear, scoped, and locally checked, open a pull request. Keep it in draft while implementation or validation is still in progress.
 
 _Pull Request Lifecycle_
 
@@ -17,7 +17,7 @@ _Pull Request Lifecycle_
 
 ## Before opening
 
-- Keep the change to one cohesive outcome. Split unrelated work. Discuss unusually broad changes before investing in them.
+- Keep the change to one cohesive outcome. Split unrelated work. Discuss unusually broad changes before you invest in them.
 - Format changed files and run the relevant checks from [[doc|development/005-testing]].
 - Use a Conventional Commit-style title, such as `fix: prevent duplicate checkout`.
 - Include the user-visible or technical outcome, relevant context, test evidence, and any rollout or compatibility notes in the description.
@@ -36,12 +36,12 @@ gh pr create --draft --title "<type>: <summary>" --body "<change, rationale, and
 </Step>
 <Step title="Complete the change and mark it ready">
 
-Address unfinished work, update documentation when behavior or contracts change, and mark the pull request ready for review.
+Finish all remaining work. When behavior or contracts change, update documentation. Mark the pull request ready for review.
 
 </Step>
 <Step title="Resolve automated checks">
 
-Required checks depend on changed areas. They can include backend formatting and analyzers, backend tests and contracts, frontend boundaries/types/lint/build/tests, documentation lint/fitness/build, and dependency review.
+Required checks depend on changed areas. They can include backend format and analyzers, backend tests and contracts, frontend boundary, type, lint, build, and test checks, documentation lint, fitness, and build checks, and dependency review.
 
 Check the current status with:
 
@@ -54,14 +54,14 @@ Fix failures and push updates. New commits rerun affected checks.
 </Step>
 <Step title="Respond to review and merge">
 
-Address requested changes, keep the branch conflict-free, and request re-review when ready. Merge only after at least one maintainer approval and all required checks pass. Use the merge method enabled by the repository.
+Address requested changes. Keep the branch conflict-free. Request re-review when ready. Merge only after at least one maintainer approves and all required checks pass. Use the merge method enabled by the repository.
 
 </Step>
 </Steps>
 
 <Admonition type="warning" title="Security reports">
-	Do not disclose a security vulnerability in a public pull request or issue. Use the project's
-	private security reporting channel.
+	Do not disclose a security vulnerability in a public pull request or issue. Use the private
+	security report channel for the project.
 </Admonition>
 
-For branch naming and synchronization, see [[doc|development/003-development-workflow]]. For test-layer selection and commands, see [[doc|development/008-testing-matrix]] and [[doc|development/005-testing]].
+For branch naming and synchronization, read [[doc|development/003-development-workflow]]. For test-layer selection and commands, read [[doc|development/008-testing-matrix]] and [[doc|development/005-testing]].

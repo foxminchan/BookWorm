@@ -4,7 +4,7 @@
 
 ## 1. List Built-In Anonymizer Operators
 
-An internal diagnostic or configuration check queries the **Presidio Anonymizer** sidecar (`GET /anonymizers`) to verify supported transformation operators.
+An internal diagnostic or configuration test queries the **Presidio Anonymizer** sidecar (`GET /anonymizers`) to verify supported transformation operators.
 
 ### Payload details
 

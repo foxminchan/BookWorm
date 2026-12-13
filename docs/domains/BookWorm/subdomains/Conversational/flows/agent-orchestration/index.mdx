@@ -4,7 +4,7 @@ name: Chat Agent Orchestration
 version: 1.0.0
 summary: >-
   A customer submits a conversational request through Storefront. Chat API
-  screens input, routes via a non-LLM classifier with optional human
+  screens input, routes with a non-LLM classifier and optional human
   disambiguation, delegates to specialist agents, and formats the response.
 owners:
   - ai-capabilities-team
@@ -13,8 +13,8 @@ badges:
     backgroundColor: purple
     textColor: purple
 annotations:
-  - title: Ingress, Session & PII Screening
-    description: Chat API enforces auth and rate limits, loads session history, screens prompt injection, and redacts PII via Presidio.
+  - title: Ingress, Session, and PII Screening
+    description: Chat API enforces auth and rate limits, loads session history, screens prompt injection, and redacts PII through Presidio.
     color: blue
     steps:
       - CustomerSubmitsChat
@@ -22,14 +22,14 @@ annotations:
       - SessionStore
       - InputScreening
       - RejectedBoundary
-  - title: Non-LLM Intent Routing & Disambiguation
-    description: Lightweight decision model checks language and BookWorm scope, pausing for customer disambiguation on low-confidence routes.
+  - title: Non-LLM Intent Route and Disambiguation
+    description: Lightweight decision model checks language and BookWorm scope, and pauses for customer disambiguation on low-confidence routes.
     color: amber
     steps:
       - DecisionRouter
       - RouteDisambiguation
       - OutOfScopeBoundary
-  - title: Specialist & Parallel Research Execution
+  - title: Specialist and Parallel Research Execution
     description: Routes to Book, QA, or Rating specialists, with optional parallel fan-out to catalog and recommendation sub-researchers.
     color: purple
     steps:
@@ -42,7 +42,7 @@ annotations:
       - BookRecommendationResearcher
       - SynthesizeBookResearch
   - title: Response Hygiene
-    description: Trims output, strips leaked prompt fragments, and normalizes punctuation before returning to Storefront.
+    description: Trims output, strips leaked prompt fragments, and normalizes punctuation before response return to Storefront.
     color: green
     steps:
       - ResponseFormatter
@@ -67,20 +67,20 @@ steps:
       version: 1.0.0
     next_steps:
       - id: SessionStore
-        label: Load or persist conversation session
+        label: Load or save conversation session
       - id: InputScreening
         label: Screen and normalize customer input
   - id: SessionStore
     title: Chat Session Blob Store
-    summary: Persists multi-turn conversation history in Azure Blob Storage.
+    summary: Saves multi-turn conversation history in Azure Blob Storage.
     container:
       id: chat-session-blob
       version: 1.0.0
   - id: InputScreening
-    title: Input Safety & Length Screening
+    title: Input Safety and Length Screening
     summary: >-
       Trims whitespace, rejects empty messages and prompt-injection patterns,
-      truncates prompts over 2,000 characters, and redacts PII via Data Privacy.
+      truncates prompts over 2,000 characters, and redacts PII through Data Privacy.
     service:
       id: presidio-api
       version: 1.0.0
@@ -91,16 +91,16 @@ steps:
         label: Empty or unsafe input rejected
   - id: RejectedBoundary
     title: Boundary rejection response
-    summary: Returns a safe rejection message without invoking routing or AI agents.
+    summary: Returns a safe rejection message without route or AI agent calls.
     custom:
       title: Input rejected
       type: Outcome
       icon: ExclamationTriangleIcon
       color: red
   - id: DecisionRouter
-    title: Non-LLM Intent & Scope Router
+    title: Non-LLM Intent and Scope Router
     summary: >-
-      Evaluates English language, BookWorm scope, and target specialist using a
+      Evaluates English language, BookWorm scope, and target specialist with a
       lightweight decision model. Low-confidence in-scope requests trigger
       customer disambiguation.
     custom:
@@ -122,8 +122,8 @@ steps:
   - id: RouteDisambiguation
     title: Customer Route Disambiguation
     summary: >-
-      Pauses the workflow and prompts the customer to choose between Book, QA,
-      or Rating specialists before resuming.
+      Pauses the workflow and prompts the customer to choose Book, QA,
+      or Rating specialists before resume.
     actor:
       name: Customer
     next_steps:
@@ -139,7 +139,7 @@ steps:
     title: Scope boundary response
     summary: >-
       Returns a polite out-of-scope or language boundary message without
-      invoking specialist agents.
+      specialist agent calls.
     custom:
       title: Out-of-scope boundary
       type: Outcome
@@ -148,7 +148,7 @@ steps:
   - id: BookAgent
     title: Book Agent
     summary: >-
-      Handles catalog search and recommendations using MCP Tools, or delegates
+      Handles catalog search and recommendations with MCP Tools, or delegates
       complex multi-part discovery to parallel sub-researchers.
     agent:
       id: book-agent
@@ -164,7 +164,7 @@ steps:
         label: Hand off store policy question
   - id: MCPTools
     title: MCP Server - Catalog Tools
-    summary: Provides read-only book, author, and category tools to Book specialists.
+    summary: Gives read-only book, author, and category tools to Book specialists.
     service:
       id: mcp-server
       version: 1.0.0
@@ -174,8 +174,8 @@ steps:
   - id: QAAgent
     title: QA Agent
     summary: >-
-      Answers store-policy, shipping, and returns questions from grounded policy
-      context, directing live account requests to human support.
+      Answers store-policy, shipment, and return questions from grounded policy
+      context, and directs live account requests to human support.
     agent:
       id: qa-agent
       version: 1.0.0
@@ -216,10 +216,10 @@ steps:
       version: 1.0.0
     next_step:
       id: SynthesizeBookResearch
-      label: Return catalog findings
+      label: Return catalog results
   - id: BookRecommendationResearcher
     title: Book Recommendation Researcher
-    summary: Curates a preference-matched shortlist with supporting facts.
+    summary: Curates a preference-matched shortlist with support facts.
     agent:
       id: book-recommendation-researcher
       version: 1.0.0
@@ -228,7 +228,7 @@ steps:
       label: Return recommendation shortlist
   - id: SynthesizeBookResearch
     title: Book Agent synthesizes parallel research
-    summary: Merges findings, deduplicates titles, and composes a unified answer.
+    summary: Merges results, deduplicates titles, and builds a unified answer.
     agent:
       id: book-agent
       version: 1.0.0
@@ -236,40 +236,40 @@ steps:
       id: ResponseFormatter
       label: Format final response
   - id: ResponseFormatter
-    title: Response Hygiene & Formatting
+    title: Response Hygiene and Format
     summary: >-
       Trims assistant output, strips accidental system-prompt fragments, and
-      normalizes punctuation before returning to Storefront.
+      normalizes punctuation before return to Storefront.
     service:
       id: chat-api
       version: 1.0.0
 ---
 
-## Trigger & Business Outcome
+## Trigger and Business Outcome
 
-An authenticated customer triggers this flow by sending a conversational message from Storefront to [[service|chat-api]]. The flow succeeds when [[service|chat-api]] screens the input and routes it to [[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]]. [[service|chat-api]] persists session context in [[container|chat-session-blob]] and returns a formatted, read-only response without exposing order or account mutations.
+An authenticated customer triggers this flow when they send a conversational message through [[command|RunAgentChatTurn]] (AG-UI SSE) from Storefront to [[service|chat-api]]. The flow succeeds when [[service|chat-api]] screens the input through fail-closed [[service|presidio-api]] checks and routes it to [[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]]. [[service|chat-api]] saves session context in [[container|chat-session-blob]] and returns a formatted, read-only response without exposure of order or account mutations.
 
-## Interactive Flow Visualization
+## Interactive Flow View
 
 <NodeGraph />
 
 ## Step-by-Step Walkthrough
 
-<Steps title="Guarded Conversational Routing and Specialist Execution">
+<Steps title="Guarded Conversational Route and Specialist Execution">
 	<Step title="Authenticate and screen customer input">
-		[[service|chat-api]] enforces customer authentication and per-user rate limits and loads
+		[[service|chat-api]] enforces customer authentication and per-user rate limits. It loads
 		multi-turn history from [[container|chat-session-blob]]. It then screens input for empty
-		prompts, prompt injection, excessive length, and PII redaction via [[service|presidio-api]].
+		prompts, prompt injection, extra length, and PII redaction through [[service|presidio-api]].
 	</Step>
 	<Step title="Classify scope and specialist route">
 		A lightweight non-LLM decision router checks English language, BookWorm scope, and target
-		specialist. Non-English or off-topic prompts short-circuit immediately. Low-confidence in-scope
+		specialist. Non-English or off-topic prompts short-circuit right away. Low-confidence in-scope
 		prompts pause for customer disambiguation.
 	</Step>
-	<Step title="Execute specialist or parallel research">
-		[[agent|book-agent]] queries live catalog data through [[service|mcp-server]] or fans out
-		concurrently to [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]].
-		[[agent|qa-agent]] answers store-policy questions, and [[agent|rating-agent]] provides review
+	<Step title="Run specialist or parallel research">
+		[[agent|book-agent]] queries live catalog data through [[service|mcp-server]] or fans out in
+		parallel to [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]].
+		[[agent|qa-agent]] answers store-policy questions, and [[agent|rating-agent]] gives review
 		summaries over Agent-to-Agent gRPC.
 	</Step>
 	<Step title="Normalize and return response">
@@ -279,21 +279,21 @@ An authenticated customer triggers this flow by sending a conversational message
 	</Step>
 </Steps>
 
-## Failure, Retry & Compensation Behavior
+## Failure, Retry, and Compensation Behavior
 
-| Failure Point                              | System Behavior                                            | Compensation / Recovery                                                |
-| :----------------------------------------- | :--------------------------------------------------------- | :--------------------------------------------------------------------- |
-| **Prompt injection or empty input**        | Input screening rejects the turn before routing            | Returns a safe boundary prompt without consuming specialist LLM tokens |
-| **Low-confidence in-scope route**          | Workflow pauses and asks the customer to pick a specialist | Resumes immediately with the customer's chosen specialist              |
-| **Account or live-order mutation request** | [[agent\|qa-agent]] enforces a strict read-only boundary   | Directs the customer to Commerce or human support                      |
+| Failure Point                              | System Behavior                                            | Compensation or Recovery                                        |
+| :----------------------------------------- | :--------------------------------------------------------- | :-------------------------------------------------------------- |
+| **Prompt injection or empty input**        | Input check rejects the turn before route selection        | Returns a safe boundary prompt without specialist LLM token use |
+| **Low-confidence in-scope route**          | Workflow pauses and asks the customer to pick a specialist | Resumes right away with the customer's chosen specialist        |
+| **Account or live-order mutation request** | [[agent\|qa-agent]] enforces a read-only boundary          | Directs the customer to Commerce or human support               |
 
 :::warning
-**Read-only conversational boundary:** None of the conversational agents can edit baskets, place orders, cancel orders, or submit reviews. Always route customer traffic through [[service|chat-api]] so [[service|chat-api]] enforces input screening, PII redaction, and response formatting.
+**Read-only conversational boundary:** None of the conversational agents can edit baskets, place orders, cancel orders, or submit reviews. Always route customer traffic through [[service|chat-api]] so [[service|chat-api]] enforces input checks, PII redaction, and response format rules.
 :::
 
 ## Participating Resources
 
-- **Domains & Systems:** [[domain|conversational]], [[domain|reviews]], [[system|chat-system]], [[system|mcp-tools]], [[system|data-privacy]]
-- **Services & Stores:** [[service|chat-api]], [[service|mcp-server]], [[service|presidio-api]], [[container|chat-session-blob]]
+- **Domains and Systems:** [[domain|conversational]], [[domain|reviews]], [[system|chat-system]], [[system|mcp-tools]], [[system|data-privacy]]
+- **Services and Stores:** [[service|chat-api]], [[service|mcp-server]], [[service|presidio-api]], [[container|chat-session-blob]]
 - **AI Agents:** [[agent|book-agent]], [[agent|book-catalog-researcher]], [[agent|book-recommendation-researcher]], [[agent|qa-agent]], [[agent|rating-agent]]
 - **Related Views:** [[flow|feedback-publication]]

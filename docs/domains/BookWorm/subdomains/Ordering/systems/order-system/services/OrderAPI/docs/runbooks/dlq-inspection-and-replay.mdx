@@ -4,25 +4,25 @@ summary: CLI-first procedure to inspect and safely replay failed messages from t
 version: 1.0.0
 ---
 
-Operational runbook for inspecting and replaying failed messages in [[channel|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] for [[service|order-api]].
+Use this operational runbook to inspect and replay failed messages in [[channel|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] for [[service|order-api]].
 
 :::warning
-Never replay poison records with invalid UUIDs or schema mismatches before fixing or filtering the payload. Always verify current [[entity|order]] status first.
+Never replay poison records with invalid UUIDs or schema mismatches before you fix or filter the payload. Always check current [[entity|order]] status first.
 :::
 
 <Steps>
   <Step title="Inspect dead-lettered records">
-    Read recent records and native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`, exception headers) from the Ordering DLQ:
+    Read recent records and native Kafka headers (`message-type`, `traceparent`, `request-id`, `x-user-id`, exception headers) from the Ordering DLQ:
 
     ```bash
     kcat -C -b "$KAFKA_BOOTSTRAP" -t "bookworm.${ENV}.ordering.dead-letter-queue" -o -20 -e -f '%t [%p] offset=%o key=%k headers=%h\n%s\n---\n'
     ```
 
   </Step>
-  <Step title="Verify order state before replay">
-    Verify via [[query|GetOrder]] whether the target order is still in `New` status or transitioned to `Completed` or `Cancelled`. This step prevents applying compensation twice.
+  <Step title="Check order state before replay">
+    Check with [[query|GetOrder]] whether the target order is still `New` or moved to `Completed` or `Cancelled`. This check prevents duplicate compensation.
   </Step>
   <Step title="Replay valid records to the consumer topic">
-    For transient failures (database or broker timeout) on [[command|DeleteBasketCompleteCommand]] or [[command|DeleteBasketFailedCommand]], re-produce the verified JSON payload. Include its original `OrderId` partition key and target `bookworm.${ENV}.finance.delete-basket-complete` or `bookworm.${ENV}.finance.delete-basket-failed`.
+    For transient failures (database or broker timeout) on [[command|DeleteBasketCompleteCommand]] or [[command|DeleteBasketFailedCommand]], publish the checked payload again. Include its original `OrderId` partition key. Target `bookworm.${ENV}.finance.delete-basket-complete` or `bookworm.${ENV}.finance.delete-basket-failed`.
   </Step>
 </Steps>

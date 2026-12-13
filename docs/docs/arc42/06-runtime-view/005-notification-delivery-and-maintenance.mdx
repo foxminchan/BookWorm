@@ -1,6 +1,6 @@
 ---
 title: Notification Delivery and Maintenance
-summary: Email delivery attempts and scheduled platform maintenance.
+summary: Email delivery tries and scheduled platform maintenance.
 owners:
   - platform-engineering-team
 badges:
@@ -9,11 +9,11 @@ badges:
     textColor: purple
 ---
 
-Notification delivers transactional email commands independently of order state, while Scheduler initiates recurring catalog and liveness work. Kafka redelivery and external SMTP acceptance are distinct reliability boundaries.
+Notification delivers transactional email commands independently of order state, and Scheduler starts recurring catalog and liveness work. Kafka redelivery and external SMTP acceptance are separate reliability boundaries.
 
-## Purpose & Trigger
+## Purpose and Trigger
 
-The flow sends order email when Finance publishes a command and executes platform maintenance on schedule. Email and scheduled work are independent processes.
+The flow sends order email when Finance publishes a command and runs platform maintenance on schedule. Email and scheduled work are independent processes.
 
 ## Visual References
 
@@ -27,25 +27,25 @@ _Scheduled Platform Maintenance_
 
 ## Step-by-Step Walkthrough
 
-1. Finance publishes an order email command asynchronously and associates it with the order.
-2. Kafka delivers the command to Notification. Notification claims a 24-hour idempotency key before processing.
-3. A duplicate event identifier exits without rendering or sending email.
+1. Finance publishes an order email command asynchronously and links it to the order.
+2. Kafka delivers the command to Notification. Notification claims a 24-hour idempotency key before it processes the command.
+3. A duplicate event identifier exits with no render or send step.
 4. For a new identifier with a usable recipient, Notification renders the email and submits it through the protected SMTP path.
 5. The SMTP relay's acceptance is a handoff result, not proof of mailbox delivery.
-6. Scheduler persists scheduled jobs and initiates them independently on their cron intervals.
+6. Scheduler saves scheduled jobs and starts them independently on their cron intervals.
 7. The catalog batch job publishes an asynchronous trigger for Catalog Ingestion.
 8. The heartbeat job records liveness independently of email delivery.
 
-## Error Handling & Edge Cases
+## Error Handling and Edge Cases
 
-- Missing recipient addresses skip rendering and delivery.
-- SMTP failures retry within a bounded resilience policy and release idempotency after an exhausted attempt.
+- Missing recipient addresses skip render and delivery.
+- SMTP failures retry within a bounded resilience policy and release idempotency after an exhausted try.
 - Kafka retries then route exhausted commands to the notification dead-letter queue.
-- A newly reissued command with a new identifier may create a duplicate because broker delivery and Finance reissue semantics differ.
-- Scheduler failure and email worker failure are observed independently.
+- A newly reissued command with a new identifier can create a duplicate because broker delivery and Finance reissue rules differ.
+- Operators observe scheduler failure and email worker failure independently.
 
-## Quality & Consistency Notes
+## Quality and Consistency Notes
 
 - Email delivery is at-least-once when failures or broker redeliveries occur.
 - The idempotency key prevents exact redelivery duplicates for 24 hours.
-- Scheduled work and inbox delivery may be healthy while search freshness or mailbox delivery is degraded.
+- Scheduled work and inbox delivery can be healthy when search freshness or mailbox delivery degrades.

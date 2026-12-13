@@ -9,21 +9,21 @@ badges:
     textColor: green
 ---
 
-## When to Use & Blast Radius
+## When to Use and Blast Radius
 
-Use this runbook during planned traffic events, saturation incidents requiring immediate manual scale-out, or off-hours cost optimization in `Development` and `Staging`. Lowering `minReplicas` to `0` introduces cold-start latency. Stopping non-production databases makes those environments unavailable until you resume them.
+Use this runbook during planned traffic events, saturation incidents that need immediate manual scale-out, or off-hours cost control in `Development` and `Staging`. When you lower `minReplicas` to `0`, cold starts add latency. When you stop non-production databases, those environments stay unavailable until you start them again.
 
 <Admonition type="warning" title="Production Availability Guardrail">
 
 Never set `minReplicas` to `0` or stop PostgreSQL Flexible Server in `Production`. Keep
 `minReplicas >= 1` for all production services and enforce `maxReplicas` caps to prevent runaway
-autoscaling spend.
+autoscale spend.
 
 </Admonition>
 
 ## Pre-Flight Check
 
-Inspect current replica counts and scaling bounds across all Container Apps in `<RESOURCE_GROUP>`:
+Inspect current replica counts and scale bounds across all Container Apps in `<RESOURCE_GROUP>`:
 
 ```bash
 az account set --subscription "<SUBSCRIPTION_ID>"
@@ -49,9 +49,9 @@ az containerapp update \
 
 </Step>
 
-<Step title="Configure HTTP concurrency scaling guardrails">
+<Step title="Configure HTTP concurrency scale guardrails">
 
-Attach an HTTP scaling rule so replicas scale predictably under concurrent request load without exceeding `<MAX_REPLICAS>`:
+Attach an HTTP scale rule so replicas scale predictably under concurrent request load without a breach of `<MAX_REPLICAS>`:
 
 ```bash
 az containerapp update \
@@ -68,7 +68,7 @@ az containerapp update \
 
 <Step title="Pause a non-production environment to stop compute spend">
 
-Stop non-production Container Apps and pause the PostgreSQL Flexible Server outside working hours:
+Stop non-production Container Apps and pause the PostgreSQL Flexible Server outside work hours:
 
 ```bash
 # Stop all Container Apps in a non-prod resource group
@@ -100,7 +100,7 @@ done
 
 ## Verification
 
-Check updated replica limits and running state across `<RESOURCE_GROUP>`:
+Check updated replica limits and active state across `<RESOURCE_GROUP>`:
 
 ```bash
 az containerapp list --resource-group "<RESOURCE_GROUP>" \
@@ -119,9 +119,9 @@ catalog    1              10             Running
 ...
 ```
 
-## Rollback / Escape Hatch
+## Rollback or Escape Hatch
 
-If a manual scale override or concurrency rule causes instability or unexpected cost, revert to baseline scaling bounds immediately:
+If a manual scale override or concurrency rule causes instability or unexpected cost, restore baseline scale bounds immediately:
 
 ```bash
 az containerapp update \

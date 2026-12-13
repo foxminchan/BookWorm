@@ -24,53 +24,53 @@ appliesTo:
 
 ## 1. Context & Problem
 
-Post-checkout coordination in [[system|finance-system]] cannot wait indefinitely for downstream progress, yet immediate or unlimited retries could worsen an outage in [[service|basket-api]] or the messaging layer. Finance already maintains durable workflow state and scheduled reminders, so it needed a bounded retry mechanism that:
+Post-checkout coordination in [[system|finance-system]] cannot wait forever for downstream progress. At the same time, immediate or unlimited retries could worsen an outage in [[service|basket-api]] or the messaging layer. Finance already keeps durable workflow state and scheduled reminders, so it needed a bounded retry mechanism that:
 
 - Limits how many times Finance reissues a placement request.
-- Spaces attempts out to allow transient issues time to clear.
-- Distinguishes a missing cleanup confirmation from an authoritative Order cancellation in [[domain|ordering]].
+- Spaces tries out to give transient issues time to clear.
+- Separates a missing cleanup confirmation from an authoritative Order cancellation in [[domain|ordering]].
 
-This retrospective ADR documents the timeout behavior actually implemented, including its known caveats rather than an idealized retry design.
+This retrospective ADR documents the timeout behavior actually implemented, including its known caveats, rather than an idealized retry design.
 
 ## 2. Business Value
 
-- **Outage protection:** Spacing retries apart and capping total attempts prevents Finance from flooding an unhealthy dependency with retry traffic.
-- **Bounded operational lifespan:** Workflows do not remain stuck open indefinitely when expected cleanup confirmations never arrive.
-- **Preserved source of truth:** When retries run out, Finance closes only its internal coordination workflow rather than prematurely cancelling the customer's Order.
-- **Survives restarts:** Because Finance persists the retry count and scheduled checks, restarts do not reset the limit or lose track of active workflows.
+- **Outage protection:** Spaced retries and a cap on total tries prevent Finance from flooding an unhealthy dependency with retry traffic.
+- **Bounded operational lifespan:** Workflows do not stay open forever when expected cleanup confirmations never arrive.
+- **Preserved source of truth:** When retries run out, Finance closes only its internal coordination workflow and does not cancel the customer's Order early.
+- **Survives restarts:** Because Finance saves the retry count and scheduled checks, restarts do not reset the limit or lose track of active workflows.
 
 ## 3. How It Works
 
 1. **Initial request and timer:** When a checkout workflow starts, Finance sends the initial placement request and schedules a follow-up check for 30 minutes later.
-2. **Bounded reissues:** Each time a scheduled check fires, Finance increments its saved attempt count. Under the configured limit of 3 attempts, a full uninterrupted sequence sends the initial request plus 2 reissues. The third timeout exhausts the retry budget.
+2. **Bounded reissues:** Each time a scheduled check fires, Finance increments its saved try count. Under the configured limit of 3 tries, a full uninterrupted sequence sends the initial request plus 2 reissues. The third timeout uses all of the retry budget.
 3. **Immediate stop on explicit failure:** If Basket explicitly reports that cleanup failed, Finance closes its workflow immediately. It does not wait through the remaining scheduled checks.
-4. **Open-workflow overlap on cleanup success:** When Basket reports cleanup success, Finance forwards that progress. However, the workflow stays open waiting for the final Order outcome without cancelling the scheduled check. As a result, a still-open workflow can receive a later timeout and reissue the placement request even after cleanup succeeded.
-5. **Closure on exhaustion:** Once Finance reaches the retry limit, it marks its internal workflow as cancelled and closes it. It requests a cancellation email only when both customer name and email are nonblank. It never calls Ordering to cancel the Order itself.
+4. **Open-workflow overlap on cleanup success:** When Basket reports cleanup success, Finance forwards that progress. However, the workflow stays open for the final Order outcome and does not cancel the scheduled check. As a result, a still-open workflow can receive a later timeout and reissue the placement request even after cleanup succeeded.
+5. **Closure on exhaustion:** When Finance reaches the retry limit, it marks its internal workflow as cancelled and closes it. It requests a cancellation email only when both customer name and email are nonblank. It never calls Ordering to cancel the Order itself.
 
 ## 4. Trade-offs & Lessons Learned
 
 ### Alternatives Considered
 
-- **Retrying indefinitely:** Keeps trying during long outages, but amplifies downstream load and leaves coordination records open forever.
-- **Retrying immediately:** Gives failing services no time to recover and increases pressure during partial outages.
-- **Cancelling the Order on retry exhaustion:** Would turn an internal coordination timeout into an unauthorized business-status change, creating competing owners for the Order lifecycle.
-- **Publishing a cross-service timeout event:** Would misrepresent an internal timer as an external integration contract across services.
+- **Retry indefinitely:** Keeps trying during long outages, but amplifies downstream load and leaves coordination records open forever.
+- **Retry immediately:** Gives failing services no time to recover and increases pressure during partial outages.
+- **Cancel the Order on retry exhaustion:** Turns an internal coordination timeout into an unauthorized business-status change and creates two owners for the Order lifecycle.
+- **Publish a cross-service timeout event:** Misrepresents an internal timer as an external integration contract across services.
 
 ### Operational Realities & Caveats
 
-- **Repeated downstream work:** Both Basket and Notification consume the shared placement contract, and cleanup success does not cancel pending timeouts. Therefore, retries can trigger duplicate basket cleanup attempts and additional emails. Downstream consumers and operations teams must account for repeated processing.
+- **Repeated downstream work:** Both Basket and Notification consume the shared placement contract, and cleanup success does not cancel pending timeouts. So retries can trigger duplicate basket cleanup tries and additional emails. Downstream consumers and operations teams must account for repeated work.
 - **Intervals, not strict SLAs:** The 30-minute delay governs the gap between scheduled checks. Scheduling delays, queue backlogs, or downstream latency mean it is not a guaranteed wall-clock completion deadline.
-- **Workflow retries vs. transport retries:** These scheduled workflow reissues operate at the coordination level and are distinct from lower-level message-broker delivery retries.
+- **Workflow retries vs. transport retries:** These scheduled workflow reissues run at the coordination level and are distinct from lower-level message-broker delivery retries.
 - **Internal closure only:** A Finance timeout exhaustion updates only Finance's workflow state. It does not prove that Ordering cancelled the Order or that a cancellation email reached the customer.
 
 ## 5. Technical Reference
 
 ### Implemented Retry Algorithm & Configuration
 
-- **Initial emission:** At orchestration start, emit [[command|PlaceOrderCommand]] and schedule a durable timer via `context.CreateTimer(retryTimeout, timeoutCts.Token)`.
-- **Timeout handling:** On each timer expiration, increment persisted `TimeoutRetryCount`. While `TimeoutRetryCount` is less than `MaxAttempts`, reissue [[command|PlaceOrderCommand]] and schedule another timer.
-- **Checked-in settings:** `MaxAttempts: 3` with a 30-minute delay (1 initial command plus 2 reissues). The 3rd timeout exhausts the limit.
-- **Exhaustion behavior:** Transition the orchestration to `Cancelled` (or `Failed` on unrecoverable errors) and complete `OrderOrchestrator`. Emit [[command|CancelOrderCommand]] only when both recipient name and email are nonblank. Do not invoke [[domain|ordering]]'s cancel operation.
+- **Initial publication:** At orchestration start, publish [[command|PlaceOrderCommand]] and schedule a durable timer with `context.CreateTimer(retryTimeout, timeoutCts.Token)`.
+- **Timeout handling:** On each timer expiration, increment saved `TimeoutRetryCount`. While `TimeoutRetryCount` is less than `MaxAttempts`, reissue [[command|PlaceOrderCommand]] and schedule another timer.
+- **Checked-in settings:** `MaxAttempts: 3` with a 30-minute delay (1 initial command plus 2 reissues). The 3rd timeout uses the last retry.
+- **Exhaustion behavior:** Transition the orchestration to `Cancelled` (or `Failed` on unrecoverable errors) and complete `OrderOrchestrator`. Publish [[command|CancelOrderCommand]] only when both recipient name and email are nonblank. Do not call [[domain|ordering]]'s cancel operation.
 
 ### Contracts & Messaging Notes
 
@@ -79,5 +79,5 @@ This retrospective ADR documents the timeout behavior actually implemented, incl
 | Scheduled timeout mechanism      | Durable Functions `context.CreateTimer` inside `OrderOrchestrator` — **not** the documented-but-unused `PlaceOrderTimeoutIntegrationEvent` contract. |
 | Reissued command                 | [[command\|PlaceOrderCommand]] (consumed by both Basket and Notification).                                                                           |
 | Saga persistence                 | Retry count (`TimeoutRetryCount`) and saga state persist across process restarts.                                                                    |
-| Basket-success side effect       | Does not cancel outstanding timeouts or complete the saga. Later timeouts can still reissue [[command\|PlaceOrderCommand]].                          |
-| Explicit basket-failure behavior | Ends the saga immediately rather than consuming remaining timeout attempts.                                                                          |
+| Basket-success side effect       | Does not cancel open timeouts or complete the saga. Later timeouts can still reissue [[command\|PlaceOrderCommand]].                                 |
+| Explicit basket-failure behavior | Ends the saga immediately and does not use remaining timeout tries.                                                                                  |

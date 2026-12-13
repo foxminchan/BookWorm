@@ -11,7 +11,7 @@ badges:
 
 ## Purpose and Scope
 
-Validation, error handling, and resilience protect public and internal boundaries from malformed work, overload, partial failure, and repeated delivery. These rules apply to HTTP and RPC endpoints, message consumers, external calls, schedulers, and workflows across every building block.
+Validation, error processing, and resilience protect public and internal boundaries from invalid work, overload, partial failure, and repeated delivery. These rules apply to HTTP and RPC endpoints, message consumers, external calls, schedulers, and workflows across every building block.
 
 ## Visual Reference
 
@@ -21,42 +21,42 @@ Validation, error handling, and resilience protect public and internal boundarie
 
 ## Core Rules and Standards
 
-1. **Validate at the trust boundary.** Reject malformed shape, ranges, identities, required fields, and authorization state before domain execution.
-2. **Use a stable error contract.** Return machine-readable problem details with type, status, title, detail, instance, and correlation without exposing stack traces or secrets.
-3. **Separate expected and unexpected failures.** Validation and not-found conditions are caller errors. Conflicts represent state. Unhandled faults indicate incidents.
+1. **Validate at the trust boundary.** Reject invalid shape, ranges, identities, required fields, and authorization state before domain logic runs.
+2. **Use a stable error contract.** Return machine-readable problem details with type, status, title, detail, instance, and correlation, and do not expose stack traces or secrets.
+3. **Separate expected and unexpected failures.** Validation and not-found conditions are caller errors. Conflicts represent state. Unhandled faults show incidents.
 4. **Bound overload controls.** Limit concurrency and request rate per source or user and shed work with a retry hint where appropriate.
-5. **Make mutations retry-safe.** Require an operation identifier for duplicate-sensitive writes and retain intent until the authoritative outcome is clear.
+5. **Make mutations retry-safe.** Require an operation identifier for duplicate-sensitive writes and keep intent until the authoritative outcome is clear.
 6. **Classify retries.** Retry only bounded transient faults. Never retry validation, authorization, permanent deserialization, or destructive ambiguous work automatically.
-7. **Compensate or reconcile.** After a timeout or partial failure, validate authoritative state or execute an explicitly approved compensating action.
+7. **Compensate or reconcile.** After a timeout or partial failure, validate authoritative state or run an explicitly approved compensation action.
 
 <Admonition type="warning">
 	A retry, acknowledgement, or successful transport call does not prove business completion.
-	Consumers and callers must validate final state or receive a durable outcome.
+	Consumers and callers must validate final state or get a durable outcome.
 </Admonition>
 
-## Mechanism / How It Works
+## Mechanism and How It Works
 
 | Condition                             | Standard Response                                                                      |
 | :------------------------------------ | :------------------------------------------------------------------------------------- |
 | Invalid input                         | Return 400 with field-level or operation-level problem details                         |
-| Unauthenticated or forbidden          | Return 401 or 403 without leaking protected resource details                           |
+| Unauthenticated or forbidden          | Return 401 or 403 and do not leak protected resource details                           |
 | Missing resource                      | Return 404 unless availability concealment is an explicit policy                       |
 | State conflict or duplicate operation | Return 409 or the standard precondition response and preserve the existing state       |
 | Preconditions not met                 | Return 412 and direct the caller to refresh the authoritative version                  |
-| Capacity exceeded                     | Return 429 with retry guidance                                                         |
+| Capacity limit reached                | Return 429 with retry guidance                                                         |
 | Unexpected fault                      | Return 500 or 503 with correlation. Log full diagnostics only inside protected systems |
 
 ## Resilience Pattern
 
-| Step        | Rule                                                                                 |
-| :---------- | :----------------------------------------------------------------------------------- |
-| Admission   | Enforce transport limits and request or user quotas                                  |
-| Idempotency | Create or validate the operation key before executing side effects                   |
-| Validation  | Run schema and domain preconditions before persistence                               |
-| Execution   | Apply operation-specific timeouts and cancellation                                   |
-| Retry       | Use bounded attempts, jitter, and backoff for classified transient faults            |
-| Containment | Use circuit-breaking or fail-fast behavior to protect downstream dependencies        |
-| Recovery    | Reconcile, replay, compensate, or escalate according to the capability's state model |
+| Step               | Rule                                                                                 |
+| :----------------- | :----------------------------------------------------------------------------------- |
+| Admission          | Enforce transport limits and request or user quotas                                  |
+| Idempotency        | Create or validate the operation key before side effects run                         |
+| Validation         | Run schema and domain preconditions before persistence                               |
+| Timeout and cancel | Apply operation-specific timeouts and cancellation                                   |
+| Retry              | Use bounded tries, jitter, and backoff for classified transient faults               |
+| Containment        | Use circuit-breaker or fail-fast behavior to protect downstream dependencies         |
+| Recovery           | Reconcile, replay, compensate, or escalate according to the capability's state model |
 
 ## Verification and Governance
 
@@ -67,6 +67,6 @@ Validation, error handling, and resilience protect public and internal boundarie
 
 ## Related Documentation
 
-- [[doc|arc42/08-crosscutting-concepts/002-contracts-and-messaging]] — Delivery guarantees and envelope handling.
+- [[doc|arc42/08-crosscutting-concepts/002-contracts-and-messaging]] — Delivery guarantees and envelope processing.
 - [[doc|arc42/08-crosscutting-concepts/004-observability]] — Trace and error correlation.
 - [[doc|arc42/06-runtime-view]] — End-to-end exception and compensation scenarios.

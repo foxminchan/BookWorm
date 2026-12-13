@@ -10,9 +10,9 @@ badges:
     textColor: orange
 ---
 
-## Trigger / Symptom & Blast Radius
+## Trigger, Symptom, and Blast Radius
 
-A customer sends a chat message through Storefront and receives an HTTP error (`401`, `403`, `429`, `5xx`), a stalled stream, an empty reply, or the generic rephrase fallback. The impact stays inside interactive [[service|chat-api]] conversations. Catalog browsing, basket, and checkout remain unaffected.
+A customer sends a chat message through Storefront and receives an HTTP error (`401`, `403`, `429`, `5xx`), a stalled stream, an empty reply, or the generic rephrase fallback. The impact stays inside interactive [[service|chat-api]] conversations. Catalog browse, basket, and checkout remain unaffected.
 
 <Admonition type="danger">
 	Never include raw customer prompts, names, email addresses, or personal data in incident tickets
@@ -33,11 +33,11 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 <Steps>
 <Step title="Check ingress status and endpoint">
 
-Check that the request targeted `/chatting/ag-ui` (forwarded to `/ag-ui` on [[service|chat-api]]). Read the HTTP status codes:
+Confirm that the request targeted `/chatting/ag-ui` (forwarded to `/ag-ui` on [[service|chat-api]]). Read the HTTP status code:
 
-**`401` / `403`:** Missing/invalid Entra ID token or missing `customer` role / `chatting_read` + `chatting_write` scopes.
+**`401` or `403`:** Check for an absent or invalid Entra ID token, or absent `customer` role and `chatting_read` and `chatting_write` scopes.
 
-**`429`:** The customer exceeded the per-user rate limit. Honor `Retry-After`.
+**`429`:** The customer hit the per-user rate limit. Honor `Retry-After`.
 
 **`5xx` or `200` with fallback text:** Continue to dependency and trace checks.
 
@@ -50,38 +50,38 @@ Inspect the trace in Aspire Dashboard (local) or Azure Log Analytics (`<ENV>`):
 
 **Decision router:** Check that `Microsoft-Decision-1` selected [[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]].
 
-**Specialist & formatter:** Check that the selected specialist produced text or a client UI tool call. Storefront cards expect an empty text string with a tool call.
+**Specialist and formatter:** Check that the selected specialist returned text or a client UI tool call. Storefront cards expect an empty text string with a tool call.
 
 </Step>
 <Step title="Check downstream dependencies">
 
-Look for failed spans or timeouts across:
+Look for failed spans or timeouts across these dependencies:
 
-**Microsoft Foundry:** Model errors, throttling, or `CognitiveServicesUser` RBAC failures.
+**Microsoft Foundry:** Check for model errors, throttle limits, or `CognitiveServicesUser` RBAC failures.
 
-**[[service|presidio-api]]:** PII analyzer/anonymizer failures.
+**[[service|presidio-api]]:** Check for PII analyzer and anonymizer failures.
 
-**[[service|mcp-server]]:** Catalog tool errors during [[agent|book-agent]] execution.
+**[[service|mcp-server]]:** Check for catalog tool errors during [[agent|book-agent]] runs.
 
-**[[service|rating-api]]:** A2A gRPC timeouts (2-minute client timeout) or Entra Agent Identity token exchange errors.
+**[[service|rating-api]]:** Check for A2A gRPC timeouts (2-minute client timeout) or Entra Agent Identity token exchange errors.
 
 </Step>
 <Step title="Check session storage if history was lost">
 
-[[service|chat-api]] persists conversation transcripts in [[container|chat-session-blob]]. Check that the Storage Account (or local Azurite) is reachable. Check that the [[service|chat-api]] Managed Identity holds `Storage Blob Data Contributor`.
+[[service|chat-api]] saves conversation transcripts in [[container|chat-session-blob]]. Check that the Storage Account (or local Azurite) is reachable. Check that the [[service|chat-api]] Managed Identity holds `Storage Blob Data Contributor`.
 
 </Step>
 </Steps>
 
 ## Verification
 
-Replay an equivalent sanitized request against `/chatting/ag-ui`. Check for HTTP `200` with a non-fallback assistant response or expected UI tool call in the trace:
+Replay a sanitized request against `/chatting/ag-ui`. Check for HTTP `200` with a non-fallback assistant response or expected UI tool call in the trace:
 
 ```bash
 az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --tail 50
 ```
 
-Expected trace progression:
+Expected trace order:
 
 ```text
 1. /ag-ui returns 200 with an event stream
@@ -90,12 +90,12 @@ Expected trace progression:
 4. Specialist -> assistant text or client UI tool call
 ```
 
-## Rollback / Escalation
+## Rollback and Escalation
 
-- **Rollback:** If a recent [[service|chat-api]] deployment introduced regressions in prompts, routing, or middleware, roll back to the previous Container App revision in `<RESOURCE_GROUP>`.
-- **Escalation:** Escalate repeated fallbacks or dependency faults to [[team|ai-capabilities-team]] (code/prompts) or [[team|platform-engineering-team]] (Foundry/RBAC/Storage).
+- **Rollback:** If a recent [[service|chat-api]] deploy caused regressions in prompts, route logic, or middleware, roll back to the prior Container App revision in `<RESOURCE_GROUP>`.
+- **Escalation:** Escalate repeated fallbacks or dependency faults to [[team|ai-capabilities-team]] (code and prompts) or [[team|platform-engineering-team]] (Foundry, RBAC, and Storage).
 
 ## Related documentation
 
 - [[flow|agent-orchestration]] — End-to-end conversational workflow.
-- [[adr|adr-002-fail-closed-pii-middleware]] — Fail-closed PII filtering behavior.
+- [[adr|adr-002-fail-closed-pii-middleware]] — Fail-closed PII check behavior.

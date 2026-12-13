@@ -18,45 +18,42 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                       |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                    |
+| **Date**               | 2026-11-07                                                                                                  |
+| **Owners**             | [[team\|architecture-enabling-team]]                                                                        |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                        |
+| **Related ADRs**       | [[adr\|adr-bw-017-compatible-contract-evolution]], [[adr\|adr-bw-018-single-source-decision-documentation]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|architecture-enabling-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-017-compatible-contract-evolution]], [[adr\|adr-bw-018-single-source-decision-documentation]] |
-
-## Context & Problem Statement
-
-No single test layer catches every failure mode in a distributed microservices platform. Unit tests verify domain invariants quickly, but they miss contract drift. End-to-end browser tests validate user journeys, but they are too slow and coarse to cover all boundary rules and architecture constraints.
+No single test layer catches every failure mode in a distributed microservices platform. Unit tests check domain invariants quickly, but they miss contract drift. End-to-end browser tests check user journeys, but they are too slow and coarse to cover all boundary rules and architecture constraints.
 
 ## Decision Drivers
 
-- **Fast feedback:** Catch domain and architecture violations in seconds.
-- **Contract safety:** Verify HTTP, gRPC, and Kafka compatibility without running all live services together.
-- **Boundary enforcement:** Automatically prevent cross-domain coupling and catalog/doc drift.
+- **Fast feedback:** Checks catch domain and architecture violations in seconds.
+- **Contract safety:** Tests check HTTP, gRPC, and Kafka compatibility without all live services.
+- **Boundary enforcement:** Automated checks prevent cross-domain coupling and catalog or doc drift.
 
 ## Options Considered
 
-| Option                                                                     | Pros                                        | Cons                                                          |
-| :------------------------------------------------------------------------- | :------------------------------------------ | :------------------------------------------------------------ |
-| **Layered verification (unit, architecture, contract, E2E, catalog lint)** | Targeted feedback per risk area and fast CI | Multiple test suites to maintain                              |
-| **Unit tests only**                                                        | Very fast execution                         | Misses contract drift, serialization, and UI integration bugs |
-| **End-to-end UI tests only**                                               | Exercises full real journeys                | Slow, flaky, and poor coverage of internal edge cases         |
-| **Manual QA review only**                                                  | Flexible human judgment                     | Misses subtle regressions and contract breaks                 |
+| Option                                                               | Pros                                         | Cons                                                           |
+| :------------------------------------------------------------------- | :------------------------------------------- | :------------------------------------------------------------- |
+| **Layered checks (unit, architecture, contract, E2E, catalog lint)** | Targeted feedback per risk area and fast CI. | Teams must maintain multiple test suites.                      |
+| **Unit tests only**                                                  | Very fast execution.                         | Misses contract drift, serialization, and UI integration bugs. |
+| **End-to-end UI tests only**                                         | Exercises full real journeys.                | Slow, flaky, and weak coverage of internal edge cases.         |
+| **Manual QA review only**                                            | Flexible human judgment.                     | Misses subtle regressions and contract breaks.                 |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Enforce a layered verification strategy combining unit tests, architecture boundary tests, consumer/provider contract tests, schema/catalog linting, and high-value end-to-end journeys.
+**Chosen Option:** Enforce a layered test strategy that combines unit tests, architecture boundary tests, consumer and provider contract tests, schema and catalog lint checks, and high-value end-to-end journeys.
 
 - **Positive:** Tests catch regressions in domain logic, contracts, or documentation at the cheapest appropriate layer.
 - **Negative:** Contributors must keep contract and catalog checks aligned with code changes.
 
 ### Compliance Criteria
 
-- Domain logic changes must include unit tests. Cross-service contract changes must pass consumer/provider contract verification.
+- Domain logic changes must include unit tests. Cross-service contract changes must pass consumer and provider contract checks.
 - Architecture tests must enforce vertical-slice and bounded-context dependency rules.
-- Documentation and EventCatalog changes must pass `eventcatalog-linter` and link validation.
+- Documentation and EventCatalog changes must pass `eventcatalog-linter` and link checks.

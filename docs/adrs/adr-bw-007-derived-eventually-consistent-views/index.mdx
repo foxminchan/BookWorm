@@ -24,45 +24,42 @@ decisionMakers:
 x-scope: "Whole system (especially Catalog and Reviews)"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                                                                                                                               |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Status**             | Accepted                                                                                                                                                                                                            |
+| **Date**               | 2026-11-07                                                                                                                                                                                                          |
+| **Owners**             | [[team\|architecture-enabling-team]]                                                                                                                                                                                |
+| **Affected Resources** | [[domain\|bookworm]], [[system\|product-catalog-system]], [[system\|rating-system]]                                                                                                                                 |
+| **Related ADRs**       | [[adr\|adr-bw-006-service-owned-business-state]], [[adr\|adr-002-hybrid-vector-search-qdrant]], [[adr\|adr-006-reviews-rating-projection-on-book]], [[adr\|adr-002-publish-feedback-events-for-catalog-projection]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|architecture-enabling-team]] |
-| **Affected Resources** | [[domain\|bookworm]], [[system\|product-catalog-system]], [[system\|rating-system]] |
-| **Related ADRs** | [[adr\|adr-bw-006-service-owned-business-state]], [[adr\|adr-002-hybrid-vector-search-qdrant]], [[adr\|adr-006-reviews-rating-projection-on-book]], [[adr\|adr-002-publish-feedback-events-for-catalog-projection]] |
-
-## Context & Problem Statement
-
-Book discovery relies on fast semantic search in [[container|catalog-vector]] and pre-aggregated rating summaries on [[entity|book]] records. Authoritative product and review records live in [[container|catalog-database]] and [[container|rating-database]]. Treating derived caches or search projections as authoritative truth risks exposing stale prices or orphaned data.
+Book discovery relies on fast semantic search in [[container|catalog-vector]] and pre-aggregated review summaries on [[entity|book]] records. Authoritative product and review records live in [[container|catalog-database]] and [[container|rating-database]]. If teams treat derived caches or search projections as authoritative truth, they risk stale prices or orphaned data.
 
 ## Decision Drivers
 
-- **Read performance:** Support rich search and fast browsing without overloading primary stores.
-- **Commercial accuracy:** Ensure checkout and mutations always read authoritative state.
-- **Rebuildability:** Rebuild derived views from source data after drift or loss.
+- **Read performance:** Derived stores support rich search and fast browse queries without load on primary stores.
+- **Commercial accuracy:** Checkout and mutations always read authoritative state.
+- **Rebuild support:** Teams can rebuild derived views from source data after drift or loss.
 
 ## Options Considered
 
-| Option                                                        | Pros                                                           | Cons                                                           |
-| :------------------------------------------------------------ | :------------------------------------------------------------- | :------------------------------------------------------------- |
-| **Separate derived views with explicit eventual consistency** | High read throughput. Teams can rebuild derived stores anytime | Users may see brief staleness windows during async propagation |
-| **Treat search index / projections as authoritative**         | Single read/write path                                         | Risks silent drift, lost history, and stale checkout pricing   |
-| **Synchronous two-phase updates to all views**                | Zero propagation lag                                           | Outages in search or projections block core writes             |
-| **Query primary stores for every search**                     | Always up to date                                              | Slow cross-service reads and poor semantic search capabilities |
+| Option                                                        | Pros                                                                | Cons                                                            |
+| :------------------------------------------------------------ | :------------------------------------------------------------------ | :-------------------------------------------------------------- |
+| **Separate derived views with explicit eventual consistency** | High read throughput. Teams can rebuild derived stores at any time. | Users can see brief staleness windows during async updates.     |
+| **Treat search index or projections as authoritative**        | Single read and write path.                                         | Risks silent drift, lost history, and stale checkout prices.    |
+| **Synchronous two-phase updates to all views**                | Zero update lag.                                                    | Outages in search or projections block core writes.             |
+| **Query primary stores for every search**                     | Data is always up to date.                                          | Slow cross-service reads and weak semantic search capabilities. |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Treat search indexes, read caches, and cross-domain projections as non-authoritative derived views updated asynchronously. Purchase validation and mutations must always resolve against the authoritative system of record.
+**Chosen Option:** Treat search indexes, read caches, and cross-domain projections as non-authoritative derived views that update asynchronously. Purchase validation and mutations must always resolve against the authoritative system of record.
 
 - **Positive:** Derived stores scale independently. Teams can rebuild them from primary records without data loss.
 - **Negative:** UIs and operators must account for bounded eventual consistency windows.
 
 ### Compliance Criteria
 
-- Checkout price and availability checks must read from [[container|catalog-database]] (via [[service|catalog-api]]), never from [[container|catalog-vector]] or cache payloads.
-- Every derived view must document its authoritative source, expected lag, and rebuild/reconciliation procedure.
-- Derived projections must be read-only to external callers.
+- Checkout price and availability checks must read from [[container|catalog-database]] (through [[service|catalog-api]]), never from [[container|catalog-vector]] or cache payloads.
+- Every derived view must document its authoritative source, expected lag, and rebuild or reconciliation procedure.
+- Derived projections must remain read-only to external callers.

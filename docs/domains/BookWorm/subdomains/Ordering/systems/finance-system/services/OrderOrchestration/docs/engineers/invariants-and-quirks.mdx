@@ -4,17 +4,17 @@ summary: Durable Functions saga keying, LIFO compensation semantics, and Kafka t
 version: 1.0.0
 ---
 
-Engineering invariants and known contract quirks for [[service|order-orchestration]].
+This document lists engineering invariants and known contract quirks for [[service|order-orchestration]].
 
 ## Saga & Compensation Invariants
 
 - **Deterministic instance keying:** [[service|order-orchestration]] consumes [[event|UserCheckedOutIntegrationEvent]] and starts a Durable Functions saga keyed by `OrderId`. Duplicate event deliveries do not start parallel sagas.
-- **LIFO compensation:** [[service|order-orchestration]] sends [[command|PlaceOrderCommand]] to [[service|basket-api]] and [[service|notification-api]]. If [[service|basket-api]] emits [[event|BasketDeletedFailedIntegrationEvent]], the saga sends [[command|DeleteBasketFailedCommand]] to [[service|order-api]] to compensate. Otherwise, [[event|BasketDeletedCompleteIntegrationEvent]] advances the saga with [[command|DeleteBasketCompleteCommand]].
-- **Order lifecycle notifications:** [[service|order-orchestration]] consumes [[event|OrderStatusChangedToCompleteIntegrationEvent]] and [[event|OrderStatusChangedToCancelIntegrationEvent]] to send [[command|CompleteOrderCommand]] and [[command|CancelOrderCommand]] respectively.
-- **Nullable contact tolerance:** Customer `email` and `fullName` may be `null` on checkout events. The saga still executes basket cleanup and delegates email skipping to [[service|notification-api]].
+- **LIFO compensation:** [[service|order-orchestration]] sends [[command|PlaceOrderCommand]] to [[service|basket-api]] and [[service|notification-api]]. If [[service|basket-api]] publishes [[event|BasketDeletedFailedIntegrationEvent]], the saga sends [[command|DeleteBasketFailedCommand]] to [[service|order-api]] to compensate. Otherwise, [[event|BasketDeletedCompleteIntegrationEvent]] advances the saga with [[command|DeleteBasketCompleteCommand]].
+- **Order lifecycle notifications:** [[service|order-orchestration]] consumes [[event|OrderStatusChangedToCompleteIntegrationEvent]] to send [[command|CompleteOrderCommand]]. It consumes [[event|OrderStatusChangedToCancelIntegrationEvent]] to send [[command|CancelOrderCommand]].
+- **Nullable contact tolerance:** Customer `email` and `fullName` can be `null` on checkout events. The saga still runs basket cleanup and delegates email checks to [[service|notification-api]].
 
 ## Runtime & Dead-Letter Behavior
 
 :::note
-[[service|order-orchestration]] runs on Azure Functions Kafka triggers instead of Wolverine's Kafka transport. The Functions host retries failed trigger executions and records them in the Durable Task Hub. It does not route failures to a Finance Kafka dead-letter topic.
+[[service|order-orchestration]] runs on Azure Functions Kafka triggers instead of Wolverine's Kafka transport. The Functions host retries failed trigger runs and records them in the Durable Task Hub. It does not route failures to a Finance Kafka dead-letter topic.
 :::

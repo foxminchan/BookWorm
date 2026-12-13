@@ -4,7 +4,7 @@
 
 ## 1. Delete an Author by UUID
 
-A backoffice catalog manager removes an unused author record (`DELETE /api/v1/authors/{id}`).
+A backoffice catalog manager deletes an unused author record (`DELETE /api/v1/authors/{id}`).
 
 ### Payload details
 
@@ -13,7 +13,7 @@ A backoffice catalog manager removes an unused author record (`DELETE /api/v1/au
 
 ### Using this example
 
-Returns `204 No Content` and removes the author record from **Catalog API**.
+Returns `204 No Content` and deletes the author record from **Catalog API**.
 
 </Column>
 

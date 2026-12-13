@@ -9,13 +9,14 @@ badges:
     textColor: amber
 ---
 
-## When to Use & Blast Radius
+## When to Use and Blast Radius
 
-Complete this checklist before promoting a BookWorm environment to `Production` or during periodic security posture audits. Network perimeter changes, such as disabling public access or restricting ingress allowlists, can sever CI/CD runners or **Finance Orchestrator** connectivity. Configure Private Endpoints and outbound static IPs before applying those restrictions.
+Complete this checklist before you promote a BookWorm environment to `Production` or during periodic security posture audits. Network perimeter changes, such as public access removal or narrow ingress allowlists, can sever CI and CD runners or **Finance Orchestrator** connectivity. Configure Private Endpoints and outbound static IPs before you apply those restrictions.
 
-<Admonition type="warning" title="Network Perimeter Sequencing">
+<Admonition type="warning" title="Network Perimeter Sequence">
 
-Configure Virtual Network integration, Private Endpoints, and self-hosted CI/CD runners before disabling public network access on Azure data and AI services.
+Configure Virtual Network integration, Private Endpoints, and self-hosted CI and CD runners before
+you disable public network access on Azure data and AI services.
 
 </Admonition>
 
@@ -43,11 +44,11 @@ Apply network isolation across the environment and edge ingress:
 - Bind a WAF and Key Vault TLS certificate.
 
 </Step>
-<Step title="Calibrate compute sizing, probes, and AI quotas">
+<Step title="Calibrate compute size, probes, and AI quotas">
 
 Update compute limits, health probes, and quotas for production load:
 
-- Configure `maxReplicas` and scaling rules across all 16 application Container Apps.
+- Configure `maxReplicas` and scale rules across all 16 application Container Apps.
 - Check production liveness and readiness probes.
 - Set Production Cosmos DB autoscale RU/s.
 - Raise Microsoft Foundry RPM and TPM quotas above starter baselines.
@@ -57,18 +58,18 @@ Update compute limits, health probes, and quotas for production load:
 
 Run recovery drills across all stateful stores:
 
-- Execute a PostgreSQL point-in-time restore drill.
+- Run a PostgreSQL point-in-time restore drill.
 - Check Cosmos DB continuous backup and multi-region failover.
 - Test a full **Qdrant Cloud** vector re-index through **Catalog Ingestion**.
 - Check **Message Broker** retention and Blob Storage soft-delete.
 
 </Step>
-<Step title="Establish secret rotation, alerting, and SLOs">
+<Step title="Set up secret rotation, alerts, and SLOs">
 
-Finalize secrets management, alerting, and SLO documentation:
+Finalize secrets management, alert rules, and SLO documentation:
 
-- Store external partner credentials and signing/session secrets in Azure Key Vault with rotation schedules.
-- Configure Azure Monitor alert rules for `5xx`, saturation, throttling, and dead-letter queues.
+- Store external partner credentials and session secrets in Azure Key Vault with rotation schedules.
+- Configure Azure Monitor alert rules for `5xx`, saturation, limits, and dead-letter queues.
 - Publish service-level objectives.
 
 </Step>
@@ -76,7 +77,7 @@ Finalize secrets management, alerting, and SLO documentation:
 
 ## Detailed Hardening Checklists
 
-<Accordion title="1. Network Isolation & Edge Ingress">
+<Accordion title="1. Network Isolation and Edge Ingress">
 
 - [ ] Attach the Container Apps environment to a dedicated Virtual Network subnet with deterministic outbound static IPs.
 - [ ] Enable Private Endpoints and disable public network access on PostgreSQL, Azure Managed Redis, Azure Cosmos DB, Azure Storage, and Microsoft Foundry.
@@ -87,30 +88,30 @@ Finalize secrets management, alerting, and SLO documentation:
 
 </Accordion>
 
-<Accordion title="2. Compute Sizing, Probes & AI Quotas">
+<Accordion title="2. Compute Size, Probes, and AI Quotas">
 
-- [ ] Define upper autoscaling limits (`maxReplicas`) alongside HTTP concurrency and KEDA message-lag rules across all 16 application Container Apps.
-- [ ] Check Container Apps liveness/readiness probes target valid production endpoints.
+- [ ] Define upper autoscale limits (`maxReplicas`) alongside HTTP concurrency and KEDA message-lag rules across all 16 application Container Apps.
+- [ ] Check that Container Apps liveness and readiness probes target valid production endpoints.
 - [ ] Benchmark **Privacy Analyzer**, **Privacy Anonymizer**, **Catalog Ingestion**, and **Finance Orchestrator** under peak load.
 - [ ] Configure Production Cosmos DB autoscale Request Units (RU/s) on the Rating database.
 - [ ] Raise Microsoft Foundry RPM and TPM quotas for `chat`, `decision`, and `embedding` deployments above starter baselines.
 
 </Accordion>
 
-<Accordion title="3. Backups, Restores & Disaster Recovery">
+<Accordion title="3. Backups, Restores, and Disaster Recovery">
 
-- [ ] Execute and time a PostgreSQL point-in-time restore drill covering Catalog, Ordering, and Scheduler databases.
+- [ ] Run and time a PostgreSQL point-in-time restore drill for Catalog, Ordering, and Scheduler databases.
 - [ ] Check Cosmos DB continuous backup mode and multi-region failover policy.
-- [ ] Execute a full **Qdrant Cloud** vector re-index drill from PostgreSQL through **Catalog Ingestion**.
+- [ ] Run a full **Qdrant Cloud** vector re-index drill from PostgreSQL through **Catalog Ingestion**.
 - [ ] Check external **Message Broker** topic retention, replication factor, and dead-letter replay procedures.
-- [ ] Check soft-delete and versioning settings on Azure Blob Storage.
+- [ ] Check soft-delete and version settings on Azure Blob Storage.
 
 </Accordion>
 
-<Accordion title="4. Secret Rotation, Alerting & SLOs">
+<Accordion title="4. Secret Rotation, Alerts, and SLOs">
 
-- [ ] Store external partner credentials (Message Broker, Vector Database, SMTP Relay) and application signing/session secrets in Azure Key Vault with scheduled rotation.
-- [ ] Configure Azure Monitor alert rules for `5xx` spikes, container terminations, probe failures, database/cache saturation, AI HTTP `429` throttling, and non-empty dead-letter queues.
+- [ ] Store external partner credentials (Message Broker, Vector Database, SMTP Relay) and application session secrets in Azure Key Vault with scheduled rotation.
+- [ ] Configure Azure Monitor alert rules for `5xx` spikes, container terminations, probe failures, database and cache saturation, AI HTTP `429` limits, and non-empty dead-letter queues.
 - [ ] Publish availability, p95 latency, RTO, and RPO targets per service boundary.
 
 </Accordion>
@@ -151,6 +152,6 @@ Name     Fqdn                  MaxReplicas
 gateway  <DOMAIN>              10
 ```
 
-## Rollback / Escape Hatch
+## Rollback or Escape Hatch
 
-Tightening a network perimeter or IP allowlist can block **Finance Orchestrator** or CI/CD runners. If that happens, retrieve the Container Apps outbound static IP (`az containerapp env show --name "<ENV_NAME>" --resource-group "<RESOURCE_GROUP>" --query properties.staticIp -o tsv`). Add it to the blocked resource's allowlist temporarily while you check Private Endpoint DNS.
+If a stricter network perimeter or IP allowlist blocks **Finance Orchestrator** or CI and CD runners, get the Container Apps outbound static IP (`az containerapp env show --name "<ENV_NAME>" --resource-group "<RESOURCE_GROUP>" --query properties.staticIp -o tsv`). Add it to the blocked resource's allowlist temporarily while you check Private Endpoint DNS.

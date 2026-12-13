@@ -3,7 +3,7 @@ id: reviews
 name: Reviews
 summary: |
   Captures individual customer feedback for books, publishes rating changes for
-  Catalog discovery, and provides privacy-screened AI feedback summaries.
+  Catalog discovery, and gives privacy-screened AI feedback summaries.
 version: 1.0.0
 owners:
   - catalog-experience-team
@@ -23,48 +23,50 @@ agents:
   - id: rating-agent
     version: 1.0.0
 badges:
-  - content: Supporting Domain
+  - content: Support Domain
     backgroundColor: teal
     textColor: teal
 ---
 
-## Business Purpose & Boundary
+## Business Purpose and Boundary
 
-[[domain|reviews]] is BookWorm's Supporting bounded context for individual customer book feedback. It centers on the [[entity|feedback]] entity (a book reference, integer rating from `0` to `5`, reviewer name, and optional comment). [[domain|reviews]] persists authoritative feedback records and publishes rating lifecycle events so [[domain|catalog]] can project aggregate scores. It also compensates orphaned feedback when a referenced book does not exist and hosts [[agent|rating-agent]] for read-only AI review summaries. Explicitly **out of scope** are owning canonical book metadata ([[domain|catalog]]), managing shopping baskets ([[domain|shopping]]), and processing orders ([[domain|ordering]]).
+[[domain|reviews]] is BookWorm's Support bounded context for individual customer book feedback. It centers on the [[entity|feedback]] entity, which holds a book reference, an integer rating from `0` to `5`, a reviewer name, and an optional comment. [[domain|reviews]] saves authoritative feedback records and publishes rating lifecycle events so [[domain|catalog]] updates aggregate scores. It also compensates orphaned feedback when a referenced book does not exist and hosts [[agent|rating-agent]] for read-only AI review summaries.
+
+This domain excludes canonical book metadata ([[domain|catalog]]), shopping baskets ([[domain|shopping]]), and orders ([[domain|ordering]]).
 
 :::warning
-Reviews references books strictly by identifier and never duplicates Catalog metadata. AI-generated feedback summaries provide read-only derived insights—they never alter persisted [[entity|feedback]] records or Catalog's numeric rating summary.
+Reviews references books by identifier only and never duplicates Catalog metadata. AI-generated feedback summaries give read-only derived insights. They never alter saved [[entity|feedback]] records or Catalog's numeric rating summary.
 :::
 
-## Core Responsibilities & Capabilities
+## Core Responsibilities and Capabilities
 
-| Capability                                   | Owning Service / Agent                                | Primary Entities     |
-| :------------------------------------------- | :---------------------------------------------------- | :------------------- |
-| **Customer Feedback Lifecycle**              | [[service\|rating-api]]                               | [[entity\|feedback]] |
-| **Rating Event Publication & Compensation**  | [[service\|rating-api]]                               | [[entity\|feedback]] |
-| **Privacy-Screened AI Review Summarization** | [[agent\|rating-agent]] (via [[service\|rating-api]]) | [[entity\|feedback]] |
+| Capability                                    | Service or Agent                                          | Primary Entities     |
+| :-------------------------------------------- | :-------------------------------------------------------- | :------------------- |
+| **Customer Feedback Lifecycle**               | [[service\|rating-api]]                                   | [[entity\|feedback]] |
+| **Rating Event Publication and Compensation** | [[service\|rating-api]]                                   | [[entity\|feedback]] |
+| **Privacy-Screened AI Review Summary**        | [[agent\|rating-agent]] (through [[service\|rating-api]]) | [[entity\|feedback]] |
 
 ## Cross-Domain Interactions (Context Map)
 
-| Neighboring Domain / System    | Direction                                 | Integration Mechanism      | Business Data Exchanged                                                                                                    |
+| Related Domain or System       | Direction                                 | Integration Mechanism      | Business Data Exchanged                                                                                                    |
 | :----------------------------- | :---------------------------------------- | :------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
 | **[[domain\|catalog]]**        | Downstream (`Reviews` → `Catalog`)        | Async (Events)             | [[event\|FeedbackCreatedIntegrationEvent]] and [[event\|FeedbackDeletedIntegrationEvent]] to update aggregate book ratings |
 | **[[domain\|catalog]]**        | Upstream (`Catalog` → `Reviews`)          | Async (Compensation Event) | [[event\|BookUpdatedRatingFailedIntegrationEvent]] triggers idempotent deletion of orphaned feedback                       |
 | **[[domain\|conversational]]** | Downstream (`Reviews` → `Conversational`) | Sync (A2A gRPC)            | [[agent\|rating-agent]] returns read-only sentiment and review summaries for a requested book                              |
-| **[[system\|data-privacy]]**   | Upstream (`Data Privacy` → `Reviews`)     | Sync (HTTP)                | Fail-closed PII detection and anonymization before AI summarization                                                        |
+| **[[system\|data-privacy]]**   | Upstream (`Data Privacy` → `Reviews`)     | Sync (HTTP)                | Fail-closed PII detection and anonymization before AI summary generation                                                   |
 
 :::note
-**Decoupled Availability & Compensation:** Storefront discovery in [[domain|catalog]] never calls Reviews synchronously, so catalog browsing stays available even during Reviews maintenance. Asynchronous events maintain eventual consistency between individual feedback writes and Catalog's rating summary, using explicit compensating deletion when feedback targets an invalid or deleted book.
+**Separate Availability and Compensation:** Storefront discovery in [[domain|catalog]] never calls Reviews synchronously, so catalog browse stays available during Reviews maintenance. Asynchronous events maintain eventual consistency between individual feedback writes and Catalog's rating summary. Explicit compensating deletion removes feedback that targets an invalid or deleted book.
 :::
 
 ## Ubiquitous Language Highlights
 
-- **Feedback & Review:** Synonyms for the same individual customer submission about a book (`Review` in customer-facing experiences, [[entity|feedback]] in the domain model).
-- **Rating & Comment:** An integer score from `0` through `5` paired with an optional written customer comment.
-- **Book Reference:** The book identifier linking feedback to [[domain|catalog]] without copying catalog attributes.
-- **Rating Summary:** [[domain|catalog]]'s aggregated average rating and review count—explicitly distinct from individual feedback records.
+- **Feedback and Review:** Synonyms for the same individual customer submission about a book (`Review` in customer experiences, [[entity|feedback]] in the domain model).
+- **Rating and Comment:** An integer score from `0` through `5` paired with an optional written customer comment.
+- **Book Reference:** The book identifier that links feedback to [[domain|catalog]] without copies of catalog attributes.
+- **Rating Summary:** [[domain|catalog]]'s aggregated average rating and review count. It is distinct from individual feedback records.
 
-## Architecture Visualizations
+## Architecture Views
 
 <NodeGraph />
 
@@ -74,10 +76,10 @@ Reviews references books strictly by identifier and never duplicates Catalog met
 
 <LikeC4View viewId="ratingContext" project="reviews" />
 
-## Related Governance & Documentation
+## Related Governance and Documentation
 
 - [[system|rating-system]] — System boundary, Cosmos DB persistence, and [[service|rating-api]].
 - [[flow|feedback-publication]] — Feedback publication, Catalog projection, and compensation workflow.
 - [[adr|adr-bw-007-derived-eventually-consistent-views]] — Authoritative feedback vs. derived Catalog rating summaries.
 - [[adr|adr-bw-014-composable-ai-governance]] — Fail-closed privacy and guardrail governance for [[agent|rating-agent]].
-- [[doc|arc42/12-glossary]] — Shared feedback, rating, and summary terminology.
+- [[doc|arc42/12-glossary]] — Shared feedback, rating, and summary terms.

@@ -14,20 +14,20 @@ badges:
     textColor: blue
 ---
 
-`BasketDeletedCompleteIntegrationEvent` (v1.0.0) signals that [[service|basket-api]] removed a submitted customer basket during post-checkout cleanup. [[service|order-orchestration]] consumes this event to advance the order orchestration saga. The event confirms basket deletion only and does not imply order completion.
+`BasketDeletedCompleteIntegrationEvent` (v1.0.0) shows that [[service|basket-api]] deleted a submitted customer basket on post-checkout cleanup. [[service|order-orchestration]] consumes this event to advance the order orchestration saga. The event confirms basket deletion only and does not imply order completion.
 
 ## Overview
 
-| Property                             | Value                                                                                                                                                                                                                                           |
-| :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                  | Shopping                                                                                                                                                                                                                                        |
-| **Producer**                         | [[service\|basket-api]]                                                                                                                                                                                                                         |
-| **Consumer(s)**                      | [[service\|order-orchestration]]                                                                                                                                                                                                                |
-| **Protocol / Format**                | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                                                                                                                                    |
-| **Channel / Topic**                  | [[channel\|bookworm.&#123;env&#125;.basket.delete-complete]]                                                                                                                                                                                    |
-| **Dead-Letter Channel**              | None on consumer. [[service\|order-orchestration]] uses Azure Functions Kafka trigger retries and Durable Task Hub diagnostics. [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] is for [[service\|basket-api]] inbound failures. |
-| **Partition Key**                    | `OrderId`                                                                                                                                                                                                                                       |
-| **Delivery / Idempotency Guarantee** | At-least-once delivery. Producer deduplicates incoming [[command\|PlaceOrderCommand]] via Redis-backed 24-hour idempotency keyed by `OrderId`.                                                                                                  |
+| Property                               | Value                                                                                                                                                                                                                                           |
+| :------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                    | Shopping                                                                                                                                                                                                                                        |
+| **Producer**                           | [[service\|basket-api]]                                                                                                                                                                                                                         |
+| **Consumer(s)**                        | [[service\|order-orchestration]]                                                                                                                                                                                                                |
+| **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                                                                                                                                    |
+| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.basket.delete-complete]]                                                                                                                                                                                    |
+| **Dead-Letter Channel**                | None on consumer. [[service\|order-orchestration]] uses Azure Functions Kafka trigger retries and Durable Task Hub diagnostics. [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] is for [[service\|basket-api]] inbound failures. |
+| **Partition Key**                      | `OrderId`                                                                                                                                                                                                                                       |
+| **Delivery and Idempotency Guarantee** | At-least-once delivery. Producer deduplicates incoming [[command\|PlaceOrderCommand]] with Redis-backed 24-hour idempotency keyed by `OrderId`.                                                                                                 |
 
 ## Payload Fields & Envelope
 
@@ -38,24 +38,24 @@ badges:
 | `id`           | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique identifier for this integration event instance              |
 | `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when the producer created the event                  |
 | `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID, Kafka partition key | Identifier of the order whose submitted basket the service deleted |
-| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                      | Identifier of the Redis basket removed during checkout cleanup     |
-| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Total purchase amount associated with the order                    |
+| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                      | Identifier of the Redis basket deleted at checkout cleanup         |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Total purchase amount for the order                                |
 
 ### Native Kafka Envelope Headers
 
-| Header         | Value / Source                                             | Purpose                                                       |
-| :------------- | :--------------------------------------------------------- | :------------------------------------------------------------ |
-| `message-type` | `BookWorm.Contracts.BasketDeletedCompleteIntegrationEvent` | Explicit message identity via Wolverine `KafkaEnvelopeMapper` |
-| `traceparent`  | Propagated W3C trace context                               | Distributed tracing across services                           |
-| `requestid`    | Propagated from incoming [[command\|PlaceOrderCommand]]    | End-to-end correlation across HTTP and Kafka hops             |
+| Header         | Value or Source                                            | Purpose                                           |
+| :------------- | :--------------------------------------------------------- | :------------------------------------------------ |
+| `message-type` | `BookWorm.Contracts.BasketDeletedCompleteIntegrationEvent` | Explicit message identity                         |
+| `traceparent`  | Propagated W3C trace context                               | Distributed tracing across services               |
+| `request-id`   | Propagated from incoming [[command\|PlaceOrderCommand]]    | End-to-end correlation across HTTP and Kafka hops |
 
 ## Delivery Guarantees & Error Handling
 
-| Condition                                                | System Behavior                                                                                      | Recovery / Compensation                                      |
-| :------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- | :----------------------------------------------------------- |
-| Duplicate [[command\|PlaceOrderCommand]] within 24 hours | Producer detects the Redis idempotency key for `OrderId` and re-emits this event without re-deleting | Orchestration handles duplicate external events idempotently |
-| Transient broker or consumer error                       | Retried with cooldown (`50ms`, `250ms`, `1s`) and full jitter                                        | Exhausted messages route to the consumer dead-letter queue   |
-| Deserialization failure                                  | Routed immediately to the dead-letter queue without retries                                          | Inspect dead-letter payload against Schema Registry schema   |
+| Condition                                                | System Behavior                                                                                                | Recovery or Compensation                                                                    |
+| :------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| Duplicate [[command\|PlaceOrderCommand]] within 24 hours | Producer detects the Redis idempotency key for `OrderId` and publishes this event again without another delete | Orchestration handles duplicate external events idempotently                                |
+| Transient broker or consumer error                       | [[service\|order-orchestration]] uses retries from the Azure Functions Kafka trigger                           | Inspect Durable Task Hub diagnostics. [[service\|order-orchestration]] has no consumer DLQ. |
+| Deserialization failure                                  | Consumer invocation fails in [[service\|order-orchestration]]                                                  | Inspect Durable Task Hub diagnostics and Schema Registry schema. No consumer DLQ exists.    |
 
 ## Related Documentation
 

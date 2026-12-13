@@ -20,49 +20,28 @@ appliesTo:
 
 ## Context
 
-BookWorm APIs rely on tokens issued by [[system|identity-provider]] (via [[service|oauth-api]]) to establish the identity of
-callers. A receiving API can trust a token only if it targets that API and
-comes from the expected issuer. The token must also be valid, unexpired, and
-contain the claims that the API requires. Incomplete validation or a permissive fallback
-during provider or validation outages could allow untrusted or
-unauthenticated requests to reach protected operations.
+BookWorm APIs rely on tokens from [[system|identity-provider]] (through [[service|oauth-api]]) to establish caller identity. A target API trusts a token only if the token targets that API and comes from the expected issuer.
+
+The token must also be valid, unexpired, and contain the required claims. Incomplete validation or a permissive fallback during outages can allow untrusted or unauthenticated requests to reach protected operations.
 
 ## Decision
 
-Consuming services validate the token issuer, audience, signature or
-introspection result, expiry, and required claims before accepting it as
-identity evidence. The receiving service validates the token at its boundary
-before protected operation logic runs. If token validation or a required
-provider dependency is unavailable, protected requests fail closed. Services
-must not skip validation, silently downgrade the caller, or substitute a
-success-shaped fallback.
+Consumer services must validate the token issuer, audience, signature or introspection result, expiry, and required claims. The target service validates the token at its boundary before protected operation logic runs.
 
-This decision applies to protected operations. A service may expose public or
-anonymous operations only where its own contract explicitly allows them. That
-does not make validation failures on protected operations permissive.
+If token validation or a required provider dependency is unavailable, protected requests must fail closed. Services must not skip validation, downgrade the caller, or use a success-shaped fallback.
+
+This decision applies to protected operations. A service can expose public or anonymous operations only when its own contract explicitly allows them. That does not make validation failures on protected operations permissive.
 
 ## Alternatives considered
 
-- **Accept a token after only partial validation.** Omitting issuer,
-  audience, integrity, expiry, or required-claim checks can accept credentials
-  that are invalid for the receiving API or no longer trustworthy.
-- **Continue protected processing when validation is unavailable.** A
-  permissive fallback would make an infrastructure failure indistinguishable
-  from successful authentication and could bypass the API's trust boundary.
-- **Treat every endpoint as requiring authentication.** This would unnecessarily
-  remove explicitly public operations. Each service's contract continues to
-  define its authentication requirements.
+- **Accept a token after partial validation.** If you omit issuer, audience, integrity, expiry, or required-claim checks, the API can accept invalid or untrustworthy credentials.
+- **Continue protected work when validation is unavailable.** A permissive fallback makes an infrastructure failure look like successful authentication and bypasses the API trust boundary.
+- **Require authentication on every endpoint.** This removes explicitly public operations without need. Each service contract continues to define its authentication requirements.
 
 ## Consequences
 
-Invalid, expired, wrong-audience, or otherwise unverifiable tokens cannot
-silently bypass protected API boundaries. Provider or validation outages
-reduce availability for protected operations, which is an intentional
-security-versus-availability tradeoff. Services should make authentication
-and validation failures observable and monitor provider availability, while
-ensuring that error reporting does not expose token contents. Failure responses
-should distinguish rejected credentials from validation-dependency failures
-for operational diagnosis without weakening the access decision. Public
-operations remain available only according to their explicit service
-contracts. They are not a fallback for failed authentication on protected
-operations.
+Invalid, expired, wrong-audience, or unverifiable tokens cannot bypass protected API boundaries. Provider or validation outages reduce availability for protected operations, which is an intentional security-versus-availability tradeoff.
+
+Services must make authentication and validation failures observable and monitor provider availability. Error reports must not expose token contents.
+
+Failure responses must distinguish rejected credentials from validation-dependency failures for operational diagnosis. Public operations remain available only under explicit service contracts. They are not a fallback for failed authentication on protected operations.

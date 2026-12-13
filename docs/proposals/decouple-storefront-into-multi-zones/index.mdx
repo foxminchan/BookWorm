@@ -35,23 +35,23 @@ badges:
 
 ## Problem
 
-One monolithic storefront web application handled catalog discovery, customer baskets, checkout, and order tracking together. Because all customer journeys shared one build and runtime, changes in checkout blocked independent releases for catalog discovery.
+One monolithic storefront web application handled catalog discovery, customer baskets, checkout, and order tracking together. Because all customer journeys shared one build and runtime, checkout changes blocked independent releases for catalog discovery.
 
 This coupling blurred ownership between [[domain|catalog]], [[domain|shopping]], and [[domain|ordering]] on the frontend. Teams could not scale or deploy frontend capabilities independently to match backend service boundaries.
 
 ## Proposal
 
-Split the customer storefront into separate web zones composed behind the unified reverse proxy gateway:
+Split the customer storefront into separate web zones behind the unified reverse proxy gateway:
 
-- **Storefront discovery zone:** Owns the home page, book browsing, hybrid search, and product detail views for [[domain|catalog]].
-- **Commerce zone:** Owns shopping basket interactions, checkout initiation, and order history views for [[domain|shopping]] and [[domain|ordering]].
-- **Shared shell and gateway routing:** Route requests by path prefix at the gateway while sharing UI primitives, observability, and [[system|identity-provider]] session boundaries.
+- **Storefront discovery zone:** Owns the home page, book catalog, hybrid search, and product detail views for [[domain|catalog]].
+- **Commerce zone:** Owns shopping basket interactions, checkout, and order history views for [[domain|shopping]] and [[domain|ordering]].
+- **Shared shell and gateway routing:** The gateway routes requests by path prefix while zones share UI primitives, observability, and [[system|identity-provider]] session boundaries.
 
 ## Impacted Scope
 
 | Resource                      | Role in Change                                                                 |
 | :---------------------------- | :----------------------------------------------------------------------------- |
-| [[domain\|bookworm]]          | Establishes multi-zone frontend boundaries aligned with backend contexts       |
+| [[domain\|bookworm]]          | Establishes multi-zone frontend boundaries that match backend contexts         |
 | [[domain\|catalog]]           | Gains an independent storefront zone for discovery and book details            |
 | [[domain\|shopping]]          | Moves basket interactions into the dedicated commerce zone                     |
 | [[domain\|ordering]]          | Moves checkout and order views into the dedicated commerce zone                |
@@ -59,9 +59,9 @@ Split the customer storefront into separate web zones composed behind the unifie
 
 ## Alternatives
 
-- **Keep a single monolithic storefront:** Avoids gateway route prefix coordination, but couples releases across all customer domains.
-- **Compose micro-frontends inside the browser at runtime:** Adds client-side module loading complexity and duplicates framework bundles.
+- **Keep a single monolithic storefront:** This option avoids gateway route prefix coordination, but it couples releases across all customer domains.
+- **Compose micro-frontends inside the browser at runtime:** This option adds client-side module load complexity and duplicates framework bundles.
 
 ## Outcome
 
-The teams accepted this proposal and decoupled the storefront into independent zones behind the gateway. Read [[adr|adr-bw-023-nextjs-multizone-gateway-routing]] and [[doc|frontend/006-microfrontend-architecture]] for the recorded decision and zone composition guide.
+The teams accepted this proposal and decoupled the storefront into independent zones behind the gateway. Read [[adr|adr-bw-023-nextjs-multizone-gateway-routing]] and [[doc|frontend/006-microfrontend-architecture]] for the decision record and zone composition guide.

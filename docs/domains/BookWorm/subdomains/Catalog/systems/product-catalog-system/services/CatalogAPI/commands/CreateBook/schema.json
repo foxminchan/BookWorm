@@ -13,7 +13,8 @@
 		},
 		"description": {
 			"type": "string",
-			"minLength": 1,
+			"default": "",
+			"maxLength": 500,
 			"description": "Book description."
 		},
 		"image": {

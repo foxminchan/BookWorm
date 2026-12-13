@@ -12,17 +12,17 @@ badges:
     textColor: blue
 ---
 
-## Purpose & Scope
+## Purpose and scope
 
 This reference governs internal application structure and client-side state management across **Storefront**, **Commerce**, and **Backoffice**. It defines how route entrypoints stay thin and how vertical feature slices mirror backend bounded contexts. It also separates server cache from ephemeral UI state.
 
-## Architectural Principles & Rules
+## Architectural principles and rules
 
-- **Thin route entrypoints:** Application route files only declare page metadata, loading/error boundaries, and server-side data prefetching. They delegate all presentation and interaction logic to domain-aligned feature slices.
+- **Thin route entrypoints:** Application route files only declare page metadata, load and error boundaries, and server-side data prefetch. They delegate all presentation and interaction logic to domain-aligned feature slices.
 - **Vertical feature slices:** Each surface groups UI components, filters, forms, and state by business capability (Catalog, Shopping, Ordering, Reviews) instead of technical file type. This mirrors backend service boundaries.
-- **Strict state separation:** Remote domain data lives only in the server-state query cache, hydrated from server prefetching. Ephemeral client state (session-derived flags, feature toggles, derived basket badge counts) lives in lightweight atomic state.
+- **Strict state separation:** Remote domain data lives only in the server-state query cache, hydrated from server prefetch. Ephemeral client state (session-derived flags, feature toggles, derived basket badge counts) lives in lightweight atomic state.
 - **Auth-gated background queries:** Customer-specific queries such as basket state require an authenticated session so anonymous visitors never trigger failing unauthorized requests.
-- **Explicit error & loading boundaries:** Every route segment defines declarative loading skeletons and error boundaries. Transient failures degrade within the affected slice without crashing the page shell.
+- **Explicit error and load boundaries:** Every route segment defines declarative load skeletons and error boundaries. Transient failures degrade within the affected slice without a crash of the page shell.
 
 <Admonition type="warning" title="No Remote Domain Data in Global Client Stores">
 	Never duplicate backend entities (books, orders, reviews, or basket items) into a manual global
@@ -30,25 +30,25 @@ This reference governs internal application structure and client-side state mana
 	stale-while-revalidate, and invalidation remain consistent.
 </Admonition>
 
-## Patterns & Boundaries
+## Patterns and boundaries
 
-| Concern / Surface           | Architectural Approach                                                                        | Responsibility Boundary                                                                       | Key Trade-off                                                                     |
-| :-------------------------- | :-------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| **Route Entrypoints**       | Thin server wrappers handling metadata, prefetch hydration, and error/loading boundaries      | Route layer owns URL mapping and SSR handoff. Feature slices own UI and interactions.         | Adds one layer of indirection, repaid by clean Server/Client Component boundaries |
-| **Server State Cache**      | Centralized query client (per-request on server, singleton in browser) with shared cache keys | Shared query layer owns keys, stale windows, and hydration. Feature slices consume hooks.     | Requires disciplined cache key invalidation on mutations                          |
-| **Ephemeral Client State**  | Minimal atomic state for auth flags, derived basket counts, and feature toggles               | Customer shell owns cross-zone session/basket atoms. Apps own local feature flags.            | Contributors must distinguish server state from client-only UI state              |
-| **Conversational AI State** | Streaming AG-UI client runtime with declarative generative UI cards (**Storefront** only)     | **Storefront** manages chat session UI and live announcements. **Chat API** owns agent state. | Real-time token streaming requires dedicated accessibility pacing                 |
+| Concern or surface          | Architectural Approach                                                                        | Responsibility Boundary                                                                       | Key Trade-off                                                                         |
+| :-------------------------- | :-------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| **Route entrypoints**       | Thin server wrappers for metadata, prefetch hydration, and error and load boundaries          | Route layer owns URL maps and SSR handoff. Feature slices own UI and interactions.            | Adds one layer of indirection, repaid by clean Server and Client Component boundaries |
+| **Server state cache**      | Centralized query client (per-request on server, singleton in browser) with shared cache keys | Shared query layer owns keys, stale windows, and hydration. Feature slices consume hooks.     | Requires disciplined cache key invalidation on mutations                              |
+| **Ephemeral client state**  | Minimal atomic state for auth flags, derived basket counts, and feature toggles               | Customer shell owns cross-zone session and basket atoms. Apps own local feature flags.        | Contributors must distinguish server state from client-only UI state                  |
+| **Conversational AI state** | Stream AG-UI client runtime with declarative generative UI cards (**Storefront** only)        | **Storefront** manages chat session UI and live announcements. **Chat API** owns agent state. | Real-time token streams require dedicated accessibility pace control                  |
 
-<Accordion title="Optimistic Updates & Error Recovery">
+<Accordion title="Optimistic Updates and Error Recovery">
 
-- **Basket Mutations:** Interactive basket updates invalidate the shared basket query key and update derived badge counts immediately. Updates roll back cleanly if the backend rejects the change.
-- **Staff Edits (Backoffice):** Resource updates avoid blind optimistic overwrites. Instead, they pair `ETag` preconditions with explicit conflict banners so operators can inspect and reload concurrent changes.
-- **Boundary Isolation:** Route-level error boundaries capture unexpected rendering errors and offer retry actions without losing top-level navigation chrome.
+- **Basket mutations:** Interactive basket updates invalidate the shared basket query key and update derived badge counts immediately. If the backend rejects the change, updates roll back cleanly.
+- **Staff edits (Backoffice):** Resource updates avoid blind optimistic overwrites. Instead, they pair `ETag` preconditions with explicit conflict banners so operators can inspect and reload concurrent changes.
+- **Boundary isolation:** Route-level error boundaries capture unexpected render errors and offer retry actions without loss of top-level navigation chrome.
 
 </Accordion>
 
-## Quality & Operational Impact
+## Quality and operational impact
 
 - **Predictability:** Single-source cache keys prevent hydration mismatches between server-rendered HTML and client-side query caches.
 - **Performance:** Per-request server query clients prevent cross-user data leaks while pre-hydrating initial views for fast first paint.
-- **Maintainability:** Vertical feature slices allow teams to evolve Catalog, Shopping, Ordering, or Reviews UI independently without cross-feature coupling.
+- **Maintainability:** Vertical feature slices let teams evolve Catalog, Shopping, Ordering, or Reviews UI independently without cross-feature coupling.

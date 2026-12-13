@@ -9,11 +9,11 @@ badges:
     textColor: red
 ---
 
-Use this hub during live incidents, production deployments, disaster recovery drills, and security rotations. Every runbook leads with copy-pasteable CLI commands using consistent environment placeholders (`<SUBSCRIPTION_ID>`, `<RESOURCE_GROUP>`, `<APP_NAME>`, `<ENV>`).
+Use this hub during live incidents, production deployments, disaster recovery drills, and security rotations. Every runbook leads with copy-ready CLI commands that use consistent environment placeholders (`<SUBSCRIPTION_ID>`, `<RESOURCE_GROUP>`, `<APP_NAME>`, `<ENV>`).
 
 ## Quick Triage Cheat Sheet
 
-Run these emergency commands first when responding to an alert or outage:
+When you respond to an alert or outage, run these emergency commands first:
 
 ```bash
 # 1. Verify Azure context and target subscription
@@ -45,56 +45,70 @@ az containerapp revision restart --name "<APP_NAME>" --resource-group "<RESOURCE
 	<Tile
 		icon="FireIcon"
 		href="/docs/custom/operational/003-incident-response-and-runbooks"
-		title="Incident Triage & Health Check"
+		title="Incident Triage and Health Check"
 		description="First-5-minutes commands, container status, live log tail, dead-letter inspection, and symptom playbooks."
 	/>
 	<Tile
 		icon="ChartBarIcon"
 		href="/docs/custom/operational/002-observability-and-diagnostics"
-		title="Observability & Alert Response"
+		title="Observability and Alert Response"
 		description="Aspire Dashboard traces, Log Analytics KQL queries, saturation checks, and common alert playbooks."
 	/>
 	<Tile
 		icon="RocketLaunchIcon"
 		href="/docs/custom/operational/001-azure-deployment-guide"
-		title="Deployment & Rollback"
-		description="Environment provisioning, CI/CD release promotion, revision traffic shifting, and instant rollback."
+		title="Deployment and Rollback"
+		description="Environment setup, CI and CD release promotion, revision traffic shifts, and instant rollback."
 	/>
 	<Tile
 		icon="CircleStackIcon"
 		href="/docs/custom/operational/005-backup-restore-and-dr"
-		title="Backup, Restore & DR"
+		title="Backup, Restore, and DR"
 		description="PostgreSQL point-in-time restore, Cosmos DB failover, Blob recovery, and vector index rebuild."
 	/>
 	<Tile
 		icon="KeyIcon"
 		href="/docs/custom/operational/006-secrets-certificates-and-secops-rotation"
-		title="Secrets, Certificates & SecOps"
+		title="Secrets, Certificates, and SecOps"
 		description="Managed Identity checks, TLS inspection, emergency credential revocation, and audit log lookup."
 	/>
 	<Tile
 		icon="AdjustmentsHorizontalIcon"
 		href="/docs/custom/operational/007-scaling-and-cost-guardrails"
-		title="Scaling & Cost Guardrails"
-		description="Manual replica overrides, concurrency/KEDA limits, and pausing non-production environments."
+		title="Scale and Cost Guardrails"
+		description="Manual replica overrides, concurrency and KEDA limits, and non-production pause steps."
 	/>
 	<Tile
 		icon="ShieldCheckIcon"
 		href="/docs/custom/operational/008-cicd-security-and-automation"
-		title="CI/CD, Security Gates & Automation"
-		description="Pipeline quality gates, SAST/Sonar/SBOM guardrails, and gh CLI triage."
+		title="CI, CD, Security Gates, and Automation"
+		description="Pipeline quality gates, SAST, Sonar, and SBOM guardrails, and gh CLI triage."
+	/>
+	<Tile
+		icon="DocumentCheckIcon"
+		href="/docs/custom/operational/009-schema-registry-governance-and-avro-evolution"
+		title="Schema Registry Governance and Avro Evolution"
+		description="Compatibility checks, staging and production subject registration, and schema rollback."
+	/>
+	<Tile
+		icon="QueueListIcon"
+		href="/docs/custom/operational/010-avro-dlq-inspection-and-safe-replay"
+		title="Avro DLQ Inspection and Safe Replay"
+		description="Inspect binary Confluent Avro dead-letter payloads and replay verified messages safely."
 	/>
 </Tiles>
 
 ### By Operational Domain
 
-| Guide                                                             | Primary Role    | When to Use                                                                                       |
-| :---------------------------------------------------------------- | :-------------- | :------------------------------------------------------------------------------------------------ |
-| [[doc\|operational/003-incident-response-and-runbooks]]           | SRE / Incident  | During an active outage, `5xx` spike, stalled checkout, search lag, or AI/PII degradation         |
-| [[doc\|operational/002-observability-and-diagnostics]]            | SRE / Incident  | When investigating alerts, tracing requests, checking saturation, or querying KQL logs            |
-| [[doc\|operational/005-backup-restore-and-dr]]                    | SRE / Incident  | During data corruption, accidental deletion, regional outage, or scheduled DR drills              |
-| [[doc\|operational/001-azure-deployment-guide]]                   | Cloud / DevOps  | When deploying releases, promoting environments, shifting revision traffic, or rolling back       |
-| [[doc\|operational/007-scaling-and-cost-guardrails]]              | Cloud / DevOps  | During traffic spikes requiring manual scale overrides or when pausing non-prod spend             |
-| [[doc\|operational/004-security-hardening-checklist]]             | SecOps          | Before promoting an environment to Production or during periodic posture audits                   |
-| [[doc\|operational/006-secrets-certificates-and-secops-rotation]] | SecOps          | When rotating credentials, inspecting certificates, revoking compromised keys, or auditing access |
-| [[doc\|operational/008-cicd-security-and-automation]]             | SecOps / DevOps | When triaging CI/CD failures, inspecting SAST/SBOM gates, or checking workflow locks              |
+| Guide                                                                  | Primary Role     | When to Use                                                                                   |
+| :--------------------------------------------------------------------- | :--------------- | :-------------------------------------------------------------------------------------------- |
+| [[doc\|operational/003-incident-response-and-runbooks]]                | SRE or Incident  | During an active outage, `5xx` spike, stalled checkout, search lag, or AI and PII degradation |
+| [[doc\|operational/002-observability-and-diagnostics]]                 | SRE or Incident  | When you investigate alerts, trace requests, check saturation, or query KQL logs              |
+| [[doc\|operational/005-backup-restore-and-dr]]                         | SRE or Incident  | During data corruption, accidental deletion, regional outage, or scheduled DR drills          |
+| [[doc\|operational/001-azure-deployment-guide]]                        | Cloud or DevOps  | When you deploy releases, promote environments, shift revision traffic, or roll back          |
+| [[doc\|operational/007-scaling-and-cost-guardrails]]                   | Cloud or DevOps  | During traffic spikes that need manual scale overrides or when you pause non-prod spend       |
+| [[doc\|operational/004-security-hardening-checklist]]                  | SecOps           | Before you promote an environment to Production or during periodic posture audits             |
+| [[doc\|operational/006-secrets-certificates-and-secops-rotation]]      | SecOps           | When you rotate credentials, inspect certificates, revoke keys, or audit access               |
+| [[doc\|operational/008-cicd-security-and-automation]]                  | SecOps or DevOps | When you triage CI or CD failures, inspect SAST and SBOM gates, or check workflow locks       |
+| [[doc\|operational/009-schema-registry-governance-and-avro-evolution]] | SRE or DevOps    | When you check Avro compatibility, register schemas, or roll back bad schema versions         |
+| [[doc\|operational/010-avro-dlq-inspection-and-safe-replay]]           | SRE or Incident  | When you decode binary Avro dead-letter payloads and replay verified messages                 |

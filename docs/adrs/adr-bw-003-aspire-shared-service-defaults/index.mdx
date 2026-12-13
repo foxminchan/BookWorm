@@ -20,45 +20,42 @@ decisionMakers:
 x-scope: "Whole system"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                                                                                                                   |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Status**             | Accepted                                                                                                                                                                                                |
+| **Date**               | 2026-11-07                                                                                                                                                                                              |
+| **Owners**             | [[team\|platform-engineering-team]]                                                                                                                                                                     |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                                                                                                                    |
+| **Related ADRs**       | [[adr\|adr-bw-002-dotnet-platform-foundation]], [[adr\|adr-bw-013-opentelemetry-observability]], [[adr\|adr-bw-015-explicit-environment-configuration]], [[adr\|adr-bw-024-chassis-capability-modules]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|platform-engineering-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-002-dotnet-platform-foundation]], [[adr\|adr-bw-013-opentelemetry-observability]], [[adr\|adr-bw-015-explicit-environment-configuration]], [[adr\|adr-bw-024-chassis-capability-modules]] |
-
-## Context & Problem Statement
-
-BookWorm's services and microfrontends require consistent service discovery, health probes, rate limiting, resilience defaults, and telemetry wiring. Re-implementing this plumbing per service invites configuration drift, while centralizing domain logic in shared host defaults violates service ownership.
+Services and microfrontends in [[domain|bookworm]] require consistent service discovery, health probes, rate limits, resilience defaults, and telemetry setup. If each service re-implements this plumbing, configuration drifts across teams. If teams centralize domain logic in shared host defaults, they violate service ownership.
 
 ## Decision Drivers
 
-- **Operational consistency:** Enforce uniform health, telemetry, and resilience baselines.
-- **Reduced boilerplate:** Eliminate repeated technical host configuration across services.
-- **Boundary preservation:** Keep shared defaults strictly technical and domain-agnostic.
+- **Operational consistency:** Shared defaults enforce uniform health, telemetry, and resilience baselines.
+- **Less boilerplate:** Shared setup removes repeated technical host configuration across services.
+- **Boundary preservation:** Shared defaults stay strictly technical and domain-agnostic.
 
 ## Options Considered
 
-| Option                                                     | Pros                                                                               | Cons                                                                       |
-| :--------------------------------------------------------- | :--------------------------------------------------------------------------------- | :------------------------------------------------------------------------- |
-| **Shared technical defaults + Aspire local orchestration** | Uniform discovery, telemetry, and resilience. Services opt in to optional features | Shared-default defects can impact multiple services simultaneously         |
-| **Per-service custom host setup**                          | Zero shared-package coupling                                                       | Telemetry, health probes, and rate limits drift over time                  |
-| **Centralized business-logic host**                        | Shared rules visible in one place                                                  | Couples unrelated domains and breaks bounded-context ownership             |
-| **Treat local Aspire setup as production**                 | Single topology to maintain                                                        | Local emulators lack production durability, scaling, and security controls |
+| Option                                                       | Pros                                                                                | Cons                                                                      |
+| :----------------------------------------------------------- | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------------ |
+| **Shared technical defaults and Aspire local orchestration** | Uniform discovery, telemetry, and resilience. Services opt in to optional features. | Shared-default defects can impact multiple services at the same time.     |
+| **Per-service custom host setup**                            | Zero shared-package coupling.                                                       | Telemetry, health probes, and rate limits drift over time.                |
+| **Centralized business-logic host**                          | Shared rules stay visible in one place.                                             | Couples unrelated domains and breaks bounded-context ownership.           |
+| **Treat local Aspire setup as production**                   | Teams maintain a single topology.                                                   | Local emulators lack production durability, scale, and security controls. |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Reuse Aspire orchestration and shared technical service defaults for discovery, OpenTelemetry, health checks, resilience, and rate limiting. Each service retains ownership of its domain behavior and may override technical defaults where justified. (Note: [[adr|adr-bw-024-chassis-capability-modules]] later moved `AddGrpcServiceReference<T>` and its gRPC health check from `BookWorm.ServiceDefaults` to `BookWorm.Chassis.Http`. It also moved OpenAPI extensions and transformers to `BookWorm.Chassis.Endpoints`.)
+**Chosen Option:** Reuse Aspire orchestration and shared technical service defaults for discovery, OpenTelemetry, health checks, resilience, and rate limits. Each service keeps ownership of its domain behavior and can override technical defaults when justified. [[adr|adr-bw-024-chassis-capability-modules]] later moved gRPC client registration and gRPC health checks from the shared service defaults module to the HTTP chassis module. It also moved OpenAPI extensions and transformers to the endpoints chassis module.
 
 - **Positive:** New services inherit production-grade observability and resilience defaults immediately.
-- **Negative:** Changes to shared defaults require cross-service regression testing.
+- **Negative:** Changes to shared defaults require cross-service regression tests.
 
 ### Compliance Criteria
 
 - Every backend service must register the shared service defaults for health checks and telemetry.
-- Shared defaults must remain free of domain entities, business rules, and capability-specific endpoints.
+- Shared defaults must stay free of domain entities, business rules, and capability-specific endpoints.
 - Teams must not assume local Aspire emulator settings match live Azure environment configuration.

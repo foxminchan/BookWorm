@@ -35,23 +35,23 @@ repository:
   url: "https://github.com/foxminchan/BookWorm"
 ---
 
-## Service Responsibility & Boundary
+## Service Responsibility and Boundary
 
-Catalog Ingestion is an internal background worker in the [[domain|catalog]] domain. It reads coalesced book mutations from [[container|catalog-database]], generates semantic embeddings, and upserts or deletes records in [[container|catalog-vector]]. [[service|catalog-api]] owns authoring APIs and synchronous search queries. [[service|scheduler-service]] manages the recurring schedule.
+Catalog Ingestion is an internal background worker in [[domain|catalog]]. It reads coalesced book mutations from [[container|catalog-database]], generates semantic embeddings, and upserts or deletes records in [[container|catalog-vector]]. [[service|catalog-api]] owns write APIs and synchronous search queries. [[service|scheduler-service]] manages the recurring schedule.
 
 ## Service Profile
 
-| Property                                  | Value                                                                                                                           |
-| :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
-| **Bounded Context / Domain**              | [[domain\|catalog]]                                                                                                             |
-| **Owner Team**                            | [[team\|catalog-experience-team]]                                                                                               |
-| **Runtime Style**                         | Async Worker (Kafka-triggered serverless function)                                                                              |
-| **Public / Gateway Exposure**             | Internal Only (no HTTP or gRPC surface)                                                                                         |
-| **Authentication & Authorization Policy** | Internal worker. Uses Azure Managed Identity RBAC for AI embedding generation.                                                  |
-| **Owned Data Store(s)**                   | Reads and acknowledges pending queue in [[container\|catalog-database]]. Writes derived index in [[container\|catalog-vector]]. |
-| **Key Resilience / Idempotency Pattern**  | Distributed advisory lock for single-writer exclusivity and revision-checked queue acknowledgment                               |
+| Property                                    | Value                                                                                                                           |
+| :------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------ |
+| **Bounded Context or Domain**               | [[domain\|catalog]]                                                                                                             |
+| **Owner Team**                              | [[team\|catalog-experience-team]]                                                                                               |
+| **Runtime Style**                           | Async Worker (Kafka-triggered serverless function)                                                                              |
+| **Public or Gateway Exposure**              | Internal Only (no HTTP or gRPC surface)                                                                                         |
+| **Authentication and Authorization Policy** | Internal worker. Uses Azure Managed Identity RBAC for AI embedding generation.                                                  |
+| **Owned Data Stores**                       | Reads and acknowledges pending queue in [[container\|catalog-database]]. Writes derived index in [[container\|catalog-vector]]. |
+| **Key Resilience and Idempotency Pattern**  | Distributed advisory lock for single-writer exclusivity and revision-checked queue acknowledgment                               |
 
-## Contracts & Data Ownership
+## Contracts and Data Ownership
 
 Catalog Ingestion owns no authoritative business entities. It processes bounded batches of up to 200 pending updates from [[container|catalog-database]] on each scheduled trigger and updates [[container|catalog-vector]] accordingly.
 
@@ -61,16 +61,16 @@ If [[service|catalog-api]] modifies a book while a batch runs, its pending queue
 
 <MessageTable format="all" limit={10} showChannels={true} />
 
-<Accordion title="Batch Execution & Failure Semantics">
+<Accordion title="Batch Execution and Failure Semantics">
 
-- **Single-writer exclusivity:** Acquires an exclusive advisory lock on [[container|catalog-database]]. Overlapping triggers exit immediately without duplicate work.
+- **Single-writer exclusivity:** The worker gets an exclusive advisory lock on [[container|catalog-database]]. Overlapping triggers exit immediately without duplicate work.
 - **Retry on downstream failure:** If embedding generation or vector store writes fail, unacknowledged rows remain queued. The worker retries them automatically on the next 5-minute trigger.
 
 </Accordion>
 
-## Architecture Visualizations & Specifications
+## Architecture Visualizations and Specifications
 
-### Vector Indexing Flow
+### Vector Index Flow
 
 <MermaidFileLoader file="mermaids/CatalogIngestion-diagram-1.mmd" />
 
@@ -78,10 +78,10 @@ If [[service|catalog-api]] modifies a book while a batch runs, its pending queue
 
 <NodeGraph />
 
-## Attached Resources & Related Docs
+## Attached Resources and Related Docs
 
-- [[doc|platform/006-api-and-contracts]] — Consolidated service and messaging directory.
-- [[service|catalog-api]] — Authoritative Catalog service that enqueues vector updates.
-- [[service|scheduler-service]] — Scheduler dispatching periodic batch triggers.
+- [[doc|platform/006-api-and-contracts]] — Consolidated service and message directory.
+- [[service|catalog-api]] — Authoritative Catalog service that queues vector updates.
+- [[service|scheduler-service]] — Scheduler that sends periodic batch triggers.
 - [[container|catalog-database]] — Authoritative catalog store and pending update queue.
 - [[container|catalog-vector]] — Derived vector search collection.

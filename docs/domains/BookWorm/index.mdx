@@ -2,8 +2,8 @@
 id: bookworm
 name: BookWorm
 summary: |
-  Core e-commerce domain for the BookWorm online bookstore, coordinating catalog discovery,
-  customer baskets, order fulfillment, customer reviews, conversational guidance, and platform operations.
+  Core e-commerce domain for the BookWorm online bookstore. It coordinates catalog discovery,
+  customer baskets, order fulfillment, customer reviews, conversational help, and platform operations.
 version: 1.0.0
 owners:
   - architecture-enabling-team
@@ -32,53 +32,55 @@ repository:
   url: "https://github.com/foxminchan/BookWorm"
 ---
 
-## Business Purpose & Boundary
+## Business Purpose and Boundary
 
-BookWorm is the root business domain for an online bookstore marketplace. Domain-Driven Design (DDD) decomposes it into six autonomous bounded contexts by strategic importance. It includes four Core domains ([[domain|catalog]], [[domain|shopping]], [[domain|ordering]], [[domain|conversational]]), one Supporting domain ([[domain|reviews]]), and one Generic domain ([[domain|platform]]). Each bounded context owns its authoritative business state and communicates across boundaries exclusively through explicit, versioned synchronous and asynchronous contracts. BookWorm excludes external payment-provider settlement, physical shipping carrier execution, and external SMTP delivery internals. It also excludes AI model hosting internals and external identity provider infrastructure ([[system|identity-provider]]).
+BookWorm is the root business domain for an online bookstore marketplace. Domain-Driven Design (DDD) divides it into six autonomous bounded contexts by strategic importance. It includes four Core domains ([[domain|catalog]], [[domain|shopping]], [[domain|ordering]], [[domain|conversational]]), one Support domain ([[domain|reviews]]), and one Generic domain ([[domain|platform]]).
+
+Each bounded context owns its authoritative business state. Contexts communicate across boundaries only through explicit, versioned synchronous and asynchronous contracts. BookWorm excludes external payment settlement, physical shipment execution, and external SMTP delivery internals. It also excludes AI model host internals and external identity provider infrastructure ([[system|identity-provider]]).
 
 :::warning
-Bounded contexts never share databases or reach directly into another context's persistence store. Derived projections—such as catalog rating summaries, semantic search indexes, and order dashboard summaries—remain strictly rebuildable from their authoritative owning contexts.
+Bounded contexts never share databases or read directly from another context's persistence store. Derived projections, such as catalog rating summaries, semantic search indexes, and order dashboard summaries, remain rebuildable from their authoritative contexts.
 :::
 
-## Core Responsibilities & Capabilities
+## Core Responsibilities and Capabilities
 
-| Subdomain                      | DDD Classification | Core Capability                                                                                   | Owning Team                         |
-| :----------------------------- | :----------------- | :------------------------------------------------------------------------------------------------ | :---------------------------------- |
-| **[[domain\|catalog]]**        | Core               | Canonical book metadata, taxonomies, pricing, availability, and hybrid discovery                  | [[team\|catalog-experience-team]]   |
-| **[[domain\|shopping]]**       | Core               | Authenticated customer baskets, pre-purchase intent, and checkout cleanup                         | [[team\|commerce-fulfillment-team]] |
-| **[[domain\|ordering]]**       | Core               | Accepted purchase records, locked order pricing, lifecycle state, and post-checkout orchestration | [[team\|commerce-fulfillment-team]] |
-| **[[domain\|conversational]]** | Core               | Privacy-filtered multi-agent book discovery and read-only store-policy guidance                   | [[team\|ai-capabilities-team]]      |
-| **[[domain\|reviews]]**        | Supporting         | Individual customer feedback submissions, rating publication, and review summarization            | [[team\|catalog-experience-team]]   |
-| **[[domain\|platform]]**       | Generic            | Cross-cutting recurring job scheduling and transactional email delivery                           | [[team\|platform-engineering-team]] |
+| Subdomain                      | DDD Classification | Core Capability                                                                                  | Owner Team                          |
+| :----------------------------- | :----------------- | :----------------------------------------------------------------------------------------------- | :---------------------------------- |
+| **[[domain\|catalog]]**        | Core               | Canonical book metadata, taxonomies, prices, availability, and hybrid discovery                  | [[team\|catalog-experience-team]]   |
+| **[[domain\|shopping]]**       | Core               | Authenticated customer baskets, pre-purchase intent, and checkout cleanup                        | [[team\|commerce-fulfillment-team]] |
+| **[[domain\|ordering]]**       | Core               | Accepted purchase records, locked order prices, lifecycle state, and post-checkout orchestration | [[team\|commerce-fulfillment-team]] |
+| **[[domain\|conversational]]** | Core               | Privacy-filtered multi-agent book discovery and read-only store-policy guidance                  | [[team\|ai-capabilities-team]]      |
+| **[[domain\|reviews]]**        | Support            | Individual customer feedback submissions, rating publication, and review summaries               | [[team\|catalog-experience-team]]   |
+| **[[domain\|platform]]**       | Generic            | Cross-domain scheduled jobs and transactional email delivery                                     | [[team\|platform-engineering-team]] |
 
 ## Cross-Domain Interactions (Context Map)
 
-| Neighboring Domain / System                                                | Direction                                                       | Integration Mechanism                 | Business Data Exchanged                                                                       |
-| :------------------------------------------------------------------------- | :-------------------------------------------------------------- | :------------------------------------ | :-------------------------------------------------------------------------------------------- |
-| **[[domain\|catalog]] ↔ [[domain\|shopping]]**                             | Upstream (`Catalog`) → Downstream (`Shopping`)                  | Sync (gRPC)                           | Book titles, live prices, and availability for basket enrichment                              |
-| **[[domain\|shopping]] ↔ [[domain\|ordering]]**                            | Upstream (`Shopping`) → Downstream (`Ordering`)                 | Sync (gRPC) & Async (Events/Commands) | Basket item quantities at checkout, plus post-checkout basket cleanup commands and outcomes   |
-| **[[domain\|catalog]] ↔ [[domain\|ordering]]**                             | Upstream (`Catalog`) → Downstream (`Ordering`)                  | Sync (gRPC)                           | Authoritative book pricing resolved and locked onto accepted orders                           |
-| **[[domain\|reviews]] ↔ [[domain\|catalog]]**                              | Bidirectional (Partnership / Compensation)                      | Async (Events)                        | Feedback created/deleted events for rating aggregation, plus missing-book compensation events |
-| **[[domain\|conversational]] ↔ [[domain\|catalog]] / [[domain\|reviews]]** | Downstream (`Conversational`) ← Upstream (`Catalog`, `Reviews`) | Sync (MCP & A2A gRPC)                 | Read-only book discovery lookups and AI-summarized customer feedback                          |
-| **[[domain\|platform]] ↔ [[domain\|catalog]] / [[domain\|ordering]]**      | Supporting (`Platform`) ↔ Core (`Catalog`, `Ordering`)          | Async (Events/Commands)               | Scheduled vector batch triggers and transactional order email commands                        |
-| **[[system\|identity-provider]] & [[system\|data-privacy]]**               | Upstream (External Systems) → Downstream (`BookWorm`)           | Sync (OIDC / HTTP)                    | User and agent identity tokens, plus fail-closed PII detection and anonymization              |
+| Related Domain or System                                                     | Direction                                                       | Integration Mechanism                       | Business Data Exchanged                                                                     |
+| :--------------------------------------------------------------------------- | :-------------------------------------------------------------- | :------------------------------------------ | :------------------------------------------------------------------------------------------ |
+| **[[domain\|catalog]] ↔ [[domain\|shopping]]**                               | Upstream (`Catalog`) → Downstream (`Shopping`)                  | Sync (gRPC)                                 | Book titles, live prices, and availability for basket enrichment                            |
+| **[[domain\|shopping]] ↔ [[domain\|ordering]]**                              | Upstream (`Shopping`) → Downstream (`Ordering`)                 | Sync (gRPC) and Async (Events and Commands) | Basket item quantities at checkout, plus post-checkout basket cleanup commands and outcomes |
+| **[[domain\|catalog]] ↔ [[domain\|ordering]]**                               | Upstream (`Catalog`) → Downstream (`Ordering`)                  | Sync (gRPC)                                 | Authoritative book prices resolved and locked onto accepted orders                          |
+| **[[domain\|reviews]] ↔ [[domain\|catalog]]**                                | Bidirectional (Partnership and Compensation)                    | Async (Events)                              | Feedback created and deleted events for rating totals, plus absent-book compensation events |
+| **[[domain\|conversational]] ↔ [[domain\|catalog]] and [[domain\|reviews]]** | Downstream (`Conversational`) ← Upstream (`Catalog`, `Reviews`) | Sync (MCP and A2A gRPC)                     | Read-only book discovery lookups and AI-summarized customer feedback                        |
+| **[[domain\|platform]] ↔ [[domain\|catalog]] and [[domain\|ordering]]**      | Support (`Platform`) ↔ Core (`Catalog`, `Ordering`)             | Async (Events and Commands)                 | Scheduled vector batch triggers and transactional order email commands                      |
+| **[[system\|identity-provider]] and [[system\|data-privacy]]**               | Upstream (External Systems) → Downstream (`BookWorm`)           | Sync (OIDC and HTTP)                        | User and agent identity tokens, plus fail-closed PII detection and anonymization            |
 
 :::note
-**Domain Invariants:** A basket cannot proceed to checkout without valid [[domain|catalog]] book identities and current pricing. Every accepted checkout creates one authoritative `Order` in [[domain|ordering]] with status `New`, and only explicit ordering commands transition it to `Completed` or `Cancelled`.
+**Domain Invariants:** A basket cannot proceed to checkout without valid [[domain|catalog]] book identities and current prices. Every accepted checkout creates one authoritative `Order` in [[domain|ordering]] with status `New`. Only explicit ordering commands transition it to `Completed` or `Cancelled`.
 :::
 
 ## Ubiquitous Language Highlights
 
 BookWorm's shared domain vocabulary prevents ambiguity across bounded contexts (see [[doc|arc42/12-glossary]] and the BookWorm Ubiquitous Language dictionary):
 
-- **Book:** A canonical title owned by [[domain|catalog]]. Other contexts reference it strictly by identifier.
-- **Basket:** Mutable pre-purchase shopping intent owned by [[domain|shopping]]—never an order or inventory reservation.
-- **Order & Order Item:** Durable purchase records owned by [[domain|ordering]] with locked purchase-time pricing and lifecycle status.
-- **Feedback:** An individual customer rating and optional comment owned by [[domain|reviews]], distinct from [[domain|catalog]]'s aggregate rating summary.
-- **Checkout:** The cross-context process that transitions a checked-out basket into the ordering workflow.
-- **Chat Request:** A customer question routed by [[domain|conversational]] agents without taking ownership of referenced books or orders.
+- **Book:** A canonical title owned by [[domain|catalog]]. Other contexts reference it by identifier.
+- **Basket:** Mutable pre-purchase shopping intent owned by [[domain|shopping]]. It is never an order or inventory reservation.
+- **Order and Order Item:** Durable purchase records owned by [[domain|ordering]] with locked purchase-time prices and lifecycle status.
+- **Feedback:** An individual customer rating and optional comment owned by [[domain|reviews]]. It is distinct from [[domain|catalog]]'s aggregate rating summary.
+- **Checkout:** The cross-context process that transitions a checked-out basket into the order workflow.
+- **Chat Request:** A customer question routed by [[domain|conversational]] agents without ownership of referenced books or orders.
 
-## Architecture Visualizations
+## Architecture Views
 
 <NodeGraph />
 
@@ -90,11 +92,11 @@ BookWorm's shared domain vocabulary prevents ambiguity across bounded contexts (
 
 <LikeC4View viewId="bookwormCommerceContainers" project="deployment" />
 
-### Conversational & Platform Capabilities Overview
+### Conversational and Platform Capabilities Overview
 
 <LikeC4View viewId="bookwormAIAndPlatformContainers" project="deployment" />
 
-## Related Governance & Documentation
+## Related Governance and Documentation
 
 <Tiles columns={2}>
 	<Tile
@@ -113,7 +115,7 @@ BookWorm's shared domain vocabulary prevents ambiguity across bounded contexts (
 		icon="ClipboardDocumentListIcon"
 		href="/docs/custom/arc42/09-architecture-decisions"
 		title="Architecture Decisions"
-		description="Platform-wide ADRs governing service boundaries, messaging, and state."
+		description="Platform-wide ADRs that govern service boundaries, messages, and state."
 	/>
 	<Tile
 		icon="SparklesIcon"
@@ -124,6 +126,6 @@ BookWorm's shared domain vocabulary prevents ambiguity across bounded contexts (
 </Tiles>
 
 - [[adr|adr-bw-001-capability-aligned-boundaries]] — Decompose BookWorm by business capability and bounded context.
-- [[adr|adr-bw-005-kafka-integration-backbone]] — Standardize asynchronous cross-context messaging.
-- [[adr|adr-bw-006-service-owned-business-state]] — Keep persistence isolated inside each owning bounded context.
+- [[adr|adr-bw-005-kafka-integration-backbone]] — Standardize asynchronous cross-context messages.
+- [[adr|adr-bw-006-service-owned-business-state]] — Keep persistence isolated inside each bounded context.
 - [[diagram|bookworm-event-storming]] — Whole-domain event storming overview.

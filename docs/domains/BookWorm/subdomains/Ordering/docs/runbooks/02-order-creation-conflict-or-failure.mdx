@@ -10,19 +10,19 @@ badges:
     textColor: orange
 ---
 
-## Trigger / Symptom & Blast Radius
+## Trigger, Symptom, and Blast Radius
 
-`POST /api/v1/orders` returns `409 Conflict`, times out with an ambiguous outcome, fails during concurrent buyer checkouts, or encounters [[container|order-cache]] connectivity errors. Blast radius covers active checkout submissions. Committed orders in [[container|order-database]] remain safe.
+`POST /api/v1/orders` returns `409 Conflict`, times out with an unclear outcome, fails during concurrent buyer checkouts, or hits [[container|order-cache]] connectivity errors. Blast radius covers active checkout submissions. Committed orders in [[container|order-database]] stay safe.
 
 <Admonition type="danger">
 	Never flush [[container|order-cache]] or bulk-delete idempotency or lock keys during an incident.
-	Clearing Redis deletes active duplicate-request markers and buyer write locks, risking duplicate
-	orders across concurrent checkouts.
+	If you clear Redis, you delete active duplicate-request markers and buyer write locks. This
+	exposes concurrent checkouts to duplicate orders.
 </Admonition>
 
 ## Pre-Flight Check
 
-Before retrying any checkout, query [[service|order-api]] to check whether [[container|order-database]] already holds the order, and check Redis responsiveness:
+Before you retry any checkout, query [[service|order-api]] to check whether [[container|order-database]] already holds the order. Then check Redis responsiveness:
 
 ```bash
 curl -sS -H "Authorization: Bearer <ADMIN_TOKEN>" "https://<GATEWAY_HOST>/ordering/api/v1/orders?buyerId=<BUYER_ID>&pageIndex=1&pageSize=10"
@@ -45,25 +45,25 @@ Stream [[service|order-api]] logs filtered by `<REQUEST_ID>` and `<BUYER_ID>`:
 az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP> --tail 150
 ```
 
-**`409 Conflict`:** A 1-hour idempotency marker already exists for `<REQUEST_ID>`. If the order exists in Step 1, return its `orderId`. If no order exists, check whether the original request is still in flight before retrying.
+**`409 Conflict`:** A 1-hour idempotency marker already exists for `<REQUEST_ID>`. If the order exists in Step 1, return its `orderId`. If no order exists, check whether the original request is still active before you retry.
 
-**Concurrent write lock error:** Another checkout for `<BUYER_ID>` holds the 1-minute buyer write lock. Wait for it to finish and re-query `GET /api/v1/orders`.
+**Concurrent write lock error:** Another checkout for `<BUYER_ID>` holds the 1-minute buyer write lock. Wait for it to finish, then query `GET /api/v1/orders` again.
 
-**`400 Bad Request`:** Client omitted the required `Request-Id` header.
+**`400 Bad Request`:** The client omitted the required `Request-Id` header.
 
-**`429 Too Many Requests`:** Per-user rate limit exceeded. Honor `Retry-After`.
+**`429 Too Many Requests`:** The caller exceeded the per-user rate limit. Honor `Retry-After`.
 
 </Step>
 <Step title="Restore Redis connectivity if unavailable">
 
-If logs show Redis timeouts, restore Azure Managed Redis connectivity without flushing keys. Then check [[container|order-database]] again before advising the customer to retry.
+If logs show Redis timeouts, restore Azure Managed Redis connectivity and do not flush keys. Then check [[container|order-database]] again before you tell the customer to retry.
 
 </Step>
 </Steps>
 
 ## Verification
 
-Check that [[service|order-api]] responds with HTTP `200` and only one order exists for the checkout attempt:
+Check that [[service|order-api]] responds with HTTP `200` and only one order exists for the checkout try:
 
 ```bash
 curl -sS -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer <ADMIN_TOKEN>" "https://<GATEWAY_HOST>/ordering/api/v1/orders?buyerId=<BUYER_ID>&pageIndex=1&pageSize=1"
@@ -75,9 +75,9 @@ Expected output:
 200
 ```
 
-## Rollback / Escalation
+## Rollback and Escalation
 
-- **Rollback:** Do not manually delete persisted orders. Use standard administrative cancellation (`PATCH /api/v1/orders/{id}/cancel`) if an external caller created a duplicate order.
+- **Rollback:** Do not manually delete saved orders. If an external caller created a duplicate order, use standard administrative cancellation (`PATCH /api/v1/orders/{id}/cancel`).
 - **Escalation:** Escalate persistent Redis outages to [[team|platform-engineering-team]]. Escalate idempotency or lock bugs to [[team|commerce-fulfillment-team]].
 
 ## Related documentation

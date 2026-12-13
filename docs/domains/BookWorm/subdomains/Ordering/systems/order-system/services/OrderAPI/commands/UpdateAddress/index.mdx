@@ -21,7 +21,7 @@ sidebar:
   badge: "PATCH"
 ---
 
-`UpdateAddress` replaces the shipping address on the authenticated customer's [[entity|buyer]] profile in [[service|order-api]] (`PATCH /ordering/api/v1/buyers/address`) and returns the updated buyer profile. Only callers holding the Microsoft Entra ID `customer` role can access this endpoint (administrators cannot invoke it on another user's behalf).
+`UpdateAddress` replaces the shipping address on the authenticated customer's [[entity|buyer]] profile in [[service|order-api]] (`PATCH /ordering/api/v1/buyers/address`) and returns the updated buyer profile. Only callers who hold the Microsoft Entra ID `customer` role can access this endpoint (administrators cannot call it on another user's behalf).
 
 ## Overview
 
@@ -29,18 +29,18 @@ sidebar:
 | :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
 | **Bounded Context**                | Ordering                                                                                                                          |
 | **Owner Service**                  | [[service\|order-api]]                                                                                                            |
-| **Protocol / Format**              | HTTP `PATCH`, `application/json` request and response                                                                             |
+| **Protocol or Format**             | HTTP `PATCH`, `application/json` request and response                                                                             |
 | **Gateway Endpoint**               | `PATCH /ordering/api/v1/buyers/address` (service path `/api/v1/buyers/address`)                                                   |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` policy only (role `customer` plus scopes `ordering_read`, `ordering_write`)                   |
-| **Idempotency / Concurrency**      | Naturally idempotent full address replacement. Requires no `Request-Id` header                                                    |
-| **Rate Limit / Caching**           | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` policy only (role `customer` plus scopes `ordering_read` and `ordering_write`)                |
+| **Idempotency and Concurrency**    | Naturally idempotent full address replacement. Requires no `Request-Id` header                                                    |
+| **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
 
 ## Request & Response Contract
 
 ### Request Body (`application/json`)
 
-Callers must provide all three address fields together to replace the address value object.
+Callers must send all three address fields together to replace the address value object.
 
 | Name       | Type     | Required | Constraints                                          | Description               |
 | :--------- | :------- | :------- | :--------------------------------------------------- | :------------------------ |
@@ -58,26 +58,26 @@ Callers must provide all three address fields together to replace the address va
 
 ## Behavior & Side Effects
 
-- **Session-bound lookup:** Derives the buyer ID from the authenticated user's `NameIdentifier` claim (the endpoint accepts no buyer ID in the route or body). Returns `404 Not Found` if no profile exists yet. Callers must first create a profile via [[command|CreateBuyer]].
-- **Atomic address replacement:** Replaces the address value object inside a database transaction. Emits no domain or integration events.
-- **PII redaction:** [[service|order-api]] automatically redacts request address fields and response `name`/`address` fields in structured logs.
+- **Session-bound lookup:** Gets the buyer ID from the authenticated user's `NameIdentifier` claim (the endpoint accepts no buyer ID in the route or body). Returns `404 Not Found` if no profile exists yet. Callers must first create a profile with [[command|CreateBuyer]].
+- **Atomic address replacement:** Replaces the address value object inside a database transaction. Publishes no domain or integration events.
+- **PII redaction:** [[service|order-api]] automatically redacts request address fields and response `name` and `address` fields in structured logs.
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                                         | Client Recovery Action                                       |
-| :-------------------------- | :---------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------- |
-| `400 Bad Request`           | Empty/whitespace address field, field exceeding `50` characters, or non-UUID `NameIdentifier` claim               | Fix the request body or token claims. Do not retry unchanged |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                                | Acquire a fresh Entra ID access token and retry              |
-| `403 Forbidden`             | Caller lacks the `customer` role (including `admin`-only tokens) or lacks `ordering_read`/`ordering_write` scopes | Authenticate as a `customer` with the required scopes        |
-| `404 Not Found`             | Authenticated caller does not have an existing buyer profile                                                      | Create the profile first using [[command\|CreateBuyer]]      |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                         | Wait for the `Retry-After` interval before retrying          |
-| `500 Internal Server Error` | Unhandled database or server failure                                                                              | Retry with backoff and inspect service logs                  |
+| Status or Code              | Condition                                                                                                             | Client Recovery Action                                       |
+| :-------------------------- | :-------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------- |
+| `400 Bad Request`           | Empty or whitespace address field, field more than `50` characters, or non-UUID `NameIdentifier` claim                | Fix the request body or token claims. Do not retry unchanged |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                                    | Get a fresh Entra ID access token and retry                  |
+| `403 Forbidden`             | Caller lacks the `customer` role (including `admin`-only tokens) or lacks `ordering_read` and `ordering_write` scopes | Authenticate as a `customer` with the required scopes        |
+| `404 Not Found`             | Authenticated caller does not have an existing buyer profile                                                          | Create the profile first with [[command\|CreateBuyer]]       |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                             | Wait for the `Retry-After` interval before you retry         |
+| `500 Internal Server Error` | Unhandled database or server failure                                                                                  | Retry with backoff and inspect service logs                  |
 
 ## Related Documentation
 
 - [[service|order-api]] — Service architecture, persistence, and endpoints.
 - [[entity|buyer]] — Buyer aggregate schema and address value object.
-- [[command|CreateBuyer]] — Create a buyer profile before updating its address.
+- [[command|CreateBuyer]] — Create a buyer profile before you update its address.
 - [[command|DeleteBuyer]] — Administrative permanent removal of a buyer profile.
 
 <NodeGraph />

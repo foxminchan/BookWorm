@@ -4,7 +4,7 @@ name: Rating System
 version: 1.0.0
 summary: |
   Internal Reviews system that owns customer feedback, publishes rating
-  changes to Catalog, and provides read-time feedback summaries for books.
+  changes to Catalog, and gives read-time feedback summaries for books.
 scope: internal
 containers:
   - id: rating-database
@@ -30,16 +30,16 @@ relationships:
     version: 1.0.0
     edge:
       label: redacts PII in review summaries
-      description: Screens customer feedback text via Presidio before and after AI summarization.
+      description: Screens customer feedback text through Presidio before and after AI summary runs.
   - id: mcp-tools
     version: 1.0.0
     edge:
-      label: fetches book context and prompts
-      description: Retrieves book metadata, summarization prompts, and the review-analysis skill via MCP.
+      label: gets book context and prompts
+      description: Gets book metadata, summary prompts, and the review-analysis skill through MCP.
   - id: identity-provider
     version: 1.0.0
     edge:
-      label: verifies user and agent tokens
+      label: checks user and agent tokens
       description: Validates Entra ID JWT tokens and OBO delegation for feedback and A2A endpoints.
 actors:
   - id: customer
@@ -47,13 +47,13 @@ actors:
     direction: inbound
     edge:
       label: submits and reads book reviews
-      description: Authenticated shoppers posting ratings, reading feedback, and viewing AI review summaries.
+      description: Authenticated shoppers who post ratings, read feedback, and view AI review summaries.
   - id: administrator
     name: Administrator
     direction: inbound
     edge:
       label: moderates and deletes feedback
-      description: Staff users removing inappropriate reviews and triggering rating recalculation.
+      description: Staff users who remove inappropriate reviews and trigger rating recalculation.
 owners:
   - catalog-experience-team
 repository:
@@ -66,35 +66,35 @@ badges:
     icon: LockClosedIcon
 ---
 
-## System Purpose & Boundary
+## System Purpose and Boundary
 
-The Rating System owns individual customer [[entity|feedback]] records, moderation, and read-time review summarization within the [[domain|reviews]] domain. It serves **Customers** submitting ratings and requesting AI-assisted book summaries, and **Administrators** moderating or deleting feedback. Authoritative book metadata and derived catalog rating totals remain owned by [[system|product-catalog-system]] and are explicitly out of scope.
+The Rating System owns individual customer [[entity|feedback]] records, moderation, and read-time review summaries within the [[domain|reviews]] domain. It serves **Customers** who submit ratings and request AI-assisted book summaries, and **Administrators** who moderate or delete feedback. Authoritative book metadata and derived catalog rating totals remain owned by [[system|product-catalog-system]] and stay out of scope.
 
 :::note
-Rating System synchronizes rating deltas to [[system|product-catalog-system]] over Kafka. If a customer submits feedback for a book that does not exist in Catalog, Catalog emits [[event|BookUpdatedRatingFailedIntegrationEvent]]. Rating then compensates by idempotently deleting the orphaned feedback.
+Rating System synchronizes rating deltas to [[system|product-catalog-system]] over Kafka. If a customer submits feedback for a book that does not exist in Catalog, Catalog publishes [[event|BookUpdatedRatingFailedIntegrationEvent]]. Rating then compensates and idempotently deletes the orphaned feedback.
 :::
 
 ## Contained Capabilities
 
-| Service / Agent         | Role in System                                                                                                    | Primary Data Store                                          | Interaction Style (Sync / Async)     |
-| :---------------------- | :---------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------- | :----------------------------------- |
-| [[service\|rating-api]] | Exposes versioned HTTP endpoints for feedback CRUD and summarization, hosts A2A gRPC, and publishes rating events | [[container\|rating-database]], [[container\|rating-cache]] | Sync (HTTP/A2A gRPC) & Async (Kafka) |
-| [[agent\|rating-agent]] | Generates read-time review classifications and grounded summaries using catalog context and raw feedback          | None (Read-only)                                            | Sync (A2A gRPC / In-process)         |
+| Service or Agent        | Role in System                                                                                                | Primary Data Store                                          | Interaction Style (Sync or Async)       |
+| :---------------------- | :------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------- | :-------------------------------------- |
+| [[service\|rating-api]] | Exposes versioned HTTP endpoints for feedback CRUD and summaries, hosts A2A gRPC, and publishes rating events | [[container\|rating-database]], [[container\|rating-cache]] | Sync (HTTP and A2A gRPC), Async (Kafka) |
+| [[agent\|rating-agent]] | Generates read-time review classifications and grounded summaries from catalog context and raw feedback       | None (Read-only)                                            | Sync (A2A gRPC or In-process)           |
 
-## External Interactions & Trust Boundaries
+## External Interactions and Trust Boundaries
 
-- **Human actors via API Gateway:** Customers authenticate via [[system|identity-provider]] to submit feedback and request summaries. Administrators require the `admin` role to delete feedback.
-- **Catalog event synchronization:** Publishes [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]] to [[system|product-catalog-system]], and consumes [[event|BookUpdatedRatingFailedIntegrationEvent]] for compensation.
-- **Conversational & tooling integrations:** [[system|chat-system]] invokes [[agent|rating-agent]] over authenticated A2A gRPC. [[agent|rating-agent]] retrieves book context and analysis prompts from [[system|mcp-tools]] and screens inputs/outputs fail-closed through [[system|data-privacy]].
+- **Human actors through API Gateway:** Customers authenticate through [[system|identity-provider]] to submit feedback and request summaries. Administrators require the `admin` role to delete feedback.
+- **Catalog event synchronization:** The system publishes [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]] to [[system|product-catalog-system]]. It also consumes [[event|BookUpdatedRatingFailedIntegrationEvent]] for compensation.
+- **Conversational and tool integrations:** [[system|chat-system]] calls [[agent|rating-agent]] over authenticated A2A gRPC. [[agent|rating-agent]] gets book context and analysis prompts from [[system|mcp-tools]] and screens inputs and outputs fail-closed through [[system|data-privacy]].
 
-<Accordion title="Consistency & Summarization Notes">
+<Accordion title="Consistency and Summary Notes">
 
-- **Eventual projection consistency:** Catalog's average rating and review count update asynchronously, trading brief projection lag for decoupled availability.
-- **Read-time summarization:** [[agent|rating-agent]] computes summaries on demand without mutating stored feedback or persisting generated classifications.
+- **Eventual projection consistency:** Catalog's average rating and review count update asynchronously. This trades brief projection lag for separate availability.
+- **Read-time summary:** [[agent|rating-agent]] computes summaries on demand without changes to stored feedback or saved classifications.
 
 </Accordion>
 
-## System Visualizations
+## System Views
 
 ### System Context
 

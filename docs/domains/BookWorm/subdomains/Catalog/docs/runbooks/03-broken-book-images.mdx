@@ -10,19 +10,19 @@ badges:
     textColor: orange
 ---
 
-## Trigger / Symptom & Blast Radius
+## Trigger, Symptom, and Blast Radius
 
-A book cover image returns HTTP `403` or `404` in Storefront or Backoffice, or [[service|catalog-api]] logs URN resolution errors. [[service|catalog-api]] stores an internal URN in [[container|catalog-database]] and signs short-lived, read-only SAS URLs (1-hour default) for [[container|catalog-blob]]. This failure affects only cover image rendering. Catalog metadata and checkout stay unaffected.
+A book cover image returns HTTP `403` or `404` in Storefront or Backoffice, or [[service|catalog-api]] logs URN resolution errors. [[service|catalog-api]] stores an internal URN in [[container|catalog-database]] and signs short-lived, read-only SAS URLs (1-hour default) for [[container|catalog-blob]]. This failure affects only cover image display. Catalog metadata and checkout stay unaffected.
 
 <Admonition type="danger">
-	Do not hand-edit the `image` column in [[container|catalog-database]] unless executing an approved
+	Do not hand-edit the `image` column in [[container|catalog-database]] unless you run an approved
 	migration remediation. Manual edits bypass URN validation and can orphan blobs in
 	[[container|catalog-blob]].
 </Admonition>
 
 ## Pre-Flight Check
 
-Fetch a fresh book payload to rule out a client-cached expired SAS URL. Check the stored URN in [[container|catalog-database]]:
+Get a fresh book payload to rule out a client-cached expired SAS URL. Check the stored URN in [[container|catalog-database]]:
 
 ```bash
 IMAGE_URL=$(curl -sS "https://<GATEWAY_HOST>/catalog/api/v1/books/<BOOK_ID>" | jq -r '.imageUrl')
@@ -65,7 +65,7 @@ If a freshly generated SAS URL returns `403`, check the [[service|catalog-api]] 
 
 ## Verification
 
-Fetch the book again through the API Gateway. Check that the signed SAS URL returns HTTP `200 OK`:
+Get the book again through the API Gateway. Check that the signed SAS URL returns HTTP `200 OK`:
 
 ```bash
 IMAGE_URL=$(curl -sS "https://<GATEWAY_HOST>/catalog/api/v1/books/<BOOK_ID>" | jq -r '.imageUrl')
@@ -79,19 +79,19 @@ HTTP/2 200
 content-type: image/webp
 ```
 
-## Rollback / Escalation
+## Rollback and Escalation
 
-- **Rollback:** Re-uploading through [[service|catalog-api]] is atomic. Keep the previous image file if you revert a cover change.
+- **Rollback:** A new upload through [[service|catalog-api]] is atomic. Keep the previous image file if you undo a cover change.
 - **Escalation:** Escalate storage RBAC or cross-environment URN mismatch issues to [[team|platform-engineering-team]].
 
 <AccordionGroup>
 <Accordion title="Troubleshooting edge cases">
 
-| Symptom                                         | Cause                                                             | Fix                                                                        |
-| :---------------------------------------------- | :---------------------------------------------------------------- | :------------------------------------------------------------------------- |
-| Image URL returns `403` after 1 hour            | Client cached a short-lived SAS URL past expiry                   | Fetch the book again from [[service\|catalog-api]], and fix client caching |
-| `403` immediately after generation              | Managed Identity lacks User Delegation Key RBAC                   | Grant `Storage Blob Delegator` and `Storage Blob Data Contributor`         |
-| `UrnException` in [[service\|catalog-api]] logs | Database contains URNs from another environment's storage account | Align blobs and update URNs via approved remediation                       |
+| Symptom                                         | Cause                                                             | Fix                                                                      |
+| :---------------------------------------------- | :---------------------------------------------------------------- | :----------------------------------------------------------------------- |
+| Image URL returns `403` after 1 hour            | Client cached a short-lived SAS URL past expiry                   | Get the book again from [[service\|catalog-api]], and fix client caching |
+| `403` immediately after generation              | Managed Identity lacks User Delegation Key RBAC                   | Grant `Storage Blob Delegator` and `Storage Blob Data Contributor`       |
+| `UrnException` in [[service\|catalog-api]] logs | Database contains URNs from another environment's storage account | Align blobs and update URNs through approved remediation                 |
 
 </Accordion>
 </AccordionGroup>

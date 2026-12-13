@@ -2,7 +2,7 @@
 
 <Column>
 
-## 1. Fetch Catalog Inventory Metrics for the Ordering Dashboard
+## 1. Retrieve Catalog Inventory Metrics for the Ordering Dashboard
 
 **Ordering API** invokes `book.v1.BookGrpcService/GetDashboard` using a named gRPC client configured with OBO user token exchange to retrieve total book counts and category breakdowns.
 

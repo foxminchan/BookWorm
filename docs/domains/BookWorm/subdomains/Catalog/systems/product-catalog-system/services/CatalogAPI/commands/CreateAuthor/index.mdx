@@ -20,26 +20,26 @@ sidebar:
   badge: "POST"
 ---
 
-`CreateAuthor` creates a new author record in [[service|catalog-api]] (`POST /catalog/api/v1/authors`) and returns its generated UUIDv7 identifier as a JSON string. Callers use the returned identifier when linking authors to books in [[command|CreateBook]] and [[command|UpdateBook]].
+`CreateAuthor` creates a new author record in [[service|catalog-api]] (`POST /catalog/api/v1/authors`) and returns its generated UUIDv7 identifier as a JSON string. Callers use the returned identifier when they link authors to books in [[command|CreateBook]] and [[command|UpdateBook]].
 
 ## Overview
 
-| Property                           | Value                                                                                                                          |
-| :--------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                | Catalog                                                                                                                        |
-| **Owner Service**                  | [[service\|catalog-api]]                                                                                                       |
-| **Protocol / Format**              | HTTP `POST`, `application/json` request and JSON string response                                                               |
-| **Gateway Endpoint**               | `POST /catalog/api/v1/authors` (service path `/api/v1/authors`)                                                                |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)   |
-| **Idempotency / Concurrency**      | Not idempotent. The endpoint does not require or enforce a `Request-Id` header.                                                |
-| **Rate Limit / Caching**           | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates author list cache. |
-| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                     |
+| Property                             | Value                                                                                                                          |
+| :----------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | Catalog                                                                                                                        |
+| **Owner Service**                    | [[service\|catalog-api]]                                                                                                       |
+| **Protocol and Format**              | HTTP `POST`, `application/json` request and JSON string response                                                               |
+| **Gateway Endpoint**                 | `POST /catalog/api/v1/authors` (service path `/api/v1/authors`)                                                                |
+| **Authentication and Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)   |
+| **Idempotency and Concurrency**      | Not idempotent. The endpoint does not require or enforce a `request-id` header.                                                |
+| **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates author list cache. |
+| **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                     |
 
-## Request & Response Contract
+## Request and Response Contract
 
 ### Request Body (`application/json`)
 
-[[service|catalog-api]] trims leading and trailing whitespace from string properties during deserialization.
+[[service|catalog-api]] trims whitespace from string properties at the start and end during deserialization.
 
 | Name   | Type     | Required | Constraints                     | Description                |
 | :----- | :------- | :------- | :------------------------------ | :------------------------- |
@@ -47,35 +47,35 @@ sidebar:
 
 ### Success Response (`200 OK`)
 
-Returns `200 OK` without a `Location` header.
+[[service|catalog-api]] returns `200 OK` without a `Location` header.
 
 | Name       | Type     | Required | Constraints | Description                                       |
 | :--------- | :------- | :------- | :---------- | :------------------------------------------------ |
 | Root value | `string` | Yes      | UUIDv7      | Generated unique identifier of the created author |
 
-## Behavior & Side Effects
+## Behavior and Side Effects
 
-- **Persistence:** Inserts a new [[entity|author]] record with a generated UUIDv7 primary key. The database permits duplicate author names and creates distinct records.
-- **Cache invalidation:** Clears the cached author list (`catalog:authors:v1`) upon successful creation.
-- **Vector indexing:** Author creation does not queue a vector-index refresh. Database triggers queue vector updates only when a caller updates or deletes an existing author.
+- **Persistence:** [[service|catalog-api]] inserts a new [[entity|author]] record with a generated UUIDv7 primary key. The database permits duplicate author names and creates distinct records.
+- **Cache invalidation:** [[service|catalog-api]] clears the cached author list (`catalog:authors:v1`) after successful creation.
+- **Vector index queue:** Author creation does not queue a vector-index refresh. Database triggers queue vector updates only when a caller updates or deletes an author.
 
 ## Error Responses
 
-| Status / Code               | Condition                                                                                                       | Client Recovery Action                               |
-| :-------------------------- | :-------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------- |
-| `400 Bad Request`           | `name` is missing, empty, whitespace-only, or exceeds `100` characters, or the caller sends a malformed payload | Fix the request body. Do not retry unchanged input.  |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                                       | Acquire a valid Entra ID access token and retry      |
-| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write`                 | Request the required Entra ID app role and scopes    |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                       | Wait for the `Retry-After` interval before retrying  |
-| `500 Internal Server Error` | Unhandled server or database failure (`traceId` included)                                                       | Inspect service logs using `traceId` before retrying |
+| Status or Code              | Condition                                                                                                          | Client Recovery Action                              |
+| :-------------------------- | :----------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------- |
+| `400 Bad Request`           | `name` is absent, empty, whitespace-only, or is more than `100` characters, or the caller sends an invalid payload | Fix the request body. Do not retry unchanged input. |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                                          | Get a valid Entra ID access token and retry.        |
+| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write`                    | Request the required Entra ID app role and scopes.  |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                          | Wait for the `Retry-After` interval before a retry. |
+| `500 Internal Server Error` | Unhandled server or database failure (`traceId` included)                                                          | Inspect service logs with `traceId` before a retry. |
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Service overview, routing, and authorization policies.
+- [[service|catalog-api]] — Service overview, routes, and authorization policies.
 - [[entity|author]] — Author entity model.
-- [[command|UpdateAuthor]] — Rename an existing author.
-- [[command|DeleteAuthor]] — Remove an author with no linked books.
-- [[command|CreateBook]] — Link created authors to a new book listing.
+- [[command|UpdateAuthor]] — Rename an author.
+- [[command|DeleteAuthor]] — Delete an author with no linked books.
+- [[command|CreateBook]] — Link created authors to a new book.
 
 <NodeGraph />
 

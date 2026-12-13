@@ -4,7 +4,7 @@
 
 ## 1. Retrieve a Buyer Profile by ID
 
-An admin or backoffice user fetches a Buyer's profile and formatted shipping address by UUID (`GET /api/v1/buyers/{id}`).
+An admin or backoffice user retrieves a Buyer's profile and formatted shipping address by UUID (`GET /api/v1/buyers/{id}`).
 
 ### Payload details
 

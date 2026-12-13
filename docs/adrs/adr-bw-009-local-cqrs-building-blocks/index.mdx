@@ -18,45 +18,42 @@ decisionMakers:
 x-scope: "Whole system (backend API services)"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                            |
+| :--------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                         |
+| **Date**               | 2026-11-07                                                                                                       |
+| **Owners**             | [[team\|architecture-enabling-team]]                                                                             |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                             |
+| **Related ADRs**       | [[adr\|adr-bw-011-shared-validation-and-error-contracts]], [[adr\|adr-bw-016-layered-architecture-verification]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|architecture-enabling-team]] |
-| **Affected Resources** | [[domain\|bookworm]] |
-| **Related ADRs** | [[adr\|adr-bw-011-shared-validation-and-error-contracts]], [[adr\|adr-bw-016-layered-architecture-verification]] |
-
-## Context & Problem Statement
-
-HTTP and gRPC endpoints require consistent validation, logging, tracing, and transaction boundaries. Placing business logic directly inside endpoint definitions duplicates cross-cutting plumbing and complicates unit testing, while sharing internal command classes across services leaks private implementation details.
+HTTP and gRPC endpoints require consistent validation, logs, traces, and transaction boundaries. If teams put business logic inside endpoint definitions, they duplicate cross-cutting plumbing and make unit tests harder. If teams share internal command classes across services, they leak private implementation details.
 
 ## Decision Drivers
 
-- **Testability:** Unit-test commands and queries independently of HTTP/gRPC transport.
-- **Zero reflection overhead:** Use compile-time source generation (`Mediator.SourceGenerator`) over runtime reflection.
-- **Consistent pipelines:** Apply uniform validation, logging, and transaction behaviors.
+- **Test isolation:** Teams unit-test commands and queries separately from HTTP and gRPC transport.
+- **Zero reflection overhead:** Services use compile-time source generation (`Mediator.SourceGenerator`) over runtime reflection.
+- **Consistent pipelines:** Services apply uniform validation, log, and transaction behaviors.
 
 ## Options Considered
 
-| Option                                                          | Pros                                                             | Cons                                                             |
-| :-------------------------------------------------------------- | :--------------------------------------------------------------- | :--------------------------------------------------------------- |
-| **Vertical-slice CQRS handlers via `Mediator.SourceGenerator`** | Compile-time dispatch, clean testing, uniform pipeline behaviors | Contributors must follow the vertical-slice handler convention   |
-| **Alternative runtime-reflection mediator (`MediatR`)**         | Familiar to some developers                                      | Runtime reflection overhead and licensing/ecosystem divergence   |
-| **Inline logic in minimal API endpoints**                       | Fewer files per endpoint                                         | Bloated endpoints, duplicated validation, harder unit testing    |
-| **Share internal CQRS commands across services**                | Avoids contract mapping                                          | Couples service deployments and breaks bounded-context isolation |
+| Option                                                              | Pros                                                                | Cons                                                              |
+| :------------------------------------------------------------------ | :------------------------------------------------------------------ | :---------------------------------------------------------------- |
+| **Vertical-slice CQRS handlers through `Mediator.SourceGenerator`** | Compile-time dispatch, clean tests, and uniform pipeline behaviors. | Contributors must follow the vertical-slice handler convention.   |
+| **Alternative runtime-reflection mediator (`MediatR`)**             | Familiar to some developers.                                        | Runtime reflection overhead and license or ecosystem divergence.  |
+| **Inline logic in minimal API endpoints**                           | Fewer files per endpoint.                                           | Bloated endpoints, duplicated validation, and harder unit tests.  |
+| **Share internal CQRS commands across services**                    | Avoids contract map code.                                           | Couples service deployments and breaks bounded-context isolation. |
 
-## Decision & Consequences
+## Decision and Consequences
 
 **Chosen Option:** Organize in-process commands and queries as small, service-local vertical-slice handlers dispatched through `Mediator.SourceGenerator`. Services keep internal commands and queries private and never expose them as cross-service integration contracts.
 
 - **Positive:** Clean separation between transport endpoints and business logic, with fast compile-time dispatch.
-- **Negative:** Contributors must learn and adhere to the repository's vertical-slice conventions.
+- **Negative:** Contributors must learn and follow the repository vertical-slice conventions.
 
 ### Compliance Criteria
 
-- New backend endpoints must delegate to service-local CQRS handlers via `Mediator.SourceGenerator` (do not add `MediatR`).
+- New backend endpoints must delegate to service-local CQRS handlers through `Mediator.SourceGenerator` (do not add `MediatR`).
 - Other services must not reference internal command or query types.
-- Cross-cutting validation and logging must live in shared pipeline behaviors rather than repeated per handler.
+- Cross-cutting validation and log behaviors must live in shared pipeline behaviors rather than repeat per handler.

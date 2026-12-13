@@ -2,7 +2,7 @@
 id: adr-004-protect-scheduler-secrets-and-telemetry
 name: "ADR-004: Keep Scheduler credentials and sensitive payloads out of job state"
 version: 1.0.0
-summary: Scheduler credentials and sensitive downstream data are supplied through runtime configuration and excluded from Quartz metadata and routine telemetry.
+summary: Scheduler credentials and sensitive downstream data come from runtime configuration and stay out of Quartz metadata and routine telemetry.
 status: accepted
 date: 2026-10-27
 owners:
@@ -22,15 +22,15 @@ badges:
     textColor: red
 ---
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-Background jobs in [[system|scheduler-system]] call internal services with service-to-service credentials. They may also start workflows involving customer notifications or other sensitive operational data. Saved job definitions, execution history, and routine logs are long-lived and broadly accessible for daily support. Placing passwords, access tokens, or message contents in them would widen exposure risk. Still, support teams need clear tracking identifiers to connect scheduled runs to downstream work during investigations.
+Background jobs in [[system|scheduler-system]] call internal services with service-to-service credentials. They can also start workflows that involve customer notifications or other sensitive operational data. Saved job definitions, run history, and routine logs are long-lived and broadly accessible for daily support. Passwords, access tokens, or message contents in them would widen exposure risk. Still, support teams need clear tracking identifiers to connect scheduled runs to downstream work during triage.
 
 ## 2. Business Value
 
-- **Lower data and credential exposure**: Keeps service passwords, access tokens, personal details, and notification text out of long-lived scheduling records and everyday operational logs.
-- **Zero-touch credential rotation**: Security and platform teams can rotate service credentials through deployment settings without editing saved schedules or documentation.
-- **Preserved operational traceability**: Support staff can still trace every scheduled run from start to finish using safe correlation identifiers and sanitized error categories.
+- **Lower data and credential exposure**: Keeps service passwords, access tokens, personal details, and notification text out of long-lived schedule records and everyday operational logs.
+- **Zero-touch credential rotation**: Security and platform teams rotate service credentials through deployment settings without edits to saved schedules or documentation.
+- **Preserved operational traceability**: Support staff still trace every scheduled run from start to finish with safe correlation identifiers and sanitized error categories.
 - **Cleaner compliance boundaries**: Confines sensitive customer and business records to the downstream services that already enforce dedicated access and retention controls.
 
 ## 3. How It Works
@@ -38,21 +38,21 @@ Background jobs in [[system|scheduler-system]] call internal services with servi
 1. **Runtime-only credentials**: When a scheduled job calls another service, it reads authentication credentials from secure runtime configuration. It never reads them from saved job definitions.
 2. **Minimal job metadata**: Stored schedules keep only the minimum non-sensitive identifiers needed to start the work. For example, a notification job passes request metadata and lets the downstream service choose pending records.
 3. **Sanitized operational telemetry**: Routine logs capture run identifiers, job names, schedule names, target services, status, duration, and sanitized failure categories. They exclude authorization headers, secrets, message bodies, and personal data.
-4. **Restricted deep investigation**: If an incident needs recipient details or message content, authorized staff inspect records inside the downstream service. That service applies its own security controls.
+4. **Restricted deep triage**: If an incident needs recipient details or message content, authorized staff inspect records inside the downstream service. That service applies its own security controls.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
-- **Two-step troubleshooting**: Excluding payloads from scheduler logs keeps telemetry safe. Operators investigating item or recipient issues must follow correlation identifiers into the downstream system.
-- **Ongoing governance remains essential**: Storing secrets in runtime configuration reduces blast radius. However, teams must still restrict scheduler admin tools, run secret scans, and monitor log retention.
+- **Two-step triage**: Excluded payloads from scheduler logs keep telemetry safe. Operators who investigate item or recipient issues must follow correlation identifiers into the downstream system.
+- **Continuous governance remains essential**: Secrets in runtime configuration reduce blast radius. However, teams must still restrict scheduler admin tools, run secret scans, and monitor log retention.
 - **Alternatives considered and rejected**:
-  - _Storing tokens or passwords in job definitions_: Rejected because scheduling state is durable and broadly viewable, and embedded secrets complicate credential rotation.
-  - _Logging full requests and downstream responses_: Rejected because full payloads can expose recipient details, notification content, or personal data in routine telemetry.
-  - _Removing all operational identifiers from telemetry_: Rejected because operators could no longer link a scheduled execution to its downstream processing.
+  - _Store tokens or passwords in job definitions_: Rejected because schedule state is durable and broadly viewable, and embedded secrets complicate credential rotation.
+  - _Log full requests and downstream responses_: Rejected because full payloads can expose recipient details, notification content, or personal data in routine telemetry.
+  - _Remove all operational identifiers from telemetry_: Rejected because operators could no longer link a scheduled run to its downstream work.
 
 ## 5. Technical Reference
 
 - **Scope**: Applies to [[system|scheduler-system]], `scheduler-service`, and `scheduler-database`.
-- **Credential sourcing**: The platform supplies outbound service credentials only through runtime secret configuration. Never embed them in `JobDataMap`, commit them to the catalog, or write them to routine logs.
-- **Job metadata minimization**: Quartz job data and history store only non-sensitive identifiers (firing, job, trigger, and target IDs) and minimal operational metadata. For example, Notification maintenance requests carry only request metadata while Notification selects its own outbox records.
-- **Telemetry & retention rules**: Logs retain correlation IDs, target IDs, status, duration, and sanitized failure categories instead of secrets or personal data. Any controlled diagnostic capture requires restricted access and platform retention compliance.
-- **Operational controls**: Access to Quartz administration surfaces, logs, traces, and diagnostic retention remains restricted, complemented by ongoing secret scanning and retention monitoring.
+- **Credential source**: The platform gives outbound service credentials only through runtime secret configuration. Never embed them in job data maps, commit them to the catalog, or write them to routine logs.
+- **Job metadata minimization**: Quartz job data and history store only non-sensitive identifiers (run, job, trigger, and target IDs) and minimal operational metadata. For example, Notification maintenance requests carry only request metadata while Notification selects its own outbox records.
+- **Telemetry and retention rules**: Logs keep correlation IDs, target IDs, status, duration, and sanitized failure categories instead of secrets or personal data. Any controlled diagnostic capture requires restricted access and platform retention compliance.
+- **Operational controls**: Access to Quartz administration surfaces, logs, traces, and diagnostic retention stays restricted, paired with continuous secret scans and retention monitoring.

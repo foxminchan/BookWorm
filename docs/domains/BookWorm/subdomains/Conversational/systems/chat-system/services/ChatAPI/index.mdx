@@ -53,40 +53,40 @@ badges:
     textColor: teal
 ---
 
-## Service Responsibility & Boundary
+## Service Responsibility and Boundary
 
-Chat API is the interactive conversational host within the [[domain|conversational]] domain, orchestrating BookWorm's multi-agent chat workflow, prompt safety validation, and session persistence in [[container|chat-session-blob]]. It delegates catalog lookups to [[service|mcp-server]], review summarization to [[agent|rating-agent]] in [[service|rating-api]] over Agent-to-Agent (A2A) gRPC, and PII redaction to [[service|presidio-api]]. Chat API never places orders, modifies baskets, writes reviews, or publishes Kafka integration events.
+Chat API is the interactive conversational host within the [[domain|conversational]] domain. It orchestrates BookWorm's multi-agent chat workflow, prompt safety validation, and session persistence in [[container|chat-session-blob]]. It delegates catalog lookups to [[service|mcp-server]], review summaries to [[agent|rating-agent]] in [[service|rating-api]] over Agent-to-Agent (A2A) gRPC, and PII redaction to [[service|presidio-api]]. Chat API never places orders, modifies baskets, writes reviews, or publishes Kafka integration events.
 
 ## Service Profile
 
-| Property                                  | Value                                                                                                                    |
-| :---------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain**              | [[domain\|conversational]]                                                                                               |
-| **Owner Team**                            | [[team\|ai-capabilities-team]]                                                                                           |
-| **Runtime Style**                         | REST / Streaming API (AG-UI & Agent Discovery)                                                                           |
-| **Public / Gateway Exposure**             | Yes via API Gateway                                                                                                      |
-| **Authentication & Authorization Policy** | Microsoft Entra ID JWT (`customer` role + chat scopes) and Entra Agent Identities with On-Behalf-Of (OBO) token exchange |
-| **Owned Data Store(s)**                   | [[container\|chat-session-blob]] (conversation transcripts and agent memory)                                             |
-| **Key Resilience / Idempotency Pattern**  | Fail-closed PII screening, per-user rate limiting, and prompt-injection/scope gating                                     |
+| Property                             | Value                                                                                                                       |
+| :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | [[domain\|conversational]]                                                                                                  |
+| **Owner Team**                       | [[team\|ai-capabilities-team]]                                                                                              |
+| **Runtime Style**                    | REST and Stream API (AG-UI and Agent Discovery)                                                                             |
+| **Public or Gateway Exposure**       | Yes through API Gateway                                                                                                     |
+| **Authentication and Authorization** | Microsoft Entra ID JWT (`customer` role plus chat scopes) and Entra Agent Identities with On-Behalf-Of (OBO) token exchange |
+| **Owned Data Stores**                | [[container\|chat-session-blob]] (conversation transcripts and agent memory)                                                |
+| **Resilience and Idempotency**       | Fail-closed PII checks, per-user rate limits, and prompt-injection and scope gates                                          |
 
-## Contracts & Data Ownership
+## Contracts and Data Ownership
 
-Chat API persists conversation session state and model memory in [[container|chat-session-blob]] and exposes the interactive streaming chat endpoint alongside agent discovery metadata.
+Chat API saves conversation session state and model memory in [[container|chat-session-blob]]. It exposes the interactive stream chat endpoint alongside agent discovery metadata.
 
 <MessageTable format="all" limit={10} showChannels={true} />
 
 :::warning
-Chat API operates exclusively as an A2A **client** communicating with [[service|rating-api]]. Outbound calls to [[service|mcp-server]] and [[service|rating-api]] exchange user assertions via Entra Agent Identities OBO delegation in Azure publish mode. Local run mode falls back to parent app user OBO. This isolates agent permissions from end-user and service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]). All specialist agent inputs and outputs pass through fail-closed PII screening via [[service|presidio-api]]. Chat API buffers streaming responses until privacy filtering succeeds, and any screening failure aborts the turn.
+Chat API operates only as an A2A **client** that communicates with [[service|rating-api]]. Outbound calls to [[service|mcp-server]] and [[service|rating-api]] exchange user assertions through Entra Agent Identities OBO delegation in Azure publish mode. Local run mode falls back to parent app user OBO. This isolates agent permissions from end-user and service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]). All specialist agent inputs and outputs pass through fail-closed PII checks through [[service|presidio-api]]. Chat API buffers stream responses until privacy checks succeed, and any check failure aborts the turn.
 :::
 
-<Accordion title="Multi-Agent Routing & Governance Notes">
+<Accordion title="Multi-Agent Route and Governance Notes">
 
-- **Validation & scope routing:** Chat API rejects empty or suspected prompt-injection inputs immediately. Non-English or out-of-scope requests short-circuit before reaching specialist agents.
-- **Scoped specialists:** [[agent|qa-agent]] answers store-policy questions using the `store-policies` skill from [[service|mcp-server]] without catalog tools. [[agent|book-agent]] coordinates [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]] using read-only catalog tools and the `book-catalog` skill on [[service|mcp-server]]. Review insights delegate to [[agent|rating-agent]].
+- **Validation and scope routes:** Chat API rejects empty or suspected prompt-injection inputs right away. Non-English or out-of-scope requests short-circuit before specialist agent calls.
+- **Scoped specialists:** [[agent|qa-agent]] answers store-policy questions with the `store-policies` skill from [[service|mcp-server]] without catalog tools. [[agent|book-agent]] coordinates [[agent|book-catalog-researcher]] and [[agent|book-recommendation-researcher]] with read-only catalog tools and the `book-catalog` skill on [[service|mcp-server]]. Review insights delegate to [[agent|rating-agent]].
 
 </Accordion>
 
-## Architecture Visualizations & Specifications
+## Architecture Views and Specifications
 
 ### Conversational Workflow Context
 
@@ -96,7 +96,7 @@ Chat API operates exclusively as an A2A **client** communicating with [[service|
 
 <NodeGraph />
 
-## Attached Resources & Related Docs
+## Attached Resources and Related Docs
 
 - [[doc|platform/006-api-and-contracts]] — Consolidated service and protocol index.
 - [[agent|book-agent]] — Primary catalog and recommendation specialist.

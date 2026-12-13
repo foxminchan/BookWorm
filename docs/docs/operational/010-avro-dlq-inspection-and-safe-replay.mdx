@@ -1,0 +1,113 @@
+---
+title: Avro DLQ Inspection and Safe Replay
+summary: CLI-first runbook to decode binary Confluent Avro dead-letter payloads with Schema Registry and replay verified messages safely.
+owners:
+  - platform-engineering-team
+badges:
+  - content: SRE / Incident
+    backgroundColor: red
+    textColor: red
+---
+
+Use this runbook when a Kafka consumer routes failed messages to a `bookworm.{env}.{service}.dead-letter-queue` topic. BookWorm serializes Kafka payloads in binary Confluent Avro (`application/avro`) with a 5-byte wire frame (`0x00` plus a 4-byte schema ID).
+
+<Admonition type="warning" title="Idempotency Check Required">
+	Never replay a dead-letter message before you verify the target entity state and idempotency
+	markers. Replaying an already processed command can duplicate side effects.
+</Admonition>
+
+## Pre-Flight Check
+
+Set the Kafka bootstrap address, Confluent Schema Registry URL, and target environment:
+
+```bash
+export KAFKA_BOOTSTRAP="<KAFKA_BOOTSTRAP>"
+export SCHEMA_REGISTRY_URL="https://<SCHEMA_REGISTRY_HOST>"
+export ENV="<ENV>"
+```
+
+## Inspection and Replay Procedure
+
+<Steps>
+<Step title="Inspect native Kafka headers and raw keys">
+
+Read the dead-letter topic metadata and native envelope headers (`message-type`, `traceparent`, `request-id`, `x-user-id`, `userid`):
+
+```bash
+kcat -C -b "${KAFKA_BOOTSTRAP}" \
+  -t "bookworm.${ENV}.<SERVICE>.dead-letter-queue" \
+  -o -20 -e \
+  -f 'partition=%p offset=%o key=%k headers=%h\n'
+```
+
+Use `traceparent` and `request-id` to locate the original consumer failure in Application Insights or Aspire logs.
+
+</Step>
+
+<Step title="Decode binary Confluent Avro payloads">
+
+Decode the `application/avro` payload against Confluent Schema Registry with `kcat`:
+
+```bash
+kcat -C -b "${KAFKA_BOOTSTRAP}" \
+  -t "bookworm.${ENV}.<SERVICE>.dead-letter-queue" \
+  -s avro -r "${SCHEMA_REGISTRY_URL}" \
+  -o -20 -e \
+  -f 'partition=%p offset=%o key=%k headers=%h\n%s\n---\n'
+```
+
+If you need the exact registered schema by its 4-byte wire ID, query Confluent Schema Registry directly:
+
+```bash
+curl -sS "${SCHEMA_REGISTRY_URL}/schemas/ids/<SCHEMA_ID>"
+```
+
+</Step>
+
+<Step title="Verify authoritative state and idempotency">
+
+Check the authoritative service store or idempotency cache before you replay any message:
+
+- For [[service|catalog-api]], confirm the target book exists through [[query|GetBook]].
+- For [[service|order-api]] and [[service|order-orchestration]], inspect the order status and saga state first.
+- For [[service|notification-api]], confirm that the customer did not already receive the email.
+
+If the target record no longer exists or the operation already completed, do not replay the message.
+
+</Step>
+
+<Step title="Replay verified messages with original headers">
+
+Read the single raw binary frame and replay it to the source topic with its original key and native Kafka headers:
+
+```bash
+kcat -C -b "${KAFKA_BOOTSTRAP}" \
+  -t "bookworm.${ENV}.<SERVICE>.dead-letter-queue" \
+  -p <PARTITION> -o <OFFSET> -c 1 -D "" \
+  | kcat -P -b "${KAFKA_BOOTSTRAP}" \
+      -t "<SOURCE_TOPIC>" \
+      -k "<MESSAGE_KEY>" \
+      -H "message-type=<MESSAGE_TYPE>" \
+      -H "traceparent=<TRACEPARENT>" \
+      -H "request-id=<REQUEST_ID>"
+```
+
+Monitor the consumer logs and dead-letter topic offset to confirm successful processing.
+
+</Step>
+</Steps>
+
+## Service-Specific DLQ Runbooks
+
+| Service                       | Dead-Letter Channel                                                  | Service Runbook                                                                                                                            |
+| :---------------------------- | :------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| [[service\|catalog-api]]      | [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]      | [[doc\|domains/BookWorm/subdomains/Catalog/systems/product-catalog-system/services/CatalogAPI/docs/runbooks/dlq-inspection-and-replay]]    |
+| [[service\|order-api]]        | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]     | [[doc\|domains/BookWorm/subdomains/Ordering/systems/order-system/services/OrderAPI/docs/runbooks/dlq-inspection-and-replay]]               |
+| [[service\|basket-api]]       | [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]]       | [[doc\|domains/BookWorm/subdomains/Shopping/systems/cart-system/services/BasketAPI/docs/runbooks/dlq-inspection-and-replay]]               |
+| [[service\|notification-api]] | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] | [[doc\|domains/BookWorm/subdomains/Platform/systems/notification-system/services/NotificationAPI/docs/runbooks/dlq-inspection-and-replay]] |
+
+## Related Documentation
+
+- [[doc|operational/009-schema-registry-governance-and-avro-evolution]] — Compatibility checks and schema registration.
+- [[adr|adr-bw-027-avro-schema-registry-centralized-contracts]] — Confluent Avro wire format and header standards.
+- [[doc|arc42/08-crosscutting-concepts/002-contracts-and-messaging]] — Cross-cutting messaging and retry standards.

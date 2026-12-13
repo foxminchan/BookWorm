@@ -12,47 +12,47 @@ badges:
     textColor: blue
 ---
 
-## Purpose & Scope
+## Purpose and scope
 
-This reference defines the rendering and caching architecture across **Storefront**, **Commerce**, and **Backoffice**. It establishes where each app uses Server Components, streaming SSR, component caching, and Client Components. It also defines how server-prefetched data hydrates the browser cache and how cache invalidation operates across public and private surfaces.
+This reference defines the render and cache architecture across **Storefront**, **Commerce**, and **Backoffice**. It sets where each app uses Server Components, stream SSR, component cache, and Client Components. It also defines how server-prefetched data hydrates the browser cache and how cache invalidation works across public and private surfaces.
 
-## Rendering and Data Hydration Flow
+## Render and Data Hydration Flow
 
-The visual below illustrates how initial page requests render on the server and dehydrate prefetched data into the client query cache. It also shows how interactive mutations and streams flow through the **API Gateway**.
+The visual below shows how initial page requests render on the server and dehydrate prefetched data into the client query cache. It also shows how interactive mutations and streams flow through the **API Gateway**.
 
 <MermaidFileLoader file="mermaids/010-rendering-and-caching-strategy-diagram-1.mmd" />
 
-## Architectural Principles & Rules
+## Architectural principles and rules
 
-- **Server-first rendering:** Routes default to Server Components for initial layout, SEO metadata, and data prefetching. Engineers push Client Components to interactive leaf islands (filters, forms, basket controls, and conversational AI).
-- **Surface-level caching isolation:** **Storefront** enables component-level caching for public catalog and editorial content. **Commerce** and **Backoffice** disable component caching entirely so personalized basket, checkout, order, and administrative views always render fresh per request.
-- **Per-request server query isolation:** Server rendering creates an isolated query client per incoming HTTP request and dehydrates settled and pending queries to the browser. This prevents cross-user data leakage and avoids client-side loading waterfalls.
-- **Mutation-driven cache invalidation:** Client mutations invalidate domain-scoped query keys upon success, while **Backoffice** pairs conditional reads with `ETag` preconditions to avoid serving stale edits.
+- **Server-first render:** Routes default to Server Components for initial layout, SEO metadata, and data prefetch. Engineers push Client Components to interactive leaf islands (filters, forms, basket controls, and conversational AI).
+- **Surface-level cache isolation:** **Storefront** enables component-level cache for public catalog and editorial content. **Commerce** and **Backoffice** disable component cache entirely so personalized basket, checkout, order, and administrative views always render fresh per request.
+- **Per-request server query isolation:** Server render creates an isolated query client per incoming HTTP request and dehydrates settled and pending queries to the browser. This prevents cross-user data leaks and avoids client-side load waterfalls.
+- **Mutation-driven cache invalidation:** Client mutations invalidate domain-scoped query keys on success, while **Backoffice** pairs conditional reads with `ETag` preconditions to avoid stale edits.
 
-<Admonition type="warning" title="Strict Prohibition on Caching Private Surfaces">
-	Never enable shared component caching or static route caching on **Commerce** or **Backoffice**
+<Admonition type="warning" title="Strict Prohibition on Cache for Private Surfaces">
+	Never enable shared component cache or static route cache on **Commerce** or **Backoffice**
 	routes. User-specific basket, order, and staff data must always bypass shared server caches.
 </Admonition>
 
-## Patterns & Boundaries
+## Patterns and boundaries
 
-| Concern / Surface                  | Architectural Approach                                                    | Responsibility Boundary                                                                              | Key Trade-off                                                                           |
-| :--------------------------------- | :------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
-| **Public Discovery (Storefront)**  | Server-rendered pages with component caching and structured SEO metadata  | **Storefront** owns public cache lifetimes. **Catalog API** owns authoritative book data             | Brief eventual staleness on public listings, traded for low latency and high throughput |
-| **Transactional Flows (Commerce)** | Dynamic per-request SSR with zero shared caching and client hydration     | **Commerce** enforces uncached dynamic rendering. **Basket API** and **Ordering API** own live state | Higher per-request compute cost, required for strict user data privacy                  |
-| **Staff Operations (Backoffice)**  | Dynamic SSR shell + live SSE dashboard updates + conditional `ETag` reads | **Backoffice** owns interactive admin views. Backend APIs enforce preconditions                      | Conditional checks add header round-trips, preventing silent concurrent overwrites      |
-| **Streaming & Suspense**           | Route-level loading skeletons and streaming server boundaries             | Route entrypoints define suspense fallbacks. Feature slices render streamed content                  | Requires carefully designed skeleton layouts to prevent cumulative layout shift         |
+| Concern or surface                 | Architectural Approach                                                      | Responsibility Boundary                                                                             | Key Trade-off                                                                           |
+| :--------------------------------- | :-------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------- |
+| **Public discovery (Storefront)**  | Server-rendered pages with component cache and structured SEO metadata      | **Storefront** owns public cache lifetimes. **Catalog API** owns authoritative book data.           | Brief eventual staleness on public listings, traded for low latency and high throughput |
+| **Transactional flows (Commerce)** | Dynamic per-request SSR with zero shared cache and client hydration         | **Commerce** enforces uncached dynamic renders. **Basket API** and **Ordering API** own live state. | Higher per-request compute cost, required for strict user data privacy                  |
+| **Staff operations (Backoffice)**  | Dynamic SSR shell, live SSE dashboard updates, and conditional `ETag` reads | **Backoffice** owns interactive admin views. Backend APIs enforce preconditions.                    | Conditional checks add header round-trips, which prevent silent concurrent overwrites   |
+| **Streams and Suspense**           | Route-level load skeletons and stream server boundaries                     | Route entrypoints define Suspense fallbacks. Feature slices render streamed content.                | Requires careful skeleton layouts to prevent cumulative layout shift                    |
 
-<Accordion title="Cache Invalidation & Stale-Time Strategy">
+<Accordion title="Cache Invalidation and Stale-Time Strategy">
 
-- **Short Stale Windows:** The shared query cache uses a 60-second stale window on both server hydration and browser clients. This balances rapid navigation responsiveness with fresh catalog and order views.
-- **Server Retry Suppression:** During SSR, failed queries do not retry automatically. Slow upstream APIs fail fast into error boundaries rather than blocking server response times.
-- **Conditional Revalidation:** **Backoffice** detail views send conditional `If-None-Match` headers and retain cached payloads on `304 Not Modified`, minimizing redundant payload transfers.
+- **Short stale windows:** The shared query cache uses a 60-second stale window on both server hydration and browser clients. This balances rapid navigation responsiveness with fresh catalog and order views.
+- **Server retry suppression:** During SSR, failed queries do not retry automatically. Slow upstream APIs fail fast into error boundaries instead of slow server response times.
+- **Conditional revalidation:** **Backoffice** detail views send conditional `If-None-Match` headers and retain cached payloads on `304 Not Modified` to reduce redundant payload transfers.
 
 </Accordion>
 
-## Quality & Operational Impact
+## Quality and operational impact
 
-- **Fast Perceived Performance:** Server prefetching with streaming hydration eliminates client-side fetch waterfalls on initial page load.
-- **Zero Cross-User Leakage:** Per-request server query clients and **Commerce**'s uncached rendering profile guarantee strict tenant and shopper data isolation.
-- **SEO & Conversion:** Static optimization and component caching on **Storefront** deliver fast Time to First Byte (TTFB) for search crawlers and shoppers alike.
+- **Fast perceived performance:** Server prefetch with stream hydration eliminates client-side fetch waterfalls on initial page load.
+- **Zero cross-user leaks:** Per-request server query clients and **Commerce** uncached renders guarantee strict tenant and shopper data isolation.
+- **SEO and conversion:** Static optimization and component cache on **Storefront** deliver fast Time to First Byte (TTFB) for search crawlers and shoppers alike.

@@ -4,7 +4,7 @@
 
 ## 1. Delete a Category by UUID
 
-A backoffice catalog manager removes a category record (`DELETE /api/v1/categories/{id}`).
+A backoffice catalog manager deletes a category record (`DELETE /api/v1/categories/{id}`).
 
 ### Payload details
 
@@ -13,7 +13,7 @@ A backoffice catalog manager removes a category record (`DELETE /api/v1/categori
 
 ### Using this example
 
-Returns `204 No Content` and removes the category record from **Catalog API**.
+Returns `204 No Content` and deletes the category record from **Catalog API**.
 
 </Column>
 

@@ -21,9 +21,9 @@ This chapter is the navigation index for BookWorm's Architecture Decision Record
 - **Whole-system decisions** establish principles that apply across multiple capabilities.
 - **Capability-specific decisions** describe choices owned by a particular system or integration.
 - **Preserve decision history.** When a material decision changes, record the new context and outcome and link it to the decision it replaces. Do not silently rewrite the earlier rationale.
-- **Keep rationale canonical.** This index provides navigation and scope, while each ADR remains the source of its own details and lifecycle status.
-- **Review compatibility.** Before applying a decision, check its scope, status, related decisions, and stated consequences.
-- **Link architecture proposals.** Record upcoming architecture changes as proposals before teams make final decisions, and link resulting ADRs back to each proposal.
+- **Keep rationale canonical.** This index gives navigation and scope, and each ADR stays the source of its own details and lifecycle status.
+- **Review compatibility.** Before you apply a decision, check its scope, status, related decisions, and stated consequences.
+- **Link architecture proposals.** Record upcoming architecture changes as proposals before teams make final decisions, and link new ADRs back to each proposal.
 
 ## Whole-System Decisions
 
@@ -49,9 +49,9 @@ This chapter is the navigation index for BookWorm's Architecture Decision Record
 | [[adr\|adr-bw-018-single-source-decision-documentation]]  | Maintain one canonical record for each architecture decision.            | Decision traceability versus duplicated rationale                           |
 | [[adr\|adr-bw-019-polyglot-persistence-strategy]]         | Match PostgreSQL, Cosmos DB, Redis, and Qdrant to capability needs.      | Workload fit versus multi-engine operational overhead                       |
 | [[adr\|adr-bw-020-durable-functions-order-saga]]          | Coordinate checkout sagas with Azure Durable Functions keyed by OrderId. | Explicit compensation visibility versus Functions host runtime coupling     |
-| [[adr\|adr-bw-021-presidio-sidecar-pii-redaction]]        | Enforce fail-closed PII redaction via the Presidio API sidecar.          | Centralized NLP privacy controls versus extra internal hop latency          |
+| [[adr\|adr-bw-021-presidio-sidecar-pii-redaction]]        | Enforce fail-closed PII redaction through the Presidio API sidecar.      | Centralized NLP privacy controls versus extra internal hop latency          |
 | [[adr\|adr-bw-022-unprefixed-scheduler-vector-topic]]     | Keep `scheduler.process-vector-batch` unprefixed across environments.    | Binding stability versus per-environment Kafka cluster isolation            |
-| [[adr\|adr-bw-023-nextjs-multizone-gateway-routing]]      | Compose storefront apps as Next.js multi-zones behind the gateway.       | Independent frontend releases versus coordinated gateway routing            |
+| [[adr\|adr-bw-023-nextjs-multizone-gateway-routing]]      | Compose storefront apps as Next.js multi-zones behind the gateway.       | Independent frontend releases versus coordinated gateway route rules        |
 | [[adr\|adr-bw-024-chassis-capability-modules]]            | Split shared chassis infrastructure into focused capability modules.     | Explicit service opt-in versus consolidated package references              |
 
 ## Capability and Integration Decisions
@@ -75,7 +75,7 @@ Each entry links directly to its ADR resource. Read the record for its scope, st
 
 ## Related Architecture Views
 
-- [[doc\|arc42/08-crosscutting-concepts]] — System-wide rules that inform and constrain decisions.
-- [[doc\|arc42/05-building-block-view]] — Capability ownership and structural boundaries.
-- [[doc\|arc42/06-runtime-view]] — Runtime interactions shaped by these decisions.
-- [[doc\|arc42/04-solution-strategy]] — Architectural approaches aligned with quality goals.
+- [[doc|arc42/08-crosscutting-concepts]] — System-wide rules that inform and constrain decisions.
+- [[doc|arc42/05-building-block-view]] — Capability ownership and structural boundaries.
+- [[doc|arc42/06-runtime-view]] — Runtime interactions shaped by these decisions.
+- [[doc|arc42/04-solution-strategy]] — Architectural approaches aligned with quality goals.

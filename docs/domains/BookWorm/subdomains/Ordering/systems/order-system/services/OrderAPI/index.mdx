@@ -145,30 +145,30 @@ repository:
 
 ## Service Responsibility & Boundary
 
-Order API is the system of record within the [[domain|ordering]] domain for [[entity|buyer]] profiles, accepted [[entity|order]] aggregates, purchase-time [[entity|order-item]] price snapshots, and Order lifecycle statuses (`New`, `Completed`, `Cancelled`). It serves versioned HTTP endpoints and Server-Sent Events (SSE) backoffice dashboards, and queries [[service|basket-api]] and [[service|catalog-api]] over gRPC during checkout. It also delegates post-checkout basket cleanup and email coordination to [[service|order-orchestration]] over Kafka.
+Order API is the system of record in [[domain|ordering]] for [[entity|buyer]] profiles, accepted [[entity|order]] aggregates, purchase-time [[entity|order-item]] price snapshots, and Order lifecycle statuses (`New`, `Completed`, `Cancelled`). It serves versioned HTTP endpoints and Server-Sent Events (SSE) backoffice dashboards. During checkout, it queries [[service|basket-api]] and [[service|catalog-api]] over gRPC. It also delegates post-checkout basket cleanup and email coordination to [[service|order-orchestration]] over Kafka.
 
 ## Service Profile
 
-| Property                                  | Value                                                                                                                                                                                              |
-| :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context / Domain**              | [[domain\|ordering]]                                                                                                                                                                               |
-| **Owner Team**                            | [[team\|commerce-fulfillment-team]]                                                                                                                                                                |
-| **Runtime Style**                         | REST API, SSE Dashboard Stream, gRPC Client, and Async Kafka Producer/Consumer                                                                                                                     |
-| **Public / Gateway Exposure**             | Yes via API Gateway                                                                                                                                                                                |
-| **Authentication & Authorization Policy** | Microsoft Entra ID JWT via [[system\|identity-provider]]. Requires `customer` or `admin` roles with ordering scopes. Backoffice dashboard also requires `admin` and catalog read scope.            |
-| **Owned Data Store(s)**                   | [[container\|order-database]] (relational, event-sourced history, and transactional outbox), [[container\|order-cache]] (distributed locks, idempotency markers, and dashboard cache)              |
-| **Key Resilience / Idempotency Pattern**  | 1-hour `Request-Id` idempotency markers, buyer-scoped distributed write locks, per-user rate limiting, and dead-letter routing on [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
+| Property                                  | Value                                                                                                                                                                                            |
+| :---------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context or Domain**             | [[domain\|ordering]]                                                                                                                                                                             |
+| **Owner Team**                            | [[team\|commerce-fulfillment-team]]                                                                                                                                                              |
+| **Runtime Style**                         | REST API, SSE Dashboard Stream, gRPC Client, and Async Kafka Producer and Consumer                                                                                                               |
+| **Public or Gateway Exposure**            | Yes through API Gateway                                                                                                                                                                          |
+| **Authentication & Authorization Policy** | Microsoft Entra ID JWT from [[system\|identity-provider]]. Requires `customer` or `admin` roles with ordering scopes. Backoffice dashboard also requires `admin` and catalog read scope.         |
+| **Owned Data Store(s)**                   | [[container\|order-database]] (relational, event-sourced history, and transactional outbox), [[container\|order-cache]] (distributed locks, idempotency markers, and dashboard cache)            |
+| **Key Resilience or Idempotency Pattern** | 1-hour `Request-Id` idempotency markers, buyer-scoped distributed write locks, per-user rate limits, and dead-letter routing on [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
 
 ## Contracts & Data Ownership
 
-Order API owns [[entity|buyer]], [[entity|order]], and [[entity|order-item]] in [[container|order-database]] and uses [[container|order-cache]] for checkout concurrency locks, idempotency markers, and short-lived dashboard caching.
+Order API owns [[entity|buyer]], [[entity|order]], and [[entity|order-item]] in [[container|order-database]]. It uses [[container|order-cache]] for checkout concurrency locks, idempotency markers, and short-lived dashboard caching.
 
 :::note
-Every new Order starts in `New` status with line totals locked to active Catalog prices (sale price when set, otherwise regular price). Later Catalog price edits never rewrite accepted Orders, and soft-deletion on failed basket cleanup preserves audit records without altering business status.
+Every new Order starts in `New` status with line totals locked to active Catalog prices (sale price when set, otherwise regular price). Later Catalog price edits never rewrite accepted Orders. Soft-deletion on failed basket cleanup keeps audit records and does not change business status.
 :::
 
 :::warning
-State-changing Order operations require an `Request-Id` idempotency header. Duplicate keys within the 1-hour idempotency window return `409 Conflict`. Callers should inspect existing Order status before generating a new idempotency key.
+State-changing Order operations require a `Request-Id` idempotency header. Duplicate keys within the 1-hour idempotency window return `409 Conflict`. Callers must inspect existing Order status before they generate a new idempotency key.
 :::
 
 <MessageTable format="all" limit={20} showChannels={true} />
@@ -176,7 +176,7 @@ State-changing Order operations require an `Request-Id` idempotency header. Dupl
 <Accordion title="Event Sourcing & Downstream Coordination">
 
 - **Order event stream:** Domain events append to an event stream in [[container|order-database]] to support chronological order history and time-travel summary views.
-- **Lifecycle separation:** Order API permits completing or cancelling an Order only from `New` status. Receiving [[command|DeleteBasketCompleteCommand]] never auto-completes an Order. [[command|DeleteBasketFailedCommand]] soft-deletes the Order without changing its business status.
+- **Lifecycle separation:** Order API permits Order completion or cancellation only from `New` status. When Order API receives [[command|DeleteBasketCompleteCommand]], it never auto-completes an Order. [[command|DeleteBasketFailedCommand]] soft-deletes the Order and does not change its business status.
 
 </Accordion>
 

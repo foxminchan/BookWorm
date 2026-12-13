@@ -1,5 +1,5 @@
 ---
-createdAt: 2026-11-28
+createdAt: 2026-12-12
 badges:
   - content: Architecture change
     backgroundColor: blue
@@ -9,18 +9,22 @@ badges:
     textColor: amber
 ---
 
-### 2026-11-28 — Book & Rating Failure Schema Alignment
+### 2026-12-12 — Confluent Avro and Schema Registry Migration
 
-- Updated `[[command|CreateBook]]`, `[[command|UpdateBook]]`, and `[[event|BookUpdatedRatingFailedIntegrationEvent]]` schemas to align required authoring properties and inherited `IntegrationEvent` fields in commit `94a255663`.
+- Switched asynchronous Kafka events from CloudEvents JSON to binary Confluent Avro (`application/avro`), native Kafka headers, and Confluent Schema Registry under `TopicName` subjects ([[adr|adr-bw-027-avro-schema-registry-centralized-contracts]]).
+
+### 2026-11-28 — Book and Rating Failure Schema Alignment
+
+- Commit `94a255663` updated the `[[command|CreateBook]]`, `[[command|UpdateBook]]`, and `[[event|BookUpdatedRatingFailedIntegrationEvent]]` schemas to align required author properties and inherited `IntegrationEvent` fields.
 
 ### 2026-11-23 — Rating Projection Idempotency Guard
 
-- Added Redis-backed integration event idempotency guards for `[[event|FeedbackCreatedIntegrationEvent]]` and `[[event|FeedbackDeletedIntegrationEvent]]` consumers in commit `9412e794d`.
+- Commit `9412e794d` added Redis-backed integration event idempotency guards for `[[event|FeedbackCreatedIntegrationEvent]]` and `[[event|FeedbackDeletedIntegrationEvent]]` consumers.
 
 ### 2026-11-22 — ETag OpenAPI Concurrency Support
 
-- Integrated the ETag OpenAPI transformer and conditional request headers across Catalog read endpoints in commit `27cb486eb`.
+- Commit `27cb486eb` added ETag OpenAPI concurrency metadata and conditional request headers across Catalog read endpoints.
 
 ### 2026-10-05 — Offloaded Vector Indexing to Catalog Ingestion
 
-- Separated asynchronous Qdrant vector indexing from `[[service|catalog-api]]` into `[[service|catalog-ingestion]]` in commit `ec6d56cb0`.
+- Commit `ec6d56cb0` moved asynchronous Qdrant vector indexing from `[[service|catalog-api]]` into `[[service|catalog-ingestion]]`.

@@ -25,45 +25,42 @@ decisionMakers:
 x-scope: "Whole system (Chat API, Rating API, MCP Tools)"
 ---
 
-| Field | Value |
-| :---- | :---- |
+| Field                  | Value                                                                                                                                                                                                                                                    |
+| :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                                                                                                                                                                 |
+| **Date**               | 2026-11-07                                                                                                                                                                                                                                               |
+| **Owners**             | [[team\|ai-capabilities-team]]                                                                                                                                                                                                                           |
+| **Affected Resources** | [[domain\|bookworm]], [[system\|chat-system]], [[system\|rating-system]], [[service\|chat-api]], [[service\|rating-api]], [[service\|mcp-server]], [[service\|presidio-api]]                                                                             |
+| **Related ADRs**       | [[adr\|adr-002-fail-closed-pii-middleware]], [[adr\|adr-005-govern-agent-tools-per-agent]], [[adr\|adr-004-read-only-governed-feedback-summarization]], [[adr\|adr-001-use-presidio-analyze-for-pii-detection]], [[adr\|adr-002-anonymize-detected-pii]] |
 
-    param($m)
-    $m.Value -replace "Proposed", "Accepted"
+## Context and Problem Statement
 
-| **Date** | 2026-11-07 |
-| **Owners** | [[team\|ai-capabilities-team]] |
-| **Affected Resources** | [[domain\|bookworm]], [[system\|chat-system]], [[system\|rating-system]], [[service\|chat-api]], [[service\|rating-api]], [[service\|mcp-server]], [[service\|presidio-api]] |
-| **Related ADRs** | [[adr\|adr-002-fail-closed-pii-middleware]], [[adr\|adr-005-govern-agent-tools-per-agent]], [[adr\|adr-004-read-only-governed-feedback-summarization]], [[adr\|adr-001-use-presidio-analyze-for-pii-detection]], [[adr\|adr-002-anonymize-detected-pii]] |
-
-## Context & Problem Statement
-
-[[service|chat-api]], [[service|rating-api]], and [[service|mcp-server]] process customer prompts and review text using foundation models and external tools. Relying solely on system prompts is not a security boundary, while re-implementing PII detection and tool authorization per agent invites drift and privilege leaks.
+[[service|chat-api]], [[service|rating-api]], and [[service|mcp-server]] process customer prompts and review text with foundation models and external tools. System prompts alone do not enforce a security boundary. If teams re-implement PII detection and tool authorization per agent, rules drift and privileges leak.
 
 ## Decision Drivers
 
-- **Defense in depth:** Enforce PII redaction, prompt-injection guardrails, and tool policies before and after model calls.
-- **Least privilege:** Grant each agent identity only the exact tools and scopes it requires.
-- **Explicit opt-in verification:** Require every AI path to declare and test its governance registration.
+- **Defense in depth:** Services enforce PII redaction, prompt-injection guardrails, and tool policies before and after model calls.
+- **Least privilege:** The platform grants each agent identity only the exact tools and scopes it requires.
+- **Explicit opt-in checks:** Every AI path declares and tests its governance registration.
 
 ## Options Considered
 
-| Option                                                           | Pros                                                                 | Cons                                                                   |
-| :--------------------------------------------------------------- | :------------------------------------------------------------------- | :--------------------------------------------------------------------- |
-| **Composable shared governance + per-agent policy declarations** | Consistent PII/guardrail reuse with strict per-agent least privilege | Adds middleware latency and requires per-path policy maintenance       |
-| **Prompt-only safety instructions**                              | Zero middleware overhead                                             | Vulnerable to prompt-injection bypass, and not an enforceable boundary |
-| **Custom per-agent safety code**                                 | Full local control                                                   | Duplicates Presidio/guardrail logic and drifts over time               |
-| **Implicit global package protection**                           | Fast initial wiring                                                  | Direct model calls or missed registrations silently bypass controls    |
+| Option                                                             | Pros                                                                      | Cons                                                                    |
+| :----------------------------------------------------------------- | :------------------------------------------------------------------------ | :---------------------------------------------------------------------- |
+| **Composable shared governance and per-agent policy declarations** | Consistent PII and guardrail reuse with strict per-agent least privilege. | Adds middleware latency and requires per-path policy maintenance.       |
+| **Prompt-only safety instructions**                                | Zero middleware overhead.                                                 | Vulnerable to prompt-injection bypass, and not an enforceable boundary. |
+| **Custom per-agent safety code**                                   | Full local control.                                                       | Duplicates Presidio and guardrail logic and drifts over time.           |
+| **Implicit global package protection**                             | Fast initial setup.                                                       | Direct model calls or missed registrations silently bypass controls.    |
 
-## Decision & Consequences
+## Decision and Consequences
 
-**Chosen Option:** Compose shared AI governance—[[service|presidio-api]] PII anonymization, input/output guardrails, and default-deny tool policies—explicitly on every enabled AI path across [[system|chat-system]], [[system|rating-system]], and [[system|mcp-tools]].
+**Chosen Option:** Compose shared AI governance—[[service|presidio-api]] PII anonymization, input and output guardrails, and default-deny tool policies—on every enabled AI path across [[system|chat-system]], [[system|rating-system]], and [[system|mcp-tools]].
 
-- **Positive:** Consistent privacy and safety enforcement without granting one agent another's tool permissions.
+- **Positive:** Consistent privacy and safety enforcement without shared tool permissions across agents.
 - **Negative:** Additional middleware hops add measurable latency to AI turns.
 
 ### Compliance Criteria
 
-- Every agent and AI workflow must register PII middleware, guardrail evaluation, and a default-deny tool policy.
+- Every agent and AI workflow must register PII middleware, guardrail checks, and a default-deny tool policy.
 - Agent tool allowlists must follow least privilege. For example, [[agent|qa-agent]] cannot access catalog tools, and [[agent|rating-agent]] keeps read-only permissions.
-- AI paths must fail closed when [[service|presidio-api]] or guardrail evaluation is unavailable.
+- AI paths must fail closed when [[service|presidio-api]] or guardrail checks are unavailable.

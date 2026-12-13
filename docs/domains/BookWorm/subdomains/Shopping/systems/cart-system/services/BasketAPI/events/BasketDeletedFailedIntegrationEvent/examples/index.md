@@ -4,7 +4,7 @@
 
 ## 1. Post-Checkout Basket Cleanup Failed
 
-When `IBasketRepository.DeleteBasketAsync` returns `false` (for example, the Redis key expired or was already removed), **Basket API** publishes `BasketDeletedFailedIntegrationEvent` so **Finance** triggers saga compensation.
+When `IBasketRepository.DeleteBasketAsync` returns `false` (for example, the Redis key expired or **Basket API** already deleted it), **Basket API** publishes `BasketDeletedFailedIntegrationEvent` so **Finance** triggers saga compensation.
 
 ### Payload details
 

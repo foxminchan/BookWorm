@@ -9,89 +9,91 @@ badges:
     textColor: blue
 ---
 
-BookWorm runs on an Azure Container Apps environment per resource group across `Development`, `Staging`, and `Production`. The platform boundary includes public ingress via a YARP API Gateway, a shared container registry, and shared telemetry infrastructure. It also provides identity-based integration with managed data, AI, and external messaging services.
+BookWorm runs on an Azure Container Apps environment per resource group across `Development`, `Staging`, and `Production`. The platform boundary includes public ingress through a YARP API Gateway, a shared container registry, and shared telemetry infrastructure. It also gives identity-based integration with managed data, AI, and external message services.
 
 ## Platform Topology and Ingress Boundaries
 
 <MermaidFileLoader file="mermaids/001-platform-overview-diagram-1.mmd" />
 
-## Component & Responsibility
+## Component and Responsibility
 
-| Component                        | Role                                                                                       | Protocol / Interface                    | Persistence / State                                                        | Notes                                                         |
-| :------------------------------- | :----------------------------------------------------------------------------------------- | :-------------------------------------- | :------------------------------------------------------------------------- | :------------------------------------------------------------ |
-| **Container Apps Environment**   | Managed `Consumption` runtime hosting all 16 application workloads and operational tooling | Internal & external HTTP/gRPC           | Stateless orchestration                                                    | Resource group-isolated                                       |
-| **API Gateway**                  | Sole public entry point for customer/staff frontends and capability APIs                   | External HTTPS (port `5000`)            | Stateless                                                                  | YARP reverse proxy. Proxies identity routes and enforces CORS |
-| **Quartz Dashboard**             | Administrative UI for scheduled job inspection and manual triggering                       | External HTTPS (port `8080`)            | Reads [[container\|scheduler-database]] via [[service\|scheduler-service]] | Protected by [[service\|oauth-api]] OIDC (`admin` role)       |
-| **Azure Container Registry**     | Stores .NET and Next.js container images                                                   | HTTPS (registry pull)                   | Container image artifacts                                                  | `Basic` SKU. Pulled via shared environment identity           |
-| **Environment Managed Identity** | Shared user-assigned identity for registry image pulls                                     | Azure RBAC (`AcrPull`)                  | Stateless identity                                                         | Bound to Container Apps Environment                           |
-| **Log Analytics Workspace**      | Centralized platform and application telemetry sink                                        | OTLP / Azure Monitor                    | 30 days (Dev/Staging), 90 days (Prod)                                      | Shared across all hosted workloads                            |
-| **Application Insights**         | Application-level APM, distributed tracing, and exception telemetry                        | `APPLICATIONINSIGHTS_CONNECTION_STRING` | Backed by Log Analytics Workspace                                          | Provisioned in publish mode and referenced by .NET services   |
-| **Aspire Dashboard**             | Live OpenTelemetry logs, distributed traces, and metrics console                           | Managed Container Apps component        | Ephemeral live stream                                                      | Provisioned per environment                                   |
+| Component                        | Role                                                                                | Protocol or Interface                   | Persistence or State                                                           | Notes                                                         |
+| :------------------------------- | :---------------------------------------------------------------------------------- | :-------------------------------------- | :----------------------------------------------------------------------------- | :------------------------------------------------------------ |
+| **Container Apps Environment**   | Managed `Consumption` runtime that hosts all 16 application workloads and ops tools | Internal and external HTTP or gRPC      | Stateless orchestration                                                        | Resource group-isolated                                       |
+| **API Gateway**                  | Sole public entry point for customer and staff frontends and capability APIs        | External HTTPS (port `5000`)            | Stateless                                                                      | YARP reverse proxy. Proxies identity routes and enforces CORS |
+| **Quartz Dashboard**             | Administrative UI for scheduled job inspection and manual trigger                   | External HTTPS (port `8080`)            | Reads [[container\|scheduler-database]] through [[service\|scheduler-service]] | Protected by [[service\|oauth-api]] OIDC (`admin` role)       |
+| **Azure Container Registry**     | Stores .NET and Next.js container images                                            | HTTPS (registry pull)                   | Container image artifacts                                                      | `Basic` SKU. Pulled with shared environment identity          |
+| **Environment Managed Identity** | Shared user-assigned identity for registry image pulls                              | Azure RBAC (`AcrPull`)                  | Stateless identity                                                             | Bound to Container Apps Environment                           |
+| **Log Analytics Workspace**      | Centralized platform and application telemetry sink                                 | OTLP or Azure Monitor                   | 30 days (Dev and Staging), 90 days (Prod)                                      | Shared across all hosted workloads                            |
+| **Application Insights**         | Application-level APM, distributed traces, and exception telemetry                  | `APPLICATIONINSIGHTS_CONNECTION_STRING` | Backed by Log Analytics Workspace                                              | Provisioned in publish mode and referenced by .NET services   |
+| **Aspire Dashboard**             | Live OpenTelemetry logs, distributed traces, and metrics console                    | Managed Container Apps component        | Ephemeral live stream                                                          | Provisioned per environment                                   |
 
-## Configuration & Operational Defaults
+## Configuration and Operational Defaults
 
-### Network & Ingress Boundary
+### Network and Ingress Boundary
 
 - **Public gateway entry:** External HTTPS traffic enters through the API Gateway.
-- **Internal service addressing:** All internal apps communicate over environment-internal HTTPS without public exposure.
+- **Internal service addresses:** All internal apps communicate over environment-internal HTTPS without public exposure.
 - **CORS policy:** Every routed backend API permits `GET`, `POST`, `PUT`, `PATCH`, and `DELETE` with credentials from the gateway browser origin.
 - **Internal-only workloads:** Frontends (Storefront, Commerce, Backoffice), capability APIs (Catalog, Basket, Ordering, Rating, Chat), and MCP Tools (which accepts gateway origin CORS) have no public ingress. Background workers (Catalog Ingestion, Finance, Notification, Scheduler) and privacy sidecars (Presidio Analyzer and Anonymizer on HTTP port `3000`) also have no public ingress.
 
 ### API Gateway Route Map
 
-Backend routes match in registration order. The Storefront catch-all route carries the lowest routing priority.
+Backend routes match in registration order. The Storefront catch-all route carries the lowest route priority.
 
-| Route pattern                                                | Destination              | Routing behavior                                                |
-| :----------------------------------------------------------- | :----------------------- | :-------------------------------------------------------------- |
-| `/chatting/{**remainder}`                                    | [[service\|chat-api]]    | Strips `/chatting` prefix. Preserves host and forwarded headers |
-| `/rating/{**remainder}`                                      | [[service\|rating-api]]  | Strips `/rating` prefix. Preserves host and forwarded headers   |
-| `/ordering/{**remainder}`                                    | [[service\|order-api]]   | Strips `/ordering` prefix. Preserves host and forwarded headers |
-| `/basket/{**remainder}`                                      | [[service\|basket-api]]  | Strips `/basket` prefix. Preserves host and forwarded headers   |
-| `/catalog/{**remainder}`                                     | [[service\|catalog-api]] | Strips `/catalog` prefix. Preserves host and forwarded headers  |
-| `/entra/{**remainder}`                                       | [[service\|oauth-api]]   | Strips `/entra` prefix. Forwards to external identity provider  |
-| `/backoffice/{**remainder}`                                  | Backoffice               | Routes staff administration microfrontend                       |
-| `/basket`, `/checkout/*`, `/account/*`, `/commerce-assets/*` | Commerce                 | Routes customer checkout and account microfrontend              |
-| `/{**remainder}`                                             | Storefront               | Catch-all storefront microfrontend (lowest priority)            |
+| Route pattern                                                | Destination              | Route behavior                                                 |
+| :----------------------------------------------------------- | :----------------------- | :------------------------------------------------------------- |
+| `/chatting/{**remainder}`                                    | [[service\|chat-api]]    | Strips `/chatting` prefix. Keeps host and forwarded headers    |
+| `/rating/{**remainder}`                                      | [[service\|rating-api]]  | Strips `/rating` prefix. Keeps host and forwarded headers      |
+| `/ordering/{**remainder}`                                    | [[service\|order-api]]   | Strips `/ordering` prefix. Keeps host and forwarded headers    |
+| `/basket/{**remainder}`                                      | [[service\|basket-api]]  | Strips `/basket` prefix. Keeps host and forwarded headers      |
+| `/catalog/{**remainder}`                                     | [[service\|catalog-api]] | Strips `/catalog` prefix. Keeps host and forwarded headers     |
+| `/entra/{**remainder}`                                       | [[service\|oauth-api]]   | Strips `/entra` prefix. Forwards to external identity provider |
+| `/backoffice/{**remainder}`                                  | Backoffice               | Routes staff administration microfrontend                      |
+| `/basket`, `/checkout/*`, `/account/*`, `/commerce-assets/*` | Commerce                 | Routes customer checkout and account microfrontend             |
+| `/{**remainder}`                                             | Storefront               | Catch-all storefront microfrontend (lowest priority)           |
 
 <AccordionGroup>
-	<Accordion title="Deployment Targeting & External Parameters">
+	<Accordion title="Deployment Targets and External Parameters">
 
 Resource names use deterministic per-resource-group tokens. Deploy each environment (`Development`, `Staging`, `Production`) to a dedicated resource group to keep resource names isolated.
 
-| Parameter                      | Purpose                                                    | Default / notes                      |
-| :----------------------------- | :--------------------------------------------------------- | :----------------------------------- |
-| **Subscription & Tenant**      | Target Azure subscription and Microsoft Entra ID tenant    | Required                             |
-| **Region & Resource Group**    | Target Azure region and environment resource group         | Defaults to `southeastasia` in CI/CD |
-| **Kafka Broker Connection**    | External Kafka cluster connection                          | Required in Azure deployments        |
-| **Vector Database Connection** | External Qdrant Cloud connection                           | Required in Azure deployments        |
-| **SMTP Endpoint & Port**       | External email relay endpoint                              | Defaults to SendGrid on port `587`   |
-| **SMTP Credentials & Sender**  | Relay username, password, sender address, and display name | Password and sender address required |
+| Parameter                       | Purpose                                                    | Default or notes                     |
+| :------------------------------ | :--------------------------------------------------------- | :----------------------------------- |
+| **Subscription and Tenant**     | Target Azure subscription and Microsoft Entra ID tenant    | Required                             |
+| **Region and Resource Group**   | Target Azure region and environment resource group         | Defaults to `southeastasia` in CI/CD |
+| **Kafka Broker Connection**     | External Kafka cluster connection                          | Required in Azure deployments        |
+| **Vector Database Connection**  | External Qdrant Cloud connection                           | Required in Azure deployments        |
+| **SMTP Endpoint and Port**      | External email relay endpoint                              | Defaults to SendGrid on port `587`   |
+| **SMTP Credentials and Sender** | Relay username, password, sender address, and display name | Password and sender address required |
 
 </Accordion>
-    <Accordion title="Local Run Mode vs. Azure Publish Mode">
+    <Accordion title="Local Run Mode and Azure Publish Mode">
 
 | Concern                    | Local Run Mode                                                                                 | Azure Publish Mode                           |
 | :------------------------- | :--------------------------------------------------------------------------------------------- | :------------------------------------------- |
 | **Data stores**            | Local containers and emulators (PostgreSQL, Redis, Cosmos DB, Azurite, Durable Task Scheduler) | Azure-managed services                       |
 | **Kafka and Qdrant**       | Local containers with Kafka UI                                                                 | External managed providers                   |
 | **Email**                  | Mailpit container (SMTP port `587`)                                                            | SendGrid SMTP relay                          |
-| **Developer tooling**      | Scalar API explorer and MCP inspector                                                          | Not provisioned                              |
-| **Entra Agent Identities** | Not provisioned                                                                                | Provisioned via Microsoft Graph              |
+| **Developer tools**        | Scalar API explorer and MCP inspector                                                          | Not provisioned                              |
+| **Entra Agent Identities** | Not provisioned                                                                                | Provisioned through Microsoft Graph          |
 | **Application Insights**   | Not provisioned (telemetry sent to Aspire Dashboard)                                           | Provisioned and referenced by .NET workloads |
 
 </Accordion>
 </AccordionGroup>
 
-## Guardrails & Constraints
+## Guardrails and Constraints
 
 <Admonition type="warning" title="Restrict Quartz Dashboard Ingress Before Production">
 	Quartz Dashboard is the second externally reachable workload alongside the API Gateway. Restrict
-	its public network ingress before serving Production traffic. See
+	its public network ingress before you serve Production traffic. Read
 	[[doc|operational/004-security-hardening-checklist]].
 </Admonition>
 
 <Admonition type="info" title="Commerce /basket Route Precedence">
-	The exact Commerce path `/basket` overlaps with the backend `/basket/{**remainder}` API prefix. Exact microfrontend routes take precedence so the Commerce page serves bare `/basket` requests while `/basket/...` API calls still route to [[service|basket-api]].
+	The exact Commerce path `/basket` overlaps with the backend `/basket/{**remainder}` API prefix.
+	Exact microfrontend routes take precedence so the Commerce page serves bare `/basket` requests
+	while `/basket/...` API calls still route to [[service|basket-api]].
 </Admonition>
 
 ## Related Documentation
@@ -99,7 +101,7 @@ Resource names use deterministic per-resource-group tokens. Deploy each environm
 - [[doc|platform/002-compute-and-container-apps]] — Inventory of all 16 application Container Apps and Quartz Dashboard.
 - [[doc|platform/003-data-ai-and-messaging-resources]] — Environment-tier SKUs and datastore ownership.
 - [[doc|platform/004-identity-and-rbac-matrix]] — Entra ID applications, scopes, Agent Identities, and Managed Identity roles.
-- [[doc|operational/001-azure-deployment-guide]] — Provisioning procedure.
+- [[doc|operational/001-azure-deployment-guide]] — Provision procedure.
 
 <NodeGraph id="bookworm" version="1.0.0" type="domain" mode="simple" maxHeight="30" />
 

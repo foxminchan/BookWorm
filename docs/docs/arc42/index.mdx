@@ -9,27 +9,27 @@ badges:
     textColor: blue
 ---
 
-Use this page to navigate BookWorm's architecture and find the view that answers your question. BookWorm organizes around six business capabilities, a customer and staff edge, and a shared technical foundation. The chapters describe their boundaries, interactions, deployment, and quality requirements.
+Use this page to navigate BookWorm's architecture and find the view that answers your question. BookWorm has six business capabilities, a customer and staff edge, and a shared technical foundation. The chapters describe their boundaries, interactions, deployment, and quality requirements.
 
 :::tip
-For a visual orientation to the system boundary and its internal building blocks, start with the [[doc|arc42/00-c4-overview]].
+For a visual orientation to the system boundary and its internal parts, start with the [[doc|arc42/00-c4-overview]].
 :::
 
 ## Architectural orientation
 
-BookWorm groups business rules and authoritative data by capability rather than by technical layer. Capabilities collaborate through explicit interfaces and events, keeping ownership visible while allowing independently owned parts to evolve.
+BookWorm groups business rules and authoritative data by capability instead of by technical layer. Capabilities work together through explicit interfaces and events. This keeps ownership clear and lets independently owned parts evolve.
 
-The view below summarizes the capability boundaries and selected interactions. Use the context, building-block, runtime, and deployment chapters for the corresponding details.
+The view below summarizes the capability boundaries and selected interactions. Use the context, building-block, runtime, and deployment chapters for the details.
 
 <MermaidFileLoader file="mermaids/arc42-diagram-1.mmd" />
 
-| Boundary rule                               | Architectural consequence                                                                                                                 |
-| :------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| **Capability-owned state**                  | Each business capability is authoritative for its records. Other capabilities use its contracts instead of accessing its stores directly. |
-| **Explicit integration**                    | Synchronous calls serve interactions that need an immediate result. Asynchronous events coordinate work that can complete later.          |
-| **Separate business and delivery outcomes** | Order status belongs to Ordering. A failed job or email attempt does not, by itself, reverse an accepted order.                           |
-| **Derived data can lag**                    | Search indexes and rating summaries are projections of authoritative data, so updates may become visible after the source change.         |
-| **Read-only conversational assistance**     | Discovery and chat can use catalog and review information, but do not change baskets or orders.                                           |
+| Boundary rule                               | Architectural consequence                                                                                                     |
+| :------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------- |
+| **Capability-owned state**                  | Each business capability is authoritative for its records. Other capabilities use its contracts and do not access its stores. |
+| **Explicit integration**                    | Synchronous calls serve interactions that need an immediate result. Asynchronous events coordinate work that completes later. |
+| **Separate business and delivery outcomes** | Order status belongs to Ordering. A failed job or email attempt does not, by itself, reverse an accepted order.               |
+| **Derived data can lag**                    | Search indexes and rating summaries are projections of authoritative data, so updates can appear after the source change.     |
+| **Read-only conversational assistance**     | Discovery and chat can use catalog and review information, but they do not change baskets or orders.                          |
 
 The prioritized goals in [[doc|arc42/01-introduction-and-goals/003-quality-goals]], the solution strategy in [[doc|arc42/04-solution-strategy]], and the runtime scenarios in [[doc|arc42/06-runtime-view]] reflect these rules.
 

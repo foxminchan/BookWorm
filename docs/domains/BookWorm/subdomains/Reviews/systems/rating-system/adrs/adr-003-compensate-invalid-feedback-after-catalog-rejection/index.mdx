@@ -2,7 +2,7 @@
 id: adr-003-compensate-invalid-feedback-after-catalog-rejection
 name: "ADR-003: Compensate feedback rejected by Catalog"
 version: 1.0.0
-summary: Rating removes feedback when Catalog reports that a feedback-created event referenced a missing book, and treats repeated compensation signals as idempotent no-ops.
+summary: Rating deletes feedback when Catalog tells Rating that a feedback-created event referenced an absent book, and treats repeated compensation notices as idempotent no-ops.
 status: accepted
 date: 2026-10-25
 owners:
@@ -28,47 +28,47 @@ badges:
     textColor: green
 ---
 
-## 1. Context & Problem
+## 1. Context and Problem
 
-Every [[entity|feedback]] entry references a [[entity|book]] owned by Catalog. [[domain|reviews]] and Catalog maintain separate data stores and communicate asynchronously. Therefore, no shared database check or distributed transaction guarantees that a referenced book exists when a customer creates feedback.
+Every [[entity|feedback]] entry references a [[entity|book]] owned by Catalog. [[domain|reviews]] and Catalog maintain separate data stores and communicate asynchronously. Because of this, no shared database check or distributed transaction guarantees that a referenced book exists when a customer creates feedback.
 
-Catalog can receive a newly created feedback notice for a book it cannot find. Leaving that feedback stored in Reviews would retain orphaned data that can never appear in Catalog's rating summary.
+Catalog can receive a newly created feedback notice for a book it cannot find. If Reviews keeps that feedback, it retains orphaned data that can never appear in Catalog's rating summary.
 
 ## 2. Business Value
 
-- **Clean, accurate data:** Reviews does not retain orphaned feedback for nonexistent books indefinitely.
+- **Clean, accurate data:** Reviews does not retain orphaned feedback for nonexistent books.
 - **Resilient asynchronous design:** Both domains preserve full independence without brittle cross-system locks or distributed transactions.
-- **Targeted, safe recovery:** Cleanup is tightly scoped to the exact rejected feedback record, preventing accidental removal of valid customer reviews.
-- **Retry resilience:** The service handles repeated rejection notices harmlessly, avoiding error loops or dead-letter noise.
+- **Targeted, safe recovery:** Cleanup targets only the exact rejected feedback record. This prevents accidental removal of valid customer reviews.
+- **Retry resilience:** The service handles repeated rejection notices safely without error loops or dead-letter noise.
 
 ## 3. How It Works
 
 When Catalog rejects a newly created feedback notice because the referenced book does not exist, a targeted compensation flow cleans up the invalid record:
 
-1. **Catalog signals the missing book:** Catalog cannot apply the rating update, so it sends a specific failure notice identifying the rejected feedback entry.
-2. **Reviews removes only that record:** The Rating service looks up the specific feedback record using the identifier in the notice and deletes it.
-3. **Repeated notices are harmless:** If the service already removed that feedback entry, it finishes without modifying any other feedback for the same book or reviewer. It also avoids endless retries.
-4. **Strictly scoped to missing books:** This cleanup runs only for missing-book rejections on newly created feedback—not for temporary outages, network glitches, or other processing errors.
+1. **Catalog notifies Rating of the absent book:** Catalog cannot apply the rating update, so it sends a specific failure notice that identifies the rejected feedback entry.
+2. **Reviews deletes only that record:** The Rating service looks up the specific feedback record with the identifier in the notice and deletes it.
+3. **Repeated notices are harmless:** If the service already deleted that feedback entry, it finishes without changes to any other feedback for the same book or reviewer. It also avoids endless retries.
+4. **Scoped to absent books:** This cleanup runs only for absent-book rejections on newly created feedback, not for temporary outages, network glitches, or other errors.
 
-## 4. Trade-offs & Lessons Learned
+## 4. Trade-offs and Lessons Learned
 
-- **Temporary inconsistency window:** A feedback record referencing a missing book can exist briefly in Reviews. It remains until Catalog processes the creation notice and sends back the rejection signal.
-- **Operational distinction required:** Support and operations teams must distinguish automated missing-book compensation from customer- or administrator-initiated deletions when auditing feedback history.
-- **Correlation is essential for diagnostics:** Investigating why a review disappeared requires tracing the original creation notice, Catalog's rejection notice, and the targeted feedback identifier together.
-- **Narrow scope prevents data loss:** Limiting compensation strictly to missing-book rejections ensures valid customer feedback is never deleted due to transient consumer or infrastructure failures.
+- **Temporary inconsistency window:** A feedback record that references an absent book can exist briefly in Reviews. It remains until Catalog processes the creation notice and sends back the rejection notice.
+- **Operational distinction required:** Support and operations teams must distinguish automated absent-book compensation from customer or administrator deletions when they audit feedback history.
+- **Correlation is essential for diagnostics:** Investigation of a disappeared review requires trace correlation across the original creation notice, Catalog's rejection notice, and the targeted feedback identifier.
+- **Narrow scope prevents data loss:** Compensation runs only for absent-book rejections. Transient consumer or infrastructure failures never cause the service to delete valid customer feedback.
 
 ### Alternatives Considered
 
-- **Share a database or enforce a cross-system foreign key:** Rejected because it would couple Reviews persistence to Catalog storage and violate independent domain boundaries.
-- **Keep the invalid feedback and retry the projection forever:** Rejected because repeated retries cannot make a nonexistent book appear, leaving unprojectable data indefinitely.
-- **Delete feedback for any Catalog processing error:** Rejected because treating every error as a business rejection could delete legitimate customer reviews during a transient outage.
+- **Share a database or enforce a cross-system foreign key:** Rejected because it would link Reviews persistence to Catalog storage and break independent domain boundaries.
+- **Keep the invalid feedback and retry the projection forever:** Rejected because repeated retries cannot make a nonexistent book appear, which leaves unprojectable data indefinitely.
+- **Delete feedback for any Catalog error:** Rejected because treatment of every error as a business rejection could delete valid customer reviews during a transient outage.
 
 ## 5. Technical Reference
 
-- **Triggering flow:** [[service|rating-api]] emits [[event|FeedbackCreatedIntegrationEvent]] on `bookworm.{env}.rating.feedback-create`.
-- **Compensation event & channel:** Catalog publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] on `bookworm.{env}.catalog.book-update-rating-failed` when the referenced book is missing.
+- **Trigger flow:** [[service|rating-api]] publishes [[event|FeedbackCreatedIntegrationEvent]] on `bookworm.{env}.rating.feedback-create`.
+- **Compensation event and channel:** Catalog publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] on `bookworm.{env}.catalog.book-update-rating-failed` when the referenced book is absent.
 - **Consumer behavior in `rating-api`:**
-  - Extracts `feedbackId` from `BookUpdatedRatingFailedIntegrationEvent` and deletes only that matching `Feedback` record.
+  - Extracts `feedbackId` from `BookUpdatedRatingFailedIntegrationEvent` and deletes only that `Feedback` record.
   - **Idempotency:** If the record for `feedbackId` is already absent, the handler completes as an idempotent no-op. It does not modify other records for the same book or reviewer or trigger endless retries.
-  - **Scope guard:** Strictly limited to missing-book rejection of a created-feedback event. Other delivery, validation, or transient Catalog failures use separate error-handling paths.
+  - **Scope guard:** Strictly limited to absent-book rejection of a created-feedback event. Other delivery, validation, or transient Catalog failures use separate error paths.
 - **Diagnostic correlation:** Correlate `FeedbackCreatedIntegrationEvent`, `BookUpdatedRatingFailedIntegrationEvent`, and `feedbackId` across logs and traces.

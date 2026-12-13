@@ -1,7 +1,7 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"title": "UpdateAuthor",
-	"description": "Payload for updating a author.",
+	"description": "Payload for updating an author.",
 	"type": "object",
 	"additionalProperties": false,
 	"required": ["id", "name"],

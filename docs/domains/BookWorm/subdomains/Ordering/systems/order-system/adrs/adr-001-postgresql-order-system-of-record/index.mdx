@@ -24,46 +24,46 @@ badges:
 
 ## 1. Context & Problem
 
-The Ordering system manages two distinct kinds of information. First, it stores permanent business records: customer profiles, accepted orders, purchased line items, and order history. Second, it stores short-lived operational data: temporary checkout locks, repeat-request markers, and cached responses. It also produces read-optimized summaries that can be rebuilt or lag slightly behind live updates.
+The Ordering system manages two distinct kinds of data. First, it stores permanent business records: customer profiles, accepted orders, purchased line items, and order history. Second, it stores short-lived operational data: temporary checkout locks, repeat-request markers, and cached responses. It also produces read-optimized summaries that can rebuild or lag slightly behind live updates.
 
-Without an explicit boundary between permanent records and temporary or derived data, teams risk treating a cache or summary view as the official truth. If operations clear temporary storage or a summary view lags, customer orders or their status could appear lost or inconsistent.
+Without an explicit boundary between permanent records and temporary or derived data, teams risk treating a cache or summary view as official truth. If operations clear temporary storage or a summary view lags, customer orders or their status can appear lost or inconsistent.
 
 ## 2. Business Value
 
-- **Financial and audit reliability:** Accepted customer purchases and buyer profiles live in durable storage, ensuring business records survive temporary cache restarts or operational resets.
-- **Single source of truth:** Customer service, downstream workflows, and reporting always have one authoritative place to verify an order's real status.
-- **Clear service ownership:** Ordering maintains its own dedicated data boundary, preventing schema changes or outages in other domains from corrupting order records.
-- **Predictable operations:** Operations teams know exactly which store requires strict backup, availability, and recovery guarantees versus which store is safe to flush or rebuild.
+- **Financial and audit reliability:** Accepted customer purchases and buyer profiles live in durable storage, so business records survive temporary cache restarts or operational resets.
+- **Single source of truth:** Customer service, downstream workflows, and reports always have one authoritative place to check an order's real status.
+- **Clear service ownership:** Ordering keeps its own dedicated data boundary, so schema changes or outages in other domains never corrupt order records.
+- **Predictable operations:** Operations teams know which store needs strict backup, availability, and recovery guarantees, and which store is safe to flush or rebuild.
 
 ## 3. How It Works
 
-BookWorm designates [[container|order-database]] as the single authoritative system of record for Ordering. It stores buyer profiles, accepted orders, purchase-time item snapshots, order history, and outbound messaging records. Whenever the business confirms an order's status or retrieves a purchase record, the authoritative order record is the final authority.
+BookWorm designates [[container|order-database]] as the single authoritative system of record for Ordering. It stores buyer profiles, accepted orders, purchase-time item snapshots, order history, and outbound messaging records. Whenever the business checks an order's status or gets a purchase record, the authoritative order record is the final authority.
 
-Meanwhile, [[container|order-cache]] serves strictly as non-authoritative support infrastructure. It holds temporary buyer-level locks during order creation, short-lived markers to spot duplicate requests, and cached responses to speed up reads. Losing or clearing the cache never deletes a persisted order or buyer profile.
+Meanwhile, [[container|order-cache]] serves strictly as non-authoritative support infrastructure. It holds temporary buyer-level locks when Ordering creates an order, short-lived markers to spot duplicate requests, and cached responses to speed up reads. If operators lose or clear the cache, that action never deletes a saved order or buyer profile.
 
-Read-optimized summaries are likewise treated as secondary views derived from the permanent records. Because they may update slightly after an order changes or be rebuilt from scratch, they are never allowed to override the authoritative order state.
+Read-optimized summaries are secondary views derived from the permanent records. Because they can update slightly after an order changes or rebuild from scratch, they can never override the authoritative order state.
 
 ## 4. Trade-offs & Lessons Learned
 
 ### Alternatives Considered
 
-- **Treat the cache as the Order system of record:** Rejected. Placing accepted purchase data in transient coordination storage ties order durability to cache memory and availability.
-- **Use read projections as the authoritative status source:** Rejected because derived summaries update asynchronously and could briefly report outdated status during high load or rebuilds.
-- **Share another system's database:** Rejected because coupling Ordering persistence to another domain's storage blurs data ownership and complicates independent releases.
+- **Treat the cache as the Order system of record:** Rejected. If accepted purchase data lives in transient coordination storage, order durability depends on cache memory and availability.
+- **Use read projections as the authoritative status source:** Rejected because derived summaries update asynchronously and can briefly report outdated status under high load or rebuilds.
+- **Share another system's database:** Rejected because shared storage couples Ordering persistence to another domain, blurs data ownership, and complicates releases.
 
 ### Operational Trade-offs & Risks
 
 - **Database availability dependency:** Ordering cannot create or read authoritative buyer and order data if the primary relational database is unavailable or its schema is incompatible.
 - **Cache is still operationally important:** Even though [[container|order-cache]] does not own order data, an outage there disrupts concurrency locks and repeat-request detection.
-- **Non-atomic duplicate detection:** Repeat-request markers are temporary safeguards rather than an exact-once guarantee. A marker can outlive a failed attempt, and cache loss removes duplicate detection during that expiration window.
+- **Non-atomic duplicate detection:** Repeat-request markers are temporary safeguards rather than an exact-once guarantee. A marker can outlive a failed try, and cache loss clears duplicate detection during that expiration window.
 - **Projection freshness discipline:** Consumers and dashboards must remember that derived read summaries can lag behind the authoritative order record.
 
 ## 5. Technical Reference
 
 - **Authoritative store:** [[container|order-database]] (PostgreSQL) owned by Ordering.
-  - **EF Core:** Persists Buyer profiles, accepted Orders, purchase-time Order Items, and the authoritative `Order` aggregate for current business status.
-  - **Marten:** Stores Order event streams and maintains derived read projections. Do not confuse projection freshness and rebuild behavior with the EF Core `Order` aggregate status or snapshot.
-  - **Wolverine:** Persists durable message envelopes against the Ordering database.
-- **Non-authoritative coordination & cache:** [[container|order-cache]] (Redis).
+  - **EF Core:** Saves Buyer profiles, accepted Orders, purchase-time Order Items, and the authoritative `Order` aggregate for current business status.
+  - **Marten:** Stores Order event streams and keeps derived read projections. Do not confuse projection freshness and rebuild behavior with the EF Core `Order` aggregate status or snapshot.
+  - **Wolverine:** Saves durable message envelopes against the Ordering database.
+- **Non-authoritative coordination and cache:** [[container|order-cache]] (Redis).
   - Supports Buyer-scoped Order creation locks, idempotency markers (subject to configured expiration), and cached responses.
-  - Redis loss can remove duplicate-request detection during the expiration period and affect lock acquisition. An idempotency marker may outlive a failed request, but Redis loss never removes persisted Orders or Buyer profiles.
+  - Redis loss can clear duplicate-request detection during the expiration period and affect lock acquisition. An idempotency marker can outlive a failed request, but Redis loss never deletes saved Orders or Buyer profiles.

@@ -10,19 +10,20 @@ badges:
     textColor: orange
 ---
 
-## Trigger / Symptom & Blast Radius
+## Trigger, Symptom, and Blast Radius
 
-A book's `average_rating` or `total_reviews` in [[service|catalog-api]] disagrees with [[service|rating-api]], or [[event|BookUpdatedRatingFailedIntegrationEvent]] appears on [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]. [[service|rating-api]] owns authoritative [[entity|feedback]] documents in [[container|rating-database]], while [[service|catalog-api]] maintains only a derived summary in [[container|catalog-database]].
+A book's `average_rating` or `total_reviews` in [[service|catalog-api]] disagrees with [[service|rating-api]], or [[event|BookUpdatedRatingFailedIntegrationEvent]] appears on [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]. [[service|rating-api]] owns authoritative [[entity|feedback]] documents in [[container|rating-database]], and [[service|catalog-api]] maintains only a derived summary in [[container|catalog-database]].
 
 <Admonition type="danger">
 	Never invent or hand-edit `average_rating` or `total_reviews` in [[container|catalog-database]]
-	without deriving the exact aggregate from [[container|rating-database]]. Replaying already-applied
-	rating events after the 24-hour idempotency window expires will double-count ratings.
+	unless you derive the exact aggregate from [[container|rating-database]]. If you replay applied
+	rating events after the 24-hour idempotency window expires, [[service|catalog-api]] will
+	double-count ratings.
 </Admonition>
 
 ## Pre-Flight Check
 
-Compare Catalog's derived summary in [[container|catalog-database]] against the authoritative aggregate in [[container|rating-database]] (`ratingdb` / `feedbacks`):
+Compare Catalog's derived summary in [[container|catalog-database]] against the authoritative aggregate in [[container|rating-database]] (`ratingdb` and `feedbacks`):
 
 ```sql
 SELECT id, name, average_rating, total_reviews, is_deleted FROM books WHERE id = '<BOOK_ID>';
@@ -37,7 +38,7 @@ SELECT COUNT(1) AS total_reviews, AVG(c.rating) AS average_rating FROM c WHERE c
 <Steps>
 <Step title="Check for missing-book compensation events">
 
-Inspect [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]] for [[event|BookUpdatedRatingFailedIntegrationEvent]]. If present, [[service|catalog-api]] could not find `<BOOK_ID>` and emitted the compensation event so [[service|rating-api]] deletes the orphaned feedback document.
+Inspect [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]] for [[event|BookUpdatedRatingFailedIntegrationEvent]]. If present, [[service|catalog-api]] could not find `<BOOK_ID>` and published the compensation event so [[service|rating-api]] deletes the orphaned feedback document.
 
 </Step>
 <Step title="Inspect Kafka consumer lag and dead-letter queues">
@@ -51,16 +52,16 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 </Step>
 <Step title="Recover without double-counting">
 
-**Unprocessed DLQ messages:** Fix the underlying database or handler fault first, then replay only unapplied messages from [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]].
+**Unprocessed DLQ messages:** Fix the underlying database or handler fault first. Then replay only unapplied messages from [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]].
 
-**Checked multi-event delta drift:** Execute an approved reconciliation setting `average_rating` and `total_reviews` directly from the authoritative [[container|rating-database]] aggregate, then evict `book:<BOOK_ID>` from [[container|catalog-cache]].
+**Checked multi-event delta drift:** Run an approved reconciliation that sets `average_rating` and `total_reviews` directly from the authoritative [[container|rating-database]] aggregate. Then evict `book:<BOOK_ID>` from [[container|catalog-cache]].
 
 </Step>
 </Steps>
 
 ## Verification
 
-Query [[service|catalog-api]] and check `averageRating` and `totalReviews` match [[container|rating-database]]:
+Query [[service|catalog-api]] and check that `averageRating` and `totalReviews` match [[container|rating-database]]:
 
 ```bash
 curl -sS "https://<GATEWAY_HOST>/catalog/api/v1/books/<BOOK_ID>" | jq '{id, averageRating, totalReviews}'
@@ -76,9 +77,9 @@ Expected output:
 }
 ```
 
-## Rollback / Escalation
+## Rollback and Escalation
 
-- **Rollback:** Re-run the authoritative reconciliation query from [[container|rating-database]] and evict `book:<BOOK_ID>` in [[container|catalog-cache]] if a manual correction used wrong values.
+- **Rollback:** If a manual correction used wrong values, run the authoritative reconciliation query from [[container|rating-database]] again and evict `book:<BOOK_ID>` in [[container|catalog-cache]].
 - **Escalation:** Escalate persistent projection or compensation failures to [[team|catalog-experience-team]] with `<BOOK_ID>` and event IDs.
 
 <AccordionGroup>
@@ -86,9 +87,9 @@ Expected output:
 
 | Symptom                                                                    | Cause                                                     | Fix                                                                                 |
 | :------------------------------------------------------------------------- | :-------------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| [[container\|catalog-database]] matches Cosmos DB, API returns old numbers | Stale entry in [[container\|catalog-cache]]               | Evict `book:<BOOK_ID>` using the stale cache runbook                                |
+| [[container\|catalog-database]] matches Cosmos DB, API returns old numbers | Stale entry in [[container\|catalog-cache]]               | Evict `book:<BOOK_ID>` with the stale cache runbook                                 |
 | `total_reviews` higher than Cosmos DB count                                | Duplicate event replayed after 24-hour idempotency expiry | Reconcile directly from [[container\|rating-database]] and evict cache              |
-| Messages accumulating in Catalog DLQ                                       | Transient DB or handler error exhausted retries           | Fix dependency in [[service\|catalog-api]] logs, then replay unapplied DLQ messages |
+| Messages pile up in Catalog DLQ                                            | Transient DB or handler error exhausted retries           | Fix dependency in [[service\|catalog-api]] logs, then replay unapplied DLQ messages |
 
 </Accordion>
 </AccordionGroup>

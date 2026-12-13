@@ -9,17 +9,17 @@ badges:
     textColor: teal
 ---
 
-## When to Use & Blast Radius
+## When to Use and Blast Radius
 
 Use this guide when an Azure Monitor alert fires or latency degrades. It also helps correlate traces and logs across **API Gateway**, backend services, **Message Broker** consumers, and AI pipelines. Every command in this runbook runs in read-only mode and is safe against `Production`.
 
-### Telemetry and Alerting Surface
+### Telemetry and Alert Surface
 
 <MermaidFileLoader file="mermaids/002-observability-and-diagnostics-diagram-1.mmd" />
 
 ## Pre-Flight Check
 
-Check your Azure CLI context and retrieve the Log Analytics workspace ID before running queries:
+Before you run queries, check your Azure CLI context and get the Log Analytics workspace ID:
 
 ```bash
 az account set --subscription "<SUBSCRIPTION_ID>"
@@ -32,7 +32,7 @@ echo "Workspace ID: ${WORKSPACE_ID}"
 <Steps>
 <Step title="Stream live container logs for immediate triage">
 
-Stream real-time stdout/stderr or platform lifecycle events without waiting for Log Analytics ingestion lag:
+Stream real-time stdout and stderr or platform lifecycle events without Log Analytics ingestion lag:
 
 ```bash
 # Application stdout/stderr
@@ -64,7 +64,7 @@ az monitor log-analytics query --workspace "${WORKSPACE_ID}" \
 
 <Step title="Inspect asynchronous Message Broker and dead-letter queue logs">
 
-Check consumer failures and dead-letter routing across **Ordering Service**, **Finance Orchestrator**, **Basket Service**, **Notification Service**, **Catalog Service**, **Catalog Ingestion**, **Rating Service**, and **Scheduler Service**:
+Check consumer failures and dead-letter routes across **Ordering Service**, **Finance Orchestrator**, **Basket Service**, **Notification Service**, **Catalog Service**, **Catalog Ingestion**, **Rating Service**, and **Scheduler Service**:
 
 ```bash
 az monitor log-analytics query --workspace "${WORKSPACE_ID}" \
@@ -76,7 +76,7 @@ az monitor log-analytics query --workspace "${WORKSPACE_ID}" \
 
 <Step title="Check compute and datastore saturation">
 
-Inspect Container App replica counts, PostgreSQL CPU/storage, and Redis memory pressure:
+Inspect Container App replica counts, PostgreSQL CPU and storage, and Redis memory pressure:
 
 ```bash
 # Container App active replicas and provisioning state
@@ -96,7 +96,7 @@ az monitor metrics list --resource "${REDIS_ID}" --metric usedmemorypercentage -
 
 <Step title="Inspect live traces in the managed Aspire Dashboard">
 
-In the Azure Portal, open **Resource groups** → `<RESOURCE_GROUP>` → **Container Apps Environment** → **Aspire Dashboard**. View end-to-end W3C traces, ASP.NET Core / HTTP metrics, and structured logs. For local troubleshooting, open `https://localhost:17290`.
+In the Azure Portal, open **Resource groups** → `<RESOURCE_GROUP>` → **Container Apps Environment** → **Aspire Dashboard**. View end-to-end W3C traces, ASP.NET Core and HTTP metrics, and structured logs. For local issues, open `https://localhost:17290`.
 
 </Step>
 
@@ -106,7 +106,7 @@ In the Azure Portal, open **Resource groups** → `<RESOURCE_GROUP>` → **Conta
 
 <Accordion title="Alert: Gateway or Service 5xx Spike">
 
-1. Run the KQL error summary query in Step 2 to identify which `<APP_NAME>` is throwing exceptions.
+1. Run the KQL error summary query in Step 2 to identify which `<APP_NAME>` throws exceptions.
 2. Check `ContainerAppSystemLogs_CL` for `ContainerTerminated` or `UnhealthyProbe` events:
 
 ```bash
@@ -114,23 +114,23 @@ az monitor log-analytics query --workspace "${WORKSPACE_ID}" \
  --analytics-query "ContainerAppSystemLogs_CL | where TimeGenerated > ago(1h) | where Reason_s in ('ContainerTerminated','ImagePullFailed','UnhealthyProbe') | project TimeGenerated, ContainerAppName_s, Reason_s, Log_s | order by TimeGenerated desc" -o table
 ```
 
-3. If correlated with a recent deployment, follow [[doc|operational/001-azure-deployment-guide]] to roll back the revision immediately.
+3. If the spike matches a recent deployment, follow [[doc|operational/001-azure-deployment-guide]] to roll back the revision immediately.
 
 </Accordion>
 
-<Accordion title="Alert: Microsoft Foundry HTTP 429 Throttling or AI Latency">
+<Accordion title="Alert: Microsoft Foundry HTTP 429 Limits or AI Latency">
 
 1. Open **Application Insights** for the AI project. Filter **Failures** for HTTP `429` on `chat`, `decision`, or `embedding` deployments.
 2. Check **Privacy Analyzer** and **Privacy Anonymizer** Container Apps (`presidio-analyzer`, `presidio-anonymizer`) for CPU or replica saturation.
-3. Increase model RPM/TPM capacity in Microsoft Foundry, or scale up the privacy sidecars using [[doc|operational/007-scaling-and-cost-guardrails]].
+3. Increase model RPM and TPM capacity in Microsoft Foundry, or scale up the privacy sidecars with [[doc|operational/007-scaling-and-cost-guardrails]].
 
 </Accordion>
 
 <Accordion title="Alert: PostgreSQL or Redis Saturation">
 
-1. Check `cpu_percent` and `storage_percent` on `<POSTGRES_SERVER>` and `usedmemorypercentage` on `<REDIS_NAME>` using Step 4.
+1. Check `cpu_percent` and `storage_percent` on `<POSTGRES_SERVER>` and `usedmemorypercentage` on `<REDIS_NAME>` with Step 4.
 2. Check for runaway batch jobs in **Quartz Dashboard** (`https://quartz-dashboard.<DOMAIN>/quartz`) or stuck sagas in **Finance Orchestrator**.
-3. Scale compute or storage SKUs temporarily, or pause non-critical batch ingestion until saturation subsides.
+3. Scale compute or storage SKUs temporarily, or pause non-critical batch ingestion until saturation drops.
 
 </Accordion>
 
@@ -138,7 +138,7 @@ az monitor log-analytics query --workspace "${WORKSPACE_ID}" \
 
 An Azure Monitor alert can trigger an **Azure SRE Agent** incident workflow. The agent then correlates Application Insights failures, Log Analytics exceptions, and recent deployment history.
 
-1. Check the `sre` Azure CLI extension is available (`az sre --help`) or query the agent's threads endpoint:
+1. Check that the `sre` Azure CLI extension is available (`az sre --help`), or query the agent threads endpoint:
 
 ```bash
    SRE_ENDPOINT=$(az rest -m GET \
@@ -148,13 +148,13 @@ An Azure Monitor alert can trigger an **Azure SRE Agent** incident workflow. The
    curl -s -H "Authorization: Bearer ${SRE_TOKEN}" "${SRE_ENDPOINT}/api/v1/threads"
 ```
 
-2. Approve or reject proposed mitigations in the Azure Portal (**Review** mode) before any automated scaling or restart action runs against `Production`.
+2. Approve or reject proposed mitigations in the Azure Portal (**Review** mode) before any automated scale or restart action runs against `Production`.
 
 </Accordion>
 
 ## Verification
 
-Check log ingestion is active across all Container Apps within the last 15 minutes:
+Check that log ingestion is active across all Container Apps within the last 15 minutes:
 
 ```bash
 az monitor log-analytics query --workspace "${WORKSPACE_ID}" \
@@ -175,6 +175,6 @@ gateway               105
 ...
 ```
 
-## Rollback / Escape Hatch
+## Rollback or Escape Hatch
 
-Every diagnostic query in this runbook runs in read-only mode. If you adjusted log sampling, diagnostic settings, or alert thresholds during an incident, revert them to baseline via `aspire deploy --environment "<ENV>"`.
+Every diagnostic query in this runbook runs in read-only mode. If you adjusted log sample rates, diagnostic settings, or alert thresholds during an incident, restore them to baseline with `aspire deploy --environment "<ENV>"`.
