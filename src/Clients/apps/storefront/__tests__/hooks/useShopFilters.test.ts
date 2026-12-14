@@ -109,4 +109,71 @@ describe("useShopFilters", () => {
     expect(result.current.priceRange).toEqual([0, 100]);
     expect(result.current.currentPage).toBe(1);
   });
+
+  it("should update publishers, authors, sortBy, and priceRange and reset page to 1", () => {
+    const { result } = renderShopFilters("?page=4");
+
+    act(() => {
+      result.current.setSelectedPublishers(["pub-1", "pub-2"]);
+    });
+    expect(result.current.selectedPublishers).toEqual(["pub-1", "pub-2"]);
+    expect(result.current.currentPage).toBe(1);
+
+    act(() => {
+      result.current.setSelectedAuthors(["author-1"]);
+    });
+    expect(result.current.selectedAuthors).toEqual(["author-1"]);
+
+    act(() => {
+      result.current.setSortBy("price-desc");
+    });
+    expect(result.current.sortBy).toBe("price-desc");
+
+    act(() => {
+      result.current.setPriceRange([10, 80]);
+    });
+    expect(result.current.priceRange).toEqual([10, 80]);
+
+    act(() => {
+      result.current.setCurrentPage(3);
+    });
+    expect(result.current.buildFilterUrl()).toBe(
+      "/shop?publisher=pub-1,pub-2&author=author-1&sort=price-desc&minPrice=10&maxPrice=80&page=3",
+    );
+
+    // Clear individual filters and reset priceRange / sortBy to defaults
+    act(() => {
+      result.current.setSelectedCategories([]);
+      result.current.setSelectedPublishers([]);
+      result.current.setSelectedAuthors([]);
+      result.current.setSearchQuery("");
+      result.current.setSortBy("name");
+      result.current.setPriceRange([0, 100]);
+    });
+
+    expect(result.current.selectedPublishers).toEqual([]);
+    expect(result.current.selectedAuthors).toEqual([]);
+    expect(result.current.sortBy).toBe("name");
+    expect(result.current.priceRange).toEqual([0, 100]);
+    expect(result.current.buildFilterUrl()).toBe("/shop");
+  });
+
+  it("should clamp out-of-range prices and handle partial priceRange arrays", () => {
+    const { result } = renderShopFilters();
+
+    act(() => {
+      result.current.setPriceRange([-25, 250]);
+    });
+    expect(result.current.priceRange).toEqual([0, 100]);
+
+    act(() => {
+      result.current.setPriceRange([25]);
+    });
+    expect(result.current.priceRange).toEqual([25, 100]);
+
+    act(() => {
+      result.current.setPriceRange([]);
+    });
+    expect(result.current.priceRange).toEqual([0, 100]);
+  });
 });

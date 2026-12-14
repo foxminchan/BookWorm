@@ -1,7 +1,8 @@
 import React from "react";
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ImageCard } from "@/features/books/image-card";
@@ -183,5 +184,74 @@ describe("ImageCard", () => {
     image.dispatchEvent(new Event("error"));
 
     expect(onImageError).toHaveBeenCalled();
+  });
+
+  it("normalizes Blob result from imageCompression into a File", async () => {
+    const onImageSelect = vi.fn();
+    const user = userEvent.setup();
+    mockImageCompression.mockResolvedValueOnce(
+      new Blob(["compressed"], { type: "image/webp" }) as unknown as File,
+    );
+
+    render(<ImageCard {...defaultProps} onImageSelect={onImageSelect} />);
+
+    const fileInput = screen.getByLabelText(/Upload book cover/i);
+    const file = new File(["test"], "cover.png", { type: "image/png" });
+    await user.upload(fileInput, file);
+
+    await waitFor(() => {
+      expect(onImageSelect).toHaveBeenCalledOnce();
+    });
+    const selected = onImageSelect.mock.calls[0]?.[0] as File;
+    expect(selected).toBeInstanceOf(File);
+    expect(selected.name).toBe("cover.png");
+  });
+
+  it("falls back to original file when imageCompression throws", async () => {
+    const onImageSelect = vi.fn();
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const user = userEvent.setup();
+    mockImageCompression.mockRejectedValueOnce(new Error("Compression failed"));
+
+    render(<ImageCard {...defaultProps} onImageSelect={onImageSelect} />);
+
+    const fileInput = screen.getByLabelText(/Upload book cover/i);
+    const file = new File(["test"], "fallback.png", { type: "image/png" });
+    await user.upload(fileInput, file);
+
+    await waitFor(() => {
+      expect(onImageSelect).toHaveBeenCalledWith(file);
+    });
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  it("shows error toast when dropped file is too large or invalid type", async () => {
+    const errorSpy = vi.spyOn(toast, "error").mockImplementation(() => "");
+
+    render(<ImageCard {...defaultProps} />);
+
+    const fileInput = screen.getByLabelText(/Upload book cover/i);
+
+    const largeFile = new File(["x"], "huge.png", { type: "image/png" });
+    Object.defineProperty(largeFile, "size", { value: 6 * 1024 * 1024 });
+    fireEvent.change(fileInput, { target: { files: [largeFile] } });
+
+    await waitFor(() => {
+      expect(errorSpy).toHaveBeenCalledWith(
+        "Image size must be 5 MB or smaller",
+      );
+    });
+
+    const invalidFile = new File(["x"], "doc.txt", { type: "text/plain" });
+    fireEvent.change(fileInput, { target: { files: [invalidFile] } });
+
+    await waitFor(() => {
+      expect(errorSpy).toHaveBeenCalledWith(
+        "Please select a valid image file",
+      );
+    });
+
+    errorSpy.mockRestore();
   });
 });

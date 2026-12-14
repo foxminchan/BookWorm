@@ -5,18 +5,12 @@ import { useEffect, useState } from "react";
 
 import dynamic from "next/dynamic";
 
-import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { PrefetchCrossZoneLinksProvider } from "@vercel/microfrontends/next/client";
-import { Provider as JotaiProvider, useSetAtom } from "jotai";
-import { queryClientAtom } from "jotai-tanstack-query";
-import { useHydrateAtoms } from "jotai/utils";
+import { useSetAtom } from "jotai";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 
 import { initializeBrowserTelemetry } from "@workspace/otel/browser";
 import { isAuthenticatedAtom } from "@workspace/storefront-shell/atoms/basket-atom";
-import { BackToTop } from "@workspace/storefront-shell/components/back-to-top";
-import { WebVitalsReporter } from "@workspace/storefront-shell/components/web-vitals-reporter";
-import { Toaster } from "@workspace/ui/components/sonner";
+import { StorefrontProvidersShell } from "@workspace/storefront-shell/components/providers-shell";
 import { useAccessToken } from "@workspace/ui/hooks/useAccessToken";
 
 import { env } from "@/env.mjs";
@@ -41,23 +35,10 @@ const JotaiDevTools =
       })
     : () => null;
 
-function HydrateAtoms({
-  queryClient,
-  children,
-}: Readonly<{
-  queryClient: QueryClient;
-  children: React.ReactNode;
-}>) {
-  useHydrateAtoms([[queryClientAtom, queryClient]]);
-  return children;
-}
-
 function ProvidersContent({
   children,
-  queryClient,
 }: Readonly<{
   children: React.ReactNode;
-  queryClient: QueryClient;
 }>) {
   const setIsAuthenticated = useSetAtom(isAuthenticatedAtom);
   const { data: session } = useSession();
@@ -101,25 +82,7 @@ function ProvidersContent({
 
   useAccessToken(authClient, useSession);
 
-  return (
-    <QueryClientProvider client={queryClient}>
-      <NextThemesProvider
-        attribute="class"
-        defaultTheme="light"
-        disableTransitionOnChange
-        enableColorScheme
-      >
-        <PrefetchCrossZoneLinksProvider>
-          <div className="pb-16 md:pb-0">{isMocksReady ? children : null}</div>
-          <BackToTop />
-          <Toaster />
-          <WebVitalsReporter />
-          <ReactQueryDevtools initialIsOpen={false} />
-          <JotaiDevTools />
-        </PrefetchCrossZoneLinksProvider>
-      </NextThemesProvider>
-    </QueryClientProvider>
-  );
+  return <div className="pb-16 md:pb-0">{isMocksReady ? children : null}</div>;
 }
 
 export function Providers({
@@ -130,12 +93,23 @@ export function Providers({
   const queryClient = getQueryClient();
 
   return (
-    <JotaiProvider>
-      <HydrateAtoms queryClient={queryClient}>
-        <ProvidersContent queryClient={queryClient}>
-          {children}
-        </ProvidersContent>
-      </HydrateAtoms>
-    </JotaiProvider>
+    <NextThemesProvider
+      attribute="class"
+      defaultTheme="light"
+      disableTransitionOnChange
+      enableColorScheme
+    >
+      <StorefrontProvidersShell
+        queryClient={queryClient}
+        devtools={
+          <>
+            <ReactQueryDevtools initialIsOpen={false} />
+            <JotaiDevTools />
+          </>
+        }
+      >
+        <ProvidersContent>{children}</ProvidersContent>
+      </StorefrontProvidersShell>
+    </NextThemesProvider>
   );
 }

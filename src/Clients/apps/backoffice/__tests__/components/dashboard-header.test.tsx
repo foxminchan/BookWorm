@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { userEvent } from "@/__tests__/utils/test-utils";
@@ -212,5 +212,43 @@ describe("DashboardHeader", () => {
 
     await user.click(screen.getByText("Books"));
     expect(mockPush).toHaveBeenCalledWith("/books");
+  });
+
+  it("should toggle command palette with Cmd/Ctrl+K and run quick actions", async () => {
+    const user = userEvent.setup();
+    render(<DashboardHeader />);
+
+    fireEvent.keyDown(document, { key: "k", metaKey: true });
+    expect(
+      await screen.findByPlaceholderText(/type a command or search/i),
+    ).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    await waitFor(() => {
+      expect(
+        screen.queryByPlaceholderText(/type a command or search/i),
+      ).not.toBeInTheDocument();
+    });
+
+    // Add New Book
+    await user.click(
+      screen.getByRole("button", { name: /open command palette/i }),
+    );
+    await user.click(screen.getByText("Add New Book"));
+    expect(mockPush).toHaveBeenCalledWith("/books/new");
+
+    // Toggle Theme (light -> dark)
+    await user.click(
+      screen.getByRole("button", { name: /open command palette/i }),
+    );
+    await user.click(screen.getByText("Switch to dark mode"));
+    expect(mockSetTheme).toHaveBeenCalledWith("dark");
+
+    // Log out
+    await user.click(
+      screen.getByRole("button", { name: /open command palette/i }),
+    );
+    await user.click(screen.getByText("Log out"));
+    expect(mockLogout).toHaveBeenCalledOnce();
   });
 });

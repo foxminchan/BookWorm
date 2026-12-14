@@ -5,18 +5,13 @@ import { useEffect } from "react";
 
 import dynamic from "next/dynamic";
 
-import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { PrefetchCrossZoneLinksProvider } from "@vercel/microfrontends/next/client";
-import { Provider as JotaiProvider, useAtomValue, useSetAtom } from "jotai";
-import { queryClientAtom } from "jotai-tanstack-query";
-import { useHydrateAtoms } from "jotai/utils";
+import { type QueryClient } from "@tanstack/react-query";
+import { useAtomValue, useSetAtom } from "jotai";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 
 import { initializeBrowserTelemetry } from "@workspace/otel/browser";
 import { isAuthenticatedAtom } from "@workspace/storefront-shell/atoms/basket-atom";
-import { BackToTop } from "@workspace/storefront-shell/components/back-to-top";
-import { WebVitalsReporter } from "@workspace/storefront-shell/components/web-vitals-reporter";
-import { Toaster } from "@workspace/ui/components/sonner";
+import { StorefrontProvidersShell } from "@workspace/storefront-shell/components/providers-shell";
 import { useAccessToken } from "@workspace/ui/hooks/useAccessToken";
 
 import { bookwormCatalog } from "@/a2ui/catalog";
@@ -49,17 +44,6 @@ const JotaiDevTools =
         ssr: false,
       })
     : () => null;
-
-function HydrateAtoms({
-  queryClient,
-  children,
-}: Readonly<{
-  queryClient: QueryClient;
-  children: React.ReactNode;
-}>) {
-  useHydrateAtoms([[queryClientAtom, queryClient]]);
-  return children;
-}
 
 function ProvidersContent({
   children,
@@ -143,33 +127,15 @@ function ProvidersContent({
 
   useWebMCPTools(!shouldShowCopilot);
 
-  return (
-    <QueryClientProvider client={queryClient}>
-      <NextThemesProvider
-        attribute="class"
-        defaultTheme="light"
-        disableTransitionOnChange
-        enableColorScheme
-      >
-        <PrefetchCrossZoneLinksProvider>
-          {shouldShowCopilot ? (
-            <CopilotKitProvider
-              runtimeUrl={COPILOT_RUNTIME_URL}
-              generativeUI={{ ui: bookwormCatalog }}
-            >
-              <div className="pb-16 md:pb-0">{children}</div>
-            </CopilotKitProvider>
-          ) : (
-            <div className="pb-16 md:pb-0">{children}</div>
-          )}
-          <BackToTop />
-          <Toaster />
-          <WebVitalsReporter />
-          <ReactQueryDevtools initialIsOpen={false} />
-          <JotaiDevTools />
-        </PrefetchCrossZoneLinksProvider>
-      </NextThemesProvider>
-    </QueryClientProvider>
+  return shouldShowCopilot ? (
+    <CopilotKitProvider
+      runtimeUrl={COPILOT_RUNTIME_URL}
+      generativeUI={{ ui: bookwormCatalog }}
+    >
+      <div className="pb-16 md:pb-0">{children}</div>
+    </CopilotKitProvider>
+  ) : (
+    <div className="pb-16 md:pb-0">{children}</div>
   );
 }
 
@@ -183,15 +149,28 @@ export function Providers({
   const queryClient = getQueryClient();
 
   return (
-    <JotaiProvider>
-      <HydrateAtoms queryClient={queryClient}>
+    <NextThemesProvider
+      attribute="class"
+      defaultTheme="light"
+      disableTransitionOnChange
+      enableColorScheme
+    >
+      <StorefrontProvidersShell
+        queryClient={queryClient}
+        devtools={
+          <>
+            <ReactQueryDevtools initialIsOpen={false} />
+            <JotaiDevTools />
+          </>
+        }
+      >
         <ProvidersContent
           isCopilotEnabled={isCopilotEnabled}
           queryClient={queryClient}
         >
           {children}
         </ProvidersContent>
-      </HydrateAtoms>
-    </JotaiProvider>
+      </StorefrontProvidersShell>
+    </NextThemesProvider>
   );
 }
