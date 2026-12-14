@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { Locator, Page, expect } from "@playwright/test";
 
 import { BASE_PATH } from "../fixtures/test-data";
@@ -178,5 +179,15 @@ export abstract class BasePage {
   async reload(): Promise<void> {
     await this.page.reload();
     await this.waitForPageLoad();
+  }
+
+  /**
+   * Run an automated WCAG 2.0/2.1 A/AA accessibility scan on the current page.
+   */
+  async assertAccessible(): Promise<void> {
+    const results = await new AxeBuilder({ page: this.page })
+      .withTags(["wcag2a", "wcag2aa"])
+      .analyze();
+    expect(results.violations).toEqual([]);
   }
 }

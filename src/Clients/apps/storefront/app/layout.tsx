@@ -3,6 +3,8 @@ import type React from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { NuqsAdapter } from "nuqs/adapters/next/app";
+
 import { createMetadata } from "@workspace/seo/metadata";
 import { Button } from "@workspace/ui/components/button";
 import { RootShell } from "@workspace/ui/components/root-shell";
@@ -100,7 +102,9 @@ export default function RootLayout({
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50"
       />
       <div>
-        <Providers isCopilotEnabled={isCopilotEnabled}>{children}</Providers>
+        <NuqsAdapter>
+          <Providers isCopilotEnabled={isCopilotEnabled}>{children}</Providers>
+        </NuqsAdapter>
       </div>
       <JsonLd data={organizationJsonLd} />
       <JsonLd data={websiteJsonLd} />

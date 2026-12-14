@@ -25,6 +25,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./browser": "./src/browser.ts",
     "./keys": "./src/keys.ts",
     "./instrumentation": "./src/instrumentation.ts",
     "./*": "./src/*.ts"
@@ -34,7 +35,13 @@
     "check-types": "bun ../../node_modules/@typescript/native/bin/tsc --noEmit"
   },
   "dependencies": {
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/instrumentation": "^0.302.0",
+    "@opentelemetry/instrumentation-fetch": "^0.302.0",
+    "@opentelemetry/resources": "^3.1.2",
     "@opentelemetry/sdk-node": "^0.302.0",
+    "@opentelemetry/sdk-trace-web": "^2.12.1",
+    "@opentelemetry/semantic-conventions": "^1.45.0",
     "@workspace/env": "workspace:*"
   },
   "devDependencies": {

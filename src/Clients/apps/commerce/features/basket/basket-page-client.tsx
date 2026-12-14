@@ -25,6 +25,7 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@workspace/ui/components/alert";
+import { toast } from "@workspace/ui/components/sonner";
 
 import BasketLoadingSkeleton from "@/components/loading-skeleton";
 import BasketHeader from "@/features/basket/basket-header";
@@ -91,6 +92,10 @@ export default function BasketPageClient() {
           setModifiedItems({});
           setShowRemoveDialog(false);
           setItemsToRemove([]);
+          toast.success("Basket updated");
+        },
+        onError: () => {
+          toast.error("Failed to update basket");
         },
       },
     );
@@ -126,6 +131,10 @@ export default function BasketPageClient() {
             delete next[id];
             return next;
           });
+          toast.success("Item removed from basket");
+        },
+        onError: () => {
+          toast.error("Failed to remove item");
         },
       },
     );
@@ -135,6 +144,10 @@ export default function BasketPageClient() {
     deleteBasket.mutate(undefined, {
       onSuccess: () => {
         setModifiedItems({});
+        toast.success("Basket cleared");
+      },
+      onError: () => {
+        toast.error("Failed to clear basket");
       },
     });
   };

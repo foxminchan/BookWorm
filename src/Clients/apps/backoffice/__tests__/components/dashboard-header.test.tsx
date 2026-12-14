@@ -4,6 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "@/__tests__/utils/test-utils";
 import { DashboardHeader } from "@/components/dashboard-header";
 
+const mockPush = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: mockPush,
+    replace: vi.fn(),
+    prefetch: vi.fn(),
+    back: vi.fn(),
+  }),
+}));
+
 // Mock next-themes
 const mockSetTheme = vi.fn();
 const mockTheme = vi.fn();
@@ -186,5 +196,21 @@ describe("DashboardHeader", () => {
     await waitFor(() => {
       expect(screen.getByText("Test User")).toBeInTheDocument();
     });
+  });
+
+  it("should open command palette on button click and navigate", async () => {
+    const user = userEvent.setup();
+    render(<DashboardHeader />);
+
+    await user.click(
+      screen.getByRole("button", { name: /open command palette/i }),
+    );
+
+    expect(
+      await screen.findByPlaceholderText(/type a command or search/i),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByText("Books"));
+    expect(mockPush).toHaveBeenCalledWith("/books");
   });
 });

@@ -1,19 +1,31 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
 import { Form, Field as FormischField, reset, useForm } from "@formisch/react";
-import { Search } from "lucide-react";
+import { ArrowRight, BookOpen, Compass, Search } from "lucide-react";
 import * as v from "valibot";
 
+import useBooks from "@workspace/api-hooks/catalog/books/useBooks";
 import { Button } from "@workspace/ui/components/button";
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "@workspace/ui/components/command";
 import { Field } from "@workspace/ui/components/field";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import { useDebounceCallback } from "@workspace/ui/hooks/useDebounceCallback";
+import { formatPrice } from "@workspace/utils/format";
 
-import { useDelayedToggle } from "../hooks/useDelayedToggle";
+import { STOREFRONT_HEADER_NAV } from "../config/nav-config";
 
 const searchFormSchema = v.object({
   search: v.string(),
@@ -39,12 +51,11 @@ function shouldUseHardNavigate(hardNavigate?: boolean): boolean {
   return Boolean(currentApp && currentApp !== "storefront");
 }
 
-function navigateToShopSearch(
-  query: string,
+function navigateToUrl(
+  targetUrl: string,
   router: ReturnType<typeof useRouter>,
   hardNavigate?: boolean,
 ): void {
-  const targetUrl = `/shop?search=${encodeURIComponent(query)}`;
   if (shouldUseHardNavigate(hardNavigate) && globalThis.window !== undefined) {
     globalThis.location.assign(targetUrl);
     return;
@@ -55,98 +66,146 @@ function navigateToShopSearch(
 
 export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
   const router = useRouter();
-  const { isOpen, close, toggle, handleMouseEnter, handleMouseLeave } =
-    useDelayedToggle({ closeDelay: 150 });
-  const containerRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const form = useForm({
-    schema: searchFormSchema,
-    initialInput: { search: "" },
-  });
+  const [isOpen, setIsOpen] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+
+  const updateDebouncedQuery = useDebounceCallback(
+    (value: string) => {
+      setDebouncedQuery(value.trim());
+    },
+    250,
+    { leading: false, trailing: true },
+  );
+
+  const trimmedQuery = debouncedQuery.trim();
+  const { data: booksData, isLoading } = useBooks(
+    {
+      search: trimmedQuery || undefined,
+      pageIndex: 1,
+      pageSize: 5,
+    },
+    { enabled: isOpen && trimmedQuery.length >= 2 },
+  );
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) {
-      return;
-    }
-
-    container.addEventListener("mouseenter", handleMouseEnter);
-    container.addEventListener("mouseleave", handleMouseLeave);
-    return () => {
-      container.removeEventListener("mouseenter", handleMouseEnter);
-      container.removeEventListener("mouseleave", handleMouseLeave);
-    };
-  }, [handleMouseEnter, handleMouseLeave]);
-
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    searchInputRef.current?.focus();
-
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        close();
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsOpen((prev) => !prev);
       }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, close]);
+  }, []);
 
-  const handleSearch = (data: SearchFormValues) => {
-    if (data.search.trim()) {
-      navigateToShopSearch(data.search, router, hardNavigate);
-      close();
-      reset(form);
+  const handleOpenChange = (open: boolean) => {
+    setIsOpen(open);
+    if (!open) {
+      setInputValue("");
+      setDebouncedQuery("");
     }
   };
 
+  const navigateAndClose = (targetUrl: string) => {
+    handleOpenChange(false);
+    navigateToUrl(targetUrl, router, hardNavigate);
+  };
+
+  const books = booksData?.items ?? [];
+
   return (
-    <div ref={containerRef} className="relative" role="search">
+    <>
       <Button
         type="button"
         variant="ghost"
-        size="icon"
-        className="size-9 rounded-full"
-        onClick={toggle}
+        size="sm"
+        className="text-foreground/70 hover:text-foreground h-9 gap-2 rounded-full px-2.5 md:border md:px-3"
+        onClick={() => setIsOpen(true)}
         aria-label="Search books"
         aria-expanded={isOpen}
-        aria-haspopup="true"
+        aria-haspopup="dialog"
       >
-        <Search className="text-foreground/60 size-4 md:size-5" />
+        <Search className="size-4" aria-hidden="true" />
+        <span className="hidden text-xs md:inline">Search books...</span>
+        <kbd className="bg-muted text-muted-foreground pointer-events-none hidden h-5 items-center rounded border px-1.5 font-mono text-[10px] font-medium select-none lg:inline-flex">
+          ⌘K
+        </kbd>
       </Button>
-      {isOpen && (
-        <div className="bg-background border-foreground/10 animate-in fade-in slide-in-from-top-2 absolute top-full right-0 mt-2 w-48 rounded-lg border p-2 shadow-lg duration-200 md:w-64">
-          <Form of={form} onSubmit={handleSearch}>
-            <FormischField of={form} path={["search"]}>
-              {(field) => {
-                const { ref: fieldRef, ...fieldProps } = field.props;
-                return (
-                  <Field>
-                    <Label htmlFor="header-search-input" className="sr-only">
-                      Search books
-                    </Label>
-                    <Input
-                      {...fieldProps}
-                      id="header-search-input"
-                      ref={(node) => {
-                        fieldRef(node);
-                        searchInputRef.current = node;
-                      }}
-                      value={field.input ?? ""}
-                      placeholder="Search books..."
-                      aria-label="Search books"
-                      className="border-foreground/20 focus:border-primary placeholder:text-foreground/40 border-x-0 border-t-0 border-b bg-transparent px-3 py-2 text-sm"
-                    />
-                  </Field>
-                );
-              }}
-            </FormischField>
-          </Form>
-        </div>
-      )}
-    </div>
+
+      <CommandDialog
+        open={isOpen}
+        onOpenChange={handleOpenChange}
+        title="Search BookWorm"
+        description="Search for books or jump to a section."
+      >
+        <CommandInput
+          placeholder="Search books by title, author, or keyword..."
+          value={inputValue}
+          onValueChange={(value) => {
+            setInputValue(value);
+            updateDebouncedQuery(value);
+          }}
+        />
+        <CommandList>
+          <CommandEmpty>
+            {isLoading ? "Searching books..." : "No matching books found."}
+          </CommandEmpty>
+
+          {trimmedQuery.length >= 2 && books.length > 0 && (
+            <CommandGroup heading="Books">
+              {books.map((book) => (
+                <CommandItem
+                  key={book.id}
+                  value={`${book.name ?? ""} ${book.id}`}
+                  onSelect={() => navigateAndClose(`/shop/${book.id}`)}
+                >
+                  <BookOpen aria-hidden="true" />
+                  <span className="flex-1 truncate">{book.name}</span>
+                  {typeof book.price === "number" && (
+                    <span className="text-muted-foreground text-xs tabular-nums">
+                      {formatPrice(book.priceSale ?? book.price)}
+                    </span>
+                  )}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+
+          {inputValue.trim().length > 0 && (
+            <CommandGroup heading="Shop Search">
+              <CommandItem
+                value={`search-all-${inputValue}`}
+                onSelect={() =>
+                  navigateAndClose(
+                    `/shop?search=${encodeURIComponent(inputValue.trim())}`,
+                  )
+                }
+              >
+                <ArrowRight aria-hidden="true" />
+                <span>
+                  Search all books for &ldquo;{inputValue.trim()}&rdquo;
+                </span>
+              </CommandItem>
+            </CommandGroup>
+          )}
+
+          <CommandSeparator />
+          <CommandGroup heading="Explore">
+            {STOREFRONT_HEADER_NAV.map((link) => (
+              <CommandItem
+                key={link.href}
+                value={link.label}
+                onSelect={() => navigateAndClose(link.href)}
+              >
+                <Compass aria-hidden="true" />
+                <span>{link.label}</span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </CommandDialog>
+    </>
   );
 }
 
@@ -159,7 +218,11 @@ export function MobileSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
 
   const handleSearch = (data: SearchFormValues) => {
     if (data.search.trim()) {
-      navigateToShopSearch(data.search, router, hardNavigate);
+      navigateToUrl(
+        `/shop?search=${encodeURIComponent(data.search.trim())}`,
+        router,
+        hardNavigate,
+      );
       reset(form);
     }
   };

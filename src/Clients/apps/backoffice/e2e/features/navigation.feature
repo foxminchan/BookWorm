@@ -79,3 +79,8 @@ Feature: Dashboard Navigation
     When I access the backoffice
     Then I should see a mobile blocker message
     And I should not see the main content
+
+  @a11y
+  Scenario: Dashboard overview passes WCAG AA accessibility checks
+    Given I am on the dashboard
+    Then the page should have no accessibility violations

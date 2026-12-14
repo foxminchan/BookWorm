@@ -1,10 +1,18 @@
 import React from "react";
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ImageCard } from "@/features/books/image-card";
+
+const mockImageCompression = vi.hoisted(() =>
+  vi.fn(async (file: File) => file),
+);
+
+vi.mock("browser-image-compression", () => ({
+  default: mockImageCompression,
+}));
 
 // Mock next/image to avoid URL validation issues in test environment
 vi.mock("next/image", () => ({
@@ -23,10 +31,15 @@ vi.mock("next/image", () => ({
 describe("ImageCard", () => {
   const defaultProps = {
     imagePreview: null,
-    onImageChange: vi.fn(),
+    onImageSelect: vi.fn(),
     onImageRemove: vi.fn(),
     onImageError: vi.fn(),
   };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockImageCompression.mockImplementation(async (file: File) => file);
+  });
 
   it("renders the card title and description", () => {
     render(<ImageCard {...defaultProps} />);
@@ -37,13 +50,15 @@ describe("ImageCard", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders file upload input when no image preview", () => {
+  it("renders dropzone file input when no image preview", () => {
     render(<ImageCard {...defaultProps} imagePreview={null} />);
 
     const fileInput = screen.getByLabelText(/Upload book cover/i);
     expect(fileInput).toBeInTheDocument();
     expect(fileInput).toHaveAttribute("type", "file");
-    expect(fileInput).toHaveAttribute("accept", "image/*");
+    expect(
+      screen.getByText(/Drag & drop a cover image, or click to select/i),
+    ).toBeInTheDocument();
   });
 
   it("renders image preview when imagePreview is set", () => {
@@ -73,7 +88,7 @@ describe("ImageCard", () => {
     expect(image).toHaveAttribute("alt", "Cover image for The Great Gatsby");
   });
 
-  it("renders change image input when preview exists", () => {
+  it("renders change image button and input when preview exists", () => {
     render(
       <ImageCard
         {...defaultProps}
@@ -81,10 +96,10 @@ describe("ImageCard", () => {
       />,
     );
 
-    const fileInput = screen.getByLabelText(/Change book cover/i);
-    expect(fileInput).toBeInTheDocument();
-    expect(fileInput).toHaveAttribute("type", "file");
-    expect(fileInput).toHaveAttribute("accept", "image/*");
+    expect(
+      screen.getByRole("button", { name: /Change Image/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Change book cover/i)).toBeInTheDocument();
   });
 
   it("renders remove button when bookId is provided with preview", () => {
@@ -134,17 +149,23 @@ describe("ImageCard", () => {
     expect(onImageRemove).toHaveBeenCalledOnce();
   });
 
-  it("calls onImageChange when file is selected", async () => {
-    const onImageChange = vi.fn();
+  it("compresses and calls onImageSelect when file is uploaded", async () => {
+    const onImageSelect = vi.fn();
     const user = userEvent.setup();
 
-    render(<ImageCard {...defaultProps} onImageChange={onImageChange} />);
+    render(<ImageCard {...defaultProps} onImageSelect={onImageSelect} />);
 
     const fileInput = screen.getByLabelText(/Upload book cover/i);
     const file = new File(["test"], "test.png", { type: "image/png" });
     await user.upload(fileInput, file);
 
-    expect(onImageChange).toHaveBeenCalled();
+    await waitFor(() => {
+      expect(mockImageCompression).toHaveBeenCalledWith(
+        file,
+        expect.objectContaining({ maxSizeMB: 1, maxWidthOrHeight: 1600 }),
+      );
+      expect(onImageSelect).toHaveBeenCalledWith(file);
+    });
   });
 
   it("calls onImageError when image fails to load", () => {

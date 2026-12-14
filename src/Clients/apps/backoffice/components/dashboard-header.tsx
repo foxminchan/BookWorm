@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
 
+import { CommandPalette } from "@/components/command-palette";
 import { useLogout } from "@/hooks/useLogout";
 import { useUserContext } from "@/hooks/useUserContext";
 
@@ -37,6 +38,7 @@ export function DashboardHeader() {
       </div>
 
       <div className="flex items-center gap-4">
+        <CommandPalette />
         <Button
           variant="ghost"
           size="icon"
