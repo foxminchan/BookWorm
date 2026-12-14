@@ -26,8 +26,7 @@ describe("WebVitalsReporter", () => {
     expect(mockUseReportWebVitals).toHaveBeenCalledOnce();
 
     const callback = mockUseReportWebVitals.mock.calls[0]?.[0] as
-      | ((metric: { name: string; value: number }) => void)
-      | undefined;
+      ((metric: { name: string; value: number }) => void) | undefined;
     const metric = { name: "LCP", value: 1234 };
     callback?.(metric);
 
