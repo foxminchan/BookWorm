@@ -159,7 +159,10 @@ export function Providers({
         queryClient={queryClient}
         devtools={
           <>
-            <ReactQueryDevtools initialIsOpen={false} />
+            <ReactQueryDevtools
+              initialIsOpen={false}
+              buttonPosition="bottom-left"
+            />
             <JotaiDevTools />
           </>
         }

@@ -140,6 +140,7 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
         description="Search for books or jump to a section."
       >
         <CommandInput
+          data-testid="header-search-input"
           placeholder="Search books by title, author, or keyword..."
           value={inputValue}
           onValueChange={(value) => {
@@ -151,6 +152,24 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
           <CommandEmpty>
             {isLoading ? "Searching books..." : "No matching books found."}
           </CommandEmpty>
+
+          {inputValue.trim().length > 0 && (
+            <CommandGroup heading="Shop Search">
+              <CommandItem
+                value={`search-all-${inputValue}`}
+                onSelect={() =>
+                  navigateAndClose(
+                    `/shop?search=${encodeURIComponent(inputValue.trim())}`,
+                  )
+                }
+              >
+                <ArrowRight aria-hidden="true" />
+                <span>
+                  Search all books for &ldquo;{inputValue.trim()}&rdquo;
+                </span>
+              </CommandItem>
+            </CommandGroup>
+          )}
 
           {trimmedQuery.length >= 2 && books.length > 0 && (
             <CommandGroup heading="Books">
@@ -169,24 +188,6 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
                   )}
                 </CommandItem>
               ))}
-            </CommandGroup>
-          )}
-
-          {inputValue.trim().length > 0 && (
-            <CommandGroup heading="Shop Search">
-              <CommandItem
-                value={`search-all-${inputValue}`}
-                onSelect={() =>
-                  navigateAndClose(
-                    `/shop?search=${encodeURIComponent(inputValue.trim())}`,
-                  )
-                }
-              >
-                <ArrowRight aria-hidden="true" />
-                <span>
-                  Search all books for &ldquo;{inputValue.trim()}&rdquo;
-                </span>
-              </CommandItem>
             </CommandGroup>
           )}
 

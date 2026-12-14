@@ -200,7 +200,7 @@ Then("focus should return to the remove button", async ({ page }) => {
 // Search functionality
 When("I click the search button", async ({ page }) => {
   const searchButton = page.locator('header button[aria-label="Search books"]');
-  const searchInput = page.locator("#header-search-input");
+  const searchInput = page.getByTestId("header-search-input");
   await expect(async () => {
     if (!(await searchInput.isVisible())) {
       await searchButton.focus();
@@ -211,12 +211,12 @@ When("I click the search button", async ({ page }) => {
 });
 
 Then("the search input should be automatically focused", async ({ page }) => {
-  const input = page.locator("#header-search-input");
+  const input = page.getByTestId("header-search-input");
   await expect(input).toBeFocused();
 });
 
 Then("the search input should lose focus", async ({ page }) => {
-  const input = page.locator("#header-search-input");
+  const input = page.getByTestId("header-search-input");
   await expect(input).toBeHidden();
 });
 

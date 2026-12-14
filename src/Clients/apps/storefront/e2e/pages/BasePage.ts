@@ -164,7 +164,9 @@ export class HeaderComponent {
   }
 
   get searchInput(): Locator {
-    return this.page.locator("#header-search-input, #mobile-search-input");
+    return this.page.locator(
+      '[data-testid="header-search-input"], #mobile-search-input',
+    );
   }
 
   get basketIcon(): Locator {
