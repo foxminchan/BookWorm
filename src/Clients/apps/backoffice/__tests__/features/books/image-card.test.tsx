@@ -2,18 +2,13 @@ import React from "react";
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import imageCompression from "browser-image-compression";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ImageCard } from "@/features/books/image-card";
 
-const mockImageCompression = vi.hoisted(() =>
-  vi.fn(async (file: File) => file),
-);
-
-vi.mock("browser-image-compression", () => ({
-  default: mockImageCompression,
-}));
+const mockImageCompression = vi.mocked(imageCompression);
 
 // Mock next/image to avoid URL validation issues in test environment
 vi.mock("next/image", () => ({

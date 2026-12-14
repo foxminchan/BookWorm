@@ -23,6 +23,10 @@ setupTestLifecycle({
 
 vi.mock("next/navigation", () => createNextNavigationMock(vi));
 
+vi.mock("browser-image-compression", () => ({
+  default: vi.fn(async (file: File) => file),
+}));
+
 // Polyfill for Radix UI pointer capture (required for Select component in tests)
 if (!HTMLElement.prototype.hasPointerCapture) {
   HTMLElement.prototype.hasPointerCapture = vi.fn(() => false);
