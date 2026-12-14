@@ -23,8 +23,13 @@ setupTestLifecycle({
 
 vi.mock("next/navigation", () => createNextNavigationMock(vi));
 
+const globalForMocks = globalThis as typeof globalThis & {
+  __mockImageCompression?: ReturnType<typeof vi.fn>;
+};
+globalForMocks.__mockImageCompression ??= vi.fn(async (file: File) => file);
+
 vi.mock("browser-image-compression", () => ({
-  default: vi.fn(async (file: File) => file),
+  default: globalForMocks.__mockImageCompression,
 }));
 
 // Polyfill for Radix UI pointer capture (required for Select component in tests)
