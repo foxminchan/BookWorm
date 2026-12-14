@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { toast } from "@workspace/ui/components/sonner";
+
 import {
   fireEvent,
   renderWithProviders,
@@ -776,5 +778,68 @@ describe("BookDetailPageClient", () => {
 
     // Confirm remove when basket is undefined
     fireEvent.click(screen.getByTestId("confirm-remove"));
+  });
+
+  it("shows success and error toasts for basket and review mutation callbacks", () => {
+    const successSpy = vi.spyOn(toast, "success").mockImplementation(() => "");
+    const errorSpy = vi.spyOn(toast, "error").mockImplementation(() => "");
+    const refetchBasket = vi.fn();
+
+    mockUseBasket.mockReturnValue({
+      data: { items: [{ id: "test-id", quantity: 1 }] },
+      refetch: refetchBasket,
+    });
+
+    let createBasketOpts: { onSuccess?: () => void; onError?: () => void } = {};
+    let updateBasketOpts: { onSuccess?: () => void; onError?: () => void } = {};
+    let deleteBasketOpts: { onSuccess?: () => void; onError?: () => void } = {};
+
+    mockUseCreateBasket.mockImplementation((opts) => {
+      createBasketOpts = opts ?? {};
+      return { mutate: vi.fn(), isPending: false };
+    });
+    mockUseUpdateBasket.mockImplementation((opts) => {
+      updateBasketOpts = opts ?? {};
+      return { mutate: vi.fn(), isPending: false };
+    });
+    mockUseDeleteBasket.mockImplementation((opts) => {
+      deleteBasketOpts = opts ?? {};
+      return { mutate: vi.fn(), isPending: false };
+    });
+
+    const mockCreateFeedbackMutate = vi.fn(
+      (_vars, opts?: { onSuccess?: () => void; onError?: () => void }) => {
+        opts?.onError?.();
+      },
+    );
+    mockUseCreateFeedback.mockReturnValue({
+      mutate: mockCreateFeedbackMutate,
+      isPending: false,
+    });
+
+    renderWithProviders(<BookDetailPageClient id="test-id" />);
+
+    createBasketOpts.onSuccess?.();
+    expect(refetchBasket).toHaveBeenCalled();
+    expect(successSpy).toHaveBeenCalledWith("Added to basket");
+
+    createBasketOpts.onError?.();
+    expect(errorSpy).toHaveBeenCalledWith("Failed to add to basket");
+
+    updateBasketOpts.onSuccess?.();
+    updateBasketOpts.onError?.();
+    expect(errorSpy).toHaveBeenCalledWith("Failed to update basket");
+
+    deleteBasketOpts.onSuccess?.();
+    expect(successSpy).toHaveBeenCalledWith("Removed from basket");
+
+    deleteBasketOpts.onError?.();
+    expect(errorSpy).toHaveBeenCalledWith("Failed to remove from basket");
+
+    fireEvent.click(screen.getByTestId("submit-review"));
+    expect(errorSpy).toHaveBeenCalledWith("Failed to submit review");
+
+    successSpy.mockRestore();
+    errorSpy.mockRestore();
   });
 });

@@ -17,6 +17,7 @@ import useFeedbacks from "@workspace/api-hooks/rating/useFeedbacks";
 import useSummaryFeedback from "@workspace/api-hooks/rating/useSummaryFeedback";
 import { RemoveItemDialog } from "@workspace/storefront-shell/components/remove-item-dialog";
 import { Separator } from "@workspace/ui/components/separator";
+import { toast } from "@workspace/ui/components/sonner";
 import { useDebounceCallback } from "@workspace/ui/hooks/useDebounceCallback";
 
 import { JsonLd } from "@/components/json-ld";
@@ -66,14 +67,28 @@ export default function BookDetailPageClient({
   const createBasketMutation = useCreateBasket({
     onSuccess: () => {
       refetchBasket();
+      toast.success("Added to basket");
+    },
+    onError: () => {
+      toast.error("Failed to add to basket");
     },
   });
   const updateBasketMutation = useUpdateBasket({
     onSuccess: () => {
       refetchBasket();
     },
+    onError: () => {
+      toast.error("Failed to update basket");
+    },
   });
-  const deleteBasketMutation = useDeleteBasket();
+  const deleteBasketMutation = useDeleteBasket({
+    onSuccess: () => {
+      toast.success("Removed from basket");
+    },
+    onError: () => {
+      toast.error("Failed to remove from basket");
+    },
+  });
   const createFeedbackMutation = useCreateFeedback();
   const basketItem = basket?.items?.find((item) => item.id === id);
   const quantity = basketItem?.quantity ?? 0;
@@ -158,6 +173,10 @@ export default function BookDetailPageClient({
       {
         onSuccess: () => {
           dispatch({ type: "RESET_REVIEW" });
+          toast.success("Review submitted");
+        },
+        onError: () => {
+          toast.error("Failed to submit review");
         },
       },
     );

@@ -15,6 +15,7 @@ import {
   FieldLabel,
 } from "@workspace/ui/components/field";
 import { Input } from "@workspace/ui/components/input";
+import { toast } from "@workspace/ui/components/sonner";
 import {
   type UpdateAddressInput,
   updateAddressSchema,
@@ -74,7 +75,15 @@ export default function DeliveryAddressSection({
     (data: UpdateAddressInput) => {
       updateAddressMutation.mutate(
         { request: data },
-        { onSuccess: () => setIsEditingAddress(false) },
+        {
+          onSuccess: () => {
+            setIsEditingAddress(false);
+            toast.success("Delivery address updated");
+          },
+          onError: () => {
+            toast.error("Failed to update delivery address");
+          },
+        },
       );
     },
     [updateAddressMutation],

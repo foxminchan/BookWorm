@@ -696,7 +696,7 @@ describe("BookForm", () => {
     toastErrorSpy.mockRestore();
   });
 
-  it("shows error toast for non-image or oversized cover files", () => {
+  it("shows error toast for non-image or oversized cover files", async () => {
     const toastErrorSpy = vi.spyOn(toast, "error").mockImplementation(() => "");
 
     render(<BookForm />);
@@ -705,16 +705,20 @@ describe("BookForm", () => {
 
     const textFile = new File(["hello"], "notes.txt", { type: "text/plain" });
     fireEvent.change(fileInput, { target: { files: [textFile] } });
-    expect(toastErrorSpy).toHaveBeenCalledWith(
-      "Please select a valid image file",
-    );
+    await waitFor(() => {
+      expect(toastErrorSpy).toHaveBeenCalledWith(
+        "Please select a valid image file",
+      );
+    });
 
     const bigFile = new File(["x"], "large.png", { type: "image/png" });
     Object.defineProperty(bigFile, "size", { value: 5 * 1024 * 1024 + 1 });
     fireEvent.change(fileInput, { target: { files: [bigFile] } });
-    expect(toastErrorSpy).toHaveBeenCalledWith(
-      "Image size must be 5 MB or smaller",
-    );
+    await waitFor(() => {
+      expect(toastErrorSpy).toHaveBeenCalledWith(
+        "Image size must be 5 MB or smaller",
+      );
+    });
 
     toastErrorSpy.mockRestore();
   });

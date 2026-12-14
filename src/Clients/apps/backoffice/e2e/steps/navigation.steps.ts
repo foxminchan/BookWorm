@@ -33,3 +33,10 @@ Then("I should not see the main content", async ({ page }) => {
     page.getByRole("navigation", { name: "Main navigation" }),
   ).toBeHidden();
 });
+
+Then(
+  "the page should have no accessibility violations",
+  async ({ dashboardPage }) => {
+    await dashboardPage.assertAccessible();
+  },
+);

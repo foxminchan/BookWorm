@@ -29,7 +29,7 @@ export class ShopPage extends BasePage {
 
   get searchInput(): Locator {
     return this.page.locator(
-      "#header-search-input:visible, #mobile-search-input:visible",
+      '[data-testid="header-search-input"]:visible, #mobile-search-input:visible',
     );
   }
 
@@ -90,6 +90,8 @@ export class ShopPage extends BasePage {
     }).toPass({ timeout: 10_000 });
     await this.searchInput.first().fill(query);
     await this.searchInput.first().press("Enter");
+    await expect(this.page).toHaveURL(/\/shop\?search=/);
+    await expect(this.loadingSkeleton).toBeHidden();
     await this.waitForPageLoad();
   }
 
@@ -222,12 +224,14 @@ export class ShopPage extends BasePage {
 
   async goToNextPage(): Promise<void> {
     await this.nextPageButton.click();
-    await this.waitForPageLoad();
+    await expect(this.loadingSkeleton).toBeHidden();
+    await expect(this.bookCards.first()).toBeVisible();
   }
 
   async goToPreviousPage(): Promise<void> {
     await this.previousPageButton.click();
-    await this.waitForPageLoad();
+    await expect(this.loadingSkeleton).toBeHidden();
+    await expect(this.bookCards.first()).toBeVisible();
   }
 
   async goToPage(pageNumber: number): Promise<void> {
@@ -235,7 +239,8 @@ export class ShopPage extends BasePage {
       `[aria-label*="page ${pageNumber} of"]`,
     );
     await pageButton.click();
-    await this.waitForPageLoad();
+    await expect(this.loadingSkeleton).toBeHidden();
+    await expect(this.bookCards.first()).toBeVisible();
   }
 
   async getBooksCount(): Promise<number> {

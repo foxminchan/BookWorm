@@ -1,99 +1,171 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
-import { useSearchParams } from "next/navigation";
+import {
+  createSerializer,
+  parseAsArrayOf,
+  parseAsInteger,
+  parseAsString,
+  useQueryStates,
+} from "nuqs";
 
 import { PRICE_RANGE } from "@workspace/utils/constants";
 
-function parsePageParam(pageParam: string | null): number {
-  if (!pageParam) return 1;
-  const parsed = Number.parseInt(pageParam, 10);
-  return Number.isNaN(parsed) || parsed < 1 ? 1 : parsed;
+export const shopFilterParsers = {
+  category: parseAsArrayOf(parseAsString).withDefault([]),
+  publisher: parseAsArrayOf(parseAsString).withDefault([]),
+  author: parseAsArrayOf(parseAsString).withDefault([]),
+  search: parseAsString.withDefault(""),
+  sort: parseAsString.withDefault("name"),
+  minPrice: parseAsInteger.withDefault(PRICE_RANGE.min),
+  maxPrice: parseAsInteger.withDefault(PRICE_RANGE.max),
+  page: parseAsInteger.withDefault(1),
+};
+
+const serializeShopParams = createSerializer(shopFilterParsers);
+
+function clampPrice(value: number): number {
+  return Math.min(PRICE_RANGE.max, Math.max(PRICE_RANGE.min, value));
 }
 
-function parsePriceParam(value: string | null, fallback: number): number {
-  if (value === null || value === "") return fallback;
-  const parsed = Number.parseInt(value, 10);
-  if (Number.isNaN(parsed)) return fallback;
-  return Math.min(PRICE_RANGE.max, Math.max(PRICE_RANGE.min, parsed));
-}
-
-function parsePriceRange(
-  minParam: string | null,
-  maxParam: string | null,
+function normalizePriceRange(
+  minValue: number,
+  maxValue: number,
 ): [number, number] {
-  const min = parsePriceParam(minParam, PRICE_RANGE.min);
-  const max = parsePriceParam(maxParam, PRICE_RANGE.max);
+  const min = clampPrice(minValue);
+  const max = clampPrice(maxValue);
   return min <= max ? [min, max] : [max, min];
 }
 
 export function useShopFilters() {
-  const searchParams = useSearchParams();
-  const [currentPage, setCurrentPage] = useState(() =>
-    parsePageParam(searchParams.get("page")),
-  );
-  const [priceRange, setPriceRange] = useState<number[]>(() =>
-    parsePriceRange(searchParams.get("minPrice"), searchParams.get("maxPrice")),
-  );
-  const [selectedAuthors, setSelectedAuthors] = useState<string[]>(() => {
-    const authorParam = searchParams.get("author");
-    return authorParam ? [authorParam] : [];
+  const [filters, setFilters] = useQueryStates(shopFilterParsers, {
+    shallow: true,
   });
-  const [selectedPublishers, setSelectedPublishers] = useState<string[]>(() => {
-    const publisherParam = searchParams.get("publisher");
-    return publisherParam ? [publisherParam] : [];
-  });
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(() => {
-    const categoryParam = searchParams.get("category");
-    return categoryParam ? [categoryParam] : [];
-  });
-  const [searchQuery, setSearchQuery] = useState<string>(
-    () => searchParams.get("search") ?? "",
-  );
-  const [sortBy, setSortBy] = useState(
-    () => searchParams.get("sort") ?? "name",
-  );
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
-  const searchParamsKey = searchParams.toString();
+  const currentPage = Math.max(1, filters.page);
+  const priceRange = useMemo<[number, number]>(
+    () => normalizePriceRange(filters.minPrice, filters.maxPrice),
+    [filters.minPrice, filters.maxPrice],
+  );
 
-  useEffect(() => {
-    const categoryParam = searchParams.get("category");
-    const publisherParam = searchParams.get("publisher");
-    const authorParam = searchParams.get("author");
-    const searchParam = searchParams.get("search");
-    const sortParam = searchParams.get("sort");
+  const setCurrentPage = useCallback(
+    (page: number) => {
+      void setFilters({ page: Math.max(1, page) });
+    },
+    [setFilters],
+  );
 
-    setSelectedCategories(categoryParam ? [categoryParam] : []);
-    setSelectedPublishers(publisherParam ? [publisherParam] : []);
-    setSelectedAuthors(authorParam ? [authorParam] : []);
-    setSearchQuery(searchParam ?? "");
-    setSortBy(sortParam ?? "name");
-    setCurrentPage(parsePageParam(searchParams.get("page")));
-    setPriceRange(
-      parsePriceRange(
-        searchParams.get("minPrice"),
-        searchParams.get("maxPrice"),
-      ),
-    );
-  }, [searchParamsKey, searchParams]);
+  const setPriceRange = useCallback(
+    (range: number[]) => {
+      const min = range[0] ?? PRICE_RANGE.min;
+      const max = range[1] ?? PRICE_RANGE.max;
+      const isDefault = min === PRICE_RANGE.min && max === PRICE_RANGE.max;
+      void setFilters({
+        minPrice: isDefault ? null : clampPrice(min),
+        maxPrice: isDefault ? null : clampPrice(max),
+        page: 1,
+      });
+    },
+    [setFilters],
+  );
+
+  const setSelectedCategories = useCallback(
+    (categories: string[]) => {
+      void setFilters({
+        category: categories.length > 0 ? categories : null,
+        page: 1,
+      });
+    },
+    [setFilters],
+  );
+
+  const setSelectedPublishers = useCallback(
+    (publishers: string[]) => {
+      void setFilters({
+        publisher: publishers.length > 0 ? publishers : null,
+        page: 1,
+      });
+    },
+    [setFilters],
+  );
+
+  const setSelectedAuthors = useCallback(
+    (authors: string[]) => {
+      void setFilters({
+        author: authors.length > 0 ? authors : null,
+        page: 1,
+      });
+    },
+    [setFilters],
+  );
+
+  const setSearchQuery = useCallback(
+    (search: string) => {
+      void setFilters({
+        search: search || null,
+        page: 1,
+      });
+    },
+    [setFilters],
+  );
+
+  const setSortBy = useCallback(
+    (sort: string) => {
+      void setFilters({
+        sort: sort && sort !== "name" ? sort : null,
+        page: 1,
+      });
+    },
+    [setFilters],
+  );
+
+  const resetFilters = useCallback(() => {
+    void setFilters(null);
+  }, [setFilters]);
+
+  const buildFilterUrl = useCallback(
+    (overrides: { page?: number } = {}) => {
+      return serializeShopParams("/shop", {
+        category: filters.category.length > 0 ? filters.category : null,
+        publisher: filters.publisher.length > 0 ? filters.publisher : null,
+        author: filters.author.length > 0 ? filters.author : null,
+        search: filters.search || null,
+        sort: filters.sort !== "name" ? filters.sort : null,
+        minPrice: priceRange[0] !== PRICE_RANGE.min ? priceRange[0] : null,
+        maxPrice: priceRange[1] !== PRICE_RANGE.max ? priceRange[1] : null,
+        page: overrides.page ?? currentPage,
+      });
+    },
+    [
+      currentPage,
+      filters.author,
+      filters.category,
+      filters.publisher,
+      filters.search,
+      filters.sort,
+      priceRange,
+    ],
+  );
 
   return {
     currentPage,
     setCurrentPage,
     priceRange,
     setPriceRange,
-    selectedAuthors,
+    selectedAuthors: filters.author,
     setSelectedAuthors,
-    selectedPublishers,
+    selectedPublishers: filters.publisher,
     setSelectedPublishers,
-    selectedCategories,
+    selectedCategories: filters.category,
     setSelectedCategories,
-    searchQuery,
+    searchQuery: filters.search,
     setSearchQuery,
-    sortBy,
+    sortBy: filters.sort,
     setSortBy,
+    resetFilters,
+    buildFilterUrl,
     isFilterOpen,
     setIsFilterOpen,
   };

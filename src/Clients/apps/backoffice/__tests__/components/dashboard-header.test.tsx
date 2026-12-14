@@ -1,8 +1,18 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { userEvent } from "@/__tests__/utils/test-utils";
 import { DashboardHeader } from "@/components/dashboard-header";
+
+const mockPush = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: mockPush,
+    replace: vi.fn(),
+    prefetch: vi.fn(),
+    back: vi.fn(),
+  }),
+}));
 
 // Mock next-themes
 const mockSetTheme = vi.fn();
@@ -186,5 +196,78 @@ describe("DashboardHeader", () => {
     await waitFor(() => {
       expect(screen.getByText("Test User")).toBeInTheDocument();
     });
+  });
+
+  it("should open command palette on button click and navigate", async () => {
+    const user = userEvent.setup();
+    render(<DashboardHeader />);
+
+    await user.click(
+      screen.getByRole("button", { name: /open command palette/i }),
+    );
+
+    expect(
+      await screen.findByPlaceholderText(/type a command or search/i),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByText("Books"));
+    expect(mockPush).toHaveBeenCalledWith("/books");
+  });
+
+  it("should toggle command palette with Cmd/Ctrl+K and run quick actions", async () => {
+    const user = userEvent.setup();
+    render(<DashboardHeader />);
+
+    // Unrelated keys or k without modifier should not open the palette
+    fireEvent.keyDown(document, { key: "j", metaKey: true });
+    fireEvent.keyDown(document, { key: "k" });
+    expect(
+      screen.queryByPlaceholderText(/type a command or search/i),
+    ).not.toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "k", metaKey: true });
+    expect(
+      await screen.findByPlaceholderText(/type a command or search/i),
+    ).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    await waitFor(() => {
+      expect(
+        screen.queryByPlaceholderText(/type a command or search/i),
+      ).not.toBeInTheDocument();
+    });
+
+    // Add New Book
+    await user.click(
+      screen.getByRole("button", { name: /open command palette/i }),
+    );
+    await user.click(screen.getByText("Add New Book"));
+    expect(mockPush).toHaveBeenCalledWith("/books/new");
+
+    // Toggle Theme (light -> dark)
+    await user.click(
+      screen.getByRole("button", { name: /open command palette/i }),
+    );
+    await user.click(screen.getByText("Switch to dark mode"));
+    expect(mockSetTheme).toHaveBeenCalledWith("dark");
+
+    // Log out
+    await user.click(
+      screen.getByRole("button", { name: /open command palette/i }),
+    );
+    await user.click(screen.getByText("Log out"));
+    expect(mockLogout).toHaveBeenCalledOnce();
+  });
+
+  it("should toggle theme to light from command palette when theme is dark", async () => {
+    mockTheme.mockReturnValue("dark");
+    const user = userEvent.setup();
+    render(<DashboardHeader />);
+
+    await user.click(
+      screen.getByRole("button", { name: /open command palette/i }),
+    );
+    await user.click(screen.getByText("Switch to light mode"));
+    expect(mockSetTheme).toHaveBeenCalledWith("light");
   });
 });

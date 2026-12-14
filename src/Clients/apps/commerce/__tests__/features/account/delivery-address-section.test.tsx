@@ -2,6 +2,8 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { toast } from "@workspace/ui/components/sonner";
+
 import DeliveryAddressSection from "@/features/account/delivery-address-section";
 
 import { renderWithProviders } from "../../utils/test-utils";
@@ -267,5 +269,32 @@ describe("DeliveryAddressSection", () => {
       const invalidFields = container.querySelectorAll('[data-invalid="true"]');
       expect(invalidFields.length).toBeGreaterThan(0);
     });
+  });
+
+  it("should show error toast and remain in edit mode when saving fails", async () => {
+    const errorSpy = vi.spyOn(toast, "error").mockImplementation(() => "");
+    mockUseUpdateBuyerAddress.mockReturnValue({
+      mutate: mockMutate,
+      mutateAsync: vi.fn(),
+      isPending: false,
+    });
+    mockMutate.mockImplementation((_vars, options) => {
+      options?.onError?.(new Error("Network error"));
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<DeliveryAddressSection buyer={mockBuyer} />);
+
+    await user.click(screen.getByRole("button", { name: /edit/i }));
+    await user.click(screen.getByRole("button", { name: /save address/i }));
+
+    await waitFor(() => {
+      expect(errorSpy).toHaveBeenCalledWith(
+        "Failed to update delivery address",
+      );
+    });
+    expect(
+      screen.getByRole("button", { name: /save address/i }),
+    ).toBeInTheDocument();
+    errorSpy.mockRestore();
   });
 });

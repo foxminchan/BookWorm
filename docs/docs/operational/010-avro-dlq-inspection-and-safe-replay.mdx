@@ -99,12 +99,12 @@ Monitor the consumer logs and dead-letter topic offset to confirm successful pro
 
 ## Service-Specific DLQ Runbooks
 
-| Service                       | Dead-Letter Channel                                                  | Service Runbook                                                                                                                            |
-| :---------------------------- | :------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| [[service\|catalog-api]]      | [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]      | [[doc\|domains/BookWorm/subdomains/Catalog/systems/product-catalog-system/services/CatalogAPI/docs/runbooks/dlq-inspection-and-replay]]    |
-| [[service\|order-api]]        | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]     | [[doc\|domains/BookWorm/subdomains/Ordering/systems/order-system/services/OrderAPI/docs/runbooks/dlq-inspection-and-replay]]               |
-| [[service\|basket-api]]       | [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]]       | [[doc\|domains/BookWorm/subdomains/Shopping/systems/cart-system/services/BasketAPI/docs/runbooks/dlq-inspection-and-replay]]               |
-| [[service\|notification-api]] | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] | [[doc\|domains/BookWorm/subdomains/Platform/systems/notification-system/services/NotificationAPI/docs/runbooks/dlq-inspection-and-replay]] |
+| Service                       | Dead-Letter Channel                                                  | Service Runbook                                                                                                   |
+| :---------------------------- | :------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- |
+| [[service\|catalog-api]]      | [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]      | [Catalog API DLQ Runbook](/BookWorm/docs/services/catalog-api/1.0.0/runbooks/dlq-inspection-and-replay)           |
+| [[service\|order-api]]        | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]     | [Order API DLQ Runbook](/BookWorm/docs/services/order-api/1.0.0/runbooks/dlq-inspection-and-replay)               |
+| [[service\|basket-api]]       | [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]]       | [Basket API DLQ Runbook](/BookWorm/docs/services/basket-api/1.0.0/runbooks/dlq-inspection-and-replay)             |
+| [[service\|notification-api]] | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] | [Notification API DLQ Runbook](/BookWorm/docs/services/notification-api/1.0.0/runbooks/dlq-inspection-and-replay) |
 
 ## Related Documentation
 

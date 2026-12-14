@@ -1,6 +1,5 @@
 "use client";
 
-import type React from "react";
 import { useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
@@ -153,28 +152,16 @@ export function BookForm({ bookId }: BookFormProps) {
     }
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-      if (!file.type.startsWith("image/")) {
-        toast.error("Please select a valid image file");
-        return;
+  const handleImageSelect = (file: File) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === "string") {
+        setImagePreview(reader.result);
       }
-      if (file.size > MAX_IMAGE_BYTES) {
-        toast.error("Image size must be 5 MB or smaller");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === "string") {
-          setImagePreview(reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
-      setImageFile(file);
-      setIsRemoveImage(false);
-    }
+    };
+    reader.readAsDataURL(file);
+    setImageFile(file);
+    setIsRemoveImage(false);
   };
 
   if (bookId && isLoadingBook) {
@@ -227,7 +214,7 @@ export function BookForm({ bookId }: BookFormProps) {
         bookId={bookId}
         bookName={bookData?.name ?? undefined}
         imagePreview={imagePreview}
-        onImageChange={handleImageChange}
+        onImageSelect={handleImageSelect}
         onImageRemove={() => {
           setImagePreview(null);
           setImageFile(undefined);

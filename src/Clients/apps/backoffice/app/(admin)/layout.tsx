@@ -118,7 +118,9 @@ export default async function AdminLayout({
             <main
               id="main-content"
               className="bg-background flex-1 overflow-auto p-6"
-              tabIndex={-1}
+              // Scrollable region needs keyboard access (axe scrollable-region-focusable)
+              // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+              tabIndex={0}
             >
               {children}
             </main>
