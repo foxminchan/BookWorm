@@ -242,11 +242,112 @@ describe("ImageCard", () => {
     fireEvent.change(fileInput, { target: { files: [invalidFile] } });
 
     await waitFor(() => {
-      expect(errorSpy).toHaveBeenCalledWith(
-        "Please select a valid image file",
-      );
+      expect(errorSpy).toHaveBeenCalledWith("Please select a valid image file");
+    });
+
+    const firstFile = new File(["x"], "a.png", { type: "image/png" });
+    const secondFile = new File(["y"], "b.png", { type: "image/png" });
+    fireEvent.change(fileInput, {
+      target: { files: [firstFile, secondFile] },
+    });
+
+    await waitFor(() => {
+      expect(errorSpy).toHaveBeenCalledWith("Too many files");
     });
 
     errorSpy.mockRestore();
+  });
+
+  it("defaults normalized file type to image/jpeg when original file type is empty", async () => {
+    const onImageSelect = vi.fn();
+    const user = userEvent.setup();
+    mockImageCompression.mockImplementationOnce(async (f: File) => {
+      Object.defineProperty(f, "type", { value: "" });
+      return new Blob(["compressed"]) as unknown as File;
+    });
+
+    render(<ImageCard {...defaultProps} onImageSelect={onImageSelect} />);
+
+    const fileInput = screen.getByLabelText(/Upload book cover/i);
+    const file = new File(["test"], "cover.png", { type: "image/png" });
+    await user.upload(fileInput, file);
+
+    await waitFor(() => {
+      expect(onImageSelect).toHaveBeenCalledOnce();
+    });
+    const selected = onImageSelect.mock.calls[0]?.[0] as File;
+    expect(selected.type).toBe("image/jpeg");
+  });
+
+  it("shows optimizing state while compressing without and with preview", async () => {
+    const user = userEvent.setup();
+    let resolveFirst: (file: File) => void = () => {};
+    mockImageCompression.mockImplementationOnce(
+      () =>
+        new Promise<File>((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+
+    const { rerender } = render(<ImageCard {...defaultProps} />);
+
+    const uploadInput = screen.getByLabelText(/Upload book cover/i);
+    const file1 = new File(["test"], "cover1.png", { type: "image/png" });
+    await user.upload(uploadInput, file1);
+
+    expect(await screen.findByText("Optimizing image...")).toBeInTheDocument();
+    resolveFirst(file1);
+    await waitFor(() => {
+      expect(defaultProps.onImageSelect).toHaveBeenCalledWith(file1);
+    });
+
+    let resolveSecond: (file: File) => void = () => {};
+    mockImageCompression.mockImplementationOnce(
+      () =>
+        new Promise<File>((resolve) => {
+          resolveSecond = resolve;
+        }),
+    );
+
+    rerender(
+      <ImageCard
+        {...defaultProps}
+        bookId="book-123"
+        imagePreview="https://example.com/book.jpg"
+      />,
+    );
+
+    const changeInput = screen.getByLabelText(/Change book cover/i);
+    const file2 = new File(["test"], "cover2.png", { type: "image/png" });
+    await user.upload(changeInput, file2);
+
+    expect(await screen.findByText("Optimizing...")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Remove current book cover/i }),
+    ).toBeDisabled();
+
+    resolveSecond(file2);
+    await waitFor(() => {
+      expect(defaultProps.onImageSelect).toHaveBeenCalledWith(file2);
+    });
+  });
+
+  it("shows active drop message when dragging a file over the dropzone", async () => {
+    render(<ImageCard {...defaultProps} />);
+
+    const dropzone = screen
+      .getByLabelText(/Upload book cover/i)
+      .closest("div") as HTMLElement;
+
+    fireEvent.dragEnter(dropzone, {
+      dataTransfer: {
+        items: [{ kind: "file", type: "image/png" }],
+        types: ["Files"],
+      },
+    });
+
+    expect(
+      await screen.findByText("Drop the cover image here"),
+    ).toBeInTheDocument();
   });
 });

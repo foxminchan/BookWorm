@@ -18,9 +18,12 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { cn } from "@workspace/ui/lib/utils";
-import { DEFAULT_BOOK_IMAGE } from "@workspace/utils/constants";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const REJECTION_MESSAGES: Record<string, string> = {
+  "file-too-large": "Image size must be 5 MB or smaller",
+  "file-invalid-type": "Please select a valid image file",
+};
 const COMPRESSION_OPTIONS = {
   maxSizeMB: 1,
   maxWidthOrHeight: 1600,
@@ -48,42 +51,34 @@ export function ImageCard({
 
   const handleDropAccepted = useCallback(
     async (acceptedFiles: File[]) => {
-      const file = acceptedFiles[0];
-      if (!file) {
-        return;
-      }
-
-      setIsCompressing(true);
-      try {
-        const compressed = await imageCompression(file, COMPRESSION_OPTIONS);
-        const normalizedFile =
-          compressed instanceof File
-            ? compressed
-            : new File([compressed], file.name, {
-                type: file.type || "image/jpeg",
-              });
-        onImageSelect(normalizedFile);
-      } catch (error: unknown) {
-        console.warn("Image compression failed; using original file:", error);
-        onImageSelect(file);
-      } finally {
-        setIsCompressing(false);
+      for (const file of acceptedFiles.slice(0, 1)) {
+        setIsCompressing(true);
+        try {
+          const compressed = await imageCompression(file, COMPRESSION_OPTIONS);
+          const normalizedFile =
+            compressed instanceof File
+              ? compressed
+              : new File([compressed], file.name, {
+                  type: file.type || "image/jpeg",
+                });
+          onImageSelect(normalizedFile);
+        } catch (error: unknown) {
+          console.warn("Image compression failed; using original file:", error);
+          onImageSelect(file);
+        } finally {
+          setIsCompressing(false);
+        }
       }
     },
     [onImageSelect],
   );
 
   const handleDropRejected = useCallback((rejections: FileRejection[]) => {
-    const firstError = rejections[0]?.errors[0];
-    if (firstError?.code === "file-too-large") {
-      toast.error("Image size must be 5 MB or smaller");
-      return;
+    for (const rejection of rejections.slice(0, 1)) {
+      for (const error of rejection.errors.slice(0, 1)) {
+        toast.error(REJECTION_MESSAGES[error.code] ?? error.message);
+      }
     }
-    if (firstError?.code === "file-invalid-type") {
-      toast.error("Please select a valid image file");
-      return;
-    }
-    toast.error(firstError?.message ?? "Unable to accept selected file");
   }, []);
 
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
@@ -122,7 +117,7 @@ export function ImageCard({
           {imagePreview ? (
             <div className="flex flex-col items-center gap-4">
               <Image
-                src={imagePreview || DEFAULT_BOOK_IMAGE}
+                src={imagePreview}
                 alt={
                   bookName
                     ? `Cover image for ${bookName}`

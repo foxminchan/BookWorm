@@ -14,7 +14,7 @@ export function sendWebVital(
   metric: WebVitalMetric,
   endpoint = "/api/vitals",
 ): void {
-  if (typeof globalThis.window === "undefined") {
+  if (globalThis.window === undefined) {
     return;
   }
 

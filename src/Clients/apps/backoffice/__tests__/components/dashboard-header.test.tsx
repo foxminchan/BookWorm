@@ -218,6 +218,13 @@ describe("DashboardHeader", () => {
     const user = userEvent.setup();
     render(<DashboardHeader />);
 
+    // Unrelated keys or k without modifier should not open the palette
+    fireEvent.keyDown(document, { key: "j", metaKey: true });
+    fireEvent.keyDown(document, { key: "k" });
+    expect(
+      screen.queryByPlaceholderText(/type a command or search/i),
+    ).not.toBeInTheDocument();
+
     fireEvent.keyDown(document, { key: "k", metaKey: true });
     expect(
       await screen.findByPlaceholderText(/type a command or search/i),
@@ -250,5 +257,17 @@ describe("DashboardHeader", () => {
     );
     await user.click(screen.getByText("Log out"));
     expect(mockLogout).toHaveBeenCalledOnce();
+  });
+
+  it("should toggle theme to light from command palette when theme is dark", async () => {
+    mockTheme.mockReturnValue("dark");
+    const user = userEvent.setup();
+    render(<DashboardHeader />);
+
+    await user.click(
+      screen.getByRole("button", { name: /open command palette/i }),
+    );
+    await user.click(screen.getByText("Switch to light mode"));
+    expect(mockSetTheme).toHaveBeenCalledWith("light");
   });
 });
