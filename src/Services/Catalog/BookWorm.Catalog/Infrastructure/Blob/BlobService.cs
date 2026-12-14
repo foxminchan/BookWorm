@@ -24,9 +24,10 @@ internal sealed partial class BlobService(
         MediaTypeNames.Image.Webp
     );
 
-    private static readonly ConcurrentDictionary<string, UserDelegationKey> _delegationKeys = new(
-        StringComparer.OrdinalIgnoreCase
-    );
+    private static readonly ConcurrentDictionary<string, UserDelegationKey> _delegationKeys =
+    [
+        with(StringComparer.OrdinalIgnoreCase),
+    ];
 
     private static readonly SemaphoreSlim _delegationKeyLock = new(1, 1);
 

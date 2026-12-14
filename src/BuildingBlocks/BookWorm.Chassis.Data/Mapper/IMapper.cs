@@ -52,7 +52,7 @@ public interface IAsyncMapper<in TSource, TDestination>
             return [];
         }
 
-        List<TDestination> results = new(sources.Count);
+        List<TDestination> results = [with(sources.Count)];
         foreach (var source in sources)
         {
             results.Add(await MapAsync(source, cancellationToken));

@@ -57,12 +57,7 @@ internal static class OrderOrchestrationContextExtensions
             using var timeoutCts = new CancellationTokenSource();
             var timeoutTask = context.CreateTimer(retryTimeout, timeoutCts.Token);
 
-            var pendingTasks = new List<Task>
-            {
-                events.OrderCompleted,
-                events.OrderCancelled,
-                timeoutTask,
-            };
+            List<Task> pendingTasks = [events.OrderCompleted, events.OrderCancelled, timeoutTask];
 
             if (!order.BasketDeleted)
             {

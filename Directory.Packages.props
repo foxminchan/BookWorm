@@ -70,6 +70,7 @@
     <PackageVersion Include="Microsoft.Identity.Web" Version="4.19.0" />
     <PackageVersion Include="Microsoft.Identity.Web.AgentIdentities" Version="4.19.0" />
     <!-- Data -->
+    <PackageVersion Include="Marten.AspNetCore" Version="10.1.0" />
     <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
     <PackageVersion
       Include="Microsoft.EntityFrameworkCore.Tools"
@@ -82,8 +83,8 @@
     <PackageVersion Include="CommunityToolkit.VectorData.Qdrant" Version="1.0.1" />
     <!-- Observability -->
     <PackageVersion Include="Azure.Monitor.OpenTelemetry.AspNetCore" Version="1.6.0" />
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.GrpcNetClient" Version="1.21.0-beta.1" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
     <!-- AI -->
@@ -152,7 +153,6 @@
     <PackageVersion Include="WolverineFx.Kafka" Version="$(WolverineVersion)" />
     <PackageVersion Include="WolverineFx.ServiceDefaults" Version="$(WolverineVersion)" />
     <PackageVersion Include="WolverineFx.Postgresql" Version="$(WolverineVersion)" />
-    <PackageVersion Include="Marten.AspNetCore" Version="10.0.1" />
     <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="$(WolverineVersion)" />
     <PackageVersion Include="WolverineFx.CosmosDb" Version="$(WolverineVersion)" />
     <!-- Quartz -->

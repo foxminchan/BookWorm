@@ -14,9 +14,10 @@ internal sealed partial class MjmlTemplateRenderer : IRenderer
 
     private static readonly MjmlRenderer _mjmlCompiler = new();
 
-    private static readonly ConcurrentDictionary<string, string> _templateCache = new(
-        StringComparer.Ordinal
-    );
+    private static readonly ConcurrentDictionary<string, string> _templateCache =
+    [
+        with(StringComparer.Ordinal),
+    ];
 
     public async Task<string> RenderAsync<T>(
         T model,

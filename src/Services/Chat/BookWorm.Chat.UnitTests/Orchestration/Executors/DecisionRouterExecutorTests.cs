@@ -339,7 +339,7 @@ public sealed class DecisionRouterExecutorTests
 
         // Act
         var exception = await Should.ThrowAsync<InvalidOperationException>(async () =>
-            await _sut.HandleAsync(message)
+            await _sut.HandleAsync(message, chooseToken)
         );
 
         // Assert

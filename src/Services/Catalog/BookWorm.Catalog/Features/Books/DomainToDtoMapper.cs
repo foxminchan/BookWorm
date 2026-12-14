@@ -22,7 +22,7 @@ internal sealed class DomainToDtoMapper(IBlobService blobService)
             return [];
         }
 
-        List<BookDto> results = new(models.Count);
+        List<BookDto> results = [with(models.Count)];
         foreach (var model in models)
         {
             results.Add(await MapAsync(model, cancellationToken));
@@ -67,7 +67,7 @@ internal sealed class DomainToDtoMapper(IBlobService blobService)
             return [];
         }
 
-        List<BookDto> results = new(models.Count);
+        List<BookDto> results = [with(models.Count)];
         foreach (var model in models)
         {
             results.Add(await MapAsync(model, cancellationToken));

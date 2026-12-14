@@ -9,13 +9,15 @@ internal sealed class HybridSearch(
     VectorStoreCollection<Guid, TextSnippet> collection
 ) : ISearch
 {
-    private static readonly ConcurrentDictionary<string, byte> _ensuredCollections = new(
-        StringComparer.Ordinal
-    );
+    private static readonly ConcurrentDictionary<string, byte> _ensuredCollections =
+    [
+        with(StringComparer.Ordinal),
+    ];
 
-    private static readonly ConcurrentDictionary<string, SemaphoreSlim> _collectionLocks = new(
-        StringComparer.Ordinal
-    );
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> _collectionLocks =
+    [
+        with(StringComparer.Ordinal),
+    ];
 
     public async Task<IReadOnlyList<TextSnippet>> SearchAsync(
         string text,

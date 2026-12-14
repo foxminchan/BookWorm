@@ -2,7 +2,7 @@ namespace BookWorm.Basket.Features;
 
 internal static class BasketItemRules
 {
-    internal const int MaxDistinctItems = 100;
+    private const int MaxDistinctItems = 100;
 
     extension<T>(IRuleBuilder<T, IReadOnlyList<BasketItemRequest>> ruleBuilder)
     {

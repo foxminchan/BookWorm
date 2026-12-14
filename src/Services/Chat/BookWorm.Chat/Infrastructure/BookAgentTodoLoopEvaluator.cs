@@ -20,7 +20,7 @@ internal sealed class BookAgentTodoLoopEvaluator : LoopEvaluator
 
     private static bool HasUnansweredFunctionCall(AgentResponse response)
     {
-        var answeredCallIds = new HashSet<string>(StringComparer.Ordinal);
+        HashSet<string> answeredCallIds = [with(StringComparer.Ordinal)];
         List<FunctionCallContent>? functionCalls = null;
 
         foreach (var message in response.Messages)

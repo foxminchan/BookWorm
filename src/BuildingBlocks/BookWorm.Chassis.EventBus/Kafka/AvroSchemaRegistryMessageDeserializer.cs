@@ -8,7 +8,7 @@ namespace BookWorm.Chassis.EventBus.Kafka;
 internal sealed class AvroSchemaRegistryMessageDeserializer(ISchemaRegistryClient schemaRegistry)
     : IAvroMessageDeserializer
 {
-    private readonly ConcurrentDictionary<Type, object> _deserializers = new();
+    private readonly ConcurrentDictionary<Type, object> _deserializers = [];
 
     private readonly ISchemaRegistryClient _schemaRegistry = schemaRegistry
         ?? throw new ArgumentNullException(nameof(schemaRegistry));

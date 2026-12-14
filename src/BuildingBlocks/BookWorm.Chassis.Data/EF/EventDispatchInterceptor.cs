@@ -130,7 +130,7 @@ internal sealed class EventDispatchInterceptor(IDomainEventDispatcher dispatcher
             return pending;
         }
 
-        var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
+        HashSet<object> seen = [with(ReferenceEqualityComparer.Instance)];
 
         return [.. pending.Where(seen.Add), .. current.Where(seen.Add)];
     }

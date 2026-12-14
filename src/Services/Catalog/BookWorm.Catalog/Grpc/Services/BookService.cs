@@ -104,7 +104,7 @@ internal sealed class BookService(
             return new();
         }
 
-        var summaries = new Dictionary<Guid, BookSummary>(bookIds.Length);
+        Dictionary<Guid, BookSummary> summaries = [with(bookIds.Length)];
         var missingIds = await GetCachedSummariesAsync(
             bookIds,
             summaries,

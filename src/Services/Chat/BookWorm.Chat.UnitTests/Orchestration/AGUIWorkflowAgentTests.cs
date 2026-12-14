@@ -79,7 +79,7 @@ public sealed class AGUIWorkflowAgentTests
         var options = new ChatClientAgentRunOptions(new());
 
         // Act
-        var updates = new List<AgentResponseUpdate>();
+        List<AgentResponseUpdate> updates = [];
         await foreach (
             var update in workflowAgent.RunStreamingAsync(
                 [new(ChatRole.User, "stream")],

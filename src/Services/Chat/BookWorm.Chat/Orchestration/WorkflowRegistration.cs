@@ -210,7 +210,7 @@ internal static class WorkflowRegistration
         )
         {
             await context.SendMessageAsync(
-                new List<ChatMessage>(message.EffectiveMessages),
+                (List<ChatMessage>)[.. message.EffectiveMessages],
                 cancellationToken
             );
 

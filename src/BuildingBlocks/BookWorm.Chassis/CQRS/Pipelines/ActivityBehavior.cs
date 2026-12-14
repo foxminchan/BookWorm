@@ -69,7 +69,7 @@ internal sealed class ActivityBehavior<TMessage, TResponse>(
 
 file static class ActivityBehaviorMetadata
 {
-    private static readonly ConcurrentDictionary<Type, MessageMetadata> _cache = new();
+    private static readonly ConcurrentDictionary<Type, MessageMetadata> _cache = [];
 
     public static MessageMetadata GetOrAdd(Type messageType)
     {

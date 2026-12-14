@@ -29,7 +29,7 @@ public sealed class OrderSagaCompensationsTests
     public async Task GivenRegisteredCompensations_WhenCompensatingInParallel_ThenShouldExecuteAllAndClear()
     {
         var contextMock = CreateContextMock();
-        var called = new List<(string Name, object? Payload)>();
+        List<(string Name, object? Payload)> called = [];
 
         contextMock
             .Setup(c =>
@@ -66,7 +66,7 @@ public sealed class OrderSagaCompensationsTests
     public async Task GivenCompensationFailure_WhenCompensatingInParallel_ThenShouldIsolateFailureAndRunRemaining()
     {
         var contextMock = CreateContextMock();
-        var called = new List<string>();
+        List<string> called = [];
 
         contextMock
             .Setup(c =>
