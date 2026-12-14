@@ -29,6 +29,14 @@ function escapeRegExp(value: string): string {
   return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") {
+    end -= 1;
+  }
+  return end === value.length ? value : value.slice(0, end);
+}
+
 /**
  * Initialize OpenTelemetry WebTracerProvider and FetchInstrumentation in the browser
  * so client-side API requests propagate W3C `traceparent` headers to the API Gateway.
@@ -59,7 +67,7 @@ export function initializeBrowserTelemetry(
     .filter(Boolean)
     .map((entry) =>
       typeof entry === "string"
-        ? new RegExp(`^${escapeRegExp(entry.replace(/\/+$/, ""))}`)
+        ? new RegExp(`^${escapeRegExp(trimTrailingSlashes(entry))}`)
         : entry,
     );
 
