@@ -51,24 +51,32 @@ export function ImageCard({
 
   const handleDropAccepted = useCallback(
     async (acceptedFiles: File[]) => {
-      for (const file of acceptedFiles.slice(0, 1)) {
-        setIsCompressing(true);
-        try {
-          const compressed = await imageCompression(file, COMPRESSION_OPTIONS);
-          const normalizedFile =
-            compressed instanceof File
-              ? compressed
-              : new File([compressed], file.name, {
-                  type: file.type || "image/jpeg",
-                });
-          onImageSelect(normalizedFile);
-        } catch (error: unknown) {
-          console.warn("Image compression failed; using original file:", error);
-          onImageSelect(file);
-        } finally {
-          setIsCompressing(false);
-        }
-      }
+      await Promise.all(
+        acceptedFiles.slice(0, 1).map(async (file) => {
+          setIsCompressing(true);
+          try {
+            const compressed = await imageCompression(
+              file,
+              COMPRESSION_OPTIONS,
+            );
+            const normalizedFile =
+              compressed instanceof File
+                ? compressed
+                : new File([compressed], file.name, {
+                    type: file.type || "image/jpeg",
+                  });
+            onImageSelect(normalizedFile);
+          } catch (error: unknown) {
+            console.warn(
+              "Image compression failed; using original file:",
+              error,
+            );
+            onImageSelect(file);
+          } finally {
+            setIsCompressing(false);
+          }
+        }),
+      );
     },
     [onImageSelect],
   );
