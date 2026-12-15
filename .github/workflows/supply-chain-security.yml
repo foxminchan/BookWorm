@@ -53,7 +53,7 @@ jobs:
 
       - name: ⬆️ Upload Scorecard results to code scanning
         if: ${{ !cancelled() }}
-        uses: github/codeql-action/upload-sarif@v4.39.5
+        uses: github/codeql-action/upload-sarif@v4.39.6
         with:
           sarif_file: results.sarif
           category: openssf-scorecard
