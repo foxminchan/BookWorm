@@ -40,7 +40,8 @@ internal static class ImageRules
                 {
                     var ext = Path.GetExtension(x!.FileName);
 
-                    return _allowedTypes.TryGetValue(x.ContentType, out var extensions)
+                    return !string.IsNullOrEmpty(ext)
+                        && _allowedTypes.TryGetValue(x.ContentType, out var extensions)
                         && extensions.Contains(ext);
                 })
                 .WithMessage("The file extension does not match its content type.");

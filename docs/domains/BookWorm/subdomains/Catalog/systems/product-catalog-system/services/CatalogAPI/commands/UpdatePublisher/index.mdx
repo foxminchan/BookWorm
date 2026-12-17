@@ -42,14 +42,10 @@ sidebar:
 
 [[service|catalog-api]] trims whitespace from string properties at the start and end during deserialization.
 
-| Name   | Type              | Required | Constraints                            | Description                                |
-| :----- | :---------------- | :------- | :------------------------------------- | :----------------------------------------- |
-| `id`   | `string` (`uuid`) | Yes      | Non-empty UUID                         | Identifier of the publisher to update      |
-| `name` | `string`          | Yes      | Non-empty, max `50` characters, unique | Replacement display name for the publisher |
-
-:::note
-`UpdatePublisher` enforces a `50`-character maximum, which is narrower than the `100`-character limit allowed by [[command|CreatePublisher]]. A publisher update with a name between 51 and 100 characters returns `400 Bad Request`.
-:::
+| Name   | Type              | Required | Constraints                             | Description                                |
+| :----- | :---------------- | :------- | :-------------------------------------- | :----------------------------------------- |
+| `id`   | `string` (`uuid`) | Yes      | Non-empty UUID                          | Identifier of the publisher to update      |
+| `name` | `string`          | Yes      | Non-empty, max `100` characters, unique | Replacement display name for the publisher |
 
 ## Behavior and Side Effects
 

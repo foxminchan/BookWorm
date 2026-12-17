@@ -4,17 +4,9 @@ namespace BookWorm.Catalog.Features.Authors.Delete;
 
 internal sealed class DeleteAuthorValidator : AbstractValidator<DeleteAuthorCommand>
 {
-    public DeleteAuthorValidator(AuthorValidator authorValidator)
+    public DeleteAuthorValidator(IAuthorRepository repository)
     {
-        RuleFor(x => x.Id).SetValidator(authorValidator);
-    }
-}
-
-internal sealed class AuthorValidator : AbstractValidator<AuthorId>
-{
-    public AuthorValidator(IAuthorRepository repository)
-    {
-        RuleFor(x => x)
+        RuleFor(x => x.Id)
             .MustAsync(
                 async (authorId, cancellationToken) =>
                     !await repository.AnyAsync(

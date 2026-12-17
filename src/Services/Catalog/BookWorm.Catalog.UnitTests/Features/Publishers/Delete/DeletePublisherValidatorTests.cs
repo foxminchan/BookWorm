@@ -7,13 +7,11 @@ namespace BookWorm.Catalog.UnitTests.Features.Publishers.Delete;
 public sealed class DeletePublisherValidatorTests
 {
     private readonly Mock<IBookRepository> _mockRepository = new();
-    private readonly PublisherValidator _publisherValidator;
     private readonly DeletePublisherValidator _validator;
 
     public DeletePublisherValidatorTests()
     {
-        _publisherValidator = [with(_mockRepository.Object)];
-        _validator = [with(_publisherValidator)];
+        _validator = [with(_mockRepository.Object)];
     }
 
     [Test]
@@ -112,115 +110,5 @@ public sealed class DeletePublisherValidatorTests
         await Should.ThrowAsync<OperationCanceledException>(async () =>
             await _validator.ValidateAsync(command, cancellationToken)
         );
-    }
-
-    // Tests for PublisherValidator directly
-    [Test]
-    public async Task GivenPublisherIdWithNoBooks_WhenValidatingDirectly_ThenShouldBeValid()
-    {
-        // Arrange
-        var publisherId = Guid.CreateVersion7();
-
-        _mockRepository
-            .Setup(x => x.AnyAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-
-        // Act
-        var result = await _publisherValidator.ValidateAsync(publisherId);
-
-        // Assert
-        result.IsValid.ShouldBeTrue();
-        result.Errors.ShouldBeEmpty();
-    }
-
-    [Test]
-    public async Task GivenPublisherIdWithExistingBooks_WhenValidatingDirectly_ThenShouldBeInvalid()
-    {
-        // Arrange
-        var publisherId = Guid.CreateVersion7();
-
-        _mockRepository
-            .Setup(x => x.AnyAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-
-        // Act
-        var result = await _publisherValidator.ValidateAsync(publisherId);
-
-        // Assert
-        result.IsValid.ShouldBeFalse();
-        result.Errors.ShouldHaveSingleItem();
-        result.Errors[0].ErrorMessage.ShouldBe("Publisher has books and cannot be deleted");
-    }
-
-    [Test]
-    public async Task GivenEmptyGuidDirect_WhenValidating_ThenShouldCallRepositoryWithCorrectSpec()
-    {
-        // Arrange
-        var publisherId = Guid.Empty;
-
-        _mockRepository
-            .Setup(x => x.AnyAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-
-        // Act
-        await _publisherValidator.ValidateAsync(publisherId);
-
-        // Assert
-        _mockRepository.Verify(
-            x => x.AnyAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()),
-            Times.Once
-        );
-    }
-
-    [Test]
-    public async Task GivenMultipleValidationCalls_WhenValidatingDirectly_ThenShouldCallRepositoryForEach()
-    {
-        // Arrange
-        var publisherId1 = Guid.CreateVersion7();
-        var publisherId2 = Guid.CreateVersion7();
-
-        _mockRepository
-            .Setup(x => x.AnyAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-
-        // Act
-        await _publisherValidator.ValidateAsync(publisherId1);
-        await _publisherValidator.ValidateAsync(publisherId2);
-
-        // Assert
-        _mockRepository.Verify(
-            x => x.AnyAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()),
-            Times.Exactly(2)
-        );
-    }
-
-    [Test]
-    public async Task GivenRepositoryTimeout_WhenValidatingDirectly_ThenShouldRespectCancellation()
-    {
-        // Arrange
-        var publisherId = Guid.CreateVersion7();
-        using var cts = new CancellationTokenSource();
-        var enteredRepository = new TaskCompletionSource(
-            TaskCreationOptions.RunContinuationsAsynchronously
-        );
-
-        _mockRepository
-            .Setup(x => x.AnyAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .Returns(
-                async (BookFilterSpec _, CancellationToken ct) =>
-                {
-                    enteredRepository.TrySetResult();
-                    await Task.Delay(Timeout.InfiniteTimeSpan, ct);
-                    return false;
-                }
-            );
-
-        // Act
-        var validationTask = _publisherValidator.ValidateAsync(publisherId, cts.Token);
-        await enteredRepository.Task;
-        await cts.CancelAsync();
-
-        // Assert
-        await Should.ThrowAsync<OperationCanceledException>(async () => await validationTask);
     }
 }

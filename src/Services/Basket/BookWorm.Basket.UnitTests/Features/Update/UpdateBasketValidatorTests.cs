@@ -34,6 +34,19 @@ public sealed class UpdateBasketValidatorTests
     }
 
     [Test]
+    public void GivenNullItemsList_WhenValidating_ThenShouldHaveValidationError()
+    {
+        // Arrange
+        var command = new UpdateBasketCommand(null!);
+
+        // Act
+        var result = _validator.TestValidate(command);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(x => x.Items);
+    }
+
+    [Test]
     public void GivenItemWithEmptyId_WhenValidating_ThenShouldHaveValidationError()
     {
         // Arrange

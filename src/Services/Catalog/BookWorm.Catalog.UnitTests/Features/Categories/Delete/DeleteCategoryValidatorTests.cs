@@ -13,8 +13,7 @@ public sealed class DeleteCategoryValidatorTests
     public DeleteCategoryValidatorTests()
     {
         _mockRepository = new();
-        CategoryValidator categoryValidator = [with(_mockRepository.Object)];
-        _deleteCategoryValidator = [with(categoryValidator)];
+        _deleteCategoryValidator = [with(_mockRepository.Object)];
     }
 
     [Test]
