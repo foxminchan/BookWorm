@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Mediator;
 using Microsoft.Extensions.Compliance.Classification;
 using Microsoft.Extensions.Logging;
@@ -6,7 +5,8 @@ using Microsoft.Extensions.Logging;
 namespace BookWorm.Chassis.CQRS.Pipelines;
 
 internal sealed class LoggingBehavior<TMessage, TResponse>(
-    ILogger<LoggingBehavior<TMessage, TResponse>> logger
+    ILogger<LoggingBehavior<TMessage, TResponse>> logger,
+    TimeProvider timeProvider
 ) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
 {
@@ -37,12 +37,15 @@ internal sealed class LoggingBehavior<TMessage, TResponse>(
                 _messageName,
                 _responseName
             );
+        }
 
+        if (logger.IsEnabled(LogLevel.Debug))
+        {
             foreach (var (propName, isSensitive) in _properties)
             {
                 if (isSensitive)
                 {
-                    logger.LogInformation(
+                    logger.LogDebug(
                         "[{Behavior}] Property {Property} : [REDACTED]",
                         Behavior,
                         propName
@@ -50,30 +53,29 @@ internal sealed class LoggingBehavior<TMessage, TResponse>(
                     continue;
                 }
 
-                logger.LogInformation(
-                    "[{Behavior}] Property {Property} captured",
-                    Behavior,
-                    propName
-                );
+                logger.LogDebug("[{Behavior}] Property {Property} captured", Behavior, propName);
             }
         }
 
-        var start = Stopwatch.GetTimestamp();
+        var start = timeProvider.GetTimestamp();
 
         var response = await next(message, cancellationToken);
 
-        var timeTaken = Stopwatch.GetElapsedTime(start);
+        var timeTaken = timeProvider.GetElapsedTime(start);
 
         if (timeTaken.TotalSeconds >= SlowRequestThresholdSeconds)
         {
-            logger.LogWarning(
-                "[{Behavior}] The request {Request} took {TimeTaken} seconds.",
-                Behavior,
-                _messageName,
-                timeTaken.TotalSeconds
-            );
+            if (logger.IsEnabled(LogLevel.Warning))
+            {
+                logger.LogWarning(
+                    "[{Behavior}] The request {Request} took {TimeTaken} seconds.",
+                    Behavior,
+                    _messageName,
+                    timeTaken.TotalSeconds
+                );
+            }
         }
-        else
+        else if (logger.IsEnabled(LogLevel.Information))
         {
             logger.LogInformation(
                 "[{Behavior}] The request handled {RequestName} with {Response} in {ElapsedMilliseconds} ms",

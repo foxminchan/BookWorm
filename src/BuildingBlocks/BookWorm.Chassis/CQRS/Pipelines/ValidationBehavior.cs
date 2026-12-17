@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Chassis.OpenTelemetry.ActivityScope;
 using FluentValidation;
@@ -13,7 +14,6 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
     ILogger<ValidationBehavior<TMessage, TResponse>> logger
 ) : MessagePreProcessor<TMessage, TResponse>
     where TMessage : IMessage
-    where TResponse : notnull
 {
     private const string Behavior = nameof(ValidationBehavior<,>);
     private static readonly string _messageType = typeof(TMessage).Name;
@@ -21,13 +21,6 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
 
     protected override async ValueTask Handle(TMessage message, CancellationToken cancellationToken)
     {
-        logger.LogInformation(
-            "[{Behavior}] handle request={RequestData} and response={ResponseData}",
-            Behavior,
-            _messageType,
-            _responseType
-        );
-
         var resolvedValidators = validators as IValidator<TMessage>[] ?? [.. validators];
 
         if (resolvedValidators.Length == 0)
@@ -35,10 +28,20 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
             return;
         }
 
-        var validatorNames = string.Join(
-            ", ",
-            resolvedValidators.Select(static v => v.GetType().Name)
-        );
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(
+                "[{Behavior}] Handle request={RequestData} and response={ResponseData}",
+                Behavior,
+                _messageType,
+                _responseType
+            );
+        }
+
+        var validatorNames =
+            resolvedValidators.Length == 1
+                ? resolvedValidators[0].GetType().Name
+                : string.Join(", ", resolvedValidators.Select(static v => v.GetType().Name));
         var activityName = $"{_messageType}-{validatorNames}";
 
         await activityScope.Run(
@@ -46,26 +49,38 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
             async (_, ct) =>
             {
                 var context = new ValidationContext<TMessage>(message);
+                List<ValidationFailure>? failures = null;
 
-                ValidationResult[] validationResults =
-                    resolvedValidators.Length == 1
-                        ? [await resolvedValidators[0].ValidateAsync(context, ct)]
-                        : await Task.WhenAll(
-                            resolvedValidators.Select(v => v.ValidateAsync(context, ct))
-                        );
-
-                if (Array.Exists(validationResults, static result => !result.IsValid))
+                foreach (var validator in resolvedValidators)
                 {
-                    var errors = validationResults
-                        .Where(static result => !result.IsValid)
-                        .SelectMany(static result => result.Errors)
-                        .ToList();
+                    var result = await validator.ValidateAsync(context, ct);
 
-                    throw new ValidationException(errors);
+                    if (!result.IsValid)
+                    {
+                        failures ??= [];
+                        failures.AddRange(result.Errors);
+                    }
+                }
+
+                if (failures is { Count: > 0 })
+                {
+                    throw new ValidationException(failures);
                 }
             },
-            new() { Tags = { { TelemetryTags.Validator.Validation, _messageType } } },
+            ValidationActivityOptions.GetOrAdd(typeof(TMessage)),
             cancellationToken
+        );
+    }
+}
+
+file static class ValidationActivityOptions
+{
+    private static readonly ConcurrentDictionary<Type, StartActivityOptions> _cache = [];
+
+    public static StartActivityOptions GetOrAdd(Type messageType)
+    {
+        return _cache.GetOrAdd(messageType, static type =>
+            new() { Tags = { { TelemetryTags.Validator.Validation, type.Name } } }
         );
     }
 }

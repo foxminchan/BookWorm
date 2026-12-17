@@ -16,7 +16,6 @@ internal sealed class ActivityBehavior<TMessage, TResponse>(
     ILogger<ActivityBehavior<TMessage, TResponse>> logger
 ) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
-    where TResponse : notnull
 {
     private const string Behavior = nameof(ActivityBehavior<,>);
 
@@ -28,12 +27,15 @@ internal sealed class ActivityBehavior<TMessage, TResponse>(
     {
         var metadata = ActivityBehaviorMetadata.GetOrAdd(typeof(TMessage));
 
-        logger.LogInformation(
-            "Handling {Behavior} request={RequestData} and response={ResponseData}",
-            Behavior,
-            metadata.MessageType,
-            typeof(TResponse).Name
-        );
+        if (logger.IsEnabled(LogLevel.Information))
+        {
+            logger.LogInformation(
+                "[{Behavior}] Handling request={RequestData} and response={ResponseData}",
+                Behavior,
+                metadata.MessageType,
+                typeof(TResponse).Name
+            );
+        }
 
         if (metadata.IgnoreOTel)
         {
@@ -49,7 +51,7 @@ internal sealed class ActivityBehavior<TMessage, TResponse>(
             return await activityScope.Run(
                 metadata.ActivityName,
                 async (_, ct) => await next(message, ct),
-                new() { Tags = { { metadata.TagName, metadata.MessageType } } },
+                metadata.ActivityOptions,
                 cancellationToken
             );
         }
@@ -77,7 +79,10 @@ file static class ActivityBehaviorMetadata
         {
             var typeName = type.Name;
             var handlerName = $"{typeName}Handler";
-            var isCommand = typeName.EndsWith(nameof(Command), StringComparison.OrdinalIgnoreCase);
+            var isCommand =
+                typeof(IBaseCommand).IsAssignableFrom(type)
+                || typeName.EndsWith("Command", StringComparison.OrdinalIgnoreCase);
+            var tagName = isCommand ? TelemetryTags.Commands.Command : TelemetryTags.Queries.Query;
 
             return new(
                 typeName,
@@ -85,17 +90,17 @@ file static class ActivityBehaviorMetadata
                 $"{handlerName}/{typeName}",
                 type.GetCustomAttribute<IgnoreOTelOnHandlerAttribute>() is not null,
                 isCommand,
-                isCommand ? TelemetryTags.Commands.Command : TelemetryTags.Queries.Query
+                new() { Tags = { { tagName, typeName } } }
             );
         });
     }
-
-    public readonly record struct MessageMetadata(
-        string MessageType,
-        string HandlerName,
-        string ActivityName,
-        bool IgnoreOTel,
-        bool IsCommand,
-        string TagName
-    );
 }
+
+file readonly record struct MessageMetadata(
+    string MessageType,
+    string HandlerName,
+    string ActivityName,
+    bool IgnoreOTel,
+    bool IsCommand,
+    StartActivityOptions ActivityOptions
+);
