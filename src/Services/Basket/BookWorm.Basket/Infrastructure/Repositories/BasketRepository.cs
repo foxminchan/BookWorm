@@ -56,7 +56,7 @@ internal sealed class BasketRepository(
 
         if (created)
         {
-            return await GetBasketAsync((string)basket.Id);
+            return basket;
         }
 
         logger.LogError("[{Repository}] Failed to update basket", nameof(BasketRepository));

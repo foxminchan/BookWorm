@@ -42,8 +42,9 @@ internal static class MailKitExtensions
             services.PostConfigure<MailKitSettings>(options =>
             {
                 if (
-                    builder.Configuration.GetConnectionString(connectionName) is
-                    { } connectionString
+                    builder.Configuration.GetConnectionString(connectionName)
+                        is { } connectionString
+                    && !string.IsNullOrWhiteSpace(connectionString)
                 )
                 {
                     options.ParseConnectionString(connectionString);

@@ -36,8 +36,6 @@ internal static class Extensions
                         .Build()
                 );
 
-            services.AddHttpContextAccessor();
-
             // Add exception handlers
             services.AddGlobalExceptionHandler();
             services.AddProblemDetails();

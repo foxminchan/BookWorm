@@ -6,7 +6,7 @@ namespace BookWorm.Scheduler.Jobs.Listeners;
 [ExcludeFromCodeCoverage]
 internal sealed class JobTelemetryListener(ILogger<JobTelemetryListener> logger) : IJobListener
 {
-    private static readonly ConcurrentDictionary<string, long> _jobStartTimestamps = [];
+    private readonly ConcurrentDictionary<string, long> _jobStartTimestamps = [];
 
     public string Name => nameof(JobTelemetryListener);
 

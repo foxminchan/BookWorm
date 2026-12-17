@@ -47,10 +47,7 @@ internal static class Extensions
                 );
 
             // Add exception handlers
-            services.AddValidationExceptionHandler();
-            services.AddNotFoundExceptionHandler();
-            services.AddGlobalExceptionHandler();
-            services.AddProblemDetails();
+            services.AddDefaultExceptionHandlers();
 
             // Configure Mediator
             services
@@ -97,10 +94,7 @@ internal static class Extensions
             builder.AddGrpcServices();
 
             // Configure ClaimsPrincipal
-            services.AddTransient(s =>
-                s.GetRequiredService<IHttpContextAccessor>().HttpContext?.User
-                ?? new ClaimsPrincipal()
-            );
+            services.AddClaimsPrincipal();
 
             // Configure EventBus
             builder.AddEventBus<BasketApiMarker>(opts =>

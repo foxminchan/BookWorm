@@ -34,7 +34,7 @@ public static class ReduceRatingSummariesPromptType
 
         var feedbackJson = JsonSerializer.Serialize(
             assessmentFeedback,
-            ReduceRatingSummariesPromptSerializationContext.Default.String
+            PromptSerializationContext.Default.String
         );
 
         return new(
@@ -51,7 +51,3 @@ public static class ReduceRatingSummariesPromptType
         );
     }
 }
-
-[JsonSerializable(typeof(string))]
-internal sealed partial class ReduceRatingSummariesPromptSerializationContext
-    : JsonSerializerContext;

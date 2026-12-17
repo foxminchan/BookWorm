@@ -1,7 +1,6 @@
 ﻿using System.Security.Claims;
 using BookWorm.Basket.Domain;
 using BookWorm.Basket.Features.Delete;
-using BookWorm.Basket.UnitTests.Fakers;
 using BookWorm.Chassis.Exceptions;
 using Mediator;
 
@@ -10,7 +9,6 @@ namespace BookWorm.Basket.UnitTests.Features.Delete;
 public sealed class DeleteBasketCommandTest
 {
     private Mock<ClaimsPrincipal> _claimsPrincipalMock = null!;
-    private CustomerBasket _customerBasket = null!;
     private DeleteBasketHandler _handler = null!;
     private Mock<IBasketRepository> _repositoryMock = null!;
     private string _userId = null!;
@@ -19,7 +17,6 @@ public sealed class DeleteBasketCommandTest
     public void Setup()
     {
         _userId = Guid.CreateVersion7().ToString();
-        _customerBasket = new CustomerBasketFaker().Generate()[0];
 
         _repositoryMock = new();
         _claimsPrincipalMock = new();
@@ -73,8 +70,6 @@ public sealed class DeleteBasketCommandTest
         // Arrange
         var command = new DeleteBasketCommand();
 
-        _repositoryMock.Setup(x => x.GetBasketAsync(_userId)).ReturnsAsync(_customerBasket);
-
         _repositoryMock.Setup(x => x.DeleteBasketAsync(_userId)).ReturnsAsync(true);
 
         // Act
@@ -91,14 +86,14 @@ public sealed class DeleteBasketCommandTest
         // Arrange
         var command = new DeleteBasketCommand();
 
-        _repositoryMock.Setup(x => x.GetBasketAsync(_userId)).ReturnsAsync((CustomerBasket)null!);
+        _repositoryMock.Setup(x => x.DeleteBasketAsync(_userId)).ReturnsAsync(false);
 
         // Act & Assert
         var exception = await Should.ThrowAsync<NotFoundException>(async () =>
             await _handler.Handle(command, CancellationToken.None)
         );
         exception.Message.ShouldBe($"CustomerBasket with id {_userId} not found.");
-        _repositoryMock.Verify(x => x.DeleteBasketAsync(_userId), Times.Never);
+        _repositoryMock.Verify(x => x.DeleteBasketAsync(_userId), Times.Once);
     }
 
     [Test]

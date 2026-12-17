@@ -27,7 +27,7 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
         Status = Status.InStock;
         CategoryId = categoryId;
         PublisherId = publisherId;
-        _bookAuthors = [.. authorIds.Select(authorId => new BookAuthor(authorId))];
+        _bookAuthors = [.. authorIds.Distinct().Select(authorId => new BookAuthor(authorId))];
         RegisterDomainEvent(new BookCreatedEvent());
     }
 
@@ -73,7 +73,13 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
             : throw new CatalogDomainException("Book description is required.");
         CategoryId = categoryId;
         PublisherId = publisherId;
-        _bookAuthors.AddRange(authorIds.Select(authorId => new BookAuthor(authorId)));
+        var existingAuthorIds = _bookAuthors.Select(ba => ba.AuthorId).ToHashSet();
+        _bookAuthors.AddRange(
+            authorIds
+                .Distinct()
+                .Where(existingAuthorIds.Add)
+                .Select(authorId => new BookAuthor(authorId))
+        );
         return this;
     }
 
@@ -108,7 +114,7 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
         PublisherId = publisherId;
         Image = image;
         _bookAuthors.Clear();
-        _bookAuthors.AddRange(authorIds.Select(authorId => new BookAuthor(authorId)));
+        _bookAuthors.AddRange(authorIds.Distinct().Select(authorId => new BookAuthor(authorId)));
 
         RegisterDomainEvent(new BookChangedEvent(Id));
         return this;

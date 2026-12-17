@@ -1,4 +1,7 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Identity.Web;
 
 namespace BookWorm.Chassis.Security.Extensions;
@@ -44,6 +47,22 @@ public static class ClaimsPrincipalExtensions
         public bool HasRole(string role)
         {
             return claimsPrincipal.FindAll(ClaimTypes.Role).Any(c => c.Value == role);
+        }
+    }
+
+    extension(IServiceCollection services)
+    {
+        /// <summary>
+        ///     Registers a transient <see cref="ClaimsPrincipal" /> resolved from the current <see cref="HttpContext" />,
+        ///     falling back to an empty principal when outside an HTTP request scope.
+        /// </summary>
+        public IServiceCollection AddClaimsPrincipal()
+        {
+            services.TryAddTransient(s =>
+                s.GetRequiredService<IHttpContextAccessor>().HttpContext?.User
+                ?? new ClaimsPrincipal()
+            );
+            return services;
         }
     }
 }

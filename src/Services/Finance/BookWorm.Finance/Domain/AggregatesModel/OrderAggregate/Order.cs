@@ -79,11 +79,13 @@ public sealed class Order : Entity, IAggregateRoot
 
         ApplyTransition(
             OrderLifecycleAction.MarkBasketDeleted,
-            static order => new BasketDeletedEvent(order)
+            static order => new BasketDeletedEvent(order),
+            order =>
+            {
+                order.BasketId = basketId;
+                order.TotalMoney = totalMoney;
+            }
         );
-
-        BasketId = basketId;
-        TotalMoney = totalMoney;
     }
 
     /// <summary>
@@ -99,16 +101,18 @@ public sealed class Order : Entity, IAggregateRoot
 
         ApplyTransition(
             OrderLifecycleAction.FailBasketDeletion,
-            static order => new BasketDeletionFailedEvent(order)
+            static order => new BasketDeletionFailedEvent(order),
+            order =>
+            {
+                order.BasketId = basketId;
+                order.Customer = order.Customer.WithEmail(email);
+                order.TotalMoney = totalMoney;
+            }
         );
-
-        BasketId = basketId;
-        Customer = Customer.WithEmail(email);
-        TotalMoney = totalMoney;
     }
 
     /// <summary>
-    ///     Cancels the order, typically due to a timeout or other failure in the order processing lifecycle.
+    ///     Marks the order as completed after successful processing.
     /// </summary>
     /// <param name="basketId">The ID of the basket associated with the order.</param>
     /// <param name="customer">The customer contact information.</param>
@@ -117,13 +121,16 @@ public sealed class Order : Entity, IAggregateRoot
     {
         EnsureValidBasketId(basketId);
 
-        ApplyTransition(OrderLifecycleAction.Complete, static order => new OrderCompletedEvent(
-            order
-        ));
-
-        BasketId = basketId;
-        Customer = customer;
-        TotalMoney = totalMoney;
+        ApplyTransition(
+            OrderLifecycleAction.Complete,
+            static order => new OrderCompletedEvent(order),
+            order =>
+            {
+                order.BasketId = basketId;
+                order.Customer = customer;
+                order.TotalMoney = totalMoney;
+            }
+        );
     }
 
     /// <summary>
@@ -136,13 +143,16 @@ public sealed class Order : Entity, IAggregateRoot
     {
         EnsureValidBasketId(basketId);
 
-        ApplyTransition(OrderLifecycleAction.Cancel, static order => new OrderCancelledEvent(
-            order
-        ));
-
-        BasketId = basketId;
-        Customer = customer;
-        TotalMoney = totalMoney;
+        ApplyTransition(
+            OrderLifecycleAction.Cancel,
+            static order => new OrderCancelledEvent(order),
+            order =>
+            {
+                order.BasketId = basketId;
+                order.Customer = customer;
+                order.TotalMoney = totalMoney;
+            }
+        );
     }
 
     /// <summary>
@@ -175,11 +185,21 @@ public sealed class Order : Entity, IAggregateRoot
     /// <param name="reason">The reason for the failure.</param>
     public void Fail(string? reason)
     {
-        ApplyTransition(OrderLifecycleAction.Fail, static order => new OrderFailedEvent(order));
-        FailureReason = string.IsNullOrWhiteSpace(reason) ? "Order orchestration failed." : reason;
+        ApplyTransition(
+            OrderLifecycleAction.Fail,
+            static order => new OrderFailedEvent(order),
+            order =>
+                order.FailureReason = string.IsNullOrWhiteSpace(reason)
+                    ? "Order orchestration failed."
+                    : reason
+        );
     }
 
-    private void ApplyTransition(OrderLifecycleAction action, Func<Order, DomainEvent> createEvent)
+    private void ApplyTransition(
+        OrderLifecycleAction action,
+        Func<Order, DomainEvent> createEvent,
+        Action<Order>? applyState = null
+    )
     {
         var (nextState, _) = OrderLifecycleDecider.Instance.Handle(
             new(action),
@@ -189,6 +209,7 @@ public sealed class Order : Entity, IAggregateRoot
         Status = nextState.Status;
         BasketDeleted = nextState.BasketDeleted;
         TimeoutRetryCount = nextState.TimeoutRetryCount;
+        applyState?.Invoke(this);
         RegisterDomainEvent(createEvent(this));
     }
 

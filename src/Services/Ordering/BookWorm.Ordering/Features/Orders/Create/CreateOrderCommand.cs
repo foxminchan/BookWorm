@@ -1,4 +1,3 @@
-using System.Globalization;
 using BookWorm.Catalog.Grpc.Services;
 using BookWorm.Ordering.Extensions;
 using ZiggyCreatures.Caching.Fusion.Locking.Distributed;
@@ -77,11 +76,7 @@ internal sealed class CreateOrderHandler(
                 decimal? bookPrice = book.PriceSale ?? book.Price;
 
                 orderItems.Add(
-                    new(
-                        Guid.Parse(book.Id),
-                        item.Quantity,
-                        Convert.ToDecimal(bookPrice, CultureInfo.InvariantCulture)
-                    )
+                    new(Guid.Parse(book.Id), item.Quantity, bookPrice.GetValueOrDefault())
                 );
             }
 

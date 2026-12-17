@@ -46,6 +46,10 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
                 StatusCodes.Status400BadRequest,
                 "The request contains invalid or missing parameters."
             ),
+            UnauthorizedAccessException => (
+                StatusCodes.Status401Unauthorized,
+                "Authentication is required to access this resource."
+            ),
             InvalidOperationException or NotSupportedException => (
                 StatusCodes.Status409Conflict,
                 "The request conflicts with the current state of the resource."
@@ -66,6 +70,24 @@ public static class GlobalExceptionHandlerExtensions
         public void AddGlobalExceptionHandler()
         {
             services.AddExceptionHandler<GlobalExceptionHandler>();
+        }
+
+        /// <summary>
+        ///     Registers the default exception handling pipeline (validation, not-found, domain, optional custom handlers,
+        ///     global fallback, and problem details).
+        /// </summary>
+        /// <param name="configure">Optional configuration action to register additional exception handlers.</param>
+        public IServiceCollection AddDefaultExceptionHandlers(
+            Action<IServiceCollection>? configure = null
+        )
+        {
+            services.AddValidationExceptionHandler();
+            services.AddNotFoundExceptionHandler();
+            services.AddDomainExceptionHandler();
+            configure?.Invoke(services);
+            services.AddGlobalExceptionHandler();
+            services.AddProblemDetails();
+            return services;
         }
     }
 }

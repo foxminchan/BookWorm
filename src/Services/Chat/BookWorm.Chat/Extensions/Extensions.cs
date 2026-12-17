@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chat.Agents.Book;
 using BookWorm.Chat.Agents.QA;
@@ -56,7 +55,6 @@ internal static class Extensions
             builder.AddAzureBlobContainerClient(
                 Components.Azure.Storage.BlobContainer(Services.Chatting)
             );
-            services.AddHttpContextAccessor();
             services.UseClaimsBasedAgentIsolation();
 
             // Add exception handlers
@@ -70,10 +68,7 @@ internal static class Extensions
             services.AddEndpoints(typeof(IChatApiMarker));
 
             // Configure ClaimsPrincipal
-            services.AddTransient(s =>
-                s.GetRequiredService<IHttpContextAccessor>().HttpContext?.User
-                ?? new ClaimsPrincipal()
-            );
+            services.AddClaimsPrincipal();
 
             // AI infrastructure (chat client, telemetry, protocols)
             builder.AddAIInfrastructure();

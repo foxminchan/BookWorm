@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Net.Mime;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using BookWorm.Chassis.Utilities.Configurations;
@@ -209,7 +210,8 @@ public static class RateLimiterExtensions
                 await httpContext.Response.WriteAsJsonAsync(
                     problemDetails,
                     RateLimiterSerializationContext.Default.ProblemDetails,
-                    cancellationToken: cancellationToken
+                    MediaTypeNames.Application.ProblemJson,
+                    cancellationToken
                 );
             };
         }

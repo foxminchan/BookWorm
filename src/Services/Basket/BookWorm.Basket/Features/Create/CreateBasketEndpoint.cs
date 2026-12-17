@@ -35,7 +35,7 @@ internal sealed class CreateBasketEndpoint
     {
         var result = await sender.Send(command, cancellationToken);
 
-        var path = linker.GetPathByName(nameof(GetBasketEndpoint), new { id = result });
+        var path = linker.GetPathByName(nameof(GetBasketEndpoint));
 
         return TypedResults.Created(path, result);
     }

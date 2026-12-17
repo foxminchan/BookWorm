@@ -32,11 +32,6 @@ internal sealed class IdempotencyEndpointFilter : IEndpointFilter
             throw new ValidationException([error]);
         }
 
-        if (context.HttpContext.Response.StatusCode == StatusCodes.Status400BadRequest)
-        {
-            return await next(context);
-        }
-
         var userId = context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? "anonymous";
         var idempotencyKey = $"{userId}:{requestMethod}:{requestPath}:{requestId}";

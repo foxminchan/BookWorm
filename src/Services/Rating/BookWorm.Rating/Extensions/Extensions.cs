@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BookWorm.Chassis.Caching;
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Data.EF;
@@ -56,12 +55,7 @@ internal static class Extensions
                 });
 
             // Add exception handlers
-            services.AddValidationExceptionHandler();
-            services.AddNotFoundExceptionHandler();
-            services.AddDomainExceptionHandler();
-            services.AddConcurrencyExceptionHandler();
-            services.AddGlobalExceptionHandler();
-            services.AddProblemDetails();
+            services.AddDefaultExceptionHandlers(s => s.AddConcurrencyExceptionHandler());
 
             // Configure Mediator
             services
@@ -153,10 +147,7 @@ internal static class Extensions
             builder.AddSummarizer();
 
             // Configure ClaimsPrincipal
-            services.AddTransient(s =>
-                s.GetRequiredService<IHttpContextAccessor>().HttpContext?.User
-                ?? new ClaimsPrincipal()
-            );
+            services.AddClaimsPrincipal();
         }
     }
 }

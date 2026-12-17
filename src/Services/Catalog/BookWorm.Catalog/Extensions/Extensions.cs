@@ -57,12 +57,7 @@ internal static class Extensions
                 );
 
             // Add exception handlers
-            services.AddValidationExceptionHandler();
-            services.AddNotFoundExceptionHandler();
-            services.AddDomainExceptionHandler();
-            services.AddConcurrencyExceptionHandler();
-            services.AddGlobalExceptionHandler();
-            services.AddProblemDetails();
+            services.AddDefaultExceptionHandlers(s => s.AddConcurrencyExceptionHandler());
 
             // Configure Mediator
             services

@@ -1,4 +1,5 @@
-﻿using BookWorm.Chassis.Utilities.Configurations;
+﻿using System.ComponentModel.DataAnnotations;
+using BookWorm.Chassis.Utilities.Configurations;
 using Microsoft.OpenApi;
 
 namespace BookWorm.Catalog.Configurations;
@@ -23,5 +24,6 @@ internal sealed class CatalogAppSettings : AppSettings
             License = new() { Name = "MIT", Url = new("https://opensource.org/licenses/MIT") },
         };
 
+    [Range(1, int.MaxValue)]
     public int SasExpiryHours { get; set; } = 1;
 }

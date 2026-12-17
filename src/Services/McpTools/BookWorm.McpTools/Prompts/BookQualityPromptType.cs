@@ -18,7 +18,7 @@ public static class BookQualityPromptType
     {
         var reviewSummaryJson = JsonSerializer.Serialize(
             reviewSummary,
-            BookQualityPromptSerializationContext.Default.String
+            PromptSerializationContext.Default.String
         );
 
         return new(
@@ -53,6 +53,3 @@ public static class BookQualityPromptType
         );
     }
 }
-
-[JsonSerializable(typeof(string))]
-internal sealed partial class BookQualityPromptSerializationContext : JsonSerializerContext;

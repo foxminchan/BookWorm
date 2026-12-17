@@ -11,7 +11,6 @@ internal static class RatingAgentRegistration
         {
             var services = builder.Services;
 
-            services.AddHttpContextAccessor();
             services
                 .AddHttpClient(Constants.Other.Agents.RatingAgent, client =>
                 {
