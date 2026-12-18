@@ -70,8 +70,8 @@ For the book and Q&A specialists, a pre-turn filter reviews the recent conversat
 
 ### 1. Decision abstractions and Foundry System 1 client
 
-- **Core abstractions:** Decision client interface with choice, score, and assessment operations plus structured decision exceptions.
-- **Provider implementation:** Foundry decision client registered at startup against Microsoft Foundry's `Microsoft-Decision-1` System 1 endpoint (`/providers/microsoft/v1/systemone`).
+- **Core abstractions:** `Microsoft.Extensions.AI.IDecisionClient` with typed `DecisionDefinition<T>`, `BinaryDecisionQuestion`, `ChoiceDecisionQuestion`, and `ScoreDecisionQuestion` contracts.
+- **Provider implementation:** `OpenAIDecisionClient` (`AsIDecisionClient`) registered at startup from `ProjectOpenAIClient.GetProjectDecisionsClient()`, targeting Microsoft Foundry's `Microsoft-Decision-1` OpenAI decisions endpoint (`/openai/v1/decisions`).
 
 ### 2. Route and safety gate
 
@@ -86,6 +86,6 @@ For the book and Q&A specialists, a pre-turn filter reviews the recent conversat
 ### 3. Dynamic per-turn tool selection
 
 - **Registration:** Applied to [[agent|book-agent]] and [[agent|qa-agent]] chat-client pipelines.
-- **Filter behavior:** Evaluates candidate tool definitions through parallel assessment calls against the recent conversation window (default `6` messages) and keeps tools at or above `0.5` probability.
+- **Filter behavior:** Evaluates candidate tool definitions in a single batched `GetDecisionAsync` request against the recent conversation window (default `6` messages) and keeps tools at or above `0.5` probability.
 - **Safety and bypass rules:** Always preserves required and always-included tools. Skips evaluation when tools are empty or tool mode is disabled. Fails open (keeps all tools) if the decision call fails or returns no selection.
 - **Operational and test duties:** Requires a `Microsoft-Decision-1` deployment in Foundry. Covered by route and workflow registration tests.

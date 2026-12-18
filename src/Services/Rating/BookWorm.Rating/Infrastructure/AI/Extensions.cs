@@ -33,7 +33,7 @@ internal static class Extensions
                 sp.GetRequiredKeyedService<A2AServer>(Agents.RatingAgent)
             );
 
-            builder.AddAIProject().WithLlmModels().WithAITelemetry();
+            builder.AddAIProject().WithLlmModels().WithDecisionModels().WithAITelemetry();
             builder.AddPresidio();
 
             builder.AddMcpClient(Constants.Aspire.Services.McpTools);

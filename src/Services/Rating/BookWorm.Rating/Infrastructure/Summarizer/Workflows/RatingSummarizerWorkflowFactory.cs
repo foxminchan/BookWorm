@@ -15,6 +15,7 @@ internal interface IRatingSummarizerWorkflowFactory
 internal sealed class RatingSummarizerWorkflowFactory(
     [FromKeyedServices(Agents.RatingAgent)] AIAgent ratingAgent,
     IRatingPromptProvider promptProvider,
+    IDecisionClient decisionClient,
     RatingSummarizerOptions options
 ) : IRatingSummarizerWorkflowFactory
 {
@@ -32,7 +33,7 @@ internal sealed class RatingSummarizerWorkflowFactory(
             .ToArray();
         var join = new MapResultsJoinExecutor(workerCount);
         var reduce = new ReduceExecutor(promptProvider, structuredResponseRunner);
-        var quality = new QualityAssessExecutor(promptProvider, structuredResponseRunner);
+        var quality = new QualityAssessExecutor(decisionClient);
         var refine = new RefineReductionExecutor();
         var classify = new ClassifyExecutor();
 

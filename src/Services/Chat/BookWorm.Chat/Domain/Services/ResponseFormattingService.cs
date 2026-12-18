@@ -4,7 +4,7 @@ using BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
 
 namespace BookWorm.Chat.Domain.Services;
 
-public static partial class ResponseFormattingService
+internal static partial class ResponseFormattingService
 {
     private static readonly SearchValues<char> _terminalPunctuation = SearchValues.Create(
         ".!?\")*_`|]:>"

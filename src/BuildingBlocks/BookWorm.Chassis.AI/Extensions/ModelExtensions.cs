@@ -1,9 +1,7 @@
+using Azure.AI.Extensions.OpenAI;
 using Azure.AI.Projects;
-using Azure.Core;
-using Azure.Identity;
 using BookWorm.Constants.Aspire;
-using ElBruno.AI.Decisions;
-using ElBruno.AI.Decisions.Foundry;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -60,7 +58,7 @@ public static class ModelExtensions
 
         /// <summary>
         ///     Configures the <see cref="IDecisionClient" /> backed by Microsoft Foundry's
-        ///     <c>Microsoft-Decision-1</c> (<c>/providers/microsoft/v1/systemone</c>) endpoint.
+        ///     <c>Microsoft-Decision-1</c> (<c>/openai/v1/decisions</c>) endpoint.
         /// </summary>
         /// <returns>The <see cref="IHostApplicationBuilder" /> instance for chaining.</returns>
         /// <example>
@@ -70,31 +68,14 @@ public static class ModelExtensions
         /// </example>
         public IHostApplicationBuilder WithDecisionModels()
         {
-            builder
-                .Services.AddHttpClient(FoundryServiceCollectionExtensions.HttpClientName)
-                .ConfigurePrimaryHttpMessageHandler(() =>
-                    new SocketsHttpHandler
-                    {
-                        AllowAutoRedirect = false,
-                        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-                    }
-                );
-
-            builder.Services.AddSingleton<IDecisionClient>(sp =>
-            {
-                var projectClient = sp.GetRequiredService<AIProjectClient>();
-                var endpoint = projectClient.ProjectOpenAIClient.Endpoint;
-                var httpClient = sp.GetRequiredService<IHttpClientFactory>()
-                    .CreateClient(FoundryServiceCollectionExtensions.HttpClientName);
-                var credential = sp.GetService<TokenCredential>() ?? new DefaultAzureCredential();
-
-                return new FoundryDecisionClient(
-                    httpClient,
-                    endpoint,
-                    Components.Foundry.Decision,
-                    credential
-                );
-            });
+            builder.Services.AddSingleton(sp =>
+                (
+                    sp.GetService<ProjectOpenAIClient>()
+                    ?? sp.GetRequiredService<AIProjectClient>().ProjectOpenAIClient
+                )
+                    .GetProjectDecisionsClient()
+                    .AsIDecisionClient(Components.Foundry.Decision)
+            );
 
             return builder;
         }

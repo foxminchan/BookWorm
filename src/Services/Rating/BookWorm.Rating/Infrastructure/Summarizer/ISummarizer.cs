@@ -1,6 +1,6 @@
 ﻿namespace BookWorm.Rating.Infrastructure.Summarizer;
 
-public interface ISummarizer
+internal interface ISummarizer
 {
     Task<SummarizeResult> SummarizeAsync(
         Guid bookId,

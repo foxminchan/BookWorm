@@ -92,7 +92,7 @@ internal static class ProxyExtensions
         }
     }
 
-    internal static string ResolveFrontendPattern(FrontendRoute frontend)
+    private static string ResolveFrontendPattern(FrontendRoute frontend)
     {
         if (!string.IsNullOrEmpty(frontend.Pattern))
         {
@@ -114,7 +114,7 @@ internal static class ProxyExtensions
         return $"{trimmedPrefix}/{{**remainder}}";
     }
 
-    internal static int ResolveFrontendOrder(
+    private static int ResolveFrontendOrder(
         FrontendRoute frontend,
         string pattern,
         IReadOnlySet<string> serviceNames,

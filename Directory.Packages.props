@@ -58,6 +58,8 @@
   </ItemGroup>
   <ItemGroup Label="Core Packages">
     <!-- Microsoft Extensions -->
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="$(MsExtVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="$(MsExtVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="$(MsExtVersion)" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="$(MsExtVersion)" />
     <!-- ASP.NET Core -->
@@ -70,7 +72,7 @@
     <PackageVersion Include="Microsoft.Identity.Web" Version="4.19.0" />
     <PackageVersion Include="Microsoft.Identity.Web.AgentIdentities" Version="4.19.0" />
     <!-- Data -->
-    <PackageVersion Include="Marten.AspNetCore" Version="10.1.0" />
+    <PackageVersion Include="Marten.AspNetCore" Version="10.4.0" />
     <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
     <PackageVersion
       Include="Microsoft.EntityFrameworkCore.Tools"
@@ -80,7 +82,7 @@
       Include="Microsoft.Extensions.Caching.StackExchangeRedis"
       Version="$(DotnetPackagesVersion)"
     />
-    <PackageVersion Include="CommunityToolkit.VectorData.Qdrant" Version="1.0.1" />
+    <PackageVersion Include="CommunityToolkit.VectorData.Qdrant" Version="1.0.2" />
     <!-- Observability -->
     <PackageVersion Include="Azure.Monitor.OpenTelemetry.AspNetCore" Version="1.6.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
@@ -89,7 +91,6 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
     <!-- AI -->
     <PackageVersion Include="A2A.Grpc.AspNetCore" Version="1.0.0-preview4" />
-    <PackageVersion Include="ElBruno.AI.Decisions.Foundry" Version="0.10.0" />
     <PackageVersion
       Include="Microsoft.Agents.AI.Declarative"
       Version="$(AgentFrameworkVersion)-rc1"
@@ -160,7 +161,7 @@
     <PackageVersion Include="Quartz.Plugins" Version="$(QuartzVersion)" />
     <PackageVersion Include="Quartz.Dashboard.Agent" Version="$(QuartzVersion)" />
     <!-- Email & Messaging -->
-    <PackageVersion Include="MailKit" Version="5.1.0" />
+    <PackageVersion Include="MailKit" Version="5.1.1" />
     <PackageVersion Include="Mjml.Net" Version="4.15.0" />
     <!-- Other Integrations -->
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="$(McpVersion)" />
@@ -188,7 +189,7 @@
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
-    <PackageVersion Include="TUnit" Version="1.92.1" />
+    <PackageVersion Include="TUnit" Version="1.95.4" />
     <!-- Contract Testing -->
     <PackageVersion Include="PactNet" Version="5.1.0" />
   </ItemGroup>

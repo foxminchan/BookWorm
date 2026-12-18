@@ -1,13 +1,13 @@
 <Project>
   <PropertyGroup Label="Package Versions">
     <!-- Core Libraries -->
-    <AspireVersion>17.0.1</AspireVersion>
-    <AspireUnstableVersion>$(AspireVersion)-preview.1.26602.2</AspireUnstableVersion>
+    <AspireVersion>17.0.2</AspireVersion>
+    <AspireUnstableVersion>$(AspireVersion)-preview.1.26615.6</AspireUnstableVersion>
     <DotnetPackagesVersion>11.0.1</DotnetPackagesVersion>
     <GrpcVersion>2.85.0</GrpcVersion>
     <!-- Integration Libraries -->
-    <DekafVersion>1.36.0</DekafVersion>
-    <WolverineVersion>7.1.1</WolverineVersion>
+    <DekafVersion>1.36.1</DekafVersion>
+    <WolverineVersion>7.2.0</WolverineVersion>
     <QuartzVersion>4.10.0</QuartzVersion>
     <FusionCacheVersion>2.10.0</FusionCacheVersion>
     <McpVersion>2.4.1</McpVersion>

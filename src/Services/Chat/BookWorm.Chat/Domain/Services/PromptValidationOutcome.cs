@@ -2,7 +2,7 @@ using BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
 
 namespace BookWorm.Chat.Domain.Services;
 
-public sealed record PromptValidationOutcome(
+internal sealed record PromptValidationOutcome(
     bool IsAccepted,
     UserPrompt? Prompt,
     string? RejectionReason

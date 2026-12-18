@@ -4,7 +4,7 @@ using Microsoft.OpenApi;
 namespace BookWorm.Rating.Configurations;
 
 [ExcludeFromCodeCoverage]
-public sealed class RatingAppSettings : AppSettings
+internal sealed class RatingAppSettings : AppSettings
 {
     public override OpenApiInfo? OpenApi { get; set; } =
         new()
