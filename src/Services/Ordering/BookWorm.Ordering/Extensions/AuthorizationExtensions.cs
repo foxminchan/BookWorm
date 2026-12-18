@@ -1,5 +1,3 @@
-using BookWorm.Chassis.Security.Extensions;
-
 namespace BookWorm.Ordering.Extensions;
 
 internal static class AuthorizationExtensions

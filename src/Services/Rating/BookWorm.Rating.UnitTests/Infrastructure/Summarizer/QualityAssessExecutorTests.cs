@@ -26,13 +26,7 @@ public sealed class QualityAssessExecutorTests
     public async Task GivenAllCriteriaMet_WhenHandling_ThenReturnsHighConfidenceAndSatisfiedEvidence()
     {
         // Arrange
-        SetupVerdict(
-            groundsMetrics: 0.92,
-            balancedCoverage: 0.88,
-            clearLanguage: 0.95,
-            dominantNegativePattern: 0.12,
-            confidence: QualityAssessExecutor.QualityConfidence.High
-        );
+        SetupVerdict(0.92, 0.88, 0.95, 0.12, QualityAssessExecutor.QualityConfidence.High);
 
         var candidate = CreateCandidate();
 
@@ -52,13 +46,7 @@ public sealed class QualityAssessExecutorTests
     public async Task GivenMissingCriteria_WhenHandling_ThenDowngradesConfidenceToLowAndListsGaps()
     {
         // Arrange
-        SetupVerdict(
-            groundsMetrics: 0.30,
-            balancedCoverage: 0.25,
-            clearLanguage: 0.90,
-            dominantNegativePattern: 0.82,
-            confidence: QualityAssessExecutor.QualityConfidence.High
-        );
+        SetupVerdict(0.30, 0.25, 0.90, 0.82, QualityAssessExecutor.QualityConfidence.High);
 
         var candidate = CreateCandidate();
 
@@ -95,7 +83,7 @@ public sealed class QualityAssessExecutorTests
             )
             .ReturnsAsync(
                 (DecisionRequest request, DecisionOptions? _, CancellationToken _) =>
-                    new DecisionResponse([
+                    new([
                         new BinaryDecisionAnswer(request.Questions[0].Id, groundsMetrics),
                         new BinaryDecisionAnswer(request.Questions[1].Id, balancedCoverage),
                         new BinaryDecisionAnswer(request.Questions[2].Id, clearLanguage),
@@ -103,7 +91,7 @@ public sealed class QualityAssessExecutorTests
                         new ChoiceDecisionAnswer(
                             request.Questions[4].Id,
                             confidenceName,
-                            [new DecisionProbability(confidenceName, 0.95)]
+                            [new(confidenceName, 0.95)]
                         ),
                     ])
             );

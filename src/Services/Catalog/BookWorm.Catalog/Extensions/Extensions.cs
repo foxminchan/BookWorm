@@ -8,7 +8,6 @@ using BookWorm.Chassis.Data.Mapper;
 using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 using BookWorm.Chassis.EventBus.Wolverine;
 using BookWorm.Chassis.Http.Exceptions;
-using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.Chassis.Utilities.Converters;

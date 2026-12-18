@@ -386,7 +386,7 @@ public sealed class AgentPipelineHelpersTests
                                 new BinaryDecisionAnswer(q.Id, isEven ? 0.9 : 0.1);
                         }),
                     ];
-                    return new DecisionResponse(answers);
+                    return new(answers);
                 }
             );
 

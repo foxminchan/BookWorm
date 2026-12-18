@@ -502,14 +502,14 @@ public sealed class WorkflowRegistrationTests
             )
             .ReturnsAsync(
                 (DecisionRequest request, DecisionOptions? _, CancellationToken _) =>
-                    new DecisionResponse([
+                    new([
                         new BinaryDecisionAnswer(request.Questions[0].Id, isSafe),
                         new BinaryDecisionAnswer(request.Questions[1].Id, isEnglish),
                         new BinaryDecisionAnswer(request.Questions[2].Id, isInScope),
                         new ChoiceDecisionAnswer(
                             request.Questions[3].Id,
                             routeName,
-                            routeRefused ? [] : [new DecisionProbability(routeName, confidence)]
+                            routeRefused ? [] : [new(routeName, confidence)]
                         ),
                     ])
             );

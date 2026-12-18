@@ -21,7 +21,8 @@ public sealed class CatalogTools(IBookService bookService, ILogger<CatalogTools>
     [Description("Searches the BookWorm catalog for a provided book description")]
     [return: Description("A JSON array of books matching the description or a not found message")]
     public Task<string> SearchCatalogAsync(
-        [Description("The product description for which to search")] string description,
+        [Description("The product description for which to search")]
+        string description,
         CancellationToken cancellationToken = default
     )
     {
@@ -53,7 +54,8 @@ public sealed class CatalogTools(IBookService bookService, ILogger<CatalogTools>
     [Description("Retrieves full details for a specific book by its unique identifier")]
     [return: Description("A JSON object with the book details or a not found message")]
     public Task<string> GetBookAsync(
-        [Description("The unique identifier of the book to retrieve")] Guid id,
+        [Description("The unique identifier of the book to retrieve")]
+        Guid id,
         CancellationToken cancellationToken = default
     )
     {
@@ -180,7 +182,7 @@ public sealed class CatalogTools(IBookService bookService, ILogger<CatalogTools>
         }
         catch (RpcException ex)
             when (ex.StatusCode == StatusCode.Cancelled || cancellationToken.IsCancellationRequested
-            )
+                 )
         {
             throw;
         }

@@ -16,7 +16,8 @@ internal static class ProjectDecisionsClientExtensions
     /// </summary>
     /// <param name="projectOpenAIClient">The Foundry project OpenAI client.</param>
     /// <returns>
-    ///     A <see cref="DecisionsClient" /> that reuses <paramref name="projectOpenAIClient" />'s authenticated pipeline and can
+    ///     A <see cref="DecisionsClient" /> that reuses <paramref name="projectOpenAIClient" />'s authenticated pipeline and
+    ///     can
     ///     be adapted with <c>Microsoft.Extensions.AI.OpenAIClientExtensions.AsIDecisionClient</c>.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="projectOpenAIClient" /> is <see langword="null" />.</exception>

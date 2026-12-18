@@ -5,7 +5,6 @@ using BookWorm.Chassis.Data.Exceptions;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 using BookWorm.Chassis.EventBus.Idempotency;
-using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.Rating.Configurations;
