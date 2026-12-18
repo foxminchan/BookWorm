@@ -15,7 +15,7 @@ type RegisteredComponent = {
 
 const registeredComponents: RegisteredComponent[] = [];
 
-vi.mock("@copilotkit/react-core/v2", () => ({
+vi.mock("@copilotkit/react-core", () => ({
   useComponent: vi.fn((config: RegisteredComponent) => {
     registeredComponents.push(config);
   }),

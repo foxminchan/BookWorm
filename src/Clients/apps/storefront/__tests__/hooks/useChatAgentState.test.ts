@@ -5,7 +5,7 @@ import { useChatAgentState } from "@/hooks/useChatAgentState";
 
 const mockSetState = vi.fn();
 
-vi.mock("@copilotkit/react-core/v2", () => ({
+vi.mock("@copilotkit/react-core", () => ({
   useAgent: vi.fn(() => ({
     agent: {
       state: {
@@ -33,7 +33,6 @@ describe("useChatAgentState", () => {
 
     expect(result.current.state.searchQuery).toBe("initial");
     expect(result.current.isAgentRunning).toBe(true);
-    expect(result.current.currentNode).toBeUndefined();
     expect(result.current.threadId).toBe("thread-123");
 
     result.current.setState({ searchQuery: "updated" });

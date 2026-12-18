@@ -11,7 +11,7 @@ import { ChatBotContent } from "@/components/chat-bot-content";
 const mockUseRateLimit = vi.hoisted(() => vi.fn());
 const mockUseOfflineQueue = vi.hoisted(() => vi.fn());
 
-vi.mock("@copilotkit/react-core/v2", () => ({
+vi.mock("@copilotkit/react-core", () => ({
   useAgent: () => ({
     agent: {
       subscribe: vi.fn(() => ({ unsubscribe: vi.fn() })),

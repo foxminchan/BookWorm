@@ -7,7 +7,7 @@ const { mockUseConfigureSuggestions } = vi.hoisted(() => ({
   mockUseConfigureSuggestions: vi.fn(),
 }));
 
-vi.mock("@copilotkit/react-core/v2", () => ({
+vi.mock("@copilotkit/react-core", () => ({
   useConfigureSuggestions: mockUseConfigureSuggestions,
 }));
 

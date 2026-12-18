@@ -9,7 +9,7 @@ const { mockDispose, mockCoreConstructor } = vi.hoisted(() => ({
   mockCoreConstructor: vi.fn(),
 }));
 
-vi.mock("@copilotkit/react-core/v2", () => ({
+vi.mock("@copilotkit/react-core", () => ({
   CopilotKitCore: vi.fn(function MockCopilotKitCore(config: unknown) {
     mockCoreConstructor(config);
     return {

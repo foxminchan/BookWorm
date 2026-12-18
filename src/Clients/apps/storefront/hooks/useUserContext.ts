@@ -1,6 +1,6 @@
 "use client";
 
-import { useAgentContext } from "@copilotkit/react-core/v2";
+import { useAgentContext } from "@copilotkit/react-core";
 
 import { useUserSession } from "@workspace/auth/hooks";
 

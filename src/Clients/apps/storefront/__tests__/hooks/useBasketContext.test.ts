@@ -21,7 +21,7 @@ vi.mock("jotai", async () => {
   };
 });
 
-vi.mock("@copilotkit/react-core/v2", () => ({
+vi.mock("@copilotkit/react-core", () => ({
   useAgentContext: (args: unknown) => mockUseAgentContext(args),
 }));
 

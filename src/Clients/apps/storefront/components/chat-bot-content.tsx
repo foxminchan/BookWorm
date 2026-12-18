@@ -9,7 +9,7 @@ import {
   useRef,
 } from "react";
 
-import { CopilotSidebar } from "@copilotkit/react-core/v2";
+import { CopilotSidebar } from "@copilotkit/react-core";
 import "@copilotkit/react-core/v2/styles.css";
 import { A11yProvider } from "@generative-a11y/react";
 import { AlertCircle, Clock, RefreshCw, WifiOff } from "lucide-react";

@@ -23,7 +23,7 @@ import { COPILOT_RUNTIME_URL } from "@/lib/constants";
 import { getQueryClient } from "@/lib/query-client";
 
 const CopilotKitProvider = dynamic(
-  () => import("@copilotkit/react-core/v2").then((m) => m.CopilotKitProvider),
+  () => import("@copilotkit/react-core").then((m) => m.CopilotKitProvider),
   { ssr: false },
 );
 
@@ -130,6 +130,8 @@ function ProvidersContent({
   return shouldShowCopilot ? (
     <CopilotKitProvider
       runtimeUrl={COPILOT_RUNTIME_URL}
+      agentId={env.NEXT_PUBLIC_COPILOT_AGENT_NAME}
+      injectStyles={false}
       generativeUI={{ ui: bookwormCatalog }}
     >
       <div className="pb-16 md:pb-0">{children}</div>

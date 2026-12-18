@@ -1,4 +1,4 @@
-import type { CopilotSidebarProps } from "@copilotkit/react-core/v2";
+import type { CopilotSidebarProps } from "@copilotkit/react-core";
 
 /**
  * CopilotKit v2 slot-based theme aligned with BookWorm's shadcn/ui design
