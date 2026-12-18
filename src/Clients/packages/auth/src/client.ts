@@ -3,6 +3,8 @@
 import type { createAuthClient as CreateAuthClient } from "better-auth/react";
 import { createAuthClient } from "better-auth/react";
 
+export type AppAuthClient = ReturnType<typeof CreateAuthClient>;
+
 export interface CreateAppAuthClientOptions {
   basePath?: string;
   defaultOrigin: string;
@@ -25,7 +27,7 @@ function normalizeBasePath(basePath: string): string {
 export function createAppAuthClient({
   basePath = "",
   defaultOrigin,
-}: CreateAppAuthClientOptions): ReturnType<typeof CreateAuthClient> {
+}: CreateAppAuthClientOptions): AppAuthClient {
   const normalizedPath = normalizeBasePath(basePath);
 
   return createAuthClient({
