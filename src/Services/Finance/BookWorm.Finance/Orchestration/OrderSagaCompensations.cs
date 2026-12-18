@@ -1,8 +1,5 @@
-namespace BookWorm.Finance.Features.Orders.Orchestration.Saga;
+namespace BookWorm.Finance.Orchestration;
 
-/// <summary>
-///     Tracks and executes Saga compensating actions in reverse (LIFO) order when an order orchestration fails.
-/// </summary>
 internal sealed class OrderSagaCompensations(TaskOrchestrationContext context)
 {
     private readonly List<(string ActivityName, object Command)> _compensations = [];
@@ -11,7 +8,12 @@ internal sealed class OrderSagaCompensations(TaskOrchestrationContext context)
     ///     Registers a compensating activity to run if a subsequent step in the Saga fails.
     ///     Should be called before executing the corresponding forward activity.
     /// </summary>
-    public void AddCompensation<T>(string activityName, T command)
+    /// <typeparam name="T">The non-null command payload type sent to the compensating activity.</typeparam>
+    /// <param name="activityName">The name of the Durable Task activity to invoke during compensation.</param>
+    /// <param name="command">The command payload to publish to the compensating activity.</param>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="activityName" /> is null, empty, or whitespace.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="command" /> is <see langword="null" />.</exception>
+    internal void AddCompensation<T>(string activityName, T command)
         where T : notnull
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(activityName);
@@ -23,7 +25,7 @@ internal sealed class OrderSagaCompensations(TaskOrchestrationContext context)
     /// <summary>
     ///     Clears all registered compensations once the Saga reaches a normal terminal outcome.
     /// </summary>
-    public void Clear()
+    internal void Clear()
     {
         _compensations.Clear();
     }
@@ -32,7 +34,11 @@ internal sealed class OrderSagaCompensations(TaskOrchestrationContext context)
     ///     Executes all registered compensating activities in LIFO order (or in parallel),
     ///     isolating individual compensation failures so remaining compensations still run.
     /// </summary>
-    public async Task CompensateAsync(bool inParallel = false)
+    /// <param name="inParallel">
+    ///     <see langword="true" /> to invoke all compensations concurrently; <see langword="false" /> to execute them
+    ///     sequentially in reverse registration (LIFO) order.
+    /// </param>
+    internal async Task CompensateAsync(bool inParallel = false)
     {
         if (_compensations.Count == 0)
         {

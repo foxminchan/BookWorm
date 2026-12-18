@@ -30,6 +30,7 @@ public static class CachingExtensions
         ///     An optional delegate to further configure the <see cref="IFusionCacheBuilder" />
         ///     after the defaults derived from <see cref="CachingOptions" /> have been applied.
         /// </param>
+        /// <returns>The host application builder for chaining.</returns>
         public IHostApplicationBuilder AddCaching(Action<IFusionCacheBuilder>? configure = null)
         {
             var services = builder.Services;

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Diagnostics.Metrics;
 
 namespace BookWorm.Chassis.CQRS.Command;
 
-public static partial class CommandHandlerMetricsExtensions
+internal static partial class CommandHandlerMetricsExtensions
 {
     [Counter<long>(
         TelemetryTags.Commands.CommandType,
@@ -12,7 +12,7 @@ public static partial class CommandHandlerMetricsExtensions
         Unit = "{command}",
         Description = "Total number of commands send to command handlers"
     )]
-    public static partial TotalCommandsNumber CreateTotalCommandsNumber(Meter meter);
+    internal static partial TotalCommandsNumber CreateTotalCommandsNumber(Meter meter);
 
     [Histogram<double>(
         TelemetryTags.Commands.CommandType,
@@ -20,5 +20,5 @@ public static partial class CommandHandlerMetricsExtensions
         Unit = "s",
         Description = "Measures the duration of inbound commands"
     )]
-    public static partial CommandHandlingDuration CreateCommandHandlingDuration(Meter meter);
+    internal static partial CommandHandlingDuration CreateCommandHandlingDuration(Meter meter);
 }

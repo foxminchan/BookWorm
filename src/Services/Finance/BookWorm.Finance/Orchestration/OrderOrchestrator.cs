@@ -1,0 +1,327 @@
+using BookWorm.Contracts;
+using Microsoft.Azure.Functions.Worker;
+
+namespace BookWorm.Finance.Orchestration;
+
+public sealed class OrderOrchestrator
+{
+    [Function(nameof(OrderOrchestrator))]
+    public async Task<OrderOrchestrationResult> RunAsync(
+        [OrchestrationTrigger] TaskOrchestrationContext context,
+        OrderOrchestrationInput input
+    )
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        var logger = context.CreateReplaySafeLogger<OrderOrchestrator>();
+        var state = OrderSagaState.Start(
+            input.OrderId,
+            input.BasketId,
+            new(input.FullName, input.Email),
+            input.TotalMoney,
+            input.MaxAttempts,
+            context.CurrentUtcDateTime
+        );
+
+        var compensations = new OrderSagaCompensations(context);
+        context.SetOrderStatus(state);
+
+        logger.LogInformation(
+            "[OrderOrchestrator] Order orchestration started for {OrderId} (InstanceId: {InstanceId})",
+            state.OrderId,
+            context.InstanceId
+        );
+
+        try
+        {
+            await context.PublishActivityAsync(
+                nameof(PublishPlaceOrderActivity),
+                state.ToPlaceOrderCommand(context)
+            );
+
+            if (state.CanSendNotification)
+            {
+                compensations.AddCompensation(
+                    nameof(PublishCancelOrderActivity),
+                    state.ToCancelOrderCommand(context)
+                );
+            }
+
+            var events = CreateExternalEventTasks(context);
+
+            while (state is { IsTerminal: false, HasExceededMaxRetries: false })
+            {
+                var result = await DispatchNextEventAsync(
+                    context,
+                    events,
+                    state,
+                    compensations,
+                    input.MaxRetryTimeout,
+                    logger
+                );
+
+                if (result is null)
+                {
+                    continue;
+                }
+
+                compensations.Clear();
+                return result;
+            }
+
+            state.CancelDueToMaxRetries();
+            context.SetOrderStatus(state);
+
+            logger.LogWarning(
+                "[OrderOrchestrator] Max retries ({MaxAttempts}) exceeded for {OrderId}; cancelling order",
+                state.MaxAttempts,
+                state.OrderId
+            );
+
+            await compensations.CompensateAsync();
+            return state.ToOrchestrationResult();
+        }
+        catch (Exception ex) when (ex is TaskFailedException or InvalidOperationException)
+        {
+            logger.LogError(
+                ex,
+                "[OrderOrchestrator] Error in order processing saga for {OrderId}; executing compensations",
+                state.OrderId
+            );
+
+            if (!state.IsTerminal)
+            {
+                state.Fail(ex.Message);
+                context.SetOrderStatus(state);
+            }
+
+            await compensations.CompensateAsync();
+            return state.ToOrchestrationResult();
+        }
+    }
+
+    private static async Task<OrderOrchestrationResult?> DispatchNextEventAsync(
+        TaskOrchestrationContext context,
+        ExternalEventTasks events,
+        OrderSagaState state,
+        OrderSagaCompensations compensations,
+        TimeSpan retryTimeout,
+        ILogger logger
+    )
+    {
+        var winner = await WaitForNextEventAsync(context, events, state, retryTimeout);
+
+        if (winner == events.BasketDeletedComplete)
+        {
+            await HandleBasketDeletedCompleteAsync(
+                context,
+                await events.BasketDeletedComplete,
+                state,
+                compensations
+            );
+            return null;
+        }
+
+        if (winner == events.BasketDeletedFailed)
+        {
+            return await HandleBasketDeletedFailedAsync(
+                context,
+                await events.BasketDeletedFailed,
+                state,
+                logger
+            );
+        }
+
+        if (winner == events.OrderCompleted)
+        {
+            return await HandleOrderCompletedAsync(
+                context,
+                await events.OrderCompleted,
+                state,
+                logger
+            );
+        }
+
+        if (winner == events.OrderCancelled)
+        {
+            return await HandleOrderCancelledAsync(
+                context,
+                await events.OrderCancelled,
+                state,
+                logger
+            );
+        }
+
+        await HandleTimeoutAsync(context, state, logger);
+        return null;
+    }
+
+    private static async Task HandleBasketDeletedCompleteAsync(
+        TaskOrchestrationContext context,
+        BasketDeletedCompleteIntegrationEvent @event,
+        OrderSagaState state,
+        OrderSagaCompensations compensations
+    )
+    {
+        state.MarkBasketDeleted(@event.BasketId, @event.TotalMoney);
+        context.SetOrderStatus(state);
+
+        // Register compensation before publishing the forward basket-completion command
+        compensations.AddCompensation(
+            nameof(PublishDeleteBasketFailedActivity),
+            state.ToDeleteBasketFailedCommand(context)
+        );
+
+        await context.PublishActivityAsync(
+            nameof(PublishDeleteBasketCompleteActivity),
+            state.ToDeleteBasketCompleteCommand(context)
+        );
+    }
+
+    private static async Task<OrderOrchestrationResult> HandleBasketDeletedFailedAsync(
+        TaskOrchestrationContext context,
+        BasketDeletedFailedIntegrationEvent @event,
+        OrderSagaState state,
+        ILogger logger
+    )
+    {
+        state.FailBasketDeletion(@event.BasketId, @event.Email, @event.TotalMoney);
+        context.SetOrderStatus(state);
+
+        logger.LogError("[OrderOrchestrator] Basket deletion failed for {OrderId}", state.OrderId);
+
+        await context.PublishActivityAsync(
+            nameof(PublishDeleteBasketFailedActivity),
+            state.ToDeleteBasketFailedCommand(context)
+        );
+
+        return state.ToOrchestrationResult();
+    }
+
+    private static async Task<OrderOrchestrationResult> HandleOrderCompletedAsync(
+        TaskOrchestrationContext context,
+        OrderStatusChangedToCompleteIntegrationEvent @event,
+        OrderSagaState state,
+        ILogger logger
+    )
+    {
+        state.Complete(@event.BasketId, new(@event.FullName, @event.Email), @event.TotalMoney);
+        context.SetOrderStatus(state);
+
+        logger.LogInformation(
+            "[OrderOrchestrator] Order orchestration completed for {OrderId}",
+            state.OrderId
+        );
+
+        if (state.CanSendNotification)
+        {
+            await context.PublishActivityAsync(
+                nameof(PublishCompleteOrderActivity),
+                state.ToCompleteOrderCommand(context)
+            );
+        }
+
+        return state.ToOrchestrationResult();
+    }
+
+    private static async Task<OrderOrchestrationResult> HandleOrderCancelledAsync(
+        TaskOrchestrationContext context,
+        OrderStatusChangedToCancelIntegrationEvent @event,
+        OrderSagaState state,
+        ILogger logger
+    )
+    {
+        state.Cancel(@event.BasketId, new(@event.FullName, @event.Email), @event.TotalMoney);
+        context.SetOrderStatus(state);
+
+        logger.LogInformation(
+            "[OrderOrchestrator] Order orchestration cancelled for {OrderId}",
+            state.OrderId
+        );
+
+        if (state.CanSendNotification)
+        {
+            await context.PublishActivityAsync(
+                nameof(PublishCancelOrderActivity),
+                state.ToCancelOrderCommand(context)
+            );
+        }
+
+        return state.ToOrchestrationResult();
+    }
+
+    private static async Task HandleTimeoutAsync(
+        TaskOrchestrationContext context,
+        OrderSagaState state,
+        ILogger logger
+    )
+    {
+        var shouldRetry = state.RecordTimeoutRetry();
+        context.SetOrderStatus(state);
+
+        if (!shouldRetry)
+        {
+            return;
+        }
+
+        logger.LogWarning(
+            "[OrderOrchestrator] PlaceOrder timed out for {OrderId}; retry {Attempt}/{MaxAttempts}",
+            state.OrderId,
+            state.TimeoutRetryCount,
+            state.MaxAttempts
+        );
+
+        if (!state.BasketDeleted)
+        {
+            await context.PublishActivityAsync(
+                nameof(PublishPlaceOrderActivity),
+                state.ToPlaceOrderCommand(context)
+            );
+        }
+    }
+
+    private static ExternalEventTasks CreateExternalEventTasks(TaskOrchestrationContext context)
+    {
+        return new(
+            context.WaitForExternalEvent<BasketDeletedCompleteIntegrationEvent>(
+                OrderOrchestrationExternalEvents.BasketDeletedComplete
+            ),
+            context.WaitForExternalEvent<BasketDeletedFailedIntegrationEvent>(
+                OrderOrchestrationExternalEvents.BasketDeletedFailed
+            ),
+            context.WaitForExternalEvent<OrderStatusChangedToCompleteIntegrationEvent>(
+                OrderOrchestrationExternalEvents.OrderCompleted
+            ),
+            context.WaitForExternalEvent<OrderStatusChangedToCancelIntegrationEvent>(
+                OrderOrchestrationExternalEvents.OrderCancelled
+            )
+        );
+    }
+
+    private static async Task<Task> WaitForNextEventAsync(
+        TaskOrchestrationContext context,
+        ExternalEventTasks events,
+        OrderSagaState state,
+        TimeSpan retryTimeout
+    )
+    {
+        using var timeoutCts = new CancellationTokenSource();
+        var timeoutTask = context.CreateTimer(retryTimeout, timeoutCts.Token);
+
+        List<Task> pendingTasks = [events.OrderCompleted, events.OrderCancelled, timeoutTask];
+
+        if (!state.BasketDeleted)
+        {
+            pendingTasks.Add(events.BasketDeletedComplete);
+            pendingTasks.Add(events.BasketDeletedFailed);
+        }
+
+        var winner = await Task.WhenAny(pendingTasks);
+        if (winner != timeoutTask)
+        {
+            await timeoutCts.CancelAsync();
+        }
+
+        return winner;
+    }
+}

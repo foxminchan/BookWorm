@@ -1,8 +1,5 @@
 using BookWorm.Contracts;
-using BookWorm.Finance.Features.Orders.BasketDeletion;
-using BookWorm.Finance.Features.Orders.OrderCancellation;
-using BookWorm.Finance.Features.Orders.OrderCompletion;
-using BookWorm.Finance.Features.Orders.PlaceOrder;
+using BookWorm.Finance.Activities;
 using Wolverine;
 
 namespace BookWorm.Finance.UnitTests;

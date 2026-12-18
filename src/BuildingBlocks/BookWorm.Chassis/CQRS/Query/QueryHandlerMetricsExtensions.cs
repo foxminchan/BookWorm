@@ -4,7 +4,7 @@ using Microsoft.Extensions.Diagnostics.Metrics;
 
 namespace BookWorm.Chassis.CQRS.Query;
 
-public static partial class QueryHandlerMetricsExtensions
+internal static partial class QueryHandlerMetricsExtensions
 {
     [Counter<long>(
         TelemetryTags.Queries.QueryType,
@@ -12,7 +12,7 @@ public static partial class QueryHandlerMetricsExtensions
         Unit = "{query}",
         Description = "Total number of queries send to query handlers"
     )]
-    public static partial TotalQueriesNumber CreateTotalQueriesNumber(Meter meter);
+    internal static partial TotalQueriesNumber CreateTotalQueriesNumber(Meter meter);
 
     [Histogram<double>(
         TelemetryTags.Queries.QueryType,
@@ -20,5 +20,5 @@ public static partial class QueryHandlerMetricsExtensions
         Unit = "s",
         Description = "Measures the duration of inbound queries"
     )]
-    public static partial QueryHandlingDuration CreateQueryHandlingDuration(Meter meter);
+    internal static partial QueryHandlingDuration CreateQueryHandlingDuration(Meter meter);
 }

@@ -29,13 +29,7 @@ public sealed class ValueObjectTests : ArchUnitBaseTest
     [Test]
     public async Task GivenValueObjects_WhenCheckingStructure_ThenShouldBeReadOnlyStructs()
     {
-        var valueObjectTypes = new[]
-        {
-            CatalogAssembly,
-            ChatAssembly,
-            FinanceAssembly,
-            OrderingAssembly,
-        }
+        var valueObjectTypes = new[] { CatalogAssembly, ChatAssembly, OrderingAssembly }
             .SelectMany(a => a.GetTypes())
             .Where(t => typeof(IValueObject).IsAssignableFrom(t) && !t.IsInterface)
             .ToArray();

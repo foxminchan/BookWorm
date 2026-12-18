@@ -61,6 +61,8 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
     /// <param name="categoryId">The category ID of the book.</param>
     /// <param name="publisherId">The publisher ID of the book.</param>
     /// <param name="authorIds">The list of author IDs associated with the book.</param>
+    /// <returns>The current <see cref="Book" /> instance for method chaining.</returns>
+    /// <exception cref="CatalogDomainException">Thrown when <paramref name="description" /> is null or whitespace.</exception>
     public Book SetMetadata(
         string? description,
         CategoryId categoryId,
@@ -94,6 +96,8 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
     /// <param name="categoryId">The category ID of the book.</param>
     /// <param name="publisherId">The publisher ID of the book.</param>
     /// <param name="authorIds">The list of author IDs associated with the book.</param>
+    /// <returns>The current <see cref="Book" /> instance for method chaining.</returns>
+    /// <exception cref="CatalogDomainException">Thrown when <paramref name="name" /> is null or whitespace.</exception>
     public Book Update(
         string name,
         string? description,
@@ -124,6 +128,7 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
     ///     Adds a rating to the book and updates the average rating.
     /// </summary>
     /// <param name="rating">The rating to add.</param>
+    /// <returns>The current <see cref="Book" /> instance for method chaining.</returns>
     public Book AddRating(int rating)
     {
         AverageRating = ((AverageRating * TotalReviews) + rating) / (TotalReviews + 1);
@@ -136,6 +141,7 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
     ///     Removes a rating from the book and updates the average rating.
     /// </summary>
     /// <param name="rating">The rating to remove.</param>
+    /// <returns>The current <see cref="Book" /> instance for method chaining.</returns>
     public Book RemoveRating(int rating)
     {
         if (TotalReviews <= 1)

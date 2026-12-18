@@ -11,6 +11,11 @@ public static class IntegrationEventIdempotencyExtensions
         ///     Executes <paramref name="action" /> only if the idempotency guard is acquired (or absent),
         ///     and releases the lock if <paramref name="action" /> throws an exception so broker retries can proceed.
         /// </summary>
+        /// <param name="eventId">The unique identifier of the integration event being processed.</param>
+        /// <param name="consumerName">The logical name of the consumer handling the event.</param>
+        /// <param name="action">The asynchronous handler action to execute when the guard is acquired.</param>
+        /// <param name="ttl">Optional time-to-live for the idempotency lock entry.</param>
+        /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         public async Task ExecuteAsync(
             Guid eventId,
             string consumerName,
@@ -55,6 +60,16 @@ public static class IntegrationEventIdempotencyExtensions
         ///     Executes <paramref name="action" /> only if the idempotency guard is acquired (or absent),
         ///     returning <c>default</c> when already processed, and releases the lock if <paramref name="action" /> throws.
         /// </summary>
+        /// <typeparam name="TResult">The result type produced by <paramref name="action" />.</typeparam>
+        /// <param name="eventId">The unique identifier of the integration event being processed.</param>
+        /// <param name="consumerName">The logical name of the consumer handling the event.</param>
+        /// <param name="action">The asynchronous handler action to execute when the guard is acquired.</param>
+        /// <param name="ttl">Optional time-to-live for the idempotency lock entry.</param>
+        /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+        /// <returns>
+        ///     The result returned by <paramref name="action" />, or <see langword="default" /> if the event was already
+        ///     processed.
+        /// </returns>
         public async Task<TResult?> ExecuteAsync<TResult>(
             Guid eventId,
             string consumerName,
@@ -101,6 +116,7 @@ public static class IntegrationEventIdempotencyExtensions
         /// <summary>
         ///     Registers the opt-in <see cref="IIntegrationEventIdempotencyGuard" /> backed by FusionCache.
         /// </summary>
+        /// <returns>The service collection for chaining.</returns>
         public IServiceCollection AddIntegrationEventIdempotency()
         {
             services.TryAddSingleton<

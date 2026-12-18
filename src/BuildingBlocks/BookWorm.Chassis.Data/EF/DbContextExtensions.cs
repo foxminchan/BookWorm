@@ -83,6 +83,7 @@ public static class DbContextExtensions
         /// <summary>
         ///     Registers the auditable entity interceptor and <see cref="TimeProvider.System" /> if not already registered.
         /// </summary>
+        /// <returns>The service collection for chaining.</returns>
         public IServiceCollection AddAuditableEntityInterceptor()
         {
             services.TryAddSingleton(TimeProvider.System);
@@ -95,6 +96,7 @@ public static class DbContextExtensions
         /// <summary>
         ///     Registers the domain event dispatch interceptor and Mediator domain event dispatcher.
         /// </summary>
+        /// <returns>The service collection for chaining.</returns>
         public IServiceCollection AddEventDispatchInterceptor()
         {
             services.TryAddEnumerable(

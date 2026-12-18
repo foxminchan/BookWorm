@@ -56,6 +56,7 @@ public static class ClaimsPrincipalExtensions
         ///     Registers a transient <see cref="ClaimsPrincipal" /> resolved from the current <see cref="HttpContext" />,
         ///     falling back to an empty principal when outside an HTTP request scope.
         /// </summary>
+        /// <returns>The service collection for chaining.</returns>
         public IServiceCollection AddClaimsPrincipal()
         {
             services.TryAddTransient(s =>

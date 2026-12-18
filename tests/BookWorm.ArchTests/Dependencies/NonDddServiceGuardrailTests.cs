@@ -8,6 +8,7 @@ namespace BookWorm.ArchTests.Dependencies;
 public sealed class NonDddServiceGuardrailTests : ArchUnitBaseTest
 {
     [Test]
+    [Arguments(nameof(Finance))]
     [Arguments(nameof(Scheduler))]
     [Arguments(nameof(McpTools))]
     public void GivenNonDddService_WhenCheckingTypes_ThenShouldNotExtendEntity(string serviceName)
@@ -24,6 +25,7 @@ public sealed class NonDddServiceGuardrailTests : ArchUnitBaseTest
     }
 
     [Test]
+    [Arguments(nameof(Finance))]
     [Arguments(nameof(Scheduler))]
     [Arguments(nameof(McpTools))]
     public void GivenNonDddService_WhenCheckingTypes_ThenShouldNotExtendValueObject(
@@ -42,6 +44,7 @@ public sealed class NonDddServiceGuardrailTests : ArchUnitBaseTest
     }
 
     [Test]
+    [Arguments(nameof(Finance))]
     [Arguments(nameof(Scheduler))]
     [Arguments(nameof(McpTools))]
     public void GivenNonDddService_WhenCheckingTypes_ThenShouldNotExtendDomainEvent(
@@ -60,6 +63,7 @@ public sealed class NonDddServiceGuardrailTests : ArchUnitBaseTest
     }
 
     [Test]
+    [Arguments(nameof(Finance))]
     [Arguments(nameof(Scheduler))]
     [Arguments(nameof(McpTools))]
     public void GivenNonDddService_WhenCheckingTypes_ThenShouldNotImplementIAggregateRoot(

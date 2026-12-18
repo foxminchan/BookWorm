@@ -1,6 +1,5 @@
 using BookWorm.Contracts;
-using BookWorm.Finance.Domain.AggregatesModel.OrderAggregate;
-using BookWorm.Finance.Features.Orders.Orchestration.Extensions;
+using BookWorm.Finance.Orchestration;
 using BookWorm.Testing.Pact;
 using Microsoft.DurableTask;
 
@@ -24,20 +23,20 @@ public sealed class OrderOrchestrationProviderTests
         contextMock.Setup(x => x.NewGuid()).Returns(_eventId);
         contextMock.Setup(x => x.CurrentUtcDateTime).Returns(_utcNow);
 
-        var order = Order.Place(
+        var order = OrderSagaState.Start(
             _orderId,
             _basketId,
             new(FullName, Email),
-            Money.Of(TotalMoney),
+            TotalMoney,
             3,
             _utcNow
         );
 
-        var orderWithNullContact = Order.Place(
+        var orderWithNullContact = OrderSagaState.Start(
             _orderId,
             _basketId,
             new(null, null),
-            Money.Of(TotalMoney),
+            TotalMoney,
             3,
             _utcNow
         );

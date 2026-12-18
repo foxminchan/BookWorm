@@ -2,7 +2,7 @@ using BookWorm.Contracts;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Options;
 
-namespace BookWorm.Finance.Features.Orders.PlaceOrder;
+namespace BookWorm.Finance.Triggers;
 
 public sealed class UserCheckedOutTrigger(
     IAvroMessageDeserializer deserializer,

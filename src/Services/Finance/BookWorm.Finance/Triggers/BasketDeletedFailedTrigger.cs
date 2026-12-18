@@ -1,15 +1,15 @@
 using BookWorm.Contracts;
 using Microsoft.Azure.Functions.Worker;
 
-namespace BookWorm.Finance.Features.Orders.OrderCancellation;
+namespace BookWorm.Finance.Triggers;
 
-public sealed class OrderCancelledTrigger(IAvroMessageDeserializer deserializer)
+public sealed class BasketDeletedFailedTrigger(IAvroMessageDeserializer deserializer)
 {
-    [Function(nameof(OrderCancelledTrigger))]
+    [Function(nameof(BasketDeletedFailedTrigger))]
     public async Task RunAsync(
         [KafkaTrigger(
             "%BrokerList%",
-            "%KafkaTopics:OrderStatusChangedToCancel%",
+            "%KafkaTopics:BasketDeletedFailed%",
             ConsumerGroup = Services.Finance
         )]
             KafkaRecord record,
@@ -17,25 +17,24 @@ public sealed class OrderCancelledTrigger(IAvroMessageDeserializer deserializer)
         CancellationToken cancellationToken
     )
     {
-        var @event =
-            await deserializer.DeserializeAsync<OrderStatusChangedToCancelIntegrationEvent>(
-                record.Value,
-                record.Topic,
-                cancellationToken
-            );
+        var @event = await deserializer.DeserializeAsync<BasketDeletedFailedIntegrationEvent>(
+            record.Value,
+            record.Topic,
+            cancellationToken
+        );
 
         await HandleAsync(@event, client, cancellationToken);
     }
 
     internal static Task HandleAsync(
-        OrderStatusChangedToCancelIntegrationEvent @event,
+        BasketDeletedFailedIntegrationEvent @event,
         DurableTaskClient client,
         CancellationToken cancellationToken
     )
     {
         return client.RaiseEventAsync(
             @event.OrderId.ToString(),
-            OrderOrchestrationExternalEvents.OrderCancelled,
+            OrderOrchestrationExternalEvents.BasketDeletedFailed,
             @event,
             cancellationToken
         );

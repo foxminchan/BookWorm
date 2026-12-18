@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Options;
 
-namespace BookWorm.Finance.Features.Orders.Orchestration;
+namespace BookWorm.Finance.Orchestration;
 
 [OptionsValidator]
 [ExcludeFromCodeCoverage]

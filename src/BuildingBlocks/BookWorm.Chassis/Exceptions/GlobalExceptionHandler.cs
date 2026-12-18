@@ -77,6 +77,7 @@ public static class GlobalExceptionHandlerExtensions
         ///     global fallback, and problem details).
         /// </summary>
         /// <param name="configure">Optional configuration action to register additional exception handlers.</param>
+        /// <returns>The service collection for chaining.</returns>
         public IServiceCollection AddDefaultExceptionHandlers(
             Action<IServiceCollection>? configure = null
         )

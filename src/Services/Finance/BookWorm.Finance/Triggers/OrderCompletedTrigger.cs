@@ -1,7 +1,7 @@
 using BookWorm.Contracts;
 using Microsoft.Azure.Functions.Worker;
 
-namespace BookWorm.Finance.Features.Orders.OrderCompletion;
+namespace BookWorm.Finance.Triggers;
 
 public sealed class OrderCompletedTrigger(IAvroMessageDeserializer deserializer)
 {

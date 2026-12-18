@@ -29,7 +29,6 @@ public sealed class DomainEventTests : ArchUnitBaseTest
             BasketAssembly,
             CatalogAssembly,
             ChatAssembly,
-            FinanceAssembly,
             NotificationAssembly,
             OrderingAssembly,
             RatingAssembly,
