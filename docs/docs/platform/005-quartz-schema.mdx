@@ -19,22 +19,22 @@ badges:
 
 | Component                       | Role                                                   | Protocol or Interface                                                            | Persistence or State                                                           | Notes                                                       |
 | :------------------------------ | :----------------------------------------------------- | :------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- | :---------------------------------------------------------- |
-| [[service\|scheduler-service]]  | Runs durable cron jobs and syncs schedule definitions  | Quartz.NET `4.10.0` + Kafka                                                      | [[container\|scheduler-database]] (PostgreSQL)                                 | Processor-count concurrency. Drains active jobs on shutdown |
+| [[service\|scheduler-service]]  | Runs durable cron jobs and loads schedule definitions  | Quartz.NET `4.10.0` + Kafka                                                      | [[container\|scheduler-database]] (PostgreSQL)                                 | Processor-count concurrency. Drains active jobs on shutdown |
 | **Quartz Dashboard**            | Operational UI for job inspection and manual runs      | External HTTPS (`/quartz`)                                                       | Reads [[container\|scheduler-database]] through [[service\|scheduler-service]] | Protected by [[service\|oauth-api]] OIDC (`admin` role)     |
-| **Core Job and Trigger Tables** | Stores job definitions, triggers, and cron expressions | PostgreSQL (`qrtz_job_details`, `qrtz_triggers`, `qrtz_cron_triggers`)           | Relational (FK cascade)                                                        | Synced every 1 minute from schedule config                  |
-| **Cluster and Lock Tables**     | Coordinates active firings, heartbeats, and row locks  | PostgreSQL (`qrtz_fired_triggers`, `qrtz_scheduler_state`, `qrtz_locks`)         | Ephemeral cluster state                                                        | Scoped by `sched_name`                                      |
+| **Core Job and Trigger Tables** | Stores job definitions, triggers, and cron expressions | PostgreSQL (`qrtz_job_details`, `qrtz_triggers`, `qrtz_cron_triggers`)           | Relational (FK cascade)                                                        | Loaded from `~/jobs.json` on startup                        |
+| **Cluster and Lock Tables**     | Coordinates active firings, heartbeats, and row locks  | PostgreSQL (`qrtz_fired_triggers`, `qrtz_scheduler_state`, `qrtz_locks`)         | Ephemeral cluster state                                                        | Scoped by `sched_name` (`Clustered = true`)                 |
 | **Execution and Misfire Logs**  | Tracks job outcomes, retries, logs, and misfires       | PostgreSQL (`qrtz_execution_history`, `qrtz_misfire_history`, `qrtz_job_status`) | 30-day retention, max `100,000` entries                                        | Roll-up summary in `qrtz_job_status`                        |
 
 ## Configuration and Operational Defaults
 
 ### Active Scheduled Jobs
 
-| Job name                | Trigger name                | Group       | Cron expression (UTC)        | Misfire policy | Timeout | Success window | Durable or Recover | Concurrency        |
-| :---------------------- | :-------------------------- | :---------- | :--------------------------- | :------------- | :------ | :------------- | :----------------- | :----------------- |
-| `ProcessVectorBatchJob` | `ProcessVectorBatchTrigger` | `Scheduler` | `0 0/5 * * * ?` (every 5m)   | Fire once now  | `2m`    | `15m`          | `true` or `false`  | Non-concurrent     |
-| `HeartbeatJob`          | `HeartbeatTrigger`          | `Scheduler` | `0/30 * * * * ?` (every 30s) | Fire once now  | `15s`   | `2m`           | `true` or `false`  | Concurrent allowed |
+| Job name                | Trigger name                | Group       | Cron expression (UTC)        | Misfire policy | Timeout | Success window | Durable or Recover | Concurrency    |
+| :---------------------- | :-------------------------- | :---------- | :--------------------------- | :------------- | :------ | :------------- | :----------------- | :------------- |
+| `ProcessVectorBatchJob` | `ProcessVectorBatchTrigger` | `Scheduler` | `0 0/5 * * * ?` (every 5m)   | Fire once now  | `2m`    | `15m`          | `true` or `false`  | Non-concurrent |
+| `HeartbeatJob`          | `HeartbeatTrigger`          | `Scheduler` | `0/30 * * * * ?` (every 30s) | Fire once now  | `15s`   | `2m`           | `true` or `false`  | Non-concurrent |
 
-`ProcessVectorBatchJob` publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] through Wolverine's PostgreSQL outbox in [[container|scheduler-database]]. [[service|scheduler-service]] scans schedule configuration every 1 minute. It overwrites existing definitions and fails fast on missing or invalid schedules.
+`ProcessVectorBatchJob` publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] through Wolverine's PostgreSQL outbox in [[container|scheduler-database]]. [[service|scheduler-service]] loads schedule configuration from `~/jobs.json` on startup and fails fast on missing or invalid schedules.
 
 ### Core Tables
 
