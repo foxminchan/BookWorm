@@ -72,6 +72,20 @@ public static class Extensions
         }
 
         /// <summary>
+        ///     Registers the default CQRS pipeline behaviors (logging, activity/metrics, and validation).
+        /// </summary>
+        /// <returns>
+        ///     The current service collection.
+        /// </returns>
+        public IServiceCollection ApplyDefaultBehaviors()
+        {
+            return services
+                .ApplyLoggingBehavior()
+                .ApplyActivityBehavior()
+                .ApplyValidationBehavior();
+        }
+
+        /// <summary>
         ///     Registers the validation pipeline behavior.
         /// </summary>
         /// <returns>

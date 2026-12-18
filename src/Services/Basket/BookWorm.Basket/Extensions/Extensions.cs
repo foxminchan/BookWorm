@@ -10,8 +10,6 @@ using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.ServiceDefaults.Cors;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.Identity.Web;
 
 namespace BookWorm.Basket.Extensions;
 
@@ -31,19 +29,16 @@ internal static class Extensions
 
             services
                 .AddAuthorizationBuilder()
-                .AddPolicy(Authorization.Policies.Write, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope($"{Services.Basket}_{Authorization.Actions.Write}");
-                })
-                .SetDefaultPolicy(
-                    new AuthorizationPolicyBuilder()
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope($"{Services.Basket}_{Authorization.Actions.Read}")
-                        .Build()
+                .AddScopePolicy(
+                    Authorization.Policies.Write,
+                    Services.Basket,
+                    Authorization.Actions.Write,
+                    Authorization.Roles.Customer
+                )
+                .SetDefaultScopePolicy(
+                    Services.Basket,
+                    Authorization.Actions.Read,
+                    Authorization.Roles.Customer
                 );
 
             // Add exception handlers
@@ -52,9 +47,7 @@ internal static class Extensions
             // Configure Mediator
             services
                 .AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped)
-                .ApplyLoggingBehavior()
-                .ApplyActivityBehavior()
-                .ApplyValidationBehavior()
+                .ApplyDefaultBehaviors()
                 .AddScoped<
                     IPipelineBehavior<GetBasketQuery, CustomerBasketDto>,
                     GetBasketPostProcessor
@@ -78,8 +71,6 @@ internal static class Extensions
             services.AddValidatorsFromAssemblyContaining<BasketApiMarker>(
                 includeInternalTypes: true
             );
-
-            services.AddActivityScope().AddCommandHandlerMetrics().AddQueryHandlerMetrics();
 
             // Configure endpoints
             services.AddVersioning();

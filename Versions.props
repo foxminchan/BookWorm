@@ -10,7 +10,7 @@
     <WolverineVersion>7.2.0</WolverineVersion>
     <QuartzVersion>4.10.0</QuartzVersion>
     <FusionCacheVersion>2.10.0</FusionCacheVersion>
-    <McpVersion>2.4.1</McpVersion>
+    <McpVersion>2.5.0</McpVersion>
     <!-- Microsoft Packages -->
     <MsExtVersion>11.1.0</MsExtVersion>
     <ToolKitVersion>17.0.0</ToolKitVersion>

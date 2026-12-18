@@ -3,6 +3,7 @@ using Azure.Monitor.OpenTelemetry.AspNetCore;
 using BookWorm.Chassis.Logging;
 using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Chassis.OpenTelemetry.ActivityScope;
+using BookWorm.ServiceDefaults.Cors;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
@@ -62,6 +63,46 @@ public static class Extensions
 
             return app;
         }
+
+        /// <summary>
+        ///     Configures the default HTTP middleware pipeline (forwarded headers, HSTS in non-development,
+        ///     request diagnostics, exception handling, status code pages, CORS, and rate limiting).
+        /// </summary>
+        /// <param name="configureCors">
+        ///     Optional custom CORS middleware registration. When <see langword="null" />,
+        ///     <see cref="CorsExtensions.UseDefaultCors" /> is used.
+        /// </param>
+        /// <returns>The <see cref="WebApplication" /> for fluent chaining.</returns>
+        public WebApplication UseDefaultMiddleware(Action<WebApplication>? configureCors = null)
+        {
+            ArgumentNullException.ThrowIfNull(app);
+
+            app.UseForwardedHeaders();
+
+            if (!app.Environment.IsDevelopment())
+            {
+                app.UseHsts();
+            }
+
+            app.UseDefaultDiagnostics();
+
+            app.UseExceptionHandler();
+
+            app.UseStatusCodePages();
+
+            if (configureCors is not null)
+            {
+                configureCors(app);
+            }
+            else
+            {
+                app.UseDefaultCors();
+            }
+
+            app.UseRateLimiter();
+
+            return app;
+        }
     }
 
     extension<TBuilder>(TBuilder builder)
@@ -98,6 +139,7 @@ public static class Extensions
 
             builder.Services.Configure<KestrelServerOptions>(options =>
             {
+                options.AddServerHeader = false;
                 options.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(10);
                 options.Limits.Http2.MaxStreamsPerConnection = 250;
                 options.Limits.Http2.InitialConnectionWindowSize = 1024 * 1024;

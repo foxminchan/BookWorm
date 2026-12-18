@@ -13,7 +13,6 @@ using BookWorm.Rating.Infrastructure.AI;
 using BookWorm.Rating.Infrastructure.Summarizer;
 using BookWorm.ServiceDefaults.Cors;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Identity.Web;
 using Wolverine.CosmosDb;
 
 namespace BookWorm.Rating.Extensions;
@@ -34,25 +33,22 @@ internal static class Extensions
 
             services
                 .AddAuthorizationBuilder()
-                .AddPolicy(Authorization.Policies.Admin, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Admin)
-                        .RequireScope($"{Services.Rating}_{Authorization.Actions.Write}");
-                })
-                .AddPolicy(Authorization.Policies.Read, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireScope($"{Services.Rating}_{Authorization.Actions.Read}");
-                })
-                .AddPolicy(Authorization.Policies.Write, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireScope($"{Services.Rating}_{Authorization.Actions.Write}");
-                });
+                .AddScopePolicy(
+                    Authorization.Policies.Admin,
+                    Services.Rating,
+                    Authorization.Actions.Write,
+                    Authorization.Roles.Admin
+                )
+                .AddScopePolicy(
+                    Authorization.Policies.Read,
+                    Services.Rating,
+                    Authorization.Actions.Read
+                )
+                .AddScopePolicy(
+                    Authorization.Policies.Write,
+                    Services.Rating,
+                    Authorization.Actions.Write
+                );
 
             // Add exception handlers
             services.AddDefaultExceptionHandlers(s => s.AddConcurrencyExceptionHandler());
@@ -60,23 +56,22 @@ internal static class Extensions
             // Configure Mediator
             services
                 .AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped)
-                .ApplyLoggingBehavior()
-                .ApplyActivityBehavior()
-                .ApplyValidationBehavior();
+                .ApplyDefaultBehaviors();
 
             builder.AddRateLimiting();
 
             // Add database configuration
             var cosmosCs = builder.Configuration.GetConnectionString(Components.Container.Feedbacks)
                 ?? builder.Configuration.GetConnectionString(Components.Database.Rating);
+            var hasCosmos = !string.IsNullOrWhiteSpace(cosmosCs);
             services.AddAuditableEntityInterceptor();
             services.AddEventDispatchInterceptor();
             services.AddDbContext<RatingDbContext>(
                 (sp, options) =>
                 {
-                    if (!string.IsNullOrWhiteSpace(cosmosCs))
+                    if (hasCosmos)
                     {
-                        options.UseCosmos(cosmosCs, Components.Database.Rating);
+                        options.UseCosmos(cosmosCs!, Components.Database.Rating);
                     }
 
                     options.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
@@ -92,7 +87,7 @@ internal static class Extensions
             builder.EnrichCosmosDbContext<RatingDbContext>();
             services.AddRepositories(typeof(RatingApiMarker));
 
-            if (!string.IsNullOrWhiteSpace(cosmosCs))
+            if (hasCosmos)
             {
                 services.AddSingleton(sp =>
                 {
@@ -116,12 +111,10 @@ internal static class Extensions
                 includeInternalTypes: true
             );
 
-            services.AddActivityScope().AddCommandHandlerMetrics().AddQueryHandlerMetrics();
-
             // Configure EventBus first
             builder.AddEventBus<RatingApiMarker>(opts =>
             {
-                if (!string.IsNullOrWhiteSpace(cosmosCs))
+                if (hasCosmos)
                 {
                     opts.UseCosmosDbPersistence(Components.Database.Rating);
                 }

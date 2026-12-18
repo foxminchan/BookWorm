@@ -4,9 +4,7 @@ using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.Constants.Aspire;
 using BookWorm.Constants.Core;
 using BookWorm.McpTools.Options;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
-using Microsoft.Identity.Web;
 using ModelContextProtocol.AspNetCore;
 using ModelContextProtocol.Extensions.Skills;
 using ModelContextProtocol.Protocol;
@@ -29,12 +27,7 @@ internal static class Extensions
 
             services
                 .AddAuthorizationBuilder()
-                .SetDefaultPolicy(
-                    new AuthorizationPolicyBuilder()
-                        .RequireAuthenticatedUser()
-                        .RequireScope($"{Services.McpTools}_{Authorization.Actions.Read}")
-                        .Build()
-                );
+                .SetDefaultScopePolicy(Services.McpTools, Authorization.Actions.Read);
 
             // Add exception handlers
             services.AddGlobalExceptionHandler();

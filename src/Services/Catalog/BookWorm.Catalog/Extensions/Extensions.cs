@@ -14,8 +14,6 @@ using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.Chassis.Utilities.Converters;
 using BookWorm.Constants.Aspire;
 using BookWorm.ServiceDefaults.Cors;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.Identity.Web;
 
 namespace BookWorm.Catalog.Extensions;
 
@@ -35,26 +33,20 @@ internal static class Extensions
 
             services
                 .AddAuthorizationBuilder()
-                .AddPolicy(Authorization.Policies.Admin, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Admin)
-                        .RequireScope($"{Services.Catalog}_{Authorization.Actions.Write}");
-                })
-                .AddPolicy(Authorization.Policies.BusinessUser, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.BusinessUser, Authorization.Roles.Admin)
-                        .RequireScope($"{Services.Catalog}_{Authorization.Actions.Write}");
-                })
-                .SetDefaultPolicy(
-                    new AuthorizationPolicyBuilder()
-                        .RequireAuthenticatedUser()
-                        .RequireScope($"{Services.Catalog}_{Authorization.Actions.Read}")
-                        .Build()
-                );
+                .AddScopePolicy(
+                    Authorization.Policies.Admin,
+                    Services.Catalog,
+                    Authorization.Actions.Write,
+                    Authorization.Roles.Admin
+                )
+                .AddScopePolicy(
+                    Authorization.Policies.BusinessUser,
+                    Services.Catalog,
+                    Authorization.Actions.Write,
+                    Authorization.Roles.BusinessUser,
+                    Authorization.Roles.Admin
+                )
+                .SetDefaultScopePolicy(Services.Catalog, Authorization.Actions.Read);
 
             // Add exception handlers
             services.AddDefaultExceptionHandlers(s => s.AddConcurrencyExceptionHandler());
@@ -62,9 +54,7 @@ internal static class Extensions
             // Configure Mediator
             services
                 .AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped)
-                .ApplyLoggingBehavior()
-                .ApplyActivityBehavior()
-                .ApplyValidationBehavior()
+                .ApplyDefaultBehaviors()
                 .ApplyTransactionBehavior<CatalogDbContext>()
                 .AddScoped<IPipelineBehavior<CreateBookCommand, BookId>, CreateBookPreProcessor>()
                 .AddScoped<IPipelineBehavior<UpdateBookCommand, Unit>, UpdateBookPreProcessor>()
@@ -94,8 +84,6 @@ internal static class Extensions
             services.AddValidatorsFromAssemblyContaining<CatalogApiMarker>(
                 includeInternalTypes: true
             );
-
-            services.AddActivityScope().AddCommandHandlerMetrics().AddQueryHandlerMetrics();
 
             // Configure AI
             builder.AddAI();

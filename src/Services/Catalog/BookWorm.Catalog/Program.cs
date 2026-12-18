@@ -1,10 +1,7 @@
 using BookWorm.Catalog.Extensions;
 using BookWorm.Catalog.Grpc.Services;
-using BookWorm.ServiceDefaults.Cors;
 
 var builder = WebApplication.CreateBuilder(args);
-
-builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
 
 builder.AddServiceDefaults();
 
@@ -12,22 +9,7 @@ builder.AddApplicationServices();
 
 var app = builder.Build();
 
-app.UseForwardedHeaders();
-
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHsts();
-}
-
-app.UseDefaultDiagnostics();
-
-app.UseExceptionHandler();
-
-app.UseStatusCodePages();
-
-app.UseDefaultCors();
-
-app.UseRateLimiter();
+app.UseDefaultMiddleware();
 
 var apiVersionSet = app.NewApiVersionSet()
     .HasApiVersion(ApiVersions.V1)
