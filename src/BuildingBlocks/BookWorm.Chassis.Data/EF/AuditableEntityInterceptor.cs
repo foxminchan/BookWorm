@@ -1,5 +1,6 @@
 using BookWorm.SharedKernel.SeedWork;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace BookWorm.Chassis.Data.EF;
@@ -36,18 +37,55 @@ internal sealed class AuditableEntityInterceptor(TimeProvider timeProvider) : Sa
 
         foreach (var entry in context.ChangeTracker.Entries())
         {
-            if (entry.State != EntityState.Modified)
+            if (entry.State == EntityState.Deleted && entry.Entity is ISoftDelete softDelete)
             {
-                continue;
+                entry.State = EntityState.Modified;
+                softDelete.Delete();
             }
 
-            var lastModifiedProp = entry.Metadata.FindProperty(
-                nameof(AuditableEntity.LastModifiedAt)
-            );
-            if (lastModifiedProp is not null && lastModifiedProp.ClrType == typeof(DateTime?))
+            switch (entry.State)
             {
-                entry.Property(lastModifiedProp).CurrentValue = utcNow;
+                case EntityState.Added:
+                    SetCreatedAtIfDefault(entry, utcNow);
+                    break;
+
+                case EntityState.Modified:
+                    ProtectCreatedAt(entry);
+                    SetLastModifiedAt(entry, utcNow);
+                    break;
             }
+        }
+    }
+
+    private static void SetCreatedAtIfDefault(EntityEntry entry, DateTime utcNow)
+    {
+        var createdAtProp = entry.Metadata.FindProperty(nameof(AuditableEntity.CreatedAt));
+        if (
+            createdAtProp is not null
+            && createdAtProp.ClrType == typeof(DateTime)
+            && entry.Property(createdAtProp).CurrentValue is DateTime current
+            && current == default
+        )
+        {
+            entry.Property(createdAtProp).CurrentValue = utcNow;
+        }
+    }
+
+    private static void ProtectCreatedAt(EntityEntry entry)
+    {
+        var createdAtProp = entry.Metadata.FindProperty(nameof(AuditableEntity.CreatedAt));
+        if (createdAtProp is not null)
+        {
+            entry.Property(createdAtProp).IsModified = false;
+        }
+    }
+
+    private static void SetLastModifiedAt(EntityEntry entry, DateTime utcNow)
+    {
+        var lastModifiedProp = entry.Metadata.FindProperty(nameof(AuditableEntity.LastModifiedAt));
+        if (lastModifiedProp is not null && lastModifiedProp.ClrType == typeof(DateTime?))
+        {
+            entry.Property(lastModifiedProp).CurrentValue = utcNow;
         }
     }
 }

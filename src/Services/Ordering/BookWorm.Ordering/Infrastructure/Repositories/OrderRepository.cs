@@ -5,10 +5,14 @@ using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate.Specifications;
 
 namespace BookWorm.Ordering.Infrastructure.Repositories;
 
-internal sealed class OrderRepository(OrderingDbContext context) : IOrderRepository
+internal sealed class OrderRepository(OrderingDbContext context, TimeProvider timeProvider)
+    : IOrderRepository
 {
     private readonly OrderingDbContext _context = context
         ?? throw new ArgumentNullException(nameof(context));
+
+    private readonly TimeProvider _timeProvider = timeProvider
+        ?? throw new ArgumentNullException(nameof(timeProvider));
 
     private static SpecificationEvaluator Specification => SpecificationEvaluator.Instance;
 
@@ -98,10 +102,14 @@ internal sealed class OrderRepository(OrderingDbContext context) : IOrderReposit
     public async Task<bool> SoftDeleteAsync(Guid orderId, CancellationToken cancellationToken)
     {
         var typedOrderId = OrderId.From(orderId);
+        var utcNow = _timeProvider.GetUtcNow().UtcDateTime;
         var affectedRows = await _context
             .Orders.Where(o => o.Id == typedOrderId)
             .ExecuteUpdateAsync(
-                setters => setters.SetProperty(o => o.IsDeleted, true),
+                setters =>
+                    setters
+                        .SetProperty(o => o.IsDeleted, true)
+                        .SetProperty(o => o.LastModifiedAt, utcNow),
                 cancellationToken
             );
 

@@ -34,17 +34,11 @@ public static class DbContextExtensions
             // Register cross-cutting interceptors by default for query diagnostics, audit timestamps, and domain event dispatching.
             if (!excludeDefaultInterceptors)
             {
-                services.TryAddSingleton(TimeProvider.System);
                 services.TryAddEnumerable(
                     ServiceDescriptor.Scoped<IInterceptor, QueryPerformanceInterceptor>()
                 );
-                services.TryAddEnumerable(
-                    ServiceDescriptor.Scoped<IInterceptor, AuditableEntityInterceptor>()
-                );
-                services.TryAddEnumerable(
-                    ServiceDescriptor.Scoped<IInterceptor, EventDispatchInterceptor>()
-                );
-                services.AddMediatorDomainEventDispatcher();
+                services.AddAuditableEntityInterceptor();
+                services.AddEventDispatchInterceptor();
             }
 
             services.AddDbContext<TDbContext>(
@@ -86,6 +80,18 @@ public static class DbContextExtensions
 
     extension(IServiceCollection services)
     {
+        /// <summary>
+        ///     Registers the auditable entity interceptor and <see cref="TimeProvider.System" /> if not already registered.
+        /// </summary>
+        public IServiceCollection AddAuditableEntityInterceptor()
+        {
+            services.TryAddSingleton(TimeProvider.System);
+            services.TryAddEnumerable(
+                ServiceDescriptor.Scoped<IInterceptor, AuditableEntityInterceptor>()
+            );
+            return services;
+        }
+
         /// <summary>
         ///     Registers the domain event dispatch interceptor and Mediator domain event dispatcher.
         /// </summary>

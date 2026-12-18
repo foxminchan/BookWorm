@@ -37,7 +37,7 @@ app.MapEndpoints(apiVersionSet, "baskets");
 
 app.NewVersionedApi("Basket gRPC").MapGrpcService<BasketService>().HasApiVersion(ApiVersions.V1);
 
-app.MapGrpcHealthChecksService();
+app.MapGrpcHealthChecksService().DisableRateLimiting();
 
 app.MapDefaultEndpoints();
 

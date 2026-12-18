@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Logging;
 
 namespace BookWorm.ServiceDefaults.Kestrel;
 
@@ -184,6 +185,16 @@ public static class RateLimiterExtensions
             {
                 var httpContext = context.HttpContext;
                 var serviceProvider = httpContext.RequestServices;
+                var logger = serviceProvider
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger(typeof(RateLimiterExtensions).FullName!);
+
+                logger.LogWarning(
+                    "Rate limit exceeded for {Method} {Path} from {ClientIp}",
+                    httpContext.Request.Method,
+                    httpContext.Request.Path,
+                    httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"
+                );
 
                 var detail = "The server is currently shedding load. Please try again shortly.";
 
@@ -219,8 +230,15 @@ public static class RateLimiterExtensions
 
     private static string ResolveClientPartitionKey(HttpContext context)
     {
-        return context.Connection.RemoteIpAddress?.ToString()
-            ?? context.Request.Headers.Host.ToString();
+        var clientIp = context.Connection.RemoteIpAddress?.ToString();
+
+        if (!string.IsNullOrEmpty(clientIp))
+        {
+            return clientIp;
+        }
+
+        var host = context.Request.Headers.Host.ToString();
+        return string.IsNullOrEmpty(host) ? "anonymous" : host;
     }
 }
 

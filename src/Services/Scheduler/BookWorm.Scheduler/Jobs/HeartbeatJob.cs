@@ -1,5 +1,6 @@
 namespace BookWorm.Scheduler.Jobs;
 
+[DisallowConcurrentExecution]
 [ExcludeFromCodeCoverage]
 internal sealed class HeartbeatJob(ILogger<HeartbeatJob> logger) : IJob
 {

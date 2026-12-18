@@ -32,6 +32,12 @@ internal sealed class OrderEvaluator : IEvaluator
 
                 hasPrimaryOrder = true;
             }
+            else if (orderedQuery is null)
+            {
+                throw new InvalidOperationException(
+                    "ThenBy or ThenByDescending requires an OrderBy or OrderByDescending first."
+                );
+            }
 
             orderedQuery = ApplyOrder(query, orderedQuery, orderExpression);
         }
@@ -44,7 +50,7 @@ internal sealed class OrderEvaluator : IEvaluator
         return orderType is OrderType.OrderBy or OrderType.OrderByDescending;
     }
 
-    private static IOrderedQueryable<T>? ApplyOrder<T>(
+    private static IOrderedQueryable<T> ApplyOrder<T>(
         IQueryable<T> query,
         IOrderedQueryable<T>? orderedQuery,
         OrderExpression<T> orderExpression
@@ -53,14 +59,10 @@ internal sealed class OrderEvaluator : IEvaluator
     {
         return orderExpression.OrderType switch
         {
-            OrderType.OrderBy => orderedQuery is null
-                ? query.OrderBy(orderExpression.KeySelector)
-                : orderedQuery.ThenBy(orderExpression.KeySelector),
-            OrderType.OrderByDescending => orderedQuery is null
-                ? query.OrderByDescending(orderExpression.KeySelector)
-                : orderedQuery.ThenByDescending(orderExpression.KeySelector),
-            OrderType.ThenBy => orderedQuery?.ThenBy(orderExpression.KeySelector),
-            OrderType.ThenByDescending => orderedQuery?.ThenByDescending(
+            OrderType.OrderBy => query.OrderBy(orderExpression.KeySelector),
+            OrderType.OrderByDescending => query.OrderByDescending(orderExpression.KeySelector),
+            OrderType.ThenBy => orderedQuery!.ThenBy(orderExpression.KeySelector),
+            OrderType.ThenByDescending => orderedQuery!.ThenByDescending(
                 orderExpression.KeySelector
             ),
             _ => throw new ArgumentOutOfRangeException(

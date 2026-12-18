@@ -69,6 +69,7 @@ internal static class Extensions
             // Add database configuration
             var cosmosCs = builder.Configuration.GetConnectionString(Components.Container.Feedbacks)
                 ?? builder.Configuration.GetConnectionString(Components.Database.Rating);
+            services.AddAuditableEntityInterceptor();
             services.AddEventDispatchInterceptor();
             services.AddDbContext<RatingDbContext>(
                 (sp, options) =>

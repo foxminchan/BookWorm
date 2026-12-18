@@ -32,14 +32,17 @@ public static class Extensions
             ArgumentNullException.ThrowIfNull(app);
 
             // All health checks must pass for app to be considered ready to accept traffic after starting.
-            app.MapHealthChecks(Http.Endpoints.HealthEndpointPath).ShortCircuit();
+            app.MapHealthChecks(Http.Endpoints.HealthEndpointPath)
+                .ShortCircuit()
+                .DisableRateLimiting();
 
             // Only health checks tagged with the "live" tag must pass for app to be considered alive.
             app.MapHealthChecks(
                     Http.Endpoints.AlivenessEndpointPath,
                     new() { Predicate = r => r.Tags.Contains("live") }
                 )
-                .ShortCircuit();
+                .ShortCircuit()
+                .DisableRateLimiting();
 
             return app;
         }
