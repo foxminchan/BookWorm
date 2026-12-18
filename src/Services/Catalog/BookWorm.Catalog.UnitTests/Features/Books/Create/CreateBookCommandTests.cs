@@ -3,6 +3,7 @@ using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
 using BookWorm.Catalog.Features.Books.Create;
+using BookWorm.Catalog.Infrastructure.Blob;
 using BookWorm.SharedKernel.SeedWork;
 
 namespace BookWorm.Catalog.UnitTests.Features.Books.Create;
@@ -109,5 +110,82 @@ public sealed class CreateBookCommandTests
         {
             capturedBook?.BookAuthors.ShouldContain(ba => (Guid)ba.AuthorId == authorId);
         }
+    }
+
+    [Test]
+    public async Task GivenCommandWithImage_WhenRepositoryThrows_ThenShouldDeleteImageAndRethrow()
+    {
+        // Arrange
+        var command = new CreateBookCommandFaker().Generate();
+        command.ImageName = "orphaned-image.jpg";
+
+        var mockRepo = new Mock<IBookRepository>();
+        mockRepo
+            .Setup(r => r.AddAsync(It.IsAny<Book>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Database error"));
+
+        var mockBlobService = new Mock<IBlobService>();
+        mockBlobService
+            .Setup(b => b.DeleteFileAsync("orphaned-image.jpg", CancellationToken.None))
+            .Returns(Task.CompletedTask);
+
+        var handler = new CreateBookHandler(mockRepo.Object, mockBlobService.Object);
+
+        // Act
+        var act = () => handler.Handle(command, CancellationToken.None).AsTask();
+
+        // Assert
+        await act.ShouldThrowAsync<InvalidOperationException>();
+        mockBlobService.Verify(
+            b => b.DeleteFileAsync("orphaned-image.jpg", CancellationToken.None),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenCommandWithoutImage_WhenRepositoryThrows_ThenShouldNotDeleteImageAndRethrow()
+    {
+        // Arrange
+        var command = new CreateBookCommandFaker().Generate();
+        command.ImageName = null;
+
+        var mockRepo = new Mock<IBookRepository>();
+        mockRepo
+            .Setup(r => r.AddAsync(It.IsAny<Book>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Database error"));
+
+        var mockBlobService = new Mock<IBlobService>();
+        var handler = new CreateBookHandler(mockRepo.Object, mockBlobService.Object);
+
+        // Act
+        var act = () => handler.Handle(command, CancellationToken.None).AsTask();
+
+        // Assert
+        await act.ShouldThrowAsync<InvalidOperationException>();
+        mockBlobService.Verify(
+            b => b.DeleteFileAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GivenCommandWithImageAndNoBlobService_WhenRepositoryThrows_ThenShouldRethrow()
+    {
+        // Arrange
+        var command = new CreateBookCommandFaker().Generate();
+        command.ImageName = "orphaned-image.jpg";
+
+        var mockRepo = new Mock<IBookRepository>();
+        mockRepo
+            .Setup(r => r.AddAsync(It.IsAny<Book>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Database error"));
+
+        var handler = new CreateBookHandler(mockRepo.Object);
+
+        // Act
+        var act = () => handler.Handle(command, CancellationToken.None).AsTask();
+
+        // Assert
+        await act.ShouldThrowAsync<InvalidOperationException>();
     }
 }

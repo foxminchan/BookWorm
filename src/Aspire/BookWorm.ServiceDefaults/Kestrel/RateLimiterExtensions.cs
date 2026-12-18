@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Logging;
 
 namespace BookWorm.ServiceDefaults.Kestrel;
 
@@ -185,16 +184,6 @@ public static class RateLimiterExtensions
             {
                 var httpContext = context.HttpContext;
                 var serviceProvider = httpContext.RequestServices;
-                var logger = serviceProvider
-                    .GetRequiredService<ILoggerFactory>()
-                    .CreateLogger(typeof(RateLimiterExtensions).FullName!);
-
-                logger.LogWarning(
-                    "Rate limit exceeded for {Method} {Path} from {ClientIp}",
-                    httpContext.Request.Method,
-                    httpContext.Request.Path,
-                    httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"
-                );
 
                 var detail = "The server is currently shedding load. Please try again shortly.";
 
