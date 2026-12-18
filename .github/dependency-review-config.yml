@@ -79,6 +79,9 @@ allow-dependencies-licenses:
   # 2.15.0 bundles permissively licensed components and public-domain notices,
   # but its Scancode LicenseRef entries are not SPDX identifiers accepted above.
   - "pkg:nuget/librdkafka.redist@2.15.0"
+  # 3.4.0 declares "Apache-1.1 AND Apache-2.0"; Apache-1.1 is intentionally omitted from
+  # the global allow-list above, so exempt this transitive package explicitly.
+  - "pkg:nuget/NCrontab.Signed@3.4.0"
   - "pkg:npm/%40ag-ui/a2ui-middleware"
   - "pkg:npm/%40ag-ui/langgraph"
   - "pkg:npm/%40copilotkit/license-verifier"
