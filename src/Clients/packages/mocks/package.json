@@ -21,7 +21,7 @@
   },
   "homepage": "https://foxminchan.github.io/BookWorm/",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=26.0.0"
   },
   "exports": {
     ".": {
@@ -94,7 +94,7 @@
     "valibot": "^1.6.0"
   },
   "devDependencies": {
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/types": "workspace:*",
     "@workspace/typescript-config": "workspace:*",

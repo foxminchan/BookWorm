@@ -21,14 +21,14 @@
   },
   "homepage": "https://foxminchan.github.io/BookWorm/",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=26.0.0"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
     "check-types": "bun ../../node_modules/@typescript/native/bin/tsc --noEmit"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
+    "@base-ui/react": "^1.10.0",
     "@workspace/api-client": "workspace:*",
     "@workspace/utils": "workspace:*",
     "class-variance-authority": "^0.7.1",
@@ -44,7 +44,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@workspace/eslint-config": "workspace:*",

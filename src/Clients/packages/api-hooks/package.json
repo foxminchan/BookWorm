@@ -16,7 +16,7 @@
   },
   "homepage": "https://foxminchan.github.io/BookWorm/",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=26.0.0"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
@@ -26,7 +26,7 @@
     "@tanstack/react-query": "^5.108.8"
   },
   "devDependencies": {
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@workspace/api-client": "workspace:*",
     "@workspace/eslint-config": "workspace:*",
