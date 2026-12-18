@@ -11,7 +11,6 @@ export default defineConfig(
     appDir: import.meta.dirname,
     plugins: [react()],
     extraCoverageExclude: [
-      "**/proxy.ts",
       "config/**",
       "lib/cached-catalog.ts",
       "lib/policy-content.ts",

@@ -5,7 +5,7 @@ import { Given, Then, When } from "./fixtures";
 /**
  * Authentication step definitions.
  * Uses Better Auth session cookie (`better-auth.session_token`) and `/api/auth/get-session`
- * matching `proxy.ts` and `lib/auth-client.ts`.
+ * matching `proxy.go` and `lib/auth-client.ts`.
  */
 
 const MOCK_USER = {

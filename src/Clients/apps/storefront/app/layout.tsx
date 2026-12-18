@@ -6,6 +6,10 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 
 import { createMetadata } from "@workspace/seo/metadata";
+import {
+  STOREFRONT_APPLE_WEB_APP,
+  STOREFRONT_ICONS,
+} from "@workspace/storefront-shell/config/app-config";
 import { Button } from "@workspace/ui/components/button";
 import { RootShell } from "@workspace/ui/components/root-shell";
 import "@workspace/ui/globals.css";
@@ -40,7 +44,6 @@ export const metadata: Metadata = createMetadata({
     "book shop",
   ],
   authors: [{ name: "BookWorm Team" }],
-  manifest: "/manifest.json",
   openGraph: {
     type: "website",
     url: appUrl,
@@ -56,29 +59,8 @@ export const metadata: Metadata = createMetadata({
     description:
       "Discover a carefully curated collection of literature and design books.",
   },
-  icons: {
-    icon: [
-      {
-        url: "/favicon.svg",
-        type: "image/svg+xml",
-      },
-      {
-        url: "/favicon-96x96.png",
-        sizes: "96x96",
-        type: "image/png",
-      },
-      {
-        url: "/favicon.ico",
-        sizes: "any",
-      },
-    ],
-    apple: "/apple-touch-icon.png",
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: APP_CONFIG.name,
-  },
+  icons: STOREFRONT_ICONS,
+  appleWebApp: STOREFRONT_APPLE_WEB_APP,
 });
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });

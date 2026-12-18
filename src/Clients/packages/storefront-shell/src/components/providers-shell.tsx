@@ -11,6 +11,8 @@ import { useHydrateAtoms } from "jotai/utils";
 import { Toaster } from "@workspace/ui/components/sonner";
 
 import { BackToTop } from "./back-to-top";
+import { PwaInstallPrompt } from "./pwa-install-prompt";
+import { PwaRegister } from "./pwa-register";
 import { WebVitalsReporter } from "./web-vitals-reporter";
 
 function HydrateAtoms({
@@ -40,6 +42,8 @@ export function StorefrontProvidersShell({
           <PrefetchCrossZoneLinksProvider>
             {children}
             <BackToTop />
+            <PwaInstallPrompt />
+            <PwaRegister />
             <Toaster />
             <WebVitalsReporter />
             {devtools}

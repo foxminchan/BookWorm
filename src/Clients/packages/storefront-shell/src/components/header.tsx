@@ -65,7 +65,7 @@ export function Header({ hardNavigateSearch }: Readonly<HeaderProps> = {}) {
 
   return (
     <>
-      <header className="bg-background/80 sticky top-0 z-50 hidden w-full border-b backdrop-blur-md md:block">
+      <header className="bg-background/80 sticky top-0 z-50 hidden w-full border-b pt-[env(safe-area-inset-top)] backdrop-blur-md md:block">
         <div className="container mx-auto flex h-20 items-center gap-4 px-4">
           <Link
             href="/"
@@ -126,7 +126,7 @@ export function Header({ hardNavigateSearch }: Readonly<HeaderProps> = {}) {
         </div>
       </header>
       <header
-        className="bg-background/80 sticky top-0 z-50 w-full border-b backdrop-blur-md md:hidden"
+        className="bg-background/80 sticky top-0 z-50 w-full border-b pt-[env(safe-area-inset-top)] backdrop-blur-md md:hidden"
         role="banner"
       >
         <div className="container mx-auto flex h-16 items-center gap-2 px-3">

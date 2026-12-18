@@ -59,6 +59,8 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         ".env*",
+        "$TURBO_ROOT$/go.mod",
+        "$TURBO_ROOT$/internal/**",
         "$TURBO_ROOT$/apps/storefront/microfrontends.json"
       ],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
