@@ -49,8 +49,10 @@ Then("I should be on the about page", async ({ aboutPage }) => {
 });
 
 When("I scroll through the page", async ({ page }) => {
+  const footer = page.locator("footer");
+  await footer.waitFor({ state: "visible" });
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect(page.locator("footer")).toBeInViewport();
+  await expect(footer).toBeInViewport();
 });
 
 When("I scroll to the contact section", async ({ aboutPage }) => {

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace BookWorm.Chassis.Data.EF;
@@ -30,12 +31,14 @@ public static class DbContextExtensions
         {
             var services = builder.Services;
 
-            // Register cross-cutting interceptors by default for query diagnostics and domain event dispatching.
+            // Register cross-cutting interceptors by default for query diagnostics, audit timestamps, and domain event dispatching.
             if (!excludeDefaultInterceptors)
             {
-                services.AddScoped<IInterceptor, QueryPerformanceInterceptor>();
-                services.AddScoped<IInterceptor, EventDispatchInterceptor>();
-                services.AddMediatorDomainEventDispatcher();
+                services.TryAddEnumerable(
+                    ServiceDescriptor.Scoped<IInterceptor, QueryPerformanceInterceptor>()
+                );
+                services.AddAuditableEntityInterceptor();
+                services.AddEventDispatchInterceptor();
             }
 
             services.AddDbContext<TDbContext>(
@@ -78,11 +81,27 @@ public static class DbContextExtensions
     extension(IServiceCollection services)
     {
         /// <summary>
+        ///     Registers the auditable entity interceptor and <see cref="TimeProvider.System" /> if not already registered.
+        /// </summary>
+        /// <returns>The service collection for chaining.</returns>
+        public IServiceCollection AddAuditableEntityInterceptor()
+        {
+            services.TryAddSingleton(TimeProvider.System);
+            services.TryAddEnumerable(
+                ServiceDescriptor.Scoped<IInterceptor, AuditableEntityInterceptor>()
+            );
+            return services;
+        }
+
+        /// <summary>
         ///     Registers the domain event dispatch interceptor and Mediator domain event dispatcher.
         /// </summary>
+        /// <returns>The service collection for chaining.</returns>
         public IServiceCollection AddEventDispatchInterceptor()
         {
-            services.AddScoped<IInterceptor, EventDispatchInterceptor>();
+            services.TryAddEnumerable(
+                ServiceDescriptor.Scoped<IInterceptor, EventDispatchInterceptor>()
+            );
             services.AddMediatorDomainEventDispatcher();
             return services;
         }

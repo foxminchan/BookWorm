@@ -1,12 +1,8 @@
 using BookWorm.Chassis.EventBus.Kafka;
 using BookWorm.Chassis.EventBus.Wolverine;
 using BookWorm.Contracts;
-using BookWorm.Finance.Features.Orders.BasketDeletion;
-using BookWorm.Finance.Features.Orders.Orchestration;
-using BookWorm.Finance.Features.Orders.Orchestration.Models;
-using BookWorm.Finance.Features.Orders.OrderCancellation;
-using BookWorm.Finance.Features.Orders.OrderCompletion;
-using BookWorm.Finance.Features.Orders.PlaceOrder;
+using BookWorm.Finance.Orchestration;
+using BookWorm.Finance.Triggers;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.DurableTask;
 using Microsoft.DurableTask.Client;

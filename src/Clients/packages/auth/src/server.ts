@@ -1,7 +1,6 @@
 import { toNextJsHandler } from "better-auth/next-js";
 
-export { createEntraAuth } from "@workspace/utils/auth";
-export { getSessionCookie } from "better-auth/cookies";
+export { createEntraAuth } from "./entra";
 
 type AuthHandlerInput = Parameters<typeof toNextJsHandler>[0];
 type NextJsAuthHandlers = ReturnType<typeof toNextJsHandler>;

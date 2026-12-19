@@ -21,7 +21,7 @@
   },
   "homepage": "https://foxminchan.github.io/BookWorm/",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=26.0.0"
   },
   "scripts": {
     "dev": "next dev --turbopack",
@@ -52,7 +52,7 @@
   "dependencies": {
     "@formisch/react": "^1.2.0",
     "@t3-oss/env-nextjs": "^0.13.11",
-    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-table": "^9.3.1",
     "@workspace/api-client": "workspace:*",
     "@workspace/api-hooks": "workspace:*",
@@ -67,29 +67,28 @@
     "@workspace/validations": "workspace:*",
     "browser-image-compression": "^2.0.2",
     "date-fns": "^4.4.0",
-    "lucide-react": "^1.91.0",
-    "next": "^16.5.1",
+    "lucide-react": "^1.94.0",
+    "next": "^16.5.3",
     "next-themes": "^0.4.6",
     "nuqs": "^2.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-dropzone": "^20.2.2",
+    "react-dropzone": "^20.2.3",
     "recharts": "^3.11.3",
     "sonner": "^2.0.8",
-    "ts-pattern": "^5.9.2",
-    "valibot": "^1.6.0"
+    "ts-pattern": "^5.9.2"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@faker-js/faker": "^10.6.0",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
-    "@tanstack/react-query-devtools": "^5.108.7",
+    "@tanstack/react-query-devtools": "^5.108.9",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
-    "@types/node": "^24.19.5",
-    "@types/react": "^19.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
@@ -106,7 +105,7 @@
     "happy-dom": "^21.0.4",
     "playwright-bdd": "^9.2.1",
     "typescript": "npm:typescript@^6.0.3",
-    "vite": "^8.4.3",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "msw": {

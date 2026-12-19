@@ -19,7 +19,7 @@ const { mockRequestConfirmation, mockUpdate, mockGet } = vi.hoisted(() => ({
   mockGet: vi.fn(),
 }));
 
-vi.mock("@copilotkit/react-core/v2", () => ({
+vi.mock("@copilotkit/react-core", () => ({
   useFrontendTool: vi.fn((config) => {
     registeredActions.push(config);
   }),

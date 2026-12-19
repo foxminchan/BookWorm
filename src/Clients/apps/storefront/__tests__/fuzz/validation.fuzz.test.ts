@@ -2,7 +2,6 @@ import fc from "fast-check";
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
 
-import { basketItemRequestSchema } from "@workspace/validations/basket";
 import {
   createAuthorSchema,
   updateAuthorSchema,
@@ -156,45 +155,6 @@ describe("validation schemas (property-based)", () => {
           fc.string({ minLength: 1, maxLength: 100 }),
           (id, name) => {
             const result = v.safeParse(updateAuthorSchema, { id, name });
-            expect(result.success).toBe(true);
-          },
-        ),
-      );
-    });
-  });
-
-  describe("basketItemRequestSchema", () => {
-    it("should never throw on arbitrary input", () => {
-      fc.assert(
-        fc.property(fc.anything(), (input) => {
-          const result = v.safeParse(basketItemRequestSchema, input);
-          expect(typeof result.success).toBe("boolean");
-        }),
-      );
-    });
-
-    it("should reject non-positive quantities", () => {
-      fc.assert(
-        fc.property(fc.integer({ min: -1000, max: 0 }), (quantity) => {
-          const result = v.safeParse(basketItemRequestSchema, {
-            id: "item-1",
-            quantity,
-          });
-          expect(result.success).toBe(false);
-        }),
-      );
-    });
-
-    it("should accept valid basket items", () => {
-      fc.assert(
-        fc.property(
-          fc.string({ minLength: 1 }),
-          fc.integer({ min: 1, max: 10_000 }),
-          (id, quantity) => {
-            const result = v.safeParse(basketItemRequestSchema, {
-              id,
-              quantity,
-            });
             expect(result.success).toBe(true);
           },
         ),

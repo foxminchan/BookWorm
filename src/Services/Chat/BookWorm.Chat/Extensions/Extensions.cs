@@ -1,12 +1,9 @@
-using System.Security.Claims;
 using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chat.Agents.Book;
 using BookWorm.Chat.Agents.QA;
 using BookWorm.Chat.Agents.Rating;
 using BookWorm.Chat.Orchestration;
 using BookWorm.ServiceDefaults.Cors;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.Identity.Web;
 
 namespace BookWorm.Chat.Extensions;
 
@@ -24,39 +21,33 @@ internal static class Extensions
 
             services
                 .AddAuthorizationBuilder()
-                .AddPolicy(Authorization.Policies.Admin, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Admin)
-                        .RequireScope($"{Services.Chatting}_{Authorization.Actions.Write}");
-                })
-                .AddPolicy(Authorization.Policies.Customer, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope($"{Services.Chatting}_{Authorization.Actions.Write}");
-                })
-                .AddPolicy(Authorization.Policies.Read, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireScope($"{Services.Chatting}_{Authorization.Actions.Read}");
-                })
-                .SetDefaultPolicy(
-                    new AuthorizationPolicyBuilder()
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope($"{Services.Chatting}_{Authorization.Actions.Write}")
-                        .Build()
+                .AddScopePolicy(
+                    Authorization.Policies.Admin,
+                    Services.Chatting,
+                    Authorization.Actions.Write,
+                    Authorization.Roles.Admin
+                )
+                .AddScopePolicy(
+                    Authorization.Policies.Customer,
+                    Services.Chatting,
+                    Authorization.Actions.Write,
+                    Authorization.Roles.Customer
+                )
+                .AddScopePolicy(
+                    Authorization.Policies.Read,
+                    Services.Chatting,
+                    Authorization.Actions.Read
+                )
+                .SetDefaultScopePolicy(
+                    Services.Chatting,
+                    Authorization.Actions.Write,
+                    Authorization.Roles.Customer
                 );
 
             // Configure Blob Storage client for chat session storage
             builder.AddAzureBlobContainerClient(
                 Components.Azure.Storage.BlobContainer(Services.Chatting)
             );
-            services.AddHttpContextAccessor();
             services.UseClaimsBasedAgentIsolation();
 
             // Add exception handlers
@@ -66,14 +57,8 @@ internal static class Extensions
 
             builder.AddRateLimiting();
 
-            services.AddVersioning();
-            services.AddEndpoints(typeof(IChatApiMarker));
-
             // Configure ClaimsPrincipal
-            services.AddTransient(s =>
-                s.GetRequiredService<IHttpContextAccessor>().HttpContext?.User
-                ?? new ClaimsPrincipal()
-            );
+            services.AddClaimsPrincipal();
 
             // AI infrastructure (chat client, telemetry, protocols)
             builder.AddAIInfrastructure();

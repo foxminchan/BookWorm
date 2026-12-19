@@ -27,7 +27,7 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 import { currencyFormatter } from "@workspace/utils/constants";
-import { getOrderStatusStyle } from "@workspace/utils/order";
+import { getOrderStatusColor } from "@workspace/utils/order";
 
 import { RecentOrdersTableSkeleton } from "@/components/loading-skeleton";
 import { backofficeTableFeatures } from "@/lib/table";
@@ -53,7 +53,7 @@ function AmountCell({ row }: Readonly<OrderCellContext>) {
 
 function StatusCell({ row }: Readonly<OrderCellContext>) {
   const status = row.original.status as OrderStatus;
-  return <Badge className={getOrderStatusStyle(status)}>{status}</Badge>;
+  return <Badge className={getOrderStatusColor(status)}>{status}</Badge>;
 }
 
 function DateCell({ row }: Readonly<OrderCellContext>) {

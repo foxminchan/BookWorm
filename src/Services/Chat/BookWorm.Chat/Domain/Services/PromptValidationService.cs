@@ -3,7 +3,9 @@ using BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
 
 namespace BookWorm.Chat.Domain.Services;
 
-public sealed partial class PromptValidationService(IPromptSafetyEvaluator? safetyEvaluator = null)
+internal sealed partial class PromptValidationService(
+    IPromptSafetyEvaluator? safetyEvaluator = null
+)
 {
     private const string EmptyPromptRejectionMessage =
         "Could you please provide more details? Your message appears to be empty.";

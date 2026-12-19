@@ -58,7 +58,7 @@ An empty response body confirms that the service replaced the basket items.
 - **No integration events:** HTTP basket updates do not publish any Kafka integration events.
 
 :::note
-OpenAPI metadata declares `404 Not Found` as `application/problem+json`, and runtime responses return `application/json` with `{ "detail": "The requested resource was not found." }`.
+`404 Not Found` responses return `application/problem+json` (`ProblemDetails`) with `"detail": "The requested resource was not found."`, matching the OpenAPI metadata.
 :::
 
 ## Error Responses

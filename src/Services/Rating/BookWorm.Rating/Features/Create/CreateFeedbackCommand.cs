@@ -23,7 +23,7 @@ internal sealed class CreateFeedbackHandler(
         CancellationToken cancellationToken
     )
     {
-        var userId = claimsPrincipal[ClaimTypes.NameIdentifier].ToUserId();
+        var userId = claimsPrincipal.GetUserId().ToUserId();
 
         var result = await repository.AddAsync(
             new(

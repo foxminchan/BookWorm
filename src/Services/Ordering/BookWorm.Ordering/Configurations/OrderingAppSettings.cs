@@ -4,7 +4,7 @@ using Microsoft.OpenApi;
 namespace BookWorm.Ordering.Configurations;
 
 [ExcludeFromCodeCoverage]
-public sealed class OrderingAppSettings : AppSettings
+internal sealed class OrderingAppSettings : AppSettings
 {
     public override OpenApiInfo? OpenApi { get; set; } =
         new()

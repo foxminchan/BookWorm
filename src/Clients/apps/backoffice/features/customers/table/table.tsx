@@ -11,15 +11,8 @@ import { columns } from "./columns";
 const EMPTY_CUSTOMERS: Buyer[] = [];
 
 export function CustomersTable() {
-  const {
-    pageIndex,
-    pageSize,
-    sorting,
-    sortingQuery,
-    apiPageIndex,
-    handlePaginationChange,
-    handleSortingChange,
-  } = usePaginatedTable();
+  const { pageSize, sortingQuery, apiPageIndex, tableProps } =
+    usePaginatedTable();
 
   const query: ListBuyersQuery = {
     pageIndex: apiPageIndex,
@@ -39,12 +32,8 @@ export function CustomersTable() {
       title="All Customers"
       description={`Total: ${totalCount} customers`}
       totalCount={totalCount}
-      pageIndex={pageIndex}
-      pageSize={pageSize}
       isLoading={isLoading}
-      onPaginationChange={handlePaginationChange}
-      sorting={sorting}
-      onSortingChange={handleSortingChange}
+      {...tableProps}
     />
   );
 }

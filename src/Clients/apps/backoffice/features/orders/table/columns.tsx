@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import type { Order, OrderStatus } from "@workspace/types/ordering/orders";
 import { Badge } from "@workspace/ui/components/badge";
 import { formatPrice } from "@workspace/utils/format";
-import { getOrderStatusStyle } from "@workspace/utils/order";
+import { getOrderStatusColor } from "@workspace/utils/order";
 
 import { backofficeTableFeatures } from "@/lib/table";
 
@@ -32,7 +32,7 @@ function TotalCell({ row }: Readonly<OrderCellContext>) {
 
 function StatusCell({ row }: Readonly<OrderCellContext>) {
   const status = row.original.status as OrderStatus;
-  return <Badge className={getOrderStatusStyle(status)}>{status}</Badge>;
+  return <Badge className={getOrderStatusColor(status)}>{status}</Badge>;
 }
 
 function ActionsCell({ row }: Readonly<OrderCellContext>) {

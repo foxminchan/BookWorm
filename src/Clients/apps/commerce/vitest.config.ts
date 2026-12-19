@@ -11,7 +11,6 @@ export default defineConfig(
     appDir: import.meta.dirname,
     plugins: [react()],
     extraCoverageExclude: [
-      "**/proxy.ts",
       "features/account/account-page-client.tsx",
       "features/basket/basket-page-client.tsx",
       "features/ordering/checkout/confirmation-page-client.tsx",

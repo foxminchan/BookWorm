@@ -13,18 +13,23 @@ internal sealed class SearchEvaluator : IEvaluator
     public IQueryable<T> GetQuery<T>(IQueryable<T> query, ISpecification<T> specification)
         where T : class
     {
-        if (specification.SearchExpressions is not List<SearchExpression<T>> { Count: > 0 } list)
+        if (specification.SearchExpressions is List<SearchExpression<T>> list)
         {
-            return query;
+            return list.Count switch
+            {
+                0 => query,
+                1 => query.ApplySingleLike(list[0]),
+                _ => ApplyLike(query, CollectionsMarshal.AsSpan(list)),
+            };
         }
 
-        if (list.Count == 1)
+        SearchExpression<T>[] materialized = [.. specification.SearchExpressions];
+        return materialized.Length switch
         {
-            return query.ApplySingleLike(list[0]);
-        }
-
-        var span = CollectionsMarshal.AsSpan(list);
-        return ApplyLike(query, span);
+            0 => query,
+            1 => query.ApplySingleLike(materialized[0]),
+            _ => ApplyLike(query, materialized),
+        };
     }
 
     private static IQueryable<T> ApplyLike<T>(

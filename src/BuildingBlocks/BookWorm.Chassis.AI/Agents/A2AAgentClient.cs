@@ -20,6 +20,8 @@ internal sealed class A2AAgentClient(Uri baseUri)
     ///     The HTTP client used for the gRPC channel. Authentication must be applied per request
     ///     (for example with a delegating handler), because the returned agent is long-lived.
     /// </param>
+    /// <returns>An <see cref="AIAgent" /> configured to invoke the remote agent over A2A gRPC.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="httpClient" /> is <see langword="null" />.</exception>
     public AIAgent GetAIAgent(string agentName, HttpClient httpClient)
     {
         ArgumentNullException.ThrowIfNull(httpClient);

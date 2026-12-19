@@ -95,7 +95,11 @@ public static class MigrateDbContextExtensions
 
         try
         {
-            await context?.Database.MigrateAsync(cancellationToken)!;
+            if (context is not null)
+            {
+                await context.Database.MigrateAsync(cancellationToken);
+            }
+
             await seeder(context, services, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

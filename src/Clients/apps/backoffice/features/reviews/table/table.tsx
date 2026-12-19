@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
-
 import useFeedbacks from "@workspace/api-hooks/rating/useFeedbacks";
 import type { Feedback, ListFeedbacksQuery } from "@workspace/types/rating";
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
@@ -18,20 +16,8 @@ type ReviewsTableProps = Readonly<{
 }>;
 
 export function ReviewsTable({ bookId }: ReviewsTableProps) {
-  const {
-    pageIndex,
-    pageSize,
-    sorting,
-    sortingQuery,
-    apiPageIndex,
-    handlePaginationChange,
-    handleSortingChange,
-    resetPage,
-  } = usePaginatedTable();
-
-  useEffect(() => {
-    resetPage();
-  }, [bookId, resetPage]);
+  const { pageSize, sortingQuery, apiPageIndex, tableProps } =
+    usePaginatedTable({ resetKey: bookId });
 
   const query: ListFeedbacksQuery = {
     bookId,
@@ -53,12 +39,8 @@ export function ReviewsTable({ bookId }: ReviewsTableProps) {
         title="Book Reviews"
         description={`Total: ${totalCount} reviews`}
         totalCount={totalCount}
-        pageIndex={pageIndex}
-        pageSize={pageSize}
         isLoading={isLoading}
-        onPaginationChange={handlePaginationChange}
-        sorting={sorting}
-        onSortingChange={handleSortingChange}
+        {...tableProps}
       />
     </TooltipProvider>
   );

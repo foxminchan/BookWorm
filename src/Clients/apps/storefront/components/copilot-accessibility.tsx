@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { useAgent } from "@copilotkit/react-core/v2";
+import { useAgent } from "@copilotkit/react-core";
 import { bindAgent } from "@generative-a11y/ag-ui";
 import { useRuntime } from "@generative-a11y/react";
 

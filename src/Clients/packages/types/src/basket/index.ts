@@ -11,7 +11,7 @@ export type CustomerBasket = {
   items: BasketItem[];
 };
 
-export type BasketItemRequest = {
+type BasketItemRequest = {
   id: string;
   quantity: number;
 };

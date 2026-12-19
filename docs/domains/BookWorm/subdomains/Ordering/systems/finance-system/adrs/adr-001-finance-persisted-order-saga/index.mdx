@@ -56,7 +56,7 @@ When checkout completes, Finance starts a durable coordination workflow tied to 
 _Retrospective note: This ADR records the implemented architecture as of `2026-11-03`. It does not assert an original approval date or name unverified decision makers._
 
 - **Orchestration and persistence:**
-  - Uses Azure Durable Functions (`OrderOrchestrator` with `[OrchestrationTrigger]`) and `OrderLifecycleDecider` in [[service|order-orchestration]], started by [[event|UserCheckedOutIntegrationEvent]].
+  - Uses Azure Durable Functions (`OrderOrchestrator` with `[OrchestrationTrigger]`) and `OrderSagaState` in [[service|order-orchestration]], started by [[event|UserCheckedOutIntegrationEvent]].
   - Uses the Order ID as the orchestration instance ID in Azure Durable Task Scheduler (`finance-taskhub`). Saves basket reference, recipient details, total, placement timestamp, workflow state (`Placed`, `BasketDeletionFailed`, `Completed`, `Cancelled`, `Failed`), and timeout retry count.
 - **Handlers and completion:**
   - Uses `WaitForExternalEvent` and `CreateTimer` for basket outcomes, Order status events, and the bounded retry timeout.

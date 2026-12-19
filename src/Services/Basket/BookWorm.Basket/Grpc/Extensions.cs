@@ -14,7 +14,7 @@ internal static class Extensions
         {
             var services = builder.Services;
 
-            services.AddApiVersioning().AddGrpc();
+            services.AddVersioning().AddGrpc();
             services.AddGrpc(options =>
             {
                 options.EnableDetailedErrors = builder.Environment.IsDevelopment();

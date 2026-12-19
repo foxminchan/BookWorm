@@ -18,29 +18,43 @@ public sealed class CreateBookCommand : ICommand<BookId>, IBookInput
     public Guid[] AuthorIds { get; init; } = [];
 }
 
-internal sealed class CreateBookHandler(IBookRepository repository)
-    : ICommandHandler<CreateBookCommand, BookId>
+internal sealed class CreateBookHandler(
+    IBookRepository repository,
+    IBlobService? blobService = null
+) : ICommandHandler<CreateBookCommand, BookId>
 {
     public async ValueTask<BookId> Handle(
         CreateBookCommand request,
         CancellationToken cancellationToken
     )
     {
-        var book = new Book(
-            request.Name,
-            request.Description,
-            request.ImageName,
-            request.Price,
-            request.PriceSale,
-            CategoryId.From(request.CategoryId),
-            PublisherId.From(request.PublisherId),
-            [.. request.AuthorIds.Select(AuthorId.From)]
-        );
+        try
+        {
+            var book = new Book(
+                request.Name,
+                request.Description,
+                request.ImageName,
+                request.Price,
+                request.PriceSale,
+                CategoryId.From(request.CategoryId),
+                PublisherId.From(request.PublisherId),
+                [.. request.AuthorIds.Select(AuthorId.From)]
+            );
 
-        var result = await repository.AddAsync(book, cancellationToken);
+            var result = await repository.AddAsync(book, cancellationToken);
 
-        await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+            await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
 
-        return result.Id;
+            return result.Id;
+        }
+        catch
+        {
+            if (request.ImageName is not null && blobService is not null)
+            {
+                await blobService.DeleteFileAsync(request.ImageName, CancellationToken.None);
+            }
+
+            throw;
+        }
     }
 }

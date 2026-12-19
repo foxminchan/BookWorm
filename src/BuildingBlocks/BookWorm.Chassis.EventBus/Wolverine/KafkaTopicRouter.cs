@@ -44,7 +44,7 @@ public static class KafkaTopicRouter
         return $"{nameParts[0].ToLowerInvariant()}.{environmentName.ToKebabCase()}.{topicName}";
     }
 
-    public static string CreateDeadLetterTopicName(string applicationName, string environmentName)
+    internal static string CreateDeadLetterTopicName(string applicationName, string environmentName)
     {
         var nameParts = GetApplicationNameParts(applicationName);
         var projectName = nameParts[0];
@@ -74,7 +74,7 @@ public static class KafkaTopicRouter
 
     extension(string name)
     {
-        public string ToKebabCase()
+        internal string ToKebabCase()
         {
             return string.IsNullOrEmpty(name)
                 ? name

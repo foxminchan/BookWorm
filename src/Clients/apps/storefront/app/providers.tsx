@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import dynamic from "next/dynamic";
 
@@ -12,18 +12,19 @@ import { ThemeProvider as NextThemesProvider } from "next-themes";
 import { initializeBrowserTelemetry } from "@workspace/otel/browser";
 import { isAuthenticatedAtom } from "@workspace/storefront-shell/atoms/basket-atom";
 import { StorefrontProvidersShell } from "@workspace/storefront-shell/components/providers-shell";
+import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
 import { useAccessToken } from "@workspace/ui/hooks/useAccessToken";
+import { useMocksReady } from "@workspace/ui/hooks/useMocksReady";
 
 import { bookwormCatalog } from "@/a2ui/catalog";
 import { isCopilotEnabledAtom } from "@/atoms/feature-flags-atom";
+import { COPILOT_RUNTIME_URL } from "@/config/app-config";
 import { env } from "@/env.mjs";
 import { useWebMCPTools } from "@/hooks/useWebMCPTools";
 import { authClient, useSession } from "@/lib/auth-client";
-import { COPILOT_RUNTIME_URL } from "@/lib/constants";
-import { getQueryClient } from "@/lib/query-client";
 
 const CopilotKitProvider = dynamic(
-  () => import("@copilotkit/react-core/v2").then((m) => m.CopilotKitProvider),
+  () => import("@copilotkit/react-core").then((m) => m.CopilotKitProvider),
   { ssr: false },
 );
 
@@ -45,6 +46,9 @@ const JotaiDevTools =
       })
     : () => null;
 
+const initStorefrontMocks = () =>
+  import("@workspace/mocks/init").then(({ initMocks }) => initMocks());
+
 function ProvidersContent({
   children,
   isCopilotEnabled,
@@ -59,9 +63,15 @@ function ProvidersContent({
   const setIsAuthenticated = useSetAtom(isAuthenticatedAtom);
   const { data: session } = useSession();
   const [hasFeatureGatewayOverride, setHasFeatureGatewayOverride] =
-    React.useState(false);
+    useState(false);
   const gatewayUrl =
     env.NEXT_PUBLIC_GATEWAY_HTTPS || env.NEXT_PUBLIC_GATEWAY_HTTP;
+  const shouldMock = !gatewayUrl && process.env.NODE_ENV === "development";
+  const isMocksReady = useMocksReady({
+    shouldMock,
+    label: "storefront",
+    init: initStorefrontMocks,
+  });
   const hasGateway = Boolean(
     gatewayUrl ||
     process.env.NODE_ENV === "production" ||
@@ -69,21 +79,12 @@ function ProvidersContent({
   );
 
   useEffect(() => {
-    if (!gatewayUrl && process.env.NODE_ENV === "development") {
-      void import("@workspace/mocks/init")
-        .then(({ initMocks }) => initMocks())
-        .then(async () => {
-          await queryClient.invalidateQueries();
-          await queryClient.refetchQueries(
-            { type: "active" },
-            { cancelRefetch: true },
-          );
-        })
-        .catch((error: unknown) => {
-          console.error("Failed to initialize storefront mocks:", error);
-        });
+    if (!shouldMock || !isMocksReady) {
+      return;
     }
-  }, [gatewayUrl, queryClient]);
+
+    void queryClient.invalidateQueries();
+  }, [shouldMock, isMocksReady, queryClient]);
 
   useEffect(() => {
     let effectiveCopilotEnabled = isCopilotEnabled;
@@ -106,7 +107,7 @@ function ProvidersContent({
     }
     setHasFeatureGatewayOverride(gatewayOverride);
     setIsCopilotEnabled(effectiveCopilotEnabled);
-  }, [isCopilotEnabled, setIsCopilotEnabled, gatewayUrl, queryClient]);
+  }, [isCopilotEnabled, setIsCopilotEnabled, gatewayUrl]);
 
   useEffect(() => {
     setIsAuthenticated(!!session?.user);
@@ -130,12 +131,14 @@ function ProvidersContent({
   return shouldShowCopilot ? (
     <CopilotKitProvider
       runtimeUrl={COPILOT_RUNTIME_URL}
+      agentId={env.NEXT_PUBLIC_COPILOT_AGENT_NAME}
+      injectStyles={false}
       generativeUI={{ ui: bookwormCatalog }}
     >
-      <div className="pb-16 md:pb-0">{children}</div>
+      <div className="pb-16 md:pb-0">{isMocksReady ? children : null}</div>
     </CopilotKitProvider>
   ) : (
-    <div className="pb-16 md:pb-0">{children}</div>
+    <div className="pb-16 md:pb-0">{isMocksReady ? children : null}</div>
   );
 }
 

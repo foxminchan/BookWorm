@@ -39,12 +39,15 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
                     ct
                 );
 
-                logger.LogInformation(
-                    "[{Behavior}] Begin transaction {TransactionId} for {Request}",
-                    Behavior,
-                    transaction.TransactionId,
-                    _messageName
-                );
+                if (logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation(
+                        "[{Behavior}] Begin transaction {TransactionId} for {Request}",
+                        Behavior,
+                        transaction.TransactionId,
+                        _messageName
+                    );
+                }
 
                 try
                 {
@@ -52,18 +55,45 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
 
                     await transaction.CommitAsync(ct);
 
-                    logger.LogInformation(
-                        "[{Behavior}] Committed transaction {TransactionId} for {Request}",
-                        Behavior,
-                        transaction.TransactionId,
-                        _messageName
-                    );
+                    if (logger.IsEnabled(LogLevel.Information))
+                    {
+                        logger.LogInformation(
+                            "[{Behavior}] Committed transaction {TransactionId} for {Request}",
+                            Behavior,
+                            transaction.TransactionId,
+                            _messageName
+                        );
+                    }
 
                     return response;
                 }
                 catch
                 {
-                    await transaction.RollbackAsync(CancellationToken.None);
+                    try
+                    {
+                        await transaction.RollbackAsync(CancellationToken.None);
+
+                        if (logger.IsEnabled(LogLevel.Warning))
+                        {
+                            logger.LogWarning(
+                                "[{Behavior}] Rolled back transaction {TransactionId} for {Request}",
+                                Behavior,
+                                transaction.TransactionId,
+                                _messageName
+                            );
+                        }
+                    }
+                    catch (Exception rollbackEx)
+                    {
+                        logger.LogWarning(
+                            rollbackEx,
+                            "[{Behavior}] Failed to roll back transaction {TransactionId} for {Request}",
+                            Behavior,
+                            transaction.TransactionId,
+                            _messageName
+                        );
+                    }
+
                     throw;
                 }
             },

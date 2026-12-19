@@ -21,7 +21,7 @@
   },
   "homepage": "https://foxminchan.github.io/BookWorm/",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=26.0.0"
   },
   "exports": {
     "./catalog": {
@@ -51,10 +51,6 @@
     "./ordering/buyers": {
       "import": "./src/ordering/buyers.ts",
       "types": "./src/ordering/buyers.ts"
-    },
-    "./ordering/orders": {
-      "import": "./src/ordering/orders.ts",
-      "types": "./src/ordering/orders.ts"
     },
     "./rating": {
       "import": "./src/rating/index.ts",

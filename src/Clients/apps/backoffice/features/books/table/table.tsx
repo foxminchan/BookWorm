@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
-
 import useBooks from "@workspace/api-hooks/catalog/books/useBooks";
 import type { Book, ListBooksQuery } from "@workspace/types/catalog/books";
 
@@ -19,21 +17,9 @@ type BooksTableProps = Readonly<{
 }>;
 
 export function BooksTable({ query, highlightedBookId }: BooksTableProps) {
-  const {
-    pageIndex,
-    pageSize,
-    sorting,
-    sortingQuery,
-    apiPageIndex,
-    handlePaginationChange,
-    handleSortingChange,
-    resetPage,
-  } = usePaginatedTable();
-
   const queryKey = JSON.stringify(query);
-  useEffect(() => {
-    resetPage();
-  }, [queryKey, resetPage]);
+  const { pageSize, sortingQuery, apiPageIndex, tableProps } =
+    usePaginatedTable({ resetKey: queryKey });
 
   const fullQuery: ListBooksQuery = {
     ...query,
@@ -54,14 +40,10 @@ export function BooksTable({ query, highlightedBookId }: BooksTableProps) {
       title="All Books"
       description={`Total: ${totalCount} books`}
       totalCount={totalCount}
-      pageIndex={pageIndex}
-      pageSize={pageSize}
       isLoading={isLoading}
-      onPaginationChange={handlePaginationChange}
-      sorting={sorting}
-      onSortingChange={handleSortingChange}
       highlightedId={highlightedBookId}
       getRowId={getBookRowId}
+      {...tableProps}
     />
   );
 }

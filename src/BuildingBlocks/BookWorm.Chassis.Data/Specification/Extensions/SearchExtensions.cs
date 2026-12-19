@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BookWorm.Chassis.Data.Specification.Extensions;
 
-internal static class SearchExtension
+internal static class SearchExtensions
 {
     private static readonly MethodInfo _likeMethodInfo = typeof(DbFunctionsExtensions).GetMethod(
         nameof(DbFunctionsExtensions.Like),

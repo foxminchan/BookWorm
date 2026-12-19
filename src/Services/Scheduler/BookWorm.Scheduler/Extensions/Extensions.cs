@@ -26,7 +26,6 @@ internal static class Extensions
                 q.UseJsonSchedulingConfiguration(x =>
                 {
                     x.Files.Add("~/jobs.json");
-                    x.ScanInterval = TimeSpan.FromMinutes(1);
                     x.FailOnFileNotFound = true;
                     x.FailOnSchedulingError = true;
                 });
@@ -64,7 +63,9 @@ internal static class Extensions
 
             builder.AddAzureNpgsqlDataSource(Components.Database.Scheduler);
 
-            builder.AddQuartzPersistentStore(Components.Database.Scheduler);
+            builder.AddQuartzPersistentStore(Components.Database.Scheduler, settings =>
+                settings.Clustered = true
+            );
 
             services.AddQuartzHostedService(q => q.WaitForJobsToComplete = true);
         }

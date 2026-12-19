@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select";
 
-import { DEFAULT_BOOKS_PAGE_SIZE } from "@/lib/constants";
+import { DEFAULT_BOOKS_PAGE_SIZE } from "@/config/app-config";
 
 type BookSelectorProps = Readonly<{
   onBookSelect: (bookId: string) => void;

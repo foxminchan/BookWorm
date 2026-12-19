@@ -6,12 +6,8 @@ using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Chassis.Logging;
-using BookWorm.Chassis.OpenTelemetry;
-using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.ServiceDefaults.Cors;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.Identity.Web;
 
 namespace BookWorm.Basket.Extensions;
 
@@ -31,33 +27,25 @@ internal static class Extensions
 
             services
                 .AddAuthorizationBuilder()
-                .AddPolicy(Authorization.Policies.Write, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope($"{Services.Basket}_{Authorization.Actions.Write}");
-                })
-                .SetDefaultPolicy(
-                    new AuthorizationPolicyBuilder()
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope($"{Services.Basket}_{Authorization.Actions.Read}")
-                        .Build()
+                .AddScopePolicy(
+                    Authorization.Policies.Write,
+                    Services.Basket,
+                    Authorization.Actions.Write,
+                    Authorization.Roles.Customer
+                )
+                .SetDefaultScopePolicy(
+                    Services.Basket,
+                    Authorization.Actions.Read,
+                    Authorization.Roles.Customer
                 );
 
             // Add exception handlers
-            services.AddValidationExceptionHandler();
-            services.AddNotFoundExceptionHandler();
-            services.AddGlobalExceptionHandler();
-            services.AddProblemDetails();
+            services.AddDefaultExceptionHandlers();
 
             // Configure Mediator
             services
                 .AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped)
-                .ApplyLoggingBehavior()
-                .ApplyActivityBehavior()
-                .ApplyValidationBehavior()
+                .ApplyDefaultBehaviors()
                 .AddScoped<
                     IPipelineBehavior<GetBasketQuery, CustomerBasketDto>,
                     GetBasketPostProcessor
@@ -82,10 +70,7 @@ internal static class Extensions
                 includeInternalTypes: true
             );
 
-            services.AddActivityScope().AddCommandHandlerMetrics().AddQueryHandlerMetrics();
-
             // Configure endpoints
-            services.AddVersioning();
             services.AddEndpoints(typeof(BasketApiMarker));
             services.AddDefaultOpenApi(options =>
                 options
@@ -97,10 +82,7 @@ internal static class Extensions
             builder.AddGrpcServices();
 
             // Configure ClaimsPrincipal
-            services.AddTransient(s =>
-                s.GetRequiredService<IHttpContextAccessor>().HttpContext?.User
-                ?? new ClaimsPrincipal()
-            );
+            services.AddClaimsPrincipal();
 
             // Configure EventBus
             builder.AddEventBus<BasketApiMarker>(opts =>

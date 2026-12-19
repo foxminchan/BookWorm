@@ -1,11 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import {
-  calculateDiscount,
-  formatPrice,
-  truncateText,
-} from "@workspace/utils/format";
+import { calculateDiscount, formatPrice } from "@workspace/utils/format";
 
 describe("format utils (property-based)", () => {
   describe("formatPrice", () => {
@@ -22,33 +18,6 @@ describe("format utils (property-based)", () => {
       fc.assert(
         fc.property(fc.double({ min: 0, max: 1_000_000, noNaN: true }), (n) => {
           expect(formatPrice(n)).toContain("$");
-        }),
-      );
-    });
-  });
-
-  describe("truncateText", () => {
-    it("should never exceed maxLength + ellipsis length", () => {
-      fc.assert(
-        fc.property(
-          fc.string(),
-          fc.integer({ min: 0, max: 1000 }),
-          (text, maxLength) => {
-            const result = truncateText(text, maxLength);
-            if (text.length <= maxLength) {
-              expect(result).toBe(text);
-            } else {
-              expect(result.length).toBeLessThanOrEqual(maxLength + 3);
-            }
-          },
-        ),
-      );
-    });
-
-    it("should return original text when shorter than maxLength", () => {
-      fc.assert(
-        fc.property(fc.string({ maxLength: 50 }), (text) => {
-          expect(truncateText(text, text.length + 10)).toBe(text);
         }),
       );
     });

@@ -1,7 +1,7 @@
 ﻿using System.Security.Claims;
 using BookWorm.Basket.Domain;
 using BookWorm.Basket.Grpc.Services.Basket;
-using BookWorm.Basket.UnitTests.Grpc.Context;
+using BookWorm.Testing.Grpc;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Microsoft.AspNetCore.Http;

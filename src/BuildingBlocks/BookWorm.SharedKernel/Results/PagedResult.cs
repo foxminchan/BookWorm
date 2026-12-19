@@ -22,8 +22,25 @@ public sealed class PagedResult<T>(
 ) : ReadOnlyCollection<T>(items is IList<T> list ? list : [.. items]), IPagedResult
 {
     public int PageIndex { get; } = pageIndex;
-    public int PageSize { get; } = pageSize;
-    public long TotalItems { get; } = totalItems;
+
+    public int PageSize { get; } =
+        pageSize > 0
+            ? pageSize
+            : throw new ArgumentOutOfRangeException(
+                nameof(pageSize),
+                pageSize,
+                "Page size must be greater than zero."
+            );
+
+    public long TotalItems { get; } =
+        totalItems >= 0
+            ? totalItems
+            : throw new ArgumentOutOfRangeException(
+                nameof(totalItems),
+                totalItems,
+                "Total items cannot be negative."
+            );
+
     public long TotalPages { get; } = (long)Math.Ceiling((double)totalItems / pageSize);
     public bool HasPreviousPage => PageIndex > 1;
     public bool HasNextPage => PageIndex < TotalPages;

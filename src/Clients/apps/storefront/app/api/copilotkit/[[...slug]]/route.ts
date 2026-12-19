@@ -5,15 +5,15 @@ import { HttpAgent } from "@ag-ui/client";
 import {
   CopilotKitRuntime,
   createCopilotKitRuntimeHandler,
-} from "@copilotkit/runtime/v2";
+} from "@copilotkit/runtime";
 
 import { API_ENDPOINTS } from "@workspace/api-client/endpoints";
 import { AUTH } from "@workspace/utils/constants";
 
 import { BOOKWORM_CATALOG_ID } from "@/a2ui/constants";
+import { COPILOT_RUNTIME_URL } from "@/config/app-config";
 import { env } from "@/env.mjs";
 import { auth } from "@/lib/auth";
-import { COPILOT_RUNTIME_URL } from "@/lib/constants";
 
 const jsonResponse = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {

@@ -3,6 +3,7 @@ using Azure.Monitor.OpenTelemetry.AspNetCore;
 using BookWorm.Chassis.Logging;
 using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Chassis.OpenTelemetry.ActivityScope;
+using BookWorm.ServiceDefaults.Cors;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
@@ -32,14 +33,17 @@ public static class Extensions
             ArgumentNullException.ThrowIfNull(app);
 
             // All health checks must pass for app to be considered ready to accept traffic after starting.
-            app.MapHealthChecks(Http.Endpoints.HealthEndpointPath).ShortCircuit();
+            app.MapHealthChecks(Http.Endpoints.HealthEndpointPath)
+                .ShortCircuit()
+                .DisableRateLimiting();
 
             // Only health checks tagged with the "live" tag must pass for app to be considered alive.
             app.MapHealthChecks(
                     Http.Endpoints.AlivenessEndpointPath,
                     new() { Predicate = r => r.Tags.Contains("live") }
                 )
-                .ShortCircuit();
+                .ShortCircuit()
+                .DisableRateLimiting();
 
             return app;
         }
@@ -56,6 +60,46 @@ public static class Extensions
             app.UseRequestCheckpoint();
             app.UseHttpLogging();
             app.UseRequestLatencyTelemetry();
+
+            return app;
+        }
+
+        /// <summary>
+        ///     Configures the default HTTP middleware pipeline (forwarded headers, HSTS in non-development,
+        ///     request diagnostics, exception handling, status code pages, CORS, and rate limiting).
+        /// </summary>
+        /// <param name="configureCors">
+        ///     Optional custom CORS middleware registration. When <see langword="null" />,
+        ///     <see cref="CorsExtensions.UseDefaultCors" /> is used.
+        /// </param>
+        /// <returns>The <see cref="WebApplication" /> for fluent chaining.</returns>
+        public WebApplication UseDefaultMiddleware(Action<WebApplication>? configureCors = null)
+        {
+            ArgumentNullException.ThrowIfNull(app);
+
+            app.UseForwardedHeaders();
+
+            if (!app.Environment.IsDevelopment())
+            {
+                app.UseHsts();
+            }
+
+            app.UseDefaultDiagnostics();
+
+            app.UseExceptionHandler();
+
+            app.UseStatusCodePages();
+
+            if (configureCors is not null)
+            {
+                configureCors(app);
+            }
+            else
+            {
+                app.UseDefaultCors();
+            }
+
+            app.UseRateLimiter();
 
             return app;
         }
@@ -95,6 +139,7 @@ public static class Extensions
 
             builder.Services.Configure<KestrelServerOptions>(options =>
             {
+                options.AddServerHeader = false;
                 options.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(10);
                 options.Limits.Http2.MaxStreamsPerConnection = 250;
                 options.Limits.Http2.InitialConnectionWindowSize = 1024 * 1024;

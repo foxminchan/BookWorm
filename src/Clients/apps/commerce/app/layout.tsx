@@ -5,7 +5,11 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 
 import { createMetadata } from "@workspace/seo/metadata";
-import { APP_CONFIG } from "@workspace/storefront-shell/config/app-config";
+import {
+  APP_CONFIG,
+  STOREFRONT_APPLE_WEB_APP,
+  STOREFRONT_ICONS,
+} from "@workspace/storefront-shell/config/app-config";
 import { Button } from "@workspace/ui/components/button";
 import { RootShell } from "@workspace/ui/components/root-shell";
 import "@workspace/ui/globals.css";
@@ -27,6 +31,9 @@ export const metadata: Metadata = createMetadata({
   baseUrl: appUrl,
   creatorName: APP_CONFIG.name,
   publisherName: APP_CONFIG.name,
+  manifest: "/manifest.webmanifest",
+  icons: STOREFRONT_ICONS,
+  appleWebApp: STOREFRONT_APPLE_WEB_APP,
   noIndex: true,
 });
 

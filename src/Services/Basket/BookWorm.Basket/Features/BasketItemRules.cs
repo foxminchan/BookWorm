@@ -11,8 +11,9 @@ internal static class BasketItemRules
             ruleBuilder
                 .NotEmpty()
                 .Must(items =>
-                    items.Select(i => i.Id).Distinct(StringComparer.Ordinal).Count()
-                    <= MaxDistinctItems
+                    items is null
+                    || items.Select(i => i.Id).Distinct(StringComparer.Ordinal).Count()
+                        <= MaxDistinctItems
                 )
                 .WithMessage($"Basket cannot contain more than {MaxDistinctItems} distinct items.")
                 .ForEach(itemRule =>

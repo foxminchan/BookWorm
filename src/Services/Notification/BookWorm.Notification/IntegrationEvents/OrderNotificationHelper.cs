@@ -17,7 +17,7 @@ internal static class OrderNotificationHelper
 
         var htmlBody = await renderer.RenderAsync(order, "Orders/OrderEmail", cancellationToken);
 
-        var mailMessage = OrderMimeMessageBuilder
+        using var mailMessage = OrderMimeMessageBuilder
             .Initialize()
             .WithTo(order.FullName, email)
             .WithSubject(order)

@@ -1,6 +1,5 @@
 using BookWorm.Catalog.Grpc.Services;
 using BookWorm.Chassis.Http;
-using BookWorm.Chassis.Http.Exceptions;
 using BookWorm.Chassis.Security.TokenExchange;
 using BookWorm.Chassis.Utilities;
 using BookWorm.Chassis.Utilities.Configurations;
@@ -14,12 +13,6 @@ internal static class Extensions
         public void AddGrpcServices()
         {
             var services = builder.Services;
-
-            services.AddGrpc(options =>
-            {
-                options.EnableDetailedErrors = builder.Environment.IsDevelopment();
-                options.Interceptors.Add<GrpcExceptionInterceptor>();
-            });
 
             services.AddGrpcServiceReference<BookGrpcService.BookGrpcServiceClient>(
                 HttpUtilities

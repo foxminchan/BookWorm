@@ -51,7 +51,7 @@ An empty response body shows that the service deleted the basket.
 - **No integration events:** HTTP deletion does not publish [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]]. [[command|PlaceOrderCommand]] handles post-checkout cleanup separately.
 
 :::note
-OpenAPI metadata declares `404 Not Found` as `application/problem+json`, and runtime responses return `application/json` with `{ "detail": "The requested resource was not found." }`.
+`404 Not Found` responses return `application/problem+json` (`ProblemDetails`) with `"detail": "The requested resource was not found."`, matching the OpenAPI metadata.
 :::
 
 ## Error Responses

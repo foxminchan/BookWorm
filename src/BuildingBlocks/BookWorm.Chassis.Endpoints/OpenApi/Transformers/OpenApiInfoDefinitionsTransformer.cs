@@ -47,7 +47,7 @@ public static class OpenApiInfoDefinitionsTransformerExtensions
         public OpenApiOptions ApplyOpenApiInfoDefinitions<T>()
             where T : AppSettings, new()
         {
-            options.AddDocumentTransformer(new OpenApiInfoDefinitionsTransformer<T>(new()));
+            options.AddDocumentTransformer<OpenApiInfoDefinitionsTransformer<T>>();
             return options;
         }
     }

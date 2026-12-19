@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: "/",
     name: "BookWorm - Your Book Paradise",
     short_name: "BookWorm",
     description:
@@ -10,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait-primary",
-    theme_color: "#6d5a54",
+    theme_color: "#fbf8f1",
     background_color: "#fbf8f1",
     icons: [
       {
@@ -45,17 +46,5 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
     categories: ["books", "shopping", "education"],
-    screenshots: [
-      {
-        src: "/web-app-manifest-512x512.png",
-        sizes: "512x512",
-        type: "image/png",
-      },
-      {
-        src: "/web-app-manifest-192x192.png",
-        sizes: "192x192",
-        type: "image/png",
-      },
-    ],
   };
 }

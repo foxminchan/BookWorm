@@ -7,12 +7,12 @@ import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 
 import { publisherQueries } from "@workspace/api-hooks/catalog/queries";
 import { createMetadata } from "@workspace/seo/metadata";
+import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
 
 import { APP_CONFIG } from "@/config/app-config";
 import { env } from "@/env.mjs";
 import PublishersPageClient from "@/features/catalog/publisher/publishers-page-client";
 import { getCachedPublishers } from "@/lib/cached-catalog";
-import { getQueryClient } from "@/lib/query-client";
 
 import PublishersLoading from "./loading";
 

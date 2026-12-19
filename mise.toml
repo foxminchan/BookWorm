@@ -121,8 +121,8 @@ dir = "src/Clients"
 run = "bun run format"
 
 [tasks."format:go"]
-description = "Format Go route handlers"
-run = "gofmt -w src/Clients/apps"
+description = "Format Go route and proxy handlers"
+run = "gofmt -w src/Clients/apps src/Clients/internal"
 
 [tasks."format:docs"]
 description = "Format documentation"

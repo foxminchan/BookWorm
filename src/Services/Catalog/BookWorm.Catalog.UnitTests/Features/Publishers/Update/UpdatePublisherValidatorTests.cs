@@ -65,7 +65,7 @@ public sealed class UpdatePublisherValidatorTests
         // Arrange
         var command = new UpdatePublisherCommand(
             PublisherId.From(Guid.CreateVersion7()),
-            new('A', DataSchemaLength.Medium + 1)
+            new('A', DataSchemaLength.Large + 1)
         );
 
         // Act

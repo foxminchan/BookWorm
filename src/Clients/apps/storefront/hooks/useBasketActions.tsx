@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 
-import { useFrontendTool } from "@copilotkit/react-core/v2";
+import { useFrontendTool } from "@copilotkit/react-core";
 import { toStandardJsonSchema } from "@valibot/to-json-schema";
 import { Check } from "lucide-react";
 import * as v from "valibot";

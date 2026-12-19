@@ -27,7 +27,7 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
         Status = Status.InStock;
         CategoryId = categoryId;
         PublisherId = publisherId;
-        _bookAuthors = [.. authorIds.Select(authorId => new BookAuthor(authorId))];
+        _bookAuthors = [.. authorIds.Distinct().Select(authorId => new BookAuthor(authorId))];
         RegisterDomainEvent(new BookCreatedEvent());
     }
 
@@ -61,6 +61,8 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
     /// <param name="categoryId">The category ID of the book.</param>
     /// <param name="publisherId">The publisher ID of the book.</param>
     /// <param name="authorIds">The list of author IDs associated with the book.</param>
+    /// <returns>The current <see cref="Book" /> instance for method chaining.</returns>
+    /// <exception cref="CatalogDomainException">Thrown when <paramref name="description" /> is null or whitespace.</exception>
     public Book SetMetadata(
         string? description,
         CategoryId categoryId,
@@ -73,7 +75,13 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
             : throw new CatalogDomainException("Book description is required.");
         CategoryId = categoryId;
         PublisherId = publisherId;
-        _bookAuthors.AddRange(authorIds.Select(authorId => new BookAuthor(authorId)));
+        var existingAuthorIds = _bookAuthors.Select(ba => ba.AuthorId).ToHashSet();
+        _bookAuthors.AddRange(
+            authorIds
+                .Distinct()
+                .Where(existingAuthorIds.Add)
+                .Select(authorId => new BookAuthor(authorId))
+        );
         return this;
     }
 
@@ -88,6 +96,8 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
     /// <param name="categoryId">The category ID of the book.</param>
     /// <param name="publisherId">The publisher ID of the book.</param>
     /// <param name="authorIds">The list of author IDs associated with the book.</param>
+    /// <returns>The current <see cref="Book" /> instance for method chaining.</returns>
+    /// <exception cref="CatalogDomainException">Thrown when <paramref name="name" /> is null or whitespace.</exception>
     public Book Update(
         string name,
         string? description,
@@ -108,7 +118,7 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
         PublisherId = publisherId;
         Image = image;
         _bookAuthors.Clear();
-        _bookAuthors.AddRange(authorIds.Select(authorId => new BookAuthor(authorId)));
+        _bookAuthors.AddRange(authorIds.Distinct().Select(authorId => new BookAuthor(authorId)));
 
         RegisterDomainEvent(new BookChangedEvent(Id));
         return this;
@@ -118,6 +128,7 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
     ///     Adds a rating to the book and updates the average rating.
     /// </summary>
     /// <param name="rating">The rating to add.</param>
+    /// <returns>The current <see cref="Book" /> instance for method chaining.</returns>
     public Book AddRating(int rating)
     {
         AverageRating = ((AverageRating * TotalReviews) + rating) / (TotalReviews + 1);
@@ -130,6 +141,7 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
     ///     Removes a rating from the book and updates the average rating.
     /// </summary>
     /// <param name="rating">The rating to remove.</param>
+    /// <returns>The current <see cref="Book" /> instance for method chaining.</returns>
     public Book RemoveRating(int rating)
     {
         if (TotalReviews <= 1)

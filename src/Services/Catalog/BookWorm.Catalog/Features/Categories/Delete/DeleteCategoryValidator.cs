@@ -4,17 +4,9 @@ namespace BookWorm.Catalog.Features.Categories.Delete;
 
 internal sealed class DeleteCategoryValidator : AbstractValidator<DeleteCategoryCommand>
 {
-    public DeleteCategoryValidator(CategoryValidator categoryValidator)
+    public DeleteCategoryValidator(IBookRepository repository)
     {
-        RuleFor(x => x.Id).SetValidator(categoryValidator);
-    }
-}
-
-internal sealed class CategoryValidator : AbstractValidator<Guid>
-{
-    public CategoryValidator(IBookRepository repository)
-    {
-        RuleFor(x => x)
+        RuleFor(x => x.Id)
             .MustAsync(
                 async (categoryId, cancellationToken) =>
                     !await repository.AnyAsync(

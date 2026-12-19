@@ -3,8 +3,6 @@ global using BookWorm.Chassis.AI.Compaction;
 global using BookWorm.Chassis.AI.Extensions;
 global using BookWorm.Chassis.AI.Governance;
 global using BookWorm.Chassis.AI.Middlewares;
-global using BookWorm.Chassis.Endpoints;
-global using BookWorm.Chassis.Endpoints.OpenApi;
 global using BookWorm.Chassis.Exceptions;
 global using BookWorm.Chassis.Utilities;
 global using BookWorm.Chat.Infrastructure;

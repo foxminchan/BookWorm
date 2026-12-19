@@ -13,20 +13,22 @@ internal static class ResilienceExtensions
         {
             var services = builder.Services;
 
-            services.Configure<CircuitBreakerStrategyOptions>(
-                nameof(CircuitBreakerStrategyOptions),
-                builder.Configuration.GetSection(nameof(CircuitBreakerStrategyOptions))
-            );
+            services
+                .AddOptionsWithValidateOnStart<CircuitBreakerStrategyOptions>(
+                    nameof(CircuitBreakerStrategyOptions)
+                )
+                .BindConfiguration(nameof(CircuitBreakerStrategyOptions))
+                .ValidateDataAnnotations();
 
             services.PostConfigure<CircuitBreakerStrategyOptions>(
                 nameof(CircuitBreakerStrategyOptions),
                 options => options.ShouldHandle = CreateTransientExceptionPredicate()
             );
 
-            services.Configure<RetryStrategyOptions>(
-                nameof(RetryStrategyOptions),
-                builder.Configuration.GetSection(nameof(RetryStrategyOptions))
-            );
+            services
+                .AddOptionsWithValidateOnStart<RetryStrategyOptions>(nameof(RetryStrategyOptions))
+                .BindConfiguration(nameof(RetryStrategyOptions))
+                .ValidateDataAnnotations();
 
             services.PostConfigure<RetryStrategyOptions>(nameof(RetryStrategyOptions), options =>
             {
@@ -35,14 +37,13 @@ internal static class ResilienceExtensions
                 options.UseJitter = true;
             });
 
-            services.Configure<TimeoutStrategyOptions>(nameof(TimeoutStrategyOptions), options =>
-                options.Timeout = TimeSpan.FromSeconds(30)
-            );
-
-            services.Configure<TimeoutStrategyOptions>(
-                nameof(TimeoutStrategyOptions),
-                builder.Configuration.GetSection(nameof(TimeoutStrategyOptions))
-            );
+            services
+                .AddOptionsWithValidateOnStart<TimeoutStrategyOptions>(
+                    nameof(TimeoutStrategyOptions)
+                )
+                .Configure(options => options.Timeout = TimeSpan.FromSeconds(30))
+                .BindConfiguration(nameof(TimeoutStrategyOptions))
+                .ValidateDataAnnotations();
 
             services.PostConfigure<TimeoutStrategyOptions>(
                 nameof(TimeoutStrategyOptions),
@@ -55,6 +56,12 @@ internal static class ResilienceExtensions
 
             services.AddResiliencePipeline(nameof(Notification), (pipelineBuilder, context) =>
             {
+                context.EnableReloads<CircuitBreakerStrategyOptions>(
+                    nameof(CircuitBreakerStrategyOptions)
+                );
+                context.EnableReloads<RetryStrategyOptions>(nameof(RetryStrategyOptions));
+                context.EnableReloads<TimeoutStrategyOptions>(nameof(TimeoutStrategyOptions));
+
                 var provider = context.ServiceProvider;
                 var circuitBreakerOptions = provider
                     .GetRequiredService<IOptionsMonitor<CircuitBreakerStrategyOptions>>()

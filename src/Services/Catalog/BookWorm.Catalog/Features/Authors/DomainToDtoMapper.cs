@@ -4,7 +4,7 @@ internal static class DomainToDtoMapper
 {
     extension(Author author)
     {
-        public AuthorDto ToAuthorDto()
+        internal AuthorDto ToAuthorDto()
         {
             return new(author.Id, author.Name);
         }
@@ -12,7 +12,7 @@ internal static class DomainToDtoMapper
 
     extension(IEnumerable<Author> authors)
     {
-        public IReadOnlyList<AuthorDto> ToAuthorDtos()
+        internal IReadOnlyList<AuthorDto> ToAuthorDtos()
         {
             return [.. authors.Select(ToAuthorDto)];
         }

@@ -10,13 +10,13 @@ import {
   categoryQueries,
 } from "@workspace/api-hooks/catalog/queries";
 import { createMetadata } from "@workspace/seo/metadata";
+import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
 
 import { APP_CONFIG } from "@/config/app-config";
 import { env } from "@/env.mjs";
 import BookshopPageContent from "@/features/home/bookshop-page-content";
 import HeroSection from "@/features/home/hero-section";
 import { getCachedBooks, getCachedCategories } from "@/lib/cached-catalog";
-import { getQueryClient } from "@/lib/query-client";
 
 const appUrl = env.NEXT_PUBLIC_APP_URL || APP_CONFIG.defaultUrl;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useHumanInTheLoop } from "@copilotkit/react-core/v2";
+import { useHumanInTheLoop } from "@copilotkit/react-core";
 import { toStandardJsonSchema } from "@valibot/to-json-schema";
 import { HelpCircle } from "lucide-react";
 import * as v from "valibot";

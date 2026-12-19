@@ -68,6 +68,7 @@ When("I press Tab key once", async ({ page }) => {
 });
 
 Then('the "Skip to main content" link should be focused', async ({ page }) => {
+  await expect(page.locator("#main-content, #main").first()).toBeAttached();
   const skipLink = page.locator(
     'a:has-text("Skip to main content"), a[href="#main-content"], a[href="#main"]',
   );
@@ -80,8 +81,7 @@ Then("it should be visible when focused", async ({ page }) => {
 });
 
 Then("focus should move to main content area", async ({ page }) => {
-  const activeId = await page.evaluate(() => document.activeElement?.id);
-  expect(activeId).toMatch(/main|content/);
+  await expect(page.locator("#main-content, #main").first()).toBeFocused();
 });
 
 Before({ tags: "@keyboard-nav" }, () => {

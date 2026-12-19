@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import dynamic from "next/dynamic";
 
@@ -12,6 +12,7 @@ import { getQueryClient } from "@workspace/api-hooks/query-client";
 import { initializeBrowserTelemetry } from "@workspace/otel/browser";
 import { Toaster } from "@workspace/ui/components/sonner";
 import { useAccessToken } from "@workspace/ui/hooks/useAccessToken";
+import { useMocksReady } from "@workspace/ui/hooks/useMocksReady";
 
 import { WebVitalsReporter } from "@/components/web-vitals-reporter";
 import { env } from "@/env.mjs";
@@ -28,6 +29,11 @@ const ReactQueryDevtools =
       )
     : () => null;
 
+const initBackofficeMocks = () =>
+  import("@workspace/mocks/init").then(({ initMocks }) =>
+    initMocks("/backoffice/mockServiceWorker.js"),
+  );
+
 export function Providers({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -36,29 +42,11 @@ export function Providers({
   const gatewayUrl =
     env.NEXT_PUBLIC_GATEWAY_HTTPS || env.NEXT_PUBLIC_GATEWAY_HTTP;
   const shouldMock = !gatewayUrl && process.env.NODE_ENV === "development";
-  const [isMocksReady, setIsMocksReady] = useState(!shouldMock);
-
-  useEffect(() => {
-    if (!shouldMock) {
-      return;
-    }
-
-    let isMounted = true;
-    void import("@workspace/mocks/init")
-      .then(({ initMocks }) => initMocks("/backoffice/mockServiceWorker.js"))
-      .catch((error: unknown) => {
-        console.error("Failed to initialize backoffice mocks:", error);
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsMocksReady(true);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [shouldMock]);
+  const isMocksReady = useMocksReady({
+    shouldMock,
+    label: "backoffice",
+    init: initBackofficeMocks,
+  });
 
   useEffect(() => {
     initializeBrowserTelemetry({

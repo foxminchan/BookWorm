@@ -6,6 +6,6 @@ internal sealed class UpdatePublisherValidator : AbstractValidator<UpdatePublish
     {
         RuleFor(x => x.Id).Must(id => (Guid)id != Guid.Empty);
 
-        RuleFor(x => x.Name).NotEmpty().MaximumLength(DataSchemaLength.Medium);
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(DataSchemaLength.Large);
     }
 }

@@ -1,6 +1,5 @@
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Data.CQRS;
-using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Ordering.Features.Orders;
 using BookWorm.Ordering.Features.Orders.GetHistory;
 using BookWorm.Ordering.Features.Orders.GetSummary;
@@ -16,9 +15,7 @@ internal static class CqrsExtensions
             // Configure Mediator
             services
                 .AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped)
-                .ApplyLoggingBehavior()
-                .ApplyActivityBehavior()
-                .ApplyValidationBehavior()
+                .ApplyDefaultBehaviors()
                 .ApplyTransactionBehavior<OrderingDbContext>()
                 .AddScoped<
                     IPipelineBehavior<GetOrderHistoryQuery, IReadOnlyList<OrderEventHistoryDto>>,
@@ -33,8 +30,6 @@ internal static class CqrsExtensions
             services.AddValidatorsFromAssemblyContaining<OrderingApiMarker>(
                 includeInternalTypes: true
             );
-
-            services.AddActivityScope().AddCommandHandlerMetrics().AddQueryHandlerMetrics();
 
             services.AddEventDispatcher();
             services.AddScoped<IEventMapper, EventMapper>();

@@ -15,7 +15,7 @@ public static class SummarizeRatingPromptType
     {
         var reviewContent = JsonSerializer.Serialize(
             content,
-            SummarizeRatingPromptSerializationContext.Default.String
+            PromptSerializationContext.Default.String
         );
 
         return new(
@@ -53,6 +53,3 @@ public static class SummarizeRatingPromptType
         );
     }
 }
-
-[JsonSerializable(typeof(string))]
-internal sealed partial class SummarizeRatingPromptSerializationContext : JsonSerializerContext;

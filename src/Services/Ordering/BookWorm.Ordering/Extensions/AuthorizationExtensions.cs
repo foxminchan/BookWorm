@@ -1,6 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.Identity.Web;
-
 namespace BookWorm.Ordering.Extensions;
 
 internal static class AuthorizationExtensions
@@ -15,39 +12,32 @@ internal static class AuthorizationExtensions
 
             services
                 .AddAuthorizationBuilder()
-                .AddPolicy(Authorization.Policies.Admin, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Admin)
-                        .RequireScope($"{Services.Ordering}_{Authorization.Actions.Read}");
-                })
-                .AddPolicy(Authorization.Policies.Customer, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Customer)
-                        .RequireScope($"{Services.Ordering}_{Authorization.Actions.Read}");
-                })
-                .AddPolicy(Authorization.Policies.Write, policy =>
-                {
-                    policy
-                        .RequireAuthenticatedUser()
-                        .RequireScope($"{Services.Ordering}_{Authorization.Actions.Write}");
-                })
-                .SetDefaultPolicy(
-                    new AuthorizationPolicyBuilder()
-                        .RequireAuthenticatedUser()
-                        .RequireRole(Authorization.Roles.Customer, Authorization.Roles.Admin)
-                        .RequireScope($"{Services.Ordering}_{Authorization.Actions.Read}")
-                        .Build()
+                .AddScopePolicy(
+                    Authorization.Policies.Admin,
+                    Services.Ordering,
+                    Authorization.Actions.Read,
+                    Authorization.Roles.Admin
+                )
+                .AddScopePolicy(
+                    Authorization.Policies.Customer,
+                    Services.Ordering,
+                    Authorization.Actions.Read,
+                    Authorization.Roles.Customer
+                )
+                .AddScopePolicy(
+                    Authorization.Policies.Write,
+                    Services.Ordering,
+                    Authorization.Actions.Write
+                )
+                .SetDefaultScopePolicy(
+                    Services.Ordering,
+                    Authorization.Actions.Read,
+                    Authorization.Roles.Customer,
+                    Authorization.Roles.Admin
                 );
 
             // Configure ClaimsPrincipal
-            services.AddTransient(s =>
-                s.GetRequiredService<IHttpContextAccessor>().HttpContext?.User
-                ?? new ClaimsPrincipal()
-            );
+            services.AddClaimsPrincipal();
         }
     }
 }

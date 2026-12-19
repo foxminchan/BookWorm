@@ -1,6 +1,4 @@
-﻿using BookWorm.Chassis.Utilities.Guards;
-
-namespace BookWorm.Basket.Features.Delete;
+﻿namespace BookWorm.Basket.Features.Delete;
 
 public sealed record DeleteBasketCommand : ICommand;
 
@@ -14,13 +12,12 @@ internal sealed class DeleteBasketHandler(
         CancellationToken cancellationToken
     )
     {
-        var userId = claimsPrincipal.GetAuthenticatedUserId();
+        var userId = claimsPrincipal.GetRequiredUserId();
 
-        var basket = await repository.GetBasketAsync(userId);
-
-        Guard.Against.NotFound(basket, userId);
-
-        await repository.DeleteBasketAsync(userId);
+        if (!await repository.DeleteBasketAsync(userId))
+        {
+            throw NotFoundException.For<CustomerBasket>(userId);
+        }
 
         return Unit.Value;
     }

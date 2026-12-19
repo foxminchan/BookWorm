@@ -18,8 +18,7 @@ Engineering invariants and known contract quirks for [[service|catalog-api]].
 [[doc|arc42/11-risks-and-technical-debt]] tracks the following contract and validation mismatches.
 :::
 
-| Area                      | Command or Operation                                       | Observed Behavior                                                                                                                                                     |
-| :------------------------ | :--------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Image pre-processor**   | [[command\|CreateBook]]                                    | The image upload pre-processor expects a different multipart form field shape than the endpoint validator under some client payloads, so validation mismatches occur. |
-| **Publisher name length** | [[command\|CreatePublisher]], [[command\|UpdatePublisher]] | `CreatePublisher` and `UpdatePublisher` enforce inconsistent maximum name lengths, so create and update can accept or reject different names.                         |
-| **`404` content-type**    | Resource-not-found responses                               | OpenAPI metadata declares `application/problem+json`, but runtime `404 Not Found` responses return `application/json`.                                                |
+| Area                    | Command or Operation         | Observed Behavior                                                                                                                                                     |
+| :---------------------- | :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Image pre-processor** | [[command\|CreateBook]]      | The image upload pre-processor expects a different multipart form field shape than the endpoint validator under some client payloads, so validation mismatches occur. |
+| **`404` content-type**  | Resource-not-found responses | OpenAPI metadata declares `application/problem+json`, but runtime `404 Not Found` responses return `application/json`.                                                |

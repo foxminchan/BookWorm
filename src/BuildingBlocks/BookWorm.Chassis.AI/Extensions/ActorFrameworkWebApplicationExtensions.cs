@@ -17,6 +17,7 @@ public static class ActorFrameworkWebApplicationExtensions
         ///     Maps an AI agent discovery endpoint for all keyed <see cref="AIAgent" /> registrations.
         /// </summary>
         /// <param name="path">The route prefix used for the discovery endpoint.</param>
+        /// <returns>The <see cref="RouteGroupBuilder" /> for further endpoint configuration.</returns>
         public RouteGroupBuilder MapAgentDiscovery([StringSyntax("Route")] string path)
         {
             // Resolve all keyed AI agents from the container so they can be exposed via discovery.

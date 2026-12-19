@@ -6,49 +6,6 @@ import {
 
 const isServerEnvironment = () => typeof window === "undefined";
 
-const MAX_CLIENT_QUERY_RETRIES = 0;
-
-function getErrorStatus(error: unknown): number | undefined {
-  if (!error || typeof error !== "object") {
-    return undefined;
-  }
-
-  if ("status" in error && typeof error.status === "number") {
-    return error.status;
-  }
-
-  if (
-    "response" in error &&
-    error.response &&
-    typeof error.response === "object" &&
-    "status" in error.response &&
-    typeof error.response.status === "number"
-  ) {
-    return error.response.status;
-  }
-
-  return undefined;
-}
-
-function shouldRetryQuery(failureCount: number, error: unknown): boolean {
-  if (isServerEnvironment()) {
-    return false;
-  }
-
-  const status = getErrorStatus(error);
-  if (
-    status !== undefined &&
-    status >= 400 &&
-    status < 500 &&
-    status !== 408 &&
-    status !== 429
-  ) {
-    return false;
-  }
-
-  return failureCount < MAX_CLIENT_QUERY_RETRIES;
-}
-
 function makeQueryClient(
   queryOptions?: DefaultOptions["queries"],
 ): QueryClient {
@@ -56,7 +13,7 @@ function makeQueryClient(
     defaultOptions: {
       queries: {
         staleTime: 60 * 1000,
-        retry: shouldRetryQuery,
+        retry: false,
         ...queryOptions,
       },
       dehydrate: {

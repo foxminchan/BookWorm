@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useUserContext } from "@/hooks/useUserContext";
 
 const mockUseAgentContext = vi.fn();
-vi.mock("@copilotkit/react-core/v2", () => ({
+vi.mock("@copilotkit/react-core", () => ({
   useAgentContext: (...args: unknown[]) => mockUseAgentContext(...args),
 }));
 

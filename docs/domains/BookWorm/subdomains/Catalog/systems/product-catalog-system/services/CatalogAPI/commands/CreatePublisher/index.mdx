@@ -45,10 +45,6 @@ sidebar:
 | :----- | :------- | :------- | :-------------------------------------- | :---------------------------- |
 | `name` | `string` | Yes      | Non-empty, max `100` characters, unique | Display name of the publisher |
 
-:::note
-`CreatePublisher` allows up to `100` characters, but [[command|UpdatePublisher]] enforces a `50`-character maximum.
-:::
-
 ### Success Response (`200 OK`)
 
 [[service|catalog-api]] returns `200 OK` without a `Location` header.

@@ -21,6 +21,7 @@ export default function robots(): MetadataRoute.Robots {
           "/basket",
           "/login",
           "/register",
+          "/offline",
         ],
         crawlDelay: 1,
       },

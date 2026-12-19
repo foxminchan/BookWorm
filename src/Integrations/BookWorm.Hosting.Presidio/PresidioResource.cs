@@ -4,7 +4,7 @@ public abstract class PresidioResource(string name)
     : ContainerResource(name),
         IResourceWithConnectionString
 {
-    internal const string HttpEndpointName = "http";
+    private const string HttpEndpointName = "http";
     internal const string HttpsEndpointName = "https";
 
     private EndpointReference HttpEndpoint => field ??= new(this, HttpEndpointName);

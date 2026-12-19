@@ -1,4 +1,5 @@
 using Asp.Versioning.Builder;
+using BookWorm.Constants.Core;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,6 +40,23 @@ public static class RegisterEndpointExtensions
 
     extension(WebApplication app)
     {
+        /// <summary>
+        ///     Maps all discovered <see cref="IEndpoint" /> implementations into a default v1 versioned API route group.
+        /// </summary>
+        /// <param name="resourceName">
+        ///     An optional resource segment appended to the base route.
+        ///     When <see langword="null" /> or empty, only the versioned base path is used.
+        /// </param>
+        public void MapEndpoints(string? resourceName = null)
+        {
+            var apiVersionSet = app.NewApiVersionSet()
+                .HasApiVersion(ApiVersions.V1)
+                .ReportApiVersions()
+                .Build();
+
+            app.MapEndpoints(apiVersionSet, resourceName);
+        }
+
         /// <summary>
         ///     Maps all discovered <see cref="IEndpoint" /> implementations into a versioned API route group.
         /// </summary>

@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Net.Mime;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using BookWorm.Chassis.Utilities.Configurations;
@@ -209,7 +210,8 @@ public static class RateLimiterExtensions
                 await httpContext.Response.WriteAsJsonAsync(
                     problemDetails,
                     RateLimiterSerializationContext.Default.ProblemDetails,
-                    cancellationToken: cancellationToken
+                    MediaTypeNames.Application.ProblemJson,
+                    cancellationToken
                 );
             };
         }
@@ -217,8 +219,15 @@ public static class RateLimiterExtensions
 
     private static string ResolveClientPartitionKey(HttpContext context)
     {
-        return context.Connection.RemoteIpAddress?.ToString()
-            ?? context.Request.Headers.Host.ToString();
+        var clientIp = context.Connection.RemoteIpAddress?.ToString();
+
+        if (!string.IsNullOrEmpty(clientIp))
+        {
+            return clientIp;
+        }
+
+        var host = context.Request.Headers.Host.ToString();
+        return string.IsNullOrEmpty(host) ? "anonymous" : host;
     }
 }
 

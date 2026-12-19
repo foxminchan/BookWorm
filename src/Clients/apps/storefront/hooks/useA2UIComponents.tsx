@@ -1,6 +1,6 @@
 "use client";
 
-import { useComponent } from "@copilotkit/react-core/v2";
+import { useComponent } from "@copilotkit/react-core";
 
 import {
   basketSummaryJsonSchema,

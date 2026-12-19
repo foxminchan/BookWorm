@@ -2,7 +2,6 @@ using BookWorm.Chat.Infrastructure.Decisions;
 using BookWorm.Chat.Orchestration;
 using BookWorm.Chat.Orchestration.Executors.Disambiguation;
 using BookWorm.Constants.Other;
-using ElBruno.AI.Decisions;
 using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Workflows;
 using Microsoft.Extensions.AI;
@@ -483,57 +482,37 @@ public sealed class WorkflowRegistrationTests
         bool routeRefused = false
     )
     {
+        var routeName = selectedRoute switch
+        {
+            Constants.Other.Agents.QAAgent => nameof(ChatRoutingDecisionService.ChatRoute.QA),
+            Constants.Other.Agents.RatingAgent => nameof(
+                ChatRoutingDecisionService.ChatRoute.Rating
+            ),
+            _ => nameof(ChatRoutingDecisionService.ChatRoute.Book),
+        };
+
         var decisionClient = new Mock<IDecisionClient>();
         decisionClient
             .Setup(c =>
-                c.AssessAsync(
-                    It.IsAny<string>(),
-                    ChatRoutingDecisionService.IsSafeProposition,
+                c.GetDecisionAsync(
+                    It.IsAny<DecisionRequest>(),
+                    It.IsAny<DecisionOptions?>(),
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync(new AssessmentDecision(isSafe));
-        decisionClient
-            .Setup(c =>
-                c.AssessAsync(
-                    It.IsAny<string>(),
-                    ChatRoutingDecisionService.IsEnglishProposition,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(new AssessmentDecision(isEnglish));
-        decisionClient
-            .Setup(c =>
-                c.AssessAsync(
-                    It.IsAny<string>(),
-                    ChatRoutingDecisionService.IsInScopeProposition,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(new AssessmentDecision(isInScope));
-
-        var chooseSetup = decisionClient.Setup(c =>
-            c.ChooseAsync(
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                It.IsAny<IReadOnlyDictionary<string, string?>>(),
-                It.IsAny<CancellationToken>()
-            )
-        );
-
-        if (routeRefused)
-        {
-            chooseSetup.ThrowsAsync(new DecisionException("Route choice refused."));
-        }
-        else
-        {
-            chooseSetup.ReturnsAsync(
-                new ChoiceDecision(
-                    selectedRoute,
-                    new Dictionary<string, double> { [selectedRoute] = confidence }
-                )
+            .ReturnsAsync(
+                (DecisionRequest request, DecisionOptions? _, CancellationToken _) =>
+                    new([
+                        new BinaryDecisionAnswer(request.Questions[0].Id, isSafe),
+                        new BinaryDecisionAnswer(request.Questions[1].Id, isEnglish),
+                        new BinaryDecisionAnswer(request.Questions[2].Id, isInScope),
+                        new ChoiceDecisionAnswer(
+                            request.Questions[3].Id,
+                            routeName,
+                            routeRefused ? [] : [new(routeName, confidence)]
+                        ),
+                    ])
             );
-        }
 
         return decisionClient.Object;
     }

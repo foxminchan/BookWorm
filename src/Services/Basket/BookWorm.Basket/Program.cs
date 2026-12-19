@@ -1,9 +1,6 @@
 using BookWorm.Basket.Grpc.Services.Basket;
-using BookWorm.ServiceDefaults.Cors;
 
 var builder = WebApplication.CreateBuilder(args);
-
-builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);
 
 builder.AddServiceDefaults();
 
@@ -11,33 +8,13 @@ builder.AddApplicationServices();
 
 var app = builder.Build();
 
-app.UseForwardedHeaders();
+app.UseDefaultMiddleware();
 
-if (!app.Environment.IsDevelopment())
-{
-    app.UseHsts();
-}
-
-app.UseDefaultDiagnostics();
-
-app.UseExceptionHandler();
-
-app.UseStatusCodePages();
-
-app.UseDefaultCors();
-
-app.UseRateLimiter();
-
-var apiVersionSet = app.NewApiVersionSet()
-    .HasApiVersion(ApiVersions.V1)
-    .ReportApiVersions()
-    .Build();
-
-app.MapEndpoints(apiVersionSet, "baskets");
+app.MapEndpoints("baskets");
 
 app.NewVersionedApi("Basket gRPC").MapGrpcService<BasketService>().HasApiVersion(ApiVersions.V1);
 
-app.MapGrpcHealthChecksService();
+app.MapGrpcHealthChecksService().DisableRateLimiting();
 
 app.MapDefaultEndpoints();
 

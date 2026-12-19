@@ -12,8 +12,7 @@ public sealed class DeleteAuthorValidatorTests
     public DeleteAuthorValidatorTests()
     {
         _repositoryMock = new();
-        AuthorValidator authorValidator = [with(_repositoryMock.Object)];
-        _validator = [with(authorValidator)];
+        _validator = [with(_repositoryMock.Object)];
     }
 
     [Test]

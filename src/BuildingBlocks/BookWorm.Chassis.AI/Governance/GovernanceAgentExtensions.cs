@@ -17,6 +17,7 @@ public static class GovernanceAgentExtensions
         /// </summary>
         /// <param name="services">The DI service provider that exposes the registered <see cref="GovernanceKernel" />.</param>
         /// <param name="agentName">Logical agent name; used to build the governance DID (<c>did:mesh:bookworm:{agentName}</c>).</param>
+        /// <returns>The governance-wrapped <see cref="AIAgent" /> instance.</returns>
         public AIAgent WithBookWormGovernance(IServiceProvider services, string agentName)
         {
             return agent.WithGovernance(

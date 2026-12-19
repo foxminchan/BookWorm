@@ -82,6 +82,7 @@ public static class ETagExtensions
         ///     <c>If-Match</c> headers and emit <c>ETag</c> / <c>304 Not Modified</c> responses for <see cref="IHasVersion" />
         ///     results.
         /// </summary>
+        /// <returns>The route handler builder for chaining.</returns>
         public RouteHandlerBuilder WithETag()
         {
             builder.AddEndpointFilter<ETagEndpointFilter>();

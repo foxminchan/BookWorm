@@ -1,8 +1,10 @@
 ﻿using BookWorm.Chassis.CQRS.Command;
 using BookWorm.Chassis.CQRS.Pipelines;
 using BookWorm.Chassis.CQRS.Query;
+using BookWorm.Chassis.OpenTelemetry.ActivityScope;
 using Mediator;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace BookWorm.Chassis.CQRS;
 
@@ -11,30 +13,6 @@ public static class Extensions
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the command handler metrics collector to the service collection.
-        /// </summary>
-        /// <returns>
-        ///     The current service collection.
-        /// </returns>
-        public IServiceCollection AddCommandHandlerMetrics()
-        {
-            services.AddSingleton<CommandHandlerMetrics>();
-            return services;
-        }
-
-        /// <summary>
-        ///     Adds the query handler metrics collector to the service collection.
-        /// </summary>
-        /// <returns>
-        ///     The current service collection.
-        /// </returns>
-        public IServiceCollection AddQueryHandlerMetrics()
-        {
-            services.AddSingleton<QueryHandlerMetrics>();
-            return services;
-        }
-
-        /// <summary>
         ///     Registers the activity pipeline behavior.
         /// </summary>
         /// <returns>
@@ -42,7 +20,13 @@ public static class Extensions
         /// </returns>
         public IServiceCollection ApplyActivityBehavior()
         {
-            services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ActivityBehavior<,>));
+            services.TryAddSingleton(TimeProvider.System);
+            services.TryAddSingleton<IActivityScope, ActivityScope>();
+            services.TryAddSingleton<CommandHandlerMetrics>();
+            services.TryAddSingleton<QueryHandlerMetrics>();
+            services.TryAddEnumerable(
+                ServiceDescriptor.Scoped(typeof(IPipelineBehavior<,>), typeof(ActivityBehavior<,>))
+            );
             return services;
         }
 
@@ -54,8 +38,25 @@ public static class Extensions
         /// </returns>
         public IServiceCollection ApplyLoggingBehavior()
         {
-            services.AddScoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
+            services.TryAddSingleton(TimeProvider.System);
+            services.TryAddEnumerable(
+                ServiceDescriptor.Scoped(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>))
+            );
             return services;
+        }
+
+        /// <summary>
+        ///     Registers the default CQRS pipeline behaviors (logging, activity/metrics, and validation).
+        /// </summary>
+        /// <returns>
+        ///     The current service collection.
+        /// </returns>
+        public IServiceCollection ApplyDefaultBehaviors()
+        {
+            return services
+                .ApplyLoggingBehavior()
+                .ApplyActivityBehavior()
+                .ApplyValidationBehavior();
         }
 
         /// <summary>
@@ -66,7 +67,13 @@ public static class Extensions
         /// </returns>
         public IServiceCollection ApplyValidationBehavior()
         {
-            services.AddScoped(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+            services.TryAddSingleton<IActivityScope, ActivityScope>();
+            services.TryAddEnumerable(
+                ServiceDescriptor.Scoped(
+                    typeof(IPipelineBehavior<,>),
+                    typeof(ValidationBehavior<,>)
+                )
+            );
             return services;
         }
     }

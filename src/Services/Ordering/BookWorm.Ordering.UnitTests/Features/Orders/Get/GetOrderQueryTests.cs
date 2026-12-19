@@ -138,10 +138,6 @@ public sealed class GetOrderQueryTests
         SetupAdminUser();
 
         var orderItems = _order.OrderItems.ToList();
-        foreach (var orderItem in orderItems)
-        {
-            orderItem.Id = Guid.CreateVersion7();
-        }
 
         _orderRepositoryMock
             .Setup(r => r.GetByIdAsync((Guid)_id, It.IsAny<CancellationToken>()))
@@ -153,8 +149,8 @@ public sealed class GetOrderQueryTests
             booksResponse.Books.Add(
                 new GetBookResponse
                 {
-                    Id = item.Id.ToString(),
-                    Name = $"Book for {item.Id}",
+                    Id = item.BookId.ToString(),
+                    Name = $"Book for {item.BookId}",
                     Price = item.Price,
                 }
             );
@@ -184,10 +180,6 @@ public sealed class GetOrderQueryTests
         SetupAdminUser();
 
         var orderItems = _order.OrderItems.ToList();
-        foreach (var orderItem in orderItems)
-        {
-            orderItem.Id = Guid.CreateVersion7();
-        }
 
         _orderRepositoryMock
             .Setup(r => r.GetByIdAsync((Guid)_id, It.IsAny<CancellationToken>()))
@@ -201,7 +193,7 @@ public sealed class GetOrderQueryTests
             {
                 new GetBookResponse
                 {
-                    Id = firstItem.Id.ToString(),
+                    Id = firstItem.BookId.ToString(),
                     Name = "Matched Book",
                     Price = firstItem.Price,
                 },
@@ -218,10 +210,10 @@ public sealed class GetOrderQueryTests
         var result = await _handler.Handle(new(_id), CancellationToken.None);
 
         // Assert
-        var matchedItem = result.Items.First(i => i.Id == firstItem.Id);
+        var matchedItem = result.Items.First(i => i.Id == firstItem.BookId);
         matchedItem.Name.ShouldBe("Matched Book");
 
-        var unmatchedItems = result.Items.Where(i => i.Id != firstItem.Id);
+        var unmatchedItems = result.Items.Where(i => i.Id != firstItem.BookId);
         foreach (var item in unmatchedItems)
         {
             item.Name.ShouldBeNull();

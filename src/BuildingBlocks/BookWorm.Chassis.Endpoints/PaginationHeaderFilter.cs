@@ -13,11 +13,6 @@ internal sealed class PaginationHeaderFilter : IEndpointFilter
         EndpointFilterDelegate next
     )
     {
-        if (context.HttpContext.Response.StatusCode == StatusCodes.Status400BadRequest)
-        {
-            return await next(context);
-        }
-
         var result = await next(context);
 
         if (result is null)
@@ -75,7 +70,13 @@ internal sealed class PaginationHeaderFilter : IEndpointFilter
         }
 
         links.Add(
-            BuildLink(basePath, queryParams, (int)metadata.TotalPages, metadata.PageSize, "last")
+            BuildLink(
+                basePath,
+                queryParams,
+                Math.Max(1, (int)metadata.TotalPages),
+                metadata.PageSize,
+                "last"
+            )
         );
 
         context.Response.Headers.Link = new([.. links]);

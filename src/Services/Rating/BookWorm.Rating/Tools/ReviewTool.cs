@@ -5,7 +5,7 @@ using BookWorm.Rating.Features.List;
 
 namespace BookWorm.Rating.Tools;
 
-public sealed class ReviewTool
+internal sealed class ReviewTool
 {
     private readonly Func<Guid, CancellationToken, Task<string>> _getCustomerReviews;
 

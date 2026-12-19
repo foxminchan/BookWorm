@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using System.Text;
-using ElBruno.AI.Decisions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,8 +10,6 @@ public sealed record DecisionToolSelectionOptions
     public double ProbabilityThreshold { get; init; } = 0.5;
 
     public int MaxContextMessages { get; init; } = 6;
-
-    public int MaxConcurrency { get; init; } = 4;
 
     public IReadOnlySet<string> AlwaysIncludedToolNames { get; init; } =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -27,7 +24,6 @@ public sealed record DecisionToolSelectionOptions
         }
 
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxContextMessages, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaxConcurrency, 1);
     }
 }
 
@@ -118,13 +114,35 @@ internal static class DecisionToolSelectionMiddleware
                 return options;
             }
 
-            var assessments = await AssessCandidatesAsync(state, candidates, cancellationToken);
+            DecisionQuestion[] questions =
+            [
+                .. candidates.Select(static c =>
+                    (DecisionQuestion)new BinaryDecisionQuestion(c.Tool.Name, c.Proposition)
+                ),
+            ];
+
+            DecisionResponse response;
+            try
+            {
+                response = await decisionClient.GetDecisionAsync(
+                    state,
+                    questions,
+                    cancellationToken: cancellationToken
+                );
+            }
+            catch (Exception ex)
+                when (ex is not OperationCanceledException
+                    || !cancellationToken.IsCancellationRequested
+                )
+            {
+                return options;
+            }
 
             var selectedTools = ResolveSelectedTools(
                 options.Tools,
                 alwaysIncluded,
                 candidates,
-                assessments
+                response
             );
 
             var filteredOptions = options.Clone();
@@ -171,80 +189,28 @@ internal static class DecisionToolSelectionMiddleware
                 );
         }
 
-        private async Task<double?[]> AssessCandidatesAsync(
-            string state,
-            List<(AITool Tool, string Proposition)> candidates,
-            CancellationToken cancellationToken
-        )
-        {
-            if (candidates.Count == 1)
-            {
-                return
-                [
-                    await AssessCandidateAsync(state, candidates[0].Proposition, cancellationToken),
-                ];
-            }
-
-            var probabilities = new double?[candidates.Count];
-
-            await Parallel.ForEachAsync(
-                Enumerable.Range(0, candidates.Count),
-                new ParallelOptions
-                {
-                    MaxDegreeOfParallelism = selectionOptions.MaxConcurrency,
-                    CancellationToken = cancellationToken,
-                },
-                async (index, ct) =>
-                {
-                    probabilities[index] = await AssessCandidateAsync(
-                        state,
-                        candidates[index].Proposition,
-                        ct
-                    );
-                }
-            );
-
-            return probabilities;
-        }
-
-        private async Task<double?> AssessCandidateAsync(
-            string state,
-            string proposition,
-            CancellationToken cancellationToken
-        )
-        {
-            try
-            {
-                var decision = await decisionClient.AssessAsync(
-                    state,
-                    proposition,
-                    cancellationToken
-                );
-                return decision.Probability;
-            }
-            catch (Exception ex)
-                when (ex is not OperationCanceledException
-                    || !cancellationToken.IsCancellationRequested
-                )
-            {
-                return null;
-            }
-        }
-
         private List<AITool> ResolveSelectedTools(
             IList<AITool> allTools,
             HashSet<AITool> alwaysIncluded,
             List<(AITool Tool, string Proposition)> candidates,
-            double?[] probabilities
+            DecisionResponse response
         )
         {
+            Dictionary<string, double> probabilities = new(StringComparer.Ordinal);
+            foreach (var answer in response.Answers)
+            {
+                if (answer is BinaryDecisionAnswer binary)
+                {
+                    probabilities[binary.QuestionId] = binary.TrueProbability;
+                }
+            }
+
             HashSet<AITool> selectedByDecision =
             [
                 .. candidates
-                    .Where(
-                        (_, index) =>
-                            probabilities[index] is not { } probability
-                            || probability >= selectionOptions.ProbabilityThreshold
+                    .Where(c =>
+                        !probabilities.TryGetValue(c.Tool.Name, out var probability)
+                        || probability >= selectionOptions.ProbabilityThreshold
                     )
                     .Select(static c => c.Tool),
             ];

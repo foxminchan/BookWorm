@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 
 import type { SortingState } from "@tanstack/react-table";
 import {
@@ -14,6 +14,7 @@ const DEFAULT_PAGE_SIZE = 10;
 
 type UsePaginatedTableOptions = Readonly<{
   initialPageSize?: number;
+  resetKey?: unknown;
 }>;
 
 export function usePaginatedTable(options?: UsePaginatedTableOptions) {
@@ -63,6 +64,13 @@ export function usePaginatedTable(options?: UsePaginatedTableOptions) {
     void setState({ page: 1 });
   }, [setState]);
 
+  const hasResetKey = options !== undefined && "resetKey" in options;
+  useEffect(() => {
+    if (hasResetKey) {
+      resetPage();
+    }
+  }, [hasResetKey, options?.resetKey, resetPage]);
+
   const sortingQuery = useMemo(
     () =>
       state.sortBy
@@ -72,6 +80,17 @@ export function usePaginatedTable(options?: UsePaginatedTableOptions) {
           }
         : {},
     [state.sortBy, state.sortDesc],
+  );
+
+  const tableProps = useMemo(
+    () => ({
+      pageIndex,
+      pageSize,
+      sorting,
+      onPaginationChange: handlePaginationChange,
+      onSortingChange: handleSortingChange,
+    }),
+    [pageIndex, pageSize, sorting, handlePaginationChange, handleSortingChange],
   );
 
   return {
@@ -84,5 +103,6 @@ export function usePaginatedTable(options?: UsePaginatedTableOptions) {
     handlePaginationChange,
     handleSortingChange,
     resetPage,
+    tableProps,
   };
 }

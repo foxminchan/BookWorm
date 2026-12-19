@@ -47,7 +47,7 @@ Returns `200 OK` (`text/event-stream`) streaming AG-UI lifecycle events (`RUN_ST
 
 ```typescript ag-ui-runtime.ts
 import { HttpAgent } from "@ag-ui/client";
-import { CopilotKitRuntime, createCopilotKitRuntimeHandler } from "@copilotkit/runtime/v2";
+import { CopilotKitRuntime, createCopilotKitRuntimeHandler } from "@copilotkit/runtime";
 import { API_ENDPOINTS } from "@workspace/api-client/endpoints";
 
 const createChatRuntime = (gatewayUrl: string, accessToken: string) => {

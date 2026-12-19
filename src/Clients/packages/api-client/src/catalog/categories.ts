@@ -10,35 +10,17 @@ import {
   listCategoriesEndpoint,
   updateCategoryEndpoint,
 } from "../generated/catalog/sdk.gen";
+import { createCatalogEntityClient } from "./create-entity-client";
 
-const categoriesApiClient = {
-  async list(signal?: AbortSignal): Promise<Category[]> {
-    const { data } = await listCategoriesEndpoint({
-      signal,
-      throwOnError: true,
-    });
-    return data as Category[];
-  },
-
-  async create(request: CreateCategoryRequest): Promise<Category> {
-    const { data } = await createCategoryEndpoint({
-      body: request,
-      throwOnError: true,
-    });
-    return data as unknown as Category;
-  },
-
-  async update(request: UpdateCategoryRequest): Promise<Category> {
-    const { data } = await updateCategoryEndpoint({
-      body: request,
-      throwOnError: true,
-    });
-    return data as unknown as Category;
-  },
-
-  async delete(id: string): Promise<void> {
-    await deleteCategoryEndpoint({ path: { id }, throwOnError: true });
-  },
-};
+const categoriesApiClient = createCatalogEntityClient<
+  Category,
+  CreateCategoryRequest,
+  UpdateCategoryRequest
+>({
+  list: listCategoriesEndpoint,
+  create: createCategoryEndpoint,
+  update: updateCategoryEndpoint,
+  delete: deleteCategoryEndpoint,
+});
 
 export default categoriesApiClient;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useAgent } from "@copilotkit/react-core/v2";
+import { useAgent } from "@copilotkit/react-core";
 
 import { env } from "@/env.mjs";
 
@@ -41,7 +41,6 @@ export function useChatAgentState() {
     state,
     setState: agent.setState,
     isAgentRunning: agent.isRunning,
-    currentNode: undefined,
     threadId: agent.threadId,
   };
 }

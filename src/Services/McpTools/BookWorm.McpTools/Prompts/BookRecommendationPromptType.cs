@@ -41,7 +41,7 @@ public static class BookRecommendationPromptType
 
         var preferencesJson = JsonSerializer.Serialize(
             constraintText,
-            RecommendationPromptSerializationContext.Default.String
+            PromptSerializationContext.Default.String
         );
 
         return new(
@@ -77,6 +77,3 @@ public static class BookRecommendationPromptType
         );
     }
 }
-
-[JsonSerializable(typeof(string))]
-internal sealed partial class RecommendationPromptSerializationContext : JsonSerializerContext;

@@ -21,7 +21,7 @@
   },
   "homepage": "https://foxminchan.github.io/BookWorm/",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=26.0.0"
   },
   "scripts": {
     "generate": "openapi-ts",
@@ -31,13 +31,12 @@
   "dependencies": {
     "@workspace/utils": "workspace:*",
     "ky": "^2.3.0",
-    "undici": "^8.14.1",
     "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.99.0",
-    "@tanstack/react-query": "^5.108.7",
-    "@types/node": "^24.19.5",
+    "@tanstack/react-query": "^5.108.9",
+    "@types/node": "^26.6.12",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/types": "workspace:*",
     "@workspace/typescript-config": "workspace:*",

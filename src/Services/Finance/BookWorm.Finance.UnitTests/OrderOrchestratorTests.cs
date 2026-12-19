@@ -1,11 +1,6 @@
 using BookWorm.Contracts;
-using BookWorm.Finance.Features.Orders.BasketDeletion;
-using BookWorm.Finance.Features.Orders.Orchestration;
-using BookWorm.Finance.Features.Orders.Orchestration.Models;
-using BookWorm.Finance.Features.Orders.Orchestration.Saga;
-using BookWorm.Finance.Features.Orders.OrderCancellation;
-using BookWorm.Finance.Features.Orders.OrderCompletion;
-using BookWorm.Finance.Features.Orders.PlaceOrder;
+using BookWorm.Finance.Activities;
+using BookWorm.Finance.Orchestration;
 using Microsoft.DurableTask;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -48,7 +43,7 @@ public sealed class OrderOrchestratorTests
         result.FullName.ShouldBe("Jane Doe");
         result.Email.ShouldBe("jane@example.com");
         result.TotalMoney.ShouldBe(75.25m);
-        result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Completed);
+        result.FinalStatus.ShouldBe(OrderStatus.Completed);
         result.TimeoutRetryCount.ShouldBe(0);
         result.OrderPlacedDate.ShouldBe(_fixedUtcNow);
 
@@ -83,7 +78,7 @@ public sealed class OrderOrchestratorTests
 
         var result = await runTask;
 
-        result.FinalStatus.ShouldBe(OrderOrchestrationStatus.BasketDeletionFailed);
+        result.FinalStatus.ShouldBe(OrderStatus.BasketDeletionFailed);
         result.Email.ShouldBe("failed@example.com");
         result.TotalMoney.ShouldBe(120.00m);
 
@@ -126,7 +121,7 @@ public sealed class OrderOrchestratorTests
 
         var result = await runTask;
 
-        result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Cancelled);
+        result.FinalStatus.ShouldBe(OrderStatus.Cancelled);
         result.FullName.ShouldBe("Bob Doe");
         result.Email.ShouldBe("bob@example.com");
         result.TotalMoney.ShouldBe(180.00m);
@@ -154,7 +149,7 @@ public sealed class OrderOrchestratorTests
 
         var result = await runTask;
 
-        result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Cancelled);
+        result.FinalStatus.ShouldBe(OrderStatus.Cancelled);
         result.TimeoutRetryCount.ShouldBe(3);
 
         harness
@@ -184,7 +179,7 @@ public sealed class OrderOrchestratorTests
 
         var result = await runTask;
 
-        result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Completed);
+        result.FinalStatus.ShouldBe(OrderStatus.Completed);
         harness.CalledActivities.Select(a => a.Name).ShouldBe([nameof(PublishPlaceOrderActivity)]);
     }
 
@@ -251,7 +246,7 @@ public sealed class OrderOrchestratorTests
 
         var result = await runTask;
 
-        result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Failed);
+        result.FinalStatus.ShouldBe(OrderStatus.Failed);
         result.FailureReason.ShouldNotBeNullOrWhiteSpace();
         harness
             .CalledActivities.Select(a => a.Name)
@@ -293,7 +288,7 @@ public sealed class OrderOrchestratorTests
 
         var result = await runTask;
 
-        result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Failed);
+        result.FinalStatus.ShouldBe(OrderStatus.Failed);
         harness
             .CalledActivities.Select(a => a.Name)
             .ShouldBe([
@@ -327,7 +322,7 @@ public sealed class OrderOrchestratorTests
 
         var result = await runTask;
 
-        result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Cancelled);
+        result.FinalStatus.ShouldBe(OrderStatus.Cancelled);
         result.TimeoutRetryCount.ShouldBe(2);
 
         harness
@@ -359,7 +354,7 @@ public sealed class OrderOrchestratorTests
 
         var result = await new OrderOrchestrator().RunAsync(harness.Context.Object, input);
 
-        result.FinalStatus.ShouldBe(OrderOrchestrationStatus.Failed);
+        result.FinalStatus.ShouldBe(OrderStatus.Failed);
         harness.CalledActivities.Select(a => a.Name).ShouldBe([nameof(PublishPlaceOrderActivity)]);
     }
 

@@ -18,7 +18,7 @@ public enum RatingClassification : byte
     TopRated = 3,
 }
 
-public static class RatingClassifier
+internal static class RatingClassifier
 {
     public static RatingClassification Classify(
         double averageRating,

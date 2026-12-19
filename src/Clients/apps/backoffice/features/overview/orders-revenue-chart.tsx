@@ -21,7 +21,7 @@ import {
 } from "@workspace/ui/components/card";
 
 import { OrdersRevenueChartSkeleton } from "@/components/loading-skeleton";
-import { CHART_COLORS, CHART_THEME } from "@/lib/constants";
+import { CHART_COLORS, CHART_THEME } from "@/config/app-config";
 
 type OrdersRevenueChartProps = Readonly<{
   dailyOrders: DailyOrders[];

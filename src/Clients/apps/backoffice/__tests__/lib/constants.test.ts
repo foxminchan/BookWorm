@@ -9,7 +9,7 @@ import {
   DEFAULT_BOOKS_PAGE_SIZE,
   DEFAULT_PAGE_SIZE,
   PAGE_SIZES,
-} from "@/lib/constants";
+} from "@/config/app-config";
 
 describe("API_ENDPOINTS", () => {
   it("exposes default parameterized routes for MSW handlers", () => {

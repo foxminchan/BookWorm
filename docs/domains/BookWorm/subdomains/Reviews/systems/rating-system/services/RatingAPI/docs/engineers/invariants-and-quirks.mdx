@@ -13,8 +13,8 @@ Technical invariants and known contract quirks for [[service|rating-api]].
 - **AI summary cache invalidation:** Mutations clear cached feedback lists tagged by `bookId` and evict cached AI rating summaries when `reviewCount` is `0` or when [[service|rating-api]] deletes feedback.
 - **Compensating rollback:** If [[service|catalog-api]] publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] because the target book does not exist, [[service|rating-api]] deletes the orphaned feedback document and invalidates caches.
 
-## Known Contract and Runtime Quirks
+## Error Contract Alignment
 
 :::note
-OpenAPI metadata for [[command|DeleteFeedback]] declares `404 Not Found` as `application/problem+json`, but runtime responses return `application/json` with `{ "detail": "The requested resource was not found." }`.
+`404 Not Found` responses for [[command|DeleteFeedback]] return `application/problem+json` (`ProblemDetails`) with `"detail": "The requested resource was not found."`, matching the OpenAPI metadata.
 :::

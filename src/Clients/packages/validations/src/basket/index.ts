@@ -1,6 +1,6 @@
 import * as v from "valibot";
 
-export const basketItemRequestSchema = v.object({
+const basketItemRequestSchema = v.object({
   id: v.pipe(v.string(), v.minLength(1, "Item ID is required")),
   quantity: v.pipe(
     v.number(),

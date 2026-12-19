@@ -19,7 +19,7 @@ internal static class OrderOwnershipExtensions
             }
 
             var orderId = (Guid)id;
-            var buyerId = claimsPrincipal[ClaimTypes.NameIdentifier].ToBuyerId();
+            var buyerId = claimsPrincipal.GetUserId().ToBuyerId();
             var exists = await repository.AnyAsync(
                 new OrderFilterSpec(orderId, (Guid)buyerId),
                 cancellationToken

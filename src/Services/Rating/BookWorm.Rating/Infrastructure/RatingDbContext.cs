@@ -17,13 +17,6 @@ internal sealed class RatingDbContext(DbContextOptions<RatingDbContext> options)
             await SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateConcurrencyException ex)
-        {
-            throw new InvalidOperationException(
-                "The feedback was modified or deleted by another request.",
-                ex
-            );
-        }
         catch (DbUpdateException ex)
             when (ex.InnerException is CosmosException { StatusCode: HttpStatusCode.Conflict })
         {

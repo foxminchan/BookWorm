@@ -1,7 +1,9 @@
+using System.Reflection;
 using BookWorm.McpTools.Grpc.Services.Book;
 using BookWorm.McpTools.Models;
 using BookWorm.McpTools.Tools;
 using Grpc.Core;
+using ModelContextProtocol.Server;
 
 namespace BookWorm.McpTools.UnitTests.Tools;
 
@@ -433,5 +435,24 @@ public sealed class CatalogToolsTests
 
         // Act & Assert
         await Should.ThrowAsync<RpcException>(() => _sut.ListAuthorsAsync(cts.Token));
+    }
+
+    [Test]
+    public void GivenCatalogTools_WhenInspectingMcpServerToolAttributes_ThenAllShouldBeReadOnlyAndIdempotent()
+    {
+        var toolAttributes = typeof(CatalogTools)
+            .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Select(m => m.GetCustomAttribute<McpServerToolAttribute>())
+            .OfType<McpServerToolAttribute>()
+            .ToArray();
+
+        toolAttributes.Length.ShouldBe(4);
+        foreach (var attribute in toolAttributes)
+        {
+            attribute.ReadOnly.ShouldBeTrue();
+            attribute.Idempotent.ShouldBeTrue();
+            attribute.Destructive.ShouldBeFalse();
+            attribute.OpenWorld.ShouldBeFalse();
+        }
     }
 }

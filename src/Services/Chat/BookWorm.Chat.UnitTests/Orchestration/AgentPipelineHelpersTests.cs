@@ -5,7 +5,6 @@ using BookWorm.Chassis.AI.Extensions;
 using BookWorm.Chassis.AI.Middlewares;
 using BookWorm.Chassis.AI.Presidio;
 using BookWorm.Chat.Infrastructure;
-using ElBruno.AI.Decisions;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -357,54 +356,37 @@ public sealed class AgentPipelineHelpersTests
     }
 
     [Test]
-    [Arguments(0)]
-    [Arguments(-1)]
-    public void GivenNonPositiveMaxConcurrency_WhenConfiguringDecisionToolSelection_ThenShouldThrow(
-        int maxConcurrency
-    )
+    public async Task GivenMultipleTools_WhenUsingDecisionToolSelection_ThenBatchesQuestionsAndPreservesOrder()
     {
         // Arrange
-        var services = new ServiceCollection()
-            .AddSingleton(new Mock<IDecisionClient>().Object)
-            .BuildServiceProvider();
-        var builder = new Mock<IChatClient>().Object.AsBuilder();
-
-        // Act & Assert
-        Should.Throw<ArgumentOutOfRangeException>(() =>
-            builder.UseDecisionToolSelection(services, new() { MaxConcurrency = maxConcurrency })
-        );
-    }
-
-    [Test]
-    public async Task GivenMultipleTools_WhenUsingDecisionToolSelection_ThenBoundsConcurrencyAndPreservesOrder()
-    {
-        // Arrange
-        var currentConcurrency = 0;
-        var maxObservedConcurrency = 0;
+        var callCount = 0;
 
         var decisionClientMock = new Mock<IDecisionClient>();
         decisionClientMock
             .Setup(x =>
-                x.AssessAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())
+                x.GetDecisionAsync(
+                    It.IsAny<DecisionRequest>(),
+                    It.IsAny<DecisionOptions?>(),
+                    It.IsAny<CancellationToken>()
+                )
             )
-            .Returns(
-                async (string _, string proposition, CancellationToken ct) =>
+            .ReturnsAsync(
+                (DecisionRequest request, DecisionOptions? _, CancellationToken _) =>
                 {
-                    var active = Interlocked.Increment(ref currentConcurrency);
-                    UpdateMax(ref maxObservedConcurrency, active);
-                    try
-                    {
-                        await Task.Delay(25, ct);
-                        var isEven =
-                            proposition.Contains("'tool-0'", StringComparison.Ordinal)
-                            || proposition.Contains("'tool-2'", StringComparison.Ordinal)
-                            || proposition.Contains("'tool-4'", StringComparison.Ordinal);
-                        return new(isEven ? 0.9 : 0.1);
-                    }
-                    finally
-                    {
-                        Interlocked.Decrement(ref currentConcurrency);
-                    }
+                    Interlocked.Increment(ref callCount);
+                    List<DecisionAnswer> answers =
+                    [
+                        .. request.Questions.Select(q =>
+                        {
+                            var isEven =
+                                q.Id.Equals("tool-0", StringComparison.Ordinal)
+                                || q.Id.Equals("tool-2", StringComparison.Ordinal)
+                                || q.Id.Equals("tool-4", StringComparison.Ordinal);
+                            return (DecisionAnswer)
+                                new BinaryDecisionAnswer(q.Id, isEven ? 0.9 : 0.1);
+                        }),
+                    ];
+                    return new(answers);
                 }
             );
 
@@ -432,7 +414,7 @@ public sealed class AgentPipelineHelpersTests
 
         var client = innerClientMock
             .Object.AsBuilder()
-            .UseDecisionToolSelection(services, new() { MaxConcurrency = 2 })
+            .UseDecisionToolSelection(services)
             .Build(services);
 
         AITool[] tools =
@@ -446,25 +428,8 @@ public sealed class AgentPipelineHelpersTests
         await client.GetResponseAsync([new(ChatRole.User, "Run tools")], new() { Tools = tools });
 
         // Assert
-        maxObservedConcurrency.ShouldBeLessThanOrEqualTo(2);
+        callCount.ShouldBe(1);
         capturedToolNames.ShouldBe(["tool-0", "tool-2", "tool-4"]);
-
-        static void UpdateMax(ref int target, int candidate)
-        {
-            while (true)
-            {
-                var current = Volatile.Read(ref target);
-                if (candidate <= current)
-                {
-                    return;
-                }
-
-                if (Interlocked.CompareExchange(ref target, candidate, current) == current)
-                {
-                    return;
-                }
-            }
-        }
     }
 
     [Test]

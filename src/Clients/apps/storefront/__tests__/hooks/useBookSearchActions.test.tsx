@@ -15,7 +15,7 @@ const registeredActions: Array<{
   render: (args: any) => JSX.Element;
 }> = [];
 
-vi.mock("@copilotkit/react-core/v2", () => ({
+vi.mock("@copilotkit/react-core", () => ({
   useFrontendTool: vi.fn((config) => {
     registeredActions.push(config);
   }),

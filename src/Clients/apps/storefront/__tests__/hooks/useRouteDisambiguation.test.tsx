@@ -32,7 +32,7 @@ type RegisteredHook = {
 
 const registeredHooks: RegisteredHook[] = [];
 
-vi.mock("@copilotkit/react-core/v2", () => ({
+vi.mock("@copilotkit/react-core", () => ({
   useHumanInTheLoop: vi.fn((config: RegisteredHook) => {
     registeredHooks.push(config);
   }),
