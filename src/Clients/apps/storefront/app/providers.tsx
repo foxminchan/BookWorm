@@ -63,7 +63,6 @@ function ProvidersContent({
   const gatewayUrl =
     env.NEXT_PUBLIC_GATEWAY_HTTPS || env.NEXT_PUBLIC_GATEWAY_HTTP;
   const shouldMock = !gatewayUrl && process.env.NODE_ENV === "development";
-  const [isMocksReady, setIsMocksReady] = useState(!shouldMock);
   const hasGateway = Boolean(
     gatewayUrl ||
     process.env.NODE_ENV === "production" ||
@@ -78,27 +77,24 @@ function ProvidersContent({
     let isMounted = true;
     void import("@workspace/mocks/init")
       .then(({ initMocks }) => initMocks())
+      .then(async () => {
+        if (!isMounted) {
+          return;
+        }
+        await queryClient.invalidateQueries();
+        await queryClient.refetchQueries(
+          { type: "active" },
+          { cancelRefetch: true },
+        );
+      })
       .catch((error: unknown) => {
         console.error("Failed to initialize storefront mocks:", error);
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsMocksReady(true);
-        }
       });
 
     return () => {
       isMounted = false;
     };
-  }, [shouldMock]);
-
-  useEffect(() => {
-    if (!shouldMock || !isMocksReady) {
-      return;
-    }
-
-    void queryClient.invalidateQueries();
-  }, [shouldMock, isMocksReady, queryClient]);
+  }, [shouldMock, queryClient]);
 
   useEffect(() => {
     let effectiveCopilotEnabled = isCopilotEnabled;
@@ -149,10 +145,10 @@ function ProvidersContent({
       injectStyles={false}
       generativeUI={{ ui: bookwormCatalog }}
     >
-      <div className="pb-16 md:pb-0">{isMocksReady ? children : null}</div>
+      <div className="pb-16 md:pb-0">{children}</div>
     </CopilotKitProvider>
   ) : (
-    <div className="pb-16 md:pb-0">{isMocksReady ? children : null}</div>
+    <div className="pb-16 md:pb-0">{children}</div>
   );
 }
 
