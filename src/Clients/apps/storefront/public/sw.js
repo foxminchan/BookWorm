@@ -25,7 +25,26 @@ function shouldSkip(pathname) {
 }
 
 function isCacheableResponse(response) {
-  return Boolean(response && response.status === 200 && response.type === "basic");
+  return response?.status === 200 && response.type === "basic";
+}
+
+async function cacheNetworkResponse(request, fallback) {
+  try {
+    const response = await fetch(request);
+    if (isCacheableResponse(response)) {
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put(request, response.clone());
+    }
+    return response;
+  } catch {
+    return fallback || Response.error();
+  }
+}
+
+async function handleStaticAsset(request) {
+  const cached = await caches.match(request);
+  const networkFetch = cacheNetworkResponse(request, cached);
+  return cached || networkFetch;
 }
 
 self.addEventListener("install", (event) => {
@@ -100,20 +119,6 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (STATIC_ASSET_PATTERN.test(url.pathname)) {
-    event.respondWith(
-      caches.match(request).then((cached) => {
-        const networkFetch = fetch(request)
-          .then(async (response) => {
-            if (isCacheableResponse(response)) {
-              const cache = await caches.open(CACHE_NAME);
-              await cache.put(request, response.clone());
-            }
-            return response;
-          })
-          .catch(() => cached || Response.error());
-
-        return cached || networkFetch;
-      }),
-    );
+    event.respondWith(handleStaticAsset(request));
   }
 });
