@@ -23,7 +23,7 @@
     "check-types": "bun ../../node_modules/@typescript/native/bin/tsc --noEmit"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.108.8"
+    "@tanstack/react-query": "^5.108.9"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

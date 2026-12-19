@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import dynamic from "next/dynamic";
 
@@ -59,9 +59,11 @@ function ProvidersContent({
   const setIsAuthenticated = useSetAtom(isAuthenticatedAtom);
   const { data: session } = useSession();
   const [hasFeatureGatewayOverride, setHasFeatureGatewayOverride] =
-    React.useState(false);
+    useState(false);
   const gatewayUrl =
     env.NEXT_PUBLIC_GATEWAY_HTTPS || env.NEXT_PUBLIC_GATEWAY_HTTP;
+  const shouldMock = !gatewayUrl && process.env.NODE_ENV === "development";
+  const [isMocksReady, setIsMocksReady] = useState(!shouldMock);
   const hasGateway = Boolean(
     gatewayUrl ||
     process.env.NODE_ENV === "production" ||
@@ -69,21 +71,34 @@ function ProvidersContent({
   );
 
   useEffect(() => {
-    if (!gatewayUrl && process.env.NODE_ENV === "development") {
-      void import("@workspace/mocks/init")
-        .then(({ initMocks }) => initMocks())
-        .then(async () => {
-          await queryClient.invalidateQueries();
-          await queryClient.refetchQueries(
-            { type: "active" },
-            { cancelRefetch: true },
-          );
-        })
-        .catch((error: unknown) => {
-          console.error("Failed to initialize storefront mocks:", error);
-        });
+    if (!shouldMock) {
+      return;
     }
-  }, [gatewayUrl, queryClient]);
+
+    let isMounted = true;
+    void import("@workspace/mocks/init")
+      .then(({ initMocks }) => initMocks())
+      .catch((error: unknown) => {
+        console.error("Failed to initialize storefront mocks:", error);
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsMocksReady(true);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [shouldMock]);
+
+  useEffect(() => {
+    if (!shouldMock || !isMocksReady) {
+      return;
+    }
+
+    void queryClient.invalidateQueries();
+  }, [shouldMock, isMocksReady, queryClient]);
 
   useEffect(() => {
     let effectiveCopilotEnabled = isCopilotEnabled;
@@ -106,7 +121,7 @@ function ProvidersContent({
     }
     setHasFeatureGatewayOverride(gatewayOverride);
     setIsCopilotEnabled(effectiveCopilotEnabled);
-  }, [isCopilotEnabled, setIsCopilotEnabled, gatewayUrl, queryClient]);
+  }, [isCopilotEnabled, setIsCopilotEnabled, gatewayUrl]);
 
   useEffect(() => {
     setIsAuthenticated(!!session?.user);
@@ -134,10 +149,10 @@ function ProvidersContent({
       injectStyles={false}
       generativeUI={{ ui: bookwormCatalog }}
     >
-      <div className="pb-16 md:pb-0">{children}</div>
+      <div className="pb-16 md:pb-0">{isMocksReady ? children : null}</div>
     </CopilotKitProvider>
   ) : (
-    <div className="pb-16 md:pb-0">{children}</div>
+    <div className="pb-16 md:pb-0">{isMocksReady ? children : null}</div>
   );
 }
 

@@ -4,7 +4,7 @@
   },
   "channel": "stable",
   "sdk": {
-    "version": "17.0.1"
+    "version": "17.0.2"
   },
   "features": {
     "appHostServerV2": "true"
