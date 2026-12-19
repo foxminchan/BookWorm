@@ -4,7 +4,7 @@ using ZiggyCreatures.Caching.Fusion.Locking.Distributed;
 
 namespace BookWorm.Ordering.Features.Orders.Create;
 
-public sealed record CreateOrderCommand : ICommand<CreateOrderResult>;
+internal sealed record CreateOrderCommand : ICommand<CreateOrderResult>;
 
 internal sealed class CreateOrderHandler(
     IOrderRepository repository,

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Constants.Other;
 

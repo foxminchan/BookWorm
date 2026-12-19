@@ -1,6 +1,6 @@
 namespace BookWorm.Catalog.Features.Authors.Create;
 
-public sealed record CreateAuthorCommand(string Name) : ICommand<AuthorId>;
+internal sealed record CreateAuthorCommand(string Name) : ICommand<AuthorId>;
 
 internal sealed class CreateAuthorHandler(IAuthorRepository repository)
     : ICommandHandler<CreateAuthorCommand, AuthorId>

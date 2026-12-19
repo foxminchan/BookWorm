@@ -4,7 +4,7 @@ using BookWorm.Ordering.Extensions;
 
 namespace BookWorm.Ordering.Features.Orders.Get;
 
-public sealed record GetOrderQuery(
+internal sealed record GetOrderQuery(
     [property: Description("Only 'ADMIN' role can retrieve other users' data")] OrderId Id
 ) : IQuery<OrderDetailDto>;
 

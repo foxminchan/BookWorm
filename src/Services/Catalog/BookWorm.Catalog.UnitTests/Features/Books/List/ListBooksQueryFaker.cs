@@ -1,9 +1,9 @@
-﻿using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
+using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.Features.Books.List;
 
 namespace BookWorm.Catalog.UnitTests.Features.Books.List;
 
-public sealed class ListBooksQueryFaker : Faker<ListBooksQuery>
+internal sealed class ListBooksQueryFaker : Faker<ListBooksQuery>
 {
     public ListBooksQueryFaker()
     {

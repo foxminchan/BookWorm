@@ -2,7 +2,7 @@ using BookWorm.Chassis.Utilities.Guards;
 
 namespace BookWorm.Catalog.Features.Publishers.Delete;
 
-public sealed record DeletePublisherCommand(Guid Id) : ICommand;
+internal sealed record DeletePublisherCommand(Guid Id) : ICommand;
 
 internal sealed class DeletePublisherHandler(IPublisherRepository repository)
     : ICommandHandler<DeletePublisherCommand>

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace BookWorm.Chassis.AI.Agents;
 
-public sealed record AgentDiscoveryCard
+internal sealed record AgentDiscoveryCard
 {
     [JsonPropertyName("id")]
     public required string Id { get; init; }

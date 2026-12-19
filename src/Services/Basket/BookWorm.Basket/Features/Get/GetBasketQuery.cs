@@ -2,7 +2,7 @@
 
 namespace BookWorm.Basket.Features.Get;
 
-public sealed record GetBasketQuery : IQuery<CustomerBasketDto>;
+internal sealed record GetBasketQuery : IQuery<CustomerBasketDto>;
 
 internal sealed class GetBasketHandler(
     IBasketRepository repository,

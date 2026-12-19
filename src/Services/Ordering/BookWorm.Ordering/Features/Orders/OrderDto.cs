@@ -1,8 +1,8 @@
 namespace BookWorm.Ordering.Features.Orders;
 
-public sealed record OrderDto(OrderId Id, DateTime Date, decimal Total, Status Status);
+internal sealed record OrderDto(OrderId Id, DateTime Date, decimal Total, Status Status);
 
-public sealed record OrderDetailDto(
+internal sealed record OrderDetailDto(
     OrderId Id,
     DateTime Date,
     decimal Total,
@@ -10,4 +10,4 @@ public sealed record OrderDetailDto(
     IReadOnlyList<OrderItemDto> Items
 );
 
-public sealed record OrderItemDto(Guid Id, int Quantity, decimal Price, string? Name = null);
+internal sealed record OrderItemDto(Guid Id, int Quantity, decimal Price, string? Name = null);

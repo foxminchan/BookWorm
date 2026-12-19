@@ -1,4 +1,4 @@
-﻿namespace BookWorm.Ordering.Domain.Events;
+namespace BookWorm.Ordering.Domain.Events;
 
 public sealed class OrderCancelledEvent(Order order) : DomainEvent
 {

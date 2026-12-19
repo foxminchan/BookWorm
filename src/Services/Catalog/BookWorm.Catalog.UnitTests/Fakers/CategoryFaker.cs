@@ -1,9 +1,9 @@
-﻿using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
+using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Constants.Other;
 
 namespace BookWorm.Catalog.UnitTests.Fakers;
 
-public sealed class CategoryFaker : Faker<Category>
+internal sealed class CategoryFaker : Faker<Category>
 {
     public CategoryFaker()
     {

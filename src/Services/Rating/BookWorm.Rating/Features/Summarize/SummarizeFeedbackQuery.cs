@@ -3,7 +3,7 @@ using ZiggyCreatures.Caching.Fusion;
 
 namespace BookWorm.Rating.Features.Summarize;
 
-public sealed record SummarizeFeedbackQuery(Guid BookId) : IQuery<SummarizeResult>;
+internal sealed record SummarizeFeedbackQuery(Guid BookId) : IQuery<SummarizeResult>;
 
 internal sealed class SummarizeFeedbackHandler(ISummarizer summarizer, IFusionCache cache)
     : IQueryHandler<SummarizeFeedbackQuery, SummarizeResult>

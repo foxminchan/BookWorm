@@ -1,8 +1,8 @@
-﻿using BookWorm.Catalog.Features.Categories.Create;
+using BookWorm.Catalog.Features.Categories.Create;
 
 namespace BookWorm.Catalog.UnitTests.Features.Categories.Create;
 
-public sealed class CreateCategoryCommandFaker : Faker<CreateCategoryCommand>
+internal sealed class CreateCategoryCommandFaker : Faker<CreateCategoryCommand>
 {
     public CreateCategoryCommandFaker()
     {

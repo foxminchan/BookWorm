@@ -4,7 +4,7 @@ using ZiggyCreatures.Caching.Fusion;
 
 namespace BookWorm.Catalog.Features.Books.Get;
 
-public sealed record GetBookQuery(BookId Id) : IQuery<BookDto>;
+internal sealed record GetBookQuery(BookId Id) : IQuery<BookDto>;
 
 internal sealed class GetBookHandler(
     IBookRepository repository,

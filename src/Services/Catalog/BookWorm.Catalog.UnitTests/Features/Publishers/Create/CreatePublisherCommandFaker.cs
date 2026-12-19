@@ -1,8 +1,8 @@
-﻿using BookWorm.Catalog.Features.Publishers.Create;
+using BookWorm.Catalog.Features.Publishers.Create;
 
 namespace BookWorm.Catalog.UnitTests.Features.Publishers.Create;
 
-public sealed class CreatePublisherCommandFaker : Faker<CreatePublisherCommand>
+internal sealed class CreatePublisherCommandFaker : Faker<CreatePublisherCommand>
 {
     public CreatePublisherCommandFaker()
     {

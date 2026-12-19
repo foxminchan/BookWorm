@@ -1,3 +1,3 @@
-﻿namespace BookWorm.Catalog.Features.Publishers;
+namespace BookWorm.Catalog.Features.Publishers;
 
-public sealed record PublisherDto(PublisherId Id, string? Name);
+internal sealed record PublisherDto(PublisherId Id, string? Name);

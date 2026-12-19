@@ -3,7 +3,7 @@ using BookWorm.Basket.Features.Create;
 
 namespace BookWorm.Basket.UnitTests.Features.Create;
 
-public sealed class CreateBasketCommandFaker : Faker<CreateBasketCommand>
+internal sealed class CreateBasketCommandFaker : Faker<CreateBasketCommand>
 {
     public CreateBasketCommandFaker()
     {

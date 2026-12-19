@@ -1,9 +1,9 @@
-﻿using BookWorm.Constants.Other;
+using BookWorm.Constants.Other;
 using BookWorm.Rating.Domain.FeedbackAggregator;
 
 namespace BookWorm.Rating.UnitTests.Fakers;
 
-public sealed class FeedbackFaker : Faker<Feedback>
+internal sealed class FeedbackFaker : Faker<Feedback>
 {
     public FeedbackFaker()
     {

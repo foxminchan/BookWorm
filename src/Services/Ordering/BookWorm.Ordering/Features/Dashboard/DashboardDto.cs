@@ -1,6 +1,6 @@
 namespace BookWorm.Ordering.Features.Dashboard;
 
-public sealed record DashboardDto(
+internal sealed record DashboardDto(
     long TotalOrders,
     decimal TotalRevenue,
     long TotalCustomers,
@@ -11,8 +11,8 @@ public sealed record DashboardDto(
     DateTimeOffset UpdatedAt
 );
 
-public sealed record DailyOrdersDto(DateOnly Date, long Orders, decimal Revenue);
+internal sealed record DailyOrdersDto(DateOnly Date, long Orders, decimal Revenue);
 
-public sealed record RecentOrderDto(Guid Id, DateTimeOffset Date, decimal Total, string Status);
+internal sealed record RecentOrderDto(Guid Id, DateTimeOffset Date, decimal Total, string Status);
 
-public sealed record CategoryCountDto(string Name, long Value);
+internal sealed record CategoryCountDto(string Name, long Value);

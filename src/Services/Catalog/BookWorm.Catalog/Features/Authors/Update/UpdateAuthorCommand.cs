@@ -2,7 +2,7 @@ using BookWorm.Chassis.Utilities.Guards;
 
 namespace BookWorm.Catalog.Features.Authors.Update;
 
-public sealed record UpdateAuthorCommand(AuthorId Id, string Name) : ICommand;
+internal sealed record UpdateAuthorCommand(AuthorId Id, string Name) : ICommand;
 
 internal sealed class UpdateAuthorHandler(IAuthorRepository repository)
     : ICommandHandler<UpdateAuthorCommand>

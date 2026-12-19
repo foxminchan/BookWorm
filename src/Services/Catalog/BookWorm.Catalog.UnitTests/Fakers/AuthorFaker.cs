@@ -1,9 +1,9 @@
-﻿using BookWorm.Catalog.Domain.AggregatesModel.AuthorAggregate;
+using BookWorm.Catalog.Domain.AggregatesModel.AuthorAggregate;
 using BookWorm.Constants.Other;
 
 namespace BookWorm.Catalog.UnitTests.Fakers;
 
-public sealed class AuthorFaker : Faker<Author>
+internal sealed class AuthorFaker : Faker<Author>
 {
     public AuthorFaker()
     {

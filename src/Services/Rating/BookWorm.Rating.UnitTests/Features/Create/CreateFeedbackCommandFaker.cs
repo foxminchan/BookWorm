@@ -1,8 +1,8 @@
-﻿using BookWorm.Rating.Features.Create;
+using BookWorm.Rating.Features.Create;
 
 namespace BookWorm.Rating.UnitTests.Features.Create;
 
-public sealed class CreateFeedbackCommandFaker : Faker<CreateFeedbackCommand>
+internal sealed class CreateFeedbackCommandFaker : Faker<CreateFeedbackCommand>
 {
     public CreateFeedbackCommandFaker()
     {

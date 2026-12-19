@@ -5,7 +5,7 @@ using BookWorm.Ordering.Extensions;
 namespace BookWorm.Ordering.Features.Buyers.UpdateAddress;
 
 [Transactional]
-public sealed record UpdateAddressCommand(
+internal sealed record UpdateAddressCommand(
     [property: PIIData] string Street,
     [property: PIIData] string City,
     [property: PIIData] string Province

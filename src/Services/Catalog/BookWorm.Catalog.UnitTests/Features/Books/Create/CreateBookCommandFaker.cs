@@ -1,8 +1,8 @@
-﻿using BookWorm.Catalog.Features.Books.Create;
+using BookWorm.Catalog.Features.Books.Create;
 
 namespace BookWorm.Catalog.UnitTests.Features.Books.Create;
 
-public sealed class CreateBookCommandFaker : Faker<CreateBookCommand>
+internal sealed class CreateBookCommandFaker : Faker<CreateBookCommand>
 {
     public CreateBookCommandFaker()
     {

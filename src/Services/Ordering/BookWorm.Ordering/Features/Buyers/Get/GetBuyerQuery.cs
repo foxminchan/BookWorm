@@ -3,7 +3,7 @@ using BookWorm.Ordering.Extensions;
 
 namespace BookWorm.Ordering.Features.Buyers.Get;
 
-public sealed record GetBuyerQuery(
+internal sealed record GetBuyerQuery(
     [property: Description("Only 'ADMIN' role can retrieve other users' data")] Guid Id
 ) : IQuery<BuyerDto>;
 

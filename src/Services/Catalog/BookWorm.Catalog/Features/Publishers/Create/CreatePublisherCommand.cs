@@ -1,6 +1,6 @@
 namespace BookWorm.Catalog.Features.Publishers.Create;
 
-public sealed record CreatePublisherCommand(string Name) : ICommand<Guid>;
+internal sealed record CreatePublisherCommand(string Name) : ICommand<Guid>;
 
 internal sealed class CreatePublisherHandler(IPublisherRepository repository)
     : ICommandHandler<CreatePublisherCommand, Guid>

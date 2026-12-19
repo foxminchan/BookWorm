@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace BookWorm.Rating.Infrastructure.Summarizer.Models;
 
 [JsonConverter(typeof(JsonStringEnumConverter<RatingClassification>))]
-public enum RatingClassification : byte
+internal enum RatingClassification : byte
 {
     [Description("No Data")]
     NoData = 0,
