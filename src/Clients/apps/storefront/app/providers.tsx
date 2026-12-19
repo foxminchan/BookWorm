@@ -13,6 +13,7 @@ import { initializeBrowserTelemetry } from "@workspace/otel/browser";
 import { isAuthenticatedAtom } from "@workspace/storefront-shell/atoms/basket-atom";
 import { StorefrontProvidersShell } from "@workspace/storefront-shell/components/providers-shell";
 import { useAccessToken } from "@workspace/ui/hooks/useAccessToken";
+import { useMocksReady } from "@workspace/ui/hooks/useMocksReady";
 
 import { bookwormCatalog } from "@/a2ui/catalog";
 import { isCopilotEnabledAtom } from "@/atoms/feature-flags-atom";
@@ -45,6 +46,9 @@ const JotaiDevTools =
       })
     : () => null;
 
+const initStorefrontMocks = () =>
+  import("@workspace/mocks/init").then(({ initMocks }) => initMocks());
+
 function ProvidersContent({
   children,
   isCopilotEnabled,
@@ -63,34 +67,16 @@ function ProvidersContent({
   const gatewayUrl =
     env.NEXT_PUBLIC_GATEWAY_HTTPS || env.NEXT_PUBLIC_GATEWAY_HTTP;
   const shouldMock = !gatewayUrl && process.env.NODE_ENV === "development";
-  const [isMocksReady, setIsMocksReady] = useState(!shouldMock);
+  const isMocksReady = useMocksReady({
+    shouldMock,
+    label: "storefront",
+    init: initStorefrontMocks,
+  });
   const hasGateway = Boolean(
     gatewayUrl ||
     process.env.NODE_ENV === "production" ||
     hasFeatureGatewayOverride,
   );
-
-  useEffect(() => {
-    if (!shouldMock) {
-      return;
-    }
-
-    let isMounted = true;
-    void import("@workspace/mocks/init")
-      .then(({ initMocks }) => initMocks())
-      .catch((error: unknown) => {
-        console.error("Failed to initialize storefront mocks:", error);
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsMocksReady(true);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [shouldMock]);
 
   useEffect(() => {
     if (!shouldMock || !isMocksReady) {

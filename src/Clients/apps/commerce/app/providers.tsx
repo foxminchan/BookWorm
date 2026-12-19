@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import dynamic from "next/dynamic";
 
@@ -12,6 +12,7 @@ import { initializeBrowserTelemetry } from "@workspace/otel/browser";
 import { isAuthenticatedAtom } from "@workspace/storefront-shell/atoms/basket-atom";
 import { StorefrontProvidersShell } from "@workspace/storefront-shell/components/providers-shell";
 import { useAccessToken } from "@workspace/ui/hooks/useAccessToken";
+import { useMocksReady } from "@workspace/ui/hooks/useMocksReady";
 
 import { env } from "@/env.mjs";
 import { authClient, useSession } from "@/lib/auth-client";
@@ -35,6 +36,9 @@ const JotaiDevTools =
       })
     : () => null;
 
+const initCommerceMocks = () =>
+  import("@workspace/mocks/init").then(({ initMocks }) => initMocks());
+
 function ProvidersContent({
   children,
 }: Readonly<{
@@ -45,29 +49,11 @@ function ProvidersContent({
   const gatewayUrl =
     env.NEXT_PUBLIC_GATEWAY_HTTPS || env.NEXT_PUBLIC_GATEWAY_HTTP;
   const shouldMock = !gatewayUrl && process.env.NODE_ENV === "development";
-  const [isMocksReady, setIsMocksReady] = useState(!shouldMock);
-
-  useEffect(() => {
-    if (!shouldMock) {
-      return;
-    }
-
-    let isMounted = true;
-    void import("@workspace/mocks/init")
-      .then(({ initMocks }) => initMocks())
-      .catch((error: unknown) => {
-        console.error("Failed to initialize commerce mocks:", error);
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsMocksReady(true);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [shouldMock]);
+  const isMocksReady = useMocksReady({
+    shouldMock,
+    label: "commerce",
+    init: initCommerceMocks,
+  });
 
   useEffect(() => {
     setIsAuthenticated(!!session?.user);
