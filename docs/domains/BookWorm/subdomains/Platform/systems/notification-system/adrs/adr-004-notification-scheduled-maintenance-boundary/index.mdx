@@ -4,6 +4,9 @@ name: "ADR-004: Let Scheduler trigger Notification-owned maintenance batches"
 version: 1.0.0
 summary: Scheduler publishes hourly maintenance requests while Notification selects and processes bounded outbox batches and owns resend and cleanup outcomes.
 status: superseded
+supersededBy:
+  - id: adr-002-scheduler-invocation-boundary
+  - id: adr-001-notification-kafka-command-intake
 date: 2026-11-01
 owners:
   - platform-engineering-team

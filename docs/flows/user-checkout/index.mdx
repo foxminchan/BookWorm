@@ -145,7 +145,8 @@ steps:
     title: Catalog API - give authoritative prices
     summary: >-
       Catalog API resolves each book ID and gives the sale price when active, or
-      the regular price. A missing book stops order creation.
+      the regular price. A missing book (404), unavailable book (409), or empty
+      basket (422) stops order creation.
     service:
       id: catalog-api
       version: 1.0.0
@@ -292,8 +293,9 @@ steps:
   - id: prepare-email
     title: Notification - check idempotency and render email
     summary: >-
-      Notification applies a 24-hour Redis idempotency guard keyed by message
-      ID, skips blank recipient addresses, and renders the order email template.
+      Notification applies a 24-hour Redis idempotency guard keyed by Order ID
+      for placement emails, skips blank recipient addresses, and renders the
+      order email template.
     service:
       id: notification-api
       version: 1.0.0
@@ -453,19 +455,19 @@ An authenticated customer starts this flow in the Commerce storefront to convert
 
 ## Failure, Retry, and Compensation Behavior
 
-| Failure Point                            | System Behavior                                                                  | Compensation and Recovery                                                                                                                                                      |
-| :--------------------------------------- | :------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Missing catalog book or gRPC timeout** | [[service\|order-api]] stops order creation before it commits                    | The customer stays on checkout. Ordering creates no [[entity\|order]] or outbox event.                                                                                         |
-| **Basket deletion returns false**        | [[service\|basket-api]] publishes [[event\|BasketDeletedFailedIntegrationEvent]] | [[service\|order-orchestration]] finalizes as failed and sends [[command\|DeleteBasketFailedCommand]]. [[service\|order-api]] soft-deletes the order and keeps **New** status. |
-| **Basket repository exception**          | The exception passes to message-broker retries                                   | The broker retries automatically. Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]].                                                  |
-| **SMTP delivery failure**                | MailKit resilience and worker retries run with backoff                           | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Order status does not change.                                                |
-| **Orchestration timeout exhaustion**     | [[service\|order-orchestration]] reaches its three-try cap                       | [[service\|order-orchestration]] cancels orchestration only. If contact details exist, it requests a cancellation email through [[command\|CancelOrderCommand]].               |
+| Failure Point                                               | System Behavior                                                                         | Compensation and Recovery                                                                                                                                                      |
+| :---------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Empty basket, missing/unavailable book, or gRPC timeout** | [[service\|order-api]] stops order creation before it commits (`422`/`404`/`409`/`500`) | The customer stays on checkout. Ordering creates no [[entity\|order]] or outbox event.                                                                                         |
+| **Basket deletion returns false**                           | [[service\|basket-api]] publishes [[event\|BasketDeletedFailedIntegrationEvent]]        | [[service\|order-orchestration]] finalizes as failed and sends [[command\|DeleteBasketFailedCommand]]. [[service\|order-api]] soft-deletes the order and keeps **New** status. |
+| **Basket repository exception**                             | The exception passes to message-broker retries                                          | The broker retries automatically. Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]].                                                  |
+| **SMTP delivery failure**                                   | MailKit resilience and worker retries run with backoff                                  | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Order status does not change.                                                |
+| **Orchestration timeout exhaustion**                        | [[service\|order-orchestration]] reaches its three-try cap                              | [[service\|order-orchestration]] cancels orchestration only. If contact details exist, it requests a cancellation email through [[command\|CancelOrderCommand]].               |
 
 :::warning
 **Confirmation means order acceptance—not basket deletion, payment settlement, or email delivery.**
 
 - Because [[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] independently, [[service|notification-api]] can send a placement email even if basket cleanup later fails.
-- Reissued timeout commands carry new message IDs. Those new IDs bypass per-message-ID deduplication in [[service|notification-api]] and can send a duplicate email.
+- Reissued timeout commands carry new message IDs, though [[service|notification-api]] keys its 24-hour placement-email idempotency guard by `OrderId` to prevent duplicate placement emails within that window.
 - Always inspect both order business status and soft-deletion state in [[container|order-database]] before you replay failed checkout messages.
   :::
 

@@ -68,15 +68,15 @@ MCP Server is a stateless Model Context Protocol (MCP) adapter within the [[doma
 
 ## Service Profile
 
-| Property                             | Value                                                                                                                               |
-| :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                  | [[domain\|conversational]]                                                                                                          |
-| **Owner Team**                       | [[team\|ai-capabilities-team]]                                                                                                      |
-| **Runtime Style**                    | Stateless Streamable HTTP MCP Server                                                                                                |
-| **Public or Gateway Exposure**       | Internal Only (not routed through public API Gateway)                                                                               |
-| **Authentication and Authorization** | Microsoft Entra ID JWT that requires `mcptools_read` scope with server-side authorization filters and default-deny governance rules |
-| **Owned Data Stores**                | None (Stateless)                                                                                                                    |
-| **Resilience and Idempotency**       | Global rate limits, RFC 9457 error handling, and explicit error propagation on upstream gRPC failures                               |
+| Property                             | Value                                                                                                                                                                               |
+| :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | [[domain\|conversational]]                                                                                                                                                          |
+| **Owner Team**                       | [[team\|ai-capabilities-team]]                                                                                                                                                      |
+| **Runtime Style**                    | Stateless Streamable HTTP MCP Server                                                                                                                                                |
+| **Public or Gateway Exposure**       | Internal Only (not routed through public API Gateway)                                                                                                                               |
+| **Authentication and Authorization** | Microsoft Entra ID JWT that requires `mcptools_read` scope with server-side authorization filters and default-deny governance rules                                                 |
+| **Owned Data Stores**                | None (Stateless)                                                                                                                                                                    |
+| **Resilience and Idempotency**       | Global rate limits, RFC 9457 error handling, result caps (`20` books / `50` metadata items), and graceful plain-text tool error messages on non-cancellation upstream gRPC failures |
 
 ## Contracts and Data Ownership
 

@@ -1,0 +1,58 @@
+---
+id: adr-bw-028-frontend-go-route-handlers-and-openapi-client
+name: "ADR-BW-028: Use Next.js Go route handlers and Hey API OpenAPI clients"
+version: 1.0.0
+summary: Runs lightweight frontend probes, exports, beacons, and edge proxies as Next.js 16 Go routes while generating typed ky API clients from backend OpenAPI specs.
+status: accepted
+date: 2026-12-18
+owners:
+  - catalog-experience-team
+  - platform-engineering-team
+appliesTo:
+  - type: service
+    id: storefront-app
+  - type: service
+    id: commerce-app
+  - type: service
+    id: backoffice-app
+related:
+  - id: adr-bw-004-explicit-http-and-grpc-contracts
+  - id: adr-bw-023-nextjs-multizone-gateway-routing
+badges:
+  - content: Architecture
+    backgroundColor: purple
+    textColor: purple
+  - content: Frontend
+    backgroundColor: blue
+    textColor: blue
+---
+
+## Context and Problem Statement
+
+BookWorm's three Next.js 16 applications ([[service|storefront-app]], [[service|commerce-app]], and [[service|backoffice-app]]) previously ran probes, CSV exports, beacons, and edge proxies in Node.js TypeScript routes. They also used hand-written Axios API client wrappers. High-frequency container probes and client Web Vitals beacons woke Node.js SSR workers unnecessarily, and hand-maintained TypeScript DTOs drifted from backend OpenAPI contracts.
+
+## Decision Drivers
+
+- Keep health probes, readiness checks, CSV exports, CSP reports, and Web Vitals beacons off the Node.js SSR event loop.
+- Eliminate manual TypeScript DTO and endpoint drift against backend REST services ([[service|catalog-api]], [[service|basket-api]], [[service|order-api]], [[service|rating-api]]).
+- Keep JavaScript-only SDK routes (Better Auth and CopilotKit runtime) in TypeScript without duplicating backend business logic.
+
+## Options Considered
+
+| Option                                                      | Pros                                                                                                                 | Cons                                                                       |
+| :---------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------- |
+| **Next.js Go route handlers + Hey API OpenAPI `ky` client** | Compiled stdlib Go handlers isolate probes and beacons. Generated `ky` SDKs and Valibot schemas match OpenAPI specs. | Requires Go 1.24+ in local/CI toolchains and Turbopack builds.             |
+| **Keep TypeScript routes and hand-written HTTP wrappers**   | Single Node.js/Bun toolchain.                                                                                        | Probes and beacons wake SSR workers. Manual DTOs drift from OpenAPI specs. |
+
+## Decision and Consequences
+
+**Chosen Option:** Enable Next.js 16 experimental Go route handlers (`nextjs.org/go`) for `/api/health`, `/api/ready`, `/api/csp-report`, `/api/vitals`, `/api/export/*`, and edge request proxies (`proxy.go`), using Go's standard library (`net/http`, `log/slog`, `encoding/csv`, `encoding/json`). Simultaneously standardize frontend REST integration on OpenAPI-generated typed clients (`@hey-api/openapi-ts` over `ky` + Valibot + TanStack Query).
+
+- **Positive:** Probes, CSV exports, and Web Vitals beacons run in compiled Go binaries without Node.js worker overhead. REST clients stay aligned with backend OpenAPI specifications.
+- **Negative:** Frontend builds and CI require Go 1.24+ alongside Bun and Turbopack.
+
+### Compliance Criteria
+
+- Keep Go route handlers on the Go standard library and offline `nextjs.org/go` SDK mapping without external Go module dependencies.
+- Keep Better Auth and CopilotKit runtime routes in TypeScript.
+- Regenerate OpenAPI clients whenever backend REST specifications change instead of hand-editing generated client files.

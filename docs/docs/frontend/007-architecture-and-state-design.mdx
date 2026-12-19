@@ -14,13 +14,14 @@ badges:
 
 ## Purpose and scope
 
-This reference governs internal application structure and client-side state management across **Storefront**, **Commerce**, and **Backoffice**. It defines how route entrypoints stay thin and how vertical feature slices mirror backend bounded contexts. It also separates server cache from ephemeral UI state.
+This reference governs internal application structure and client-side state management across [[service|storefront-app]], [[service|commerce-app]], and [[service|backoffice-app]]. It defines how route entrypoints stay thin and how vertical feature slices mirror backend bounded contexts. It also separates server cache, URL search-parameter state, and ephemeral UI state.
 
 ## Architectural principles and rules
 
 - **Thin route entrypoints:** Application route files only declare page metadata, load and error boundaries, and server-side data prefetch. They delegate all presentation and interaction logic to domain-aligned feature slices.
 - **Vertical feature slices:** Each surface groups UI components, filters, forms, and state by business capability (Catalog, Shopping, Ordering, Reviews) instead of technical file type. This mirrors backend service boundaries.
-- **Strict state separation:** Remote domain data lives only in the server-state query cache, hydrated from server prefetch. Ephemeral client state (session-derived flags, feature toggles, derived basket badge counts) lives in lightweight atomic state.
+- **Three-tier state separation:** Remote domain data lives only in the server-state query cache, hydrated from server prefetch. Shareable, bookmarkable filter and pagination state lives in shallow-synced URL search parameters (`nuqs`). Ephemeral client state (session-derived flags, feature toggles, derived basket badge counts) lives in lightweight atomic state.
+- **Global command palettes and progressive capabilities:** Customer and staff surfaces provide `Cmd+K` / `Ctrl+K` command palettes for quick navigation and catalog search. [[service|storefront-app]] registers WebMCP tools when the chat runtime is unmounted. It also renders A2UI v0.9 generative UI cards and ships PWA/offline support in the customer shell.
 - **Auth-gated background queries:** Customer-specific queries such as basket state require an authenticated session so anonymous visitors never trigger failing unauthorized requests.
 - **Explicit error and load boundaries:** Every route segment defines declarative load skeletons and error boundaries. Transient failures degrade within the affected slice without a crash of the page shell.
 
@@ -32,12 +33,13 @@ This reference governs internal application structure and client-side state mana
 
 ## Patterns and boundaries
 
-| Concern or surface          | Architectural Approach                                                                        | Responsibility Boundary                                                                       | Key Trade-off                                                                         |
-| :-------------------------- | :-------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
-| **Route entrypoints**       | Thin server wrappers for metadata, prefetch hydration, and error and load boundaries          | Route layer owns URL maps and SSR handoff. Feature slices own UI and interactions.            | Adds one layer of indirection, repaid by clean Server and Client Component boundaries |
-| **Server state cache**      | Centralized query client (per-request on server, singleton in browser) with shared cache keys | Shared query layer owns keys, stale windows, and hydration. Feature slices consume hooks.     | Requires disciplined cache key invalidation on mutations                              |
-| **Ephemeral client state**  | Minimal atomic state for auth flags, derived basket counts, and feature toggles               | Customer shell owns cross-zone session and basket atoms. Apps own local feature flags.        | Contributors must distinguish server state from client-only UI state                  |
-| **Conversational AI state** | Stream AG-UI client runtime with declarative generative UI cards (**Storefront** only)        | **Storefront** manages chat session UI and live announcements. **Chat API** owns agent state. | Real-time token streams require dedicated accessibility pace control                  |
+| Concern or surface          | Architectural Approach                                                                                           | Responsibility Boundary                                                                                             | Key Trade-off                                                                         |
+| :-------------------------- | :--------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------ |
+| **Route entrypoints**       | Thin server wrappers for metadata, prefetch hydration, and error and load boundaries                             | Route layer owns URL maps and SSR handoff. Feature slices own UI and interactions.                                  | Adds one layer of indirection, repaid by clean Server and Client Component boundaries |
+| **Server state cache**      | Centralized query client (per-request on server, singleton in browser) with shared cache keys                    | Shared query layer owns keys, stale windows, and hydration. Feature slices consume hooks.                           | Requires disciplined cache key invalidation on mutations                              |
+| **URL search state**        | Shallow-routed typed URL query parameters (`nuqs`) for shop filters and paginated tables                         | Route slices own filter and sort schemas. The URL stays the single source of truth for shareable views.             | Requires explicit parameter parsers to avoid invalid URL state                        |
+| **Ephemeral client state**  | Minimal atomic state for auth flags, derived basket counts, and feature toggles                                  | Customer shell owns cross-zone session and basket atoms. Apps own local feature flags.                              | Contributors must distinguish server state, URL state, and client-only UI state       |
+| **Conversational AI state** | Stream AG-UI client runtime with A2UI v0.9 cards and WebMCP tool registration ([[service\|storefront-app]] only) | [[service\|storefront-app]] manages chat session UI and live announcements. [[service\|chat-api]] owns agent state. | Real-time token streams require dedicated accessibility pace control                  |
 
 <Accordion title="Optimistic Updates and Error Recovery">
 

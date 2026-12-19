@@ -55,6 +55,14 @@ views {
     include bookworm.rating -> kafka
     include bookworm.scheduler -> kafka
     include bookworm.notification -> kafka
+    include bookworm.catalog -> schemaRegistry
+    include bookworm.shopping -> schemaRegistry
+    include bookworm.ordering -> schemaRegistry
+    include bookworm.finance -> schemaRegistry
+    include bookworm.rating -> schemaRegistry
+    include bookworm.scheduler -> schemaRegistry
+    include bookworm.catalogIngestion -> schemaRegistry
+    include bookworm.notification -> schemaRegistry
     autoLayout TopBottom
   }
 
@@ -157,7 +165,7 @@ views {
       include bookworm.finance.triggers
     }
     group "Workflow" {
-      include bookworm.finance.orchestrator, bookworm.finance.decider, bookworm.finance.workflowSteps
+      include bookworm.finance.orchestrator, bookworm.finance.sagaState, bookworm.finance.compensations
     }
     group "Outbound" {
       include bookworm.finance.publishActivities
@@ -183,10 +191,10 @@ views {
     include azure.aca
     include azure.aca.externalIngress
     include azure.aca.externalIngress.gateway
-    include azure.aca.externalIngress.dashboard
     include azure.aca.internalIngress
     include azure.aca.internalIngress.storefront
     include azure.aca.internalIngress.catalog
+    include azure.aca.internalIngress.dashboard
     include azure.aca.backgroundWorkers
     include azure.aca.backgroundWorkers.catalogIngestion
     include azure.aca.backgroundWorkers.finance
@@ -195,6 +203,7 @@ views {
     include azure.managed.managedRedis.redis
     include azure.managed.dts.durableTaskScheduler
     include azure.managed.foundryService.foundry
+    include azure.managed.telemetry.appInsights
     include external
     include external.kafka
     include external.schemaRegistry
@@ -203,14 +212,17 @@ views {
     exclude * -> *
     include azure.aca.externalIngress.gateway -> azure.aca.internalIngress.storefront
     include azure.aca.externalIngress.gateway -> azure.aca.internalIngress.catalog
-    include azure.aca.externalIngress.dashboard -> external.identity
+    include azure.aca.internalIngress.dashboard -> external.identity
     include azure.aca.internalIngress.catalog -> azure.managed.postgres.catalogDb
     include azure.aca.internalIngress.catalog -> azure.managed.managedRedis.redis
     include azure.aca.internalIngress.catalog -> external.qdrant
     include azure.aca.internalIngress.catalog -> azure.managed.foundryService.foundry
+    include azure.aca.internalIngress.catalog -> external.schemaRegistry
     include azure.aca.backgroundWorkers.catalogIngestion -> external.kafka
+    include azure.aca.backgroundWorkers.catalogIngestion -> external.schemaRegistry
     include azure.aca.backgroundWorkers.catalogIngestion -> external.qdrant
     include azure.aca.backgroundWorkers.finance -> azure.managed.dts.durableTaskScheduler
+    include azure.aca.backgroundWorkers.finance -> external.schemaRegistry
     autoLayout TopBottom 100 60 ortho
   }
 }

@@ -21,7 +21,7 @@ CREATE TABLE books (
     name character varying(50) NOT NULL,
     description character varying(1000) NOT NULL,
     image character varying(255),
-    price_original_price numeric(18, 2),
+    price_original_price numeric(18, 2) NOT NULL,
     price_discount_price numeric(18, 2),
     status smallint NOT NULL,
     average_rating double precision NOT NULL DEFAULT 0.0,
@@ -49,10 +49,14 @@ CREATE TABLE book_authors (
         FOREIGN KEY (book_id) REFERENCES books (id) ON DELETE CASCADE
 );
 
+CREATE INDEX ix_authors_name ON authors (name);
 CREATE INDEX ix_book_authors_author_id ON book_authors (author_id);
 CREATE INDEX ix_book_authors_book_id ON book_authors (book_id);
+CREATE UNIQUE INDEX ix_book_authors_book_id_author_id ON book_authors (book_id, author_id);
 CREATE INDEX ix_books_category_id ON books (category_id);
+CREATE INDEX ix_books_name ON books (name) WHERE is_deleted = false;
 CREATE INDEX ix_books_publisher_id ON books (publisher_id);
+CREATE INDEX ix_books_status ON books (status) WHERE is_deleted = false;
 CREATE UNIQUE INDEX ix_categories_name ON categories (name);
 CREATE UNIQUE INDEX ix_publishers_name ON publishers (name);
 

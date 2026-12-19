@@ -17,16 +17,16 @@ BookWorm runs on an Azure Container Apps environment per resource group across `
 
 ## Component and Responsibility
 
-| Component                        | Role                                                                                | Protocol or Interface                   | Persistence or State                                                           | Notes                                                         |
-| :------------------------------- | :---------------------------------------------------------------------------------- | :-------------------------------------- | :----------------------------------------------------------------------------- | :------------------------------------------------------------ |
-| **Container Apps Environment**   | Managed `Consumption` runtime that hosts all 16 application workloads and ops tools | Internal and external HTTP or gRPC      | Stateless orchestration                                                        | Resource group-isolated                                       |
-| **API Gateway**                  | Sole public entry point for customer and staff frontends and capability APIs        | External HTTPS (port `5000`)            | Stateless                                                                      | YARP reverse proxy. Proxies identity routes and enforces CORS |
-| **Quartz Dashboard**             | Administrative UI for scheduled job inspection and manual trigger                   | External HTTPS (port `8080`)            | Reads [[container\|scheduler-database]] through [[service\|scheduler-service]] | Protected by [[service\|oauth-api]] OIDC (`admin` role)       |
-| **Azure Container Registry**     | Stores .NET and Next.js container images                                            | HTTPS (registry pull)                   | Container image artifacts                                                      | `Basic` SKU. Pulled with shared environment identity          |
-| **Environment Managed Identity** | Shared user-assigned identity for registry image pulls                              | Azure RBAC (`AcrPull`)                  | Stateless identity                                                             | Bound to Container Apps Environment                           |
-| **Log Analytics Workspace**      | Centralized platform and application telemetry sink                                 | OTLP or Azure Monitor                   | 30 days (Dev and Staging), 90 days (Prod)                                      | Shared across all hosted workloads                            |
-| **Application Insights**         | Application-level APM, distributed traces, and exception telemetry                  | `APPLICATIONINSIGHTS_CONNECTION_STRING` | Backed by Log Analytics Workspace                                              | Provisioned in publish mode and referenced by .NET services   |
-| **Aspire Dashboard**             | Live OpenTelemetry logs, distributed traces, and metrics console                    | Managed Container Apps component        | Ephemeral live stream                                                          | Provisioned per environment                                   |
+| Component                        | Role                                                                                | Protocol or Interface                                    | Persistence or State                                                           | Notes                                                                             |
+| :------------------------------- | :---------------------------------------------------------------------------------- | :------------------------------------------------------- | :----------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| **Container Apps Environment**   | Managed `Consumption` runtime that hosts all 16 application workloads and ops tools | Internal and external HTTP or gRPC                       | Stateless orchestration                                                        | Resource group-isolated                                                           |
+| **API Gateway**                  | Sole public entry point for customer and staff frontends and capability APIs        | External HTTPS (port `5000`)                             | Stateless                                                                      | YARP reverse proxy. Proxies identity routes and enforces CORS                     |
+| **Quartz Dashboard**             | Administrative UI for scheduled job inspection and manual trigger                   | Internal HTTPS (`8080`, external in local run mode only) | Reads [[container\|scheduler-database]] through [[service\|scheduler-service]] | Protected by [[service\|oauth-api]] OIDC (`admin` role)                           |
+| **Azure Container Registry**     | Stores .NET and Next.js container images                                            | HTTPS (registry pull)                                    | Container image artifacts                                                      | `Basic` SKU. Pulled with shared environment identity                              |
+| **Environment Managed Identity** | Shared user-assigned identity for registry image pulls                              | Azure RBAC (`AcrPull`)                                   | Stateless identity                                                             | Bound to Container Apps Environment                                               |
+| **Log Analytics Workspace**      | Centralized platform and application telemetry sink                                 | OTLP or Azure Monitor                                    | 30 days (Dev and Staging), 90 days (Prod)                                      | Shared across all hosted workloads                                                |
+| **Application Insights**         | Application-level APM, distributed traces, and exception telemetry                  | `APPLICATIONINSIGHTS_CONNECTION_STRING`                  | Backed by Log Analytics Workspace                                              | Provisioned in publish mode for .NET workloads, API Gateway, and Quartz Dashboard |
+| **Aspire Dashboard**             | Live OpenTelemetry logs, distributed traces, and metrics console                    | Managed Container Apps component                         | Ephemeral live stream                                                          | Provisioned per environment                                                       |
 
 ## Configuration and Operational Defaults
 
@@ -34,8 +34,8 @@ BookWorm runs on an Azure Container Apps environment per resource group across `
 
 - **Public gateway entry:** External HTTPS traffic enters through the API Gateway.
 - **Internal service addresses:** All internal apps communicate over environment-internal HTTPS without public exposure.
-- **CORS policy:** Every routed backend API permits `GET`, `POST`, `PUT`, `PATCH`, and `DELETE` with credentials from the gateway browser origin.
-- **Internal-only workloads:** Frontends (Storefront, Commerce, Backoffice), capability APIs (Catalog, Basket, Ordering, Rating, Chat), and MCP Tools (which accepts gateway origin CORS) have no public ingress. Background workers (Catalog Ingestion, Finance, Notification, Scheduler) and privacy sidecars (Presidio Analyzer and Anonymizer on HTTP port `3000`) also have no public ingress.
+- **CORS policy:** Every routed backend API permits `GET`, `QUERY`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, and `OPTIONS` with credentials from the gateway browser origin.
+- **Internal-only workloads:** Frontends (Storefront, Commerce, Backoffice), capability APIs (Catalog, Basket, Ordering, Rating, Chat), and MCP Tools have no public ingress. Quartz Dashboard (in Azure publish mode), background workers, and Presidio sidecars also have no public ingress.
 
 ### API Gateway Route Map
 
@@ -63,6 +63,7 @@ Resource names use deterministic per-resource-group tokens. Deploy each environm
 | **Subscription and Tenant**     | Target Azure subscription and Microsoft Entra ID tenant    | Required                             |
 | **Region and Resource Group**   | Target Azure region and environment resource group         | Defaults to `southeastasia` in CI/CD |
 | **Kafka Broker Connection**     | External Kafka cluster connection                          | Required in Azure deployments        |
+| **Schema Registry Connection**  | External Confluent Schema Registry connection              | Required in Azure deployments        |
 | **Vector Database Connection**  | External Qdrant Cloud connection                           | Required in Azure deployments        |
 | **SMTP Endpoint and Port**      | External email relay endpoint                              | Defaults to SendGrid on port `587`   |
 | **SMTP Credentials and Sender** | Relay username, password, sender address, and display name | Password and sender address required |
@@ -70,23 +71,24 @@ Resource names use deterministic per-resource-group tokens. Deploy each environm
 </Accordion>
     <Accordion title="Local Run Mode and Azure Publish Mode">
 
-| Concern                    | Local Run Mode                                                                                 | Azure Publish Mode                           |
-| :------------------------- | :--------------------------------------------------------------------------------------------- | :------------------------------------------- |
-| **Data stores**            | Local containers and emulators (PostgreSQL, Redis, Cosmos DB, Azurite, Durable Task Scheduler) | Azure-managed services                       |
-| **Kafka and Qdrant**       | Local containers with Kafka UI                                                                 | External managed providers                   |
-| **Email**                  | Mailpit container (SMTP port `587`)                                                            | SendGrid SMTP relay                          |
-| **Developer tools**        | Scalar API explorer and MCP inspector                                                          | Not provisioned                              |
-| **Entra Agent Identities** | Not provisioned                                                                                | Provisioned through Microsoft Graph          |
-| **Application Insights**   | Not provisioned (telemetry sent to Aspire Dashboard)                                           | Provisioned and referenced by .NET workloads |
+| Concern                    | Local Run Mode                                                                                 | Azure Publish Mode                                                              |
+| :------------------------- | :--------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| **Data stores**            | Local containers and emulators (PostgreSQL, Redis, Cosmos DB, Azurite, Durable Task Scheduler) | Azure-managed services                                                          |
+| **Kafka and Qdrant**       | Local containers with Kafka UI                                                                 | External managed providers                                                      |
+| **Email**                  | Mailpit container (SMTP port `587`)                                                            | SendGrid SMTP relay                                                             |
+| **Developer tools**        | Scalar API explorer and MCP inspector                                                          | Not provisioned                                                                 |
+| **Entra Agent Identities** | Not provisioned                                                                                | Provisioned through Microsoft Graph                                             |
+| **Application Insights**   | Not provisioned (telemetry sent to Aspire Dashboard)                                           | Provisioned and referenced by .NET workloads, API Gateway, and Quartz Dashboard |
 
 </Accordion>
 </AccordionGroup>
 
 ## Guardrails and Constraints
 
-<Admonition type="warning" title="Restrict Quartz Dashboard Ingress Before Production">
-	Quartz Dashboard is the second externally reachable workload alongside the API Gateway. Restrict
-	its public network ingress before you serve Production traffic. Read
+<Admonition type="info" title="Quartz Dashboard Ingress Boundary">
+	Quartz Dashboard exposes external HTTP endpoints only in local Aspire run mode. In Azure publish
+	mode it remains internal-only (accessible via internal environment networking or port forwarding),
+	leaving API Gateway as the sole public Container App. Read
 	[[doc|operational/004-security-hardening-checklist]].
 </Admonition>
 

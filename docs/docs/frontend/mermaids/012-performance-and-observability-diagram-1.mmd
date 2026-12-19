@@ -1,18 +1,18 @@
 architecture-beta
 	group edge(internet)[Client and Edge]
-	service browser(internet)[Browser Experience] in edge
+	service browser(internet)[Browser + Web OTel & Vitals] in edge
 	service gateway(server)[API Gateway] in edge
 
 	group fe(internet)[Frontend Runtimes]
-	service storefront(server)[Storefront + OTel SDK] in fe
-	service commerce(server)[Commerce + OTel SDK] in fe
-	service backoffice(server)[Backoffice + OTel SDK] in fe
+	service storefront(server)[Storefront + OTel SDK & /api/vitals] in fe
+	service commerce(server)[Commerce + OTel SDK & /api/vitals] in fe
+	service backoffice(server)[Backoffice + OTel SDK & /api/vitals] in fe
 
 	group be(cloud)[Backend Services]
 	service apis(server)[Capability APIs] in be
 
 	group obs(database)[Observability Sink]
-	service otlp(database)[Aspire Dashboard and Log Analytics] in obs
+	service otlp(database)[Aspire Dashboard, App Insights & Log Analytics] in obs
 
 	browser:R --> L: gateway
 	gateway:R --> L: storefront

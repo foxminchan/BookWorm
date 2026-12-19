@@ -34,7 +34,7 @@ BookWorm uses the `TopicName` subject strategy. Each Kafka topic maps to a `{top
 ## Governance Procedure
 
 <Steps>
-<Step title="Verify schema compatibility">
+<Step title="Check schema compatibility">
 
 Test the candidate `.avsc` file against the latest registered version for `<TOPIC>`:
 
@@ -46,13 +46,13 @@ jq -n --rawfile schema "<SCHEMA_FILE>.avsc" '{schema: $schema}' \
       "${SCHEMA_REGISTRY_URL}/compatibility/subjects/<TOPIC>-value/versions/latest"
 ```
 
-Confirm that the response returns `{"is_compatible":true}`. If it returns `false`, stop and fix the Avro contract.
+Check that the response returns `{"is_compatible":true}`. If it returns `false`, stop and fix the Avro contract.
 
 </Step>
 
 <Step title="Register the schema in Staging or Production">
 
-Register the validated `.avsc` payload under the `{topic}-value` subject:
+Register the checked `.avsc` payload under the `{topic}-value` subject:
 
 ```bash
 jq -n --rawfile schema "<SCHEMA_FILE>.avsc" '{schema: $schema}' \
@@ -62,13 +62,13 @@ jq -n --rawfile schema "<SCHEMA_FILE>.avsc" '{schema: $schema}' \
       "${SCHEMA_REGISTRY_URL}/subjects/<TOPIC>-value/versions"
 ```
 
-Record the returned schema `id`. Verify that the new version appears under `/subjects/<TOPIC>-value/versions`.
+Record the returned schema `id`. Check that the new version appears under `/subjects/<TOPIC>-value/versions`.
 
 </Step>
 
-<Step title="Confirm service consumer readiness">
+<Step title="Check service consumer readiness">
 
-Deploy consumers before producers when you add optional fields with Avro defaults. Verify that the active revision starts without deserialization errors:
+Deploy consumers before producers when you add optional fields with Avro defaults. Check that the active revision starts without deserialization errors:
 
 ```bash
 az containerapp logs show \
@@ -102,14 +102,14 @@ Keep soft-deleted versions out of production use until you permanently purge the
 
 ## Subject Inventory by Service
 
-| Service                          | Primary Published Subjects                                                                                                             | Owner                               |
-| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------- |
-| [[service\|order-api]]           | `bookworm.{env}.ordering.user-checked-out-value`, `bookworm.{env}.ordering.order-status-change-to-complete-value`                      | [[team\|commerce-fulfillment-team]] |
-| [[service\|order-orchestration]] | `bookworm.{env}.finance.place-order-value`, `bookworm.{env}.finance.complete-order-value`, `bookworm.{env}.finance.cancel-order-value` | [[team\|commerce-fulfillment-team]] |
-| [[service\|basket-api]]          | `bookworm.{env}.basket.delete-complete-value`, `bookworm.{env}.basket.delete-failed-value`                                             | [[team\|commerce-fulfillment-team]] |
-| [[service\|rating-api]]          | `bookworm.{env}.rating.feedback-create-value`, `bookworm.{env}.rating.feedback-delete-value`                                           | [[team\|catalog-experience-team]]   |
-| [[service\|catalog-api]]         | `bookworm.{env}.catalog.book-update-rating-failed-value`                                                                               | [[team\|catalog-experience-team]]   |
-| [[service\|scheduler-service]]   | `scheduler.process-vector-batch-value`                                                                                                 | [[team\|platform-engineering-team]] |
+| Service                          | Primary Published Subjects                                                                                                                                                                                                                         | Owner                               |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------- |
+| [[service\|order-api]]           | `bookworm.{env}.ordering.user-checked-out-value`, `bookworm.{env}.ordering.order-status-change-to-complete-value`, `bookworm.{env}.ordering.order-status-change-to-cancel-value`                                                                   | [[team\|commerce-fulfillment-team]] |
+| [[service\|order-orchestration]] | `bookworm.{env}.finance.place-order-value`, `bookworm.{env}.finance.complete-order-value`, `bookworm.{env}.finance.cancel-order-value`, `bookworm.{env}.finance.delete-basket-complete-value`, `bookworm.{env}.finance.delete-basket-failed-value` | [[team\|commerce-fulfillment-team]] |
+| [[service\|basket-api]]          | `bookworm.{env}.basket.delete-complete-value`, `bookworm.{env}.basket.delete-failed-value`                                                                                                                                                         | [[team\|commerce-fulfillment-team]] |
+| [[service\|rating-api]]          | `bookworm.{env}.rating.feedback-create-value`, `bookworm.{env}.rating.feedback-delete-value`                                                                                                                                                       | [[team\|catalog-experience-team]]   |
+| [[service\|catalog-api]]         | `bookworm.{env}.catalog.book-update-rating-failed-value`                                                                                                                                                                                           | [[team\|catalog-experience-team]]   |
+| [[service\|scheduler-service]]   | `scheduler.process-vector-batch-value`                                                                                                                                                                                                             | [[team\|platform-engineering-team]] |
 
 ## Related Documentation
 

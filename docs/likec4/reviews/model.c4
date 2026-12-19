@@ -88,8 +88,8 @@ model {
 
     api -> persistence 'reads and writes'
     api -> cache 'caches feedback lists and summaries'
-    api -> idp.oauthApi 'introspects access tokens' {
-      technology 'Entra ID token introspection'
+    api -> idp.oauthApi 'validates access tokens' {
+      technology 'Entra ID JWT validation'
     }
     agent -> persistence 'reads through governed review tool'
     agent -> mcp 'loads get_book, prompts, and review-analysis skill' {

@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                    | [[service\|catalog-api]]                                                                                                         |
 | **Protocol and Format**              | HTTP `POST`, `application/json` request and JSON string response                                                                 |
 | **Gateway Endpoint**                 | `POST /catalog/api/v1/categories` (service path `/api/v1/categories`)                                                            |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)     |
+| **Authentication and Authorization** | Microsoft Entra ID JWT â€” `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                    |
 | **Idempotency and Concurrency**      | Not idempotent. Duplicate names violate the unique name constraint, and the endpoint does not enforce a `request-id` header.     |
 | **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates category list cache. |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                       |
@@ -65,17 +65,17 @@ sidebar:
 | :-------------------------- | :---------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
 | `400 Bad Request`           | `name` is absent, empty, whitespace-only, or is more than `50` characters, or the caller sends an invalid payload | Fix the request body. Do not retry unchanged input.                    |
 | `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                                         | Get a valid Entra ID access token and retry.                           |
-| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write`                   | Request the required Entra ID app role and scopes.                     |
+| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks the `catalog_write` scope                                   | Request the required Entra ID app role and scopes.                     |
 | `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                         | Wait for the `Retry-After` interval before a retry.                    |
 | `500 Internal Server Error` | Duplicate `name` that violates the unique constraint or unhandled server error (`traceId` included)               | Check categories for a duplicate name and inspect logs with `traceId`. |
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Service overview, routes, and authorization policies.
-- [[entity|category]] — Category entity model.
-- [[command|UpdateCategory]] — Rename a category.
-- [[command|DeleteCategory]] — Delete a category.
-- [[command|CreateBook]] — Assign a category to a new book.
+- [[service|catalog-api]] â€” Service overview, routes, and authorization policies.
+- [[entity|category]] â€” Category entity model.
+- [[command|UpdateCategory]] â€” Rename a category.
+- [[command|DeleteCategory]] â€” Delete a category.
+- [[command|CreateBook]] â€” Assign a category to a new book.
 
 <NodeGraph />
 

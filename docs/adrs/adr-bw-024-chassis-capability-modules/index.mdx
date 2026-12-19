@@ -29,7 +29,7 @@ x-scope: "Shared building blocks"
 
 ## Context and Problem Statement
 
-The shared chassis library grew into a single monolithic assembly referenced by the shared service defaults. Because every backend service references the shared service defaults, all services transitively inherited every infrastructure package in the chassis even when they used only a small subset. Those packages included event bus, relational data, identity, AI, vector store, HTTP client, and gRPC client dependencies.
+The shared chassis library grew into a single monolithic assembly referenced by the shared service defaults. Because every backend service references the shared service defaults, all services inherited every chassis package even when they used only a subset. Those packages included event bus, relational data, identity, AI, vector store, HTTP client, and gRPC client dependencies.
 
 ## Decision Drivers
 
@@ -49,12 +49,12 @@ The shared chassis library grew into a single monolithic assembly referenced by 
 
 **Chosen Option:** Split the shared chassis into seven capability-aligned modules that keep the chassis prefix:
 
-- **Core module:** Holds exceptions, utilities, logs, OpenTelemetry, core CQRS behaviors, and cache helpers for the shared service defaults.
+- **Core module:** Holds exceptions (including `DomainExceptionHandler`), utilities, logs, OpenTelemetry, core CQRS behaviors, and cache helpers for the shared service defaults.
 - **Endpoints module:** Holds endpoint registration, API version rules, ETag and page filters, and OpenAPI transformers (moved out of the shared service defaults, which updates [[adr|adr-bw-003-aspire-shared-service-defaults]]). Depends on Core.
 - **Security module:** Holds identity extensions and On-Behalf-Of token exchange support. Depends on Core.
 - **AI module:** Holds agent helpers, governance, ingestion, privacy middleware, Presidio integration, search, and skills. Depends on Core and Security.
 - **EventBus module:** Holds dispatch, idempotency, Avro message deserialization, topic route logic, and envelope metadata helpers. Depends on Core and the shared contracts package.
-- **Data module:** Holds relational database helpers, transaction behaviors, mappers, repositories, and specifications. Depends on Core.
+- **Data module:** Holds relational database helpers, optimistic concurrency exception handling (`ConcurrencyExceptionHandler`), transaction behaviors, mappers, repositories, and specifications. Depends on Core.
 - **HTTP module:** Holds gRPC client registration, gRPC health checks (moved out of the shared service defaults, which updates [[adr|adr-bw-003-aspire-shared-service-defaults]]), and gRPC exception interceptors. Depends on Core.
 
 ### Consequences

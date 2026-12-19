@@ -11,7 +11,7 @@ badges:
 
 ## When to Use and Blast Radius
 
-Use this guide when an Azure Monitor alert fires or latency degrades. It also helps correlate traces and logs across **API Gateway**, backend services, **Message Broker** consumers, and AI pipelines. Every command in this runbook runs in read-only mode and is safe against `Production`.
+Use this guide when an Azure Monitor alert fires or latency degrades. It also helps correlate traces, browser Web Vitals, and logs across **API Gateway**, frontend surfaces, backend services, **Message Broker** consumers, and AI pipelines. Every command in this runbook runs in read-only mode and is safe against `Production`.
 
 ### Telemetry and Alert Surface
 
@@ -129,8 +129,15 @@ az monitor log-analytics query --workspace "${WORKSPACE_ID}" \
 <Accordion title="Alert: PostgreSQL or Redis Saturation">
 
 1. Check `cpu_percent` and `storage_percent` on `<POSTGRES_SERVER>` and `usedmemorypercentage` on `<REDIS_NAME>` with Step 4.
-2. Check for runaway batch jobs in **Quartz Dashboard** (`https://quartz-dashboard.<DOMAIN>/quartz`) or stuck sagas in **Finance Orchestrator**.
+2. Check for runaway batch jobs in **Quartz Dashboard** (internal-only in Azure publish mode. Use internal port-forwarding or environment-internal access to `/quartz`) or stuck sagas in **Finance Orchestrator**.
 3. Scale compute or storage SKUs temporarily, or pause non-critical batch ingestion until saturation drops.
+
+</Accordion>
+
+<Accordion title="Publish-Mode Application Insights and Browser Telemetry">
+
+- **Application Insights (`app-insights`):** Azure publish mode provisions a shared Application Insights instance backed by Log Analytics. It wires Azure Monitor OpenTelemetry to all 10 .NET and Azure Functions workloads, **API Gateway**, and **Quartz Dashboard**.
+- **Browser OpenTelemetry and Web Vitals:** Storefront, Commerce, and Backoffice initialize browser OpenTelemetry (`traceparent` propagation on `fetch`) and send Web Vitals RUM beacons to their Go `/api/vitals` handlers.
 
 </Accordion>
 

@@ -53,9 +53,7 @@
 		"@eventcatalog/core": "^5.25.0",
 		"@likec4/icons": "^1.46.5",
 		"likec4": "^1.62.0",
-		"semver": "^7.8.6",
-		"to": "^0.2.9",
-		"update": "^0.7.4"
+		"semver": "^7.8.6"
 	},
 	"devDependencies": {
 		"@eventcatalog/fitness": "^0.1.8",

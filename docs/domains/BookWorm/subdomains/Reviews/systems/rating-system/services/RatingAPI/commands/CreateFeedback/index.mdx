@@ -16,6 +16,10 @@ operation:
   statusCodes:
     - "200"
     - "400"
+    - "401"
+    - "403"
+    - "409"
+    - "412"
 sidebar:
   badge: "POST"
 ---
@@ -30,7 +34,7 @@ sidebar:
 | **Owner Service**                    | [[service\|rating-api]]                                                                                                                                                                  |
 | **Protocol and Format**              | HTTP `POST`, `application/json` request and response                                                                                                                                     |
 | **Gateway Endpoint**                 | `POST /rating/api/v1/feedbacks` (service path `/api/v1/feedbacks`)                                                                                                                       |
-| **Authentication and Authorization** | None enforced (optional Microsoft Entra ID JWT partitions per-user rate limits when present)                                                                                             |
+| **Authentication and Authorization** | Microsoft Entra ID JWT — `rating_write` scope required (`Write` policy)                                                                                                                  |
 | **Idempotency and Concurrency**      | Not idempotent. Uses Cosmos DB ETag optimistic concurrency on persistence.                                                                                                               |
 | **Rate Limit and Cache**             | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`). Invalidates feedback list and empty summary caches. |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                                                                               |
@@ -39,10 +43,10 @@ sidebar:
 
 ### Request Headers
 
-| Name            | Type     | Required | Constraints             | Description                                                  |
-| :-------------- | :------- | :------- | :---------------------- | :----------------------------------------------------------- |
-| `Content-Type`  | `string` | Yes      | `application/json`      | JSON request media type                                      |
-| `Authorization` | `string` | No       | `Bearer <access-token>` | Optional Entra ID JWT used to partition per-user rate limits |
+| Name            | Type     | Required | Constraints             | Description                                |
+| :-------------- | :------- | :------- | :---------------------- | :----------------------------------------- |
+| `Content-Type`  | `string` | Yes      | `application/json`      | JSON request media type                    |
+| `Authorization` | `string` | Yes      | `Bearer <access-token>` | Entra ID JWT with the `rating_write` scope |
 
 ### Request Body (`application/json`)
 
@@ -73,7 +77,10 @@ sidebar:
 | Status or Code              | Condition                                                                                                                        | Client Recovery Action                                                |
 | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------- |
 | `400 Bad Request`           | Empty `bookId`, empty or `>50`-char `firstName` or `lastName`, `>1000`-char `comment`, `rating` outside `0`-`5`, or invalid JSON | Fix the invalid fields and submit again                               |
-| `409 Conflict`              | Cosmos DB conflict or concurrency exception                                                                                      | Refresh state or check whether feedback already exists before a retry |
+| `401 Unauthorized`          | Missing, expired, or invalid Microsoft Entra ID bearer token                                                                     | Get a fresh Entra ID access token and retry                           |
+| `403 Forbidden`             | Caller lacks the `rating_write` scope                                                                                            | Request the `rating_write` scope before you retry                     |
+| `409 Conflict`              | Duplicate feedback document conflict in Cosmos DB                                                                                | Refresh state or check whether feedback already exists before a retry |
+| `412 Precondition Failed`   | Cosmos DB ETag optimistic concurrency mismatch (`ProblemDetails`)                                                                | Refresh feedback state and retry if appropriate                       |
 | `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                                        | Wait for the `Retry-After` interval before a retry                    |
 | `500 Internal Server Error` | Unexpected Cosmos DB, Kafka, or server failure (`traceId` included)                                                              | Retry with exponential backoff. Inspect service logs with `traceId`.  |
 

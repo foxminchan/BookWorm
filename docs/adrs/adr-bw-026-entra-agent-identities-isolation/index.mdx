@@ -65,7 +65,7 @@ AI agents in [[domain|bookworm]] run downstream calls across [[service|chat-api]
 
 ## Decision and Consequences
 
-**Chosen Option:** Provision an Entra Agent Identity Blueprint with `BookWorm Chat Agent` and `BookWorm Rating Agent` registrations in Azure publish mode. Bind each registration through a Federated Identity Credential that trusts the parent Entra ID service principal. [[service|chat-api]] and [[service|rating-api]] attach the resolved agent identity during outbound OBO token exchange to [[service|mcp-server]] and A2A targets. Local run mode omits agent identity overrides and falls back to standard user OBO with the local developer certificate credential.
+**Chosen Option:** Provision an Entra Agent Identity Blueprint with `BookWorm Chat Agent` and `BookWorm Rating Agent` in Azure publish mode. Native Aspire `AddEntraIdApplication` and Microsoft Graph provisioning replace custom Bicep templates. Bind each registration through a Federated Identity Credential that trusts the parent Entra ID service principal. [[service|chat-api]] and [[service|rating-api]] attach the resolved agent identity during outbound OBO token exchange to [[service|mcp-server]] and A2A targets. Local run mode omits agent identity overrides and falls back to standard user OBO with the local developer certificate credential.
 
 - **Positive:** Downstream services ([[service|mcp-server]] and [[service|rating-api]]) check standard JWT bearer tokens and preserve distinct agent and user delegation boundaries.
 - **Positive:** Services do not store or rotate client secrets for agent OBO token exchange in Azure.

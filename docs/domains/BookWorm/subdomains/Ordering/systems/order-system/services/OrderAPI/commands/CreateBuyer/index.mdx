@@ -53,10 +53,10 @@ sidebar:
 
 ### Success Response (`201 Created`)
 
-| Name              | Type              | Required | Constraints                             | Description                          |
-| :---------------- | :---------------- | :------- | :-------------------------------------- | :----------------------------------- |
-| `Location` header | `string`          | Yes      | Relative path `/api/v1/buyers/{id}`     | URI to get the created buyer profile |
-| Root body         | `string` (`uuid`) | Yes      | Matches caller's `NameIdentifier` claim | Newly created buyer identifier       |
+| Name              | Type              | Required | Constraints                                   | Description                          |
+| :---------------- | :---------------- | :------- | :-------------------------------------------- | :----------------------------------- |
+| `Location` header | `string`          | Yes      | Relative path `/api/v1/buyers/me?id={result}` | URI to get the created buyer profile |
+| Root body         | `string` (`uuid`) | Yes      | Matches caller's `NameIdentifier` claim       | Newly created buyer identifier       |
 
 ## Behavior & Side Effects
 

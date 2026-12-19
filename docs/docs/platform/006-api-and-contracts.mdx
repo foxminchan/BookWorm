@@ -37,20 +37,22 @@ This index lists all synchronous HTTP `v1`, gRPC, AG-UI, Model Context Protocol 
 
 ### Global API and Error Conventions
 
-- **Single public ingress:** External browser and API traffic enters through the YARP API Gateway, which removes `/{service}` prefixes before it forwards requests.
+- **Single public ingress:** External browser and API traffic enters through the YARP API Gateway, which strips `/{service}` prefixes before it forwards requests.
 - **API versions:** REST services use URL-segment and header versions (`V1` at `/api/v1/...`).
 - **Rate limits:** A global chained limiter allows 100 concurrent requests plus 30 requests per minute per IP or Host. A per-user token bucket allows a 30-token burst, adds 20 tokens every 10s, and has a queue limit of 5.
 - **Standard error format:** HTTP services return RFC 9457 Problem Details JSON (`application/problem+json`).
 
-| Status                  | Meaning                           | Typical cause                                                                       | Client recovery                                      |
-| :---------------------- | :-------------------------------- | :---------------------------------------------------------------------------------- | :--------------------------------------------------- |
-| `400 Bad Request`       | Validation or domain-rule failure | Payload validation error, missing request ID header, or invalid Order transition    | Fix payload or preconditions. Do not retry unchanged |
-| `401 Unauthorized`      | Authentication failed             | Missing, expired, or invalid Microsoft Entra ID JWT                                 | Re-authenticate and retry                            |
-| `403 Forbidden`         | Authorization denied              | Token lacks required Entra ID role or scope                                         | Request token with required role and scopes          |
-| `404 Not Found`         | Missing or out-of-scope resource  | Entity does not exist or belongs to another customer                                | Check resource ID and ownership                      |
-| `409 Conflict`          | Concurrency or duplicate request  | Duplicate request ID (1-hour Redis window), lock contention, or duplicate feedback  | Query current state before you send a new request    |
-| `429 Too Many Requests` | Rate limit hit                    | Global or per-user rate limit hit (`Retry-After` header included)                   | Back off for `Retry-After` seconds and retry         |
-| `500, 502, or 503`      | Server or upstream failure        | Unhandled error or unavailable downstream dependency (such as fail-closed Presidio) | Retry idempotent requests with exponential backoff   |
+| Status                     | Meaning                           | Typical cause                                                                                        | Client recovery                                      |
+| :------------------------- | :-------------------------------- | :--------------------------------------------------------------------------------------------------- | :--------------------------------------------------- |
+| `400 Bad Request`          | Validation or domain-rule failure | Payload validation error, missing request ID header, or invalid Order transition                     | Fix payload or preconditions. Do not retry unchanged |
+| `401 Unauthorized`         | Authentication failed             | Missing, expired, or invalid Microsoft Entra ID JWT                                                  | Re-authenticate and retry                            |
+| `403 Forbidden`            | Authorization denied              | Token lacks required Entra ID role or scope                                                          | Request token with required role and scopes          |
+| `404 Not Found`            | Missing or out-of-scope resource  | Entity does not exist or belongs to another customer                                                 | Check resource ID and ownership                      |
+| `409 Conflict`             | Concurrency or duplicate request  | Duplicate request ID (1-hour Redis window), lock contention, unavailable book, or duplicate feedback | Query current state before you send a new request    |
+| `412 Precondition Failed`  | Optimistic concurrency mismatch   | Stale `ETag` or row version on Catalog, Ordering, or Rating updates                                  | Reload the latest entity and `ETag` before retry     |
+| `422 Unprocessable Entity` | Domain rule violation             | Empty-basket checkout or invalid terminal Order status transition                                    | Fix the business precondition before retrying        |
+| `429 Too Many Requests`    | Rate limit hit                    | Global or per-user rate limit hit (`Retry-After` header included)                                    | Back off for `Retry-After` seconds and retry         |
+| `500, 502, or 503`         | Server or upstream failure        | Unhandled error or unavailable downstream dependency (such as fail-closed Presidio)                  | Retry idempotent requests with exponential backoff   |
 
 ### Synchronous gRPC, MCP, and A2A Contracts
 
@@ -63,7 +65,7 @@ This index lists all synchronous HTTP `v1`, gRPC, AG-UI, Model Context Protocol 
 
 ### Asynchronous Kafka and Wolverine Contracts
 
-Topics follow `bookworm.{env}.{owner}.{topic}` (exception: `scheduler.process-vector-batch`). Messages use centralized `BookWorm.Contracts` Avro records with Confluent Avro wire format (`application/avro`) and Schema Registry (`TopicNameStrategy`: `{topic}-value`), native Kafka headers (`message-type`, `traceparent`, `request-id`, `x-user-id`, `userid`), retry cooldowns (`50ms`, `250ms`, `1s` with jitter), and per-service native dead-letter queues.
+Topics follow `bookworm.{env}.{owner}.{topic}` (exception: `scheduler.process-vector-batch`). Messages use centralized `BookWorm.Contracts` Avro records with Confluent Avro wire format (`application/avro`) and Schema Registry (`TopicNameStrategy`: `{topic}-value`), native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`, `userid`), retry cooldowns (`50ms`, `250ms`, `1s` with jitter), and per-service native dead-letter queues.
 
 | Message                                                 | Type    | Kafka topic                                                                    | Producer                         | Consumer(s)                                            |
 | :------------------------------------------------------ | :------ | :----------------------------------------------------------------------------- | :------------------------------- | :----------------------------------------------------- |
@@ -98,14 +100,14 @@ Topics follow `bookworm.{env}.{owner}.{topic}` (exception: `scheduler.process-ve
 - **Conversational:** [[agent|book-agent]], [[agent|book-catalog-researcher]], [[agent|book-recommendation-researcher]], [[agent|qa-agent]]
 - **Reviews:** [[agent|rating-agent]]
 
-#### Data Containers (11)
+#### Data Containers (13)
 
 - **Catalog:** [[container|catalog-database]] (PostgreSQL), [[container|catalog-cache]] (Redis), [[container|catalog-vector]] (Qdrant), [[container|catalog-blob]] (Azure Blob)
 - **Shopping:** [[container|basket-database]] (Redis)
-- **Ordering:** [[container|order-database]] (PostgreSQL + Marten), [[container|order-cache]] (Redis)
+- **Ordering:** [[container|order-database]] (PostgreSQL + Marten), [[container|order-cache]] (Redis), [[container|finance-taskhub]] (Azure Durable Task Scheduler)
 - **Reviews:** [[container|rating-database]] (Azure Cosmos DB), [[container|rating-cache]] (Redis)
 - **Conversational:** [[container|chat-session-blob]] (Azure Blob)
-- **Platform:** [[container|scheduler-database]] (PostgreSQL — see also [[doc|platform/005-quartz-schema]])
+- **Platform:** [[container|scheduler-database]] (PostgreSQL — see also [[doc|platform/005-quartz-schema]]), [[container|notification-cache]] (Redis)
 
 #### Domain Entities (10)
 

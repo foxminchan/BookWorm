@@ -68,7 +68,7 @@ x-scope: "Asynchronous messaging and integration contracts"
 **Chosen Option:** Standardize all asynchronous Kafka integration contracts in one canonical contracts package. Serialize payloads with Confluent Avro (`application/avro`) governed by Confluent Schema Registry.
 
 - **Wire Format and Governance:** Producers and consumers use Confluent Avro binary serialization with 5-byte wire frames (`0x00` and a 4-byte Schema ID). Confluent Schema Registry governs schemas under the `TopicName` (`{topic}-value`) subject name strategy.
-- **Headers and Metadata:** Services transport route and correlation metadata in native Kafka headers (`message-type`, `traceparent`, `request-id`, `source-id`, `user-id`) instead of CloudEvents JSON envelopes.
+- **Headers and Metadata:** Services transport route and correlation metadata in native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`, `userid`) instead of CloudEvents JSON envelopes.
 - **Schema Registration Boundary:** Teams can use automatic schema registration only in Development environments. Stage and production environments require explicit governed schema registration before deployment.
 - **Scope Boundary:** Only the eight Kafka services ([[service|catalog-api]], [[service|basket-api]], [[service|order-api]], [[service|rating-api]], [[service|notification-api]], [[service|scheduler-service]], [[service|order-orchestration]], and [[service|catalog-ingestion]]) wire Schema Registry dependencies. Services without Kafka channels (such as [[service|chat-api]] and [[service|mcp-server]]) must not reference Schema Registry.
 - **Positive:** Removes duplicated per-service contract files, reduces message payloads, and blocks incompatible schema changes at the broker boundary.

@@ -43,7 +43,7 @@ model {
     }
 
     mcp = system 'MCP Tools' {
-      description 'Shared read-only MCP server for Catalog and Rating data, reusable prompts, and Agent Skills.'
+      description 'Shared read-only MCP server for Catalog data, reusable book and rating prompts, and Agent Skills.'
     }
 
     chat -> mcp 'retrieves Catalog data and Agent Skills through MCP' {
@@ -59,7 +59,7 @@ model {
     }
 
     chat -> rating 'discovers and calls Rating agents' {
-      technology 'A2A'
+      technology 'A2A gRPC'
     }
 
     rating -> mcp 'retrieves book data, reusable analysis prompts, and review-analysis skill' {
@@ -67,11 +67,11 @@ model {
     }
 
     chat -> idp.oauthApi 'validates tokens for protected agent-to-agent endpoints' {
-      technology 'OAuth 2.0 token introspection'
+      technology 'Entra ID JWT validation'
     }
 
     mcp -> idp.oauthApi 'authenticates and authorizes MCP requests' {
-      technology 'OAuth 2.0 token introspection'
+      technology 'Entra ID JWT validation'
     }
   }
 

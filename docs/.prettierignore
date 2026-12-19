@@ -4,9 +4,6 @@ dist
 build
 .astro
 bun.lock
-# mermaid-formatter strips indentation from treeView-beta diagrams
-docs/frontend/mermaids/monorepo-layout.mmd
-docs/frontend/mermaids/app-folder-structure.mmd
 
 # mermaid-formatter rewrites <--> and -.-> into invalid Mermaid syntax (and changes sequence diagrams)
 docs/arc42/03-context-and-scope/mermaids/03-context-and-scope-diagram-1.mmd

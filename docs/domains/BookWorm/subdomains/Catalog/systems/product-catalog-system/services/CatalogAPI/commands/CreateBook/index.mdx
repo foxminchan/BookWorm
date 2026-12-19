@@ -16,6 +16,8 @@ operation:
   statusCodes:
     - "201"
     - "400"
+    - "412"
+    - "422"
 sidebar:
   badge: "POST"
 ---
@@ -30,7 +32,7 @@ sidebar:
 | **Owner Service**                    | [[service\|catalog-api]]                                                                                                                |
 | **Protocol and Format**              | HTTP `POST`, `multipart/form-data` request, JSON string response                                                                        |
 | **Gateway Endpoint**                 | `POST /catalog/api/v1/books` (service path `/api/v1/books`)                                                                             |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)            |
+| **Authentication and Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                             |
 | **Idempotency and Concurrency**      | Not idempotent. The endpoint does not require or enforce a `request-id` header.                                                         |
 | **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates book list and search cache. |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                              |
@@ -59,13 +61,9 @@ sidebar:
 
 ## Behavior and Side Effects
 
-- **Transactional persistence:** [[service|catalog-api]] saves the [[entity|book]] with initial status `InStock`, `averageRating = 0.0`, `totalReviews = 0`, and `isDeleted = false`.
+- **Transactional persistence and image upload:** [[service|catalog-api]] saves the [[entity|book]] with initial status `InStock`, `averageRating = 0.0`, `totalReviews = 0`, and `isDeleted = false`. The pre-processor uploads any attached cover image to Azure Blob Storage and cleans up the orphaned blob if database persistence fails.
 - **Cache invalidation:** [[service|catalog-api]] invalidates cached book lists (`books:list`) and search results (`books:search`).
 - **Vector index queue:** Database triggers add the new book ID to the queue for asynchronous vector refresh by [[service|catalog-ingestion]] (every 5 minutes through [[channel|scheduler.process-vector-batch]]).
-
-:::warning
-**Known runtime behavior:** A response-type mismatch affects the mediator pre-process pipeline for this command. As a result, the cover image upload step does not run automatically during book creation. Upload or update cover images through [[command|UpdateBook]] until engineers align the pipeline registration.
-:::
 
 ## Error Responses
 
@@ -73,7 +71,9 @@ sidebar:
 | :-------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------- |
 | `400 Bad Request`           | Validation failure (absent required fields, `price <= 0`, `priceSale <= 0` or `> price`, length exceeded, invalid image size, type, or extension) or invalid multipart payload | Fix invalid form fields or file upload. Do not retry unchanged input.    |
 | `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                                                                                                      | Get a valid Entra ID access token and retry.                             |
-| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write`                                                                                | Request the required Entra ID app role and scopes.                       |
+| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks the `catalog_write` scope                                                                                                | Request the required Entra ID app role and scope.                        |
+| `412 Precondition Failed`   | Optimistic concurrency conflict on persistence (`ProblemDetails`)                                                                                                              | Refresh state and retry if appropriate.                                  |
+| `422 Unprocessable Entity`  | Domain rule violation (`ProblemDetails`)                                                                                                                                       | Fix the domain constraint violation before retrying.                     |
 | `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                                                                                      | Wait for the `Retry-After` interval before a retry.                      |
 | `500 Internal Server Error` | Foreign-key violation (non-existent `categoryId`, `publisherId`, or `authorIds`), blob upload failure, or unhandled server error (`traceId` included)                          | Check that referenced IDs exist and inspect service logs with `traceId`. |
 

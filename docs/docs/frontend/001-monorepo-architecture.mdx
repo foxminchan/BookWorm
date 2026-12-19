@@ -14,7 +14,7 @@ badges:
 
 ## Purpose and scope
 
-This reference defines the structural dependency model for BookWorm's three web surfaces: **Storefront**, **Commerce**, and **Backoffice**, and their shared platform libraries. It sets strict one-way dependency tiers so domain UI, transport contracts, and configuration presets remain reusable without circular coupling.
+This reference defines the structural dependency model for BookWorm's three web surfaces: [[service|storefront-app]], [[service|commerce-app]], and [[service|backoffice-app]], and their shared platform libraries. It sets strict one-way dependency tiers so domain UI, transport contracts, and configuration presets remain reusable without circular coupling.
 
 ## Workspace Tier Hierarchy
 
@@ -35,12 +35,12 @@ The visual below shows how dependencies flow strictly downward from deployable w
 
 ## Patterns and boundaries
 
-| Concern or surface   | Architectural Approach                                                                          | Responsibility Boundary                                          | Key Trade-off                                                                      |
-| :------------------- | :---------------------------------------------------------------------------------------------- | :--------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
-| **Application Tier** | Independent deployable web surfaces (**Storefront**, **Commerce**, **Backoffice**)              | Owns route entrypoints, surface layouts, and feature composition | Separate deployments require explicit shared shell contracts for visual continuity |
-| **Domain Tier**      | Shared UI system, customer shell, transport clients, query factories, auth, SEO, and validation | Owns reusable business-aligned UI and typed service integration  | Changes to shared customer shell trigger rebuilds across both customer surfaces    |
-| **Foundation Tier**  | Pure domain types, environment schemas, telemetry initialization, and stateless utilities       | Owns cross-cutting primitives with zero UI or framework coupling | Must remain free of React, route, or domain-specific business logic                |
-| **Config Tier**      | Standardized lint, type-check, test harness, and build presets                                  | Owns engineering standards and quality gate definitions          | Centralized presets enforce uniformity, but they require coordinated upgrades      |
+| Concern or surface   | Architectural Approach                                                                                                                                       | Responsibility Boundary                                                             | Key Trade-off                                                                      |
+| :------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| **Application Tier** | Independent deployable web surfaces ([[service\|storefront-app]], [[service\|commerce-app]], [[service\|backoffice-app]]) plus Go route handlers and proxies | Owns route entrypoints, surface layouts, Go probes/exports, and feature composition | Separate deployments require explicit shared shell contracts for visual continuity |
+| **Domain Tier**      | Shared UI system, customer shell, OpenAPI-generated transport clients, query factories, auth, SEO, and validation                                            | Owns reusable business-aligned UI and typed service integration                     | Changes to shared customer shell trigger rebuilds across both customer surfaces    |
+| **Foundation Tier**  | Pure domain types, environment schemas, telemetry initialization, and stateless utilities                                                                    | Owns cross-cutting primitives with zero UI or framework coupling                    | Must remain free of React, route, or domain-specific business logic                |
+| **Config Tier**      | Standardized lint, type-check, test harness, and build presets                                                                                               | Owns engineering standards and quality gate definitions                             | Centralized presets enforce uniformity, but they require coordinated upgrades      |
 
 <Accordion title="Surface Ownership Breakdown">
 

@@ -54,7 +54,7 @@ Each BookWorm bounded context owns its authoritative store, isolated behind serv
 ### Kafka Message Conventions
 
 - **Transport:** Wolverine with Kafka transport (`Dekaf.Aspire.Hosting`) and Confluent Avro format (`application/avro`) backed by Confluent Schema Registry (`TopicNameStrategy` -> `{topic}-value`, auto-registration enabled in `Development` only).
-- **Envelope headers:** Wolverine passes `message-type`, `traceparent`, `request-id`, `x-user-id`, and `userid` as native Kafka headers.
+- **Envelope headers:** Wolverine passes `message-type`, `traceparent`, `requestid`, `x-user-id`, and `userid` as native Kafka headers.
 - **Default topic names:** `bookworm.{env}.{owner-service}.{topic-name}` (exception: `scheduler.process-vector-batch` has no prefix).
 - **Dead-letter queues:** One native dead-letter queue per service (`bookworm.{env}.{service}.dead-letter-queue`).
 - **Retry policy:** Cooldowns of `50ms`, `250ms`, and `1s` with full jitter before routes send to the native dead-letter queue.

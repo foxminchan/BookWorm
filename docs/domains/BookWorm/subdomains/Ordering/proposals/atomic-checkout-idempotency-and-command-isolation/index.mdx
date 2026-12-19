@@ -62,15 +62,15 @@ badges:
 Three coupled reliability gaps affect the checkout path across [[domain|ordering]], [[domain|shopping]], and [[domain|platform]]:
 
 - **Non-atomic duplicate guard:** As tracked in Risk **R-01** and **TD-01**, the duplicate-request guard in [[service|order-api]] is separate from order persistence. A crash or concurrent retry after key creation can leave an unclear checkout outcome.
-- **Empty-basket checkout acceptance:** As tracked in **TD-10**, [[query|GetBasketGrpc]] returns an empty basket instead of a not-found error. So [[command|CreateOrder]] can save an order with zero line items.
-- **Shared placement command coupling:** [[service|order-orchestration]] sends [[command|PlaceOrderCommand]] to both [[service|basket-api]] and [[service|notification-api]]. When basket cleanup times out and retries, [[service|notification-api]] can send duplicate order placement emails.
+- **Empty-basket checkout acceptance (partially mitigated):** [[command|CreateOrder]] now rejects empty baskets with `422 Unprocessable Entity`, though [[query|GetBasketGrpc]] still returns an empty basket instead of a not-found error.
+- **Shared placement command coupling:** [[service|order-orchestration]] sends [[command|PlaceOrderCommand]] to both [[service|basket-api]] and [[service|notification-api]]. While both consumers now key their 24-hour Redis idempotency guard by `OrderId`, splitting the commands remains cleaner for independent retries and monitoring.
 
 ## Proposal
 
 Harden checkout boundaries across order creation, basket validation, and saga command routing:
 
 - Store checkout idempotency keys inside [[container|order-database]] in the same database transaction as [[command|CreateOrder]] persistence.
-- Reject empty item lists in [[command|CreateOrder]] with a `400 Bad Request` problem response before database writes occur.
+- Enforce explicit `NotFound` semantics on [[query|GetBasketGrpc]] alongside the `422 Unprocessable Entity` empty-basket guard in [[command|CreateOrder]].
 - Split [[command|PlaceOrderCommand]] into dedicated basket cleanup and placement email commands so retries target only the failed participant.
 - Add automated integration tests for concurrent duplicate checkouts, timeout-after-effect cases, and safe operator reconciliation.
 

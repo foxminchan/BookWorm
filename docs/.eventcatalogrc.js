@@ -1,7 +1,8 @@
 export default {
+	ignorePatterns: ["**/skills/**"],
 	overrides: [
 		{
-			files: ["*PresidioAPI*", "*SendGridAPI*"],
+			files: ["*PresidioAPI*"],
 			rules: {
 				"refs/file-exists": "off",
 			},

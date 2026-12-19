@@ -85,7 +85,7 @@ For [[query|SummarizeFeedback]], the summary workflow partitions customer review
 </Step>
 <Step title="Reduce and assess quality indicators">
 
-A reduce stage merges batch outputs into unified sentiment, common themes, strengths, weaknesses, and confidence-scored quality indicators. If confidence falls below threshold, the stage repeats reduction.
+A reduce stage merges batch outputs into unified sentiment, common themes, strengths, and weaknesses. Quality assessment then evaluates four binary criteria (`GroundsMetrics`, `BalancedCoverage`, `ClearLanguage`, `DominantNegativePattern`) plus a `Confidence` choice via `Microsoft-Decision-1` (`IDecisionClient`), repeating reduction if confidence falls below threshold.
 
 </Step>
 <Step title="Apply deterministic tier classification">
@@ -100,7 +100,7 @@ Deterministic service logic evaluates review count, average rating, and dominant
 - **Fail-Closed PII Redaction:** [[service|presidio-api]] (`AnalyzeText` and `AnonymizeText`) screens model inputs and outputs alongside regex PII patterns (`email`, `phone`, `credit_card`). This masks reviewer personal details before they reach the model or caller.
 - **Default-Deny and Write Protection:** High-priority governance rules (`block-write-operations`, `block-destructive-sql`) block all mutations and non-`SELECT` SQL patterns. They also cap `GetCustomerReviews` at `30/minute`.
 - **Dual Output Guardrails:** The service combines shared prompt and response guardrails with Rating-specific output checks across buffered and stream responses.
-- **Four-Stage Context Compaction:** The agent applies tool-result compaction (`> 20` messages), LLM summary compression (`> 3,000` tokens), window trim (`> 12` turns), and hard truncation (`> 24,000` tokens) to prevent context overflow on large review sets.
+- **Four-Stage Context Compaction:** The agent compacts tool results (`> 20` messages) and compresses LLM summaries (`> 3,000` tokens). It also trims windows (`> 12` turns) and truncates at `24,000` tokens to prevent overflow.
 
 <Admonition type="warning">
 	System instructions forbid Rating Agent from output of a final quality classification or from

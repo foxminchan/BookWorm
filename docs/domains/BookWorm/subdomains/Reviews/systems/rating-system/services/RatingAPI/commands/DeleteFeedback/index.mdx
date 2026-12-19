@@ -16,6 +16,7 @@ operation:
   statusCodes:
     - "204"
     - "404"
+    - "412"
 sidebar:
   badge: "DELETE"
 ---
@@ -30,7 +31,7 @@ sidebar:
 | **Owner Service**                    | [[service\|rating-api]]                                                                                                                                                         |
 | **Protocol and Format**              | HTTP `DELETE`, path parameter plus optional `bookId` query parameter, empty response (`204 No Content`)                                                                         |
 | **Gateway Endpoint**                 | `DELETE /rating/api/v1/feedbacks/{id}` (service path `/api/v1/feedbacks/{id}`)                                                                                                  |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `admin` policy (role `admin` and scopes `rating_read`, `rating_write`)                                                                                 |
+| **Authentication and Authorization** | Microsoft Entra ID JWT — `admin` policy (role `admin` and scope `rating_write`)                                                                                                 |
 | **Idempotency and Concurrency**      | Not idempotent across retries. Repeat calls return `404 Not Found`. Uses Cosmos DB ETag optimistic concurrency                                                                  |
 | **Rate Limit and Cache**             | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`). Clears feedback list and AI summary caches |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                                                                      |
@@ -57,20 +58,20 @@ An empty response body confirms that [[service|rating-api]] deleted the feedback
 - **Cache invalidation:** [[service|rating-api]] clears cached feedback list entries tagged for `bookId` and the cached AI rating summary for that book.
 
 :::note
-`404 Not Found` responses return `application/problem+json` (`ProblemDetails`) with `"detail": "The requested resource was not found."`, matching the OpenAPI metadata.
+`404 Not Found` responses return `application/json` with `{ "detail": "The requested resource was not found." }` instead of `application/problem+json`, diverging from the OpenAPI metadata.
 :::
 
 ## Error Responses
 
-| Status or Code              | Condition                                                                       | Client Recovery Action                                              |
-| :-------------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------------ |
-| `400 Bad Request`           | `id` path segment is not a valid UUID                                           | Send a valid feedback UUID in the path and retry                    |
-| `401 Unauthorized`          | Absent, expired, or invalid Entra ID bearer token                               | Get a valid Entra ID access token and retry                         |
-| `403 Forbidden`             | Valid token without the `admin` role or `rating_read` and `rating_write` scopes | Authenticate as a store administrator with the required scopes      |
-| `404 Not Found`             | No feedback record exists with the specified `id`                               | Refresh the moderation list. Do not retry unchanged                 |
-| `409 Conflict`              | Cosmos DB ETag concurrency conflict                                             | Get the feedback state again and retry if still present             |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                       | Wait for the `Retry-After` interval before a retry                  |
-| `500 Internal Server Error` | Unexpected Cosmos DB, Kafka, or server failure (`traceId` included)             | Retry with exponential backoff. Inspect service logs with `traceId` |
+| Status or Code              | Condition                                                           | Client Recovery Action                                              |
+| :-------------------------- | :------------------------------------------------------------------ | :------------------------------------------------------------------ |
+| `400 Bad Request`           | `id` path segment is not a valid UUID                               | Send a valid feedback UUID in the path and retry                    |
+| `401 Unauthorized`          | Absent, expired, or invalid Entra ID bearer token                   | Get a valid Entra ID access token and retry                         |
+| `403 Forbidden`             | Valid token without the `admin` role or `rating_write` scope        | Authenticate as a store administrator with the required scope       |
+| `404 Not Found`             | No feedback record exists with the specified `id`                   | Refresh the moderation list. Do not retry unchanged                 |
+| `412 Precondition Failed`   | Cosmos DB ETag optimistic concurrency conflict (`ProblemDetails`)   | Get the feedback state again and retry if still present             |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)           | Wait for the `Retry-After` interval before a retry                  |
+| `500 Internal Server Error` | Unexpected Cosmos DB, Kafka, or server failure (`traceId` included) | Retry with exponential backoff. Inspect service logs with `traceId` |
 
 ## Related Documentation
 

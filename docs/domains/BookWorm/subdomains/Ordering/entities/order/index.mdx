@@ -18,8 +18,8 @@ properties:
     description: Globally unique UUIDv7 identifier for the order.
   - name: buyerId
     type: UUID
-    required: false
-    description: Identifier of the Buyer who placed the order (nullable if the buyer profile is later deleted).
+    required: true
+    description: Identifier of the Buyer who placed the order (non-nullable, protected by ON DELETE RESTRICT).
     references: buyer
     referencesIdentifier: id
     relationType: placedBy
@@ -87,19 +87,19 @@ properties:
 
 <EntityPropertiesTable />
 
-| Attribute    | Business Rule or Constraint                                                                                                       | Sensitivity or Notes          |
-| :----------- | :-------------------------------------------------------------------------------------------------------------------------------- | :---------------------------- |
-| `buyerId`    | Links to [[entity\|buyer]]. Becomes null if [[service\|order-api]] hard-deletes the buyer profile so accepted orders stay intact. | Customer reference            |
-| `status`     | Starts as `New`. Transitions once to `Completed` or `Cancelled`.                                                                  | Authoritative lifecycle state |
-| `note`       | Optional free-text customer note, maximum 500 characters.                                                                         | Can contain user-entered PII  |
-| `totalPrice` | Calculated dynamically as the sum of `price * quantity` across `orderItems`. Not stored separately.                               | Derived monetary total        |
-| `isDeleted`  | Defaults to `false`. Hides the order and its items from standard queries when `true`.                                             | Independent of `status`       |
+| Attribute    | Business Rule or Constraint                                                                              | Sensitivity or Notes          |
+| :----------- | :------------------------------------------------------------------------------------------------------- | :---------------------------- |
+| `buyerId`    | Links to [[entity\|buyer]]. Non-nullable (`ON DELETE RESTRICT` blocks deleting a buyer who owns orders). | Customer reference            |
+| `status`     | Starts as `New`. Transitions once to `Completed` or `Cancelled`.                                         | Authoritative lifecycle state |
+| `note`       | Optional free-text customer note, maximum 500 characters.                                                | Can contain user-entered PII  |
+| `totalPrice` | Calculated dynamically as the sum of `price * quantity` across `orderItems`. Not stored separately.      | Derived monetary total        |
+| `isDeleted`  | Defaults to `false`. Hides the order and its items from standard queries when `true`.                    | Independent of `status`       |
 
 ## Domain Invariants & Lifecycle
 
-- **Single terminal transition:** Every new order starts in `New`. Only `New` orders can transition to `Completed` or `Cancelled`. Repeated identical transitions are idempotent, and [[service|order-api]] rejects cross-transitions (`Completed` ↔ `Cancelled`).
+- **Single terminal transition:** Every new order starts in `New`. Only `New` orders can transition to `Completed` or `Cancelled`. [[service|order-api]] rejects repeated identical transitions and cross-transitions (`Completed` ↔ `Cancelled`) — returning `422 Unprocessable Entity` for customer cancel attempts and `404 Not Found` for admin transitions because queries filter by `Status.New`.
 - **Price snapshot isolation:** [[service|order-api]] locks line-item prices from [[domain|catalog]] at checkout so future catalog price changes never change accepted orders.
-- **Soft-delete and business status:** If [[service|order-api]] soft-deletes an order (for example, when basket cleanup fails), it hides the order from standard queries and does not change its `status`.
+- **Soft-delete and business status:** If [[service|order-api]] soft-deletes an order (for example, on basket cleanup failure), it hides the order from queries without changing `status`.
 - **Saga separation:** Post-checkout orchestration progress in [[service|order-orchestration]] and email delivery in [[service|notification-api]] never directly change an order's business `status`.
 
 :::warning

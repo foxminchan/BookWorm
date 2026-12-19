@@ -14,7 +14,7 @@ badges:
 
 ## Purpose and scope
 
-This reference defines BookWorm's accessibility architecture across **Storefront**, **Commerce**, and **Backoffice**, with **WCAG 2.1 Level AA** as the target. Automated scanners detect only a fraction of real-world barriers, particularly around keyboard focus management and live AI responses. BookWorm enforces a four-layer defense from author time through runtime assistive-technology behavior.
+This reference defines BookWorm's accessibility architecture across [[service|storefront-app]], [[service|commerce-app]], and [[service|backoffice-app]], with **WCAG 2.1 Level AA** as the target. Automated scanners detect only a fraction of real-world barriers, particularly around keyboard focus management and live AI responses. BookWorm enforces a four-layer defense from author time through runtime assistive-technology behavior.
 
 ## Four-Layer Accessibility Defense
 
@@ -38,12 +38,12 @@ The visual below shows how static lint checks, browser audits, keyboard focus ma
 
 ## Patterns and boundaries
 
-| Concern or surface                      | Architectural Approach                                                               | Responsibility Boundary                                                               | Key Trade-off                                                                           |
-| :-------------------------------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------- |
-| **Layer 1: Primitives and static lint** | Headless accessible UI primitives paired with zero-warning static accessibility lint | Shared UI and lint config enforce baseline ARIA and semantic rules at author time.    | Cannot detect runtime contrast, focus traps, or screen-reader pace                      |
-| **Layer 2: Browser audits**             | Automated `axe-core` contrast and landmark checks inside end-to-end browser suites   | **Storefront** suite checks customer discovery and **Commerce** checkout journeys.    | Requires an active browser stack. **Backoffice** relies on static lint and unit queries |
-| **Layer 3: Keyboard and focus**         | Skip links, logical tab order, focus traps, and `Escape` restoration                 | Shared UI primitives handle focus mechanics. Feature slices check page-level tab flow | Requires manual keyboard checks on complex custom layouts                               |
-| **Layer 4: Live announcements**         | `aria-live` regions and generative accessibility adapters for AI streams             | Feature slices own status regions. **Storefront** AI integration owns stream pace.    | Adds an integration surface tied to conversational UI events                            |
+| Concern or surface                      | Architectural Approach                                                               | Responsibility Boundary                                                                                                               | Key Trade-off                                                           |
+| :-------------------------------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------- |
+| **Layer 1: Primitives and static lint** | Headless accessible UI primitives paired with zero-warning static accessibility lint | Shared UI and lint config enforce baseline ARIA and semantic rules at author time.                                                    | Cannot detect runtime contrast, focus traps, or screen-reader pace      |
+| **Layer 2: Browser audits**             | Automated `axe-core` contrast and landmark checks inside end-to-end browser suites   | [[service\|storefront-app]], [[service\|commerce-app]], and [[service\|backoffice-app]] E2E suites all run browser `axe-core` audits. | Requires an active browser stack alongside static lint and unit queries |
+| **Layer 3: Keyboard and focus**         | Skip links, logical tab order, focus traps, and `Escape` restoration                 | Shared UI primitives handle focus mechanics. Feature slices check page-level tab flow                                                 | Requires manual keyboard checks on complex custom layouts               |
+| **Layer 4: Live announcements**         | `aria-live` regions and generative accessibility adapters for AI streams             | Feature slices own status regions. **Storefront** AI integration owns stream pace.                                                    | Adds an integration surface tied to conversational UI events            |
 
 <Accordion title="Barrier Reports and Security Boundary">
 

@@ -9,7 +9,7 @@ badges:
     textColor: green
 ---
 
-BookWorm stores all asynchronous Kafka integration contracts in one canonical contracts package (`[[adr|adr-bw-027-avro-schema-registry-centralized-contracts]]`). Services must never duplicate event or command contract classes inside service projects.
+BookWorm stores all asynchronous Kafka integration contracts in one canonical contracts package ([[adr|adr-bw-027-avro-schema-registry-centralized-contracts]]). Services must never duplicate event or command contract classes inside service projects.
 
 <Admonition type="info" title="Scope Boundary">
 	Only the eight Kafka-connected services reference the canonical contracts package and Confluent
@@ -36,7 +36,7 @@ Export or update the `.avsc` schema file alongside the contract definition. Upda
 
 </Step>
 
-<Step title="Verify Schema Registry subject compatibility">
+<Step title="Check Schema Registry subject compatibility">
 
 Run compatibility checks against Confluent Schema Registry before you merge changes to `main`. Every Kafka topic uses the `TopicName` (`{topic}-value`) subject name strategy.
 
@@ -47,11 +47,11 @@ Run compatibility checks against Confluent Schema Registry before you merge chan
 
 BookWorm isolates Confluent Schema Registry dependencies by test layer so fast local suites stay container-free:
 
-| Test Layer            | Schema Registry Mode               | Purpose                                                                 |
-| :-------------------- | :--------------------------------- | :---------------------------------------------------------------------- |
-| **Unit Tests**        | Mocked deserializer boundary       | Verify handler logic, validation, and idempotency without network calls |
-| **Contract Tests**    | Mocked registry or offline schemas | Verify producer and consumer message compatibility with Pact            |
-| **Integration Tests** | Live Confluent Schema Registry     | Verify 5-byte wire frames, `{topic}-value` registration, and headers    |
+| Test Layer            | Schema Registry Mode               | Purpose                                                                                                              |
+| :-------------------- | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| **Unit Tests**        | Mocked deserializer boundary       | Check handler logic, validation, and idempotency without network calls                                               |
+| **Contract Tests**    | Mocked registry or offline schemas | Check producer and consumer message compatibility with Pact                                                          |
+| **Integration Tests** | Live Confluent Schema Registry     | Check 5-byte wire frames, `{topic}-value` registration, and headers (planned, no `.IntegrationTests` projects exist) |
 
 :::note
 In `Development`, Aspire starts Kafka and Confluent Schema Registry together with `AutoRegisterSchemas` enabled. In `Staging` and `Production`, follow [[doc|operational/009-schema-registry-governance-and-avro-evolution]] to register schemas before deployment.

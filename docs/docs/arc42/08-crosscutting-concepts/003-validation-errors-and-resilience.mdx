@@ -43,6 +43,7 @@ Validation, error processing, and resilience protect public and internal boundar
 | Missing resource                      | Return 404 unless availability concealment is an explicit policy                       |
 | State conflict or duplicate operation | Return 409 or the standard precondition response and preserve the existing state       |
 | Preconditions not met                 | Return 412 and direct the caller to refresh the authoritative version                  |
+| Domain rule violation                 | Return 422 with problem details when a domain rule or empty-basket validation fails    |
 | Capacity limit reached                | Return 429 with retry guidance                                                         |
 | Unexpected fault                      | Return 500 or 503 with correlation. Log full diagnostics only inside protected systems |
 

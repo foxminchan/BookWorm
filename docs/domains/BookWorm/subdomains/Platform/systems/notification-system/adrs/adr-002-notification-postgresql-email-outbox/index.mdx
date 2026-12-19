@@ -4,6 +4,8 @@ name: "ADR-002: Save email work in a PostgreSQL outbox before SMTP submission"
 version: 1.0.0
 summary: Notification owns durable email records in PostgreSQL and marks them sent after the sender succeeds, without claims of atomic or exactly-once provider delivery.
 status: superseded
+supersededBy:
+  - id: adr-001-notification-kafka-command-intake
 date: 2026-11-01
 owners:
   - platform-engineering-team
@@ -47,7 +49,7 @@ External email providers can fail or time out after Notification formats an emai
 - **No atomic guarantee across database and mail provider:** Database persistence and external mail submission are separate steps. The provider can accept an email while the response drops or the database update fails. In that case, the record stays unsent and a retry can cause duplicate delivery.
 - **Row counts do not equal unique customer emails:** Resends insert new rows through the shared sender wrapper. A failed resend leaves both rows unsent. Backlog counts therefore reflect database rows instead of distinct logical notifications. Monitoring must consider row age and outcomes alongside raw counts.
 - **Limited failure metadata:** The outbox table omits try counters, next-try schedules, failure categories, full provider responses, and per-message uniqueness rules. Operators must check for ambiguous outcomes before manual retries.
-- **Data sensitivity at rest:** Because Notification saves full rendered email content before delivery, database access controls, backup and recovery, and retention policies apply even to pending messages.
+- **Data sensitivity at rest:** Notification saves full rendered email content before delivery. Database access controls, backups, and retention policies therefore apply even to pending messages.
 - **Alternatives rejected:**
   - _Send without prior persistence:_ Rejected because crashes before or during submission would lose messages completely.
   - _Update a single row in place for every retry:_ Would avoid row growth, but requires changes to the shared sender wrapper and explicit retry-history storage.

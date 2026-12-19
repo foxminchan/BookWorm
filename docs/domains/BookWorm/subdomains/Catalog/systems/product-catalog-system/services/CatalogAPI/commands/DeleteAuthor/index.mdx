@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                    | [[service\|catalog-api]]                                                                                                                    |
 | **Protocol and Format**              | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                                                                       |
 | **Gateway Endpoint**                 | `DELETE /catalog/api/v1/authors/{id}` (service path `/api/v1/authors/{id}`)                                                                 |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)                |
+| **Authentication and Authorization** | Microsoft Entra ID JWT â€” `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                               |
 | **Idempotency and Concurrency**      | Not idempotent across retries. A repeat of a completed delete returns `404 Not Found`. The endpoint does not enforce a `request-id` header. |
 | **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates author and book cache.          |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                                  |
@@ -56,17 +56,17 @@ sidebar:
 | :-------------------------- | :---------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
 | `400 Bad Request`           | Author is still linked to one or more active books, or `{id}` is not a valid UUID                                       | Reassign or delete linked books first, or fix the UUID. Do not retry the unchanged request. |
 | `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                                               | Get a valid Entra ID access token and retry.                                                |
-| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write`                         | Request the required Entra ID app role and scopes.                                          |
+| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks the `catalog_write` scope                                         | Request the required Entra ID app role and scopes.                                          |
 | `404 Not Found`             | No author exists with the supplied `{id}`                                                                               | Check the UUID. Treat as already absent only if your workflow allows it.                    |
 | `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                               | Wait for the `Retry-After` interval before a retry.                                         |
 | `500 Internal Server Error` | Database restrict constraint failure (for example, soft-deleted book reference) or unhandled error (`traceId` included) | Inspect service logs with `traceId`.                                                        |
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Service overview, routes, and authorization policies.
-- [[entity|author]] — Author entity model.
-- [[command|CreateAuthor]] — Create a new author record.
-- [[command|UpdateAuthor]] — Rename an author.
+- [[service|catalog-api]] â€” Service overview, routes, and authorization policies.
+- [[entity|author]] â€” Author entity model.
+- [[command|CreateAuthor]] â€” Create a new author record.
+- [[command|UpdateAuthor]] â€” Rename an author.
 
 <NodeGraph />
 

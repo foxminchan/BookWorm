@@ -3,13 +3,13 @@ flowchart LR
 	apps["Application Workloads\n(API Gateway, Core Services, Frontends)"]
 	dash["Aspire Dashboard\n(Live Traces, Metrics, Logs)"]
 	law["Azure Log Analytics\n(Console & Platform Logs)"]
-	ai["Application Insights\n(AI & Agent Telemetry)"]
+	ai["Application Insights\n(APM, Traces, Exceptions & AI Telemetry)"]
 	alerts["Azure Monitor Alerts\n(5xx, Saturation, Throttling, DLQ)"]
 	sre["Azure SRE Agent\n(Automated Triage & Mitigation)"]
 
 	apps -->|"OTLP Telemetry"| dash
 	apps -->|"Stdout/Stderr & Revision Events"| law
-	apps -->|"AI & Privacy Telemetry"| ai
+	apps -->|"Azure Monitor OTel & AI Telemetry"| ai
 	law -->|"KQL Alert Rules"| alerts
 	ai -->|"Failure & Latency Alerts"| alerts
 	alerts -->|"Trigger Investigation"| sre

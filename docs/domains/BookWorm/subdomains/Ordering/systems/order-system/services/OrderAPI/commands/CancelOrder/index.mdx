@@ -16,6 +16,7 @@ operation:
   statusCodes:
     - "200"
     - "404"
+    - "422"
 sidebar:
   badge: "PATCH"
 ---
@@ -63,22 +64,23 @@ This endpoint accepts no request body.
 ## Behavior & Side Effects
 
 - **Access scoping:** Administrators can target any `New` order. Customers can only target orders that match their authenticated buyer ID.
-- **State transition:** Transitions `New` to `Cancelled`. Orders in `Cancelled` or `Completed` status cannot transition again. Admins receive `404 Not Found`, and customers who target their own non-`New` order receive `500 Internal Server Error`.
+- **State transition:** Transitions `New` to `Cancelled`. Orders in `Cancelled` or `Completed` status cannot transition again. Admins receive `404 Not Found`, and customers who target their own non-`New` order receive `422 Unprocessable Entity` (`ProblemDetails`).
 - **Event publishing:** Appends the cancellation event to the event store and publishes [[event|OrderStatusChangedToCancelIntegrationEvent]] through the transactional outbox to [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]] (partitioned by `OrderId`).
 - **Idempotency key lifecycle:** Claims the `Request-Id` key in Redis for 3600 seconds (`409 Conflict` on replay). Deletes the key if the operation fails with `5xx` so clients can retry.
 
 ## Error Responses
 
-| Status or Code              | Condition                                                                                                 | Client Recovery Action                                                              |
-| :-------------------------- | :-------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| `400 Bad Request`           | Missing or whitespace `Request-Id` header, or invalid user identifier claim                               | Send a non-empty `Request-Id` header and valid token claims. Do not retry unchanged |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                        | Get a fresh Entra ID access token and retry                                         |
-| `403 Forbidden`             | Caller lacks `customer` or `admin` role or `ordering_read` and `ordering_write` scopes                    | Request the required Entra ID role and scopes before you retry                      |
-| `404 Not Found`             | Order does not exist, is soft-deleted, belongs to another buyer, or (for `admin`) is not in `New` status  | Check the `orderId` and current order status. Do not retry unchanged                |
-| `409 Conflict`              | Duplicate `Request-Id` for this path within the 3600-second TTL                                           | Treat as a duplicate submission. Query order status before further action           |
-| `412 Precondition Failed`   | Concurrent update conflict on the order or event stream                                                   | Refresh order state and retry with a new `Request-Id` if still `New`                |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                 | Wait for the `Retry-After` interval before you retry                                |
-| `500 Internal Server Error` | Customer tried to cancel an owned order in `Cancelled` or `Completed` status, or unhandled server failure | Inspect the order's current status. Do not retry non-`New` transitions              |
+| Status or Code              | Condition                                                                                                | Client Recovery Action                                                              |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| `400 Bad Request`           | Missing or whitespace `Request-Id` header, or invalid user identifier claim                              | Send a non-empty `Request-Id` header and valid token claims. Do not retry unchanged |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                       | Get a fresh Entra ID access token and retry                                         |
+| `403 Forbidden`             | Caller lacks `customer` or `admin` role or `ordering_read` and `ordering_write` scopes                   | Request the required Entra ID role and scopes before you retry                      |
+| `404 Not Found`             | Order does not exist, is soft-deleted, belongs to another buyer, or (for `admin`) is not in `New` status | Check the `orderId` and current order status. Do not retry unchanged                |
+| `409 Conflict`              | Duplicate `Request-Id` for this path within the 3600-second TTL                                          | Treat as a duplicate submission. Query order status before further action           |
+| `412 Precondition Failed`   | Concurrent update conflict on the order or event stream                                                  | Refresh order state and retry with a new `Request-Id` if still `New`                |
+| `422 Unprocessable Entity`  | Customer tried to cancel an owned order in `Cancelled` or `Completed` status (`ProblemDetails`)          | Inspect the order's current status. Do not retry non-`New` transitions              |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                | Wait for the `Retry-After` interval before you retry                                |
+| `500 Internal Server Error` | Unhandled server or persistence failure (`traceId` included)                                             | Retry with exponential backoff. Inspect service logs with `traceId`                 |
 
 ## Related Documentation
 

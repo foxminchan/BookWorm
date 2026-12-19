@@ -33,7 +33,7 @@ model {
     description 'Provides shared notification capabilities.'
 
     notification = system 'Notification System' {
-      description 'Consumes order commands and owns email rendering, persistence, and delivery.'
+      description 'Consumes order commands and owns stateless email rendering and delivery with Redis 24h idempotency.'
     }
   }
 

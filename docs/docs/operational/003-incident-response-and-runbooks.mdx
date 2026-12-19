@@ -176,7 +176,7 @@ az containerapp show --name finance --resource-group "<RESOURCE_GROUP>" \
 
 **Symptoms:** Newly created or updated books do not appear in semantic search.
 
-1. Sign in to **Quartz Dashboard** (`https://quartz-dashboard.<DOMAIN>/quartz`) and check that the 5-minute vector batch job runs without misfires.
+1. Inspect **Quartz Dashboard** (internal-only in Azure publish mode. Access `/quartz` via internal port-forwarding). Check that the 5-minute vector batch job runs without misfires.
 2. Tail **Catalog Ingestion** logs:
 
 ```bash

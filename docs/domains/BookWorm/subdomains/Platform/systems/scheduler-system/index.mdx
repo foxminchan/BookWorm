@@ -14,6 +14,8 @@ services:
 flows:
   - id: product-ingestion
     version: 1.0.0
+proposals:
+  - id: event-driven-vector-indexing
 containers:
   - id: scheduler-database
     version: 1.0.0
@@ -52,7 +54,7 @@ badges:
 The Scheduler System coordinates scheduled background job schedules and operational trigger checks within the [[domain|platform]] domain. It serves **Administrators** who monitor and control job schedules while it triggers downstream maintenance work in [[system|product-catalog-system]] and [[system|notification-system]]. Domain business tables, direct search-index mutations, and credential or business payload storage in job metadata are out of scope.
 
 :::note
-A completed job run proves only that the Scheduler System sent the trigger. It does not prove that downstream business work succeeded. Operators must check target-side metrics (such as pending catalog vector updates) to confirm end-to-end completion.
+A completed job run proves only that the Scheduler System sent the trigger. It does not prove that downstream business work succeeded. Operators must check target-side metrics (such as pending catalog vector updates) to check end-to-end completion.
 :::
 
 ## Contained Capabilities

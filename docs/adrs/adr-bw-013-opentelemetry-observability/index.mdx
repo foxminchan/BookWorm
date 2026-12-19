@@ -48,7 +48,7 @@ Journeys in [[domain|bookworm]] cross microfrontends, gateways, APIs, background
 
 ## Decision and Consequences
 
-**Chosen Option:** Standardize on OpenTelemetry traces, metrics, and structured logs across all services and frontends. Services export telemetry to the Aspire Dashboard locally and to Azure Monitor and Log Analytics in cloud environments. Services apply PII redaction and environment-tuned sample rates. Health probes show process and dependency readiness only, never business-workflow completion.
+**Chosen Option:** Standardize on OpenTelemetry traces, metrics, and structured logs across all services and frontends (including browser Web OTel `traceparent` propagation and Web Vitals beacons). Services, API Gateway, and Quartz Dashboard export telemetry to the Aspire Dashboard locally. In cloud environments, they export to Azure Application Insights (`UseAzureMonitor`) and Log Analytics with PII redaction and tuned sample rates. Health probes show process and dependency readiness only, never business-workflow completion.
 
 - **Positive:** Operators trace requests from Storefront, Commerce, and Backoffice through Kafka and Durable Functions.
 - **Negative:** Production sample rates can omit low-frequency traces unless operators configure error-based or tail sample rules.

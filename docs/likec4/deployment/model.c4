@@ -65,7 +65,7 @@ model {
     }
     gateway = container 'API gateway' {
       technology 'YARP'
-      description 'Primary public customer ingress; routes customer and back-office traffic to the appropriate clients and APIs. The administrative job dashboard is exposed separately.'
+      description 'Primary public customer ingress; routes customer and back-office traffic to the appropriate clients and APIs. Quartz Dashboard uses internal ingress in Azure publish mode.'
       style {
         icon bootstrap:signpost-split
       }
@@ -112,15 +112,15 @@ model {
 
       orchestrator = component 'OrderOrchestrator' {
         technology 'Azure Durable Functions'
-        description 'Coordinates durable post-checkout workflow state and invokes workflow steps.'
+        description 'Coordinates durable post-checkout workflow state and invokes compensation activities.'
       }
 
-      decider = component 'Order lifecycle decider' {
-        description 'Evaluates order workflow decisions and domain state transitions.'
+      sagaState = component 'OrderSagaState' {
+        description 'Non-DDD saga state model (OrderStatus, CustomerContact, retry counters, and notification eligibility).'
       }
 
-      workflowSteps = component 'Workflow steps' {
-        description 'Implements basket-deletion, order-status, timeout, and compensation steps.'
+      compensations = component 'OrderSagaCompensations' {
+        description 'LIFO compensation registry for reversible saga side effects.'
       }
 
       publishActivities = component 'Publish activities' {
@@ -144,7 +144,7 @@ model {
     }
     mcp = container 'MCP tools' {
       technology '.NET, MCP'
-      description 'Shared MCP server exposing catalog and rating tools to agents.'
+      description 'Shared MCP server exposing read-only catalog tools plus book and rating prompt templates to agents.'
       style {
         icon bootstrap:plug
       }
@@ -156,7 +156,7 @@ model {
       }
 
       dashboard = component 'Quartz Dashboard' {
-        description 'Separately exposed administrative interface for viewing scheduled jobs and execution history; protected by Microsoft Entra ID.'
+        description 'Administrative interface for viewing scheduled jobs and execution history; internal-only in Azure publish mode (external in local run mode) and protected by Microsoft Entra ID.'
       }
     }
     notification = container 'Notification' {
@@ -182,7 +182,7 @@ model {
     }
     redis = database 'Redis' {
       technology 'Azure Managed Redis'
-      description 'Balanced_B5 (HA, Entra ID auth, access keys disabled); Basket state and cache for Catalog, Ordering, and Rating.'
+      description 'Balanced_B5 (HA, Entra ID auth, access keys disabled); Basket state and cache for Catalog, Ordering, Rating, and Notification.'
       style {
         icon azure:azure-managed-redis
       }
@@ -202,7 +202,7 @@ model {
     }
     ratingDb = database 'ratingdb' {
       technology 'Azure Cosmos DB'
-      description 'Serverless account (local auth disabled); feedbacks container partitioned by /bookId.'
+      description 'Serverless in Development/Staging, provisioned throughput in Production (local auth disabled); feedbacks container partitioned by /bookId.'
       style {
         icon azure:azure-cosmos-db
       }
@@ -275,6 +275,9 @@ model {
   logAnalytics = system 'Log Analytics workspace' {
     description 'Collects application and platform telemetry; retention varies by environment.'
   }
+  appInsights = system 'Azure Application Insights' {
+    description 'Publish-mode APM, distributed traces, and exception telemetry wired to .NET workloads, API Gateway, and Quartz Dashboard.'
+  }
 
   customer -> bookworm.gateway 'accesses Storefront'
   staff -> bookworm.gateway 'accesses Back office'
@@ -316,12 +319,13 @@ model {
 
   kafka -> bookworm.finance.triggers 'delivers checkout and order events'
   bookworm.finance.triggers -> bookworm.finance.orchestrator 'starts or signals workflow'
-  bookworm.finance.orchestrator -> bookworm.finance.decider 'evaluates transitions'
-  bookworm.finance.orchestrator -> bookworm.finance.workflowSteps 'executes workflow steps'
+  bookworm.finance.orchestrator -> bookworm.finance.sagaState 'updates saga state'
+  bookworm.finance.orchestrator -> bookworm.finance.compensations 'registers LIFO compensations'
   bookworm.finance.orchestrator -> bookworm.durableTaskScheduler 'persists orchestration state'
-  bookworm.finance.workflowSteps -> bookworm.finance.publishActivities 'executes side effects'
+  bookworm.finance.orchestrator -> bookworm.finance.publishActivities 'dispatches side effects'
   bookworm.finance.publishActivities -> kafka 'publishes commands'
 
+  bookworm.gateway -> identity 'proxies /entra OIDC requests'
   bookworm.gateway -> bookworm.chat 'routes /chatting'
   bookworm.gateway -> bookworm.rating 'routes /rating'
   bookworm.gateway -> bookworm.ordering 'routes /ordering'
@@ -340,6 +344,7 @@ model {
   bookworm.ordering -> bookworm.catalog 'looks up books'
   bookworm.ordering -> bookworm.shopping 'reads basket'
   bookworm.finance -> bookworm.durableTaskScheduler 'persists orchestration state'
+  bookworm.finance -> bookworm.blobStorage 'uses host storage'
   bookworm.rating -> bookworm.ratingDb 'reads and writes'
   bookworm.rating -> bookworm.redis 'caches'
   bookworm.rating -> bookworm.mcp 'calls MCP tools'
@@ -348,7 +353,6 @@ model {
   bookworm.rating -> foundry 'requests chat and embedding models'
   bookworm.chat -> bookworm.rating 'calls rating-agent over A2A gRPC'
   bookworm.chat -> bookworm.mcp 'calls MCP tools'
-  bookworm.chat -> bookworm.redis 'caches QA responses'
   bookworm.chat -> bookworm.blobStorage 'persists chat sessions'
   bookworm.chat -> bookworm.presidioAnalyzer 'detects PII'
   bookworm.chat -> bookworm.presidioAnonymizer 'redacts PII'
@@ -385,6 +389,8 @@ model {
   bookworm.chat -> identity 'verifies caller identity'
   bookworm.mcp -> identity 'verifies caller identity'
   bookworm.notification -> smtp 'submits email over SMTP'
+  bookworm.notification -> bookworm.redis 'stores 24h idempotency keys'
+  bookworm -> appInsights 'exports Azure Monitor OTel telemetry'
 }
 
 deployment {
@@ -400,7 +406,6 @@ deployment {
 
       workloadGroup externalIngress 'Public application ingress' {
         instanceOf bookworm.gateway
-        instanceOf bookworm.scheduler.dashboard
       }
 
       workloadGroup internalIngress 'Internal application ingress' {
@@ -414,6 +419,7 @@ deployment {
         instanceOf bookworm.chat
         instanceOf bookworm.mcp
         instanceOf bookworm.scheduler
+        instanceOf bookworm.scheduler.dashboard
       }
 
       workloadGroup backgroundWorkers 'Triggered and scheduled workers' {
@@ -483,8 +489,9 @@ deployment {
         instanceOf containerRegistry
       }
 
-      managedService telemetry 'Log Analytics workspace' {
+      managedService telemetry 'Log Analytics & Application Insights' {
         instanceOf logAnalytics
+        instanceOf appInsights
       }
     }
   }

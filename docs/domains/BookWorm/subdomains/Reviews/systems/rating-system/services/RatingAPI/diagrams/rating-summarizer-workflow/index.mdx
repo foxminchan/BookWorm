@@ -13,7 +13,7 @@ badges:
 
 ## Purpose and Scope
 
-This workflow view shows how [[service|rating-api]] handles [[query|SummarizeFeedback]]. The service splits customer reviews into parallel batches, consolidates summaries through [[agent|rating-agent]], and applies deterministic classification rules. Architects and AI engineers can read this page to understand concurrency bounds, quality-refinement caps, and the boundary between AI synthesis and application-owned metrics.
+This workflow view shows how [[service|rating-api]] handles [[query|SummarizeFeedback]]. The service splits customer reviews into parallel batches, consolidates summaries through [[agent|rating-agent]], scores quality criteria with `Microsoft-Decision-1`, and applies deterministic classification rules. Architects and AI engineers can read this page to understand concurrency bounds, quality-refinement caps, and the boundary between AI synthesis and application-owned metrics.
 
 ## Visual Reference
 
@@ -36,6 +36,6 @@ _Bounded Parallel Review Summary and Quality Classification_
 
 - [[domain|reviews]] — Reviews bounded context
 - [[service|rating-api]] — Service that hosts [[query|SummarizeFeedback]]
-- [[agent|rating-agent]] — AI specialist used for structured summaries and quality assessment
+- [[agent|rating-agent]] — AI specialist used for structured map-reduce review summaries (quality assessment runs via `Microsoft-Decision-1`)
 - [[container|rating-database]], [[container|rating-cache]] — Feedback store and summary cache
 - [[flow|feedback-publication]] — Upstream feedback creation and rating projection workflow

@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                  | [[service\|basket-api]]                                                                                                                                           |
 | **Protocol or Format**             | HTTP `POST`, `application/json` request and response                                                                                                              |
 | **Gateway Endpoint**               | `POST /basket/api/v1/baskets` (service path `/api/v1/baskets`)                                                                                                    |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus scopes `basket_read` and `basket_write`                                                                             |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus `basket_write` scope                                                                                                |
 | **Idempotency and Concurrency**    | Overwrites any existing basket for the authenticated customer. Enforces no `Request-Id` header.                                                                   |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`). Stored in Redis with no TTL. |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                        |
@@ -39,18 +39,18 @@ sidebar:
 
 ### Request Body (`application/json`)
 
-| Name               | Type       | Required | Constraints      | Description                                                   |
-| :----------------- | :--------- | :------- | :--------------- | :------------------------------------------------------------ |
-| `items`            | `object[]` | Yes      | Non-empty array  | Initial collection of books to store in the customer's basket |
-| `items[].id`       | `string`   | Yes      | Non-empty string | Identifier of the Catalog book                                |
-| `items[].quantity` | `integer`  | Yes      | `>= 1`           | Requested unit quantity for the book                          |
+| Name               | Type       | Required | Constraints                               | Description                                                   |
+| :----------------- | :--------- | :------- | :---------------------------------------- | :------------------------------------------------------------ |
+| `items`            | `object[]` | Yes      | Non-empty array, max `100` distinct items | Initial collection of books to store in the customer's basket |
+| `items[].id`       | `string`   | Yes      | Non-empty string                          | Identifier of the Catalog book                                |
+| `items[].quantity` | `integer`  | Yes      | `>= 1`                                    | Requested unit quantity for the book                          |
 
 ### Success Response (`201 Created`)
 
-| Name              | Type     | Required | Constraints                                      | Description                                 |
-| :---------------- | :------- | :------- | :----------------------------------------------- | :------------------------------------------ |
-| `Location` header | `string` | Yes      | Relative path `/api/v1/baskets?id=<customer-id>` | URI to get the created basket               |
-| Root body         | `string` | Yes      | Derived from caller's `NameIdentifier` claim     | Authenticated customer ID owning the basket |
+| Name              | Type     | Required | Constraints                                  | Description                                 |
+| :---------------- | :------- | :------- | :------------------------------------------- | :------------------------------------------ |
+| `Location` header | `string` | Yes      | Relative path `/api/v1/baskets`              | URI to get the created basket               |
+| Root body         | `string` | Yes      | Derived from caller's `NameIdentifier` claim | Authenticated customer ID owning the basket |
 
 ## Behavior & Side Effects
 
@@ -61,13 +61,13 @@ sidebar:
 
 ## Error Responses
 
-| Status or Code              | Condition                                                                                          | Client Recovery Action                                               |
-| :-------------------------- | :------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
-| `400 Bad Request`           | Missing `items`, empty `items` array, empty `items[].id`, `items[].quantity <= 0`, or invalid JSON | Fix the failing fields and resubmit                                  |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                 | Get a valid Entra ID access token and retry                          |
-| `403 Forbidden`             | Valid token missing the `customer` role or `basket_read` and `basket_write` scopes                 | Request a token with the required role and scopes                    |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                          | Wait for the `Retry-After` interval before you retry                 |
-| `500 Internal Server Error` | Redis write failed or unexpected server error (`traceId` included)                                 | Retry with exponential backoff. Inspect service logs with `traceId`. |
+| Status or Code              | Condition                                                                                                                 | Client Recovery Action                                               |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------- |
+| `400 Bad Request`           | Missing `items`, empty `items` array, `>100` distinct items, empty `items[].id`, `items[].quantity <= 0`, or invalid JSON | Fix the failing fields and resubmit                                  |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                                        | Get a valid Entra ID access token and retry                          |
+| `403 Forbidden`             | Valid token missing the `customer` role or `basket_write` scope                                                           | Request a token with the required role and scope                     |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                                 | Wait for the `Retry-After` interval before you retry                 |
+| `500 Internal Server Error` | Redis write failed or unexpected server error (`traceId` included)                                                        | Retry with exponential backoff. Inspect service logs with `traceId`. |
 
 ## Related Documentation
 

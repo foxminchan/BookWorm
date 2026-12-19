@@ -15,6 +15,9 @@ operation:
   path: /api/v1/orders
   statusCodes:
     - "201"
+    - "404"
+    - "409"
+    - "422"
 sidebar:
   badge: "POST"
 ---
@@ -53,26 +56,27 @@ This endpoint accepts no request body. The server resolves basket items and unit
 
 ## Behavior & Side Effects
 
-- **Server-side basket and price resolution:** Gets the buyer's basket with [[query|GetBasketGrpc]] (10s deadline) and resolves authoritative book prices (`priceSale ?? price`) with [[query|GetBooksGrpc]] (10s deadline). Missing catalog books return `404 Not Found`.
+- **Server-side basket and price resolution:** Gets the buyer's basket with [[query|GetBasketGrpc]] (10s deadline) and rejects empty baskets (`422 Unprocessable Entity`). It resolves book prices (`priceSale ?? price`) with [[query|GetBooksGrpc]] (10s deadline). Missing catalog books return `404 Not Found`, and books not in `InStock` status return `409 Conflict`.
 - **Distributed per-buyer lock:** Acquires a 1-minute Redis distributed lock (`order-create:{userId}`) to prevent concurrent checkouts by the same buyer (`409 Conflict` if already held).
 - **Persistence and event pipeline:** Saves the [[entity|order]] in `New` status and appends the placement event to the event store. It then publishes [[event|UserCheckedOutIntegrationEvent]] through the transactional outbox to [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]] (partitioned by `OrderId`) to start [[service|order-orchestration]].
 - **Idempotency key lifecycle:** Claims `Request-Id` in Redis for 3600 seconds (`409 Conflict` on replay) and deletes the key if the operation fails with `5xx`.
 
 :::note
-[[query|GetBasketGrpc]] returns an empty response instead of `NotFound` when no basket exists. `CreateOrder` does not reject an empty item list, so an empty basket proceeds to persistence and returns `201 Created` if saved.
+[[query|GetBasketGrpc]] returns an empty response instead of `NotFound` when no basket exists. `CreateOrder` treats an empty item list as an empty basket and rejects it with `422 Unprocessable Entity` (`ProblemDetails`) before persisting an order.
 :::
 
 ## Error Responses
 
-| Status or Code              | Condition                                                                                              | Client Recovery Action                                                                            |
-| :-------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
-| `400 Bad Request`           | Missing or whitespace `Request-Id` header, or non-UUID `NameIdentifier` claim                          | Send a non-empty `Request-Id` header and valid token claims. Do not retry unchanged               |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                     | Get a fresh Entra ID access token and retry                                                       |
-| `403 Forbidden`             | Caller lacks `customer` or `admin` role or `ordering_read` and `ordering_write` scopes                 | Request the required Entra ID role and scopes before you retry                                    |
-| `404 Not Found`             | One or more basket book IDs do not exist in [[service\|catalog-api]]                                   | Refresh the customer's basket to clear unavailable items before you retry with a new `Request-Id` |
-| `409 Conflict`              | Duplicate `Request-Id` within the 3600-second TTL, or concurrent checkout lock held for the same buyer | Wait for the active checkout to finish and query order history before you retry                   |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                              | Wait for the `Retry-After` interval before you retry                                              |
-| `500 Internal Server Error` | Upstream gRPC timeout, error, or persistence failure                                                   | Retry with backoff. Ordering clears the Redis idempotency key on `5xx`                            |
+| Status or Code              | Condition                                                                                                                                          | Client Recovery Action                                                                                                  |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| `400 Bad Request`           | Missing or whitespace `Request-Id` header, or non-UUID `NameIdentifier` claim                                                                      | Send a non-empty `Request-Id` header and valid token claims. Do not retry unchanged                                     |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                                                                                 | Get a fresh Entra ID access token and retry                                                                             |
+| `403 Forbidden`             | Caller lacks `customer` or `admin` role or `ordering_read` and `ordering_write` scopes                                                             | Request the required Entra ID role and scopes before you retry                                                          |
+| `404 Not Found`             | One or more basket book IDs do not exist in [[service\|catalog-api]]                                                                               | Refresh the customer's basket to clear unavailable items before you retry with a new `Request-Id`                       |
+| `409 Conflict`              | Duplicate `Request-Id` within the 3600-second TTL, concurrent checkout lock held for the same buyer, or one or more basket books are not `InStock` | Wait for active checkout to finish, or delete unavailable books from the basket before retrying with a new `Request-Id` |
+| `422 Unprocessable Entity`  | Customer's basket is empty (`EmptyBasketError` `ProblemDetails`)                                                                                   | Add at least one item to the basket before checking out with a new `Request-Id`                                         |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                                                          | Wait for the `Retry-After` interval before you retry                                                                    |
+| `500 Internal Server Error` | Upstream gRPC timeout, error, or persistence failure                                                                                               | Retry with backoff. Ordering clears the Redis idempotency key on `5xx`                                                  |
 
 ## Related Documentation
 

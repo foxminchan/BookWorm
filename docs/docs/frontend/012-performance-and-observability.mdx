@@ -14,11 +14,11 @@ badges:
 
 ## Purpose and scope
 
-This reference defines performance budgets, bundle discipline, distributed telemetry, and graceful degradation standards across **Storefront**, **Commerce**, and **Backoffice**. It makes sure customer discovery stays fast, checkout stays resilient under load, and frontend server operations participate in BookWorm's end-to-end observability pipeline.
+This reference defines performance budgets, bundle discipline, distributed telemetry, and graceful degradation standards across [[service|storefront-app]], [[service|commerce-app]], and [[service|backoffice-app]]. It keeps customer discovery fast and checkout resilient. Browser clients and frontend servers both send telemetry into BookWorm's observability pipeline.
 
 ## End-to-End Frontend Telemetry Flow
 
-The visual below shows how frontend server runtimes export OpenTelemetry traces and metrics alongside **API Gateway** and backend service telemetry into BookWorm's centralized observability stack.
+The visual below shows how browser clients and frontend server runtimes export OpenTelemetry traces and Web Vitals metrics. **API Gateway** and backend services export into the same observability stack.
 
 <MermaidFileLoader file="mermaids/012-performance-and-observability-diagram-1.mmd" />
 
@@ -26,8 +26,9 @@ The visual below shows how frontend server runtimes export OpenTelemetry traces 
 
 - **Core Web Vitals discipline:** Public **Storefront** pages optimize for fast Largest Contentful Paint (LCP). They minimize Cumulative Layout Shift (CLS) with explicit image dimensions and skeleton fallbacks. They also keep Interaction to Next Paint (INP) low through small client hydration islands.
 - **Bundle and dependency isolation:** Engineers scope heavy client dependencies—such as the conversational AI runtime—strictly to **Storefront** so **Commerce** checkout and **Backoffice** bundles remain lean.
-- **OpenTelemetry instrumentation:** Every frontend server runtime initializes the shared OpenTelemetry Node SDK at startup. It passes W3C trace context through **API Gateway** calls to backend capability services and exports telemetry through OTLP.
-- **Graceful degradation:** Transient network errors, upstream timeouts, and rate limits surface non-blocking user feedback (offline or rate-limit banners and retry actions) instead of unhandled white-screen crashes.
+- **Two-tier OpenTelemetry instrumentation:** Every frontend server runtime starts the shared OpenTelemetry Node SDK at startup. Browser providers start the Web OpenTelemetry SDK (`WebTracerProvider` + `FetchInstrumentation`) to send W3C `traceparent` headers on cross-origin `fetch` calls to **API Gateway**. Calls to `/api/vitals`, `/api/health`, and `/api/ready` stay excluded.
+- **Web Vitals RUM beacons:** All three surfaces report client Core Web Vitals via `sendBeacon` (with `fetch` `keepalive` fallback) to their Go `/api/vitals` handlers without waking Node.js SSR workers.
+- **Graceful degradation:** Transient network errors, timeouts, and rate limits show non-blocking feedback (offline banners, rate-limit banners, and retry actions). They avoid unhandled white-screen crashes.
 
 <Admonition type="tip" title="Keep Client Bundles Lean with Server Components">
 	Default to Server Components for data formatters, markdown and content renders, and initial
@@ -37,19 +38,19 @@ The visual below shows how frontend server runtimes export OpenTelemetry traces 
 
 ## Patterns and boundaries
 
-| Concern or surface              | Architectural Approach                                                                        | Responsibility Boundary                                                                                | Key Trade-off                                                                                          |
-| :------------------------------ | :-------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- |
-| **Bundle and dependency scope** | App-scoped heavy features (AI chat in **Storefront** only) and tree-shakeable shared packages | Application surfaces own feature dependencies. Foundation and domain layers avoid heavy runtime bloat. | Requires discipline when you add shared UI or utility dependencies                                     |
-| **Server telemetry**            | Shared OpenTelemetry startup instrumentation per Next.js server runtime                       | Foundation telemetry layer owns SDK setup. Aspire or Azure environment owns the OTLP collector.        | Captures server-side SSR and proxy traces. Browser RUM requires dedicated client-side beacons if added |
-| **Correlation and diagnostics** | Request correlation headers (`request-id`) and gateway zone headers (`X-Mfe-Zone`)            | Transport layer stamps correlation IDs. **API Gateway** stamps zone route headers.                     | Simplifies cross-tier log correlation across browser, Next.js, gateway, and .NET APIs                  |
-| **Resilient degradation**       | Route-level error boundaries, bounded transport retries, and SSE exponential backoff          | Feature slices own fallback UI. Transport layer owns bounded retry and backoff logic.                  | Bounded retries slightly delay final error output in exchange for higher transient recovery            |
+| Concern or surface              | Architectural Approach                                                                                                                  | Responsibility Boundary                                                                                                      | Key Trade-off                                                                                    |
+| :------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- |
+| **Bundle and dependency scope** | App-scoped heavy features (AI chat in **Storefront** only) and tree-shakeable shared packages                                           | Application surfaces own feature dependencies. Foundation and domain layers avoid heavy runtime bloat.                       | Requires discipline when you add shared UI or utility dependencies                               |
+| **Server & browser telemetry**  | Node.js OpenTelemetry SDK on SSR runtimes, Web OpenTelemetry SDK (`traceparent` on `fetch`), and Web Vitals beacons -> Go `/api/vitals` | Foundation telemetry packages own SDK setup. Aspire or Azure Application Insights / Log Analytics owns the collector.        | Captures end-to-end browser-to-API traces and lightweight RUM metrics without waking SSR workers |
+| **Correlation and diagnostics** | W3C `traceparent` for distributed tracing. `Request-Id` idempotency keys on Ordering mutations. `X-Mfe-Zone` gateway zone headers.      | OTel SDKs propagate `traceparent`. Transport layer attaches `Request-Id` on Ordering mutations. Gateway stamps zone headers. | Enables full-stack trace correlation across browser, Next.js, gateway, and .NET APIs             |
+| **Resilient degradation**       | Route-level error boundaries, bounded transport retries, and SSE exponential backoff                                                    | Feature slices own fallback UI. Transport layer owns bounded retry and backoff logic.                                        | Bounded retries slightly delay final error output in exchange for higher transient recovery      |
 
 <Accordion title="Core Web Vitals and Operational Budgets">
 
 - **LCP (Largest Contentful Paint):** Protected on **Storefront** by server-side renders, component cache, and optimized responsive images.
 - **CLS (Cumulative Layout Shift):** Prevented across all surfaces by explicit image aspect ratios and Suspense skeleton geometry that matches loaded content.
 - **INP (Interaction to Next Paint):** Protected by minimal ephemeral client state, zero unnecessary full-tree re-renders, and isolated stream updates.
-- **Observability sink:** Local development streams traces and logs to the **Aspire Dashboard**. Azure deployments export telemetry to **Log Analytics Workspace**.
+- **Observability sink:** Local development streams traces and logs to the **Aspire Dashboard**. Azure deployments export telemetry to **Log Analytics Workspace** and **Azure Application Insights**.
 
 </Accordion>
 

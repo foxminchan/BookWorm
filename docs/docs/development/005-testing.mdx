@@ -36,17 +36,14 @@ dotnet test <contract-test-project> --treenode-filter '/*/*/*/*[Category=PactPro
 
 Run the consumer phase before the provider phase. Do not run provider checks against stale or missing consumer contracts.
 
-By default, provider checks read local pact files from the repository offline fallback directory. To check against a local or self-hosted open-source Pact Broker backed by PostgreSQL:
+By default, provider checks read local pact files from the repository offline fallback directory. To check against a self-hosted Pact Broker, supply `PACT_BROKER_BASE_URL` and broker credentials in the environment before running the provider filter:
 
 ```bash
-docker compose -f docker-compose.pact-broker.yml up -d
 export PACT_BROKER_BASE_URL="http://localhost:9292"
 export PACT_BROKER_USERNAME="pactbroker"
 export PACT_BROKER_PASSWORD="pactbroker"
 dotnet test <contract-test-project> --treenode-filter '/*/*/*/*[Category=PactProvider]'
 ```
-
-You can also enable the Pact Broker container inside Aspire local runs by setting `PactBroker:Enabled=true` in AppHost configuration.
 
 </Step>
 <Step title="Run the unit test suite">
@@ -84,7 +81,7 @@ bun run lint
 bun run test
 ```
 
-For browser journeys, install the Playwright browser once with `bunx turbo run playwright:install`. Make sure the target application runs, then run `bun run e2e`. The browser suite is not part of the shared pull-request test job. Read [[doc|development/008-testing-matrix]].
+For browser journeys, install the Playwright browser once with `bunx turbo run playwright:install`. Make sure the target application runs, then run `bun run e2e`. The mocked Playwright E2E matrix also runs in the shared frontend pull-request workflow. Read [[doc|development/008-testing-matrix]].
 
 Run documentation checks from the documentation workspace:
 

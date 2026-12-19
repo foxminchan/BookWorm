@@ -14,7 +14,7 @@ badges:
 
 ## Purpose and scope
 
-This reference defines the mandatory check pyramid and release quality gates for **Storefront**, **Commerce**, **Backoffice**, and shared workspace layers. Automated gates check architectural boundaries, type safety, accessibility rules, and end-to-end user journeys before release.
+This reference defines the mandatory check pyramid and release quality gates for [[service|storefront-app]], [[service|commerce-app]], [[service|backoffice-app]], and shared workspace layers. Automated gates check architectural boundaries, OpenAPI client codegen, Go handler vetting, type safety, accessibility rules, and end-to-end user journeys before release.
 
 ## Check pipeline
 
@@ -23,7 +23,7 @@ Every change to frontend surfaces or shared layers progresses through sequential
 <Steps>
 <Step title="Format and static boundary checks">
 
-Automated tools check uniform code format, strict workspace tier boundaries (to prevent upward or circular imports), strict type analysis, and zero-warning lint rules that include static accessibility checks.
+Automated tools regenerate OpenAPI clients (`generate`) and check uniform code format (including Go route handlers). They also enforce workspace tier boundaries, run native TypeScript checks (`tsgo`) and `go vet`, and apply zero-warning lint rules with static accessibility checks.
 
 </Step>
 <Step title="Isolated unit and component checks">

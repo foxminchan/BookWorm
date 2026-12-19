@@ -1,7 +1,6 @@
 architecture-beta
 	group edge(internet)[Edge Tier]
 	service gateway(server)[API Gateway] in edge
-	service quartz_ui(server)[Quartz Dashboard] in edge
 
 	group frontend(logos:nextjs-icon)[Frontend Tier]
 	service storefront(logos:nextjs-icon)[Storefront] in frontend
@@ -22,6 +21,7 @@ architecture-beta
 	service ingestion(logos:azure-icon)[Catalog Ingestion] in async_tier
 	service notification(logos:dotnet)[Notification] in async_tier
 	service scheduler(logos:dotnet)[Scheduler] in async_tier
+	service quartz_ui(server)[Quartz Dashboard Internal] in async_tier
 
 	group privacy(logos:docker-icon)[Privacy Tier]
 	service analyzer(logos:docker-icon)[Presidio Analyzer] in privacy

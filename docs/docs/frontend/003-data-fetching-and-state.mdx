@@ -14,7 +14,7 @@ badges:
 
 ## Purpose and scope
 
-This reference governs how **Storefront**, **Commerce**, and **Backoffice** call backend APIs through the **API Gateway**. Those services are **Catalog API**, **Basket API**, **Ordering API**, **Rating API**, and **Chat API**. It defines transport standardization, resilience policies, optimistic concurrency controls, and real-time stream patterns.
+This reference governs how [[service|storefront-app]], [[service|commerce-app]], and [[service|backoffice-app]] call backend APIs through the **API Gateway**. Those services are [[service|catalog-api]], [[service|basket-api]], [[service|order-api]], [[service|rating-api]], and [[service|chat-api]]. It defines transport standardization, resilience policies, optimistic concurrency controls, and real-time stream patterns.
 
 ## Layered Data Flow
 
@@ -24,6 +24,8 @@ The visual below traces how feature slices use server query caches, minimal clie
 
 ## Architectural principles and rules
 
+- **OpenAPI-generated typed clients over `ky`:** Backend REST contracts (Catalog, Basket, Ordering, Rating) generate typed SDKs, Valibot schemas, and query options over `ky` (see [[adr|adr-bw-028-frontend-go-route-handlers-and-openapi-client]]). Catalog book search and listing uses HTTP `QUERY` over the same gateway boundary.
+- **RFC 9457 `ProblemDetails` parsing:** Transactional mutations (such as checkout in [[service|commerce-app]]) parse `ProblemDetails` payloads. This lets the UI show actionable feedback for `422`, `404`, and `409` errors.
 - **Gateway-only communication:** Frontend surfaces never call internal backend services directly. Every request routes through the **API Gateway** with shared, typed domain contracts.
 - **Safe retry and idempotency discipline:** Transient timeouts, rate-limit responses (honoring server retry-after hints), and safe read methods retry automatically with bounded backoff. When a non-idempotent write carries an explicit request idempotency identifier, the client can retry it.
 - **Optimistic concurrency for staff edits:** Mutable resources in **Backoffice** (such as catalog items and order summaries) exchange entity tags (`ETag`) on reads. Updates require matching preconditions to prevent silent lost updates.
@@ -37,17 +39,17 @@ The visual below traces how feature slices use server query caches, minimal clie
 
 ## Patterns and boundaries
 
-| Concern or surface                | Architectural Approach                                                                            | Responsibility Boundary                                                                                        | Key Trade-off                                                                                                       |
-| :-------------------------------- | :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| **Standard REST and query reads** | Centralized typed HTTP client with normalized cache keys and bounded retries                      | Shared transport layer handles headers, retries, and error classification. Feature slices handle presentation. | Slight abstraction overhead compared to inline fetches, repaid in consistent error and retry behavior               |
-| **Optimistic Concurrency**        | Conditional reads and precondition-guarded writes through `ETag` headers                          | **Backoffice** surfaces detect precondition conflicts and prompt staff to refresh before they overwrite        | Requires staff to resolve concurrent edits manually rather than silent last-write-wins                              |
-| **Dashboard Metrics Stream**      | Initial snapshot load followed by authenticated Server-Sent Events (SSE) with exponential backoff | **Backoffice** dashboard subscribes to live order metrics. **Ordering API** pushes incremental updates.        | Maintains a persistent connection per active admin session. Falls back cleanly through bounded reconnects.          |
-| **Conversational AI Stream**      | Server-side assistant runtime that forwards customer identity to **Chat API** over AG-UI          | **Storefront** mediates stream responses and declarative UI cards. **Chat API** owns agent orchestration.      | Adds a lightweight server-side proxy hop in **Storefront** to keep agent integration decoupled from browser clients |
+| Concern or surface                | Architectural Approach                                                                                    | Responsibility Boundary                                                                                                                          | Key Trade-off                                                                                                   |
+| :-------------------------------- | :-------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| **Standard REST and query reads** | OpenAPI-generated typed SDKs over centralized `ky` transport (including HTTP `QUERY` for catalog listing) | Shared transport layer handles headers, retries, and `ProblemDetails` classification. Feature slices handle presentation.                        | Slight codegen overhead, repaid in end-to-end type safety and consistent error/retry behavior                   |
+| **Optimistic Concurrency**        | Conditional reads and precondition-guarded writes through `ETag` headers                                  | [[service\|backoffice-app]] surfaces detect precondition conflicts and prompt staff to refresh before they overwrite                             | Requires staff to resolve concurrent edits manually rather than silent last-write-wins                          |
+| **Dashboard Metrics Stream**      | Initial snapshot load followed by authenticated `fetch` SSE streaming with bounded backoff (`1s`–`30s`)   | [[service\|backoffice-app]] dashboard subscribes to live order metrics with monotonic `updatedAt` guards. [[service\|order-api]] pushes updates. | Uses `fetch` `ReadableStream` so `Authorization: Bearer` headers work cleanly                                   |
+| **Conversational AI Stream**      | Server-side assistant runtime that forwards customer identity to [[service\|chat-api]] over AG-UI         | [[service\|storefront-app]] mediates stream responses and declarative UI cards. [[service\|chat-api]] owns agent orchestration.                  | Adds a lightweight server-side proxy hop in [[service\|storefront-app]] to decouple browser clients from agents |
 
 <Accordion title="HTTP Status Recovery Matrix">
 
 - **Not Modified:** Conditional reads retain the existing cached entity without downloading payloads again.
-- **Unauthorized:** Retries stop immediately. Customer surfaces redirect to sign-in and keep the return destination.
+- **Unauthorized:** Transport retries stop immediately. Edge proxies and server layout guards handle sign-in redirects with the return destination.
 - **Timeout or Rate Limited:** Automatic bounded retry that respects server-provided backoff windows.
 - **Precondition Failed:** Explicit conflict notification in **Backoffice** that prompts the operator to reload the latest state.
 - **Server Errors:** The client retries only idempotent operations or writes that carry a correlation idempotency key.

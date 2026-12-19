@@ -12,7 +12,7 @@ badges:
 Use this runbook when a Kafka consumer routes failed messages to a `bookworm.{env}.{service}.dead-letter-queue` topic. BookWorm serializes Kafka payloads in binary Confluent Avro (`application/avro`) with a 5-byte wire frame (`0x00` plus a 4-byte schema ID).
 
 <Admonition type="warning" title="Idempotency Check Required">
-	Never replay a dead-letter message before you verify the target entity state and idempotency
+	Never replay a dead-letter message before you check the target entity state and idempotency
 	markers. Replaying an already processed command can duplicate side effects.
 </Admonition>
 
@@ -31,7 +31,7 @@ export ENV="<ENV>"
 <Steps>
 <Step title="Inspect native Kafka headers and raw keys">
 
-Read the dead-letter topic metadata and native envelope headers (`message-type`, `traceparent`, `request-id`, `x-user-id`, `userid`):
+Read the dead-letter topic metadata and native envelope headers (`message-type`, `traceparent`, `requestid`, `x-user-id`, `userid`):
 
 ```bash
 kcat -C -b "${KAFKA_BOOTSTRAP}" \
@@ -40,7 +40,7 @@ kcat -C -b "${KAFKA_BOOTSTRAP}" \
   -f 'partition=%p offset=%o key=%k headers=%h\n'
 ```
 
-Use `traceparent` and `request-id` to locate the original consumer failure in Application Insights or Aspire logs.
+Use `traceparent` and `requestid` to locate the original consumer failure in Application Insights or Aspire logs.
 
 </Step>
 
@@ -64,13 +64,13 @@ curl -sS "${SCHEMA_REGISTRY_URL}/schemas/ids/<SCHEMA_ID>"
 
 </Step>
 
-<Step title="Verify authoritative state and idempotency">
+<Step title="Check authoritative state and idempotency">
 
 Check the authoritative service store or idempotency cache before you replay any message:
 
-- For [[service|catalog-api]], confirm the target book exists through [[query|GetBook]].
+- For [[service|catalog-api]], check that the target book exists through [[query|GetBook]].
 - For [[service|order-api]] and [[service|order-orchestration]], inspect the order status and saga state first.
-- For [[service|notification-api]], confirm that the customer did not already receive the email.
+- For [[service|notification-api]], check that the customer did not already receive the email.
 
 If the target record no longer exists or the operation already completed, do not replay the message.
 
@@ -89,10 +89,10 @@ kcat -C -b "${KAFKA_BOOTSTRAP}" \
       -k "<MESSAGE_KEY>" \
       -H "message-type=<MESSAGE_TYPE>" \
       -H "traceparent=<TRACEPARENT>" \
-      -H "request-id=<REQUEST_ID>"
+      -H "requestid=<REQUEST_ID>"
 ```
 
-Monitor the consumer logs and dead-letter topic offset to confirm successful processing.
+Monitor the consumer logs and dead-letter topic offset to check successful processing.
 
 </Step>
 </Steps>
@@ -105,6 +105,7 @@ Monitor the consumer logs and dead-letter topic offset to confirm successful pro
 | [[service\|order-api]]        | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]     | [Order API DLQ Runbook](/BookWorm/docs/services/order-api/1.0.0/runbooks/dlq-inspection-and-replay)               |
 | [[service\|basket-api]]       | [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]]       | [Basket API DLQ Runbook](/BookWorm/docs/services/basket-api/1.0.0/runbooks/dlq-inspection-and-replay)             |
 | [[service\|notification-api]] | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] | [Notification API DLQ Runbook](/BookWorm/docs/services/notification-api/1.0.0/runbooks/dlq-inspection-and-replay) |
+| [[service\|rating-api]]       | [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]]       | [Rating API DLQ Runbook](/BookWorm/docs/services/rating-api/1.0.0/runbooks/dlq-inspection-and-replay)             |
 
 ## Related Documentation
 

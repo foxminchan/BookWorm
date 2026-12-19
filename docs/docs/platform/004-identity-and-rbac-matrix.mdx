@@ -97,13 +97,14 @@ Each Federated Identity Credential (FIC) trusts the parent Entra ID service prin
 </Accordion>
     <Accordion title="Non-Entra Secrets Inventory">
 
-| Secret                       | Consumers                                                                      | Origin                                  |
-| :--------------------------- | :----------------------------------------------------------------------------- | :-------------------------------------- |
-| **HMAC signature key**       | [[service\|basket-api]], [[service\|order-api]], [[service\|notification-api]] | Generated (min length 32, alphanumeric) |
-| **Better Auth secret**       | Storefront, Backoffice                                                         | Generated (min length 32, alphanumeric) |
-| **Kafka credentials**        | Kafka consumers and producers                                                  | External                                |
-| **Qdrant Cloud credentials** | [[service\|catalog-api]], [[service\|catalog-ingestion]]                       | External                                |
-| **SMTP password**            | [[service\|notification-api]]                                                  | External ([[service\|sendgrid-api]])    |
+| Secret                          | Consumers                                                                      | Origin                                  |
+| :------------------------------ | :----------------------------------------------------------------------------- | :-------------------------------------- |
+| **HMAC signature key**          | [[service\|basket-api]], [[service\|order-api]], [[service\|notification-api]] | Generated (min length 32, alphanumeric) |
+| **Better Auth secret**          | Storefront, Backoffice                                                         | Generated (min length 32, alphanumeric) |
+| **Kafka credentials**           | Kafka consumers and producers                                                  | External                                |
+| **Schema Registry credentials** | Confluent Avro Kafka services                                                  | External                                |
+| **Qdrant Cloud credentials**    | [[service\|catalog-api]], [[service\|catalog-ingestion]]                       | External                                |
+| **SMTP password**               | [[service\|notification-api]]                                                  | External ([[service\|sendgrid-api]])    |
 
 </Accordion>
 </AccordionGroup>
@@ -111,8 +112,8 @@ Each Federated Identity Credential (FIC) trusts the parent Entra ID service prin
 ## Guardrails and Constraints
 
 <Admonition type="warning" title="Rotate Non-Entra Secrets Regularly">
-	HMAC signature keys, Better Auth secrets, and external provider credentials (Kafka, Qdrant Cloud,
-	and SMTP) sit outside Managed Identity coverage. Rotate them per
+	HMAC signature keys, Better Auth secrets, and external provider credentials (Kafka, Schema
+	Registry, Qdrant Cloud, and SMTP) sit outside Managed Identity coverage. Rotate them per
 	[[doc|operational/004-security-hardening-checklist]].
 </Admonition>
 

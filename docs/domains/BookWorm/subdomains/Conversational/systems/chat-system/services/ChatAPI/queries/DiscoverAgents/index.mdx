@@ -15,6 +15,8 @@ operation:
   path: /agents
   statusCodes:
     - "200"
+    - "401"
+    - "403"
     - "429"
 sidebar:
   badge: "GET"
@@ -24,16 +26,16 @@ sidebar:
 
 ## Overview
 
-| Property                             | Value                                                                                          |
-| :----------------------------------- | :--------------------------------------------------------------------------------------------- |
-| **Bounded Context**                  | [[domain\|conversational]]                                                                     |
-| **Owner Service**                    | [[service\|chat-api]]                                                                          |
-| **Protocol and Format**              | HTTP `GET`, `application/json` response                                                        |
-| **Gateway Endpoint**                 | `GET /chatting/agents` (service path `/agents`)                                                |
-| **Authentication and Authorization** | No endpoint-level authorization requirement. Subject to global gateway and service rate limits |
-| **Idempotency and Concurrency**      | Read-only and naturally idempotent                                                             |
-| **Rate Limit and Cache**             | Global concurrency (`100`) and fixed window (`20 req/min`). Static per deployment.             |
-| **Contract Version**                 | `1.0.0`                                                                                        |
+| Property                             | Value                                                                                                                      |
+| :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | [[domain\|conversational]]                                                                                                 |
+| **Owner Service**                    | [[service\|chat-api]]                                                                                                      |
+| **Protocol and Format**              | HTTP `GET`, `application/json` response                                                                                    |
+| **Gateway Endpoint**                 | `GET /chatting/agents` (service path `/agents`)                                                                            |
+| **Authentication and Authorization** | Microsoft Entra ID JWT — `chatting_read` scope required (`Read` policy)                                                    |
+| **Idempotency and Concurrency**      | Read-only and naturally idempotent                                                                                         |
+| **Rate Limit and Cache**             | Global concurrency (`100`), fixed window (`20 req/min`), and per-user token bucket (`10` limit, `5` per `30s`, queue `2`). |
+| **Contract Version**                 | `1.0.0`                                                                                                                    |
 
 ## Request and Response Contract
 
@@ -62,10 +64,12 @@ Interactive customer chat runs through [[command|RunAgentChatTurn]] instead of d
 
 ## Error Responses
 
-| Status or Code              | Condition                                    | Client Recovery Action                             |
-| :-------------------------- | :------------------------------------------- | :------------------------------------------------- |
-| `429 Too Many Requests`     | Global fixed-window or concurrency limit hit | Wait for the `Retry-After` interval before a retry |
-| `500 Internal Server Error` | Unexpected host error (`traceId` included)   | Retry with exponential backoff. Inspect `traceId`  |
+| Status or Code              | Condition                                           | Client Recovery Action                             |
+| :-------------------------- | :-------------------------------------------------- | :------------------------------------------------- |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token  | Get a fresh Entra ID access token and retry        |
+| `403 Forbidden`             | Caller lacks the `chatting_read` scope              | Request the `chatting_read` scope before you retry |
+| `429 Too Many Requests`     | Global fixed-window, concurrency, or user limit hit | Wait for the `Retry-After` interval before a retry |
+| `500 Internal Server Error` | Unexpected host error (`traceId` included)          | Retry with exponential backoff. Inspect `traceId`  |
 
 ## Related Documentation
 

@@ -25,7 +25,7 @@ Observability gives a consistent evidence model for frontends, APIs, workers, da
 2. **Send structured data.** Use stable field names and structured attributes. Do not put sensitive or variable narrative into identifiers.
 3. **Capture the three signals.** Distributed traces explain causality, logs explain local events, and metrics measure behavior and failure rates.
 4. **Protect telemetry data.** Apply PII and secret redaction before export. Do not place payloads or credentials into trace attributes.
-5. **Instrument dependencies consistently.** Cover inbound, outbound, database, broker, cache, external AI, and health interactions according to the capability boundary.
+5. **Instrument dependencies consistently.** Cover inbound, outbound, database, broker, cache, external AI, and health interactions according to the capability boundary. In Azure publish mode, .NET workloads, API Gateway, and Quartz Dashboard export to Azure Application Insights (`UseAzureMonitor`). Default HTTP/latency diagnostics and browser OpenTelemetry (`traceparent` and `/api/vitals`) connect client-to-backend traces.
 6. **Separate liveness and readiness.** Liveness identifies an unusable process. Readiness identifies whether the process can serve required work.
 7. **Use health as a contract.** Every probe must test a meaningful dependency or process state and avoid extra load on external systems.
 

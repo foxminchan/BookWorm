@@ -33,7 +33,7 @@ sidebar:
 | **Owner Service**                    | [[service\|chat-api]]                                                                                                                |
 | **Protocol and Format**              | HTTP `POST`, `application/json` request, `text/event-stream` (AG-UI SSE) response                                                    |
 | **Gateway Endpoint**                 | `POST /chatting/ag-ui` (service path `/ag-ui`)                                                                                       |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `customer` role plus scopes `chatting_read` and `chatting_write`                                            |
+| **Authentication and Authorization** | Microsoft Entra ID JWT — `customer` role plus `chatting_write` scope                                                                 |
 | **Idempotency and Concurrency**      | Non-idempotent conversational turn keyed by `threadId` and `runId`. Session transcripts save in [[container\|chat-session-blob]]     |
 | **Rate Limit and Cache**             | Global concurrency (`100`), fixed window (`20 req/min`), and per-user token bucket (`10` limit, `5` per `30s`, queue `2`). No cache. |
 | **Contract Version**                 | `1.0.0`                                                                                                                              |
@@ -66,21 +66,21 @@ sidebar:
 
 - **Input validation and truncation:** [[service|chat-api]] truncates prompts longer than 2,000 characters to 1,900 characters with a truncation notice. Empty inputs, suspected prompt injections, or out-of-scope requests short-circuit with an assistant refusal message.
 - **Disambiguation pause and resume:** When intent route confidence falls below threshold, the stream sends a `disambiguateRoute` tool call. A plain-text user reply (`book`, `qa`, `rating`, `1`, `2`, or `3`) on the next turn resumes the paused workflow.
-- **Session persistence and memory:** Conversation transcripts and agent file memory save in [[container|chat-session-blob]] under the thread key.
+- **Session persistence and memory:** Conversation transcripts and agent file memory save in [[container|chat-session-blob]] under the thread key. When `threadId` is non-whitespace and `<= 256` characters, [[service|chat-api]] propagates `gen_ai.conversation.id` telemetry baggage.
 - **Delegated lookups and A2A:** [[agent|book-agent]] calls read-only catalog tools on [[service|mcp-server]]. It delegates review summaries to [[agent|rating-agent]] in [[service|rating-api]] over A2A gRPC with Entra Agent Identity OBO tokens.
 
 :::warning
-All specialist agent inputs and outputs pass through fail-closed PII checks on [[service|presidio-api]]. Chat API buffers stream output until privacy checks succeed, and any check failure aborts the turn.
+All specialist agent inputs and outputs pass through fail-closed PII validation on [[service|presidio-api]]. Chat API buffers stream output until privacy validation succeeds, and any validation failure aborts the turn.
 :::
 
 ## Error Responses
 
-| Status or Code              | Condition                                                                              | Client Recovery Action                                              |
-| :-------------------------- | :------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| `401 Unauthorized`          | Absent, expired, or invalid Entra ID bearer token                                      | Get a fresh Entra ID access token and retry                         |
-| `403 Forbidden`             | Valid token without the `customer` role or `chatting_read` and `chatting_write` scopes | Request a token with customer chat scopes                           |
-| `429 Too Many Requests`     | Per-user token bucket or global fixed-window limit exceeded                            | Wait for the `Retry-After` interval before the next turn            |
-| `500 Internal Server Error` | Unhandled workflow error or fail-closed PII check failure                              | Retry with backoff or start a new turn. Inspect logs with `traceId` |
+| Status or Code              | Condition                                                         | Client Recovery Action                                              |
+| :-------------------------- | :---------------------------------------------------------------- | :------------------------------------------------------------------ |
+| `401 Unauthorized`          | Absent, expired, or invalid Entra ID bearer token                 | Get a fresh Entra ID access token and retry                         |
+| `403 Forbidden`             | Valid token without the `customer` role or `chatting_write` scope | Request a token with customer chat scope                            |
+| `429 Too Many Requests`     | Per-user token bucket or global fixed-window limit exceeded       | Wait for the `Retry-After` interval before the next turn            |
+| `500 Internal Server Error` | Unhandled workflow error or fail-closed PII validation failure    | Retry with backoff or start a new turn. Inspect logs with `traceId` |
 
 ## Related Documentation
 

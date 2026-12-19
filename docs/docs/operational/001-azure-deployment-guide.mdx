@@ -54,6 +54,7 @@ export Azure__ResourceGroup="<RESOURCE_GROUP>"
 export Azure__CredentialSource="AzureCli"
 
 export ConnectionStrings__broker="<KAFKA_CONNECTION_STRING>"
+export ConnectionStrings__schema-registry="<SCHEMA_REGISTRY_CONNECTION_STRING>"
 export ConnectionStrings__vectordb="<QDRANT_CONNECTION_STRING>"
 
 export Parameters__email_smtp_endpoint="smtp://smtp.sendgrid.net:587"
@@ -189,11 +190,11 @@ accounts, and logs inside it. Never run this against Production.
 az group delete --name "<RESOURCE_GROUP>" --yes --no-wait
 ```
 
-| Symptom                                                         | Cause                                                         | Fix                                                                       |
-| :-------------------------------------------------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------------ |
-| Missing parameter error for `broker`, `vectordb`, or email      | Required environment variable is unset                        | Export all variables in Step 1 and rerun `aspire deploy`                  |
-| `AuthorizationFailed` during provisioning                       | Deploy identity lacks `User Access Administrator` or `Owner`  | Assign `Contributor` + `User Access Administrator` on `<SUBSCRIPTION_ID>` |
-| `403` or PostgreSQL token login errors right after first deploy | Newly assigned Entra ID RBAC roles take 5–10 minutes to apply | Wait 10 minutes and restart the failing revision                          |
-| Unexpected resource drift                                       | Cached Aspire deployment state is stale                       | Rerun `aspire deploy` with `--clear-cache`                                |
+| Symptom                                                                       | Cause                                                         | Fix                                                                       |
+| :---------------------------------------------------------------------------- | :------------------------------------------------------------ | :------------------------------------------------------------------------ |
+| Missing parameter error for `broker`, `schema-registry`, `vectordb`, or email | Required environment variable is unset                        | Export all variables in Step 1 and rerun `aspire deploy`                  |
+| `AuthorizationFailed` during provisioning                                     | Deploy identity lacks `User Access Administrator` or `Owner`  | Assign `Contributor` + `User Access Administrator` on `<SUBSCRIPTION_ID>` |
+| `403` or PostgreSQL token login errors right after first deploy               | Newly assigned Entra ID RBAC roles take 5–10 minutes to apply | Wait 10 minutes and restart the failing revision                          |
+| Unexpected resource drift                                                     | Cached Aspire deployment state is stale                       | Rerun `aspire deploy` with `--clear-cache`                                |
 
 </Accordion>

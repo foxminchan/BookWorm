@@ -49,11 +49,11 @@ Every HTTP API in [[domain|bookworm]] handles invalid payloads, missing resource
 
 **Chosen Option:** Validate requests in a shared pre-handler pipeline and map failures to standard `ProblemDetails` HTTP responses with a correlation trace ID. Detailed exception diagnostics stay strictly in protected OpenTelemetry logs.
 
-- **Positive:** Storefront, Commerce, and Backoffice handle `400`, `404`, `409`, `429`, and `500` responses uniformly.
+- **Positive:** Storefront, Commerce, and Backoffice handle `400`, `404`, `409`, `412`, `422`, `429`, and `500` responses uniformly.
 - **Negative:** Every new command or query must include an explicit validator and exception map where applicable.
 
 ### Compliance Criteria
 
-- HTTP APIs must return `ProblemDetails` for validation (`400`), missing (`404`), conflict (`409`), rate-limit (`429`), and server (`500`) errors.
+- HTTP APIs must return `ProblemDetails` for validation (`400`), missing (`404`), conflict (`409`), precondition (`412`), domain-rule (`422`), rate-limit (`429`), and server (`500`) errors.
 - Production error responses must never expose stack traces, SQL errors, or internal file paths.
 - Request validation must run in the shared pipeline before handler execution.

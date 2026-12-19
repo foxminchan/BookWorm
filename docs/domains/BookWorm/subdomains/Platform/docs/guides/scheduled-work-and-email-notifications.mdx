@@ -18,7 +18,7 @@ BookWorm's Platform subdomain separates scheduled time-based orchestration from 
 
 Two distinct operational needs exist across BookWorm's business domains:
 
-- **Periodic batch triggers:** Catalog books change continuously, and embed generation plus updates to [[container|catalog-vector]] run more efficiently in scheduled batches than inside synchronous HTTP book writes.
+- **Periodic batch triggers:** Catalog books change continuously. Generating embeddings and updating [[container|catalog-vector]] works better in scheduled batches than in synchronous HTTP book writes.
 - **Separate customer emails:** Order creation, completion, and cancellation must never block on external SMTP server latency or fail when an email provider is temporarily unreachable.
 
 Separation of these capabilities into dedicated Platform services keeps domain services focused on business invariants while it avoids cross-domain database links.
@@ -36,7 +36,7 @@ The visual below shows the two independent Platform pipelines—[[service|schedu
 | Job                     | Cron (UTC)       | Cadence          | Behavior                                                                                                                   |
 | :---------------------- | :--------------- | :--------------- | :------------------------------------------------------------------------------------------------------------------------- |
 | `ProcessVectorBatchJob` | `0 0/5 * * * ?`  | Every 5 minutes  | Non-concurrent job. Publishes [[event\|ProcessVectorBatchIntegrationEvent]] to [[channel\|scheduler.process-vector-batch]] |
-| `HeartbeatJob`          | `0/30 * * * * ?` | Every 30 seconds | Publishes structured heartbeat logs and OpenTelemetry telemetry                                                            |
+| `HeartbeatJob`          | `0/30 * * * * ?` | Every 30 seconds | Non-concurrent job. Publishes structured heartbeat logs and OpenTelemetry telemetry                                        |
 
 Both jobs use `FireOnceNow` misfire rules so a missed run triggers one immediate catch-up run instead of replay for every missed interval. When `ProcessVectorBatchJob` succeeds, [[service|scheduler-service]] guarantees only that it published the Kafka event. [[service|catalog-ingestion]] independently consumes [[channel|scheduler.process-vector-batch]] to update [[container|catalog-vector]].
 
@@ -47,7 +47,7 @@ Both jobs use `FireOnceNow` misfire rules so a missed run triggers one immediate
 <Steps>
 <Step title="Idempotency and blank-email check">
 
-Each handler checks a 24-hour Redis idempotency guard keyed by message ID and handler name, and skips duplicate deliveries. Messages with blank or whitespace recipient emails return cleanly without error.
+Each handler checks a 24-hour Redis idempotency guard (keyed by `OrderId` for [[command|PlaceOrderCommand]] and by message ID for [[command|CompleteOrderCommand]] and [[command|CancelOrderCommand]]) and skips duplicate deliveries. Messages with blank or whitespace recipient emails return cleanly without error.
 
 </Step>
 <Step title="Template render and resilient SMTP handoff">
@@ -69,12 +69,12 @@ SMTP acceptance proves only that the relay server accepted the message. It never
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives">
 
-| Decision                                                       | Benefits                                                                              | Costs and limits                                                                                  |
-| :------------------------------------------------------------- | :------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------ |
-| **Stateless Notification worker (Kafka + Redis + DLQ)**        | Removes a database, migrations, and hourly resend jobs. Uses native Kafka durability. | Replay for failed emails requires Kafka DLQ tools instead of SQL queries.                         |
-| **At-least-once Kafka delivery with message ID deduplication** | Prevents lost order emails during transient network or SMTP outages.                  | Ambiguous SMTP timeouts or reissued commands can still send duplicate emails.                     |
-| **Kafka event trigger from Scheduler to Catalog Ingestion**    | Eliminates synchronous HTTP links and token management between Scheduler and Catalog. | Operators must inspect both Scheduler history and [[container\|catalog-database]] to check index. |
-| **`FireOnceNow` misfire instruction**                          | Prevents catch-up storms after Scheduler downtime.                                    | The scheduler skips intermediate missed windows.                                                  |
+| Decision                                                    | Benefits                                                                              | Costs and limits                                                                                        |
+| :---------------------------------------------------------- | :------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------ |
+| **Stateless Notification worker (Kafka + Redis + DLQ)**     | Removes a database, migrations, and hourly resend jobs. Uses native Kafka durability. | Replay for failed emails requires Kafka DLQ tools instead of SQL queries.                               |
+| **At-least-once Kafka delivery with Redis deduplication**   | Prevents lost order emails during transient network or SMTP outages.                  | Ambiguous SMTP timeouts or reissued commands beyond the 24-hour window can still send duplicate emails. |
+| **Kafka event trigger from Scheduler to Catalog Ingestion** | Eliminates synchronous HTTP links and token management between Scheduler and Catalog. | Operators must inspect both Scheduler history and [[container\|catalog-database]] to check index.       |
+| **`FireOnceNow` misfire instruction**                       | Prevents catch-up storms after Scheduler downtime.                                    | The scheduler skips intermediate missed windows.                                                        |
 
 **Rejected alternatives:**
 

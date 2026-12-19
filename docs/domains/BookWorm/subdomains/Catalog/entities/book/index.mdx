@@ -118,14 +118,14 @@ properties:
 
 <EntityPropertiesTable />
 
-| Attribute                       | Business Rule or Constraint                                                                | Sensitivity or Notes         |
-| :------------------------------ | :----------------------------------------------------------------------------------------- | :--------------------------- |
-| `name`                          | Required. Non-whitespace, max 50 characters, indexed for lookup.                           | Public                       |
-| `description`                   | Required on create and update. Non-whitespace, max 1,000 characters.                       | Public                       |
-| `price`                         | Embedded value object (`originalPrice >= 0`, `discountPrice >= 0` and `<= originalPrice`). | Monetary precision `(18, 2)` |
-| `status`                        | Defaults to `InStock`. Transitions between `InStock` and `OutOfStock`.                     | Availability indicator only  |
-| `averageRating`, `totalReviews` | Default to `0.0` and `0`. Updated only through asynchronous feedback events.               | Derived projection           |
-| `categoryId`, `publisherId`     | Nullable taxonomy references. Cleared to null when you delete the parent taxonomy.         | Optional foreign keys        |
+| Attribute                       | Business Rule or Constraint                                                                                                                        | Sensitivity or Notes         |
+| :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------- |
+| `name`                          | Required. Non-whitespace, max 50 characters, indexed for lookup.                                                                                   | Public                       |
+| `description`                   | Optional on create and update. Empty string allowed. API validator caps at `500` chars (DB column `1,000` NOT NULL).                               | Public                       |
+| `price`                         | Embedded value object (`originalPrice >= 0`, `discountPrice >= 0` and `<= originalPrice`).                                                         | Monetary precision `(18, 2)` |
+| `status`                        | Defaults to `InStock`. Transitions between `InStock` and `OutOfStock`.                                                                             | Availability indicator only  |
+| `averageRating`, `totalReviews` | Default to `0.0` and `0`. Updated only through asynchronous feedback events.                                                                       | Derived projection           |
+| `categoryId`, `publisherId`     | Nullable taxonomy references. Database sets null on delete, though API validators reject deleting categories/publishers still referenced by books. | Optional foreign keys        |
 
 ## Domain Invariants and Lifecycle
 

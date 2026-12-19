@@ -31,7 +31,7 @@ sidebar:
 | **Owner Service**                    | [[service\|catalog-api]]                                                                                                           |
 | **Protocol and Format**              | HTTP `PUT`, `application/json` request and empty response (`204 No Content`)                                                       |
 | **Gateway Endpoint**                 | `PUT /catalog/api/v1/authors` (service path `/api/v1/authors`)                                                                     |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scopes `catalog_read`, `catalog_write`)       |
+| **Authentication and Authorization** | Microsoft Entra ID JWT â€” `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                      |
 | **Idempotency and Concurrency**      | Naturally idempotent for repeated requests with the same `id` and `name`. The endpoint does not enforce a `request-id` header.     |
 | **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates author and book cache. |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                         |
@@ -50,7 +50,7 @@ sidebar:
 ## Behavior and Side Effects
 
 - **Persistence:** [[service|catalog-api]] updates the [[entity|author]] display name. Author names have no unique constraint.
-- **Cache invalidation:** [[service|catalog-api]] clears `catalog:authors:v1` and invalidates `book` and `books:list` cache tags so cached book details show the new author name.
+- **Cache invalidation:** [[service|catalog-api]] clears `catalog:authors:v1` and invalidates `book` and `books:list` cache tags so cached book details display the new author name.
 - **Vector index queue:** Database triggers add all linked book IDs to the queue for asynchronous vector refresh by [[service|catalog-ingestion]].
 
 ## Error Responses
@@ -59,17 +59,17 @@ sidebar:
 | :-------------------------- | :----------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------- |
 | `400 Bad Request`           | `id` is empty or invalid UUID, or `name` is absent, empty, whitespace-only, or is more than `100` characters | Fix the request body. Do not retry unchanged input.       |
 | `401 Unauthorized`          | Missing, expired, or invalid Entra ID JWT                                                                    | Get a valid Entra ID access token and retry.              |
-| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks scopes `catalog_read` and `catalog_write`              | Request the required Entra ID app role and scopes.        |
+| `403 Forbidden`             | Token lacks role `business_user` or `admin`, or lacks the `catalog_write` scope                              | Request the required Entra ID app role and scopes.        |
 | `404 Not Found`             | No author exists with the supplied `id`                                                                      | Check the UUID. Do not treat `404` as a completed update. |
 | `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                                    | Wait for the `Retry-After` interval before a retry.       |
 | `500 Internal Server Error` | Unhandled server or database failure (`traceId` included)                                                    | Inspect service logs with `traceId`.                      |
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Service overview, routes, and authorization policies.
-- [[entity|author]] — Author entity model.
-- [[command|CreateAuthor]] — Create a new author record.
-- [[command|DeleteAuthor]] — Permanently delete an author with no linked books.
+- [[service|catalog-api]] â€” Service overview, routes, and authorization policies.
+- [[entity|author]] â€” Author entity model.
+- [[command|CreateAuthor]] â€” Create a new author record.
+- [[command|DeleteAuthor]] â€” Permanently delete an author with no linked books.
 
 <NodeGraph />
 

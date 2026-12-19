@@ -1,0 +1,27 @@
+---
+title: Rating DLQ Inspection and Replay
+summary: CLI-first procedure to inspect and safely replay failed compensation events from the Rating dead-letter queue.
+version: 1.0.0
+---
+
+Operational runbook for [[channel|bookworm.&#123;env&#125;.rating.dead-letter-queue]] owned by [[service|rating-api]].
+
+<Steps>
+<Step title="Inspect dead-lettered compensation events">
+
+```bash
+kcat -C -b "$KAFKA_BOOTSTRAP" -t "bookworm.${ENV}.rating.dead-letter-queue" -o -20 -e -f '%t [%p] offset=%o key=%k headers=%h\n%s\n---\n'
+```
+
+</Step>
+<Step title="Check feedback existence in Cosmos DB">
+
+Check whether the target [[entity|feedback]] record still exists in [[container|rating-database]] (partitioned by `/bookId`). If the orphaned feedback was already deleted, do not replay the compensation message.
+
+</Step>
+<Step title="Replay transient failures">
+
+For transient Cosmos DB or cache invalidation failures on [[event|BookUpdatedRatingFailedIntegrationEvent]], publish the original Confluent Avro payload and native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`, `userid`) again to `bookworm.${ENV}.catalog.book-update-rating-failed`.
+
+</Step>
+</Steps>

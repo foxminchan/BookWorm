@@ -25,7 +25,7 @@ The visual below shows how initial page requests render on the server and dehydr
 ## Architectural principles and rules
 
 - **Server-first render:** Routes default to Server Components for initial layout, SEO metadata, and data prefetch. Engineers push Client Components to interactive leaf islands (filters, forms, basket controls, and conversational AI).
-- **Surface-level cache isolation:** **Storefront** enables component-level cache for public catalog and editorial content. **Commerce** and **Backoffice** disable component cache entirely so personalized basket, checkout, order, and administrative views always render fresh per request.
+- **Surface-level cache isolation:** [[service|storefront-app]] enables component-level cache (`cacheComponents` with `partialPrefetching`) for public catalog and editorial content. [[service|commerce-app]] and [[service|backoffice-app]] disable component cache entirely so personalized basket, checkout, order, and administrative views always render fresh per request.
 - **Per-request server query isolation:** Server render creates an isolated query client per incoming HTTP request and dehydrates settled and pending queries to the browser. This prevents cross-user data leaks and avoids client-side load waterfalls.
 - **Mutation-driven cache invalidation:** Client mutations invalidate domain-scoped query keys on success, while **Backoffice** pairs conditional reads with `ETag` preconditions to avoid stale edits.
 
@@ -46,7 +46,7 @@ The visual below shows how initial page requests render on the server and dehydr
 <Accordion title="Cache Invalidation and Stale-Time Strategy">
 
 - **Short stale windows:** The shared query cache uses a 60-second stale window on both server hydration and browser clients. This balances rapid navigation responsiveness with fresh catalog and order views.
-- **Server retry suppression:** During SSR, failed queries do not retry automatically. Slow upstream APIs fail fast into error boundaries instead of slow server response times.
+- **Transport-owned retries:** Query caching disables retries on both server and browser (`retry: false`) so retry semantics live solely in the `ky` transport layer. Slow upstream APIs fail fast into error boundaries instead of duplicating retry loops.
 - **Conditional revalidation:** **Backoffice** detail views send conditional `If-None-Match` headers and retain cached payloads on `304 Not Modified` to reduce redundant payload transfers.
 
 </Accordion>

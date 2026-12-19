@@ -245,6 +245,10 @@ export default {
 						label: "Performance & Observability",
 						slug: "frontend/012-performance-and-observability",
 					},
+					{
+						label: "Go Route Handlers",
+						slug: "frontend/013-go-route-handlers",
+					},
 				],
 			},
 			{

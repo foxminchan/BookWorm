@@ -27,32 +27,36 @@ This chapter is the navigation index for BookWorm's Architecture Decision Record
 
 ## Whole-System Decisions
 
-| ADR                                                       | Decision                                                                 | Primary consideration                                                       |
-| :-------------------------------------------------------- | :----------------------------------------------------------------------- | :-------------------------------------------------------------------------- |
-| [[adr\|adr-bw-001-capability-aligned-boundaries]]         | Organize the system around business capabilities and bounded contexts.   | Clear ownership and independent change versus cross-capability coordination |
-| [[adr\|adr-bw-002-dotnet-platform-foundation]]            | Establish a consistent backend platform foundation.                      | Ecosystem consistency versus coordinated upgrades                           |
-| [[adr\|adr-bw-003-aspire-shared-service-defaults]]        | Standardize hosting and shared service defaults.                         | Consistent operations versus shared-change impact                           |
-| [[adr\|adr-bw-004-explicit-http-and-grpc-contracts]]      | Use explicit, versioned synchronous service contracts.                   | Interoperability versus contract maintenance                                |
-| [[adr\|adr-bw-005-kafka-integration-backbone]]            | Use asynchronous event exchange for decoupled collaboration.             | Reduced coupling versus broker operations and eventual consistency          |
-| [[adr\|adr-bw-006-service-owned-business-state]]          | Keep authoritative business data with its owning capability.             | Data autonomy versus cross-boundary composition                             |
-| [[adr\|adr-bw-007-derived-eventually-consistent-views]]   | Build derived read models separately from authoritative state.           | Read scalability versus propagation delay                                   |
-| [[adr\|adr-bw-008-durable-message-handoffs]]              | Select durable handoff and duplicate-control mechanisms by need.         | Recoverable delivery versus operational complexity                          |
-| [[adr\|adr-bw-009-local-cqrs-building-blocks]]            | Use local request and handler patterns within capability boundaries.     | Explicit flow and consistency versus additional structure                   |
-| [[adr\|adr-bw-010-cross-boundary-correlation]]            | Carry correlation context across synchronous and asynchronous work.      | End-to-end diagnosis versus sensitive-data exposure                         |
-| [[adr\|adr-bw-011-shared-validation-and-error-contracts]] | Standardize validation and machine-readable error behavior.              | Predictable clients versus host-specific registration                       |
-| [[adr\|adr-bw-012-operation-aware-resilience]]            | Apply bounded resilience according to operation semantics.               | Fault tolerance versus duplicate or amplified side effects                  |
-| [[adr\|adr-bw-013-opentelemetry-observability]]           | Standardize distributed traces, metrics, and structured logs.            | Consistent diagnosis versus sampling and retention cost                     |
-| [[adr\|adr-bw-014-composable-ai-governance]]              | Layer identity, privacy, policy, and tool controls on AI workflows.      | Safer AI execution versus policy maintenance                                |
-| [[adr\|adr-bw-015-explicit-environment-configuration]]    | Separate logical system design from environment-specific settings.       | Environment consistency versus deployment-specific variation                |
-| [[adr\|adr-bw-016-layered-architecture-verification]]     | Use multiple verification layers to protect change safety.               | Broad evidence versus test execution cost                                   |
-| [[adr\|adr-bw-017-compatible-contract-evolution]]         | Evolve contracts with compatibility checks and staged changes.           | Independent releases versus coordinated breaking changes                    |
-| [[adr\|adr-bw-018-single-source-decision-documentation]]  | Maintain one canonical record for each architecture decision.            | Decision traceability versus duplicated rationale                           |
-| [[adr\|adr-bw-019-polyglot-persistence-strategy]]         | Match PostgreSQL, Cosmos DB, Redis, and Qdrant to capability needs.      | Workload fit versus multi-engine operational overhead                       |
-| [[adr\|adr-bw-020-durable-functions-order-saga]]          | Coordinate checkout sagas with Azure Durable Functions keyed by OrderId. | Explicit compensation visibility versus Functions host runtime coupling     |
-| [[adr\|adr-bw-021-presidio-sidecar-pii-redaction]]        | Enforce fail-closed PII redaction through the Presidio API sidecar.      | Centralized NLP privacy controls versus extra internal hop latency          |
-| [[adr\|adr-bw-022-unprefixed-scheduler-vector-topic]]     | Keep `scheduler.process-vector-batch` unprefixed across environments.    | Binding stability versus per-environment Kafka cluster isolation            |
-| [[adr\|adr-bw-023-nextjs-multizone-gateway-routing]]      | Compose storefront apps as Next.js multi-zones behind the gateway.       | Independent frontend releases versus coordinated gateway route rules        |
-| [[adr\|adr-bw-024-chassis-capability-modules]]            | Split shared chassis infrastructure into focused capability modules.     | Explicit service opt-in versus consolidated package references              |
+| ADR                                                               | Decision                                                                  | Primary consideration                                                       |
+| :---------------------------------------------------------------- | :------------------------------------------------------------------------ | :-------------------------------------------------------------------------- |
+| [[adr\|adr-bw-001-capability-aligned-boundaries]]                 | Organize the system around business capabilities and bounded contexts.    | Clear ownership and independent change versus cross-capability coordination |
+| [[adr\|adr-bw-002-dotnet-platform-foundation]]                    | Establish a consistent backend platform foundation.                       | Ecosystem consistency versus coordinated upgrades                           |
+| [[adr\|adr-bw-003-aspire-shared-service-defaults]]                | Standardize hosting and shared service defaults.                          | Consistent operations versus shared-change impact                           |
+| [[adr\|adr-bw-004-explicit-http-and-grpc-contracts]]              | Use explicit, versioned synchronous service contracts.                    | Interoperability versus contract maintenance                                |
+| [[adr\|adr-bw-005-kafka-integration-backbone]]                    | Use asynchronous event exchange for decoupled collaboration.              | Reduced coupling versus broker operations and eventual consistency          |
+| [[adr\|adr-bw-006-service-owned-business-state]]                  | Keep authoritative business data with its owning capability.              | Data autonomy versus cross-boundary composition                             |
+| [[adr\|adr-bw-007-derived-eventually-consistent-views]]           | Build derived read models separately from authoritative state.            | Read scalability versus propagation delay                                   |
+| [[adr\|adr-bw-008-durable-message-handoffs]]                      | Select durable handoff and duplicate-control mechanisms by need.          | Recoverable delivery versus operational complexity                          |
+| [[adr\|adr-bw-009-local-cqrs-building-blocks]]                    | Use local request and handler patterns within capability boundaries.      | Explicit flow and consistency versus additional structure                   |
+| [[adr\|adr-bw-010-cross-boundary-correlation]]                    | Carry correlation context across synchronous and asynchronous work.       | End-to-end diagnosis versus sensitive-data exposure                         |
+| [[adr\|adr-bw-011-shared-validation-and-error-contracts]]         | Standardize validation and machine-readable error behavior.               | Predictable clients versus host-specific registration                       |
+| [[adr\|adr-bw-012-operation-aware-resilience]]                    | Apply bounded resilience according to operation semantics.                | Fault tolerance versus duplicate or amplified side effects                  |
+| [[adr\|adr-bw-013-opentelemetry-observability]]                   | Standardize distributed traces, metrics, and structured logs.             | Consistent diagnosis versus sampling and retention cost                     |
+| [[adr\|adr-bw-014-composable-ai-governance]]                      | Layer identity, privacy, policy, and tool controls on AI workflows.       | Safer AI execution versus policy maintenance                                |
+| [[adr\|adr-bw-015-explicit-environment-configuration]]            | Separate logical system design from environment-specific settings.        | Environment consistency versus deployment-specific variation                |
+| [[adr\|adr-bw-016-layered-architecture-verification]]             | Use multiple verification layers to protect change safety.                | Broad evidence versus test execution cost                                   |
+| [[adr\|adr-bw-017-compatible-contract-evolution]]                 | Evolve contracts with compatibility checks and staged changes.            | Independent releases versus coordinated breaking changes                    |
+| [[adr\|adr-bw-018-single-source-decision-documentation]]          | Maintain one canonical record for each architecture decision.             | Decision traceability versus duplicated rationale                           |
+| [[adr\|adr-bw-019-polyglot-persistence-strategy]]                 | Match PostgreSQL, Cosmos DB, Redis, and Qdrant to capability needs.       | Workload fit versus multi-engine operational overhead                       |
+| [[adr\|adr-bw-020-durable-functions-order-saga]]                  | Coordinate checkout sagas with Azure Durable Functions keyed by OrderId.  | Explicit compensation visibility versus Functions host runtime coupling     |
+| [[adr\|adr-bw-021-presidio-sidecar-pii-redaction]]                | Enforce fail-closed PII redaction through the Presidio API sidecar.       | Centralized NLP privacy controls versus extra internal hop latency          |
+| [[adr\|adr-bw-022-unprefixed-scheduler-vector-topic]]             | Keep `scheduler.process-vector-batch` unprefixed across environments.     | Binding stability versus per-environment Kafka cluster isolation            |
+| [[adr\|adr-bw-023-nextjs-multizone-gateway-routing]]              | Compose storefront apps as Next.js multi-zones behind the gateway.        | Independent frontend releases versus coordinated gateway route rules        |
+| [[adr\|adr-bw-024-chassis-capability-modules]]                    | Split shared chassis infrastructure into focused capability modules.      | Explicit service opt-in versus consolidated package references              |
+| [[adr\|adr-bw-025-durable-task-scheduler-managed-state]]          | Persist Finance saga state in Azure Durable Task Scheduler.               | Managed durability and RBAC versus emulator parity and IP allowlists        |
+| [[adr\|adr-bw-026-entra-agent-identities-isolation]]              | Isolate AI agent OBO token exchange with Entra Agent Identities.          | Least-privilege agent credentials versus Aspire Graph provisioning setup    |
+| [[adr\|adr-bw-027-avro-schema-registry-centralized-contracts]]    | Centralize Kafka integration contracts in Avro with Schema Registry.      | Wire-level schema governance versus Schema Registry operational dependency  |
+| [[adr\|adr-bw-028-frontend-go-route-handlers-and-openapi-client]] | Run lightweight frontend routes in Go and generate typed OpenAPI clients. | Low-overhead probes/exports and contract parity versus Go toolchain in CI   |
 
 ## Capability and Integration Decisions
 

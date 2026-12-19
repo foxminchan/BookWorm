@@ -55,7 +55,7 @@ An empty response body shows that [[service|order-api]] permanently deleted the 
 - **No events published:** Raises no domain events and publishes no Kafka integration events.
 
 :::warning
-The `orders.buyer_id` foreign key column is non-nullable, and the relationship uses `ON DELETE SET NULL`. If an admin tries to delete a buyer who has existing orders, the database rejects the delete and returns `500 Internal Server Error`.
+The `orders.buyer_id` foreign key column is non-nullable and uses `ON DELETE RESTRICT`. If an admin tries to delete a buyer who has existing orders, the database rejects the delete and returns `500 Internal Server Error`.
 :::
 
 ## Error Responses

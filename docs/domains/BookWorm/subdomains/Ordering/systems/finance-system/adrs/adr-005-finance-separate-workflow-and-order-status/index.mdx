@@ -27,7 +27,7 @@ related:
 
 ## 1. Context & Problem
 
-Post-checkout work involves four distinct outcomes owned by different capabilities: basket cleanup, Order business status, Finance workflow progress, and email delivery. If a team treats a Finance workflow outcome (such as a cleanup failure or retry timeout) as the Order's business status, it creates two owners for the Order lifecycle.
+Post-checkout work involves four outcomes: basket cleanup, Order business status, Finance workflow progress, and email delivery. Treating a Finance workflow outcome as the Order's business status creates two owners for the Order lifecycle.
 
 Only Ordering can decide and declare that an Order completed or cancelled. This retrospective ADR records Finance's side of that ownership boundary next to the related Ordering decision.
 
@@ -65,12 +65,12 @@ Only Ordering can decide and declare that an Order completed or cancelled. This 
 
 ### Ownership & Command Mapping
 
-| Outcome or Event                            | Finance Action and Saga State                                                                      | Ordering Effect                                                                                      |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Basket cleanup succeeds                     | Sends [[command\|DeleteBasketCompleteCommand]]. Saga stays open for Order lifecycle event.         | Logs cleanup result and does not complete the Order.                                                 |
-| Basket cleanup fails                        | Sets saga to `BasketDeletionFailed`, completes saga, sends [[command\|DeleteBasketFailedCommand]]. | Soft-deletes matching Order if it exists, and leaves business status unchanged (for example, `New`). |
-| Timeout retries exhausted                   | Sets saga to `Cancelled` and completes saga. Does not cancel the Order.                            | Order status is unaffected (can stay `New`).                                                         |
-| Explicit Order completed or cancelled event | Completes matching saga handler and requests notification if recipient details allow.              | Authoritative status owned by [[service\|order-api]].                                                |
+| Outcome or Event                            | Finance Action and Saga State                                                                                                                                                                                                                             | Ordering Effect                                                                                      |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Basket cleanup succeeds                     | Sends [[command\|DeleteBasketCompleteCommand]]. Saga stays open for Order lifecycle event.                                                                                                                                                                | Logs cleanup result and does not complete the Order.                                                 |
+| Basket cleanup fails                        | Sets saga to `BasketDeletionFailed`, completes saga, sends [[command\|DeleteBasketFailedCommand]].                                                                                                                                                        | Soft-deletes matching Order if it exists, and leaves business status unchanged (for example, `New`). |
+| Timeout retries exhausted                   | Sets saga to `Cancelled` and completes saga. Runs LIFO compensations (sending [[command\|DeleteBasketFailedCommand]] if [[event\|BasketDeletedCompleteIntegrationEvent]] already ran) and sends [[command\|CancelOrderCommand]] if contact details allow. | Order status stays `New`. Soft-deleted only if [[command\|DeleteBasketFailedCommand]] runs.          |
+| Explicit Order completed or cancelled event | Completes matching saga handler and requests notification if recipient details allow.                                                                                                                                                                     | Authoritative status owned by [[service\|order-api]].                                                |
 
 ### Key Implementation Rules
 

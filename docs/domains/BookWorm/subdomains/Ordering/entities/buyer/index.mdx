@@ -48,16 +48,16 @@ properties:
 
 ## Entity Profile
 
-| Property                        | Value                                                                                                   |
-| :------------------------------ | :------------------------------------------------------------------------------------------------------ |
-| **Bounded Context or Domain**   | [[domain\|ordering]]                                                                                    |
-| **Owning Service**              | [[service\|order-api]]                                                                                  |
-| **DDD Role**                    | Aggregate Root                                                                                          |
-| **Identifier Strategy**         | Authenticated customer UUID                                                                             |
-| **Persistence Store**           | Ordering relational database (`buyers`)                                                                 |
-| **Deletion Semantics**          | Hard-delete. Clears `buyerId` to null on existing [[entity\|order]] records and does not delete orders. |
-| **Concurrency Control**         | Buyer-scoped distributed write locks when [[service\|order-api]] mutates a buyer                        |
-| **PII and Data Classification** | Confidential PII (`name`, `address`) — redacted from logs, events, and incident reports                 |
+| Property                        | Value                                                                                                  |
+| :------------------------------ | :----------------------------------------------------------------------------------------------------- |
+| **Bounded Context or Domain**   | [[domain\|ordering]]                                                                                   |
+| **Owning Service**              | [[service\|order-api]]                                                                                 |
+| **DDD Role**                    | Aggregate Root                                                                                         |
+| **Identifier Strategy**         | Authenticated customer UUID                                                                            |
+| **Persistence Store**           | Ordering relational database (`buyers`)                                                                |
+| **Deletion Semantics**          | Hard-delete (`ON DELETE RESTRICT` prevents deleting a buyer who still owns [[entity\|order]] records). |
+| **Concurrency Control**         | Buyer-scoped distributed write locks when [[service\|order-api]] mutates a buyer                       |
+| **PII and Data Classification** | Confidential PII (`name`, `address`) — redacted from logs, events, and incident reports                |
 
 ## Attributes & Constraints
 
@@ -73,7 +73,7 @@ properties:
 
 - **Required profile fields:** The buyer's name and all three delivery address fields (`street`, `city`, `province`) must be non-whitespace. [[service|order-api]] rejects invalid inputs at creation and update.
 - **Whole-address replacement:** When [[service|order-api]] updates a buyer's delivery address, it replaces the entire `address` value object atomically. It does not patch individual fields.
-- **Order preservation on delete:** When [[service|order-api]] deletes a buyer, it removes the buyer profile and keeps historical [[entity|order]] records with `buyerId` set to null.
+- **Referential integrity on delete:** `orders.buyer_id` is non-nullable with `ON DELETE RESTRICT`, so [[service|order-api]] cannot hard-delete a buyer while historical [[entity|order]] records still reference that buyer.
 
 :::warning
 `name` and `address` are Personal Identifiable Information (PII). Never write raw buyer names or street addresses into structured application logs, integration events, or telemetry traces.

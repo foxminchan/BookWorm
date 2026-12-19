@@ -2,7 +2,7 @@
 
 # BookWorm
 
-[![SLSA 2](https://slsa.dev/images/gh-badge-level2.svg)](https://slsa.dev)
+[![SLSA 3](https://slsa.dev/images/gh-badge-level3.svg)](https://slsa.dev)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/foxminchan/BookWorm/badge)](https://scorecard.dev/viewer/?uri=github.com/foxminchan/BookWorm)
 
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=foxminchan_BookWorm&metric=coverage)](https://sonarcloud.io/summary/new_code?id=foxminchan_BookWorm)
@@ -94,7 +94,7 @@
 > [!NOTE]
 >
 > - Run `mise tasks ls` to view all available workspace tasks.
-> - Cloud deployments require an **Azure subscription** along with **Confluent Cloud**, **SendGrid**, and **Qdrant Cloud** connections.
+> - Cloud deployments require an **Azure subscription** along with **Confluent Cloud** (Kafka & Schema Registry), **SendGrid**, and **Qdrant Cloud** connections.
 
 ### Run locally
 
@@ -103,7 +103,7 @@
 git clone git@github.com:foxminchan/BookWorm.git
 cd BookWorm
 
-# 2. Install tools (.NET SDK, Bun, JDK & tools — skip if already installed globally)
+# 2. Install tools (.NET SDK, Bun, Go, Aspire & tools — skip if already installed globally)
 mise install
 
 # 3. First-time setup (restore packages + git hooks)

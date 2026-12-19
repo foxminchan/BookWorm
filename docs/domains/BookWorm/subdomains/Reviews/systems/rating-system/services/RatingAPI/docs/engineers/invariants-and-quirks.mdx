@@ -8,13 +8,13 @@ Technical invariants and known contract quirks for [[service|rating-api]].
 
 ## Storage, Privacy, and Cache Invariants
 
-- **Cosmos DB partition key and ETag concurrency:** [[service|rating-api]] stores feedback documents in [[container|rating-database]] (`ratingdb` and `feedbacks`) with partition key `/bookId`. Deletions ([[command|DeleteFeedback]]) enforce Cosmos DB ETag concurrency (`409 Conflict` on mismatch).
-- **PII log redaction and Presidio governance:** [[service|rating-api]] redacts reviewer `firstName` and `lastName` in structured logs, and [[query|SummarizeFeedback]] uses [[service|presidio-api]] to scrub PII before and after AI summary runs.
+- **Cosmos DB partition key and ETag concurrency:** [[service|rating-api]] stores feedback documents in [[container|rating-database]] (`ratingdb` and `feedbacks`) with partition key `/bookId`. ETag optimistic concurrency mismatches return `412 Precondition Failed` (`ProblemDetails`), while duplicate feedback document conflicts return `409 Conflict`.
+- **PII log redaction and Presidio governance:** [[service|rating-api]] redacts reviewer `firstName` and `lastName` in structured logs. [[query|SummarizeFeedback]] uses [[service|presidio-api]] to scrub PII before and after AI summary runs.
 - **AI summary cache invalidation:** Mutations clear cached feedback lists tagged by `bookId` and evict cached AI rating summaries when `reviewCount` is `0` or when [[service|rating-api]] deletes feedback.
 - **Compensating rollback:** If [[service|catalog-api]] publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] because the target book does not exist, [[service|rating-api]] deletes the orphaned feedback document and invalidates caches.
 
 ## Error Contract Alignment
 
 :::note
-`404 Not Found` responses for [[command|DeleteFeedback]] return `application/problem+json` (`ProblemDetails`) with `"detail": "The requested resource was not found."`, matching the OpenAPI metadata.
+`404 Not Found` responses for [[command|DeleteFeedback]] return `application/json` with `{ "detail": "The requested resource was not found." }` instead of `application/problem+json`, diverging from the OpenAPI metadata.
 :::

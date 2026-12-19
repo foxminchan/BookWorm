@@ -121,14 +121,14 @@ Order Orchestration is an internal durable workflow worker in [[domain|ordering]
 
 ## Contracts & Data Ownership
 
-Order Orchestration owns only per-order coordination saga state (`Placed`, `BasketDeletionFailed`, `Completed`, `Cancelled`).
+Order Orchestration owns only per-order coordination saga state (`Placed`, `BasketDeletionFailed`, `Completed`, `Cancelled`, `Failed`).
 
 :::note
 Despite the Finance system name, this service does **not** authorize or settle payments. [[service|order-api]] is the sole authority for Order aggregates and business status. Timeout exhaustion in Order Orchestration marks only the coordination workflow cancelled and does not cancel the Order itself.
 :::
 
 :::warning
-Both [[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] on the same topic. When a durable timeout reissues [[command|PlaceOrderCommand]], both consumers receive the retry, which can generate another placement email.
+Both [[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] on the same topic. On timeout reissue, both receive the retry. Each applies a 24-hour `OrderId`-keyed Redis idempotency guard to prevent duplicate side effects.
 :::
 
 <MessageTable format="all" limit={15} showChannels={true} />

@@ -21,7 +21,7 @@ This reference defines the UI governance model, shared component system, theme s
 - **Headless accessible primitives first:** Build interactive controls (dialogs, menus, popovers, selects, tabs) on shared headless primitives. Those primitives give standard ARIA roles, keyboard navigation, focus traps, and focus restoration.
 - **Token-driven styles:** Centralized design tokens govern colors, typography, space, and elevation instead of ad-hoc values. Tokens maintain WCAG-compliant contrast ratios across themes.
 - **Shared customer chrome:** **Storefront** and **Commerce** share a unified navigation shell (header, footer, mobile bottom bar, basket indicator, and cross-zone links). Shoppers keep consistent chrome across microfrontend boundaries.
-- **Mobile-first responsive discipline:** Customer surfaces prioritize touch-friendly targets, responsive grids, and layouts readable up to 200% zoom without horizontal overflow. **Backoffice** optimizes for dense data tables with horizontal scroll and clear hierarchy.
+- **Mobile-first responsive discipline:** Customer surfaces ([[service|storefront-app]] and [[service|commerce-app]]) prioritize touch-friendly targets, responsive grids, and layouts readable up to 200% zoom without horizontal overflow. [[service|backoffice-app]] targets desktop operations (`>= 1024px` viewport gate) with dense data tables and client-side drag-and-drop image optimization.
 - **Internationalization readiness:** User-facing formatters (currency, dates, numbers) use centralized locale-aware utilities instead of string concatenation. Layouts avoid fixed pixel widths that break under translated text expansion.
 
 <Admonition type="tip" title="Governance Rule for New UI Components">

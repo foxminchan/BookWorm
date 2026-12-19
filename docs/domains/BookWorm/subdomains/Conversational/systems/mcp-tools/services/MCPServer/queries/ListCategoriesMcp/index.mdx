@@ -37,7 +37,7 @@ This tool accepts no arguments.
 
 ### Success Response (`CallToolResult` text content)
 
-The tool returns a JSON string that contains an array of category objects, or a plain-text empty-result message when no categories exist.
+The tool returns a JSON array of up to `50` categories, or a plain-text message when none exist. It also returns plain text on non-cancellation gRPC errors.
 
 | Name      | Type     | Required | Constraints | Description                |
 | :-------- | :------- | :------- | :---------- | :------------------------- |
@@ -47,16 +47,16 @@ The tool returns a JSON string that contains an array of category objects, or a 
 ## Behavior and Side Effects
 
 - **Stateless gRPC translation:** Calls [[query|ListCategoriesGrpc]] on [[service|catalog-api]] with a 10-second deadline.
-- **No state mutation:** Read-only lookup with no database writes or integration events.
+- **Graceful gRPC fallback and result cap:** Caps returned categories at `50`. It catches non-cancellation gRPC `RpcException` errors and returns plain-text tool errors instead of HTTP `500`.
 
 ## Error Responses
 
-| Status or Code              | Condition                                                       | Client Recovery Action                                          |
-| :-------------------------- | :-------------------------------------------------------------- | :-------------------------------------------------------------- |
-| `401 Unauthorized`          | Absent, expired, or invalid Entra ID bearer token               | Exchange a valid OBO token with `mcptools_read` scope and retry |
-| `403 Forbidden`             | Absent `mcptools_read` scope or blocked by MCP governance rules | Check caller scopes and tool allow-list                         |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)       | Wait for the `Retry-After` interval before a retry              |
-| `500 Internal Server Error` | Upstream gRPC failure on [[service\|catalog-api]]               | Retry with backoff or surface the tool error message to the LLM |
+| Status or Code              | Condition                                                            | Client Recovery Action                                          |
+| :-------------------------- | :------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| `401 Unauthorized`          | Absent, expired, or invalid Entra ID bearer token                    | Exchange a valid OBO token with `mcptools_read` scope and retry |
+| `403 Forbidden`             | Absent `mcptools_read` scope or blocked by MCP governance rules      | Check caller scopes and tool allow-list                         |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)            | Wait for the `Retry-After` interval before a retry              |
+| `500 Internal Server Error` | Unhandled host error (non-cancellation gRPC errors return tool text) | Retry with backoff or inspect host logs                         |
 
 ## Related Documentation
 

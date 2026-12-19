@@ -142,7 +142,7 @@ const isTunit = suite.kind === "tunit";
 								Report not generated locally
 							</h2>
 							<p class="mt-2 text-sm text-[rgb(var(--ec-page-text-muted))]">
-								Allure static HTML reports are built in CI (<code class="text-xs">docs.yml</code>)
+								Allure static HTML reports are built in CI (<code class="text-xs">{suite.workflow}</code>)
 								and deployed to <code class="text-xs">{suite.reportUrl}</code> on GitHub Pages.
 							</p>
 							{!isDefault && (

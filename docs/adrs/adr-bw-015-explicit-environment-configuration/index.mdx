@@ -56,5 +56,5 @@ x-scope: "Whole system"
 ### Compliance Criteria
 
 - Service contracts and business logic must not branch on hardcoded environment names when configuration parameters suffice.
-- Services must disable development-only endpoints (such as unauthenticated health and scalar helpers) in production.
+- Services must disable development-only endpoints (such as `/openapi/v1.json` and Scalar UI helpers) outside `Development`, while keeping `/health` and `/alive` probes mapped in all environments for container orchestration.
 - Teams must inject secrets and connection strings through user secrets locally and Key Vault or Managed Identity in Azure. Never commit secrets.

@@ -39,7 +39,7 @@ Apply network isolation across the environment and edge ingress:
 
 - Attach the Container Apps environment to a dedicated Virtual Network.
 - Enable Private Endpoints on all Azure data and AI services.
-- Restrict **Durable Task Scheduler** and **Quartz Dashboard** access.
+- Restrict **Durable Task Scheduler** access and check that **Quartz Dashboard** remains internal-only.
 - Tighten Blob Storage CORS to the **API Gateway** domain.
 - Bind a WAF and Key Vault TLS certificate.
 
@@ -83,7 +83,7 @@ Finalize secrets management, alert rules, and SLO documentation:
 - [ ] Enable Private Endpoints and disable public network access on PostgreSQL, Azure Managed Redis, Azure Cosmos DB, Azure Storage, and Microsoft Foundry.
 - [ ] Restrict **Durable Task Scheduler** IP allowlist to the Container Apps environment outbound static IPs.
 - [ ] Restrict Blob Storage CORS allowed origins to your production **API Gateway** custom domain.
-- [ ] Restrict **Quartz Dashboard** external ingress to an internal VNet, VPN, or operator IP allowlist.
+- [ ] Check that **Quartz Dashboard** remains internal-only (no public external ingress in publish mode).
 - [ ] Bind a custom domain, Key Vault-managed TLS certificate, and Web Application Firewall (WAF) in front of **API Gateway**.
 
 </Accordion>
@@ -110,7 +110,7 @@ Finalize secrets management, alert rules, and SLO documentation:
 
 <Accordion title="4. Secret Rotation, Alerts, and SLOs">
 
-- [ ] Store external partner credentials (Message Broker, Vector Database, SMTP Relay) and application session secrets in Azure Key Vault with scheduled rotation.
+- [ ] Store external partner credentials (Message Broker, Schema Registry, Vector Database, SMTP Relay) and application session secrets in Azure Key Vault with scheduled rotation.
 - [ ] Configure Azure Monitor alert rules for `5xx` spikes, container terminations, probe failures, database and cache saturation, AI HTTP `429` limits, and non-empty dead-letter queues.
 - [ ] Publish availability, p95 latency, RTO, and RPO targets per service boundary.
 

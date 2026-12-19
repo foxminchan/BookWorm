@@ -3,22 +3,24 @@ classDiagram
 	direction LR
 
 class OrderOrchestrator:::focal {
-	+Run()
+	+RunOrchestrator()
+	-WaitForOutcome()
 }
 
-class Order:::domain {
+class OrderSagaState:::domain {
 	+OrderStatus Status
-	+bool BasketDeleted
+	+CustomerContact Contact
+	+decimal TotalPrice
 	+int TimeoutRetryCount
-	+int MaxAttempts
-	+Complete()
-	+Cancel()
+	+bool CanSendNotification
 	+RecordTimeoutRetry()
 }
 
-class OrderLifecycleDecider:::domain {
-	+IsTerminal(status) bool
-	-Decide(command, state)
+class CustomerContact:::context {
+	<<readonly record struct>>
+	+string FullName
+	+string Email
+	+bool IsValid
 }
 
 class OrderStatus:::state {
@@ -30,44 +32,34 @@ class OrderStatus:::state {
 	Failed
 }
 
-class IOrderWorkflowStep:::strategy {
-	<<interface>>
-	+CanHandle(winner, events) bool
-	+ExecuteAsync(context) outcome
-}
-
-class PlaceOrderTimeoutStep:::strategy {
-	+CanHandle() bool
-	+ExecuteAsync() outcome
-}
-
-class OrderStepContext:::context {
-	+Order
-	+Events
-	+Compensations
-}
-
 class OrderSagaCompensations:::strategy {
 	+AddCompensation()
 	+CompensateAsync()
 	+Clear()
 }
-	class Entity:::shared
 
-class IAggregateRoot:::shared {
-	<<interface>>
+class KafkaTriggers:::shared {
+	+UserCheckedOutTrigger
+	+BasketDeletedCompleteTrigger
+	+BasketDeletedFailedTrigger
+	+OrderCompletedTrigger
+	+OrderCancelledTrigger
 }
 
-	Order --|> Entity
-	Order ..|> IAggregateRoot
-	Order --> OrderStatus: tracks coordination outcome
-	Order --> OrderLifecycleDecider: validates transitions
-	OrderOrchestrator --> Order: coordinates
-	OrderOrchestrator --> IOrderWorkflowStep: dispatches
-	PlaceOrderTimeoutStep ..|> IOrderWorkflowStep
-	IOrderWorkflowStep ..> OrderStepContext : handles
-	OrderStepContext --> Order: provides workflow state
-	OrderOrchestrator *-- OrderSagaCompensations : tracks recovery
+class WolverineActivities:::shared {
+	+PublishPlaceOrder
+	+PublishDeleteBasketComplete
+	+PublishDeleteBasketFailed
+	+PublishCompleteOrder
+	+PublishCancelOrder
+}
+
+	OrderSagaState --> OrderStatus: tracks coordination outcome
+	OrderSagaState *-- CustomerContact: gates notifications
+	OrderOrchestrator --> OrderSagaState: manages saga state
+	OrderOrchestrator *-- OrderSagaCompensations : tracks LIFO recovery
+	KafkaTriggers --> OrderOrchestrator: signals external events
+	OrderOrchestrator --> WolverineActivities: dispatches Kafka commands
 
 	classDef focal fill:#fdf2ee,stroke:#bf4520,stroke-width:2px,color:#2d3142
 	classDef domain fill:#ffffff,stroke:#2d3142,stroke-width:1.2px,color:#2d3142

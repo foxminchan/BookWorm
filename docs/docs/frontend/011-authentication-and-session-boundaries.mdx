@@ -14,7 +14,7 @@ badges:
 
 ## Purpose and scope
 
-This reference defines the authentication, session management, and authorization boundaries across **Storefront**, **Commerce**, and **Backoffice**. It governs how **Microsoft Entra ID** establishes user identities and how origin-scoped session cookies flow behind the **API Gateway**. It also defines how frontend route protection pairs with backend API enforcement.
+This reference defines the authentication, session management, and authorization boundaries across [[service|storefront-app]], [[service|commerce-app]], and [[service|backoffice-app]]. It governs how **Microsoft Entra ID** establishes user identities and how origin-scoped session cookies flow behind the **API Gateway**. It also defines how frontend route protection pairs with backend API enforcement.
 
 ## Authentication and Session Boundary
 
@@ -26,7 +26,8 @@ The visual below traces how an unauthenticated user transitions through the **AP
 
 - **External identity delegation:** BookWorm does not store passwords or issue standalone user credentials. All customer and staff authentication delegates to **Microsoft Entra ID** through OAuth2 and OIDC.
 - **Two distinct session owners:** **Storefront** owns the customer authentication callback and session lifecycle, shared transparently with **Commerce** over the single gateway origin. **Backoffice** owns a separate staff session handler with administrative OAuth2 scopes.
-- **Edge and layout route protection:** **Commerce** enforces session-cookie presence at the edge proxy before it renders protected basket, checkout, or account routes. It redirects unauthenticated users to **Storefront** sign-in with a saved return URL. **Backoffice** enforces an administrative authentication guard at the layout boundary.
+- **Edge and layout route protection:** [[service|commerce-app]] checks the session cookie at the Go edge proxy before it renders protected routes. Unauthenticated users redirect to [[service|storefront-app]] sign-in with a saved return URL. [[service|storefront-app]] redirects already-authenticated users away from sign-in and registration pages. [[service|backoffice-app]] uses a three-layer guard: Go edge proxy cookie check, server layout JWT role check (`admin` or `business_user`, redirecting others to `/unauthorized`), and client guard.
+- **Server-side OIDC proxy:** Better Auth routes server-side OIDC discovery and token exchanges through the **API Gateway** `/entra` proxy. Browser sign-in redirects go directly to Microsoft Entra ID.
 - **Defense-in-depth authorization:** UI gates and route guards improve user experience only. Every backend capability API independently checks JWT Bearer tokens, audiences, and Entra ID roles and scopes on every request.
 
 <Admonition type="warning" title="Never Rely Solely on Client UI Gates">
@@ -36,12 +37,12 @@ The visual below traces how an unauthenticated user transitions through the **AP
 
 ## Patterns and boundaries
 
-| Concern or surface                           | Architectural Approach                                                                | Responsibility Boundary                                                                                       | Key Trade-off                                                                  |
-| :------------------------------------------- | :------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------- |
-| **Customer session (Storefront + Commerce)** | Single origin-scoped session cookie owned by **Storefront** and read by **Commerce**  | **Storefront** owns the OAuth2 callback. **Commerce** checks the session cookie on protected routes.          | **Commerce** depends on **Storefront** availability for initial login handoffs |
-| **Staff session (Backoffice)**               | Dedicated staff session handler mounted under the **Backoffice** base path            | **Backoffice** owns staff sign-in and requests elevated catalog, order, and review scopes.                    | Separate session lifecycle isolates staff credentials from customer sessions   |
-| **API token propagation**                    | Centralized token provider injects Bearer tokens into gateway-bound API requests      | Auth layer gives the current access token. Transport layer attaches authorization headers.                    | Requires clean token refresh and immediate redirect on `401 Unauthorized`      |
-| **AI assistant identity**                    | Server-side assistant runtime forwards authenticated customer context to **Chat API** | **Storefront** server runtime bridges the session to AG-UI. **Chat API** handles the downstream OBO exchange. | Keeps Entra Agent Identity OBO credentials strictly on the backend             |
+| Concern or surface                           | Architectural Approach                                                                                                                    | Responsibility Boundary                                                                                                      | Key Trade-off                                                                                      |
+| :------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| **Customer session (Storefront + Commerce)** | Single origin-scoped session cookie owned by **Storefront** and read by **Commerce**                                                      | **Storefront** owns the OAuth2 callback. **Commerce** checks the session cookie on protected routes.                         | **Commerce** depends on **Storefront** availability for initial login handoffs                     |
+| **Staff session (Backoffice)**               | Dedicated staff session handler mounted under the **Backoffice** base path                                                                | **Backoffice** owns staff sign-in and requests elevated catalog, order, and review scopes.                                   | Separate session lifecycle isolates staff credentials from customer sessions                       |
+| **API token propagation**                    | Proactive client token hook resolves and caches Entra ID JWTs (`60s` expiry buffer) and injects Bearer headers on gateway-bound API calls | Auth layer supplies the access token. Transport layer attaches authorization headers and stops retries immediately on `401`. | Avoids stale tokens via proactive refresh. Edge proxies and layout guards handle sign-in redirects |
+| **AI assistant identity**                    | Server-side assistant runtime forwards authenticated customer context to **Chat API**                                                     | **Storefront** server runtime bridges the session to AG-UI. **Chat API** handles the downstream OBO exchange.                | Keeps Entra Agent Identity OBO credentials strictly on the backend                                 |
 
 <Accordion title="Role and Scope Alignment">
 
@@ -55,4 +56,4 @@ The visual below traces how an unauthenticated user transitions through the **AP
 
 - **Single sign-in customer journey:** Origin-scoped session cookies let shoppers sign in on **Storefront** and immediately buy in **Commerce** without a second sign-in.
 - **Reduced attack surface:** Server-side OAuth2 callbacks and token exchanges behind the **API Gateway** prevent exposure of client secrets or OBO credentials to browser code.
-- **Zero silent auth failures:** Failing `401` responses stop retries immediately and guide users cleanly through re-authentication.
+- **No silent retry loops on auth failures:** Failing `401` responses stop transport retries immediately. Proactive `60s` token refresh and edge/layout guards handle session renewal and sign-in redirects.

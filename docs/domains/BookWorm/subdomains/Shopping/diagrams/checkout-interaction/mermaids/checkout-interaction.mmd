@@ -44,7 +44,7 @@ sequenceDiagram
 				Finance ->> Finance: Mark failure and finalize orchestration
 				Finance ->> Kafka: DeleteBasketFailedCommand
 				Kafka ->> Ordering: Soft-delete Order if present
-				Note over Ordering: Preserves New status; no cancellation event
+				Note over Ordering: Preserves New status, no cancellation event
 			end
 		and Notification consumer
 			Kafka ->> Notification: PlaceOrderCommand
@@ -77,5 +77,5 @@ sequenceDiagram
 				Note over Finance,Ordering: Orchestration cancellation does not cancel the Order
 			end
 		end
-		Note over Basket,Notification: Consumers run independently; retries may repeat work
+		Note over Basket,Notification: Consumers run independently. Retries may repeat work
 	end

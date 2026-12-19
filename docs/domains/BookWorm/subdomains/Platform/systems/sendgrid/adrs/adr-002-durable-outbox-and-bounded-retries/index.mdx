@@ -4,6 +4,8 @@ name: "ADR-002: Use a durable outbox with bounded provider retries"
 version: 1.0.0
 summary: Notification delivery tries are driven by durable outbox records and a bounded retry policy so provider outages do not lose work or create unbounded duplicate sends.
 status: superseded
+supersededBy:
+  - id: adr-001-notification-kafka-command-intake
 date: 2026-10-27
 owners:
   - platform-engineering-team

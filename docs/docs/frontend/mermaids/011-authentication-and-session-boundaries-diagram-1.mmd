@@ -12,7 +12,7 @@ sequenceDiagram
 	AuthOwner ->> Entra: OAuth2 / OIDC authorization request
 	Entra -->> AuthOwner: Authorization code & identity claims
 	AuthOwner -->> Browser: Issue origin-scoped session cookie
-	Browser ->> Gateway: Request protected route or API action
-	Gateway ->> AuthOwner: Validate session & supply Bearer token
-	Gateway ->> API: Forward request with Bearer token
+	Browser ->> AuthOwner: Resolve & cache Entra ID Bearer token
+	Browser ->> Gateway: Request API action with Authorization Bearer token
+	Gateway ->> API: Proxy request with Bearer token
 	API -->> Browser: Authorize roles/scopes & return response

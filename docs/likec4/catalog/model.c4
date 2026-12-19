@@ -36,7 +36,7 @@ model {
     description 'Core BookWorm capability for book discovery and product information.'
 
     api = container 'Catalog API' {
-      technology 'HTTP API'
+      technology 'HTTP API / gRPC / Kafka'
       description 'Manages catalog data and serves product discovery queries.'
     }
 
@@ -73,8 +73,8 @@ model {
   }
 
   customer -> catalog.api 'browses products'
-  catalog.api -> idp.oauthApi 'introspects access tokens' {
-    technology 'Entra ID token introspection'
+  catalog.api -> idp.oauthApi 'validates access tokens' {
+    technology 'Entra ID JWT validation'
   }
   catalogBusinessUser -> catalog.api 'maintains catalog data'
   catalog.contract -> shopping 'provides book, price, and availability'

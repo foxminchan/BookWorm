@@ -40,18 +40,22 @@ bun run editor
 
 ## Documentation map
 
-| Area                               | Purpose                                                |
-| ---------------------------------- | ------------------------------------------------------ |
-| `README.md`                        | Repository-level onboarding and quick reference        |
-| `domains/BookWorm/`                | Strategic domain overview and business context         |
-| `domains/BookWorm/docs/`           | Getting-started and operational guidance               |
-| `domains/BookWorm/subdomains/`     | Domain-by-domain architecture details                  |
-| `systems/`                         | Project-level system documentation                     |
-| `flows/`                           | End-to-end journeys and process diagrams               |
-| `channels/`                        | Event and message channel definitions                  |
-| `teams/` and `users/`              | Ownership and actor metadata                           |
-| `fitness/`                         | Architecture validation rules and checks               |
-| `public/`, `components/`, `pages/` | Catalog UI customization and local presentation layers |
+| Area                               | Purpose                                                                 |
+| ---------------------------------- | ----------------------------------------------------------------------- |
+| `README.md`                        | Repository-level onboarding and quick reference                         |
+| `docs/`                            | Custom guides, arc42 architecture, platform, frontend, and ops runbooks |
+| `adrs/`                            | Whole-system Architecture Decision Records (ADRs)                       |
+| `proposals/`                       | Whole-system Architecture Proposals                                     |
+| `likec4/`                          | LikeC4 architecture models and views                                    |
+| `domains/BookWorm/`                | Strategic domain overview and business context                          |
+| `domains/BookWorm/docs/`           | Getting-started and operational guidance                                |
+| `domains/BookWorm/subdomains/`     | Domain-by-domain architecture details                                   |
+| `systems/`                         | Project-level system documentation                                      |
+| `flows/`                           | End-to-end journeys and process diagrams                                |
+| `channels/`                        | Event and message channel definitions                                   |
+| `teams/` and `users/`              | Ownership and actor metadata                                            |
+| `fitness/`                         | Architecture validation rules and checks                                |
+| `public/`, `components/`, `pages/` | Catalog UI customization and local presentation layers                  |
 
 ## Reading guide
 

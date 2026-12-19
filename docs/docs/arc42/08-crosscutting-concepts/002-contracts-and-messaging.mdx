@@ -26,7 +26,7 @@ Contracts and message rules preserve service autonomy. They prevent cross-servic
 3. **Version compatibility explicitly.** Prefer additive changes and backward-compatible defaults. Treat field renames, field removals, and semantic changes as breaking changes.
 4. **Carry meaningful envelope metadata.** Include message identity, event type and version, source, correlation, trace context, and causation where applicable.
 5. **Treat delivery as at least once.** Consumers must accept duplicates, retries, restart recovery, and out-of-order work unless a documented protocol gives stronger guarantees.
-6. **Make side effects idempotent.** Use stable operation or event identifiers to detect duplicate runs and verify authoritative state before compensation.
+6. **Make side effects idempotent.** Use stable operation or event identifiers to detect duplicate runs and check authoritative state before compensation.
 7. **Route exhausted work safely.** Retry only bounded, classified failures and isolate poison or permanently invalid records for review.
 
 <Admonition type="warning">
@@ -45,18 +45,18 @@ Contracts and message rules preserve service autonomy. They prevent cross-servic
 
 ## Messaging Pipeline
 
-| Stage     | Responsibility                                                                                                                                                                                                                     |
-| :-------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Publish   | Serialize with Confluent Avro wire format (`[0x00][4-byte schema ID][payload]`) through Schema Registry (`TopicNameStrategy`) and attach native Kafka headers (`message-type`, `traceparent`, `request-id`, `x-user-id`, `userid`) |
-| Transport | Preserve native Kafka envelope headers and delivery acknowledgement                                                                                                                                                                |
-| Persist   | Select outbox, inbox, or idempotency storage according to durability and duplicate needs                                                                                                                                           |
-| Consume   | Resolve schema by wire-format ID from Schema Registry, enforce authorization, run idempotently, and commit state atomically where possible                                                                                         |
-| Fail      | Classify transient, permanent, and poison failures. Retry transient work. Route exhausted work for inspection                                                                                                                      |
+| Stage     | Responsibility                                                                                                                                                                                                                    |
+| :-------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Publish   | Serialize with Confluent Avro wire format (`[0x00][4-byte schema ID][payload]`) through Schema Registry (`TopicNameStrategy`) and attach native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`, `userid`) |
+| Transport | Preserve native Kafka envelope headers and delivery acknowledgement                                                                                                                                                               |
+| Persist   | Select outbox, inbox, or idempotency storage according to durability and duplicate needs                                                                                                                                          |
+| Consume   | Resolve schema by wire-format ID from Schema Registry, enforce authorization, run idempotently, and commit state atomically where possible                                                                                        |
+| Fail      | Classify transient, permanent, and poison failures. Retry transient work. Route exhausted work for inspection                                                                                                                     |
 
 ## Verification and Governance
 
 - Run consumer and provider contract tests before you merge contract changes.
-- Verify additive and breaking schema changes against published baselines.
+- Check additive and breaking schema changes against published baselines.
 - Test duplicate delivery, replay, missing metadata, partial commit, and exhausted retries.
 - Check production partition rules, retention, access, and replay ownership with the broker operator.
 - Document event semantics and business effects, not only payload shape.

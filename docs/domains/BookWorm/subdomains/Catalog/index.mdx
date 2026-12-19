@@ -26,6 +26,7 @@ entities:
     version: 1.0.0
 proposals:
   - id: event-driven-vector-indexing
+  - id: decouple-storefront-into-multi-zones
 badges:
   - content: Core Domain
     backgroundColor: blue
@@ -73,7 +74,7 @@ Catalog listing availability describes whether a title is in stock for discovery
 - **Book:** The canonical listed title available for discovery. It holds descriptive metadata, a cover image, prices, availability, and taxonomy links.
 - **Price:** A book's original price paired with an optional discount price. A discount price is never negative and is never more than the original price. [[domain|catalog]] models it as an attribute of [[entity|book]] instead of a separate product.
 - **Availability:** Whether a catalog listing is in stock or out of stock, independent of any customer basket.
-- **Rating Summary:** The derived average rating and total review count that [[service|catalog-api]] shows for a book. It is an aggregate projection, not individual customer feedback.
+- **Rating Summary:** The derived average rating and total review count that [[service|catalog-api]] displays for a book. It is an aggregate projection, not individual customer feedback.
 
 ## Architecture Visualizations
 
