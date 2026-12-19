@@ -39,13 +39,13 @@ For commands, filters, and troubleshooting, read [[doc|development/005-testing]]
 
 The repository-wide architecture suite enforces structural boundaries across all nine services and ten shared building-block assemblies:
 
-| Rule area      | Enforced invariants                                                                                                                     |
-| :------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
-| Dependencies   | No cross-service dependencies, no building-block-to-service references, and strict `Chassis.*` capability opt-in                        |
-| Non-DDD guards | Non-DDD services (`Finance`, `Scheduler`, `McpTools`) must not inherit DDD entities, value objects, domain events, or aggregate roots   |
-| Domain         | `sealed` auditable entities and domain services, immutable value objects and `*Event` records, and isolated domain layers               |
-| Features       | `sealed` endpoints, validators, command and query handlers, and integration event handlers. No handler-to-handler coupling              |
-| Infrastructure | `sealed` DbContexts, repositories, and saga orchestrators. `internal sealed` entity configurations. No Infrastructure-to-Features links |
+| Rule area      | Enforced invariants                                                                                                                           |
+| :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependencies   | No cross-service dependencies, no building-block-to-service references, and strict `Chassis.*` capability opt-in                              |
+| Non-DDD guards | Non-DDD services (`Chat`, `Finance`, `Scheduler`, `McpTools`) must not inherit DDD entities, value objects, domain events, or aggregate roots |
+| Domain         | `sealed` auditable entities and domain services, immutable value objects and `*Event` records, and isolated domain layers                     |
+| Features       | `sealed` endpoints, validators, command and query handlers, and integration event handlers. No handler-to-handler coupling                    |
+| Infrastructure | `sealed` DbContexts, repositories, and saga orchestrators. `internal sealed` entity configurations. No Infrastructure-to-Features links       |
 
 ## Pact consumer and provider contract pairs
 

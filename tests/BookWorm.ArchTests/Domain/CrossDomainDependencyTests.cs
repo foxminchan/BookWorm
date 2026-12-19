@@ -13,7 +13,6 @@ public sealed class CrossDomainDependencyTests : ArchUnitBaseTest
         nameof(Rating),
         nameof(Basket),
         nameof(Notification),
-        nameof(Chat),
     ];
 
     public static IEnumerable<(string SourceDomain, string TargetDomain)> DomainPairs()

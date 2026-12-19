@@ -1,14 +1,15 @@
-using BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
-using BookWorm.Chat.Domain.Exceptions;
+using BookWorm.Chat.Infrastructure;
+using BookWorm.Chat.Orchestration.Executors.Formatting;
+using BookWorm.Chat.Orchestration.Executors.Validation;
 
-namespace BookWorm.Chat.UnitTests.Domain;
+namespace BookWorm.Chat.UnitTests.Orchestration.Executors;
 
-public sealed class ValueObjectTests
+public sealed class ChatValueTypesTests
 {
     [Test]
-    public void GivenWhitespacePrompt_WhenCreatingUserPrompt_ThenShouldThrowChatDomainException()
+    public void GivenWhitespacePrompt_WhenCreatingUserPrompt_ThenShouldThrowArgumentException()
     {
-        Should.Throw<ChatDomainException>(() => UserPrompt.Create("   "));
+        Should.Throw<ArgumentException>(() => UserPrompt.Create("   "));
     }
 
     [Test]
@@ -33,9 +34,9 @@ public sealed class ValueObjectTests
     }
 
     [Test]
-    public void GivenWhitespaceResponse_WhenCreatingAssistantResponse_ThenShouldThrowChatDomainException()
+    public void GivenWhitespaceResponse_WhenCreatingAssistantResponse_ThenShouldThrowArgumentException()
     {
-        Should.Throw<ChatDomainException>(() => AssistantResponse.Create("   "));
+        Should.Throw<ArgumentException>(() => AssistantResponse.Create("   "));
     }
 
     [Test]
@@ -69,9 +70,9 @@ public sealed class ValueObjectTests
     }
 
     [Test]
-    public void GivenWhitespaceUserId_WhenCreatingAuthenticatedUserScope_ThenShouldThrowChatDomainException()
+    public void GivenWhitespaceUserId_WhenCreatingAuthenticatedUserScope_ThenShouldThrowArgumentException()
     {
-        Should.Throw<ChatDomainException>(() => UserScope.ForAuthenticatedUser("   "));
+        Should.Throw<ArgumentException>(() => UserScope.ForAuthenticatedUser("   "));
     }
 
     [Test]
@@ -126,8 +127,8 @@ public sealed class ValueObjectTests
     }
 
     [Test]
-    public void GivenUnsafeResultWithoutReason_WhenCreatingPromptSafetyResult_ThenShouldThrowChatDomainException()
+    public void GivenUnsafeResultWithoutReason_WhenCreatingPromptSafetyResult_ThenShouldThrowArgumentException()
     {
-        Should.Throw<ChatDomainException>(() => PromptSafetyResult.Unsafe(" "));
+        Should.Throw<ArgumentException>(() => PromptSafetyResult.Unsafe(" "));
     }
 }

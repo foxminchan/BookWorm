@@ -1,8 +1,7 @@
 using System.Buffers;
 using System.Text.RegularExpressions;
-using BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
 
-namespace BookWorm.Chat.Domain.Services;
+namespace BookWorm.Chat.Orchestration.Executors.Formatting;
 
 internal static partial class ResponseFormattingService
 {

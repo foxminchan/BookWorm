@@ -1,6 +1,5 @@
 using AgentGovernance;
-using BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
-using BookWorm.Chat.Domain.Services;
+using BookWorm.Chat.Orchestration.Executors.Validation;
 
 namespace BookWorm.Chat.Infrastructure.Governance;
 

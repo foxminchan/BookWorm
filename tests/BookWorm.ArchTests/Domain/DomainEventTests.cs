@@ -28,7 +28,6 @@ public sealed class DomainEventTests : ArchUnitBaseTest
         {
             BasketAssembly,
             CatalogAssembly,
-            ChatAssembly,
             NotificationAssembly,
             OrderingAssembly,
             RatingAssembly,
