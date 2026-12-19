@@ -12,9 +12,11 @@ internal static class QAAgentRegistration
         {
             builder.AddAIAgent(Constants.Other.Agents.QAAgent, (sp, key) =>
             {
-                var chatClient = sp.GetRequiredService<IChatClient>()
+                var baseChatClient = sp.GetRequiredService<IChatClient>();
+                var fastChatClient = sp.ResolveFastChatClient();
+                var chatClient = DecisionModelRoutingMiddlewareExtensions
+                    .CreateDecisionRoutingChatClient(sp, fastChatClient, baseChatClient)
                     .AsBuilder()
-                    .UseAGUIClientContext()
                     .UseDecisionToolSelection(
                         sp,
                         HarnessProviderFactory.CreateQAAgentToolSelectionOptions()
@@ -31,6 +33,8 @@ internal static class QAAgentRegistration
                         McpClient = sp.GetRequiredService<McpClient>(),
                         AllowMcpSkills = true,
                         PersistPartialMessagesOnCancellation = true,
+                        UseProvidedChatClientAsIs = true,
+                        AdditionalContextProviders = [new AGUIClientContextProvider()],
                         SkillNames = new HashSet<string>(
                             ["store-policies"],
                             StringComparer.OrdinalIgnoreCase

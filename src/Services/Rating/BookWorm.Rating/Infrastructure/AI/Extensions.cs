@@ -39,6 +39,7 @@ internal static class Extensions
             builder.AddMcpClient(Constants.Aspire.Services.McpTools);
 
             builder.AddAgentGovernance("Policies/rating-agent.yaml");
+            services.UseAgentIsolation();
 
             services.AddSingleton<ReviewTool>();
 
@@ -46,19 +47,15 @@ internal static class Extensions
                 .AddAIAgent(Agents.RatingAgent, (sp, key) =>
                 {
                     var baseChatClient = sp.GetRequiredService<IChatClient>();
+                    var fastChatClient = sp.ResolveFastChatClient();
                     var compactionProvider = CompactionPipelineFactory.CreateFull(
-                        baseChatClient,
+                        fastChatClient,
                         _ratingCompactionOptions
                     );
 
                     var chatClient = baseChatClient
                         .AsBuilder()
-                        .UseAgentPipeline(sp, compactionProvider, inner =>
-                            inner.Use(
-                                RatingOutputGuardrailMiddleware.InvokeAsync,
-                                RatingOutputGuardrailMiddleware.InvokeStreamingAsync
-                            )
-                        )
+                        .UseAgentPipeline(sp, compactionProvider, allowConcurrentInvocation: true)
                         .Build(sp);
 
                     var reviewPlugin = sp.GetRequiredService<ReviewTool>();
@@ -78,6 +75,7 @@ internal static class Extensions
                             ),
                             AdditionalTools = reviewPlugin.AsAITools(),
                             AllowConcurrentInvocation = true,
+                            UseProvidedChatClientAsIs = true,
                         }
                     );
                 })

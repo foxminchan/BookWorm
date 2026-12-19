@@ -18,9 +18,10 @@ public static class ChatClientAgentExtensions
     extension(ChatClientBuilder builder)
     {
         /// <summary>
-        ///     Applies the standard BookWorm agent chat-client middleware stack in canonical order:
-        ///     PII redaction, function invocation, input/output guardrails, optional inner middleware,
-        ///     and context compaction.
+        ///     Applies the standard agent chat-client middleware stack in canonical order:
+        ///     approval response binding, approval-not-required bypassing, PII redaction,
+        ///     function invocation, input/output guardrails, optional inner middleware,
+        ///     context compaction, and OpenTelemetry instrumentation.
         /// </summary>
         /// <param name="services">The DI service provider used to resolve middleware dependencies.</param>
         /// <param name="compactionProvider">The compaction provider applied inside the function-invocation loop.</param>
@@ -28,22 +29,42 @@ public static class ChatClientAgentExtensions
         ///     Optional hook to insert agent-specific middleware between the shared guardrail middleware
         ///     and the compaction provider.
         /// </param>
+        /// <param name="allowConcurrentInvocation">
+        ///     Whether multiple tool calls requested in a single turn may execute concurrently. Defaults to
+        ///     <see langword="false" />.
+        /// </param>
         /// <returns>The configured <see cref="ChatClientBuilder" /> for fluent chaining.</returns>
+        /// <exception cref="ArgumentNullException">
+        ///     <paramref name="services" /> or <paramref name="compactionProvider" /> is <see langword="null" />.
+        /// </exception>
+        /// <remarks>
+        ///     When passing the resulting <see cref="IChatClient" /> to <see cref="CreateGovernedAgent" />,
+        ///     set <see cref="GovernedAgentOptions.UseProvidedChatClientAsIs" /> to <see langword="true" />
+        ///     so default <see cref="ChatClientAgent" /> wrappers are not layered twice.
+        /// </remarks>
         public ChatClientBuilder UseAgentPipeline(
             IServiceProvider services,
             CompactionProvider compactionProvider,
-            Action<ChatClientBuilder>? configureInner = null
+            Action<ChatClientBuilder>? configureInner = null,
+            bool allowConcurrentInvocation = false
         )
         {
             ArgumentNullException.ThrowIfNull(builder);
             ArgumentNullException.ThrowIfNull(services);
             ArgumentNullException.ThrowIfNull(compactionProvider);
 
-            builder.UsePIIMiddleware(services).UseFunctionInvocation().UseGuardrailMiddleware();
+            builder
+                .UseApprovalResponseBinding()
+                .UseApprovalNotRequiredFunctionBypassing()
+                .UsePIIMiddleware(services)
+                .UseFunctionInvocation(services.GetService<ILoggerFactory>(), ficc =>
+                    ficc.AllowConcurrentInvocation = allowConcurrentInvocation
+                )
+                .UseGuardrailMiddleware();
 
             configureInner?.Invoke(builder);
 
-            return builder.UseAIContextProviders(compactionProvider);
+            return builder.UseAIContextProviders(compactionProvider).UseOpenTelemetry();
         }
     }
 
@@ -57,7 +78,20 @@ public static class ChatClientAgentExtensions
         /// <param name="definitionFile">The definition path relative to the application output directory.</param>
         /// <param name="agentName">The expected agent name in the definition.</param>
         /// <param name="agentOptions">Optional configuration for tools, skills, context providers, and concurrency.</param>
-        /// <returns>The initialized, governance-wrapped <see cref="AIAgent" />.</returns>
+        /// <returns>The initialized, OpenTelemetry-instrumented, governance-wrapped <see cref="AIAgent" />.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="services" /> is <see langword="null" />.</exception>
+        /// <exception cref="ArgumentException">
+        ///     <paramref name="definitionFile" /> or <paramref name="agentName" /> is <see langword="null" />, empty, or
+        ///     whitespace.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        ///     Required MCP configuration is missing, MCP skill trust opt-in is not enabled, or
+        ///     <see cref="GovernedAgentOptions.ConfigureAgent" /> returns <see langword="null" />.
+        /// </exception>
+        /// <remarks>
+        ///     Wraps the constructed <see cref="ChatClientAgent" /> with <c>UseOpenTelemetry()</c> before applying
+        ///     <see cref="GovernedAgentOptions.ConfigureAgent" /> and governance middleware.
+        /// </remarks>
         public AIAgent CreateGovernedAgent(
             IServiceProvider services,
             string definitionFile,
@@ -79,7 +113,19 @@ public static class ChatClientAgentExtensions
                     .ConfigureContextProviders(agentOptions, services, agentName);
             }
 
-            AIAgent agent = new ChatClientAgent(chatClient, options);
+            var agentBuilder = new ChatClientAgent(chatClient, options)
+                .AsBuilder()
+                .UseOpenTelemetry();
+
+            if (
+                agentOptions?.ToolApprovalOptions is not null
+                || agentOptions?.ApprovalRequiredToolNames is { Count: > 0 }
+            )
+            {
+                agentBuilder.UseToolApproval(agentOptions.ToolApprovalOptions);
+            }
+
+            var agent = agentBuilder.Build(services);
 
             if (agentOptions?.ConfigureAgent is { } configureAgent)
             {
@@ -89,7 +135,7 @@ public static class ChatClientAgentExtensions
                     );
             }
 
-            return agent.WithBookWormGovernance(services, agentName);
+            return agent.WithAgentGovernance(services, agentName);
         }
 
         /// <summary>
@@ -99,12 +145,17 @@ public static class ChatClientAgentExtensions
         /// <param name="mcpClient">The MCP client that provides the tools declared by the definition.</param>
         /// <param name="definitionFile">The definition path relative to the application output directory.</param>
         /// <param name="agentName">The expected agent name in the definition.</param>
+        /// <param name="useProvidedChatClientAsIs">
+        ///     Whether to skip <see cref="ChatClientAgent" />'s default middleware wrappers when the caller already
+        ///     configured the full pipeline via <see cref="UseAgentPipeline" />.
+        /// </param>
         /// <returns>The initialized subagent.</returns>
         public AIAgent InitSubAgent(
             IServiceProvider services,
             McpClient mcpClient,
             string definitionFile,
-            string agentName
+            string agentName,
+            bool useProvidedChatClientAsIs = false
         )
         {
             ArgumentNullException.ThrowIfNull(mcpClient);
@@ -118,6 +169,7 @@ public static class ChatClientAgentExtensions
                     McpClient = mcpClient,
                     IncludeDeclaredMcpTools = true,
                     AllowConcurrentInvocation = true,
+                    UseProvidedChatClientAsIs = useProvidedChatClientAsIs,
                 }
             );
         }
@@ -150,6 +202,10 @@ public static class ChatClientAgentExtensions
 
             if (tools.Count > 0)
             {
+                ChatClientAgentOptions.ApplyToolApprovals(
+                    tools,
+                    agentOptions.ApprovalRequiredToolNames
+                );
                 (options.ChatOptions ??= new()).Tools = tools;
             }
             else if (!agentOptions.IncludeDeclaredMcpTools && options.ChatOptions is not null)
@@ -160,8 +216,32 @@ public static class ChatClientAgentExtensions
             options.AllowConcurrentInvocation = agentOptions.AllowConcurrentInvocation;
             options.PersistPartialMessagesOnCancellation =
                 agentOptions.PersistPartialMessagesOnCancellation;
+            options.UseProvidedChatClientAsIs = agentOptions.UseProvidedChatClientAsIs;
 
             return options;
+        }
+
+        private static void ApplyToolApprovals(
+            List<AITool> tools,
+            IReadOnlySet<string>? approvalRequiredToolNames
+        )
+        {
+            if (approvalRequiredToolNames is not { Count: > 0 })
+            {
+                return;
+            }
+
+            for (var i = 0; i < tools.Count; i++)
+            {
+                if (
+                    tools[i] is AIFunction function
+                    && function is not ApprovalRequiredAIFunction
+                    && approvalRequiredToolNames.Contains(function.Name)
+                )
+                {
+                    tools[i] = new ApprovalRequiredAIFunction(function);
+                }
+            }
         }
 
         private void ConfigureContextProviders(

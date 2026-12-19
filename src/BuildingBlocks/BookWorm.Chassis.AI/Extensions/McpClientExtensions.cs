@@ -112,6 +112,11 @@ public static class McpClientExtensions
         /// <param name="relativePath">
         ///     The relative URL path for the MCP endpoint. Defaults to <c>/mcp</c>.
         /// </param>
+        /// <remarks>
+        ///     Configures the primary <see cref="SocketsHttpHandler" /> with auto-redirects and cookies disabled
+        ///     and a five-minute pooled connection lifetime, applies agent token exchange, and registers the
+        ///     <c>Experimental.ModelContextProtocol</c> OpenTelemetry meter and activity source.
+        /// </remarks>
         /// <example>
         ///     <code>
         ///         builder.AddMcpClient("catalog-service");
@@ -124,7 +129,17 @@ public static class McpClientExtensions
             var transportName = $"{serviceName}-Transport";
 
             services.AddHttpContextAccessor();
-            services.AddHttpClient(transportName).AddAgentTokenExchange(serviceName);
+            services
+                .AddHttpClient(transportName)
+                .ConfigurePrimaryHttpMessageHandler(() =>
+                    new SocketsHttpHandler
+                    {
+                        AllowAutoRedirect = false,
+                        UseCookies = false,
+                        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+                    }
+                )
+                .AddAgentTokenExchange(serviceName);
 
             services.AddSingleton(sp =>
             {

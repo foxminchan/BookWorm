@@ -37,25 +37,4 @@ internal sealed class McpRatingPromptProvider(McpClient mcpClient) : IRatingProm
 
         return prompt.ToChatMessages().Single();
     }
-
-    public async Task<ChatMessage> GetQualityPromptAsync(
-        double averageRating,
-        int reviewCount,
-        string reviewSummary,
-        CancellationToken cancellationToken
-    )
-    {
-        var prompt = await mcpClient.GetPromptAsync(
-            "analyze_book_quality",
-            new Dictionary<string, object?>
-            {
-                ["averageRating"] = averageRating,
-                ["totalReviews"] = reviewCount,
-                ["reviewSummary"] = reviewSummary,
-            },
-            cancellationToken: cancellationToken
-        );
-
-        return prompt.ToChatMessages().Single();
-    }
 }

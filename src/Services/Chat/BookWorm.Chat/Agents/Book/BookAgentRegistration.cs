@@ -29,15 +29,28 @@ internal static class BookAgentRegistration
             builder.AddAIAgent(Constants.Other.Agents.BookAgent, (sp, key) =>
             {
                 var baseChatClient = sp.GetRequiredService<IChatClient>();
-                var chatClient = baseChatClient
-                    .AsBuilder()
-                    .UseAGUIClientContext()
-                    .UseDecisionToolSelection(
+                var fastChatClient = sp.ResolveFastChatClient();
+                var routedChatClient =
+                    DecisionModelRoutingMiddlewareExtensions.CreateDecisionRoutingChatClient(
                         sp,
-                        HarnessProviderFactory.CreateBookAgentToolSelectionOptions()
-                    )
-                    .UseAgentPipeline(sp, CompactionPipelineFactory.CreateFull(baseChatClient))
-                    .Build(sp);
+                        fastChatClient,
+                        baseChatClient
+                    );
+                var toolSelectionOptions =
+                    HarnessProviderFactory.CreateBookAgentToolSelectionOptions();
+
+                IChatClient BuildAgentChatClient()
+                {
+                    return routedChatClient
+                        .AsBuilder()
+                        .UseDecisionToolSelection(sp, toolSelectionOptions)
+                        .UseAgentPipeline(
+                            sp,
+                            CompactionPipelineFactory.CreateFull(fastChatClient),
+                            allowConcurrentInvocation: true
+                        )
+                        .Build(sp);
+                }
 
                 var harnessOptions = sp.GetRequiredService<ChatHarnessOptions>();
                 var mcpClient = sp.GetRequiredService<McpClient>();
@@ -49,6 +62,7 @@ internal static class BookAgentRegistration
 
                 List<AIContextProvider> contextProviders =
                 [
+                    new AGUIClientContextProvider(),
                     todoProvider,
                     modeProvider,
                     fileMemoryProvider,
@@ -59,48 +73,59 @@ internal static class BookAgentRegistration
                     contextProviders.Add(foundryMemoryProvider);
                 }
 
-                var catalogResearcher = chatClient.InitSubAgent(
-                    sp,
-                    mcpClient,
-                    CatalogResearcherDefinitionFile,
-                    "book-catalog-researcher"
-                );
+                var catalogResearcher = BuildAgentChatClient()
+                    .InitSubAgent(
+                        sp,
+                        mcpClient,
+                        CatalogResearcherDefinitionFile,
+                        "book-catalog-researcher",
+                        true
+                    );
 
-                var recommendationResearcher = chatClient.InitSubAgent(
-                    sp,
-                    mcpClient,
-                    RecommendationResearcherDefinitionFile,
-                    "book-recommendation-researcher"
-                );
+                var recommendationResearcher = BuildAgentChatClient()
+                    .InitSubAgent(
+                        sp,
+                        mcpClient,
+                        RecommendationResearcherDefinitionFile,
+                        "book-recommendation-researcher",
+                        true
+                    );
 
-                return chatClient.CreateGovernedAgent(
-                    sp,
-                    DefinitionFile,
-                    key,
-                    new()
-                    {
-                        McpClient = mcpClient,
-                        IncludeDeclaredMcpTools = true,
-                        AllowMcpSkills = true,
-                        SkillNames = new HashSet<string>(
-                            ["book-catalog"],
-                            StringComparer.OrdinalIgnoreCase
-                        ),
-                        AdditionalTools = SubAgentFactory.Create(
-                            catalogResearcher,
-                            recommendationResearcher
-                        ),
-                        AdditionalContextProviders = contextProviders,
-                        AllowConcurrentInvocation = true,
-                        PersistPartialMessagesOnCancellation = true,
-                        ConfigureAgent = agent =>
-                            HarnessProviderFactory.WrapWithTodoLoop(
-                                agent,
-                                harnessOptions,
-                                sp.GetService<ILoggerFactory>()
+                return BuildAgentChatClient()
+                    .CreateGovernedAgent(
+                        sp,
+                        DefinitionFile,
+                        key,
+                        new()
+                        {
+                            McpClient = mcpClient,
+                            IncludeDeclaredMcpTools = true,
+                            AllowMcpSkills = true,
+                            SkillNames = new HashSet<string>(
+                                ["book-catalog"],
+                                StringComparer.OrdinalIgnoreCase
                             ),
-                    }
-                );
+                            AdditionalTools =
+                            [
+                                catalogResearcher.AsAIFunction(
+                                    new() { Name = "delegate_book_catalog_researcher" }
+                                ),
+                                recommendationResearcher.AsAIFunction(
+                                    new() { Name = "delegate_book_recommendation_researcher" }
+                                ),
+                            ],
+                            AdditionalContextProviders = contextProviders,
+                            AllowConcurrentInvocation = true,
+                            PersistPartialMessagesOnCancellation = true,
+                            UseProvidedChatClientAsIs = true,
+                            ConfigureAgent = agent =>
+                                HarnessProviderFactory.WrapWithTodoLoop(
+                                    agent,
+                                    harnessOptions,
+                                    sp.GetService<ILoggerFactory>()
+                                ),
+                        }
+                    );
             });
         }
     }

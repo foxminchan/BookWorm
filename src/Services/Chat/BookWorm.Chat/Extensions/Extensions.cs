@@ -48,7 +48,7 @@ internal static class Extensions
             builder.AddAzureBlobContainerClient(
                 Components.Azure.Storage.BlobContainer(Services.Chatting)
             );
-            services.UseClaimsBasedAgentIsolation();
+            services.UseAgentIsolation();
 
             // Add exception handlers
             services.AddNotFoundExceptionHandler();

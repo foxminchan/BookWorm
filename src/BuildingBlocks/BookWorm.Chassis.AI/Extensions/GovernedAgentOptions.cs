@@ -13,7 +13,10 @@ public sealed record GovernedAgentOptions
     public AgentMcpSkillsSourceOptions? McpSkillsOptions { get; init; }
     public IEnumerable<AITool>? AdditionalTools { get; init; }
     public IEnumerable<AIContextProvider>? AdditionalContextProviders { get; init; }
+    public IReadOnlySet<string>? ApprovalRequiredToolNames { get; init; }
+    public ToolApprovalAgentOptions? ToolApprovalOptions { get; init; }
     public bool AllowConcurrentInvocation { get; init; }
     public bool PersistPartialMessagesOnCancellation { get; init; }
+    public bool UseProvidedChatClientAsIs { get; init; }
     public Func<AIAgent, AIAgent>? ConfigureAgent { get; init; }
 }

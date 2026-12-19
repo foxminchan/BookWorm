@@ -26,6 +26,7 @@ export const API_ENDPOINTS = {
     },
   },
   chatting: {
+    agents: "/chatting/agents",
     agUi: "/chatting/ag-ui",
   },
   ordering: {

@@ -9,11 +9,4 @@ internal interface IRatingPromptProvider
         string? assessmentFeedback,
         CancellationToken cancellationToken
     );
-
-    Task<ChatMessage> GetQualityPromptAsync(
-        double averageRating,
-        int reviewCount,
-        string reviewSummary,
-        CancellationToken cancellationToken
-    );
 }
