@@ -1,6 +1,4 @@
-using BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
-
-namespace BookWorm.Chat.Domain.Services;
+namespace BookWorm.Chat.Orchestration.Executors.Validation;
 
 internal sealed record PromptValidationOutcome(
     bool IsAccepted,

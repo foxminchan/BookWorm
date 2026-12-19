@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
-using BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
 
-namespace BookWorm.Chat.Domain.Services;
+namespace BookWorm.Chat.Orchestration.Executors.Validation;
 
 internal sealed partial class PromptValidationService(
     IPromptSafetyEvaluator? safetyEvaluator = null

@@ -1,7 +1,7 @@
-using BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
-using BookWorm.Chat.Domain.Services;
+using BookWorm.Chat.Orchestration.Executors.Formatting;
+using BookWorm.Chat.Orchestration.Executors.Validation;
 
-namespace BookWorm.Chat.UnitTests.Domain;
+namespace BookWorm.Chat.UnitTests.Orchestration.Executors;
 
 public sealed class PromptValidationServiceTests
 {

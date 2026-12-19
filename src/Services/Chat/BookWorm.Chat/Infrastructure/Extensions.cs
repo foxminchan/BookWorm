@@ -1,7 +1,7 @@
 using BookWorm.Chassis.AI.Presidio;
 using BookWorm.Chassis.Utilities.Configurations;
-using BookWorm.Chat.Domain.Services;
 using BookWorm.Chat.Infrastructure.Governance;
+using BookWorm.Chat.Orchestration.Executors.Validation;
 
 namespace BookWorm.Chat.Infrastructure;
 

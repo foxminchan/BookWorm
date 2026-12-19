@@ -1,6 +1,5 @@
 using Azure.AI.Projects;
 using BookWorm.Chassis.Security.Extensions;
-using BookWorm.Chat.Domain.AggregatesModel.ConversationAggregate;
 using Microsoft.Agents.AI.Foundry;
 
 namespace BookWorm.Chat.Infrastructure;

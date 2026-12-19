@@ -8,6 +8,7 @@ namespace BookWorm.ArchTests.Dependencies;
 public sealed class NonDddServiceGuardrailTests : ArchUnitBaseTest
 {
     [Test]
+    [Arguments(nameof(Chat))]
     [Arguments(nameof(Finance))]
     [Arguments(nameof(Scheduler))]
     [Arguments(nameof(McpTools))]
@@ -25,6 +26,7 @@ public sealed class NonDddServiceGuardrailTests : ArchUnitBaseTest
     }
 
     [Test]
+    [Arguments(nameof(Chat))]
     [Arguments(nameof(Finance))]
     [Arguments(nameof(Scheduler))]
     [Arguments(nameof(McpTools))]
@@ -44,6 +46,7 @@ public sealed class NonDddServiceGuardrailTests : ArchUnitBaseTest
     }
 
     [Test]
+    [Arguments(nameof(Chat))]
     [Arguments(nameof(Finance))]
     [Arguments(nameof(Scheduler))]
     [Arguments(nameof(McpTools))]
@@ -63,6 +66,7 @@ public sealed class NonDddServiceGuardrailTests : ArchUnitBaseTest
     }
 
     [Test]
+    [Arguments(nameof(Chat))]
     [Arguments(nameof(Finance))]
     [Arguments(nameof(Scheduler))]
     [Arguments(nameof(McpTools))]
