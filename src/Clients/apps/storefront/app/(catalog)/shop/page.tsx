@@ -11,6 +11,7 @@ import {
   categoryQueries,
   publisherQueries,
 } from "@workspace/api-hooks/catalog/queries";
+import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
 import { PRICE_RANGE } from "@workspace/utils/constants";
 
 import { APP_CONFIG, SHOP_ITEMS_PER_PAGE } from "@/config/app-config";
@@ -23,7 +24,6 @@ import {
   getCachedPublishers,
 } from "@/lib/cached-catalog";
 import { getShopSortParams } from "@/lib/pattern";
-import { getQueryClient } from "@/lib/query-client";
 import { buildQueryString } from "@/lib/seo";
 
 import ShopLoading from "./loading";

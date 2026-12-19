@@ -31,7 +31,6 @@
   "dependencies": {
     "@workspace/utils": "workspace:*",
     "ky": "^2.3.0",
-    "undici": "^8.14.1",
     "valibot": "^1.6.0"
   },
   "devDependencies": {

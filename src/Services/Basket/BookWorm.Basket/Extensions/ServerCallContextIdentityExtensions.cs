@@ -1,4 +1,3 @@
-using BookWorm.Chassis.Security.Extensions;
 using Grpc.Core;
 
 namespace BookWorm.Basket.Extensions;
@@ -9,7 +8,7 @@ internal static class ServerCallContextIdentityExtensions
     {
         public string? GetUserIdentity()
         {
-            return context.GetHttpContext().User[ClaimTypes.NameIdentifier];
+            return context.GetHttpContext().User.GetUserId();
         }
     }
 }

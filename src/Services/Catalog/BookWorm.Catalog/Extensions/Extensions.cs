@@ -61,7 +61,7 @@ internal static class Extensions
 
             builder.AddRateLimiting();
 
-            services.AddApiVersioning().AddGrpc();
+            services.AddVersioning().AddGrpc();
             services.AddGrpc(options =>
             {
                 options.EnableDetailedErrors = builder.Environment.IsDevelopment();
@@ -88,7 +88,6 @@ internal static class Extensions
             builder.AddAI();
 
             // Configure endpoints
-            services.AddVersioning();
             services.AddEndpoints(typeof(CatalogApiMarker));
             services.AddDefaultOpenApi(options =>
                 options

@@ -10,32 +10,17 @@ import {
   listAuthorsEndpoint,
   updateAuthorEndpoint,
 } from "../generated/catalog/sdk.gen";
+import { createCatalogEntityClient } from "./create-entity-client";
 
-const authorsApiClient = {
-  async list(signal?: AbortSignal): Promise<Author[]> {
-    const { data } = await listAuthorsEndpoint({ signal, throwOnError: true });
-    return data as Author[];
-  },
-
-  async create(request: CreateAuthorRequest): Promise<Author> {
-    const { data } = await createAuthorEndpoint({
-      body: request,
-      throwOnError: true,
-    });
-    return data as unknown as Author;
-  },
-
-  async update(request: UpdateAuthorRequest): Promise<Author> {
-    const { data } = await updateAuthorEndpoint({
-      body: request,
-      throwOnError: true,
-    });
-    return data as unknown as Author;
-  },
-
-  async delete(id: string): Promise<void> {
-    await deleteAuthorEndpoint({ path: { id }, throwOnError: true });
-  },
-};
+const authorsApiClient = createCatalogEntityClient<
+  Author,
+  CreateAuthorRequest,
+  UpdateAuthorRequest
+>({
+  list: listAuthorsEndpoint,
+  create: createAuthorEndpoint,
+  update: updateAuthorEndpoint,
+  delete: deleteAuthorEndpoint,
+});
 
 export default authorsApiClient;

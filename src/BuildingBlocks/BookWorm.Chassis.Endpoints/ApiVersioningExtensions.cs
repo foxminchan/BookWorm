@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace BookWorm.Chassis.Endpoints;
 
-public static class Extension
+public static class ApiVersioningExtensions
 {
     private const string ApiVersionHeaderName = "api-version";
 
@@ -18,9 +18,9 @@ public static class Extension
         ///     and gRPC versions from metadata, and enables version substitution in route templates
         ///     for grouped API documentation.
         /// </remarks>
-        public void AddVersioning()
+        public IApiVersioningBuilder AddVersioning()
         {
-            service
+            return service
                 .AddApiVersioning(options =>
                 {
                     options.DefaultApiVersion = ApiVersions.V1;

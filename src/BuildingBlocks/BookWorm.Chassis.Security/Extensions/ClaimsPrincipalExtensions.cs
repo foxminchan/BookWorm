@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using BookWorm.Chassis.Utilities.Guards;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -33,6 +34,16 @@ public static class ClaimsPrincipalExtensions
             return claimsPrincipal.GetNameIdentifierId()
                 ?? claimsPrincipal.GetObjectId()
                 ?? claimsPrincipal[ClaimConstants.Sub];
+        }
+
+        /// <summary>
+        ///     Gets the caller's unique identifier from standard OIDC and Microsoft Entra ID claims,
+        ///     throwing an <see cref="UnauthorizedAccessException" /> when missing.
+        /// </summary>
+        /// <returns>The authenticated user identifier.</returns>
+        public string GetRequiredUserId()
+        {
+            return Guard.Against.NotAuthenticated(claimsPrincipal.GetUserId());
         }
 
         /// <summary>

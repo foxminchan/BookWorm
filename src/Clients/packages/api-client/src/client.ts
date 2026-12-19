@@ -305,23 +305,6 @@ export default class ApiClient {
       this.client.put<T>(url, this.buildPayloadOptions(data, options)),
     );
   }
-
-  public patch<T>(
-    url: string,
-    data?: unknown,
-    options?: ApiRequestOptions,
-  ): Promise<ApiResponse<T>> {
-    return this.toApiResponse(
-      this.client.patch<T>(url, this.buildPayloadOptions(data, options)),
-    );
-  }
-
-  public delete<T>(
-    url: string,
-    options?: ApiRequestOptions,
-  ): Promise<ApiResponse<T>> {
-    return this.toApiResponse(this.client.delete<T>(url, options));
-  }
 }
 
 export const apiClient = new ApiClient();

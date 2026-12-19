@@ -57,9 +57,6 @@ internal static class Extensions
 
             builder.AddRateLimiting();
 
-            services.AddVersioning();
-            services.AddEndpoints(typeof(IChatApiMarker));
-
             // Configure ClaimsPrincipal
             services.AddClaimsPrincipal();
 

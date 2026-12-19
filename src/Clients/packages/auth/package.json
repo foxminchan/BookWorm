@@ -35,7 +35,6 @@
   },
   "dependencies": {
     "@workspace/env": "workspace:*",
-    "@workspace/utils": "workspace:*",
     "better-auth": "^1.7.31"
   },
   "devDependencies": {

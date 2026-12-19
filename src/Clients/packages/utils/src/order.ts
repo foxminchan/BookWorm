@@ -15,12 +15,6 @@ const ORDER_STATUS_BORDERED_COLORS: Record<OrderStatus, string> = {
   New: "bg-blue-50 text-blue-900 border border-blue-200 dark:bg-blue-950/20 dark:text-blue-300 dark:border-blue-800",
 };
 
-const ORDER_STATUS_STYLES: Record<OrderStatus, string> = {
-  New: "bg-blue-100 text-blue-800",
-  Completed: "bg-green-100 text-green-800",
-  Cancelled: "bg-red-100 text-red-800",
-};
-
 const FALLBACK_STATUS_COLOR = "bg-gray-100 text-gray-800";
 
 export function getOrderStatusColor(status: OrderStatus): string {
@@ -29,10 +23,6 @@ export function getOrderStatusColor(status: OrderStatus): string {
 
 export function getOrderStatusColorBordered(status: OrderStatus): string {
   return ORDER_STATUS_BORDERED_COLORS[status] ?? FALLBACK_STATUS_COLOR;
-}
-
-export function getOrderStatusStyle(status: OrderStatus): string {
-  return ORDER_STATUS_STYLES[status] ?? FALLBACK_STATUS_COLOR;
 }
 
 export function isOrderNew(status: OrderStatus): boolean {
@@ -44,9 +34,5 @@ export function canCompleteOrder(status: OrderStatus): boolean {
 }
 
 export function canCancelOrder(status: OrderStatus): boolean {
-  return isOrderNew(status);
-}
-
-export function isOrderEditable(status: OrderStatus): boolean {
   return isOrderNew(status);
 }

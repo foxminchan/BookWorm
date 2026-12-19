@@ -13,7 +13,7 @@ internal sealed class CreateBasketHandler(
         CancellationToken cancellationToken
     )
     {
-        var userId = claimsPrincipal.GetAuthenticatedUserId();
+        var userId = claimsPrincipal.GetRequiredUserId();
 
         var basket = new CustomerBasket(userId, request.Items.ToBasketItem());
 

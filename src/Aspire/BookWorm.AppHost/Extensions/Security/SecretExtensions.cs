@@ -1,6 +1,4 @@
-﻿using Aspire.Hosting.Dotnet;
-
-namespace BookWorm.AppHost.Extensions.Security;
+﻿namespace BookWorm.AppHost.Extensions.Security;
 
 internal static class SecretExtensions
 {
@@ -16,41 +14,6 @@ internal static class SecretExtensions
             return builder
                 .AddParameter(secretName, true)
                 .WithGeneratedDefault(new() { MinLength = 32, Special = false });
-        }
-    }
-
-    extension(IResourceBuilder<DotnetProjectResource> builder)
-    {
-        /// <summary>
-        ///     Configures the resource builder to create a generated secret parameter and expose it as an environment variable.
-        /// </summary>
-        /// <param name="secretName">
-        ///     Suffix used to form the parameter name; the final parameter will be
-        ///     <c>{builder.Resource.Name}-{secretName}</c>.
-        /// </param>
-        /// <param name="environmentVariableName">
-        ///     Name of the environment variable that will be bound to the created secret
-        ///     parameter.
-        /// </param>
-        /// <returns>
-        ///     The original <see cref="IResourceBuilder{DotnetProjectResource}" /> after registering the parameter and mapping it
-        ///     to the environment variable.
-        /// </returns>
-        /// <remarks>
-        ///     The generated parameter uses default constraints of minimum length 32 and no special characters.
-        ///     The created parameter is returned as a parameter resource which is then mapped to the specified environment
-        ///     variable.
-        /// </remarks>
-        public IResourceBuilder<DotnetProjectResource> WithSecret(
-            string secretName,
-            string environmentVariableName
-        )
-        {
-            var secret = builder.ApplicationBuilder.AddSecret(
-                $"{builder.Resource.Name}-{secretName}"
-            );
-
-            return builder.WithEnvironment(environmentVariableName, secret);
         }
     }
 

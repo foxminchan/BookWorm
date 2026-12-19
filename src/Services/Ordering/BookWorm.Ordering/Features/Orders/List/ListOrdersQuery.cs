@@ -31,10 +31,7 @@ internal sealed class ListOrdersHandler(
     {
         if (!claimsPrincipal.HasRole(Authorization.Roles.Admin))
         {
-            request = request with
-            {
-                BuyerId = (Guid)claimsPrincipal[ClaimTypes.NameIdentifier].ToBuyerId(),
-            };
+            request = request with { BuyerId = (Guid)claimsPrincipal.GetUserId().ToBuyerId() };
         }
 
         var filterSpec = new OrderFilterSpec(

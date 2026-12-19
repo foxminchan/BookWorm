@@ -52,10 +52,6 @@
       "import": "./src/ordering/buyers.ts",
       "types": "./src/ordering/buyers.ts"
     },
-    "./ordering/orders": {
-      "import": "./src/ordering/orders.ts",
-      "types": "./src/ordering/orders.ts"
-    },
     "./rating": {
       "import": "./src/rating/index.ts",
       "types": "./src/rating/index.ts"

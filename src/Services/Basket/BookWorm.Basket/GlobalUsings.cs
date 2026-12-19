@@ -10,6 +10,7 @@ global using BookWorm.Chassis.Endpoints;
 global using BookWorm.Chassis.Endpoints.OpenApi;
 global using BookWorm.Chassis.EventBus;
 global using BookWorm.Chassis.Exceptions;
+global using BookWorm.Chassis.Security.Extensions;
 global using BookWorm.Constants.Aspire;
 global using BookWorm.Constants.Core;
 global using BookWorm.ServiceDefaults;

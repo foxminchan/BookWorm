@@ -49,21 +49,6 @@ describe("api-hooks TanStack Query enhancements", () => {
     const client = getQueryClient();
     const retry = client.getDefaultOptions().queries?.retry;
 
-    expect(typeof retry).toBe("function");
-    if (typeof retry !== "function") return;
-
-    const withStatus = (status: number) =>
-      Object.assign(new Error(`HTTP ${status}`), { status });
-    const withAxiosStatus = (status: number) =>
-      Object.assign(new Error(`HTTP ${status}`), { response: { status } });
-
-    expect(retry(0, withStatus(404))).toBe(false);
-    expect(retry(0, withStatus(400))).toBe(false);
-    expect(retry(0, withAxiosStatus(412))).toBe(false);
-
-    expect(retry(0, withStatus(408))).toBe(false);
-    expect(retry(0, withStatus(429))).toBe(false);
-    expect(retry(0, withAxiosStatus(503))).toBe(false);
-    expect(retry(0, new Error("Network Error"))).toBe(false);
+    expect(retry).toBe(false);
   });
 });

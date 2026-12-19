@@ -7,7 +7,7 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { formatPrice } from "@workspace/utils/format";
-import { getOrderStatusStyle } from "@workspace/utils/order";
+import { getOrderStatusColor } from "@workspace/utils/order";
 
 type OrderSummaryCardsProps = Readonly<{
   status: OrderStatus;
@@ -27,7 +27,7 @@ export function OrderSummaryCards({
           <CardTitle className="text-sm">Order Status</CardTitle>
         </CardHeader>
         <CardContent>
-          <Badge className={getOrderStatusStyle(status)}>{status}</Badge>
+          <Badge className={getOrderStatusColor(status)}>{status}</Badge>
         </CardContent>
       </Card>
       <Card>

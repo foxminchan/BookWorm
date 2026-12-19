@@ -17,7 +17,7 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { formatPrice } from "@workspace/utils/format";
-import { getOrderStatusStyle } from "@workspace/utils/order";
+import { getOrderStatusColor } from "@workspace/utils/order";
 
 type OrderEventHistoryProps = Readonly<{
   orderId: string;
@@ -104,7 +104,7 @@ export function OrderEventHistory({ orderId }: OrderEventHistoryProps) {
                   ? `Replayed at v${summary.version}:`
                   : `Current stream state (v${summary.version}):`}
               </span>
-              <Badge className={getOrderStatusStyle(summary.status)}>
+              <Badge className={getOrderStatusColor(summary.status)}>
                 {summary.status}
               </Badge>
             </div>
@@ -132,7 +132,7 @@ export function OrderEventHistory({ orderId }: OrderEventHistoryProps) {
                     {item.eventType}
                   </span>
                   {item.status && (
-                    <Badge className={getOrderStatusStyle(item.status)}>
+                    <Badge className={getOrderStatusColor(item.status)}>
                       {item.status}
                     </Badge>
                   )}

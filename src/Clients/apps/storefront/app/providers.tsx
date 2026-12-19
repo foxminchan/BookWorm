@@ -12,16 +12,16 @@ import { ThemeProvider as NextThemesProvider } from "next-themes";
 import { initializeBrowserTelemetry } from "@workspace/otel/browser";
 import { isAuthenticatedAtom } from "@workspace/storefront-shell/atoms/basket-atom";
 import { StorefrontProvidersShell } from "@workspace/storefront-shell/components/providers-shell";
+import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
 import { useAccessToken } from "@workspace/ui/hooks/useAccessToken";
 import { useMocksReady } from "@workspace/ui/hooks/useMocksReady";
 
 import { bookwormCatalog } from "@/a2ui/catalog";
 import { isCopilotEnabledAtom } from "@/atoms/feature-flags-atom";
+import { COPILOT_RUNTIME_URL } from "@/config/app-config";
 import { env } from "@/env.mjs";
 import { useWebMCPTools } from "@/hooks/useWebMCPTools";
 import { authClient, useSession } from "@/lib/auth-client";
-import { COPILOT_RUNTIME_URL } from "@/lib/constants";
-import { getQueryClient } from "@/lib/query-client";
 
 const CopilotKitProvider = dynamic(
   () => import("@copilotkit/react-core").then((m) => m.CopilotKitProvider),

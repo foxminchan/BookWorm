@@ -7,12 +7,12 @@ import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 
 import { categoryQueries } from "@workspace/api-hooks/catalog/queries";
 import { createMetadata } from "@workspace/seo/metadata";
+import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
 
 import { APP_CONFIG } from "@/config/app-config";
 import { env } from "@/env.mjs";
 import CategoriesPageClient from "@/features/catalog/categories/categories-page-client";
 import { getCachedCategories } from "@/lib/cached-catalog";
-import { getQueryClient } from "@/lib/query-client";
 
 import CategoriesLoading from "./loading";
 

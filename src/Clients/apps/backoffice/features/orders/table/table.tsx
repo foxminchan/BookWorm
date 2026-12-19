@@ -1,7 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
-
 import useOrders from "@workspace/api-hooks/ordering/orders/useOrders";
 import type {
   ListOrdersQuery,
@@ -21,20 +19,8 @@ type OrdersTableProps = Readonly<{
 }>;
 
 export function OrdersTable({ statusFilter }: OrdersTableProps) {
-  const {
-    pageIndex,
-    pageSize,
-    sorting,
-    sortingQuery,
-    apiPageIndex,
-    handlePaginationChange,
-    handleSortingChange,
-    resetPage,
-  } = usePaginatedTable();
-
-  useEffect(() => {
-    resetPage();
-  }, [statusFilter, resetPage]);
+  const { pageSize, sortingQuery, apiPageIndex, tableProps } =
+    usePaginatedTable({ resetKey: statusFilter });
 
   const query: ListOrdersQuery = {
     pageIndex: apiPageIndex,
@@ -55,12 +41,8 @@ export function OrdersTable({ statusFilter }: OrdersTableProps) {
       title="All Orders"
       description={`Total: ${totalCount} orders`}
       totalCount={totalCount}
-      pageIndex={pageIndex}
-      pageSize={pageSize}
       isLoading={isLoading}
-      onPaginationChange={handlePaginationChange}
-      sorting={sorting}
-      onSortingChange={handleSortingChange}
+      {...tableProps}
     />
   );
 }

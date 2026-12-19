@@ -12,7 +12,7 @@ internal sealed class DeleteBasketHandler(
         CancellationToken cancellationToken
     )
     {
-        var userId = claimsPrincipal.GetAuthenticatedUserId();
+        var userId = claimsPrincipal.GetRequiredUserId();
 
         if (!await repository.DeleteBasketAsync(userId))
         {

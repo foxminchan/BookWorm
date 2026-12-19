@@ -76,8 +76,7 @@
     "react-dropzone": "^20.2.3",
     "recharts": "^3.11.3",
     "sonner": "^2.0.8",
-    "ts-pattern": "^5.9.2",
-    "valibot": "^1.6.0"
+    "ts-pattern": "^5.9.2"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

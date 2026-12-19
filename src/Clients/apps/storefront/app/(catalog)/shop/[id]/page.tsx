@@ -7,6 +7,7 @@ import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 
 import { bookQueries } from "@workspace/api-hooks/catalog/queries";
 import { ratingKeys } from "@workspace/api-hooks/keys";
+import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
 import { formatPrice } from "@workspace/utils/format";
 
 import { ProductLoadingSkeleton } from "@/components/loading-skeleton";
@@ -14,7 +15,6 @@ import { APP_CONFIG, REVIEWS_PER_PAGE } from "@/config/app-config";
 import { env } from "@/env.mjs";
 import BookDetailPageClient from "@/features/catalog/product/book-detail-page-client";
 import { getCachedBook, getCachedFeedbacks } from "@/lib/cached-catalog";
-import { getQueryClient } from "@/lib/query-client";
 import { generateImageObject } from "@/lib/seo";
 
 type BookDetailPageProps = {

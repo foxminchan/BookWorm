@@ -2,10 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   calculateDiscount,
-  formatCompactDate,
   formatDate,
   formatPrice,
-  truncateText,
 } from "@workspace/utils/format";
 
 describe("format utils", () => {
@@ -34,45 +32,6 @@ describe("format utils", () => {
       const result = formatDate("2024-03-10T10:30:00Z");
       expect(result).toContain("March");
       expect(result).toContain("2024");
-    });
-  });
-
-  describe("formatCompactDate", () => {
-    it.each([
-      ["date in compact style", "2024-01-15", "Jan 15, 2024"],
-      ["Date object compactly", new Date("2024-12-25"), "Dec 25, 2024"],
-      ["abbreviated month names", "2024-09-01", "Sep 1, 2024"],
-    ])("should %s", (_label, value, expected) => {
-      const result = formatCompactDate(value as string | Date);
-      expect(result).toBe(expected);
-    });
-  });
-
-  describe("truncateText", () => {
-    it.each([
-      [
-        "truncate long text",
-        "This is a very long text that needs to be truncated",
-        20,
-        "This is a very long...",
-      ],
-      ["not truncate short text", "Short text", 20, "Short text"],
-      [
-        "handle exact length",
-        "Exactly 20 chars txt",
-        20,
-        "Exactly 20 chars txt",
-      ],
-      [
-        "trim whitespace before adding ellipsis",
-        "Text with spaces   that needs truncation",
-        16,
-        "Text with spaces...",
-      ],
-      ["handle very short maxLength", "Hello World", 5, "Hello..."],
-    ])("should %s", (_label, text, maxLength, expected) => {
-      const result = truncateText(text, maxLength);
-      expect(result).toBe(expected);
     });
   });
 

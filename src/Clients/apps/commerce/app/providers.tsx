@@ -11,12 +11,12 @@ import { ThemeProvider as NextThemesProvider } from "next-themes";
 import { initializeBrowserTelemetry } from "@workspace/otel/browser";
 import { isAuthenticatedAtom } from "@workspace/storefront-shell/atoms/basket-atom";
 import { StorefrontProvidersShell } from "@workspace/storefront-shell/components/providers-shell";
+import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
 import { useAccessToken } from "@workspace/ui/hooks/useAccessToken";
 import { useMocksReady } from "@workspace/ui/hooks/useMocksReady";
 
 import { env } from "@/env.mjs";
 import { authClient, useSession } from "@/lib/auth-client";
-import { getQueryClient } from "@/lib/query-client";
 
 const ReactQueryDevtools =
   process.env.NODE_ENV === "development"

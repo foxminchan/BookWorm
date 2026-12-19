@@ -104,7 +104,7 @@ describe("OrderSummaryCards", () => {
     expect(itemElement).toHaveClass("text-2xl", "font-bold");
   });
 
-  it("applies getOrderStatusStyle correctly", () => {
+  it("applies getOrderStatusColor correctly", () => {
     const { rerender } = render(
       <OrderSummaryCards status="New" total={100} itemCount={1} />,
     );

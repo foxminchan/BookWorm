@@ -14,7 +14,7 @@ internal sealed class GetBasketHandler(
         CancellationToken cancellationToken
     )
     {
-        var userId = claimsPrincipal.GetAuthenticatedUserId();
+        var userId = claimsPrincipal.GetRequiredUserId();
 
         var basket = await repository.GetBasketAsync(userId);
 

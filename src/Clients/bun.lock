@@ -50,7 +50,6 @@
         "recharts": "^3.11.3",
         "sonner": "^2.0.8",
         "ts-pattern": "^5.9.2",
-        "valibot": "^1.6.0",
       },
       "devDependencies": {
         "@axe-core/playwright": "^4.14.1",
@@ -102,7 +101,6 @@
         "@workspace/ui": "workspace:*",
         "@workspace/utils": "workspace:*",
         "@workspace/validations": "workspace:*",
-        "better-auth": "^1.7.31",
         "date-fns": "^4.4.0",
         "jotai": "^3.1.0",
         "jotai-tanstack-query": "^0.11.0",
@@ -111,7 +109,6 @@
         "next-themes": "^0.4.6",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "valibot": "^1.6.0",
       },
       "devDependencies": {
         "@axe-core/playwright": "^4.14.1",
@@ -171,7 +168,6 @@
         "@workspace/ui": "workspace:*",
         "@workspace/utils": "workspace:*",
         "@workspace/validations": "workspace:*",
-        "better-auth": "^1.7.31",
         "date-fns": "^4.4.0",
         "jotai": "^3.1.0",
         "jotai-tanstack-query": "^0.11.0",
@@ -227,7 +223,6 @@
       "dependencies": {
         "@workspace/utils": "workspace:*",
         "ky": "^2.3.0",
-        "undici": "^8.14.1",
         "valibot": "^1.6.0",
       },
       "devDependencies": {
@@ -274,7 +269,6 @@
       "version": "1.0.0",
       "dependencies": {
         "@workspace/env": "workspace:*",
-        "@workspace/utils": "workspace:*",
         "better-auth": "^1.7.31",
       },
       "devDependencies": {
@@ -476,7 +470,6 @@
       "name": "@workspace/utils",
       "version": "1.0.0",
       "dependencies": {
-        "better-auth": "^1.7.31",
         "date-fns": "^4.4.0",
       },
       "devDependencies": {
@@ -2723,7 +2716,7 @@
 
     "unbox-primitive": ["unbox-primitive@1.1.0", "", { "dependencies": { "call-bound": "^1.0.3", "has-bigints": "^1.0.2", "has-symbols": "^1.1.0", "which-boxed-primitive": "^1.1.1" } }, "sha512-nWJ91DjeOkej/TA8pXQ3myruKpKEYgqvpw9lz4OPHj/NWFNluYrjbz9j01CJ8yKQd2g4jFoOkINCTW2I5LEEyw=="],
 
-    "undici": ["undici@8.14.1", "", {}, "sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ=="],
+    "undici": ["undici@6.29.2", "", {}, "sha512-C+UmjyhIX6k9Mtr3VtxoPU6FmxV44MSEX/y/TSJG67OkAAYdrCUyBf9V9WGGejinKm/x3vj9CYCTmF5NV0cq2w=="],
 
     "undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
 
@@ -2976,8 +2969,6 @@
     "negotiator/content-type": ["content-type@2.1.0", "", {}, "sha512-mj7UPXE0jaqaOsukNZRUEfEi2AcL7C/vwmwcHV0O97eO1E1pxBZuyjlZrx5seTaNBg1U6+o35wpa35Qfcc+7ag=="],
 
     "node-exports-info/semver": ["semver@6.3.2", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ=="],
-
-    "node-gyp/undici": ["undici@6.29.2", "", {}, "sha512-C+UmjyhIX6k9Mtr3VtxoPU6FmxV44MSEX/y/TSJG67OkAAYdrCUyBf9V9WGGejinKm/x3vj9CYCTmF5NV0cq2w=="],
 
     "node-gyp/which": ["which@6.0.1", "", { "dependencies": { "isexe": "^4.0.0" }, "bin": { "node-which": "bin/which.js" } }, "sha512-oGLe46MIrCRqX7ytPUf66EAYvdeMIZYn3WaocqqKZAxrBpkqHfL/qvTyJ/bTk5+AqHCjXmrv3CEWgy368zhRUg=="],
 

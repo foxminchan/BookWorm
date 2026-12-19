@@ -64,7 +64,6 @@
     "@workspace/ui": "workspace:*",
     "@workspace/utils": "workspace:*",
     "@workspace/validations": "workspace:*",
-    "better-auth": "^1.7.31",
     "date-fns": "^4.4.0",
     "jotai": "^3.1.0",
     "jotai-tanstack-query": "^0.11.0",
@@ -72,8 +71,7 @@
     "next": "^16.5.3",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "valibot": "^1.6.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

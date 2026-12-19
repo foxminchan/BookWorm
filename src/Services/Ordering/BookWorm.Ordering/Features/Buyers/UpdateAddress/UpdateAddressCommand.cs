@@ -21,7 +21,7 @@ internal sealed class UpdateAddressHandler(
         CancellationToken cancellationToken
     )
     {
-        var userId = claimsPrincipal[ClaimTypes.NameIdentifier].ToBuyerId();
+        var userId = claimsPrincipal.GetUserId().ToBuyerId();
 
         var buyer = await repository.GetByIdForUpdateAsync((Guid)userId, cancellationToken);
 

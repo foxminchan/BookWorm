@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  forwardRef,
+  type Ref,
   useCallback,
   useEffect,
   useImperativeHandle,
@@ -96,249 +96,245 @@ function chatUIReducer(state: ChatUIState, action: ChatUIAction): ChatUIState {
     .exhaustive();
 }
 
-const ChatBotContentInner = forwardRef<ChatBotRef>(
-  function ChatBotContentInner(_, ref) {
-    const [uiState, dispatch] = useReducer(chatUIReducer, {
-      isOpen: false,
-      hasError: false,
-      rateLimitWarning: null,
-    });
+function ChatBotContentInner({ ref }: Readonly<{ ref?: Ref<ChatBotRef> }>) {
+  const [uiState, dispatch] = useReducer(chatUIReducer, {
+    isOpen: false,
+    hasError: false,
+    rateLimitWarning: null,
+  });
 
-    const triggerButtonRef = useRef<HTMLButtonElement>(null);
+  const triggerButtonRef = useRef<HTMLButtonElement>(null);
 
-    // Enable copilot tools, A2UI components, suggestions, and bidirectional agent state
-    useChatAgentState();
-    useChatSuggestions();
-    useBasketContext();
-    useUserContext();
-    useBookSearchActions();
-    useA2UIComponents();
-    useRouteDisambiguation();
-    const { ConfirmationDialog, liveRegion } = useBasketActions();
+  // Enable copilot tools, A2UI components, suggestions, and bidirectional agent state
+  useChatAgentState();
+  useChatSuggestions();
+  useBasketContext();
+  useUserContext();
+  useBookSearchActions();
+  useA2UIComponents();
+  useRouteDisambiguation();
+  const { ConfirmationDialog, liveRegion } = useBasketActions();
 
-    // Rate limiting and offline support
-    const { isRateLimited, isThrottling, resetIn } = useRateLimit({
-      maxRequests: 15,
-      windowMs: 60000,
-      throttleMs: 2000,
-    });
-    const { isOnline, queueSize, isSyncing } = useOfflineQueue();
+  // Rate limiting and offline support
+  const { isRateLimited, isThrottling, resetIn } = useRateLimit({
+    maxRequests: 15,
+    windowMs: 60000,
+    throttleMs: 2000,
+  });
+  const { isOnline, queueSize, isSyncing } = useOfflineQueue();
 
-    useImperativeHandle(ref, () => ({
-      openChat: () => {
-        dispatch({ type: "OPEN" });
-      },
-    }));
+  useImperativeHandle(ref, () => ({
+    openChat: () => {
+      dispatch({ type: "OPEN" });
+    },
+  }));
 
-    // Focus management: return focus to trigger button when dialog closes
-    useEffect(() => {
-      if (!uiState.isOpen && triggerButtonRef.current) {
-        triggerButtonRef.current.focus();
-      }
-    }, [uiState.isOpen]);
-
-    // Focus trap: keep focus within dialog when open
-    useEffect(() => {
-      if (!uiState.isOpen) return;
-
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === "Escape") {
-          dispatch({ type: "RESET" });
-          return;
-        }
-        if (e.key === "Tab") {
-          const dialog = document.querySelector('[role="dialog"]');
-          if (!dialog) return;
-
-          const focusableElements = dialog.querySelectorAll(
-            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-          );
-          const firstElement = focusableElements[0] as HTMLElement;
-          const lastElement = focusableElements[
-            focusableElements.length - 1
-          ] as HTMLElement;
-
-          if (e.shiftKey) {
-            if (document.activeElement === firstElement) {
-              e.preventDefault();
-              lastElement?.focus();
-            }
-          } else if (document.activeElement === lastElement) {
-            e.preventDefault();
-            firstElement?.focus();
-          }
-        }
-      };
-
-      document.addEventListener("keydown", handleKeyDown);
-      return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [uiState.isOpen]);
-
-    useEffect(() => {
-      const handleError = (event: ErrorEvent) => {
-        if (
-          event.message.includes("copilot") ||
-          event.message.includes("agent")
-        ) {
-          dispatch({ type: "SET_ERROR", error: event.error });
-          event.preventDefault();
-        }
-      };
-
-      globalThis.addEventListener("error", handleError);
-      return () => globalThis.removeEventListener("error", handleError);
-    }, []);
-
-    // Show rate limit warning
-    useEffect(() => {
-      if (isRateLimited && resetIn) {
-        dispatch({
-          type: "SET_RATE_LIMIT_WARNING",
-          warning: `Rate limit reached. Please wait ${Math.ceil(resetIn / 1000)}s`,
-        });
-        const timer = setTimeout(
-          () => dispatch({ type: "CLEAR_RATE_LIMIT_WARNING" }),
-          resetIn,
-        );
-        return () => clearTimeout(timer);
-      } else if (isThrottling) {
-        dispatch({
-          type: "SET_RATE_LIMIT_WARNING",
-          warning: "Please wait before sending another message",
-        });
-        const timer = setTimeout(
-          () => dispatch({ type: "CLEAR_RATE_LIMIT_WARNING" }),
-          2000,
-        );
-        return () => clearTimeout(timer);
-      }
-    }, [isRateLimited, isThrottling, resetIn]);
-
-    const handleReset = useCallback(() => {
-      dispatch({ type: "RESET" });
-    }, []);
-
-    if (!uiState.isOpen) {
-      return (
-        <>
-          {/* Keep confirmation dialog and live region mounted for WebMCP calls when chat is closed */}
-          <ConfirmationDialog />
-          {liveRegion}
-          <Button
-            ref={triggerButtonRef}
-            onClick={() => dispatch({ type: "OPEN" })}
-            size="icon"
-            className="fixed right-6 bottom-6 z-50 hidden size-12 rounded-full shadow-lg transition-transform duration-200 hover:scale-110 motion-reduce:transition-none md:flex"
-            aria-label="Open BookWorm Literary Guide chat"
-            aria-haspopup="dialog"
-            data-copilot-chat-trigger
-          >
-            <svg
-              className="size-6"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-            </svg>
-          </Button>
-        </>
-      );
+  // Focus management: return focus to trigger button when dialog closes
+  useEffect(() => {
+    if (!uiState.isOpen && triggerButtonRef.current) {
+      triggerButtonRef.current.focus();
     }
+  }, [uiState.isOpen]);
 
+  // Focus trap: keep focus within dialog when open
+  useEffect(() => {
+    if (!uiState.isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        dispatch({ type: "RESET" });
+        return;
+      }
+      if (e.key === "Tab") {
+        const dialog = document.querySelector('[role="dialog"]');
+        if (!dialog) return;
+
+        const focusableElements = dialog.querySelectorAll(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        );
+        const firstElement = focusableElements[0] as HTMLElement;
+        const lastElement = focusableElements[
+          focusableElements.length - 1
+        ] as HTMLElement;
+
+        if (e.shiftKey) {
+          if (document.activeElement === firstElement) {
+            e.preventDefault();
+            lastElement?.focus();
+          }
+        } else if (document.activeElement === lastElement) {
+          e.preventDefault();
+          firstElement?.focus();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [uiState.isOpen]);
+
+  useEffect(() => {
+    const handleError = (event: ErrorEvent) => {
+      if (
+        event.message.includes("copilot") ||
+        event.message.includes("agent")
+      ) {
+        dispatch({ type: "SET_ERROR", error: event.error });
+        event.preventDefault();
+      }
+    };
+
+    globalThis.addEventListener("error", handleError);
+    return () => globalThis.removeEventListener("error", handleError);
+  }, []);
+
+  // Show rate limit warning
+  useEffect(() => {
+    if (isRateLimited && resetIn) {
+      dispatch({
+        type: "SET_RATE_LIMIT_WARNING",
+        warning: `Rate limit reached. Please wait ${Math.ceil(resetIn / 1000)}s`,
+      });
+      const timer = setTimeout(
+        () => dispatch({ type: "CLEAR_RATE_LIMIT_WARNING" }),
+        resetIn,
+      );
+      return () => clearTimeout(timer);
+    } else if (isThrottling) {
+      dispatch({
+        type: "SET_RATE_LIMIT_WARNING",
+        warning: "Please wait before sending another message",
+      });
+      const timer = setTimeout(
+        () => dispatch({ type: "CLEAR_RATE_LIMIT_WARNING" }),
+        2000,
+      );
+      return () => clearTimeout(timer);
+    }
+  }, [isRateLimited, isThrottling, resetIn]);
+
+  const handleReset = useCallback(() => {
+    dispatch({ type: "RESET" });
+  }, []);
+
+  if (!uiState.isOpen) {
     return (
-      <dialog
-        className="fixed inset-0 z-50 m-0 h-auto w-auto max-w-none border-none bg-transparent p-0 md:block"
-        open
-        aria-label="BookWorm Literary Guide Chat"
-      >
-        {/* Render confirmation dialog for basket actions */}
+      <>
+        {/* Keep confirmation dialog and live region mounted for WebMCP calls when chat is closed */}
         <ConfirmationDialog />
-        {/* Live region for basket announcements */}
         {liveRegion}
-
-        {/* Offline indicator */}
-        {!isOnline && (
-          <output
-            className="copilot-offline-badge"
-            aria-live="polite"
-            aria-label={
-              queueSize > 0
-                ? `You are offline. ${queueSize} messages queued`
-                : "You are offline"
-            }
+        <Button
+          ref={triggerButtonRef}
+          onClick={() => dispatch({ type: "OPEN" })}
+          size="icon"
+          className="fixed right-6 bottom-6 z-50 hidden size-12 rounded-full shadow-lg transition-transform duration-200 hover:scale-110 motion-reduce:transition-none md:flex"
+          aria-label="Open BookWorm Literary Guide chat"
+          aria-haspopup="dialog"
+          data-copilot-chat-trigger
+        >
+          <svg
+            className="size-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
           >
-            <WifiOff className="size-3" />
-            <span>Offline</span>
-            {queueSize > 0 && <span>({queueSize} queued)</span>}
-          </output>
-        )}
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+          </svg>
+        </Button>
+      </>
+    );
+  }
 
-        {/* Rate limit warning */}
-        {uiState.rateLimitWarning && (
+  return (
+    <dialog
+      className="fixed inset-0 z-50 m-0 h-auto w-auto max-w-none border-none bg-transparent p-0 md:block"
+      open
+      aria-label="BookWorm Literary Guide Chat"
+    >
+      {/* Render confirmation dialog for basket actions */}
+      <ConfirmationDialog />
+      {/* Live region for basket announcements */}
+      {liveRegion}
+
+      {/* Offline indicator */}
+      {!isOnline && (
+        <output
+          className="copilot-offline-badge"
+          aria-live="polite"
+          aria-label={
+            queueSize > 0
+              ? `You are offline. ${queueSize} messages queued`
+              : "You are offline"
+          }
+        >
+          <WifiOff className="size-3" />
+          <span>Offline</span>
+          {queueSize > 0 && <span>({queueSize} queued)</span>}
+        </output>
+      )}
+
+      {/* Rate limit warning */}
+      {uiState.rateLimitWarning && (
+        <div
+          className="copilot-rate-limit-warning fixed top-20 right-6 z-50"
+          role="alert"
+          aria-live="assertive"
+        >
+          <Clock className="size-4" />
+          <span>{uiState.rateLimitWarning}</span>
+        </div>
+      )}
+
+      {/* Syncing indicator */}
+      {isSyncing && isOnline && (
+        <output
+          className="fixed top-20 right-6 z-50 flex items-center gap-2 rounded-lg border bg-blue-50 px-3 py-2 text-sm dark:bg-blue-950"
+          aria-live="polite"
+          aria-label="Sending queued messages"
+        >
           <div
-            className="copilot-rate-limit-warning fixed top-20 right-6 z-50"
-            role="alert"
-            aria-live="assertive"
-          >
-            <Clock className="size-4" />
-            <span>{uiState.rateLimitWarning}</span>
-          </div>
-        )}
-
-        {/* Syncing indicator */}
-        {isSyncing && isOnline && (
-          <output
-            className="fixed top-20 right-6 z-50 flex items-center gap-2 rounded-lg border bg-blue-50 px-3 py-2 text-sm dark:bg-blue-950"
-            aria-live="polite"
-            aria-label="Sending queued messages"
-          >
-            <div
-              className="size-3 animate-spin rounded-full border-2 border-blue-600 border-t-transparent motion-reduce:animate-none"
-              aria-hidden="true"
-            />
-            <span>Sending queued messages...</span>
-          </output>
-        )}
-
-        {uiState.hasError ? (
-          <div className="fixed inset-0 flex items-center justify-center bg-black/20 backdrop-blur-sm">
-            <Card className="m-6 w-full max-w-md">
-              <CardContent className="p-6">
-                <ChatBotErrorFallback onReset={handleReset} />
-              </CardContent>
-            </Card>
-          </div>
-        ) : (
-          <CopilotSidebar
-            {...copilotSidebarTheme}
-            agentId={env.NEXT_PUBLIC_COPILOT_AGENT_NAME}
-            labels={{
-              modalHeaderTitle: "BookWorm Literary Guide",
-              welcomeMessageText:
-                "Hi! I'm your literary assistant. I can help you find books, manage your basket, and answer questions about our collection. What would you like to explore today?",
-              chatInputPlaceholder:
-                "Ask about books, search for titles, or manage your basket...",
-            }}
-            defaultOpen={uiState.isOpen}
+            className="size-3 animate-spin rounded-full border-2 border-blue-600 border-t-transparent motion-reduce:animate-none"
+            aria-hidden="true"
           />
-        )}
-      </dialog>
-    );
-  },
-);
+          <span>Sending queued messages...</span>
+        </output>
+      )}
 
-export const ChatBotContent = forwardRef<ChatBotRef>(
-  function ChatBotContent(_, ref) {
-    return (
-      <A11yProvider>
-        <CopilotKitAccessibility agentId={env.NEXT_PUBLIC_COPILOT_AGENT_NAME} />
-        <ChatBotContentInner ref={ref} />
-      </A11yProvider>
-    );
-  },
-);
+      {uiState.hasError ? (
+        <div className="fixed inset-0 flex items-center justify-center bg-black/20 backdrop-blur-sm">
+          <Card className="m-6 w-full max-w-md">
+            <CardContent className="p-6">
+              <ChatBotErrorFallback onReset={handleReset} />
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        <CopilotSidebar
+          {...copilotSidebarTheme}
+          agentId={env.NEXT_PUBLIC_COPILOT_AGENT_NAME}
+          labels={{
+            modalHeaderTitle: "BookWorm Literary Guide",
+            welcomeMessageText:
+              "Hi! I'm your literary assistant. I can help you find books, manage your basket, and answer questions about our collection. What would you like to explore today?",
+            chatInputPlaceholder:
+              "Ask about books, search for titles, or manage your basket...",
+          }}
+          defaultOpen={uiState.isOpen}
+        />
+      )}
+    </dialog>
+  );
+}
+
+export function ChatBotContent({ ref }: Readonly<{ ref?: Ref<ChatBotRef> }>) {
+  return (
+    <A11yProvider>
+      <CopilotKitAccessibility agentId={env.NEXT_PUBLIC_COPILOT_AGENT_NAME} />
+      <ChatBotContentInner ref={ref} />
+    </A11yProvider>
+  );
+}

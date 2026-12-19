@@ -11,12 +11,7 @@ var app = builder.Build();
 
 app.UseDefaultMiddleware();
 
-var apiVersionSet = app.NewApiVersionSet()
-    .HasApiVersion(ApiVersions.V1)
-    .ReportApiVersions()
-    .Build();
-
-app.MapEndpoints(apiVersionSet, "feedbacks");
+app.MapEndpoints("feedbacks");
 
 app.MapAgentDiscovery("/agents")
     .RequireAuthorization(Authorization.Policies.Read)

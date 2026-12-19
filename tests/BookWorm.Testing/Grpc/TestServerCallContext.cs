@@ -2,7 +2,7 @@ using System.Net;
 using BookWorm.Constants.Core;
 using Grpc.Core;
 
-namespace BookWorm.Basket.UnitTests.Grpc.Context;
+namespace BookWorm.Testing.Grpc;
 
 public sealed class TestServerCallContext(
     Metadata? requestHeaders = null,
@@ -14,6 +14,7 @@ public sealed class TestServerCallContext(
 ) : ServerCallContext
 {
     private readonly Dictionary<object, object> _userState = [];
+
     protected override string MethodCore => "test";
 
     protected override string HostCore => Network.Localhost;
@@ -41,7 +42,7 @@ public sealed class TestServerCallContext(
 
     protected override IDictionary<object, object> UserStateCore => _userState;
 
-    internal void SetUserState(object key, object value)
+    public void SetUserState(object key, object value)
     {
         _userState[key] = value;
     }
@@ -63,6 +64,6 @@ public sealed class TestServerCallContext(
         CancellationToken ct = default
     )
     {
-        return new([], ct);
+        return new(requestHeaders ?? [], ct);
     }
 }

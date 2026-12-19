@@ -13,32 +13,6 @@ public static class Extensions
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Adds the command handler metrics collector to the service collection.
-        /// </summary>
-        /// <returns>
-        ///     The current service collection.
-        /// </returns>
-        public IServiceCollection AddCommandHandlerMetrics()
-        {
-            services.TryAddSingleton(TimeProvider.System);
-            services.TryAddSingleton<CommandHandlerMetrics>();
-            return services;
-        }
-
-        /// <summary>
-        ///     Adds the query handler metrics collector to the service collection.
-        /// </summary>
-        /// <returns>
-        ///     The current service collection.
-        /// </returns>
-        public IServiceCollection AddQueryHandlerMetrics()
-        {
-            services.TryAddSingleton(TimeProvider.System);
-            services.TryAddSingleton<QueryHandlerMetrics>();
-            return services;
-        }
-
-        /// <summary>
         ///     Registers the activity pipeline behavior.
         /// </summary>
         /// <returns>

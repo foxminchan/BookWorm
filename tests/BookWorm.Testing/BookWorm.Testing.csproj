@@ -9,8 +9,13 @@
     <IsPackable>false</IsPackable>
     <ExcludeFromCodeCoverage>true</ExcludeFromCodeCoverage>
   </PropertyGroup>
+  <ItemGroup Label="Framework">
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
   <ItemGroup Label="Testing">
     <PackageReference Include="Bogus" />
+    <PackageReference Include="Grpc.AspNetCore.Server.ClientFactory" />
+    <PackageReference Include="Mediator.Abstractions" />
     <PackageReference Include="Moq" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="TUnit" />
@@ -18,5 +23,9 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="WolverineFx.Kafka" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\BookWorm.Chassis.Endpoints\BookWorm.Chassis.Endpoints.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\BookWorm.Constants\BookWorm.Constants.csproj" />
   </ItemGroup>
 </Project>

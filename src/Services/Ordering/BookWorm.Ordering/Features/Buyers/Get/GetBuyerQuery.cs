@@ -17,7 +17,7 @@ internal sealed class GetBuyerHandler(IBuyerRepository repository, ClaimsPrincip
     {
         var buyerId = claimsPrincipal.HasRole(Authorization.Roles.Admin)
             ? request.Id
-            : (Guid)claimsPrincipal[ClaimTypes.NameIdentifier].ToBuyerId();
+            : (Guid)claimsPrincipal.GetUserId().ToBuyerId();
 
         var result = await repository.GetByIdAsync(buyerId, cancellationToken);
 

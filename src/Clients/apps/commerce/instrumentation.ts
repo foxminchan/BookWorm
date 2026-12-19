@@ -1,15 +1,6 @@
-import { register as registerOtel } from "@workspace/otel/instrumentation";
+import { createInstrumentationRegister } from "@workspace/otel/instrumentation";
 
-export async function register() {
-  await registerOtel({ serviceName: "commerce" });
-
-  if (
-    process.env.NEXT_RUNTIME === "nodejs" &&
-    process.env.NODE_ENV === "development" &&
-    !process.env.NEXT_PUBLIC_GATEWAY_HTTPS &&
-    !process.env.NEXT_PUBLIC_GATEWAY_HTTP
-  ) {
-    const { startServer } = await import("@workspace/mocks/node");
-    startServer();
-  }
-}
+export const register = createInstrumentationRegister("commerce", async () => {
+  const { startServer } = await import("@workspace/mocks/node");
+  startServer();
+});

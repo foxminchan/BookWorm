@@ -6,7 +6,6 @@ using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Chassis.Logging;
-using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.ServiceDefaults.Cors;
 
@@ -72,7 +71,6 @@ internal static class Extensions
             );
 
             // Configure endpoints
-            services.AddVersioning();
             services.AddEndpoints(typeof(BasketApiMarker));
             services.AddDefaultOpenApi(options =>
                 options

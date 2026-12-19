@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useState } from "react";
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -157,7 +157,7 @@ const UnavailableChatUI = ({
   );
 };
 
-export const ChatBot = forwardRef<ChatBotRef>(function ChatBot(_, ref) {
+export function ChatBot({ ref }: Readonly<{ ref?: Ref<ChatBotRef> }>) {
   const isCopilotEnabledAtomValue = useAtomValue(isCopilotEnabledAtom);
   const { data: session } = useSession();
   const isAuthenticated = !!session?.user;
@@ -261,4 +261,4 @@ export const ChatBot = forwardRef<ChatBotRef>(function ChatBot(_, ref) {
       />
     </>
   );
-});
+}

@@ -21,7 +21,7 @@ internal sealed class CreateBuyerHandler(
         CancellationToken cancellationToken
     )
     {
-        var userId = claimsPrincipal[ClaimTypes.NameIdentifier].ToBuyerId();
+        var userId = claimsPrincipal.GetUserId().ToBuyerId();
 
         var name = claimsPrincipal[ClaimConstants.Name] ?? "anonymous";
 

@@ -36,7 +36,7 @@ import {
   TableRow,
 } from "@workspace/ui/components/table";
 
-import { PAGE_SIZES } from "@/lib/constants";
+import { PAGE_SIZES } from "@/config/app-config";
 import { backofficeTableFeatures } from "@/lib/table";
 
 import { FilterTableSkeleton } from "./loading-skeleton";

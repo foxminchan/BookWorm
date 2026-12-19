@@ -22,7 +22,7 @@ internal sealed class CreateOrderHandler(
         CancellationToken cancellationToken
     )
     {
-        var userId = claimsPrincipal[ClaimTypes.NameIdentifier].ToBuyerId();
+        var userId = claimsPrincipal.GetUserId().ToBuyerId();
         var userIdStr = userId.ToString();
         var lockName = $"order-create:{userIdStr}";
 
