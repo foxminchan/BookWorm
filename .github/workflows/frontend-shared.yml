@@ -136,6 +136,7 @@ jobs:
       - name: 📊 Post Allure Summary (Backoffice)
         if: |
           ${{ !cancelled() && hashFiles('src/Clients/apps/backoffice/allure-report/index.html') != '' }}
+        continue-on-error: true
         uses: allure-framework/allure-action@v0.13.0
         with:
           report-directory: ${{ env.FRONTEND_APPS_DIR }}/backoffice/allure-report
@@ -145,6 +146,7 @@ jobs:
       - name: 📊 Post Allure Summary (Storefront)
         if: |
           ${{ !cancelled() && hashFiles('src/Clients/apps/storefront/allure-report/index.html') != '' }}
+        continue-on-error: true
         uses: allure-framework/allure-action@v0.13.0
         with:
           report-directory: ${{ env.FRONTEND_APPS_DIR }}/storefront/allure-report
@@ -154,6 +156,7 @@ jobs:
       - name: 📊 Post Allure Summary (Commerce)
         if: |
           ${{ !cancelled() && hashFiles('src/Clients/apps/commerce/allure-report/index.html') != '' }}
+        continue-on-error: true
         uses: allure-framework/allure-action@v0.13.0
         with:
           report-directory: ${{ env.FRONTEND_APPS_DIR }}/commerce/allure-report
@@ -280,6 +283,7 @@ jobs:
       - name: 📊 Post Allure Summary (${{ matrix.display }} E2E)
         if: |
           ${{ !cancelled() && hashFiles(format('src/Clients/apps/{0}/allure-report/index.html', matrix.app)) != '' }}
+        continue-on-error: true
         uses: allure-framework/allure-action@v0.13.0
         with:
           report-directory: ${{ env.FRONTEND_APPS_DIR }}/${{ matrix.app }}/allure-report
