@@ -29,10 +29,10 @@ export function DashboardHeader() {
   const themeLabel = `Switch to ${targetMode} mode`;
 
   return (
-    <header className="border-border bg-background flex items-center justify-between border-b px-6 py-4">
+    <header className="flex items-center justify-between border-b border-border bg-background px-6 py-4">
       <div>
-        <h2 className="text-foreground text-2xl font-bold">Admin Portal</h2>
-        <p className="text-muted-foreground text-sm">
+        <h2 className="text-2xl font-bold text-foreground">Admin Portal</h2>
+        <p className="text-sm text-muted-foreground">
           Welcome back to your dashboard
         </p>
       </div>
@@ -65,7 +65,7 @@ export function DashboardHeader() {
                   <p className="text-sm leading-none font-medium">
                     {user?.name ?? "Admin User"}
                   </p>
-                  <p className="text-muted-foreground text-xs leading-none">
+                  <p className="text-xs leading-none text-muted-foreground">
                     {user?.email ?? ""}
                   </p>
                 </div>

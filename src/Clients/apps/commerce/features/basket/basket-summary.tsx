@@ -55,7 +55,7 @@ export default function BasketSummary({
               </>
             )}
           </Button>
-          <p className="text-muted-foreground mt-4 text-center text-xs italic">
+          <p className="mt-4 text-center text-xs text-muted-foreground italic">
             Taxes calculated at checkout
           </p>
         </div>

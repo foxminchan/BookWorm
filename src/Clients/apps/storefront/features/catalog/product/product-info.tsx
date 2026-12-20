@@ -34,7 +34,7 @@ export default function ProductInfo({
   return (
     <div className="flex flex-col">
       <div className="mb-6">
-        <p className="text-primary mb-2 text-sm font-bold tracking-widest uppercase">
+        <p className="mb-2 text-sm font-bold tracking-widest text-primary uppercase">
           {category}
         </p>
         <h1
@@ -43,7 +43,7 @@ export default function ProductInfo({
         >
           {name}
         </h1>
-        <p className="text-muted-foreground text-xl">
+        <p className="text-xl text-muted-foreground">
           by{" "}
           <span itemProp="author">{authors.map((a) => a.name).join(", ")}</span>
         </p>
@@ -74,7 +74,7 @@ export default function ProductInfo({
           </span>
         </div>
         <Separator orientation="vertical" className="h-4" aria-hidden="true" />
-        <span className="text-muted-foreground text-sm">
+        <span className="text-sm text-muted-foreground">
           {totalReviews} Reviews
         </span>
       </div>
@@ -89,12 +89,12 @@ export default function ProductInfo({
           {priceSale ? (
             <>
               <span
-                className="text-primary text-3xl font-bold"
+                className="text-3xl font-bold text-primary"
                 itemProp="price"
               >
                 {formatPrice(priceSale)}
               </span>
-              <span className="text-muted-foreground text-xl line-through">
+              <span className="text-xl text-muted-foreground line-through">
                 {formatPrice(price)}
               </span>
             </>
@@ -121,7 +121,7 @@ export default function ProductInfo({
 
       <div className="mb-10 space-y-6">
         <p
-          className="text-muted-foreground text-lg leading-relaxed"
+          className="text-lg leading-relaxed text-muted-foreground"
           itemProp="description"
         >
           {description}
@@ -129,7 +129,7 @@ export default function ProductInfo({
 
         <div className="grid grid-cols-2 gap-y-4 text-sm">
           <div>
-            <p className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">
+            <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
               Publisher
             </p>
             <p className="font-medium" itemProp="publisher">
@@ -137,7 +137,7 @@ export default function ProductInfo({
             </p>
           </div>
           <div>
-            <p className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">
+            <p className="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
               Category
             </p>
             <p className="font-medium" itemProp="bookEdition">

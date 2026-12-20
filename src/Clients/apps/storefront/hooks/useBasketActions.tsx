@@ -134,7 +134,7 @@ export function useBasketActions() {
       if (status === "executing") {
         return (
           <div className="flex items-center gap-2 rounded-lg border p-4">
-            <div className="border-primary size-4 animate-spin rounded-full border-2 border-t-transparent" />
+            <div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             <span className="text-sm">Loading basket...</span>
           </div>
         );
@@ -148,7 +148,7 @@ export function useBasketActions() {
               {parsedResult.itemCount === 1 ? "" : "s"})
             </h3>
             {parsedResult.items.length === 0 ? (
-              <p className="text-muted-foreground text-sm">
+              <p className="text-sm text-muted-foreground">
                 Your basket is empty
               </p>
             ) : (
@@ -161,7 +161,7 @@ export function useBasketActions() {
                     >
                       <div className="flex-1 text-sm">
                         <div className="font-medium">{item.name}</div>
-                        <div className="text-muted-foreground text-xs">
+                        <div className="text-xs text-muted-foreground">
                           Qty: {item.quantity} ×{" "}
                           {formatPrice(item.priceSale ?? item.price)}
                         </div>

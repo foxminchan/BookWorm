@@ -40,13 +40,7 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 <Steps>
 <Step title="Measure Kafka lag and DLQ depth">
 
-Check consumer lag for the `notification` consumer group across these Finance topics:
-
-- [[channel|bookworm.&#123;env&#125;.finance.place-order]]
-- [[channel|bookworm.&#123;env&#125;.finance.complete-order]]
-- [[channel|bookworm.&#123;env&#125;.finance.cancel-order]]
-
-Also check message depth on [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Record only lag counts, timestamps, and order or message IDs.
+Check consumer lag for the `notification` consumer group across [[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.finance.complete-order]], and [[channel|bookworm.&#123;env&#125;.finance.cancel-order]]. Also check message depth on [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Record only lag counts, timestamps, and order or message IDs.
 
 </Step>
 <Step title="Diagnose SMTP, resilience, or template faults">

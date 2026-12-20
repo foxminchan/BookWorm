@@ -106,18 +106,18 @@ export default async function AdminLayout({
       <MobileBlocker>
         <Link
           href="#main-content"
-          className="focus:bg-primary focus:text-primary-foreground focus:ring-ring sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:px-4 focus:py-2 focus:ring-2 focus:ring-offset-2 focus:outline-none"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none"
         >
           Skip to main content
         </Link>
-        <div className="bg-background flex h-dvh">
+        <div className="flex h-dvh bg-background">
           <DashboardNav />
 
           <div className="flex flex-1 flex-col overflow-hidden">
             <DashboardHeader />
             <main
               id="main-content"
-              className="bg-background flex-1 overflow-auto p-6"
+              className="flex-1 overflow-auto bg-background p-6"
               // Scrollable region needs keyboard access (axe scrollable-region-focusable)
               // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
               tabIndex={0}

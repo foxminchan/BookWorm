@@ -22,4 +22,4 @@ Apply the [asd-ste100 skill](../../docs/.agents/skills/asd-ste100/SKILL.md) when
 - Lint modified files with `python docs/.agents/skills/asd-ste100/scripts/ste-lint.py`:
   - Strict mode: `python docs/.agents/skills/asd-ste100/scripts/ste-lint.py <file>`
   - STE-flavored mode: `python docs/.agents/skills/asd-ste100/scripts/ste-lint.py --disable synonym-rotation <file>`
-- Run `bun run check` in `docs/` (`eventcatalog-linter && prettier --check .`) after documentation changes.
+- Run `bun run check` in `docs/` (`eventcatalog-linter && bun fmt --check`) after documentation changes.

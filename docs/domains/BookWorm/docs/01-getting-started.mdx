@@ -14,7 +14,7 @@ Use this guide to read BookWorm's domain architecture documentation in order. St
 
 ## Context and motivation
 
-BookWorm spans 10 deployable .NET 11 backend services or functions and 3 Next.js 16 web applications across six bounded contexts. If contributors read individual endpoint docs or runbooks before they understand domain ownership, they can place business rules in the wrong service or bypass explicit contracts. A top-down reading path builds an accurate mental model before you edit code.
+BookWorm spans 10 deployable .NET 11 backend services or functions and 3 Next.js 16 web applications across six bounded contexts. Contributors who read individual endpoint docs before learning domain ownership can place business rules in the wrong service. They might also bypass explicit contracts. A top-down reading path builds an accurate mental model before you edit code.
 
 ## How it works
 
@@ -26,29 +26,29 @@ This path moves from whole-system architecture down to service contracts and ope
 
 1. **Whole-system map:** Read [[domain|bookworm]] and [[doc|arc42/00-c4-overview]] to see how all six bounded contexts and three edge apps fit together.
 2. **Domain page:** Open the relevant bounded-context page ([[domain|catalog]], [[domain|shopping]], [[domain|ordering]], [[domain|reviews]], [[domain|conversational]], or [[domain|platform]]) to inspect its services, persistence stores, and invariants.
-3. **End-to-end runtime flows:** Review the affected flow under `explanation/architecture/flows/` (such as [[flow|user-checkout]] or [[flow|agent-orchestration]]) before you change cross-service messages.
+3. **End-to-end runtime flows:** Review the affected flow (such as [[flow|user-checkout]] or [[flow|agent-orchestration]]) before you change cross-service messages.
 4. **Technical standards and ADRs:** Check domain technical checklists, [[doc|development/004-engineering-standards]], and [[doc|arc42/09-architecture-decisions]] before you change contracts or schemas.
-5. **Runbooks:** Consult the domain runbooks under `how-to/domain-runbooks/` when you diagnose production or stage incidents.
+5. **Runbooks:** Consult [[doc|operational/003-incident-response-and-runbooks]] when you diagnose production or stage incidents.
 
 ### Subdomain ownership summary
 
 For full team charters and repository maintainers, see [[team|architecture-enabling-team]].
 
-| Subdomain                      | Core responsibility                                                 | Recorded domain owner                                                       |
-| :----------------------------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------- |
-| **[[domain\|catalog]]**        | Book metadata, prices, availability, and hybrid vector search       | Business Strategy _(system co-owned by Platform Team and Contributor Team)_ |
-| **[[domain\|shopping]]**       | Customer-scoped mutable basket and pre-order checkout handoff       | Business Strategy                                                           |
-| **[[domain\|ordering]]**       | Accepted orders, purchase-time snapshots, and Finance checkout saga | Business Strategy                                                           |
-| **[[domain\|reviews]]**        | Individual customer feedback (`Cosmos DB`) and AI summaries         | Business Strategy                                                           |
-| **[[domain\|conversational]]** | Privacy-filtered multi-agent chat and read-only Catalog MCP tools   | Contributor Team                                                            |
-| **[[domain\|platform]]**       | Scheduled Quartz jobs and stateless Kafka-to-SMTP email delivery    | Platform Team                                                               |
+| Subdomain                      | Core responsibility                                                 | Recorded domain owner               |
+| :----------------------------- | :------------------------------------------------------------------ | :---------------------------------- |
+| **[[domain\|catalog]]**        | Book metadata, prices, availability, and hybrid vector search       | [[team\|catalog-experience-team]]   |
+| **[[domain\|shopping]]**       | Customer-scoped mutable basket and pre-order checkout handoff       | [[team\|commerce-fulfillment-team]] |
+| **[[domain\|ordering]]**       | Accepted orders, purchase-time snapshots, and Finance checkout saga | [[team\|commerce-fulfillment-team]] |
+| **[[domain\|reviews]]**        | Individual customer feedback (`Cosmos DB`) and AI summaries         | [[team\|catalog-experience-team]]   |
+| **[[domain\|conversational]]** | Privacy-filtered multi-agent chat and read-only Catalog MCP tools   | [[team\|ai-capabilities-team]]      |
+| **[[domain\|platform]]**       | Scheduled Quartz jobs and stateless Kafka-to-SMTP email delivery    | [[team\|platform-engineering-team]] |
 
 ## Design trade-offs
 
-| Decision                                                              | Benefits                                                                                                                           | Costs and limits                                                                                          |
-| :-------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
-| **Separate domain ownership from system implementation co-ownership** | Business stakeholders steer domain scope while Platform and Contributor teams share technical stewardship (for example, `Catalog`) | Contributors must check both domain boundaries and technical owners before they propose contract changes  |
-| **Dedicated guide separate from hands-on setup**                      | Keeps architecture orientation concise and avoids duplicate `mise` and Aspire setup commands across pages                          | Developers who want to run code locally must follow the link to [[doc\|development/000-local-quickstart]] |
+| Decision                                         | Benefits                                                                                                   | Costs and limits                                                                                          |
+| :----------------------------------------------- | :--------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------- |
+| **Assign explicit team ownership per subdomain** | Each bounded context has a clear engineering team accountable for contracts, invariants, and documentation | Contributors must check team ownership before proposing cross-context contract changes                    |
+| **Dedicated guide separate from hands-on setup** | Keeps architecture orientation concise and avoids duplicate `mise` and Aspire setup commands across pages  | Developers who want to run code locally must follow the link to [[doc\|development/000-local-quickstart]] |
 
 ## Alternatives considered
 

@@ -18,7 +18,7 @@ export default function CategoriesSection() {
     return (
       <section className="bg-secondary py-24 text-center">
         <div className="container mx-auto px-4">
-          <p className="text-muted-foreground text-lg">
+          <p className="text-lg text-muted-foreground">
             Categories will be available soon
           </p>
         </div>
@@ -43,7 +43,7 @@ export default function CategoriesSection() {
             ? Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={`skeleton-${i.toString()}`}
-                  className="bg-background rounded-lg p-6"
+                  className="rounded-lg bg-background p-6"
                 >
                   <Skeleton className="h-5 w-full" />
                 </div>
@@ -53,9 +53,9 @@ export default function CategoriesSection() {
                   key={cat.id}
                   href={`/shop?category=${encodeURIComponent(cat.id)}`}
                   prefetch={true}
-                  className="bg-background group rounded-lg p-6 text-center transition-all hover:-translate-y-1 hover:shadow-md"
+                  className="group rounded-lg bg-background p-6 text-center transition-all hover:-translate-y-1 hover:shadow-md"
                 >
-                  <h3 className="group-hover:text-primary mb-1 font-serif font-medium">
+                  <h3 className="mb-1 font-serif font-medium group-hover:text-primary">
                     {cat.name}
                   </h3>
                 </Link>

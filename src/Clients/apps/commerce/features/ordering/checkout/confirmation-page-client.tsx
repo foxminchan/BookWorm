@@ -56,8 +56,8 @@ export default function ConfirmationPageClient() {
           buyerName={buyer?.name ?? undefined}
           buyerAddress={buyer?.address ?? undefined}
         />
-        <div className="bg-secondary/30 mb-12 rounded-xl py-8 text-center">
-          <p className="text-muted-foreground text-sm">
+        <div className="mb-12 rounded-xl bg-secondary/30 py-8 text-center">
+          <p className="text-sm text-muted-foreground">
             <span className="font-medium">
               Confirmation email sent to your email
             </span>

@@ -50,7 +50,7 @@ export function RemoveItemDialog({
             {isMultipleItems && (
               <div className="mt-4 space-y-2">
                 {items.map((item) => (
-                  <div key={item.id} className="text-foreground text-sm">
+                  <div key={item.id} className="text-sm text-foreground">
                     • {item.name}
                   </div>
                 ))}
@@ -64,7 +64,7 @@ export function RemoveItemDialog({
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-full px-6"
+            className="rounded-full bg-destructive px-6 text-destructive-foreground hover:bg-destructive/90"
           >
             {confirmLabel}
           </AlertDialogAction>

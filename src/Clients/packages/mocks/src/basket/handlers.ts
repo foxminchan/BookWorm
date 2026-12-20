@@ -1,4 +1,4 @@
-import { HttpResponse, http } from "msw";
+import { http, HttpResponse } from "msw";
 import * as v from "valibot";
 
 import { API_ENDPOINTS } from "@workspace/api-client/endpoints";
@@ -10,7 +10,7 @@ import {
 } from "@workspace/validations/basket";
 
 import { mockUrl } from "../helpers/index";
-import { MOCK_USER_ID, basketStore } from "./data";
+import { basketStore, MOCK_USER_ID } from "./data";
 
 // Support both direct basket URL and gateway pattern
 const basketPaths = [

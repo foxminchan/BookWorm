@@ -14,9 +14,9 @@ export default function DamagedPackages() {
         <h2 className="mb-8 font-serif text-4xl font-medium">
           Damaged or Lost Packages?
         </h2>
-        <div className="bg-secondary space-y-4 rounded-lg p-8">
+        <div className="space-y-4 rounded-lg bg-secondary p-8">
           {content.map((text) => (
-            <p key={text} className="text-muted-foreground leading-relaxed">
+            <p key={text} className="leading-relaxed text-muted-foreground">
               {text}
             </p>
           ))}

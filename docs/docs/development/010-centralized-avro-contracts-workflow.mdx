@@ -22,11 +22,7 @@ BookWorm stores all asynchronous Kafka integration contracts in one canonical co
 <Steps>
 <Step title="Add or evolve the canonical contract">
 
-Create or update the Avro record definition in the central contracts package. Keep all schema changes backward-compatible:
-
-- Add new fields as optional or nullable with explicit default values.
-- Never rename, remove, or retype existing fields on a live topic.
-- Create a new event or command type when domain semantics change.
+Create or update the Avro record definition in the central contracts package, keeping all schema changes backward-compatible. Add new fields as optional or nullable with explicit default values. Never rename, remove, or retype existing fields on a live topic, and create a new event or command type when domain semantics change.
 
 </Step>
 

@@ -33,6 +33,6 @@ description: Frontend conventions for BookWorm's Bun, Turbo, and Next.js workspa
 ## Quality bar
 
 - Favor small, explainable changes over broad refactors.
-- Maintain existing styling and Prettier import-ordering patterns used by the repo.
+- Maintain existing styling and `bun fmt` formatting and import-ordering patterns used by the repo.
 - Validate with the smallest relevant frontend command (Vitest for unit tests, Playwright BDD for E2E, ESLint/tsc for static checks), usually from the client monorepo root.
 - When adding a feature, align the implementation with the surrounding app package and shared package conventions before introducing new abstraction layers.

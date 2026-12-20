@@ -42,7 +42,7 @@ const ChatBotErrorFallback = ({ onReset }: { onReset: () => void }) => (
     </div>
     <div className="text-center">
       <h3 className="mb-2 text-lg font-semibold">Something went wrong</h3>
-      <p className="text-muted-foreground mb-4 text-sm">
+      <p className="mb-4 text-sm text-muted-foreground">
         The chat encountered an error. Please try again.
       </p>
       <Button onClick={onReset} size="sm" className="gap-2">

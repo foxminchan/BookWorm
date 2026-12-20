@@ -48,14 +48,14 @@ export default function ValuesSection() {
           return (
             <Card
               key={value.title}
-              className="bg-secondary border-none transition-all hover:-translate-y-1 hover:shadow-lg"
+              className="border-none bg-secondary transition-all hover:-translate-y-1 hover:shadow-lg"
             >
               <CardContent className="space-y-4 pt-8 text-center">
-                <Icon className="text-primary mx-auto size-12" />
+                <Icon className="mx-auto size-12 text-primary" />
                 <h3 className="font-serif text-lg font-medium">
                   {value.title}
                 </h3>
-                <p className="text-muted-foreground text-sm leading-relaxed">
+                <p className="text-sm leading-relaxed text-muted-foreground">
                   {value.description}
                 </p>
               </CardContent>

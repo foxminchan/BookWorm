@@ -1,4 +1,4 @@
-import { test as base, createBdd } from "playwright-bdd";
+import { createBdd, test as base } from "playwright-bdd";
 
 import * as testData from "../fixtures/test-data";
 import {

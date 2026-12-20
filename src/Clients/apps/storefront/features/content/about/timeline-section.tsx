@@ -36,15 +36,15 @@ export default function TimelineSection() {
           {timeline.map((milestone) => (
             <div key={milestone.year} className="flex items-start gap-8">
               <div className="min-w-24">
-                <span className="text-primary font-serif text-2xl font-bold">
+                <span className="font-serif text-2xl font-bold text-primary">
                   {milestone.year}
                 </span>
               </div>
-              <div className="border-primary/20 grow border-b pb-8 last:border-b-0">
+              <div className="grow border-b border-primary/20 pb-8 last:border-b-0">
                 <h3 className="mb-2 font-serif text-xl font-medium">
                   {milestone.title}
                 </h3>
-                <p className="text-muted-foreground leading-relaxed">
+                <p className="leading-relaxed text-muted-foreground">
                   {milestone.description}
                 </p>
               </div>

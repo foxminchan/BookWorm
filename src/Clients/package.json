@@ -30,26 +30,22 @@
     "allure:generate": "turbo run allure:generate",
     "allure:report": "allure generate --clean --config ./allurerc.mjs --output allure-report apps/backoffice/allure-results apps/storefront/allure-results apps/commerce/allure-results",
     "boundaries": "turbo boundaries",
-    "format": "prettier --write \"**/*.{ts,tsx,md,feature}\""
+    "format": "bun fmt",
+    "format:check": "bun fmt --check"
   },
   "lavamoat": {
     "allowScripts": {}
   },
   "devDependencies": {
     "@lavamoat/allow-scripts": "^5.1.1",
-    "@trivago/prettier-plugin-sort-imports": "^7.0.0",
-    "@typescript/native": "npm:typescript@^7.1.2",
     "@workspace/allure-config": "workspace:*",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
     "allure": "^3.34.1",
-    "prettier": "^3.10.3",
-    "prettier-plugin-gherkin": "^4.0.0",
-    "prettier-plugin-tailwindcss": "^0.8.1",
     "turbo": "^2.11.17",
     "typescript": "npm:typescript@^6.0.3"
   },
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.5.0",
   "engines": {
     "node": ">=26.0.0"
   },

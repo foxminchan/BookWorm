@@ -65,11 +65,11 @@ export function Header({ hardNavigateSearch }: Readonly<HeaderProps> = {}) {
 
   return (
     <>
-      <header className="bg-background/80 sticky top-0 z-50 hidden w-full border-b pt-[env(safe-area-inset-top)] backdrop-blur-md md:block">
+      <header className="sticky top-0 z-50 hidden w-full border-b bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-md md:block">
         <div className="container mx-auto flex h-20 items-center gap-4 px-4">
           <Link
             href="/"
-            className="text-foreground flex shrink-0 items-center gap-1 text-lg font-bold tracking-tight md:gap-2 md:text-2xl"
+            className="flex shrink-0 items-center gap-1 text-lg font-bold tracking-tight text-foreground md:gap-2 md:text-2xl"
           >
             <Image
               src="/logo.svg"
@@ -91,8 +91,8 @@ export function Header({ hardNavigateSearch }: Readonly<HeaderProps> = {}) {
                 href={link.href}
                 className={`border-b-2 pb-1 transition-colors ${
                   isNavActive(pathname, link.href)
-                    ? "text-primary border-primary"
-                    : "text-foreground hover:text-primary border-b-2 border-transparent"
+                    ? "border-primary text-primary"
+                    : "border-b-2 border-transparent text-foreground hover:text-primary"
                 }`}
               >
                 {link.label}
@@ -126,7 +126,7 @@ export function Header({ hardNavigateSearch }: Readonly<HeaderProps> = {}) {
         </div>
       </header>
       <header
-        className="bg-background/80 sticky top-0 z-50 w-full border-b pt-[env(safe-area-inset-top)] backdrop-blur-md md:hidden"
+        className="sticky top-0 z-50 w-full border-b bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-md md:hidden"
         role="banner"
       >
         <div className="container mx-auto flex h-16 items-center gap-2 px-3">

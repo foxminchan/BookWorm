@@ -21,7 +21,7 @@ export function FooterPolicies() {
           type="button"
           variant="ghost"
           onClick={() => setPrivacyOpen(true)}
-          className="hover:text-primary h-auto cursor-pointer p-0 font-normal transition-colors"
+          className="h-auto cursor-pointer p-0 font-normal transition-colors hover:text-primary"
           aria-label="Open privacy policy"
         >
           Privacy Policy
@@ -30,7 +30,7 @@ export function FooterPolicies() {
           type="button"
           variant="ghost"
           onClick={() => setTermsOpen(true)}
-          className="hover:text-primary h-auto cursor-pointer p-0 font-normal transition-colors"
+          className="h-auto cursor-pointer p-0 font-normal transition-colors hover:text-primary"
           aria-label="Open terms of service"
         >
           Terms of Service

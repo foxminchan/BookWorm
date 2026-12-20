@@ -1,9 +1,9 @@
 import ky, {
+  isHTTPError,
   type KyInstance,
   type Options,
   type ResponsePromise,
   type SearchParamsOption,
-  isHTTPError,
 } from "ky";
 
 import apiConfig, { type ApiClientConfig } from "./config";

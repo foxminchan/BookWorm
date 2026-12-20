@@ -1,4 +1,4 @@
-import { type FormStore, Field as FormischField } from "@formisch/react";
+import { Field as FormischField, type FormStore } from "@formisch/react";
 
 import {
   Card,

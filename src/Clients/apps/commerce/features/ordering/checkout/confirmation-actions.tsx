@@ -28,7 +28,7 @@ export default function ConfirmationActions({
         nativeButton={false}
         variant="outline"
         size="lg"
-        className="border-primary/20 hover:bg-primary/5 h-14 rounded-full bg-transparent px-12 text-lg"
+        className="h-14 rounded-full border-primary/20 bg-transparent px-12 text-lg hover:bg-primary/5"
       />
     </div>
   );

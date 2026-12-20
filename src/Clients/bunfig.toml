@@ -1,0 +1,34 @@
+[fmt]
+semi = true
+singleQuote = false
+tabWidth = 2
+trailingComma = "all"
+printWidth = 80
+ignorePatterns = [
+  ".agents/",
+  "apps/*/public/mockServiceWorker.js",
+  "packages/api-client/src/generated/**",
+]
+
+[fmt.sortImports]
+groups = [
+  "react",
+  "next",
+  ["builtin", "external"],
+  "workspace",
+  "internal",
+  ["parent", "sibling", "index"],
+  "style",
+  "unknown",
+]
+customGroups = [
+  { groupName = "react", elementNamePattern = ["react", "react/**"] },
+  { groupName = "next", elementNamePattern = ["next", "next/**"] },
+  { groupName = "workspace", elementNamePattern = ["@workspace/**"] },
+]
+internalPattern = ["@/"]
+newlinesBetween = true
+
+[fmt.sortTailwindcss]
+stylesheet = "./packages/ui/src/styles/globals.css"
+functions = ["cn", "clsx", "cva", "twMerge"]

@@ -56,7 +56,7 @@ function OrdersContent({
       <OrdersList orders={orders} />
 
       {totalPages > 1 && (
-        <div className="border-border mt-16 border-t pt-8">
+        <div className="mt-16 border-t border-border pt-8">
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}

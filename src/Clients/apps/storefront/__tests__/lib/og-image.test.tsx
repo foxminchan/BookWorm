@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { OG_IMAGE_SIZE, createCatalogOgImage } from "@/lib/og-image";
+import { createCatalogOgImage, OG_IMAGE_SIZE } from "@/lib/og-image";
 
 const MockImageResponse = vi.hoisted(() =>
   vi.fn(function (

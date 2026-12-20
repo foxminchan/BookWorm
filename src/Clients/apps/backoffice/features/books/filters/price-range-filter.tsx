@@ -46,7 +46,7 @@ export function PriceRangeFilter({
           onValueChange={(value) => handleValueChange(value as number[])}
           className="w-full"
         />
-        <div className="text-muted-foreground flex justify-between text-sm">
+        <div className="flex justify-between text-sm text-muted-foreground">
           <span>${minPrice}</span>
           <span>${maxPrice}+</span>
         </div>

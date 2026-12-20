@@ -1,6 +1,6 @@
 ---
 name: docs-auditor
-description: Audits and updates BookWorm documentation in docs/ for drift after code, contract, infrastructure, or workflow changes, and runs EventCatalog and Prettier checks.
+description: Audits and updates BookWorm documentation in docs/ for drift after code, contract, infrastructure, or workflow changes, and runs EventCatalog and bun fmt checks.
 subagent: true
 mainAgent: false
 tools:

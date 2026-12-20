@@ -17,10 +17,10 @@ export function StorefrontShell({
   hardNavigateSearch,
 }: StorefrontShellProps) {
   return (
-    <div className="bg-background flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col bg-background">
       <Suspense
         fallback={
-          <div className="bg-background/80 sticky top-0 z-50 h-16 w-full border-b md:h-20" />
+          <div className="sticky top-0 z-50 h-16 w-full border-b bg-background/80 md:h-20" />
         }
       >
         <Header hardNavigateSearch={hardNavigateSearch} />

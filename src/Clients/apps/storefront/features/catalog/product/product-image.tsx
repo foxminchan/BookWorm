@@ -21,9 +21,9 @@ export default function ProductImage({
   const [imgError, setImgError] = useState(false);
 
   return (
-    <figure className="bg-secondary group relative aspect-3/4 overflow-hidden rounded-2xl shadow-sm">
+    <figure className="group relative aspect-3/4 overflow-hidden rounded-2xl bg-secondary shadow-sm">
       {hasSale && (
-        <Badge className="bg-destructive text-destructive-foreground absolute top-6 left-6 z-10 px-3 py-1 font-bold">
+        <Badge className="absolute top-6 left-6 z-10 bg-destructive px-3 py-1 font-bold text-destructive-foreground">
           SALE
         </Badge>
       )}

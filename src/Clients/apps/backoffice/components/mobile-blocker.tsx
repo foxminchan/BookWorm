@@ -13,20 +13,20 @@ export function MobileBlocker({
 
   if (isMobile) {
     return (
-      <div className="bg-background flex h-dvh items-center justify-center p-6">
+      <div className="flex h-dvh items-center justify-center bg-background p-6">
         <div className="max-w-md text-center">
           <div className="mb-6 flex justify-center">
-            <div className="bg-primary/10 rounded-full p-4">
-              <Monitor className="text-primary size-12" />
+            <div className="rounded-full bg-primary/10 p-4">
+              <Monitor className="size-12 text-primary" />
             </div>
           </div>
-          <h1 className="text-foreground mb-3 text-2xl font-bold text-balance">
+          <h1 className="mb-3 text-2xl font-bold text-balance text-foreground">
             Desktop Only
           </h1>
-          <p className="text-muted-foreground mb-2 text-pretty">
+          <p className="mb-2 text-pretty text-muted-foreground">
             The Admin Portal is only available on desktop devices.
           </p>
-          <p className="text-muted-foreground/70 text-sm text-pretty">
+          <p className="text-sm text-pretty text-muted-foreground/70">
             Please access this portal from a device with a screen width of at
             least {MOBILE_BREAKPOINT}px for the best experience.
           </p>

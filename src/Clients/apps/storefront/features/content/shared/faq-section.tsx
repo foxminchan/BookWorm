@@ -19,12 +19,12 @@ export default function FaqSection({ title, items }: FaqSectionProps) {
           {items.map((item) => (
             <div
               key={item.question}
-              className="border-primary/20 border-b pb-6 last:border-b-0"
+              className="border-b border-primary/20 pb-6 last:border-b-0"
             >
               <h3 className="mb-2 font-serif text-lg font-medium">
                 {item.question}
               </h3>
-              <p className="text-muted-foreground leading-relaxed">
+              <p className="leading-relaxed text-muted-foreground">
                 {item.answer}
               </p>
             </div>

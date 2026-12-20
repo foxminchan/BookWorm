@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { Form, Field as FormischField, reset, useForm } from "@formisch/react";
+import { Field as FormischField, Form, reset, useForm } from "@formisch/react";
 import { ArrowRight, BookOpen, Compass, Search } from "lucide-react";
 import * as v from "valibot";
 
@@ -120,7 +120,7 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
         type="button"
         variant="ghost"
         size="sm"
-        className="text-foreground/70 hover:text-foreground h-9 gap-2 rounded-full px-2.5 md:border md:px-3"
+        className="h-9 gap-2 rounded-full px-2.5 text-foreground/70 hover:text-foreground md:border md:px-3"
         onClick={() => setIsOpen(true)}
         aria-label="Search books"
         aria-expanded={isOpen}
@@ -128,7 +128,7 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
       >
         <Search className="size-4" aria-hidden="true" />
         <span className="hidden text-xs md:inline">Search books...</span>
-        <kbd className="bg-muted text-muted-foreground pointer-events-none hidden h-5 items-center rounded border px-1.5 font-mono text-[10px] font-medium select-none lg:inline-flex">
+        <kbd className="pointer-events-none hidden h-5 items-center rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground select-none lg:inline-flex">
           ⌘K
         </kbd>
       </Button>
@@ -182,7 +182,7 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
                   <BookOpen aria-hidden="true" />
                   <span className="flex-1 truncate">{book.name}</span>
                   {typeof book.price === "number" && (
-                    <span className="text-muted-foreground text-xs tabular-nums">
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       {formatPrice(book.priceSale ?? book.price)}
                     </span>
                   )}
@@ -232,14 +232,14 @@ export function MobileSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
     <Form
       of={form}
       onSubmit={handleSearch}
-      className="hover:bg-secondary focus-within:ring-ring relative flex w-full items-center rounded-full p-2 transition-colors focus-within:ring-2 focus-within:ring-offset-2"
+      className="relative flex w-full items-center rounded-full p-2 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:bg-secondary"
       role="search"
       aria-label="Search books"
     >
       <Label htmlFor="mobile-search-input" className="sr-only">
         Search books
       </Label>
-      <Search className="text-foreground/60 pointer-events-none size-4 shrink-0" />
+      <Search className="pointer-events-none size-4 shrink-0 text-foreground/60" />
       <FormischField of={form} path={["search"]}>
         {(field) => (
           <Field className="flex-1">

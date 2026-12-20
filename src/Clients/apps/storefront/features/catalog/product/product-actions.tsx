@@ -56,7 +56,7 @@ export default function ProductActions({
         {quantity === 0 ? (
           <Button
             size="lg"
-            className="shadow-primary/20 h-14 w-full gap-3 rounded-full px-10 text-lg shadow-lg sm:w-auto"
+            className="h-14 w-full gap-3 rounded-full px-10 text-lg shadow-lg shadow-primary/20 sm:w-auto"
             onClick={handleAddToBasket}
             disabled={status !== "InStock" || isAddingToBasket}
           >

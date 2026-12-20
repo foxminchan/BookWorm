@@ -31,8 +31,8 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "lint": "eslint . --max-warnings 0",
-    "check-types": "bun ../../node_modules/@typescript/native/bin/tsc --noEmit"
+    "lint": "bun lint --max-warnings 0",
+    "check-types": "bun check"
   },
   "dependencies": {
     "@opentelemetry/api": "^1.10.0",

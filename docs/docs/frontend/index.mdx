@@ -9,109 +9,94 @@ badges:
     textColor: blue
 ---
 
-BookWorm's frontend is a multi-zone web platform with three independent web applications: [[service|storefront-app]], [[service|commerce-app]], and [[service|backoffice-app]]. A single reverse-proxy **API Gateway** origin serves all three surfaces. Each surface uses domain-aligned vertical feature slices on top of layered shared foundations. Those foundations enforce one-way dependencies, clear server and client render boundaries, centralized authentication handoffs, and measurable accessibility and performance standards.
+BookWorm's frontend is a multi-zone web platform with three independent web applications: [[service|storefront-app]], [[service|commerce-app]], and [[service|backoffice-app]]. A single reverse-proxy **API Gateway** origin serves all three surfaces. Use this reference to navigate workspace boundaries, rendering and caching rules, authentication handoffs, state design, and observability across the frontend platform.
+
+<Admonition type="info" title="Looking for local setup or coding standards?">
+	To run the full stack locally, follow [[doc|development/000-local-quickstart]]. For frontend and
+	repository coding rules, read [[doc|development/004-engineering-standards]].
+</Admonition>
 
 ## Frontend Application Topology
 
-The view below shows how customers and staff reach each web surface through the API Gateway. It also shows where identity boundaries sit and how frontend surfaces connect to backend capability APIs.
+The view below shows how customers and staff reach each web surface through the API Gateway. It also shows where identity boundaries sit and how each surface connects to backend APIs.
 
 <LikeC4View viewId="bookwormFrontendTopology" project="deployment" />
 
-## Reference Directory
+### Web Surfaces at a Glance
+
+| Surface                     | Primary Scope                                                    | Rendering & Caching Posture                                  | Identity & Indexing                                       | Backing APIs                                                                                                                      |
+| :-------------------------- | :--------------------------------------------------------------- | :----------------------------------------------------------- | :-------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| [[service\|storefront-app]] | Public landing showcase, catalog discovery, book details, and AI | Server-first with aggressive component and edge caching      | Anonymous browsing and customer sign-in. Search-indexable | [[service\|catalog-api]], [[service\|rating-api]], [[service\|chat-api]]                                                          |
+| [[service\|commerce-app]]   | Shopping basket, checkout confirmation, account, and orders      | Dynamic, uncached server and client renders                  | Authenticated customer session. Excluded from search      | [[service\|basket-api]], [[service\|order-api]], [[service\|catalog-api]]                                                         |
+| [[service\|backoffice-app]] | Staff KPI dashboard, catalog CRUD, order operations, moderation  | Dynamic authenticated staff portal under dedicated base path | Staff role checks and separate scopes. Excluded           | [[service\|catalog-api]], [[service\|order-api]], [[service\|rating-api]], [[service\|basket-api]], [[service\|notification-api]] |
+
+## Start Here
 
 <Tiles columns={2}>
 	<Tile
 		icon="Squares2X2Icon"
 		href="/docs/custom/frontend/001-monorepo-architecture"
-		title="Workspace and Dependency Tiers"
-		description="Four-tier dependency model that separates application surfaces, domain capabilities, shared foundations, and tool presets."
+		title="Workspace & Dependency Tiers"
+		description="Four-tier dependency model separating surfaces, domain capabilities, shared foundations, and tooling."
 	/>
 	<Tile
 		icon="GlobeAltIcon"
 		href="/docs/custom/frontend/002-applications-and-routing"
-		title="Applications and Zone Routes"
+		title="Applications & Zone Routing"
 		description="Surface boundaries across Storefront, Commerce, and Backoffice, gateway precedence, and index scope."
 	/>
 	<Tile
-		icon="ArrowsRightLeftIcon"
-		href="/docs/custom/frontend/003-data-fetching-and-state"
-		title="Data Flow and Gateway Integration"
-		description="Typed transport contracts, retry semantics, optimistic concurrency, and real-time stream channels."
-	/>
-	<Tile
-		icon="ShieldCheckIcon"
-		href="/docs/custom/frontend/004-testing-and-quality-gates"
-		title="Quality Gates and Checks"
-		description="Static boundary checks, isolated component tests, end-to-end journey checks, and build gates."
-	/>
-	<Tile
-		icon="SparklesIcon"
-		href="/docs/custom/frontend/005-accessibility"
-		title="Design System and UI Governance"
-		description="Shared accessible primitives, design tokens, responsive standards, and localization readiness."
-	/>
-	<Tile
-		icon="RectangleGroupIcon"
-		href="/docs/custom/frontend/006-microfrontend-architecture"
-		title="Multi-Zone Composition"
-		description="Why customer discovery and authenticated checkout split behind one origin, and how cross-zone links work."
-	/>
-	<Tile
-		icon="CpuChipIcon"
-		href="/docs/custom/frontend/007-architecture-and-state-design"
-		title="Client State and Feature Slices"
-		description="Separation of server cache from ephemeral UI state, thin route entrypoints, and error boundaries."
-	/>
-	<Tile
-		icon="EyeIcon"
-		href="/docs/custom/frontend/008-accessibility-principles"
-		title="Accessibility and Inclusive UX"
-		description="WCAG 2.1 Level AA target, four-layer defense model, and paced screen-reader announcements."
+		icon="BoltIcon"
+		href="/docs/custom/frontend/010-rendering-and-caching-strategy"
+		title="Rendering & Caching Strategy"
+		description="Server and client render boundaries, streaming SSR, component cache profiles, and invalidation."
 	/>
 	<Tile
 		icon="DocumentPlusIcon"
 		href="/docs/custom/frontend/009-add-customer-page"
 		title="Customer Surface Onboarding"
-		description="Architectural decision flow to place, protect, and check new customer pages."
-	/>
-	<Tile
-		icon="BoltIcon"
-		href="/docs/custom/frontend/010-rendering-and-caching-strategy"
-		title="Render and Cache Strategy"
-		description="Server and client render boundaries, stream SSR, static optimization, and cache invalidation."
-	/>
-	<Tile
-		icon="LockClosedIcon"
-		href="/docs/custom/frontend/011-authentication-and-session-boundaries"
-		title="Authentication and Session Boundaries"
-		description="Identity provider handoff, origin-scoped session cookies, route protection, and role-based UI gates."
-	/>
-	<Tile
-		icon="ChartBarIcon"
-		href="/docs/custom/frontend/012-performance-and-observability"
-		title="Performance and Observability"
-		description="Core Web Vitals budgets, bundle discipline, OpenTelemetry traces, and graceful degradation."
-	/>
-	<Tile
-		icon="ServerStackIcon"
-		href="/docs/custom/frontend/013-go-route-handlers"
-		title="Go Route Handlers"
-		description="Next.js 16 experimental Go API routes for readiness probes, streaming CSV exports, and telemetry beacons."
+		description="Architectural decision flow to place, register, protect, and check new customer-facing routes."
 	/>
 </Tiles>
 
-| Topic                                                       | Scope                                    | Primary Audience                         | Key Architectural Goal                                                               |
-| :---------------------------------------------------------- | :--------------------------------------- | :--------------------------------------- | :----------------------------------------------------------------------------------- |
-| [[doc\|frontend/001-monorepo-architecture]]                 | All web surfaces and shared layers       | Frontend architects, tech leads          | Enforce one-way dependencies and zero circular coupling                              |
-| [[doc\|frontend/002-applications-and-routing]]              | Storefront, Commerce, Backoffice         | Architects, frontend engineers           | Maintain clear surface ownership and deterministic gateway routes                    |
-| [[doc\|frontend/003-data-fetching-and-state]]               | Gateway transport and real-time channels | Frontend and API engineers               | Standardize resilient requests, optimistic concurrency, and streams                  |
-| [[doc\|frontend/004-testing-and-quality-gates]]             | Pre-merge and CI checks                  | Frontend engineers, QA leads             | Catch boundary, accessibility, and journey regressions before release                |
-| [[doc\|frontend/005-accessibility]]                         | Shared UI system and theme tokens        | Frontend engineers, designers            | Govern reusable accessible primitives, tokens, and responsive rules                  |
-| [[doc\|frontend/006-microfrontend-architecture]]            | Customer zone split                      | Solutions and frontend architects        | Isolate public catalog cache from private checkout workflows                         |
-| [[doc\|frontend/007-architecture-and-state-design]]         | Client state and feature slices          | Frontend tech leads, engineers           | Keep server state and ephemeral UI state strictly separate                           |
-| [[doc\|frontend/008-accessibility-principles]]              | WCAG 2.1 Level AA defense                | Frontend engineers, UX leads             | Combine static, automated, keyboard, and live-region safeguards                      |
-| [[doc\|frontend/009-add-customer-page]]                     | New customer capabilities                | Frontend engineers                       | Route, protect, and check new customer pages without prefix collisions               |
-| [[doc\|frontend/010-rendering-and-caching-strategy]]        | Server and client render and cache rules | Frontend architects, engineers           | Maximize edge and server cache hits for public pages and freshness for private flows |
-| [[doc\|frontend/011-authentication-and-session-boundaries]] | Identity, sessions, and UI gates         | Security, solutions, frontend architects | Enforce consistent session ownership and defense-in-depth authorization              |
-| [[doc\|frontend/012-performance-and-observability]]         | Web Vitals, telemetry, resilience        | Frontend architects, SREs                | Sustain fast perceived load times, end-to-end traces, and graceful degradation       |
-| [[doc\|frontend/013-go-route-handlers]]                     | Next.js 16 Go API routes                 | Frontend and platform engineers          | Isolate probes, streaming exports, and beacons from Node.js SSR workers              |
+## Reference Directory
+
+### Architecture, Workspace & Routing
+
+| Guide                                            | Primary Audience                  | Architectural Focus                                                                      |
+| :----------------------------------------------- | :-------------------------------- | :--------------------------------------------------------------------------------------- |
+| [[doc\|frontend/001-monorepo-architecture]]      | Frontend architects, tech leads   | Enforce one-way dependencies across the four-tier workspace without circular coupling    |
+| [[doc\|frontend/002-applications-and-routing]]   | Architects, frontend engineers    | Maintain clear surface ownership, deterministic gateway precedence, and crawler scope    |
+| [[doc\|frontend/006-microfrontend-architecture]] | Solutions and frontend architects | Isolate public catalog caching from private checkout workflows behind one gateway origin |
+
+### Rendering, Data Flow & Runtime
+
+| Guide                                                | Primary Audience                | Architectural Focus                                                                          |
+| :--------------------------------------------------- | :------------------------------ | :------------------------------------------------------------------------------------------- |
+| [[doc\|frontend/010-rendering-and-caching-strategy]] | Frontend architects, engineers  | Maximize edge and server cache hits for public pages while keeping transactional flows fresh |
+| [[doc\|frontend/003-data-fetching-and-state]]        | Frontend and API engineers      | Standardize typed gateway transport contracts, retries, ETag concurrency, and AG-UI streams  |
+| [[doc\|frontend/007-architecture-and-state-design]]  | Frontend tech leads, engineers  | Separate server cache from ephemeral UI state using thin routes and vertical feature slices  |
+| [[doc\|frontend/013-go-route-handlers]]              | Frontend and platform engineers | Isolate readiness probes, streaming CSV exports, and telemetry beacons from Node.js SSR      |
+
+### Security, Design & Accessibility
+
+| Guide                                                       | Primary Audience                         | Architectural Focus                                                                     |
+| :---------------------------------------------------------- | :--------------------------------------- | :-------------------------------------------------------------------------------------- |
+| [[doc\|frontend/011-authentication-and-session-boundaries]] | Security, solutions, frontend architects | Enforce identity provider handoff, origin-scoped cookies, and defense-in-depth UI gates |
+| [[doc\|frontend/005-accessibility]]                         | Frontend engineers, designers            | Govern shared accessible primitives, design tokens, responsive rules, and localization  |
+| [[doc\|frontend/008-accessibility-principles]]              | Frontend engineers, UX leads             | Meet WCAG 2.1 Level AA with static, automated, keyboard, and live-region safeguards     |
+
+### Quality, Observability & Onboarding
+
+| Guide                                               | Primary Audience             | Architectural Focus                                                                       |
+| :-------------------------------------------------- | :--------------------------- | :---------------------------------------------------------------------------------------- |
+| [[doc\|frontend/004-testing-and-quality-gates]]     | Frontend engineers, QA leads | Catch boundary, accessibility, component, and end-to-end journey regressions before merge |
+| [[doc\|frontend/012-performance-and-observability]] | Frontend architects, SREs    | Sustain Core Web Vitals budgets, bundle discipline, OpenTelemetry traces, and resilience  |
+| [[doc\|frontend/009-add-customer-page]]             | Frontend engineers           | Route, protect, and check new customer pages across Storefront and Commerce safely        |
+
+## Related Documentation
+
+- [[doc|platform/001-platform-overview]] — Subscription deployment model, shared backbone, and single-gateway ingress.
+- [[doc|platform/006-api-and-contracts]] — Consolidated HTTP, gRPC, AG-UI, MCP, A2A, and messaging contracts.
+- [[doc|development/004-engineering-standards]] — C#, contract, and frontend engineering standards.
+- [[doc|development/008-testing-matrix]] — Complete backend, frontend, and documentation test inventory.

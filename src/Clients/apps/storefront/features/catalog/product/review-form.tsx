@@ -3,8 +3,8 @@
 import { useEffect } from "react";
 
 import {
-  Form,
   Field as FormischField,
+  Form,
   getInput,
   reset,
   setInput,
@@ -89,7 +89,7 @@ export default function ReviewForm({
   const isFormValid = v.safeParse(reviewFormSchema, getInput(form)).success;
 
   return (
-    <div className="bg-background border-border space-y-4 rounded-2xl border p-6 shadow-sm">
+    <div className="space-y-4 rounded-2xl border border-border bg-background p-6 shadow-sm">
       <h3 className="font-serif text-lg font-medium">Your Review</h3>
       <Form of={form} onSubmit={() => onSubmit()} className="space-y-3">
         <FieldGroup className="gap-3">
@@ -144,7 +144,7 @@ export default function ReviewForm({
                     {...field.props}
                     id="review-first-name"
                     placeholder="First Name"
-                    className="bg-secondary/50 rounded-lg border-none"
+                    className="rounded-lg border-none bg-secondary/50"
                     value={field.input ?? ""}
                     onChange={(e) => {
                       field.props.onChange(e);
@@ -167,7 +167,7 @@ export default function ReviewForm({
                     {...field.props}
                     id="review-last-name"
                     placeholder="Last Name"
-                    className="bg-secondary/50 rounded-lg border-none"
+                    className="rounded-lg border-none bg-secondary/50"
                     value={field.input ?? ""}
                     onChange={(e) => {
                       field.props.onChange(e);
@@ -192,7 +192,7 @@ export default function ReviewForm({
                   id="review-comment"
                   placeholder="Share your thoughts..."
                   rows={4}
-                  className="bg-secondary/50 resize-none rounded-lg border-none"
+                  className="resize-none rounded-lg border-none bg-secondary/50"
                   value={field.input ?? ""}
                   onChange={(e) => {
                     field.props.onChange(e);

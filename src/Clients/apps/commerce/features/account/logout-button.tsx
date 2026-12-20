@@ -12,7 +12,7 @@ export default function LogoutButton() {
     <Button
       onClick={logout}
       disabled={isLoggingOut}
-      className="border-border/40 hover:bg-secondary/20 text-foreground h-12 w-full justify-center gap-2 border bg-transparent font-medium"
+      className="h-12 w-full justify-center gap-2 border border-border/40 bg-transparent font-medium text-foreground hover:bg-secondary/20"
     >
       {isLoggingOut ? (
         <>

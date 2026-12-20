@@ -13,12 +13,12 @@ export default function OrdersEmptyState({
   onClearFilter,
 }: Readonly<OrdersEmptyStateProps>) {
   return (
-    <div className="bg-background border-border border p-16 text-center">
-      <div className="bg-secondary mx-auto mb-6 flex size-20 items-center justify-center rounded-full">
-        <Package className="text-muted-foreground size-10" />
+    <div className="border border-border bg-background p-16 text-center">
+      <div className="mx-auto mb-6 flex size-20 items-center justify-center rounded-full bg-secondary">
+        <Package className="size-10 text-muted-foreground" />
       </div>
       <h2 className="mb-3 font-serif text-2xl font-medium">No Orders Found</h2>
-      <p className="text-muted-foreground mx-auto mb-8 max-w-sm">
+      <p className="mx-auto mb-8 max-w-sm text-muted-foreground">
         We couldn't find any orders matching your selected criteria. Start
         shopping to place your first order.
       </p>

@@ -259,7 +259,7 @@ export default function BookDetailPageClient({
       <div className="container mx-auto grow px-4 py-8">
         <Link
           href="/shop"
-          className="text-muted-foreground hover:text-primary mb-8 inline-flex items-center text-sm transition-colors"
+          className="mb-8 inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-primary"
           rel="prev"
         >
           <ArrowLeft className="mr-2 size-4" /> Back to Shop

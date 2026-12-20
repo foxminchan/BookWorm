@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   type BookDetailAction,
-  INITIAL_REVIEW,
   bookDetailReducer,
+  INITIAL_REVIEW,
   initialBookDetailState,
 } from "@/features/catalog/product/book-detail-reducer";
 

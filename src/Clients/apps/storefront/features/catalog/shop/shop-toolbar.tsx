@@ -72,7 +72,7 @@ export default function ShopToolbar({
         </h1>
         {searchQuery ? (
           <div className="mt-2 flex items-center gap-2">
-            <p className="text-muted-foreground text-sm">Search results for</p>
+            <p className="text-sm text-muted-foreground">Search results for</p>
             <Badge
               variant="secondary"
               className="flex items-center gap-1.5 font-normal"
@@ -82,18 +82,18 @@ export default function ShopToolbar({
                 variant="ghost"
                 size="icon"
                 onClick={onClearSearch}
-                className="hover:bg-secondary-foreground/10 ml-1 size-6 rounded-full p-0"
+                className="ml-1 size-6 rounded-full p-0 hover:bg-secondary-foreground/10"
                 aria-label="Clear search"
               >
                 <X className="size-3" />
               </Button>
             </Badge>
-            <p className="text-muted-foreground text-sm tabular-nums">
+            <p className="text-sm text-muted-foreground tabular-nums">
               ({totalCount} {totalCount === 1 ? "result" : "results"})
             </p>
           </div>
         ) : (
-          <p className="text-muted-foreground text-sm tabular-nums">
+          <p className="text-sm text-muted-foreground tabular-nums">
             {resultsSummary}
           </p>
         )}

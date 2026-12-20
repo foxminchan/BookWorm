@@ -69,7 +69,7 @@ export function FilterSection({
             variant="ghost"
             size="icon"
             onClick={() => setIsSearchOpen(!isSearchOpen)}
-            className="text-muted-foreground hover:text-foreground size-8"
+            className="size-8 text-muted-foreground hover:text-foreground"
             aria-label={`Search ${title.toLowerCase()}`}
             aria-expanded={isSearchOpen}
           >
@@ -83,7 +83,7 @@ export function FilterSection({
           <Label htmlFor={`filter-search-${sectionId}`} className="sr-only">
             Search {title.toLowerCase()}
           </Label>
-          <Search className="text-muted-foreground absolute top-1/2 left-2 size-4 -translate-y-1/2" />
+          <Search className="absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id={`filter-search-${sectionId}`}
             ref={filterInputRef}
@@ -121,7 +121,7 @@ export function FilterSection({
           <Button
             variant="link"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="text-primary mt-2 h-auto p-0 text-sm hover:underline"
+            className="mt-2 h-auto p-0 text-sm text-primary hover:underline"
             aria-expanded={isExpanded}
             aria-controls={`${sectionId}-filter-list`}
           >

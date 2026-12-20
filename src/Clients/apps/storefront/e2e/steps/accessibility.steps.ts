@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
 
-import { Before, Given, Then, When, test } from "./fixtures";
+import { Before, Given, test, Then, When } from "./fixtures";
 
 /**
  * Accessibility step definitions.

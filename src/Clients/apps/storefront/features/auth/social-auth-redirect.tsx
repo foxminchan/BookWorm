@@ -81,7 +81,7 @@ function RedirectTrigger({
         aria-hidden="true"
       >
         <MicrosoftIcon className="size-9" />
-        {!hasError && <Loader2 className="text-primary size-9 animate-spin" />}
+        {!hasError && <Loader2 className="size-9 animate-spin text-primary" />}
       </div>
       <h1 className="text-2xl font-semibold">{title}</h1>
       <p className="text-muted-foreground">
@@ -132,7 +132,7 @@ export function SocialAuthRedirect({
     <Suspense
       fallback={
         <div className="space-y-4 text-center">
-          <Loader2 className="text-primary mx-auto size-12 animate-spin" />
+          <Loader2 className="mx-auto size-12 animate-spin text-primary" />
           <h1 className="text-2xl font-semibold">{title}</h1>
         </div>
       }

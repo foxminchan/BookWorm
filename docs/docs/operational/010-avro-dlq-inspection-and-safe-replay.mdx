@@ -66,11 +66,13 @@ curl -sS "${SCHEMA_REGISTRY_URL}/schemas/ids/<SCHEMA_ID>"
 
 <Step title="Check authoritative state and idempotency">
 
-Check the authoritative service store or idempotency cache before you replay any message:
+Check the authoritative service store or idempotency cache before you replay any message.
 
-- For [[service|catalog-api]], check that the target book exists through [[query|GetBook]].
-- For [[service|order-api]] and [[service|order-orchestration]], inspect the order status and saga state first.
-- For [[service|notification-api]], check that the customer did not already receive the email.
+**Catalog:** For [[service|catalog-api]], check that the target book exists through [[query|GetBook]].
+
+**Ordering:** For [[service|order-api]] and [[service|order-orchestration]], inspect the order status and saga state first.
+
+**Notification:** For [[service|notification-api]], check that the customer did not already receive the email.
 
 If the target record no longer exists or the operation already completed, do not replay the message.
 

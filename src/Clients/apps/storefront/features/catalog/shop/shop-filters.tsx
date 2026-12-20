@@ -70,7 +70,7 @@ function PriceRangeFilter({
         aria-label="Price range"
         className="mb-2"
       />
-      <div className="text-muted-foreground flex items-center justify-between text-sm tabular-nums">
+      <div className="flex items-center justify-between text-sm text-muted-foreground tabular-nums">
         <span>{formatPrice(draftRange[0] ?? PRICE_RANGE.min)}</span>
         <span>{formatPrice(draftRange[1] ?? PRICE_RANGE.max)}</span>
       </div>

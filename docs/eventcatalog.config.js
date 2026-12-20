@@ -3,7 +3,7 @@ export default {
 	title: "BookWorm",
 
 	tagline:
-		"This internal platform provides a comprehensive view of our event-driven architecture across all systems. Use this portal to discover existing domains, explore services and their dependencies, and understand the message contracts that connect our infrastructure",
+		"Living architecture catalog for BookWorm. Explore bounded contexts, services, dependencies, and message contracts across the platform.",
 
 	organizationName: "BookWorm",
 	theme: "sapphire",
@@ -184,11 +184,11 @@ export default {
 						slug: "platform/004-identity-and-rbac-matrix",
 					},
 					{
-						label: "Quartz scheduler schema reference",
+						label: "Quartz Scheduler Schema Reference",
 						slug: "platform/005-quartz-schema",
 					},
 					{
-						label: "API and contracts index",
+						label: "API and Contracts Index",
 						slug: "platform/006-api-and-contracts",
 					},
 				],

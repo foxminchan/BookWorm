@@ -73,7 +73,7 @@ export default function ReviewsSection({
 
           <Button
             variant="outline"
-            className="border-primary/20 text-primary hover:bg-primary/5 gap-2 rounded-full bg-transparent px-6 transition-all"
+            className="gap-2 rounded-full border-primary/20 bg-transparent px-6 text-primary transition-all hover:bg-primary/5"
             onClick={onSummarize}
             disabled={isSummarizing}
             aria-label="Summarize reviews"
@@ -81,7 +81,7 @@ export default function ReviewsSection({
             {isSummarizing ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (
-              <Sparkles className="text-primary size-4" />
+              <Sparkles className="size-4 text-primary" />
             )}
             {isSummarizing ? "Summarizing..." : "Summarize Reviews"}
           </Button>
@@ -100,14 +100,14 @@ export default function ReviewsSection({
       </div>
 
       {summary && (
-        <aside className="bg-primary/5 border-primary/10 animate-in fade-in slide-in-from-top-4 mb-12 rounded-2xl border p-8 duration-500">
-          <div className="text-primary mb-4 flex items-center gap-2">
+        <aside className="mb-12 animate-in rounded-2xl border border-primary/10 bg-primary/5 p-8 duration-500 fade-in slide-in-from-top-4">
+          <div className="mb-4 flex items-center gap-2 text-primary">
             <Sparkles className="size-5" />
             <h3 className="font-serif font-bold tracking-tight">
               AI Review Summary
             </h3>
           </div>
-          <p className="text-foreground/80 font-serif text-lg leading-relaxed italic">
+          <p className="font-serif text-lg leading-relaxed text-foreground/80 italic">
             "{summary}"
           </p>
         </aside>

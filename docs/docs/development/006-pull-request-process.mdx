@@ -19,6 +19,7 @@ _Pull Request Lifecycle_
 
 - Keep the change to one cohesive outcome. Split unrelated work. Discuss unusually broad changes before you invest in them.
 - Format changed files and run the relevant checks from [[doc|development/005-testing]].
+- Update affected documentation in the same pull request, follow [[doc|development/011-documentation-guide]], and run `bun run check` (plus `bun run fitness` when contracts or ownership metadata change) from the docs workspace.
 - Use a Conventional Commit-style title, such as `fix: prevent duplicate checkout`.
 - Include the user-visible or technical outcome, relevant context, test evidence, and any rollout or compatibility notes in the description.
 
@@ -41,7 +42,7 @@ Finish all remaining work. When behavior or contracts change, update documentati
 </Step>
 <Step title="Resolve automated checks">
 
-Required checks depend on changed areas. They can include backend format and analyzers, backend tests and contracts, frontend boundary, type, lint, build, and test checks, documentation lint, fitness, and build checks, and dependency review.
+Required checks depend on changed areas. They include backend format, analyzers, tests, and contracts, plus frontend boundary, lint, build, and test suites. Documentation lint, fitness, build, and dependency review also run as needed.
 
 Check the current status with:
 

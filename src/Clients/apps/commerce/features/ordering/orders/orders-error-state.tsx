@@ -5,16 +5,16 @@ import { Button } from "@workspace/ui/components/button";
 export default function OrdersErrorState() {
   return (
     <div
-      className="bg-background border-border border p-16 text-center"
+      className="border border-border bg-background p-16 text-center"
       role="alert"
     >
-      <div className="bg-secondary mx-auto mb-6 flex size-20 items-center justify-center rounded-full">
-        <AlertTriangle className="text-muted-foreground size-10" />
+      <div className="mx-auto mb-6 flex size-20 items-center justify-center rounded-full bg-secondary">
+        <AlertTriangle className="size-10 text-muted-foreground" />
       </div>
       <h2 className="mb-3 font-serif text-2xl font-medium">
         Error Loading Orders
       </h2>
-      <p className="text-muted-foreground mx-auto mb-8 max-w-sm">
+      <p className="mx-auto mb-8 max-w-sm text-muted-foreground">
         We encountered an error while loading your orders. Please try again
         later.
       </p>

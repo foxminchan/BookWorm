@@ -1,6 +1,5 @@
-import path from "node:path";
-
 import { withMicrofrontends } from "@vercel/microfrontends/next/config";
+import path from "node:path";
 
 import { createNextConfig } from "@workspace/app-config/next";
 

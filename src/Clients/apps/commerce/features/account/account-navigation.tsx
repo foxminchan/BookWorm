@@ -6,12 +6,12 @@ import { STOREFRONT_ACCOUNT_SECTIONS } from "@workspace/storefront-shell/config/
 
 export default function AccountNavigation() {
   return (
-    <div className="border-border/40 divide-border/40 divide-y overflow-hidden rounded-lg border">
+    <div className="divide-y divide-border/40 overflow-hidden rounded-lg border border-border/40">
       {STOREFRONT_ACCOUNT_SECTIONS.map((item) => (
         <Link key={item.href} href={item.href} className="block">
-          <div className="hover:bg-secondary/20 flex items-center justify-between p-4 transition-colors">
+          <div className="flex items-center justify-between p-4 transition-colors hover:bg-secondary/20">
             <span className="font-medium">{item.label}</span>
-            <ChevronRight className="text-muted-foreground size-4" />
+            <ChevronRight className="size-4 text-muted-foreground" />
           </div>
         </Link>
       ))}

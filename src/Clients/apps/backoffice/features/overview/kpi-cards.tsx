@@ -83,8 +83,8 @@ function KPICard({ title, value, change }: KPICardProps) {
         <CardDescription>{title}</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="text-foreground text-2xl font-bold">{value}</div>
-        <p className="text-primary mt-2 text-xs">{change}</p>
+        <div className="text-2xl font-bold text-foreground">{value}</div>
+        <p className="mt-2 text-xs text-primary">{change}</p>
       </CardContent>
     </Card>
   );

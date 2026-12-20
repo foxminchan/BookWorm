@@ -1,0 +1,41 @@
+---
+id: bookworm-system-architecture
+name: BookWorm System Architecture
+version: 1.0.0
+summary: High-level view of BookWorm's microfrontends, API gateway, bounded-context services, owned data stores, gRPC links, and external identity and AI platforms.
+owners:
+  - architecture-enabling-team
+badges:
+  - content: System Architecture
+    backgroundColor: blue
+    textColor: blue
+---
+
+## Purpose & Scope
+
+This view shows the high-level architecture of [[domain|bookworm]]. Customer and staff frontends connect through the API gateway to bounded-context services, owned data stores, and external identity and AI platforms. Architects, engineers, and operators can use this view first before they read individual bounded contexts or runtime workflows.
+
+## Visual Reference
+
+<DrawIO
+	height="650"
+	url="https://viewer.diagrams.net/?lightbox=1&viewer-ui=modern&highlight=0000ff&nav=1&title=BookWorm&dark=0#Uhttps%3A%2F%2Fdrive.google.com%2Fuc%3Fid%3D14OKRv9-iGiyCvOu4qwSnh1Mk6e5f_XWg%26export%3Ddownload"
+/>
+
+_High-level architecture of BookWorm across edge, services, data stores, and external platforms_
+
+[Open the full-screen interactive view](https://viewer.diagrams.net/?lightbox=1&viewer-ui=modern&highlight=0000ff&nav=1&title=BookWorm&dark=0#Uhttps%3A%2F%2Fdrive.google.com%2Fuc%3Fid%3D14OKRv9-iGiyCvOu4qwSnh1Mk6e5f_XWg%26export%3Ddownload)
+
+## Key Takeaways & Boundaries
+
+- **Unified edge and multi-zone frontends**: Customer and staff frontends ([[service|storefront-app]], [[service|commerce-app]], [[service|backoffice-app]]) connect through the API gateway. They authenticate with [[system|identity-provider]] over OIDC.
+- **Capability-aligned services and owned data stores**: Each bounded context ([[domain|catalog]], [[domain|shopping]], [[domain|ordering]], [[domain|reviews]], [[domain|conversational]], [[domain|platform]]) owns its databases, blob storage, and search indexes. Services do not access another context's data stores.
+- **Explicit synchronous and asynchronous contracts**: [[service|basket-api]], [[service|order-api]], and [[service|catalog-api]] exchange synchronous requests over gRPC. [[service|order-orchestration]], [[service|scheduler-service]], [[service|notification-api]], and [[service|catalog-ingestion]] run background workflows and projections asynchronously.
+- **Governed conversational and AI capabilities**: [[service|chat-api]] and [[service|mcp-server]] connect to external AI platforms. They call explicit service interfaces for catalog discovery and review lookups.
+
+## Related Resources
+
+- [[domain|bookworm]] — Top-level BookWorm domain overview
+- [[diagram|bookworm-event-storming]] — Whole-domain event storming overview
+- [[doc|arc42/00-c4-overview]] — Detailed system boundary and container views
+- [[doc|arc42/05-building-block-view/001-whitebox-overall-system]] — Level-1 building block responsibilities

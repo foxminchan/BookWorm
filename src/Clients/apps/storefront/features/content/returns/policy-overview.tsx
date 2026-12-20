@@ -38,7 +38,7 @@ export default function PolicyOverview() {
             <h2 className="mb-6 font-serif text-4xl font-medium">
               30-Day Return Guarantee
             </h2>
-            <p className="text-muted-foreground mb-4 text-lg leading-relaxed">
+            <p className="mb-4 text-lg leading-relaxed text-muted-foreground">
               We're confident you'll love your books. If you're not completely
               satisfied, we'll accept returns within 30 days of purchase for a
               full refund or exchange.
@@ -47,10 +47,10 @@ export default function PolicyOverview() {
           <div className="space-y-4">
             {benefits.map((benefit) => (
               <div key={benefit.title} className="flex gap-4">
-                <CheckCircle className="text-primary mt-1 size-6 shrink-0" />
+                <CheckCircle className="mt-1 size-6 shrink-0 text-primary" />
                 <div>
                   <h3 className="mb-1 font-medium">{benefit.title}</h3>
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-sm text-muted-foreground">
                     {benefit.description}
                   </p>
                 </div>
@@ -58,17 +58,17 @@ export default function PolicyOverview() {
             ))}
           </div>
         </div>
-        <Card className="bg-secondary border-none">
+        <Card className="border-none bg-secondary">
           <CardContent className="space-y-6 pt-8">
             <div className="space-y-3">
               <h3 className="flex items-center gap-2 font-serif text-lg font-medium">
-                <RotateCcw className="text-primary size-5" />
+                <RotateCcw className="size-5 text-primary" />
                 Return Process
               </h3>
-              <ol className="text-muted-foreground space-y-3 text-sm">
+              <ol className="space-y-3 text-sm text-muted-foreground">
                 {processSteps.map((step, idx) => (
                   <li key={step} className="flex gap-3">
-                    <span className="text-primary shrink-0 font-medium">
+                    <span className="shrink-0 font-medium text-primary">
                       {idx + 1}.
                     </span>
                     <span>{step}</span>

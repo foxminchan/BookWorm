@@ -26,7 +26,7 @@ export default function OrderTimeline({ orderId }: OrderTimelineProps) {
   }
 
   return (
-    <div className="border-border/40 bg-background hover:bg-secondary/20 rounded-lg border p-6 transition-colors">
+    <div className="rounded-lg border border-border/40 bg-background p-6 transition-colors hover:bg-secondary/20">
       <h2 className="mb-4 flex items-center gap-2 font-serif text-xl font-semibold">
         <Clock className="size-5" />
         Order Timeline
@@ -38,12 +38,12 @@ export default function OrderTimeline({ orderId }: OrderTimelineProps) {
             className="flex items-center justify-between gap-4 text-sm"
           >
             <div className="flex items-center gap-2">
-              <span className="bg-primary size-2 rounded-full" />
+              <span className="size-2 rounded-full bg-primary" />
               <span className="font-medium">
                 {event.status ? eventLabels[event.status] : event.eventType}
               </span>
             </div>
-            <span className="text-muted-foreground text-xs">
+            <span className="text-xs text-muted-foreground">
               {format(new Date(event.timestamp), "MMM dd, yyyy HH:mm")}
             </span>
           </li>

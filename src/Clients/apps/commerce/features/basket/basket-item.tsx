@@ -62,7 +62,7 @@ export default function BasketItem({
                 <Trash2 className="size-5" />
               </Button>
             </div>
-            <p className="text-muted-foreground text-sm">Hardcover</p>
+            <p className="text-sm text-muted-foreground">Hardcover</p>
             <div className="flex items-center gap-3 pt-4">
               <QuantityControl
                 quantity={displayQuantity}
@@ -82,10 +82,10 @@ export default function BasketItem({
                   </>
                 ) : (
                   <div className="flex flex-col items-end">
-                    <span className="text-primary font-bold">
+                    <span className="font-bold text-primary">
                       {formatPrice(saleTotal)}
                     </span>
-                    <span className="text-muted-foreground decoration-muted-foreground/50 text-xs line-through">
+                    <span className="text-xs text-muted-foreground line-through decoration-muted-foreground/50">
                       {formatPrice(originalTotal)}
                     </span>
                     <span className="sr-only">

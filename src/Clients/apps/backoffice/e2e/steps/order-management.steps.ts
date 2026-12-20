@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { Given, Then, When, expectTableColumns } from "./fixtures";
+import { expectTableColumns, Given, Then, When } from "./fixtures";
 
 /**
  * Order management step definitions

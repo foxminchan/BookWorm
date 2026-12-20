@@ -6,7 +6,7 @@ import type {
 } from "@workspace/types/catalog/books";
 import type { PagedResult } from "@workspace/types/shared";
 
-import { type ConditionalResponse, HttpHeaders, apiClient } from "../client";
+import { apiClient, type ConditionalResponse, HttpHeaders } from "../client";
 import type ApiClient from "../client";
 import { API_ENDPOINTS } from "../endpoints";
 import { deleteBookEndpoint } from "../generated/catalog/sdk.gen";
