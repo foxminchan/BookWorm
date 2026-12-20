@@ -48,6 +48,9 @@ jobs:
       - name: 🎨 Setup Frontend
         uses: $/.github/actions/frontend-setup
 
+      - name: 💅 Format Check
+        run: bun run format:check
+
       - name: 🚧 Boundaries
         run: ./node_modules/.bin/turbo boundaries
 
