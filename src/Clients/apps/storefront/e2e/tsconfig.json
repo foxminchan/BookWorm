@@ -1,9 +1,9 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
-    "target": "ES2026",
+    "target": "ES2025",
     "module": "ESNext",
-    "lib": ["ES2026", "DOM"],
+    "lib": ["ES2025", "DOM"],
     "moduleResolution": "Bundler",
     "strict": true,
     "skipLibCheck": true,
