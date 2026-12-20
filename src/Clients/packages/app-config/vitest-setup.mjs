@@ -92,6 +92,7 @@ export function setupTestLifecycle({
   afterAll,
   onUnhandledFrame,
   httpsGatewayUrl,
+  resetMocks,
 }) {
   const fakerSeed = process.env.FAKER_SEED
     ? Number.parseInt(process.env.FAKER_SEED, 10)
@@ -104,6 +105,7 @@ export function setupTestLifecycle({
 
   afterEach(() => {
     server.resetHandlers();
+    resetMocks?.();
     cleanup();
   });
 

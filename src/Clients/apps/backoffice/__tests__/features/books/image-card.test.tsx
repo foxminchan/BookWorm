@@ -3,8 +3,9 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import imageCompression from "browser-image-compression";
-import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { toast } from "@workspace/ui/components/sonner";
 
 import { ImageCard } from "@/features/books/image-card";
 

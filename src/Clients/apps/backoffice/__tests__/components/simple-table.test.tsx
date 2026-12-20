@@ -1,11 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { toast } from "@workspace/ui/components/sonner";
 
 import { userEvent } from "@/__tests__/utils/test-utils";
 import { SimpleTable, tableReducer } from "@/components/simple-table";
 
-vi.mock("sonner", () => ({
+vi.mock("@workspace/ui/components/sonner", () => ({
   toast: {
     error: vi.fn(),
   },

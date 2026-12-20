@@ -35,13 +35,19 @@ export function BooksListing() {
   useEffect(() => {
     if (newBookId && !hasCleanedUrl.current) {
       hasCleanedUrl.current = true;
-      // Clean the URL parameter without a full navigation
-      router.replace("/books", { scroll: false });
-      // Remove highlight after 3 seconds
-      const timeout = setTimeout(() => setHighlightedBookId(null), 3000);
-      return () => clearTimeout(timeout);
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("new");
+      const nextUrl =
+        params.size > 0 ? `/books?${params.toString()}` : "/books";
+      router.replace(nextUrl, { scroll: false });
     }
-  }, [newBookId, router]);
+  }, [newBookId, router, searchParams]);
+
+  useEffect(() => {
+    if (!highlightedBookId) return;
+    const timeout = setTimeout(() => setHighlightedBookId(null), 3000);
+    return () => clearTimeout(timeout);
+  }, [highlightedBookId]);
 
   const handleFiltersChange = useCallback(
     (newQuery: Omit<ListBooksQuery, "pageIndex" | "pageSize">) => {

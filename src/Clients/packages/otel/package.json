@@ -28,14 +28,13 @@
     "./browser": "./src/browser.ts",
     "./keys": "./src/keys.ts",
     "./instrumentation": "./src/instrumentation.ts",
-    "./*": "./src/*.ts"
+    "./web-vitals": "./src/web-vitals.ts"
   },
   "scripts": {
     "lint": "bun lint --max-warnings 0",
     "check-types": "bun check"
   },
   "dependencies": {
-    "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/instrumentation": "^0.302.0",
     "@opentelemetry/instrumentation-fetch": "^0.302.0",
     "@opentelemetry/resources": "^3.2.0",

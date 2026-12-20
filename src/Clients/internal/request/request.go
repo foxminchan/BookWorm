@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -30,6 +31,22 @@ func HasSessionCookie(r *http.Request, cookiePrefix string) bool {
 		}
 	}
 	return false
+}
+
+// ResolveGatewayURL returns the configured YARP gateway base URL without a trailing slash.
+func ResolveGatewayURL() string {
+	raw := cmp.Or(
+		strings.TrimSpace(os.Getenv("NEXT_PUBLIC_GATEWAY_HTTPS")),
+		strings.TrimSpace(os.Getenv("NEXT_PUBLIC_GATEWAY_HTTP")),
+	)
+	return strings.TrimRight(raw, "/")
+}
+
+// MatchesRoutePrefix reports whether path matches any route in routes at a segment boundary.
+func MatchesRoutePrefix(path string, routes []string) bool {
+	return slices.ContainsFunc(routes, func(route string) bool {
+		return path == route || strings.HasPrefix(path, route+"/")
+	})
 }
 
 // PublicOrigin returns the external browser origin for r, honoring validated

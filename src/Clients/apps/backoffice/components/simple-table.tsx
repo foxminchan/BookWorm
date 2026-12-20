@@ -4,7 +4,6 @@ import { useCallback, useReducer } from "react";
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { useTable } from "@tanstack/react-table";
-import { toast } from "sonner";
 import { match } from "ts-pattern";
 
 import {
@@ -14,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
+import { toast } from "@workspace/ui/components/sonner";
 import {
   Table,
   TableBody,

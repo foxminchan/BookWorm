@@ -3,8 +3,6 @@
 import type React from "react";
 import { useCallback, useId, useState } from "react";
 
-import { toast } from "sonner";
-
 import { Button } from "@workspace/ui/components/button";
 import {
   Dialog,
@@ -15,6 +13,7 @@ import {
 } from "@workspace/ui/components/dialog";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
+import { toast } from "@workspace/ui/components/sonner";
 
 type SimpleDialogProps = {
   open: boolean;

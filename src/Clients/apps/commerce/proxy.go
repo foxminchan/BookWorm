@@ -3,8 +3,6 @@ package proxy
 import (
 	"net/http"
 	"net/url"
-	"slices"
-	"strings"
 
 	"github.com/foxminchan/BookWorm/clients/internal/request"
 	"nextjs.org/go/proxy"
@@ -35,9 +33,7 @@ var Config = proxy.Config{
 // /login with a callbackUrl query parameter.
 func Proxy(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
-	isProtected := slices.ContainsFunc(protectedRoutes, func(route string) bool {
-		return strings.HasPrefix(path, route)
-	})
+	isProtected := request.MatchesRoutePrefix(path, protectedRoutes)
 
 	if isProtected && !request.HasSessionCookie(r, sessionCookiePrefix) {
 		query := url.Values{}

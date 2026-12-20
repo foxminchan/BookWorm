@@ -153,7 +153,11 @@ vi.mock("@/features/catalog/product/reviews-container", () => ({
   default: (props: Record<string, unknown>) => {
     const reviewForm = props.reviewForm as Record<string, unknown> | undefined;
     return (
-      <div data-testid="reviews-container" data-page={props.currentPage}>
+      <div
+        data-testid="reviews-container"
+        data-page={props.currentPage}
+        data-loading={String(props.isLoading)}
+      >
         Reviews
         <button
           type="button"
@@ -455,7 +459,7 @@ describe("BookDetailPageClient", () => {
     expect(screen.getByTestId("product-loading-skeleton")).toBeInTheDocument();
   });
 
-  it("renders loading state when only feedbacks are loading", () => {
+  it("renders product section and passes loading state to reviews when only feedbacks are loading", () => {
     mockUseBook.mockReturnValue({
       data: mockBook,
       isLoading: false,
@@ -465,7 +469,14 @@ describe("BookDetailPageClient", () => {
 
     renderWithProviders(<BookDetailPageClient id="test-id" />);
 
-    expect(screen.getByTestId("product-loading-skeleton")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("product-loading-skeleton"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("product-section")).toBeInTheDocument();
+    expect(screen.getByTestId("reviews-container")).toHaveAttribute(
+      "data-loading",
+      "true",
+    );
   });
 
   it("uses correct review sort params for default sort", () => {

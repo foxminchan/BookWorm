@@ -3,11 +3,11 @@
 import { useCallback, useState } from "react";
 
 import { Trash2 } from "lucide-react";
-import { toast } from "sonner";
 
 import useDeleteFeedback from "@workspace/api-hooks/rating/useDeleteFeedback";
 import type { Feedback } from "@workspace/types/rating";
 import { Button } from "@workspace/ui/components/button";
+import { toast } from "@workspace/ui/components/sonner";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
 

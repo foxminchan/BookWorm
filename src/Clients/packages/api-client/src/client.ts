@@ -12,7 +12,14 @@ import { HttpHeaders } from "./headers";
 export { HTTPError } from "ky";
 export { HttpHeaders } from "./headers";
 
-const DEFAULT_MAX_RETRIES = Number(process.env.NEXT_PUBLIC_MAX_RETRIES) || 2;
+const parsedMaxRetries = Number(process.env.NEXT_PUBLIC_MAX_RETRIES);
+const DEFAULT_MAX_RETRIES =
+  process.env.NEXT_PUBLIC_MAX_RETRIES !== undefined &&
+  process.env.NEXT_PUBLIC_MAX_RETRIES !== "" &&
+  Number.isFinite(parsedMaxRetries) &&
+  parsedMaxRetries >= 0
+    ? parsedMaxRetries
+    : 2;
 const MAX_RETRY_AFTER_MS = 60_000;
 
 /**

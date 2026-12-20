@@ -2,8 +2,6 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import useCategories from "@workspace/api-hooks/catalog/categories/useCategories";
-
 import { createMockCategory } from "@/__tests__/factories";
 import { CategorySelect } from "@/features/books/filters/category-select";
 

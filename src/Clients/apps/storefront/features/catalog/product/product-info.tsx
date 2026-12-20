@@ -1,5 +1,3 @@
-"use client";
-
 import { Star } from "lucide-react";
 
 import { Separator } from "@workspace/ui/components/separator";

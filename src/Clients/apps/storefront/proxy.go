@@ -2,8 +2,6 @@ package proxy
 
 import (
 	"net/http"
-	"slices"
-	"strings"
 
 	"github.com/foxminchan/BookWorm/clients/internal/request"
 	"nextjs.org/go/proxy"
@@ -32,9 +30,7 @@ var Config = proxy.Config{
 // Proxy redirects authenticated users away from auth routes to the storefront root.
 func Proxy(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
-	isAuthRoute := slices.ContainsFunc(authRoutes, func(route string) bool {
-		return strings.HasPrefix(path, route)
-	})
+	isAuthRoute := request.MatchesRoutePrefix(path, authRoutes)
 
 	if isAuthRoute && request.HasSessionCookie(r, sessionCookiePrefix) {
 		http.Redirect(

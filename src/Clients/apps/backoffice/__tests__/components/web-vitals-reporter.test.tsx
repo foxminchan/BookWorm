@@ -10,7 +10,7 @@ vi.mock("next/web-vitals", () => ({
   useReportWebVitals: mockUseReportWebVitals,
 }));
 
-vi.mock("@workspace/ui/lib/web-vitals", () => ({
+vi.mock("@workspace/otel/web-vitals", () => ({
   sendWebVital: mockSendWebVital,
 }));
 

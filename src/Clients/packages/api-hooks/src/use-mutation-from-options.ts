@@ -24,29 +24,49 @@ export function useMutationFromOptions<
     ...overrides,
     onSuccess:
       baseOptions.onSuccess || overrides?.onSuccess
-        ? (data, variables, onMutateResult, context) => {
-            baseOptions.onSuccess?.(data, variables, onMutateResult, context);
-            overrides?.onSuccess?.(data, variables, onMutateResult, context);
+        ? async (data, variables, onMutateResult, context) => {
+            await baseOptions.onSuccess?.(
+              data,
+              variables,
+              onMutateResult,
+              context,
+            );
+            await overrides?.onSuccess?.(
+              data,
+              variables,
+              onMutateResult,
+              context,
+            );
           }
         : undefined,
     onError:
       baseOptions.onError || overrides?.onError
-        ? (error, variables, onMutateResult, context) => {
-            baseOptions.onError?.(error, variables, onMutateResult, context);
-            overrides?.onError?.(error, variables, onMutateResult, context);
+        ? async (error, variables, onMutateResult, context) => {
+            await baseOptions.onError?.(
+              error,
+              variables,
+              onMutateResult,
+              context,
+            );
+            await overrides?.onError?.(
+              error,
+              variables,
+              onMutateResult,
+              context,
+            );
           }
         : undefined,
     onSettled:
       baseOptions.onSettled || overrides?.onSettled
-        ? (data, error, variables, onMutateResult, context) => {
-            baseOptions.onSettled?.(
+        ? async (data, error, variables, onMutateResult, context) => {
+            await baseOptions.onSettled?.(
               data,
               error,
               variables,
               onMutateResult,
               context,
             );
-            overrides?.onSettled?.(
+            await overrides?.onSettled?.(
               data,
               error,
               variables,

@@ -18,6 +18,7 @@ export const nextJsConfig = [
     languageOptions: {
       ...pluginReact.configs.flat.recommended.languageOptions,
       globals: {
+        ...globals.browser,
         ...globals.node,
         ...globals.serviceworker,
       },
@@ -74,7 +75,6 @@ export const nextJsConfig = [
       "**/*.spec.{ts,tsx}",
     ],
     rules: {
-      "@typescript-eslint/no-unused-vars": "off",
       "@typescript-eslint/no-explicit-any": "off",
     },
   },

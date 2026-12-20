@@ -52,10 +52,12 @@ function PriceRangeFilter({
   setPriceRange: (range: number[]) => void;
 }>) {
   const [draftRange, setDraftRange] = useState<number[]>(priceRange);
+  const minPrice = priceRange[0] ?? PRICE_RANGE.min;
+  const maxPrice = priceRange[1] ?? PRICE_RANGE.max;
 
   useEffect(() => {
-    setDraftRange(priceRange);
-  }, [priceRange]);
+    setDraftRange([minPrice, maxPrice]);
+  }, [minPrice, maxPrice]);
 
   return (
     <div>
@@ -78,6 +80,59 @@ function PriceRangeFilter({
   );
 }
 
+function FilterControls({
+  priceRange,
+  setPriceRange,
+  categoryItems,
+  selectedCategories,
+  onToggleCategory,
+  publisherItems,
+  selectedPublishers,
+  onTogglePublisher,
+  authorItems,
+  selectedAuthors,
+  onToggleAuthor,
+}: Readonly<{
+  priceRange: number[];
+  setPriceRange: (range: number[]) => void;
+  categoryItems: FilterItem[];
+  selectedCategories: string[];
+  onToggleCategory: (id: string) => void;
+  publisherItems: FilterItem[];
+  selectedPublishers: string[];
+  onTogglePublisher: (id: string) => void;
+  authorItems: FilterItem[];
+  selectedAuthors: string[];
+  onToggleAuthor: (id: string) => void;
+}>) {
+  return (
+    <>
+      <PriceRangeFilter priceRange={priceRange} setPriceRange={setPriceRange} />
+
+      <FilterSection
+        title="Category"
+        items={categoryItems}
+        selectedItems={selectedCategories}
+        onToggle={onToggleCategory}
+      />
+
+      <FilterSection
+        title="Publisher"
+        items={publisherItems}
+        selectedItems={selectedPublishers}
+        onToggle={onTogglePublisher}
+      />
+
+      <FilterSection
+        title="Author"
+        items={authorItems}
+        selectedItems={selectedAuthors}
+        onToggle={onToggleAuthor}
+      />
+    </>
+  );
+}
+
 export default function ShopFilters({
   priceRange,
   setPriceRange,
@@ -97,6 +152,22 @@ export default function ShopFilters({
   const publisherItems = toFilterItems(publishers);
   const authorItems = toFilterItems(authors);
 
+  const filterControls = (
+    <FilterControls
+      priceRange={priceRange}
+      setPriceRange={setPriceRange}
+      categoryItems={categoryItems}
+      selectedCategories={selectedCategories}
+      onToggleCategory={onToggleCategory}
+      publisherItems={publisherItems}
+      selectedPublishers={selectedPublishers}
+      onTogglePublisher={onTogglePublisher}
+      authorItems={authorItems}
+      selectedAuthors={selectedAuthors}
+      onToggleAuthor={onToggleAuthor}
+    />
+  );
+
   return (
     <>
       {/* Desktop Sidebar Filters */}
@@ -105,31 +176,7 @@ export default function ShopFilters({
         aria-label="Filters"
       >
         <h2 className="sr-only">Filters</h2>
-        <PriceRangeFilter
-          priceRange={priceRange}
-          setPriceRange={setPriceRange}
-        />
-
-        <FilterSection
-          title="Category"
-          items={categoryItems}
-          selectedItems={selectedCategories}
-          onToggle={onToggleCategory}
-        />
-
-        <FilterSection
-          title="Publisher"
-          items={publisherItems}
-          selectedItems={selectedPublishers}
-          onToggle={onTogglePublisher}
-        />
-
-        <FilterSection
-          title="Author"
-          items={authorItems}
-          selectedItems={selectedAuthors}
-          onToggle={onToggleAuthor}
-        />
+        {filterControls}
       </aside>
 
       {/* Mobile Filter Sheet */}
@@ -139,33 +186,7 @@ export default function ShopFilters({
             <SheetTitle>Filters</SheetTitle>
           </SheetHeader>
 
-          <div className="mt-8 space-y-6 px-4">
-            <PriceRangeFilter
-              priceRange={priceRange}
-              setPriceRange={setPriceRange}
-            />
-
-            <FilterSection
-              title="Category"
-              items={categoryItems}
-              selectedItems={selectedCategories}
-              onToggle={onToggleCategory}
-            />
-
-            <FilterSection
-              title="Publisher"
-              items={publisherItems}
-              selectedItems={selectedPublishers}
-              onToggle={onTogglePublisher}
-            />
-
-            <FilterSection
-              title="Author"
-              items={authorItems}
-              selectedItems={selectedAuthors}
-              onToggle={onToggleAuthor}
-            />
-          </div>
+          <div className="mt-8 space-y-6 px-4">{filterControls}</div>
         </SheetContent>
       </Sheet>
     </>

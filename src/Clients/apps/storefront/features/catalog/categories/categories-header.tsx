@@ -1,5 +1,3 @@
-"use client";
-
 export default function CategoriesHeader() {
   return (
     <div className="mb-16 max-w-2xl">

@@ -1,4 +1,4 @@
-import { createElement, type ReactElement } from "react";
+import { createElement, type ReactElement, useState } from "react";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -15,6 +15,7 @@ import { createTestUtils } from "@workspace/app-config/test-utils";
 
 const utils = createTestUtils({
   createElement,
+  useState,
   QueryClient,
   QueryClientProvider,
   render,

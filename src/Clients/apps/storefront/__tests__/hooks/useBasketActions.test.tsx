@@ -3,6 +3,7 @@ import { JSX } from "react";
 import { act, render, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createWrapper } from "@/__tests__/utils/test-utils";
 import { useBasketActions } from "@/hooks/useBasketActions";
 
 const registeredActions: Array<{
@@ -49,7 +50,7 @@ describe("useBasketActions", () => {
     mockRequestConfirmation.mockResolvedValue(true);
     mockUpdate.mockResolvedValue({});
 
-    renderHook(() => useBasketActions());
+    renderHook(() => useBasketActions(), { wrapper: createWrapper() });
 
     const action = registeredActions.find((a) => a.name === "addToBasket");
 
@@ -78,7 +79,7 @@ describe("useBasketActions", () => {
   it("returns cancellation result when user does not confirm", async () => {
     mockRequestConfirmation.mockResolvedValue(false);
 
-    renderHook(() => useBasketActions());
+    renderHook(() => useBasketActions(), { wrapper: createWrapper() });
 
     const action = registeredActions.find((a) => a.name === "addToBasket");
     let result: unknown;
@@ -92,7 +93,7 @@ describe("useBasketActions", () => {
   });
 
   it("renders loading and success states for addToBasket", () => {
-    renderHook(() => useBasketActions());
+    renderHook(() => useBasketActions(), { wrapper: createWrapper() });
 
     const action = registeredActions.find((a) => a.name === "addToBasket");
 
@@ -119,7 +120,7 @@ describe("useBasketActions", () => {
       ],
     });
 
-    renderHook(() => useBasketActions());
+    renderHook(() => useBasketActions(), { wrapper: createWrapper() });
 
     const action = registeredActions.find((a) => a.name === "viewBasket");
 
@@ -148,7 +149,7 @@ describe("useBasketActions", () => {
   });
 
   it("renders empty state for viewBasket", () => {
-    renderHook(() => useBasketActions());
+    renderHook(() => useBasketActions(), { wrapper: createWrapper() });
 
     const action = registeredActions.find((a) => a.name === "viewBasket");
 
@@ -175,7 +176,7 @@ describe("useBasketActions", () => {
   });
 
   it("renders list state for viewBasket", () => {
-    renderHook(() => useBasketActions());
+    renderHook(() => useBasketActions(), { wrapper: createWrapper() });
 
     const action = registeredActions.find((a) => a.name === "viewBasket");
 
@@ -209,7 +210,9 @@ describe("useBasketActions", () => {
     mockRequestConfirmation.mockResolvedValue(true);
     mockUpdate.mockResolvedValue({});
 
-    const { result: hook } = renderHook(() => useBasketActions());
+    const { result: hook } = renderHook(() => useBasketActions(), {
+      wrapper: createWrapper(),
+    });
 
     const action = registeredActions.find((a) => a.name === "addToBasket");
 
@@ -231,7 +234,7 @@ describe("useBasketActions", () => {
     mockUpdate.mockResolvedValue({});
     mockGet.mockResolvedValue({ items: [] });
 
-    renderHook(() => useBasketActions());
+    renderHook(() => useBasketActions(), { wrapper: createWrapper() });
 
     const addAction = registeredActions.find((a) => a.name === "addToBasket");
     const viewAction = registeredActions.find((a) => a.name === "viewBasket");

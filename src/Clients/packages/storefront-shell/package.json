@@ -42,6 +42,7 @@
     "@workspace/api-client": "workspace:*",
     "@workspace/api-hooks": "workspace:*",
     "@workspace/auth": "workspace:*",
+    "@workspace/otel": "workspace:*",
     "@workspace/types": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@workspace/utils": "workspace:*",

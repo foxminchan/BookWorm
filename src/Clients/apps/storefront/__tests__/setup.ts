@@ -13,6 +13,7 @@ import {
   setupMfeTestEnv,
   setupTestLifecycle,
 } from "@workspace/app-config/vitest-setup";
+import { resetAllMockStores } from "@workspace/mocks";
 import { server } from "@workspace/mocks/node";
 
 setupMfeTestEnv({
@@ -30,6 +31,7 @@ setupTestLifecycle({
   afterAll,
   onUnhandledFrame: "error",
   httpsGatewayUrl: "https://localhost:5001",
+  resetMocks: resetAllMockStores,
 });
 
 vi.mock("next/navigation", () => createNextNavigationMock(vi));

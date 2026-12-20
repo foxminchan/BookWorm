@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { SortingState } from "@tanstack/react-table";
 import {
@@ -65,10 +65,12 @@ export function usePaginatedTable(options?: UsePaginatedTableOptions) {
   }, [setState]);
 
   const hasResetKey = options !== undefined && "resetKey" in options;
+  const prevResetKeyRef = useRef(options?.resetKey);
   useEffect(() => {
-    if (hasResetKey) {
-      resetPage();
-    }
+    if (!hasResetKey) return;
+    if (Object.is(prevResetKeyRef.current, options?.resetKey)) return;
+    prevResetKeyRef.current = options?.resetKey;
+    resetPage();
   }, [hasResetKey, options?.resetKey, resetPage]);
 
   const sortingQuery = useMemo(

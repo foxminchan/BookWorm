@@ -1,23 +1,19 @@
 "use client";
 
-import {
-  type Ref,
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useReducer,
-  useRef,
-} from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 
-import { CopilotSidebar } from "@copilotkit/react-core";
+import { CopilotKitProvider, CopilotSidebar } from "@copilotkit/react-core";
 import "@copilotkit/react-core/v2/styles.css";
 import { A11yProvider } from "@generative-a11y/react";
-import { AlertCircle, Clock, RefreshCw, WifiOff } from "lucide-react";
+import { AlertCircle, MessageCircle, RefreshCw, WifiOff } from "lucide-react";
 import { match } from "ts-pattern";
 
 import { Button } from "@workspace/ui/components/button";
 import { Card, CardContent } from "@workspace/ui/components/card";
+import { useOnlineStatus } from "@workspace/ui/hooks/useOnlineStatus";
 
+import { bookwormCatalog } from "@/a2ui/catalog";
+import { COPILOT_RUNTIME_URL } from "@/config/app-config";
 import { env } from "@/env.mjs";
 import { useA2UIComponents } from "@/hooks/useA2UIComponents";
 import { useBasketActions } from "@/hooks/useBasketActions";
@@ -25,14 +21,11 @@ import { useBasketContext } from "@/hooks/useBasketContext";
 import { useBookSearchActions } from "@/hooks/useBookSearchActions";
 import { useChatAgentState } from "@/hooks/useChatAgentState";
 import { useChatSuggestions } from "@/hooks/useChatSuggestions";
-import { useOfflineQueue } from "@/hooks/useOfflineQueue";
-import { useRateLimit } from "@/hooks/useRateLimit";
 import { useRouteDisambiguation } from "@/hooks/useRouteDisambiguation";
 import { useUserContext } from "@/hooks/useUserContext";
 import { copilotSidebarTheme } from "@/lib/copilot-theme";
 import "@/styles/copilot.css";
 
-import type { ChatBotRef } from "./chat-bot";
 import { CopilotKitAccessibility } from "./copilot-accessibility";
 
 const ChatBotErrorFallback = ({ onReset }: { onReset: () => void }) => (
@@ -57,15 +50,10 @@ type ChatUIState = {
   isOpen: boolean;
   hasError: boolean;
   error?: Error;
-  rateLimitWarning: string | null;
 };
 
 type ChatUIAction =
-  | { type: "OPEN" }
-  | { type: "SET_ERROR"; error: Error }
-  | { type: "RESET" }
-  | { type: "SET_RATE_LIMIT_WARNING"; warning: string }
-  | { type: "CLEAR_RATE_LIMIT_WARNING" };
+  { type: "OPEN" } | { type: "SET_ERROR"; error: Error } | { type: "RESET" };
 
 function chatUIReducer(state: ChatUIState, action: ChatUIAction): ChatUIState {
   return match(action)
@@ -85,25 +73,18 @@ function chatUIReducer(state: ChatUIState, action: ChatUIAction): ChatUIState {
       error: undefined,
       isOpen: false,
     }))
-    .with({ type: "SET_RATE_LIMIT_WARNING" }, ({ warning }) => ({
-      ...state,
-      rateLimitWarning: warning,
-    }))
-    .with({ type: "CLEAR_RATE_LIMIT_WARNING" }, () => ({
-      ...state,
-      rateLimitWarning: null,
-    }))
     .exhaustive();
 }
 
-function ChatBotContentInner({ ref }: Readonly<{ ref?: Ref<ChatBotRef> }>) {
+function ChatBotContentInner() {
   const [uiState, dispatch] = useReducer(chatUIReducer, {
     isOpen: false,
     hasError: false,
-    rateLimitWarning: null,
   });
 
   const triggerButtonRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const wasOpenRef = useRef(false);
 
   // Enable copilot tools, A2UI components, suggestions, and bidirectional agent state
   useChatAgentState();
@@ -115,25 +96,14 @@ function ChatBotContentInner({ ref }: Readonly<{ ref?: Ref<ChatBotRef> }>) {
   useRouteDisambiguation();
   const { ConfirmationDialog, liveRegion } = useBasketActions();
 
-  // Rate limiting and offline support
-  const { isRateLimited, isThrottling, resetIn } = useRateLimit({
-    maxRequests: 15,
-    windowMs: 60000,
-    throttleMs: 2000,
-  });
-  const { isOnline, queueSize, isSyncing } = useOfflineQueue();
+  const isOnline = useOnlineStatus();
 
-  useImperativeHandle(ref, () => ({
-    openChat: () => {
-      dispatch({ type: "OPEN" });
-    },
-  }));
-
-  // Focus management: return focus to trigger button when dialog closes
+  // Focus management: return focus to trigger button only when dialog transitions open -> closed
   useEffect(() => {
-    if (!uiState.isOpen && triggerButtonRef.current) {
+    if (wasOpenRef.current && !uiState.isOpen && triggerButtonRef.current) {
       triggerButtonRef.current.focus();
     }
+    wasOpenRef.current = uiState.isOpen;
   }, [uiState.isOpen]);
 
   // Focus trap: keep focus within dialog when open
@@ -146,7 +116,7 @@ function ChatBotContentInner({ ref }: Readonly<{ ref?: Ref<ChatBotRef> }>) {
         return;
       }
       if (e.key === "Tab") {
-        const dialog = document.querySelector('[role="dialog"]');
+        const dialog = dialogRef.current;
         if (!dialog) return;
 
         const focusableElements = dialog.querySelectorAll(
@@ -188,31 +158,6 @@ function ChatBotContentInner({ ref }: Readonly<{ ref?: Ref<ChatBotRef> }>) {
     return () => globalThis.removeEventListener("error", handleError);
   }, []);
 
-  // Show rate limit warning
-  useEffect(() => {
-    if (isRateLimited && resetIn) {
-      dispatch({
-        type: "SET_RATE_LIMIT_WARNING",
-        warning: `Rate limit reached. Please wait ${Math.ceil(resetIn / 1000)}s`,
-      });
-      const timer = setTimeout(
-        () => dispatch({ type: "CLEAR_RATE_LIMIT_WARNING" }),
-        resetIn,
-      );
-      return () => clearTimeout(timer);
-    } else if (isThrottling) {
-      dispatch({
-        type: "SET_RATE_LIMIT_WARNING",
-        warning: "Please wait before sending another message",
-      });
-      const timer = setTimeout(
-        () => dispatch({ type: "CLEAR_RATE_LIMIT_WARNING" }),
-        2000,
-      );
-      return () => clearTimeout(timer);
-    }
-  }, [isRateLimited, isThrottling, resetIn]);
-
   const handleReset = useCallback(() => {
     dispatch({ type: "RESET" });
   }, []);
@@ -232,18 +177,7 @@ function ChatBotContentInner({ ref }: Readonly<{ ref?: Ref<ChatBotRef> }>) {
           aria-haspopup="dialog"
           data-copilot-chat-trigger
         >
-          <svg
-            className="size-6"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
-          </svg>
+          <MessageCircle className="size-6" aria-hidden="true" />
         </Button>
       </>
     );
@@ -251,6 +185,7 @@ function ChatBotContentInner({ ref }: Readonly<{ ref?: Ref<ChatBotRef> }>) {
 
   return (
     <dialog
+      ref={dialogRef}
       className="fixed inset-0 z-50 m-0 h-auto w-auto max-w-none border-none bg-transparent p-0 md:block"
       open
       aria-label="BookWorm Literary Guide Chat"
@@ -265,42 +200,10 @@ function ChatBotContentInner({ ref }: Readonly<{ ref?: Ref<ChatBotRef> }>) {
         <output
           className="copilot-offline-badge"
           aria-live="polite"
-          aria-label={
-            queueSize > 0
-              ? `You are offline. ${queueSize} messages queued`
-              : "You are offline"
-          }
+          aria-label="You are offline"
         >
           <WifiOff className="size-3" />
           <span>Offline</span>
-          {queueSize > 0 && <span>({queueSize} queued)</span>}
-        </output>
-      )}
-
-      {/* Rate limit warning */}
-      {uiState.rateLimitWarning && (
-        <div
-          className="copilot-rate-limit-warning fixed top-20 right-6 z-50"
-          role="alert"
-          aria-live="assertive"
-        >
-          <Clock className="size-4" />
-          <span>{uiState.rateLimitWarning}</span>
-        </div>
-      )}
-
-      {/* Syncing indicator */}
-      {isSyncing && isOnline && (
-        <output
-          className="fixed top-20 right-6 z-50 flex items-center gap-2 rounded-lg border bg-blue-50 px-3 py-2 text-sm dark:bg-blue-950"
-          aria-live="polite"
-          aria-label="Sending queued messages"
-        >
-          <div
-            className="size-3 animate-spin rounded-full border-2 border-blue-600 border-t-transparent motion-reduce:animate-none"
-            aria-hidden="true"
-          />
-          <span>Sending queued messages...</span>
         </output>
       )}
 
@@ -330,11 +233,18 @@ function ChatBotContentInner({ ref }: Readonly<{ ref?: Ref<ChatBotRef> }>) {
   );
 }
 
-export function ChatBotContent({ ref }: Readonly<{ ref?: Ref<ChatBotRef> }>) {
+export function ChatBotContent() {
   return (
-    <A11yProvider>
-      <CopilotKitAccessibility agentId={env.NEXT_PUBLIC_COPILOT_AGENT_NAME} />
-      <ChatBotContentInner ref={ref} />
-    </A11yProvider>
+    <CopilotKitProvider
+      runtimeUrl={COPILOT_RUNTIME_URL}
+      agentId={env.NEXT_PUBLIC_COPILOT_AGENT_NAME}
+      injectStyles={false}
+      generativeUI={{ ui: bookwormCatalog }}
+    >
+      <A11yProvider>
+        <CopilotKitAccessibility agentId={env.NEXT_PUBLIC_COPILOT_AGENT_NAME} />
+        <ChatBotContentInner />
+      </A11yProvider>
+    </CopilotKitProvider>
   );
 }
