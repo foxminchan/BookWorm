@@ -280,4 +280,13 @@ describe("ShopPageClient", () => {
       "/shop?category=cat-1&page=2",
     );
   });
+
+  it("handles missing booksData items and totalCount", () => {
+    setupMocks({}, { booksData: undefined as never });
+    renderWithProviders(<ShopPageClient />);
+
+    const grid = screen.getByTestId("book-grid");
+    expect(grid).toHaveAttribute("data-count", "0");
+    expect(grid).toHaveAttribute("data-pages", "0");
+  });
 });

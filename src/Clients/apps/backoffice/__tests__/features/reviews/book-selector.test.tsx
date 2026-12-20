@@ -103,6 +103,7 @@ describe("BookSelector", () => {
       data: {
         items: [
           { ...mockBooks[0]!, id: "book-fallback-id", name: null },
+          { ...mockBooks[0]!, id: "book-fallback-id", name: "Duplicate" },
           mockBooks[1]!,
         ],
       },

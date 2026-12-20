@@ -31,7 +31,7 @@ describe("useBasketContext", () => {
       if (atom === basketItemsAtom) {
         return [
           { id: "1", name: "Book A", quantity: 2, price: 10, priceSale: 8 },
-          { id: "2", name: "Book B", quantity: 1, price: 5 },
+          { id: "2", name: undefined, quantity: 1, price: 5 },
         ];
       }
       if (atom === basketItemCountAtom) {
@@ -52,7 +52,7 @@ describe("useBasketContext", () => {
           { id: "1", name: "Book A", quantity: 2, price: 10, priceSale: 8 },
           {
             id: "2",
-            name: "Book B",
+            name: null,
             quantity: 1,
             price: 5,
             priceSale: null,

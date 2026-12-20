@@ -39,12 +39,14 @@ export function useRateLimit(config: Partial<RateLimitConfig> = {}) {
     [fullConfig.windowMs],
   );
 
-  const checkRateLimit = useCallback((): {
-    allowed: boolean;
-    reason?: "rate-limit" | "throttle";
-    remainingRequests?: number;
-    resetIn?: number;
-  } => {
+  const checkRateLimit = useCallback(():
+    | { allowed: true; remainingRequests: number }
+    | {
+        allowed: false;
+        reason: "rate-limit" | "throttle";
+        remainingRequests?: number;
+        resetIn: number;
+      } => {
     const now = Date.now();
     const activeRequests = cleanupOldRequests(now, state.requests);
 
@@ -115,8 +117,8 @@ export function useRateLimit(config: Partial<RateLimitConfig> = {}) {
       if (!limitCheck.allowed) {
         const message =
           limitCheck.reason === "throttle"
-            ? `Please wait ${Math.ceil((limitCheck.resetIn || 0) / 1000)}s before sending another message`
-            : `Rate limit exceeded. Try again in ${Math.ceil((limitCheck.resetIn || 0) / 1000)}s`;
+            ? `Please wait ${Math.ceil(limitCheck.resetIn / 1000)}s before sending another message`
+            : `Rate limit exceeded. Try again in ${Math.ceil(limitCheck.resetIn / 1000)}s`;
 
         return {
           success: false,
@@ -156,6 +158,6 @@ export function useRateLimit(config: Partial<RateLimitConfig> = {}) {
     isRateLimited: !status.allowed && status.reason === "rate-limit",
     isThrottling: state.isThrottling,
     remainingRequests: status.remainingRequests || 0,
-    resetIn: status.resetIn,
+    resetIn: status.allowed ? undefined : status.resetIn,
   };
 }

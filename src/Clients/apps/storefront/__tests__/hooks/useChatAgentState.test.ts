@@ -1,3 +1,4 @@
+import { useAgent } from "@copilotkit/react-core";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -37,5 +38,27 @@ describe("useChatAgentState", () => {
 
     result.current.setState({ searchQuery: "updated" });
     expect(mockSetState).toHaveBeenCalledWith({ searchQuery: "updated" });
+  });
+
+  it("returns empty default state when agent state is undefined", () => {
+    vi.mocked(useAgent).mockReturnValueOnce({
+      agent: {
+        state: undefined,
+        setState: mockSetState,
+        isRunning: false,
+        threadId: "thread-456",
+      },
+    } as never);
+
+    const { result } = renderHook(() => useChatAgentState());
+
+    expect(result.current.state).toEqual({
+      searchQuery: undefined,
+      searchResults: undefined,
+      lastAction: undefined,
+      conversationContext: undefined,
+    });
+    expect(result.current.isAgentRunning).toBe(false);
+    expect(result.current.threadId).toBe("thread-456");
   });
 });

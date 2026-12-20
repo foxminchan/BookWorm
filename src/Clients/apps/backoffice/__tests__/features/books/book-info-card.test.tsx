@@ -128,6 +128,10 @@ describe("BookInfoCard", () => {
     await user.type(priceInput, "29.99");
 
     expect(priceInput).toHaveValue(29.99);
+
+    await user.clear(priceInput);
+
+    expect(priceInput).toHaveValue(null);
   });
 
   it("handles sale price input clearing to null", async () => {

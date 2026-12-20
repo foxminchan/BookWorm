@@ -148,4 +148,25 @@ describe("ConfirmDialog", () => {
     const completeButton = screen.getByText("Complete");
     expect(completeButton).toHaveClass("bg-green-600");
   });
+
+  it("should not call onOpenChange when dismissing while loading", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+
+    renderWithProviders(
+      <ConfirmDialog
+        open={true}
+        onOpenChange={onOpenChange}
+        title="Loading"
+        description="Please wait"
+        actionLabel="Confirm"
+        isLoading={true}
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    await user.keyboard("{Escape}");
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
 });

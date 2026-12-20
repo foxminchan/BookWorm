@@ -111,9 +111,9 @@ export function useBasketActions() {
       );
 
       return JSON.stringify({
-        items: data.items || [],
+        items: data.items,
         totalPrice,
-        itemCount: data.items?.length || 0,
+        itemCount: data.items.length,
       });
     },
     webmcp: {

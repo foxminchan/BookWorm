@@ -2,7 +2,8 @@
 set -euo pipefail
 
 normalize() {
-  sed -e 's/\r$//' -e 's/{ }/{}/g' "$1"
+  local file="$1"
+  sed -e 's/\r$//' -e 's/{ }/{}/g' "$file"
 }
 
 check_pair() {

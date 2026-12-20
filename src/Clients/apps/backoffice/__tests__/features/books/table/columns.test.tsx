@@ -201,4 +201,18 @@ describe("Books Table Columns", () => {
     );
     expect(ariaLabel).toBeInTheDocument();
   });
+
+  it("uses singular review in accessibility label when totalReviews is 1", () => {
+    const ratingColumn = columns[6]!;
+    const cell = ratingColumn.cell as any;
+    const singleReviewBook = createMockBook({
+      averageRating: 5,
+      totalReviews: 1,
+    });
+    render(cell({ row: { original: singleReviewBook } } as any));
+
+    expect(
+      screen.getByLabelText("Rating 5.0 out of 5 based on 1 review"),
+    ).toBeInTheDocument();
+  });
 });

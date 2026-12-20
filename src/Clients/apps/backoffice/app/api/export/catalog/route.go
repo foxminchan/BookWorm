@@ -128,9 +128,7 @@ func buildCatalogTargetURL(gatewayURL string, srcQuery url.Values) (string, erro
 
 func fetchCatalogBooks(
 	ctx context.Context,
-	targetURL string,
-	authHeader string,
-	cookieHeader string,
+	targetURL, authHeader, cookieHeader string,
 ) ([]bookRecord, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
 	if err != nil {

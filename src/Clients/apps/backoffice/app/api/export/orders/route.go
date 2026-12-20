@@ -115,9 +115,7 @@ func buildOrdersTargetURL(gatewayURL string, srcQuery url.Values) (string, error
 
 func fetchOrders(
 	ctx context.Context,
-	targetURL string,
-	authHeader string,
-	cookieHeader string,
+	targetURL, authHeader, cookieHeader string,
 ) ([]orderRecord, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
 	if err != nil {
