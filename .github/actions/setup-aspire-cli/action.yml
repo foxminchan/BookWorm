@@ -12,6 +12,18 @@ inputs:
     description: Path to the aspire.config.json file that pins the Aspire CLI version
     required: false
     default: aspire.config.json
+  cache-nuget:
+    description: Whether to restore and cache NuGet packages
+    required: false
+    default: "false"
+  setup-dotnet:
+    description: Whether to install the .NET SDK specified by global-json-file
+    required: false
+    default: "false"
+  global-json-file:
+    description: Path to the global.json file that specifies the .NET SDK version
+    required: false
+    default: global.json
 
 outputs:
   version:
@@ -21,6 +33,16 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: 📦 Cache NuGet packages
+      if: inputs.cache-nuget == 'true'
+      uses: $/.github/actions/nuget-cache
+
+    - name: 🔧 Setup .NET Core
+      if: inputs.setup-dotnet == 'true'
+      uses: actions/setup-dotnet@v6.1.0
+      with:
+        global-json-file: ${{ inputs.global-json-file }}
+
     - name: 🔍 Resolve Aspire version
       shell: bash
       id: aspire-version

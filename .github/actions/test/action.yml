@@ -32,18 +32,13 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Cache NuGet Packages
-      uses: $/.github/actions/nuget-cache
-
     - name: Setup Environment
       uses: $/.github/actions/setup
       with:
         global-json-file: ${{ inputs.global-json-file }}
         bun-version-file: ${{ inputs.bun-version-file }}
-
-    - name: Restore dependencies
-      shell: bash
-      run: dotnet restore BookWorm.slnx
+        cache-nuget: "true"
+        restore: "true"
 
     - name: Expose GitHub Actions Runtime
       uses: actions/github-script@v9.0.0

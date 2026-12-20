@@ -7,10 +7,7 @@ on:
       - main
     paths:
       - .github/workflows/docs.yml
-      - .github/workflows/scripts/reports/generate-combined-allure-report.sh
-      - .github/workflows/scripts/reports/generate-tunit-manifest.sh
-      - .github/workflows/scripts/reports/generate-unified-allure-report.sh
-      - .github/workflows/scripts/reports/publish-coverage-reports.sh
+      - .github/workflows/scripts/reports/**
       - .github/workflows/scripts/lib/**
       - docs/**
   pull_request:
@@ -18,10 +15,7 @@ on:
       - main
     paths:
       - .github/workflows/docs.yml
-      - .github/workflows/scripts/reports/generate-combined-allure-report.sh
-      - .github/workflows/scripts/reports/generate-tunit-manifest.sh
-      - .github/workflows/scripts/reports/generate-unified-allure-report.sh
-      - .github/workflows/scripts/reports/publish-coverage-reports.sh
+      - .github/workflows/scripts/reports/**
       - .github/workflows/scripts/lib/**
       - docs/**
   workflow_run:
@@ -40,55 +34,28 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && format('{0}-{1}', github.workflow, github.head_ref || github.run_id) || 'pages' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  BUN_VERSION_FILE: .bun-version
-
 jobs:
-  build:
-    name: 📚 Build Documentation
+  check:
+    name: 🔍 Lint, Format & Fitness
     if: >-
       github.event_name != 'workflow_run' ||
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
       contents: read
-      actions: read
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 1
           persist-credentials: false
 
-      - name: 🍞 Setup Bun
-        uses: oven-sh/setup-bun@v2.2.0
+      - name: 🍞 Setup Bun & Docs dependencies
+        uses: $/.github/actions/frontend-setup
         with:
-          bun-version-file: ${{ env.BUN_VERSION_FILE }}
-
-      - name: 💾 Cache Bun dependencies
-        uses: actions/cache@v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('docs/bun.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-bun-
-
-      - name: 📄 Setup Pages
-        if: github.event_name != 'pull_request'
-        uses: actions/configure-pages@v6.0.0
-
-      - name: 📦 Install dependencies
-        run: bun install --frozen-lockfile --ignore-scripts
-        working-directory: docs
-
-      - name: 🔑 Configure EventCatalog license
-        env:
-          EVENTCATALOG_LICENSE: ${{ secrets.EVENTCATALOG_LICENSE }}
-        run: |
-          if [ -n "$EVENTCATALOG_LICENSE" ]; then
-            printf '%s' "$EVENTCATALOG_LICENSE" > docs/license.jwt
-          fi
+          bun-lock-path: docs/bun.lock
+          working-directory: docs
 
       - name: 🧹 Lint and format check
         run: bun run check
@@ -107,251 +74,121 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  build-docs:
+    name: 📚 Build Documentation
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 🍞 Setup Bun & Docs dependencies
+        uses: $/.github/actions/frontend-setup
+        with:
+          bun-lock-path: docs/bun.lock
+          working-directory: docs
+
+      - name: 🔑 Configure EventCatalog license
+        env:
+          EVENTCATALOG_LICENSE: ${{ secrets.EVENTCATALOG_LICENSE }}
+        run: |
+          if [ -n "$EVENTCATALOG_LICENSE" ]; then
+            printf '%s' "$EVENTCATALOG_LICENSE" > docs/license.jwt
+          fi
+
       - name: 🔨 Build documentation
         run: |
           trap 'rm -f license.jwt' EXIT
           bun run build
         working-directory: docs
 
-      - name: ⬇️ Download Allure Results (Backend Unit)
+      - name: ⬆️ Upload docs dist artifact
         if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
+        uses: actions/upload-artifact@v7.0.2
         with:
-          name: allure-results-be-unit
-          path: allure-results-all/be-unit/allure-results
-          workflow: sonar.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
+          name: docs-dist
+          path: docs/dist
+          retention-days: 1
 
-      - name: ⬇️ Download Allure Results (Backend Contract)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
+  build-reports:
+    name: 📊 Build Test & Coverage Reports
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v7.0.1
         with:
-          name: allure-results-be-contract
-          path: allure-results-all/be-contract/allure-results
-          workflow: sonar.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
+          fetch-depth: 1
+          persist-credentials: false
 
-      - name: ⬇️ Download Allure Results (Backoffice)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
-        with:
-          name: allure-results-fe-bo
-          path: allure-results-all/fe-bo/allure-results
-          workflow: frontend-ci.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
+      - name: 🍞 Setup Bun & Clients dependencies
+        uses: $/.github/actions/frontend-setup
 
-      - name: ⬇️ Download Allure Results (Backoffice E2E)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
-        with:
-          name: allure-results-fe-bo-e2e
-          path: allure-results-all/fe-bo-e2e/allure-results
-          workflow: frontend-ci.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
+      - name: ⬇️ Download Allure results & coverage artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/workflows/scripts/reports/download-report-artifacts.sh results
 
-      - name: ⬇️ Download Allure Results (Storefront)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
-        with:
-          name: allure-results-fe-sf
-          path: allure-results-all/fe-sf/allure-results
-          workflow: frontend-ci.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
-
-      - name: ⬇️ Download Allure Results (Storefront E2E)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
-        with:
-          name: allure-results-fe-sf-e2e
-          path: allure-results-all/fe-sf-e2e/allure-results
-          workflow: frontend-ci.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
-
-      - name: ⬇️ Download Allure Results (Commerce)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
-        with:
-          name: allure-results-fe-cm
-          path: allure-results-all/fe-cm/allure-results
-          workflow: frontend-ci.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
-
-      - name: ⬇️ Download Allure Results (Commerce E2E)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
-        with:
-          name: allure-results-fe-cm-e2e
-          path: allure-results-all/fe-cm-e2e/allure-results
-          workflow: frontend-ci.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
-
-      - name: 💾 Cache Clients Bun dependencies
-        if: github.event_name != 'pull_request'
-        uses: actions/cache@v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('src/Clients/bun.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-bun-
-
-      - name: 📦 Install Clients dependencies (for Allure CLI)
-        if: github.event_name != 'pull_request'
-        run: bun install --frozen-lockfile --ignore-scripts
-        working-directory: src/Clients
-
-      - name: ⬇️ Download Coverage Report (Backend)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
-        with:
-          name: coverage-report-backend
-          path: coverage-backend
-          workflow: sonar.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
-
-      - name: ⬇️ Download Coverage Reports (Frontend)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
-        with:
-          name: coverage-report-frontend
-          path: coverage-frontend
-          workflow: frontend-ci.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
-
+      # Must run before sub-reports because allure generate uses --clean on docs/dist/reports.
       - name: 📊 Generate Unified Allure Report
-        if: github.event_name != 'pull_request'
         working-directory: src/Clients
         run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-unified-allure-report.sh"
 
-      - name: 📊 Publish HTML Coverage Reports
-        if: github.event_name != 'pull_request'
-        run: bash .github/workflows/scripts/reports/publish-coverage-reports.sh
+      - name: ⬇️ Download prebuilt Allure & TUnit reports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/workflows/scripts/reports/download-report-artifacts.sh reports
 
-      - name: ⬇️ Download Allure Report (Backend)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
+      - name: 📊 Generate combined & coverage reports in parallel
+        run: bash .github/workflows/scripts/reports/generate-parallel-reports.sh
+
+      - name: ⬆️ Upload reports artifact
+        uses: actions/upload-artifact@v7.0.2
         with:
-          name: allure-report-backend
-          path: docs/dist/reports/backend
-          workflow: sonar.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
+          name: docs-reports
+          path: docs/dist/reports
+          retention-days: 1
 
-      - name: ⬇️ Download Allure Report (Backoffice)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
+  assemble-pages:
+    name: 📦 Assemble GitHub Pages
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [check, build-docs, build-reports]
+    permissions:
+      contents: read
+    steps:
+      - name: 📄 Setup Pages
+        uses: actions/configure-pages@v6.0.0
+
+      - name: ⬇️ Download docs dist artifact
+        uses: actions/download-artifact@v8.0.2
         with:
-          name: allure-report-backoffice
-          path: docs/dist/reports/backoffice
-          workflow: frontend-ci.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
+          name: docs-dist
+          path: docs/dist
 
-      - name: 📊 Generate Backoffice Combined Allure Report
-        if: github.event_name != 'pull_request'
-        working-directory: src/Clients
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-combined-allure-report.sh" backoffice fe-bo
-
-      - name: ⬇️ Download Allure Report (Storefront)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
+      - name: ⬇️ Download reports artifact
+        uses: actions/download-artifact@v8.0.2
         with:
-          name: allure-report-storefront
-          path: docs/dist/reports/storefront
-          workflow: frontend-ci.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
-
-      - name: 📊 Generate Storefront Combined Allure Report
-        if: github.event_name != 'pull_request'
-        working-directory: src/Clients
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-combined-allure-report.sh" storefront fe-sf
-
-      - name: ⬇️ Download Allure Report (Commerce)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
-        with:
-          name: allure-report-commerce
-          path: docs/dist/reports/commerce
-          workflow: frontend-ci.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
-
-      - name: 📊 Generate Commerce Combined Allure Report
-        if: github.event_name != 'pull_request'
-        working-directory: src/Clients
-        run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-combined-allure-report.sh" commerce fe-cm
-
-      - name: ⬇️ Download TUnit HTML Reports (Backend)
-        if: github.event_name != 'pull_request'
-        uses: dawidd6/action-download-artifact@v28
-        with:
-          name: tunit-report-backend
-          path: docs/dist/reports/tunit
-          workflow: sonar.yml
-          workflow_search: true
-          branch: main
-          event: push
-          search_artifacts: true
-          if_no_artifact_found: warn
-
-      - name: 📝 Generate TUnit Reports Manifest
-        if: github.event_name != 'pull_request'
-        run: bash .github/workflows/scripts/reports/generate-tunit-manifest.sh
+          name: docs-reports
+          path: docs/dist/reports
 
       - name: ⬆️ Upload artifact
-        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: docs/dist
@@ -363,7 +200,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    needs: build
+    needs: assemble-pages
     permissions:
       pages: write
       id-token: write

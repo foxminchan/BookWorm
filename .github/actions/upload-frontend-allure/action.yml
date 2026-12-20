@@ -1,0 +1,43 @@
+name: Upload Frontend Allure Artifacts
+description: >-
+  Upload Allure raw results and generated HTML report artifacts for a frontend
+  application
+author: BookWorm Team
+branding:
+  icon: upload-cloud
+  color: blue
+
+inputs:
+  app:
+    description: Frontend app directory name (e.g., backoffice, storefront, commerce)
+    required: true
+  short:
+    description: Short app identifier used in the results artifact name (e.g., bo, sf, cm)
+    required: true
+  retention-days:
+    description: Number of days to retain uploaded artifacts
+    required: false
+    default: "7"
+  suffix:
+    description: Optional artifact name suffix (e.g., -e2e)
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Upload Allure Results (${{ inputs.app }}${{ inputs.suffix }})
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: allure-results-fe-${{ inputs.short }}${{ inputs.suffix }}
+        path: src/Clients/apps/${{ inputs.app }}/allure-results/
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: ignore
+
+    - name: Upload Allure Report (${{ inputs.app }}${{ inputs.suffix }})
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: allure-report-${{ inputs.app }}${{ inputs.suffix }}
+        path: src/Clients/apps/${{ inputs.app }}/allure-report/
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: ignore

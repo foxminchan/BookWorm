@@ -31,32 +31,19 @@ check_pair() {
 
 failed=0
 
-check_pair "Basket (service vs docs)" \
-  "src/Services/Basket/BookWorm.Basket/openapi.yaml" \
-  "docs/domains/BookWorm/subdomains/Shopping/systems/cart-system/services/BasketAPI/openapi-v1.yml" || failed=1
-check_pair "Basket (service vs client)" \
-  "src/Services/Basket/BookWorm.Basket/openapi.yaml" \
-  "src/Clients/packages/api-client/specs/basket.openapi.yaml" || failed=1
+check_service() {
+  local service="$1"
+  local docs_path="$2"
+  local client_name="${service,,}"
+  local service_spec="src/Services/${service}/BookWorm.${service}/openapi.yaml"
 
-check_pair "Catalog (service vs docs)" \
-  "src/Services/Catalog/BookWorm.Catalog/openapi.yaml" \
-  "docs/domains/BookWorm/subdomains/Catalog/systems/product-catalog-system/services/CatalogAPI/openapi-v1.yml" || failed=1
-check_pair "Catalog (service vs client)" \
-  "src/Services/Catalog/BookWorm.Catalog/openapi.yaml" \
-  "src/Clients/packages/api-client/specs/catalog.openapi.yaml" || failed=1
+  check_pair "${service} (service vs docs)" "$service_spec" "$docs_path" || failed=1
+  check_pair "${service} (service vs client)" "$service_spec" "src/Clients/packages/api-client/specs/${client_name}.openapi.yaml" || failed=1
+}
 
-check_pair "Ordering (service vs docs)" \
-  "src/Services/Ordering/BookWorm.Ordering/openapi.yaml" \
-  "docs/domains/BookWorm/subdomains/Ordering/systems/order-system/services/OrderAPI/openapi-v1.yaml" || failed=1
-check_pair "Ordering (service vs client)" \
-  "src/Services/Ordering/BookWorm.Ordering/openapi.yaml" \
-  "src/Clients/packages/api-client/specs/ordering.openapi.yaml" || failed=1
-
-check_pair "Rating (service vs docs)" \
-  "src/Services/Rating/BookWorm.Rating/openapi.yaml" \
-  "docs/domains/BookWorm/subdomains/Reviews/systems/rating-system/services/RatingAPI/openapi-v1.yaml" || failed=1
-check_pair "Rating (service vs client)" \
-  "src/Services/Rating/BookWorm.Rating/openapi.yaml" \
-  "src/Clients/packages/api-client/specs/rating.openapi.yaml" || failed=1
+check_service "Basket"   "docs/domains/BookWorm/subdomains/Shopping/systems/cart-system/services/BasketAPI/openapi-v1.yml"
+check_service "Catalog"  "docs/domains/BookWorm/subdomains/Catalog/systems/product-catalog-system/services/CatalogAPI/openapi-v1.yml"
+check_service "Ordering" "docs/domains/BookWorm/subdomains/Ordering/systems/order-system/services/OrderAPI/openapi-v1.yaml"
+check_service "Rating"   "docs/domains/BookWorm/subdomains/Reviews/systems/rating-system/services/RatingAPI/openapi-v1.yaml"
 
 exit "$failed"

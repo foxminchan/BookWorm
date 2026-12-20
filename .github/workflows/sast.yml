@@ -25,9 +25,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
 
-env:
-  GLOBAL_JSON_PATH: global.json
-
 jobs:
   analyze:
     name: 🔍 Analyze
@@ -67,7 +64,7 @@ jobs:
         if: matrix.build-mode == 'manual'
         uses: actions/setup-dotnet@v6.1.0
         with:
-          global-json-file: ${{ env.GLOBAL_JSON_PATH }}
+          global-json-file: global.json
 
       - name: 💾 Cache NuGet Packages
         if: matrix.build-mode == 'manual'

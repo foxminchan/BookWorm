@@ -95,33 +95,11 @@ jobs:
     uses: ./.github/workflows/backend-shared.yml
     with:
       run-build-and-test: false
+      run-contract-tests: true
+      base-ref: ${{ github.base_ref }}
     permissions:
       contents: read
       checks: write
-
-  contract-tests:
-    name: 📜 Contract Tests
-    needs:
-      - changes
-    if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      checks: write
-    steps:
-      - name: 📥 Checkout code
-        uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: 📜 Run Contract Tests
-        uses: $/.github/actions/contract-tests
-        with:
-          global-json-file: global.json
-          bun-version-file: .bun-version
-          base-ref: ${{ github.base_ref }}
 
   openapi-drift:
     name: 📄 OpenAPI Drift Check
@@ -242,16 +220,11 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: 📦 Cache NuGet packages
-        uses: $/.github/actions/nuget-cache
-
-      - name: 🔧 Setup .NET Core
-        uses: actions/setup-dotnet@v6.1.0
-        with:
-          global-json-file: global.json
-
-      - name: 🔧 Setup Aspire CLI
+      - name: 🔧 Setup .NET & Aspire CLI
         uses: $/.github/actions/setup-aspire-cli
+        with:
+          cache-nuget: "true"
+          setup-dotnet: "true"
 
       - name: 🧭 Verify Aspire deploy pipeline steps
         env:
@@ -267,7 +240,6 @@ jobs:
     needs:
       - changes
       - backend
-      - contract-tests
       - openapi-drift
       - frontend
       - workflow-lint
@@ -280,7 +252,6 @@ jobs:
       - name: ✅ Check results
         env:
           BACKEND: ${{ needs.backend.result }}
-          CONTRACT_TESTS: ${{ needs.contract-tests.result }}
           OPENAPI_DRIFT: ${{ needs.openapi-drift.result }}
           FRONTEND: ${{ needs.frontend.result }}
           WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
@@ -288,7 +259,7 @@ jobs:
           DEPENDENCY_SUBMISSION: ${{ needs.dependency-submission.result }}
           DEPENDENCY_REVIEW: ${{ needs.dependency-review.result }}
         run: |
-          for result in "$BACKEND" "$CONTRACT_TESTS" "$OPENAPI_DRIFT" "$FRONTEND" "$WORKFLOW_LINT" "$ASPIRE_PIPELINE" "$DEPENDENCY_SUBMISSION" "$DEPENDENCY_REVIEW"; do
+          for result in "$BACKEND" "$OPENAPI_DRIFT" "$FRONTEND" "$WORKFLOW_LINT" "$ASPIRE_PIPELINE" "$DEPENDENCY_SUBMISSION" "$DEPENDENCY_REVIEW"; do
             if [[ "$result" == "failure" ]]; then
               echo "::error::One or more CI pipelines failed"
               exit 1

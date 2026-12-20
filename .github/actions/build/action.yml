@@ -20,14 +20,12 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Cache NuGet Packages
-      uses: $/.github/actions/nuget-cache
-
     - name: Setup Environment
       uses: $/.github/actions/setup
       with:
         global-json-file: ${{ inputs.global-json-file }}
         bun-version-file: ${{ inputs.bun-version-file }}
+        cache-nuget: "true"
 
     - name: Build
       shell: bash

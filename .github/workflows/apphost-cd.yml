@@ -37,7 +37,6 @@ on:
           - smoke-test
 
 env:
-  GLOBAL_JSON_PATH: global.json
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
   DOTNET_NOLOGO: true
@@ -66,9 +65,6 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: 📦 Cache NuGet packages
-        uses: $/.github/actions/nuget-cache
-
       - name: 💾 Cache Aspire deployment state
         if: ${{ !inputs.clear_cache }}
         uses: actions/cache@v6.1.0
@@ -79,13 +75,11 @@ jobs:
             aspire-deploy-${{ inputs.environment }}-${{ hashFiles('src/Aspire/BookWorm.AppHost/BookWorm.AppHost.csproj', 'aspire.config.json') }}-
             aspire-deploy-${{ inputs.environment }}-
 
-      - name: 🔧 Setup .NET Core
-        uses: actions/setup-dotnet@v6.1.0
-        with:
-          global-json-file: ${{ env.GLOBAL_JSON_PATH }}
-
-      - name: 🔧 Setup Aspire CLI
+      - name: 🔧 Setup .NET & Aspire CLI
         uses: $/.github/actions/setup-aspire-cli
+        with:
+          cache-nuget: "true"
+          setup-dotnet: "true"
 
       - name: 🔐 Azure Login
         uses: azure/login@v3.1.0

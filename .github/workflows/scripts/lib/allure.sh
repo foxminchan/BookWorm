@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Shared helpers for Allure history fetching and report generation.
 
+_ALLURE_LIB_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=./common.sh
+source "${_ALLURE_LIB_DIR}/common.sh"
+
 ALLURE_REPORTS_BASE_URL="${ALLURE_REPORTS_BASE_URL:-https://foxminchan.github.io/BookWorm/reports}"
 
 fetch_allure_history() {
@@ -33,7 +37,7 @@ generate_allure_report() {
   local existing_dirs=()
   local dir
   for dir in "$@"; do
-    if [[ -d "$dir" && -n "$(ls -A "$dir" 2>/dev/null)" ]]; then
+    if dir_has_files "$dir"; then
       existing_dirs+=("$dir")
     fi
   done

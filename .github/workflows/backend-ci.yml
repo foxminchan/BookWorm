@@ -25,13 +25,6 @@ on:
 
 permissions: {}
 
-env:
-  GLOBAL_JSON_PATH: global.json
-  BUN_VERSION_FILE: .bun-version
-  DOTNET_CLI_TELEMETRY_OPTOUT: 1
-  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
-  DOTNET_NOLOGO: true
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
@@ -42,28 +35,8 @@ jobs:
     uses: ./.github/workflows/backend-shared.yml
     with:
       run-build-and-test: ${{ github.event_name == 'workflow_dispatch' }}
+      run-contract-tests: ${{ github.event_name == 'push' }}
+      before-sha: ${{ github.event.before }}
     permissions:
       contents: read
       checks: write
-
-  contract-tests:
-    name: 📜 Contract Tests
-    if: github.event_name == 'push'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      checks: write
-    steps:
-      - name: 📥 Checkout code
-        uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: 📜 Run Contract Tests
-        uses: $/.github/actions/contract-tests
-        with:
-          global-json-file: ${{ env.GLOBAL_JSON_PATH }}
-          bun-version-file: ${{ env.BUN_VERSION_FILE }}
-          before-sha: ${{ github.event.before }}
