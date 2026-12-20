@@ -23,7 +23,7 @@ Every change to frontend surfaces or shared layers progresses through sequential
 <Steps>
 <Step title="Format and static boundary checks">
 
-Automated tools regenerate OpenAPI clients (`generate`) and check uniform code format (including Go route handlers). They also enforce workspace tier boundaries, run native TypeScript checks (`tsgo`) and `go vet`, and apply zero-warning lint rules with static accessibility checks.
+Automated tools regenerate OpenAPI clients (`generate`) and check uniform code format (including Go route handlers). They also enforce workspace tier boundaries, run native TypeScript 7.1 checks (`@typescript/native/bin/tsc`) and `go vet`, and apply zero-warning lint rules with static accessibility checks.
 
 </Step>
 <Step title="Isolated unit and component checks">

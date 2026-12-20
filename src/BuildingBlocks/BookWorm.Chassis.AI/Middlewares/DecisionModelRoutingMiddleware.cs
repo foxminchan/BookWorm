@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Text;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -121,7 +120,10 @@ public static class DecisionModelRoutingMiddlewareExtensions
         return RoutingChatClient.Create(
             async (context, cancellationToken) =>
             {
-                var state = BuildRoutingState(context.Messages, resolvedOptions.MaxContextMessages);
+                var state = DecisionContextFormatter.BuildConversationState(
+                    context.Messages,
+                    resolvedOptions.MaxContextMessages
+                );
                 if (string.IsNullOrWhiteSpace(state))
                 {
                     return SelectClient(resolvedOptions.FallbackRoute, fastClient, primaryClient);
@@ -168,46 +170,6 @@ public static class DecisionModelRoutingMiddlewareExtensions
     )
     {
         return route == ModelRoute.Fast ? fastClient : primaryClient;
-    }
-
-    private static string BuildRoutingState(
-        IEnumerable<ChatMessage> messages,
-        int maxContextMessages
-    )
-    {
-        var messageList = messages as IReadOnlyList<ChatMessage> ?? [.. messages];
-        List<ChatMessage> relevant = [with(Math.Min(messageList.Count, maxContextMessages))];
-
-        for (var i = messageList.Count - 1; i >= 0 && relevant.Count < maxContextMessages; i--)
-        {
-            var message = messageList[i];
-            if (message.Role == ChatRole.System || string.IsNullOrWhiteSpace(message.Text))
-            {
-                continue;
-            }
-
-            relevant.Add(message);
-        }
-
-        if (relevant.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        relevant.Reverse();
-
-        var sb = new StringBuilder();
-        foreach (var message in relevant)
-        {
-            if (sb.Length > 0)
-            {
-                sb.AppendLine();
-            }
-
-            sb.Append(message.Role.Value).Append(": ").Append(message.Text);
-        }
-
-        return sb.ToString();
     }
 
     private sealed record RouteDecision(
