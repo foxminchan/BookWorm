@@ -55,10 +55,10 @@ internal static partial class PipelineExtensions
             throw new InvalidOperationException(message);
         }
 
-        Exception? lastError = null;
-
         for (var attempt = 1; attempt <= SmokeTestMaxAttempts; attempt++)
         {
+            Exception lastError;
+
             try
             {
                 using var response = await _httpClient.GetAsync(baseUri, context.CancellationToken);
@@ -86,12 +86,13 @@ internal static partial class PipelineExtensions
             if (attempt < SmokeTestMaxAttempts)
             {
                 await Task.Delay(_smokeTestRetryDelay, context.CancellationToken);
+                continue;
             }
-        }
 
-        var failureMessage =
-            $"Smoke test failed for {baseUri} after {SmokeTestMaxAttempts} attempts: {lastError?.Message}";
-        await task.FailAsync(failureMessage, context.CancellationToken);
-        throw new InvalidOperationException(failureMessage, lastError);
+            var failureMessage =
+                $"Smoke test failed for {baseUri} after {SmokeTestMaxAttempts} attempts: {lastError.Message}";
+            await task.FailAsync(failureMessage, context.CancellationToken);
+            throw new InvalidOperationException(failureMessage, lastError);
+        }
     }
 }
