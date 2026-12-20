@@ -1,9 +1,9 @@
 "use client";
 
 import {
-  type UseQueryOptions,
   useQuery,
   useQueryClient,
+  type UseQueryOptions,
 } from "@tanstack/react-query";
 
 import booksApiClient from "@workspace/api-client/catalog/books";

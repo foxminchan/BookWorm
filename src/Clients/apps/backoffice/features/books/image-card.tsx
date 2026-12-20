@@ -115,9 +115,9 @@ export function ImageCard({
         <div
           {...getRootProps()}
           className={cn(
-            "border-border rounded-lg border-2 border-dashed p-8 transition-colors",
+            "rounded-lg border-2 border-dashed border-border p-8 transition-colors",
             isDragActive && "border-primary bg-primary/5",
-            !imagePreview && "hover:border-primary/60 cursor-pointer",
+            !imagePreview && "cursor-pointer hover:border-primary/60",
           )}
         >
           <input {...getInputProps()} aria-label={inputAriaLabel} />
@@ -171,15 +171,15 @@ export function ImageCard({
             <div className="flex flex-col items-center justify-center gap-2 text-center">
               {isCompressing ? (
                 <>
-                  <Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
-                  <p className="text-muted-foreground text-sm">
+                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                  <p className="text-sm text-muted-foreground">
                     Optimizing image...
                   </p>
                 </>
               ) : (
                 <>
                   <Upload
-                    className="text-muted-foreground h-8 w-8"
+                    className="h-8 w-8 text-muted-foreground"
                     aria-hidden="true"
                   />
                   <p className="text-sm font-medium">
@@ -187,7 +187,7 @@ export function ImageCard({
                       ? "Drop the cover image here"
                       : "Drag & drop a cover image, or click to select"}
                   </p>
-                  <p className="text-muted-foreground text-xs">
+                  <p className="text-xs text-muted-foreground">
                     PNG, JPG, or WebP up to 5 MB (auto-optimized)
                   </p>
                 </>

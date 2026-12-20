@@ -9,7 +9,7 @@ export default function HeroSection({ title, description }: HeroSectionProps) {
       <h1 className="mx-auto mb-8 max-w-5xl font-serif text-6xl font-light tracking-tight text-balance md:text-7xl">
         {title}
       </h1>
-      <p className="text-muted-foreground mx-auto max-w-2xl text-lg text-pretty md:text-xl">
+      <p className="mx-auto max-w-2xl text-lg text-pretty text-muted-foreground md:text-xl">
         {description}
       </p>
     </section>

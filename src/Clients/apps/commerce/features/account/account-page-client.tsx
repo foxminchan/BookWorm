@@ -46,7 +46,7 @@ export default function AccountPageClient() {
         <h1 className="mb-3 font-serif text-5xl font-light text-balance md:text-6xl">
           Your Account
         </h1>
-        <p className="text-muted-foreground max-w-2xl text-lg leading-relaxed">
+        <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Manage your profile information, delivery address, and view your order
           history
         </p>

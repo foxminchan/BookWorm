@@ -1,4 +1,4 @@
-import { HttpResponse, http, passthrough } from "msw";
+import { http, HttpResponse, passthrough } from "msw";
 import * as v from "valibot";
 
 import { API_ENDPOINTS } from "@workspace/api-client/endpoints";

@@ -20,7 +20,7 @@ export function ReviewsListing() {
       description="Moderate customer reviews for your books"
       breadcrumbs={breadcrumbs}
     >
-      <div className="border-border bg-card rounded-lg border p-6">
+      <div className="rounded-lg border border-border bg-card p-6">
         <BookSelector
           onBookSelect={setSelectedBookId}
           selectedBookId={selectedBookId}
@@ -30,7 +30,7 @@ export function ReviewsListing() {
       {selectedBookId ? (
         <ReviewsTable bookId={selectedBookId} />
       ) : (
-        <div className="border-border bg-muted/50 flex items-center justify-center rounded-lg border border-dashed p-12 text-center">
+        <div className="flex items-center justify-center rounded-lg border border-dashed border-border bg-muted/50 p-12 text-center">
           <p className="text-muted-foreground">
             Select a book above to view and manage its reviews
           </p>

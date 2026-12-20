@@ -36,6 +36,7 @@ BookWorm organizes its documentation into four Diátaxis quadrants so every page
   - [[doc|development/005-testing]] — Run TUnit, ArchUnit, Pact consumer and provider checks, and EventCatalog lint.
   - [[doc|development/006-pull-request-process]] — Conventional Commit titles, PR checklist, CI workflows, and maintainer review.
   - [[doc|development/007-troubleshoot-local-dev]] — Fix common Docker, Aspire, Entra ID, Kafka, Qdrant, Redis, and Bun errors.
+  - [[doc|development/010-centralized-avro-contracts-workflow]] — Author canonical Avro contracts, sync `.avsc` schemas, and test across layers.
 - **Frontend:**
   - [[doc|frontend/009-add-customer-page]] — Add routes across Storefront and Commerce microfrontends.
   - [[doc|frontend/004-testing-and-quality-gates]] — Run Turborepo boundary, type, lint, Vitest, and Playwright BDD suites.
@@ -45,12 +46,20 @@ BookWorm organizes its documentation into four Diátaxis quadrants so every page
   - [[doc|operational/002-observability-and-diagnostics]] — Inspect Aspire Dashboard telemetry, Log Analytics KQL queries, and Application Insights.
   - [[doc|operational/003-incident-response-and-runbooks]] — Symptom-first triage for Container Apps, Entra ID RBAC, Finance sagas, vector lag, and AI chat.
   - [[doc|operational/004-security-hardening-checklist]] — Security, network, scale, and operational readiness checklist.
+  - [[doc|operational/005-backup-restore-and-dr]] — PostgreSQL point-in-time restore, Cosmos DB failover, Blob recovery, and vector index rebuild.
+  - [[doc|operational/006-secrets-certificates-and-secops-rotation]] — Managed Identity checks, TLS inspection, and credential rotation.
+  - [[doc|operational/007-scaling-and-cost-guardrails]] — Manual replica overrides, concurrency limits, and non-production pause steps.
+  - [[doc|operational/008-cicd-security-and-automation]] — Pipeline quality gates, SAST, Sonar, and SBOM guardrails.
+  - [[doc|operational/009-schema-registry-governance-and-avro-evolution]] — Avro compatibility checks, subject registration, and schema rollback.
+  - [[doc|operational/010-avro-dlq-inspection-and-safe-replay]] — Inspect binary Confluent Avro dead-letter payloads and replay verified messages safely.
 
 ### Reference
 
 - **Core standards and governance:**
   - [[doc|development/004-engineering-standards]] — C# 15, DDD and VSA, integration events, Protocol Buffers, and frontend rules.
   - [[doc|development/008-testing-matrix]] — Complete backend, frontend, and documentation test inventory and frameworks.
+  - [[doc|development/009-custom-agents]] — Purpose, invocation workflow, and guardrails for dev-time coding subagents.
+  - [[doc|development/011-documentation-guide]] — Content patterns, editing passes, code samples, visuals, and maintenance rules.
   - [[team|architecture-enabling-team]] — Logical ownership roles, repository mappings, and maintainer channels.
   - [[doc|arc42/12-glossary]] — Canonical BookWorm business and architecture vocabulary.
 - **Platform and cloud:**
@@ -58,10 +67,15 @@ BookWorm organizes its documentation into four Diátaxis quadrants so every page
   - [[doc|platform/002-compute-and-container-apps]] — Complete compute inventory that includes Storefront, Commerce, Backoffice, APIs, workers, and Presidio.
   - [[doc|platform/003-data-ai-and-messaging-resources]] — PostgreSQL, Cosmos DB, Redis, Blob Storage, Qdrant, Kafka, Durable Task Scheduler, and Microsoft Foundry.
   - [[doc|platform/004-identity-and-rbac-matrix]] — Microsoft Entra ID app registrations, Entra Agent Identities, and managed-identity RBAC.
+  - [[doc|platform/005-quartz-schema]] — PostgreSQL table definitions, keys, retention limits, and active scheduled jobs for Quartz.NET.
 - **Frontend and APIs:**
   - [[doc|frontend/001-monorepo-architecture]] — Four-tier Turborepo monorepo and 16 `@workspace/*` packages.
   - [[doc|frontend/002-applications-and-routing]] — Storefront, Commerce, and Backoffice route maps and gateway prefixes.
   - [[doc|frontend/003-data-fetching-and-state]] — Typed API clients, TanStack Query factories, ETag concurrency, and AG-UI streams.
+  - [[doc|frontend/010-rendering-and-caching-strategy]] — Server and client render boundaries, stream SSR, and cache invalidation.
+  - [[doc|frontend/011-authentication-and-session-boundaries]] — Identity provider handoff, session cookies, and role-based UI gates.
+  - [[doc|frontend/012-performance-and-observability]] — Core Web Vitals budgets, OpenTelemetry traces, and graceful degradation.
+  - [[doc|frontend/013-go-route-handlers]] — Next.js 16 experimental Go API routes for probes, exports, and telemetry beacons.
   - [[doc|platform/006-api-and-contracts]] — Consolidated HTTP, gRPC, and Kafka contracts across all services.
 
 ### Explanation and architecture
@@ -72,4 +86,11 @@ BookWorm organizes its documentation into four Diátaxis quadrants so every page
 - [[doc|frontend/007-architecture-and-state-design]] — Monorepo tiers, thin routes, feature slices, and cache design.
 - [[doc|frontend/008-accessibility-principles]] — WCAG 2.1 AA strategy and inclusive design practices.
 - [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]] — Single-pass chat routes, safety gates, and dynamic tool selection with `Microsoft-Decision-1`.
+- [[doc|misc/002-ai-agents-architecture-and-maf-foundation]] — Multi-agent architecture and Microsoft Agent Framework foundation.
+- [[doc|misc/003-deterministic-workflows-and-agent-protocols]] — Deterministic agent workflows and MCP/A2A protocols.
+- [[doc|misc/004-ag-ui-and-a2ui-generative-interface]] — Real-time AG-UI streaming and A2UI generative interfaces.
 - [[doc|arc42/09-architecture-decisions]] — Whole-system and system-level architectural decisions.
+
+## Feedback and contributions
+
+Found an inaccuracy or missing step? Use the **Edit this page** link at the bottom of any catalog page to propose a fix, or open an issue in the repository. Follow [[doc|development/011-documentation-guide]] when authoring or updating pages.

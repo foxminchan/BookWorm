@@ -69,8 +69,7 @@ export function createNextImageMock(createElement) {
       const rest = Object.fromEntries(
         Object.entries(rawRest).filter(([key]) => !NEXT_IMAGE_PROPS.has(key)),
       );
-      const resolvedSrc =
-        typeof src === "string" ? src : (src?.src ?? "");
+      const resolvedSrc = typeof src === "string" ? src : (src?.src ?? "");
 
       return createElement("img", {
         src: resolvedSrc,

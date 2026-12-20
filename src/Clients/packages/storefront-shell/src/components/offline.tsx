@@ -7,19 +7,19 @@ import { Button } from "@workspace/ui/components/button";
 
 export function StorefrontOffline() {
   return (
-    <div className="bg-background flex min-h-dvh items-center justify-center px-4">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-4">
       <div className="w-full max-w-2xl space-y-8 text-center">
         <div className="space-y-4">
-          <div className="bg-muted mx-auto flex size-20 items-center justify-center rounded-full">
+          <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-muted">
             <WifiOff
-              className="text-muted-foreground size-10"
+              className="size-10 text-muted-foreground"
               aria-hidden="true"
             />
           </div>
-          <h1 className="text-foreground font-serif text-4xl font-medium text-balance md:text-5xl">
+          <h1 className="font-serif text-4xl font-medium text-balance text-foreground md:text-5xl">
             You&apos;re Offline
           </h1>
-          <p className="text-muted-foreground mx-auto max-w-md text-lg leading-relaxed text-pretty">
+          <p className="mx-auto max-w-md text-lg leading-relaxed text-pretty text-muted-foreground">
             We couldn&apos;t reach BookWorm right now. Check your internet
             connection and try again.
           </p>
@@ -28,7 +28,7 @@ export function StorefrontOffline() {
           <Button
             type="button"
             size="lg"
-            className="shadow-primary/20 gap-2 rounded-full px-8 shadow-lg"
+            className="gap-2 rounded-full px-8 shadow-lg shadow-primary/20"
             onClick={() => window.location.reload()}
           >
             <RefreshCw className="size-5" aria-hidden="true" />

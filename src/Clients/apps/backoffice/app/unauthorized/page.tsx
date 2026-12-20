@@ -17,10 +17,10 @@ export default function UnauthorizedPage() {
   const { logout, isLoggingOut } = useLogout();
 
   return (
-    <div className="bg-background flex h-dvh items-center justify-center p-4">
-      <Card className="border-muted/50 w-full max-w-md shadow-lg" role="alert">
+    <div className="flex h-dvh items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-md border-muted/50 shadow-lg" role="alert">
         <CardHeader className="items-center text-center">
-          <div className="bg-destructive/10 text-destructive mb-2 flex size-12 items-center justify-center rounded-full">
+          <div className="mb-2 flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
             <ShieldAlert className="size-6" />
           </div>
           <CardTitle className="text-xl">Access Denied</CardTitle>

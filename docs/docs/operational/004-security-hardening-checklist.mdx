@@ -35,42 +35,22 @@ az containerapp list --resource-group "<RESOURCE_GROUP>" \
 <Steps>
 <Step title="Lock down network isolation and edge ingress">
 
-Apply network isolation across the environment and edge ingress:
-
-- Attach the Container Apps environment to a dedicated Virtual Network.
-- Enable Private Endpoints on all Azure data and AI services.
-- Restrict **Durable Task Scheduler** access and check that **Quartz Dashboard** remains internal-only.
-- Tighten Blob Storage CORS to the **API Gateway** domain.
-- Bind a WAF and Key Vault TLS certificate.
+Attach the Container Apps environment to a dedicated Virtual Network and enable Private Endpoints on all Azure data and AI services. Restrict **Durable Task Scheduler** access and check that **Quartz Dashboard** remains internal-only. Tighten Blob Storage CORS to the **API Gateway** domain, and bind a WAF and Key Vault TLS certificate.
 
 </Step>
 <Step title="Calibrate compute size, probes, and AI quotas">
 
-Update compute limits, health probes, and quotas for production load:
-
-- Configure `maxReplicas` and scale rules across all 16 application Container Apps.
-- Check production liveness and readiness probes.
-- Set Production Cosmos DB autoscale RU/s.
-- Raise Microsoft Foundry RPM and TPM quotas above starter baselines.
+Configure `maxReplicas` and scale rules across all 16 application Container Apps, and check production liveness and readiness probes. Set Production Cosmos DB autoscale RU/s. Raise Microsoft Foundry RPM and TPM quotas above starter baselines.
 
 </Step>
 <Step title="Check backups, restores, and disaster recovery">
 
-Run recovery drills across all stateful stores:
-
-- Run a PostgreSQL point-in-time restore drill.
-- Check Cosmos DB continuous backup and multi-region failover.
-- Test a full **Qdrant Cloud** vector re-index through **Catalog Ingestion**.
-- Check **Message Broker** retention and Blob Storage soft-delete.
+Run a PostgreSQL point-in-time restore drill, and check Cosmos DB continuous backup and multi-region failover. Test a full **Qdrant Cloud** vector re-index through **Catalog Ingestion**. Check **Message Broker** retention and Blob Storage soft-delete.
 
 </Step>
 <Step title="Set up secret rotation, alerts, and SLOs">
 
-Finalize secrets management, alert rules, and SLO documentation:
-
-- Store external partner credentials and session secrets in Azure Key Vault with rotation schedules.
-- Configure Azure Monitor alert rules for `5xx`, saturation, limits, and dead-letter queues.
-- Publish service-level objectives.
+Store external partner credentials and session secrets in Azure Key Vault with rotation schedules. Configure Azure Monitor alert rules for `5xx`, saturation, limits, and dead-letter queues, and publish service-level objectives.
 
 </Step>
 </Steps>

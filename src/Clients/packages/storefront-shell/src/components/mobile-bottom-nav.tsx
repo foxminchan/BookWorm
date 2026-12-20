@@ -54,7 +54,7 @@ function NavLinkItem({ item, active, badgeCount, onClick }: NavLinkItemProps) {
       onClick={onClick}
       className={`relative flex h-full flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors ${
         active
-          ? "text-primary border-primary border-t-2"
+          ? "border-t-2 border-primary text-primary"
           : "text-muted-foreground hover:text-foreground"
       }`}
       aria-current={active ? "page" : undefined}
@@ -102,7 +102,7 @@ export function MobileBottomNav() {
   return (
     <>
       <nav
-        className="bg-background fixed right-0 bottom-0 left-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed right-0 bottom-0 left-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-center justify-around border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Mobile main navigation"
       >
         {navigationItems.map((item) => (
@@ -117,7 +117,7 @@ export function MobileBottomNav() {
         <Button
           variant="ghost"
           onClick={() => setIsMenuOpen((prev) => !prev)}
-          className="text-muted-foreground hover:text-foreground flex h-full flex-1 flex-col items-center justify-center gap-1 p-0 text-xs"
+          className="flex h-full flex-1 flex-col items-center justify-center gap-1 p-0 text-xs text-muted-foreground hover:text-foreground"
           aria-label={
             isMenuOpen ? "Close additional menu" : "Open additional menu"
           }
@@ -137,7 +137,7 @@ export function MobileBottomNav() {
             aria-hidden="true"
           />
           <nav
-            className="bg-background fixed right-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 z-40 border-t md:hidden"
+            className="fixed right-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 z-40 border-t bg-background md:hidden"
             aria-label="Additional navigation menu"
           >
             <div className="flex flex-col gap-2 p-3 text-sm" role="menu">
@@ -145,7 +145,7 @@ export function MobileBottomNav() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="hover:bg-secondary rounded px-3 py-2 transition-colors"
+                  className="rounded px-3 py-2 transition-colors hover:bg-secondary"
                   onClick={closeMenu}
                   role="menuitem"
                 >

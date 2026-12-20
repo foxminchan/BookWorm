@@ -10,10 +10,10 @@ export default function ProfileSection({
   buyer,
 }: Readonly<ProfileSectionProps>) {
   return (
-    <div className="border-border/40 rounded-lg border p-6">
+    <div className="rounded-lg border border-border/40 p-6">
       <div className="mb-6 flex items-center gap-4">
-        <div className="bg-primary/10 flex size-16 items-center justify-center rounded-full">
-          <User className="text-primary size-8" />
+        <div className="flex size-16 items-center justify-center rounded-full bg-primary/10">
+          <User className="size-8 text-primary" />
         </div>
         <div>
           <h3 className="font-serif text-xl font-semibold">

@@ -21,13 +21,13 @@ export function StorefrontErrorBoundary({
   }, [error, logPrefix]);
 
   return (
-    <div className="bg-background flex min-h-dvh items-center justify-center px-4">
+    <div className="flex min-h-dvh items-center justify-center bg-background px-4">
       <div className="w-full max-w-2xl space-y-8 text-center">
         <div className="space-y-4">
-          <h1 className="text-foreground font-serif text-4xl font-medium text-balance md:text-5xl">
+          <h1 className="font-serif text-4xl font-medium text-balance text-foreground md:text-5xl">
             Something Went Wrong
           </h1>
-          <p className="text-muted-foreground mx-auto max-w-md text-lg leading-relaxed text-pretty">
+          <p className="mx-auto max-w-md text-lg leading-relaxed text-pretty text-muted-foreground">
             An unexpected error occurred while loading this page. Please try
             again or return home.
           </p>
@@ -37,7 +37,7 @@ export function StorefrontErrorBoundary({
             type="button"
             size="lg"
             onClick={reset}
-            className="shadow-primary/20 gap-2 rounded-full px-8 shadow-lg"
+            className="gap-2 rounded-full px-8 shadow-lg shadow-primary/20"
           >
             <RotateCcw className="size-5" />
             Try Again

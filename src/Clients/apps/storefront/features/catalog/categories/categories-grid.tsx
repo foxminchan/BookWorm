@@ -20,7 +20,7 @@ export default function CategoriesGrid({
 }: Readonly<CategoriesGridProps>) {
   if (isLoading) {
     return (
-      <div className="bg-border/40 border-border/40 grid grid-cols-1 gap-px border md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-px border border-border/40 bg-border/40 md:grid-cols-2">
         {Array.from({ length: 8 }, () => crypto.randomUUID()).map((id) => (
           <CategoryCardSkeleton key={id} />
         ))}
@@ -29,7 +29,7 @@ export default function CategoriesGrid({
   }
 
   return (
-    <div className="bg-border/40 border-border/40 grid grid-cols-1 gap-px border md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-px border border-border/40 bg-border/40 md:grid-cols-2">
       {categories.map((category) => (
         <CategoryCard
           key={category.id}

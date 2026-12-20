@@ -13,11 +13,11 @@ const INFO_SECTIONS = [
 
 export default function PublishersInfoSection() {
   return (
-    <div className="border-border/40 grid grid-cols-1 gap-12 border-t pt-16 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-12 border-t border-border/40 pt-16 md:grid-cols-2">
       {INFO_SECTIONS.map((section) => (
         <div key={section.title}>
           <h3 className="mb-4 font-serif text-2xl">{section.title}</h3>
-          <p className="text-muted-foreground leading-relaxed">
+          <p className="leading-relaxed text-muted-foreground">
             {section.description}
           </p>
         </div>

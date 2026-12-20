@@ -42,13 +42,13 @@ export default function OrdersHeader({
           }
           nativeButton={false}
           variant="ghost"
-          className="text-muted-foreground hover:text-foreground mb-6 -ml-2 gap-2"
+          className="mb-6 -ml-2 gap-2 text-muted-foreground hover:text-foreground"
         />
         <div className="space-y-2">
           <h1 className="font-serif text-5xl font-medium text-balance">
             Order History
           </h1>
-          <p className="text-muted-foreground text-lg">
+          <p className="text-lg text-muted-foreground">
             Track and manage all your purchases
           </p>
         </div>
@@ -57,7 +57,7 @@ export default function OrdersHeader({
       <div className="w-full md:w-56">
         <Label
           htmlFor="order-status-filter"
-          className="text-muted-foreground mb-3 block text-xs font-semibold tracking-widest uppercase"
+          className="mb-3 block text-xs font-semibold tracking-widest text-muted-foreground uppercase"
         >
           Filter Orders
         </Label>
@@ -69,7 +69,7 @@ export default function OrdersHeader({
         >
           <SelectTrigger
             id="order-status-filter"
-            className="hover:border-primary/50 border-2 transition-colors"
+            className="border-2 transition-colors hover:border-primary/50"
           >
             <SelectValue placeholder="Select status" />
           </SelectTrigger>

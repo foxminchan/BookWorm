@@ -43,13 +43,13 @@ function RatingCell({ row }: Readonly<FeedbackCellContext>) {
 function CommentCell({ row }: Readonly<FeedbackCellContext>) {
   const comment = row.getValue<string>("comment");
   if (!comment) {
-    return <div className="text-muted-foreground text-sm">No comment</div>;
+    return <div className="text-sm text-muted-foreground">No comment</div>;
   }
   return (
     <Tooltip>
       <TooltipTrigger
         render={
-          <div className="text-muted-foreground max-w-xs cursor-help truncate text-sm">
+          <div className="max-w-xs cursor-help truncate text-sm text-muted-foreground">
             {comment}
           </div>
         }

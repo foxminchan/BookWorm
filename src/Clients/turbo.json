@@ -10,6 +10,12 @@
     "NEXT_PUBLIC_MAX_RETRIES",
     "NEXT_PUBLIC_APP_URL"
   ],
+  "globalPassThroughEnv": [
+    "BACKEND_COVERAGE_DIR",
+    "ALLURE_REPORT_NAME",
+    "ALLURE_REPORT_SCOPE",
+    "ALLURE_HISTORY_PATH"
+  ],
   "boundaries": {
     "tags": {
       "config": {

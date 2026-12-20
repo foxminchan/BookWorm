@@ -20,7 +20,7 @@ export function EmptyState({
 }: Readonly<EmptyStateProps>) {
   return (
     <output className="block space-y-6 py-24 text-center" aria-live="polite">
-      <div className="bg-secondary text-muted-foreground mx-auto flex size-20 items-center justify-center rounded-full">
+      <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-secondary text-muted-foreground">
         <Icon className="size-10" />
       </div>
       <h2 className="font-serif text-2xl font-medium">{title}</h2>

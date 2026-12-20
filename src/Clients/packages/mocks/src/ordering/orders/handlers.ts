@@ -1,4 +1,4 @@
-import { HttpResponse, http } from "msw";
+import { http, HttpResponse } from "msw";
 
 import { API_ENDPOINTS } from "@workspace/api-client/endpoints";
 import { HttpHeaders } from "@workspace/api-client/headers";
@@ -9,7 +9,7 @@ import type {
 } from "@workspace/types/ordering/orders";
 import { buildPaginationLinks } from "@workspace/utils/link";
 
-import { MOCK_USER_ID, basketStore } from "../../basket/data";
+import { basketStore, MOCK_USER_ID } from "../../basket/data";
 import {
   createCorsHeaders,
   createPreflightResponse,

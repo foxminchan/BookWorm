@@ -13,13 +13,13 @@ export default function MissionSection() {
               <h2 className="mb-6 font-serif text-4xl leading-tight font-medium md:text-5xl">
                 Curated for Readers, by Readers
               </h2>
-              <p className="text-muted-foreground mb-4 text-lg leading-relaxed">
+              <p className="mb-4 text-lg leading-relaxed text-muted-foreground">
                 BookWorm started with a vision: to create a haven where book
                 lovers can explore a thoughtfully curated collection of titles
                 across every genre. We handpick every book on our shelves,
                 ensuring that quality and discovery go hand in hand.
               </p>
-              <p className="text-muted-foreground text-lg leading-relaxed">
+              <p className="text-lg leading-relaxed text-muted-foreground">
                 From debut authors to literary classics, from practical guides
                 to immersive fiction—we celebrate the diverse world of books and
                 the transformative power of reading.

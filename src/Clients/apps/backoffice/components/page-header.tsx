@@ -53,9 +53,9 @@ export function PageHeader({
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-foreground text-3xl font-bold">{title}</h1>
+          <h1 className="text-3xl font-bold text-foreground">{title}</h1>
           {description && (
-            <p className="text-muted-foreground mt-1">{description}</p>
+            <p className="mt-1 text-muted-foreground">{description}</p>
           )}
         </div>
         {action && <div>{action}</div>}

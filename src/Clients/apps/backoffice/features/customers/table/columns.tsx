@@ -20,7 +20,7 @@ function NameCell({ row }: Readonly<BuyerCellContext>) {
 
 function AddressCell({ row }: Readonly<BuyerCellContext>) {
   return (
-    <div className="text-muted-foreground text-sm">
+    <div className="text-sm text-muted-foreground">
       {row.getValue<string>("address") || "N/A"}
     </div>
   );

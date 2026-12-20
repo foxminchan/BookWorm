@@ -1,7 +1,7 @@
 import {
   type DefaultOptions,
-  QueryClient,
   defaultShouldDehydrateQuery,
+  QueryClient,
 } from "@tanstack/react-query";
 
 const isServerEnvironment = () => typeof window === "undefined";

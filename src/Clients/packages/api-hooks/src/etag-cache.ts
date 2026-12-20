@@ -1,7 +1,7 @@
 import {
+  hashKey,
   type QueryClient,
   type QueryKey,
-  hashKey,
 } from "@tanstack/react-query";
 
 import {

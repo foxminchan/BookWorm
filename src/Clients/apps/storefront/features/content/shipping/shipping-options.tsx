@@ -48,16 +48,16 @@ export default function ShippingOptions() {
           return (
             <Card
               key={option.title}
-              className="bg-secondary border-none transition-all hover:shadow-lg"
+              className="border-none bg-secondary transition-all hover:shadow-lg"
             >
               <CardContent className="space-y-4 pt-8 text-center">
-                <Icon className="text-primary mx-auto size-12" />
+                <Icon className="mx-auto size-12 text-primary" />
                 <h3 className="font-serif text-lg font-medium">
                   {option.title}
                 </h3>
                 <div className="space-y-2">
-                  <p className="text-muted-foreground text-sm">{option.time}</p>
-                  <p className="text-primary font-medium">{option.price}</p>
+                  <p className="text-sm text-muted-foreground">{option.time}</p>
+                  <p className="font-medium text-primary">{option.price}</p>
                 </div>
               </CardContent>
             </Card>

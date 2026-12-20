@@ -14,7 +14,7 @@ export default function HeroSection() {
       >
         Great stories await your next chapter.
       </h1>
-      <p className="text-muted-foreground mx-auto mb-12 max-w-2xl text-lg md:text-xl">
+      <p className="mx-auto mb-12 max-w-2xl text-lg text-muted-foreground md:text-xl">
         Discover a curated collection of literature, design, and inspiration for
         the modern intellect.
       </p>

@@ -77,17 +77,17 @@ export function useBasketConfirmation() {
 
         <div className="space-y-2 py-4">
           {confirmation.bookTitle && (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-muted-foreground">
               <span className="font-medium">Book:</span>{" "}
               {confirmation.bookTitle}
             </p>
           )}
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             <span className="font-medium">Quantity:</span>{" "}
             {confirmation.quantity}
           </p>
           {confirmation.price != null && confirmation.price > 0 && (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-muted-foreground">
               <span className="font-medium">Price:</span>{" "}
               {formatPrice(confirmation.price * confirmation.quantity)}
             </p>

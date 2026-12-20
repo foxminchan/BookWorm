@@ -6,7 +6,7 @@ import type {
 } from "@workspace/types/rating";
 import type { PagedResult } from "@workspace/types/shared";
 
-import { HttpHeaders, getHeaderValue } from "../client";
+import { getHeaderValue, HttpHeaders } from "../client";
 import {
   createFeedbackEndpoint,
   deleteFeedbackEndpoint,

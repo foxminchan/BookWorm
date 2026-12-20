@@ -1,0 +1,6 @@
+[fmt]
+useTabs = true
+singleQuote = false
+trailingComma = "es5"
+printWidth = 100
+ignorePatterns = [".eventcatalog-core/", ".eventcatalog/", "dist/", "build/", ".astro/", "bun.lock"]

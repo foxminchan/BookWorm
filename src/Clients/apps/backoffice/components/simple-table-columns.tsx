@@ -39,7 +39,7 @@ function NumberHeader() {
 function NumberCell({
   row,
 }: Readonly<CellContext<typeof backofficeTableFeatures, BaseItem, unknown>>) {
-  return <div className="text-muted-foreground w-1">{row.index + 1}</div>;
+  return <div className="w-1 text-muted-foreground">{row.index + 1}</div>;
 }
 
 function NameCell(

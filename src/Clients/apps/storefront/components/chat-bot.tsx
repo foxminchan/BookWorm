@@ -98,10 +98,10 @@ const UnavailableChatUI = ({
         onClick={onClose}
         aria-label="Close chat dialog"
       />
-      <Card className="border-secondary/30 animate-in fade-in slide-in-from-bottom-4 relative z-10 flex h-150 w-96 flex-col overflow-hidden rounded-2xl shadow-2xl duration-200 motion-reduce:animate-none sm:w-105">
-        <CardHeader className="bg-primary text-primary-foreground border-primary-foreground/10 flex flex-row items-center justify-between gap-3 border-b p-6">
+      <Card className="relative z-10 flex h-150 w-96 animate-in flex-col overflow-hidden rounded-2xl border-secondary/30 shadow-2xl duration-200 fade-in slide-in-from-bottom-4 motion-reduce:animate-none sm:w-105">
+        <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-primary-foreground/10 bg-primary p-6 text-primary-foreground">
           <div className="flex items-center gap-3">
-            <div className="bg-primary-foreground/20 flex size-10 items-center justify-center rounded-full">
+            <div className="flex size-10 items-center justify-center rounded-full bg-primary-foreground/20">
               <MessageCircle className="size-5" />
             </div>
             <div>
@@ -115,7 +115,7 @@ const UnavailableChatUI = ({
             variant="ghost"
             size="icon"
             onClick={onClose}
-            className="hover:bg-primary-foreground/20 size-8 rounded-full"
+            className="size-8 rounded-full hover:bg-primary-foreground/20"
             aria-label="Close dialog"
           >
             <X className="size-5" />
@@ -134,7 +134,7 @@ const UnavailableChatUI = ({
             <h3 className="mb-2 text-lg font-semibold text-balance">
               {heading}
             </h3>
-            <p className="text-muted-foreground text-sm text-pretty">
+            <p className="text-sm text-pretty text-muted-foreground">
               {description}
             </p>
             {isUnauthenticated && !isFeatureDisabled && (

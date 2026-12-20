@@ -97,7 +97,7 @@ export function OrderEventHistory({ orderId }: OrderEventHistoryProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         {summary && (
-          <div className="bg-muted/40 flex flex-wrap items-center justify-between gap-3 rounded-md border p-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-muted/40 p-3">
             <div className="flex items-center gap-2 text-sm">
               <span className="text-muted-foreground">
                 {selectedVersion !== undefined
@@ -138,7 +138,7 @@ export function OrderEventHistory({ orderId }: OrderEventHistoryProps) {
                   )}
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-muted-foreground text-xs">
+                  <span className="text-xs text-muted-foreground">
                     {format(new Date(item.timestamp), "MMM dd, yyyy HH:mm:ss")}
                   </span>
                   <Button

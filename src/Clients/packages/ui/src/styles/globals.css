@@ -133,7 +133,7 @@
 
   /* Enhanced focus visibility for keyboard navigation */
   *:focus-visible {
-    @apply outline-ring outline-2 outline-offset-2;
+    @apply outline-2 outline-offset-2 outline-ring;
   }
 
   /* Ensure focus is visible on interactive elements */
@@ -144,6 +144,6 @@
   textarea:focus-visible,
   [role="button"]:focus-visible,
   [tabindex]:not([tabindex="-1"]):focus-visible {
-    @apply outline-ring outline-2 outline-offset-2;
+    @apply outline-2 outline-offset-2 outline-ring;
   }
 }

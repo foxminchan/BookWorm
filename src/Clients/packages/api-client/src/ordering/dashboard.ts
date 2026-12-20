@@ -1,6 +1,6 @@
 import type { Dashboard } from "@workspace/types/ordering/dashboard";
 
-import { HttpHeaders, apiClient } from "../client";
+import { apiClient, HttpHeaders } from "../client";
 import apiConfig from "../config";
 import { API_ENDPOINTS } from "../endpoints";
 

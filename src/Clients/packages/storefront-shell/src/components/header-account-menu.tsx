@@ -58,7 +58,7 @@ export function HeaderAccountMenu({ isAccountActive }: HeaderAccountMenuProps) {
 
       {isOpen && (
         <div
-          className="bg-background border-foreground/10 animate-in fade-in slide-in-from-top-2 absolute right-0 mt-2 w-40 rounded-lg border py-2 text-sm shadow-lg duration-200 md:w-48"
+          className="absolute right-0 mt-2 w-40 animate-in rounded-lg border border-foreground/10 bg-background py-2 text-sm shadow-lg duration-200 fade-in slide-in-from-top-2 md:w-48"
           role="menu"
           aria-label="Account menu"
         >
@@ -68,7 +68,7 @@ export function HeaderAccountMenu({ isAccountActive }: HeaderAccountMenuProps) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="hover:bg-secondary block px-4 py-2 transition-colors"
+                  className="block px-4 py-2 transition-colors hover:bg-secondary"
                   role="menuitem"
                 >
                   {item.label}
@@ -77,7 +77,7 @@ export function HeaderAccountMenu({ isAccountActive }: HeaderAccountMenuProps) {
               <Button
                 variant="ghost"
                 onClick={handleLogout}
-                className="text-primary h-auto w-full justify-start px-4 py-2 font-normal"
+                className="h-auto w-full justify-start px-4 py-2 font-normal text-primary"
                 role="menuitem"
               >
                 Logout
@@ -88,7 +88,7 @@ export function HeaderAccountMenu({ isAccountActive }: HeaderAccountMenuProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                className="hover:bg-secondary block px-4 py-2 transition-colors"
+                className="block px-4 py-2 transition-colors hover:bg-secondary"
                 role="menuitem"
               >
                 {item.label}

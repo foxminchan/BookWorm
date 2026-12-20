@@ -1,10 +1,10 @@
-import { type ReactElement, createElement } from "react";
+import { createElement, type ReactElement } from "react";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  render,
   type RenderOptions,
   type RenderResult,
-  render,
 } from "@testing-library/react";
 import { Provider as JotaiProvider } from "jotai";
 import { queryClientAtom } from "jotai-tanstack-query";

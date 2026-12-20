@@ -1,6 +1,6 @@
 import {
-  type FormStore,
   Field as FormischField,
+  type FormStore,
   setInput,
 } from "@formisch/react";
 
@@ -175,7 +175,7 @@ export function ClassificationCard({
                           />
                           <Label
                             htmlFor={`author-${author.id}`}
-                            className="text-foreground cursor-pointer text-sm font-normal"
+                            className="cursor-pointer text-sm font-normal text-foreground"
                           >
                             {author.name}
                           </Label>

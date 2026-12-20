@@ -22,7 +22,7 @@ export default function AiRecommendationsSection({
     >
       <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
         <div className="space-y-6">
-          <div className="bg-primary/10 text-primary inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-bold tracking-widest uppercase">
+          <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold tracking-widest text-primary uppercase">
             <BookOpen className="size-3" />
             Personalized Discovery
           </div>
@@ -32,13 +32,13 @@ export default function AiRecommendationsSection({
           >
             Your Next Favorite Book is a Conversation Away.
           </h2>
-          <p className="text-muted-foreground text-lg text-pretty">
+          <p className="text-lg text-pretty text-muted-foreground">
             Not sure what to read next? Our AI literary assistant has read
             thousands of titles to help you find the perfect match for your
             current mood and interests.
           </p>
-          <blockquote className="bg-secondary/50 border-primary/20 relative rounded-2xl border p-6 italic">
-            <Quote className="text-primary/20 absolute -top-3 -left-3 size-8" />
+          <blockquote className="relative rounded-2xl border border-primary/20 bg-secondary/50 p-6 italic">
+            <Quote className="absolute -top-3 -left-3 size-8 text-primary/20" />
             <p className="text-muted-foreground">
               "I was looking for something like 'The Art of Simplicity' but with
               a more historical focus, and the BookWorm Assistant found exactly
@@ -52,7 +52,7 @@ export default function AiRecommendationsSection({
             <Button
               type="button"
               variant="outline"
-              className="border-primary/20 hover:bg-primary/5 rounded-full bg-transparent px-8"
+              className="rounded-full border-primary/20 bg-transparent px-8 hover:bg-primary/5"
               onClick={() => chatBotRef.current?.openChat()}
               aria-label="Try AI book recommendations"
             >
@@ -70,7 +70,7 @@ export default function AiRecommendationsSection({
           />
           <figcaption className="absolute inset-0 flex flex-col justify-end bg-linear-to-t from-black/60 via-black/0 to-transparent p-8">
             <div className="flex items-center gap-4 text-white">
-              <div className="bg-primary flex size-12 items-center justify-center rounded-full shadow-lg">
+              <div className="flex size-12 items-center justify-center rounded-full bg-primary shadow-lg">
                 <MessageSquare className="size-6" />
               </div>
               <div>

@@ -34,7 +34,7 @@ export default function BasketHeader({
           {hasChanges && (
             <Button
               variant="outline"
-              className="border-primary text-primary hover:bg-primary/5 animate-in fade-in slide-in-from-right-4 gap-2 rounded-full bg-transparent text-sm duration-300 md:text-base"
+              className="animate-in gap-2 rounded-full border-primary bg-transparent text-sm text-primary duration-300 fade-in slide-in-from-right-4 hover:bg-primary/5 md:text-base"
               onClick={onSaveChanges}
             >
               <Check className="size-4" />{" "}
@@ -48,7 +48,7 @@ export default function BasketHeader({
                 render={
                   <Button
                     variant="ghost"
-                    className="text-muted-foreground hover:text-destructive gap-2 text-sm md:text-base"
+                    className="gap-2 text-sm text-muted-foreground hover:text-destructive md:text-base"
                   >
                     <Trash2 className="size-4" />{" "}
                     <span className="hidden sm:inline">Clear Basket</span>

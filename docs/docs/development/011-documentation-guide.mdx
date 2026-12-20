@@ -1,0 +1,100 @@
+---
+title: Documentation Style and Maintenance Guide
+summary: Standards, content patterns, editing passes, code sample rules, visual guidelines, and maintenance workflows for BookWorm documentation.
+owners:
+  - architecture-enabling-team
+badges:
+  - content: Standards
+    backgroundColor: blue
+    textColor: blue
+---
+
+Use this guide when authoring, reviewing, or refactoring BookWorm documentation. It adapts engineering technical writing practices and EventCatalog conventions into concrete rules so every page is accurate, skimmable, and maintainable.
+
+<Admonition type="info" title="Looking for code or API standards?">
+	This page governs documentation authoring and maintenance. For C#, API, contract, and frontend
+	coding rules, read [[doc|development/004-engineering-standards]].
+</Admonition>
+
+## Audience and content types
+
+Every document should serve a clear audience and follow one primary Diátaxis content type. Mixing tutorials, deep conceptual theory, and reference tables on the same page makes each harder to use.
+
+| Persona             | Primary Goal                                               | Preferred Content Type                                                   |
+| :------------------ | :--------------------------------------------------------- | :----------------------------------------------------------------------- |
+| **Local developer** | Run BookWorm locally and check core endpoints quickly      | Tutorial ([[doc\|development/000-local-quickstart]])                     |
+| **Contributor**     | Implement a scoped change, run checks, and open a PR       | How-to guide ([[doc\|development/003-development-workflow]])             |
+| **Architect**       | Understand bounded contexts, trade-offs, and contracts     | Explanation & Reference ([[doc\|arc42/00-c4-overview]])                  |
+| **Operator or SRE** | Triage incidents, deploy, rotate secrets, and restore data | How-to runbook ([[doc\|operational/003-incident-response-and-runbooks]]) |
+| **AI coding agent** | Discover owners, invariants, and schemas reliably          | Structured Reference & Resource Metadata                                 |
+
+### Content type expectations
+
+- **Tutorials:** Guide a newcomer from zero to a working result with minimal choices and a clear verification step.
+- **How-to guides:** Solve a specific task with prerequisites, numbered steps, expected outcomes, and next steps.
+- **Reference:** Provide scannable, complete tables, schemas, and contract indexes without lengthy narrative.
+- **Explanation:** Clarify architectural context, design trade-offs, and alternatives considered.
+- **Troubleshooting:** Organize by symptom, likely cause, and exact fix in descending order of frequency.
+
+## Drafting for skimming
+
+Readers arrive looking for an answer and skim before reading in full. Structure every page so the key takeaway is obvious in seconds:
+
+- **Lead with the goal:** State who the document is for and what it helps them achieve in the opening paragraph.
+- **Provide escape hatches:** Readers sometimes land on the wrong page (for example, local troubleshooting vs. production runbooks). Add a short link at the top to direct them.
+- **Use unique, descriptive headings:** Make headings scannable and specific. Start procedural headings with verbs.
+- **Break up walls of text:** Keep paragraphs short (2–4 sentences) and use tables, bulleted lists, and `<Steps>` for sequential actions. Never nest Markdown lists inside `<Step>` blocks, because EventCatalog splits step numbers on `<li>` tags.
+- **Use callouts intentionally:**
+  - `warning` / `danger`: Irreversible actions, security risks, or data loss.
+  - `caution`: Actions with non-obvious side effects.
+  - `info` / `tip`: Helpful context, prerequisites, or shortcuts.
+
+## Multi-pass editing checklist
+
+Before marking a documentation PR ready for review, edit your draft in four focused passes:
+
+1. **Technical accuracy:** Test every command, check every route, topic, and contract name against the implementation, and check that prerequisites are complete.
+2. **Completeness:** Check that the page lists prerequisites, all required steps, expected results, and next steps.
+3. **Structure and navigation:** Check that headings follow a logical order, content matches its Diátaxis type, and cross-links use `[[type|id]]` syntax instead of dead URLs.
+4. **Clarity and brevity:** Remove filler words, undefined acronyms, internal class or file-path noise, and idioms or slang that hinder clarity.
+
+## Code samples and commands
+
+Code samples and CLI snippets are often the first thing readers copy. Follow these five principles:
+
+- **Explained:** Briefly state _why_ you run a command or snippet and what output to expect.
+- **Concise:** Show the minimal working example needed for the task.
+- **Clear:** Follow the target language's formatting conventions (`bun fmt`, `dotnet`, PowerShell, or Bash).
+- **Usable and extensible:** Mark values readers must replace consistently using `<PLACEHOLDER>` syntax (for example, `<RESOURCE_GROUP>`).
+- **Trustworthy:** Never include unverified commands or invented SDK wrappers. Test commands locally before publishing.
+
+## Visual content
+
+Visuals should accelerate comprehension without excluding readers or slowing down page loads:
+
+- **Comprehension:** Introduce every visual in the surrounding prose so readers know what to look for, and add a clear caption.
+- **Accessibility:** Provide descriptive alt text on images, never rely on color alone to convey meaning, and never substitute a screenshot for copy-pastable commands or text.
+- **Performance and maintainability:** Keep screenshots clutter-free and sized appropriately. Use external architecture models (`<LikeC4View />`) or external diagram files (`<MermaidFileLoader />`) rather than inline diagram markup.
+
+## AI-ready documentation
+
+BookWorm publishes `llms.txt` and relies on structured metadata for both human readers and AI coding agents:
+
+- Use semantic headings (`##`, `###`) in strict hierarchy without skipping levels.
+- Keep frontmatter complete (`title`, `summary`, `owners`, and `badges` where applicable).
+- Escape pipes (`\|`) inside Markdown table cells when using inline references (`[[service\|catalog-api]]`).
+- Treat AI-generated documentation drafts as raw first drafts: apply human-in-the-loop review for domain accuracy, hallucinations, and privacy before committing.
+
+## Publishing, feedback, and maintenance
+
+- **Ship docs with code:** Update affected documentation in the same pull request as code, contract, or infrastructure changes.
+- **Assign owners:** Every custom doc and catalog resource must specify a valid team owner in `owners:`.
+- **Automate checks:** Run `bun run check`, `bun run fitness` (when contracts or ownership change), and `bun run build` from the docs workspace before merging.
+- **Triage feedback:** Evaluate doc issues using three questions: _Is it valid for docs (or a product bug)? Can it be fixed? How high is the user impact?_
+- **Deprecate cleanly:** When retiring a guide or feature, mark deprecation clearly with a callout and point readers to the replacement rather than leaving stale instructions.
+
+## Related documentation
+
+- [[doc|development/006-pull-request-process]] — Checklist for opening and reviewing pull requests.
+- [[doc|development/004-engineering-standards]] — Backend, contract, and frontend engineering standards.
+- [[doc|development/009-custom-agents]] — Using `docs-auditor` and other dev-time subagents to prevent drift.

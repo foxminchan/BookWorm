@@ -199,7 +199,7 @@ export function FilterTable<TData extends RowData>({
               className="flex items-center justify-between px-2 py-4"
               aria-label="Table pagination"
             >
-              <div className="text-muted-foreground flex-1 text-sm">
+              <div className="flex-1 text-sm text-muted-foreground">
                 {data.length} of {totalCount} row(s) total.
               </div>
               <div className="flex items-center space-x-6 lg:space-x-8">

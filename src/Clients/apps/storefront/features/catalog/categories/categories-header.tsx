@@ -6,7 +6,7 @@ export default function CategoriesHeader() {
       <h1 className="mb-6 font-serif text-5xl font-medium tracking-tight md:text-6xl">
         Genres
       </h1>
-      <p className="text-muted-foreground text-lg leading-relaxed">
+      <p className="text-lg leading-relaxed text-muted-foreground">
         From timeless classics to modern discoveries, find your next favorite
         read through our curated categories.
       </p>

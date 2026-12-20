@@ -24,7 +24,7 @@ function FooterNav({ label, links }: FooterNavProps) {
       <h3 className="mb-4 text-sm font-bold tracking-wider uppercase">
         {label}
       </h3>
-      <ul className="text-muted-foreground space-y-2 text-sm">
+      <ul className="space-y-2 text-sm text-muted-foreground">
         {links.map((link) => (
           <li key={link.href}>
             <Link href={link.href} className="hover:text-primary">
@@ -39,17 +39,17 @@ function FooterNav({ label, links }: FooterNavProps) {
 
 export function Footer() {
   return (
-    <footer className="bg-secondary hidden border-t py-12 md:block">
+    <footer className="hidden border-t bg-secondary py-12 md:block">
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
           <div className="col-span-1 md:col-span-2">
             <Link
               href="/"
-              className="text-foreground mb-4 block text-xl font-bold"
+              className="mb-4 block text-xl font-bold text-foreground"
             >
               {APP_CONFIG.name}
             </Link>
-            <p className="text-muted-foreground max-w-xs text-sm leading-relaxed">
+            <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
               Curating the finest selection of literature and design inspiration
               for the modern reader.
             </p>
@@ -60,7 +60,7 @@ export function Footer() {
           />
           <FooterNav label="Help" links={STOREFRONT_FOOTER_HELP_LINKS} />
         </div>
-        <div className="border-border text-muted-foreground mt-12 flex flex-col items-center justify-between gap-4 border-t pt-8 text-xs md:flex-row">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border pt-8 text-xs text-muted-foreground md:flex-row">
           <p>
             &copy;{" "}
             <Suspense fallback={<span>2026</span>}>

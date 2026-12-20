@@ -55,14 +55,14 @@ export function CommandPalette() {
         variant="outline"
         size="sm"
         onClick={() => setOpen(true)}
-        className="text-muted-foreground hidden h-9 w-56 justify-between px-3 text-sm sm:inline-flex"
+        className="hidden h-9 w-56 justify-between px-3 text-sm text-muted-foreground sm:inline-flex"
         aria-label="Open command palette"
       >
         <span className="inline-flex items-center gap-2">
           <Search className="h-4 w-4" aria-hidden="true" />
           <span>Quick jump...</span>
         </span>
-        <kbd className="bg-muted text-muted-foreground pointer-events-none inline-flex h-5 items-center gap-0.5 rounded border px-1.5 font-mono text-[10px] font-medium select-none">
+        <kbd className="pointer-events-none inline-flex h-5 items-center gap-0.5 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground select-none">
           ⌘K
         </kbd>
       </Button>

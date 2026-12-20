@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { Locator, Page, expect } from "@playwright/test";
+import { expect, Locator, Page } from "@playwright/test";
 
 import { BASE_PATH } from "../fixtures/test-data";
 

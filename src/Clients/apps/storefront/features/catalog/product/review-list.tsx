@@ -26,8 +26,8 @@ export default function ReviewList({
         <div key={feedback.id} className="group">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="bg-secondary flex size-10 items-center justify-center rounded-full">
-                <User className="text-muted-foreground size-5" />
+              <div className="flex size-10 items-center justify-center rounded-full bg-secondary">
+                <User className="size-5 text-muted-foreground" />
               </div>
               <div>
                 <p className="font-medium">
@@ -49,7 +49,7 @@ export default function ReviewList({
               </div>
             </div>
           </div>
-          <p className="text-muted-foreground pl-13 leading-relaxed">
+          <p className="pl-13 leading-relaxed text-muted-foreground">
             {feedback.comment}
           </p>
           <Separator className="mt-8 group-last:hidden" aria-hidden="true" />

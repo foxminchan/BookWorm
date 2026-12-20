@@ -14,7 +14,7 @@ export default function ReviewSummaryCard({
   totalReviews,
 }: Readonly<ReviewSummaryCardProps>) {
   return (
-    <div className="bg-secondary/30 rounded-2xl p-8 text-center">
+    <div className="rounded-2xl bg-secondary/30 p-8 text-center">
       <p className="mb-2 font-serif text-5xl font-bold">
         {averageRating.toFixed(1)}
       </p>
@@ -31,7 +31,7 @@ export default function ReviewSummaryCard({
           />
         ))}
       </div>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-sm text-muted-foreground">
         Based on {totalReviews} reviews
       </p>
     </div>

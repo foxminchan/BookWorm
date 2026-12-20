@@ -52,7 +52,7 @@ export default function BookGrid({
         <h2 id="no-results" className="mb-4 font-serif text-3xl font-medium">
           No Books Found
         </h2>
-        <p className="text-muted-foreground mb-8 max-w-md">
+        <p className="mb-8 max-w-md text-muted-foreground">
           We couldn't find any books matching your filters. Try adjusting your
           selection or browse all our titles.
         </p>

@@ -149,23 +149,23 @@ export function PwaInstallPrompt() {
   return (
     <aside
       aria-label="Install BookWorm app"
-      className="bg-background fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-3 z-40 flex items-center justify-between gap-3 rounded-xl border p-3 shadow-lg md:right-auto md:bottom-4 md:left-4 md:max-w-sm"
+      className="fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-3 z-40 flex items-center justify-between gap-3 rounded-xl border bg-background p-3 shadow-lg md:right-auto md:bottom-4 md:left-4 md:max-w-sm"
     >
       <div className="min-w-0 flex-1 text-sm">
-        <p className="text-foreground font-medium">Install BookWorm</p>
+        <p className="font-medium text-foreground">Install BookWorm</p>
         {showNativePrompt ? (
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             Add to your home screen for faster access.
           </p>
         ) : (
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             Tap{" "}
             <Share
               className="mx-0.5 inline size-3.5 align-text-bottom"
               aria-hidden="true"
             />
             <span className="sr-only">Share</span> then{" "}
-            <span className="text-foreground font-medium">
+            <span className="font-medium text-foreground">
               Add to Home Screen
             </span>
             .

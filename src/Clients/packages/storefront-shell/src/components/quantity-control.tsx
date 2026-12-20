@@ -45,12 +45,12 @@ export function QuantityControl(props: Readonly<QuantityControlProps>) {
   if (props.variant === "input") {
     return (
       <div
-        className={`bg-secondary/50 flex w-fit items-center rounded-full p-1 shadow-inner dark:bg-gray-800/50 ${SIZE_CLASSES[size]} ${className ?? ""}`}
+        className={`flex w-fit items-center rounded-full bg-secondary/50 p-1 shadow-inner dark:bg-gray-800/50 ${SIZE_CLASSES[size]} ${className ?? ""}`}
       >
         <Button
           variant="ghost"
           size="icon"
-          className="hover:bg-background size-10 rounded-full shadow-sm transition-all dark:hover:bg-gray-700"
+          className="size-10 rounded-full shadow-sm transition-all hover:bg-background dark:hover:bg-gray-700"
           onClick={onDecrease}
           aria-label="Decrease quantity"
         >
@@ -67,7 +67,7 @@ export function QuantityControl(props: Readonly<QuantityControlProps>) {
         <Button
           variant="ghost"
           size="icon"
-          className="hover:bg-background size-10 rounded-full shadow-sm transition-all dark:hover:bg-gray-700"
+          className="size-10 rounded-full shadow-sm transition-all hover:bg-background dark:hover:bg-gray-700"
           onClick={onIncrease}
           aria-label="Increase quantity"
         >
@@ -87,7 +87,7 @@ export function QuantityControl(props: Readonly<QuantityControlProps>) {
         variant="ghost"
         size="icon"
         onClick={onDecrease}
-        className="hover:text-primary h-auto w-auto p-1 transition-colors disabled:opacity-50"
+        className="h-auto w-auto p-1 transition-colors hover:text-primary disabled:opacity-50"
         aria-label="Decrease quantity"
         disabled={quantity <= 0}
       >
@@ -105,7 +105,7 @@ export function QuantityControl(props: Readonly<QuantityControlProps>) {
         variant="ghost"
         size="icon"
         onClick={onIncrease}
-        className="hover:text-primary h-auto w-auto p-1 transition-colors"
+        className="h-auto w-auto p-1 transition-colors hover:text-primary"
         aria-label="Increase quantity"
       >
         <Plus className={ICON_SIZES[size]} />

@@ -17,15 +17,15 @@ export default function OrderDetailsSection({
   buyerAddress,
 }: Readonly<OrderDetailsSectionProps>) {
   return (
-    <div className="border-border mb-24 grid gap-8 border-y py-12 md:grid-cols-3">
+    <div className="mb-24 grid gap-8 border-y border-border py-12 md:grid-cols-3">
       {/* Shipping Address */}
       <div className="space-y-4">
-        <h3 className="text-foreground font-serif text-lg font-medium tracking-wide uppercase">
+        <h3 className="font-serif text-lg font-medium tracking-wide text-foreground uppercase">
           Shipping Address
         </h3>
-        <div className="text-muted-foreground space-y-1 leading-relaxed">
+        <div className="space-y-1 leading-relaxed text-muted-foreground">
           {buyerName ? (
-            <p className="text-foreground font-medium">{buyerName}</p>
+            <p className="font-medium text-foreground">{buyerName}</p>
           ) : null}
           {buyerAddress ? (
             <p>{buyerAddress}</p>
@@ -37,11 +37,11 @@ export default function OrderDetailsSection({
 
       {/* Order Status */}
       <div className="space-y-4">
-        <h3 className="text-foreground font-serif text-lg font-medium tracking-wide uppercase">
+        <h3 className="font-serif text-lg font-medium tracking-wide text-foreground uppercase">
           Order Status
         </h3>
         <div className="flex flex-col items-start">
-          <p className="text-muted-foreground mb-2 text-sm">Current Status</p>
+          <p className="mb-2 text-sm text-muted-foreground">Current Status</p>
           <Badge
             className={`${getOrderStatusColor(status)} border-0 px-3 py-1 text-base`}
           >
@@ -52,12 +52,12 @@ export default function OrderDetailsSection({
 
       {/* Order Total */}
       <div className="space-y-4">
-        <h3 className="text-foreground font-serif text-lg font-medium tracking-wide uppercase">
+        <h3 className="font-serif text-lg font-medium tracking-wide text-foreground uppercase">
           Order Total
         </h3>
         <div className="flex flex-col items-start">
-          <p className="text-muted-foreground mb-2 text-sm">Amount Paid</p>
-          <p className="text-primary font-serif text-4xl font-medium">
+          <p className="mb-2 text-sm text-muted-foreground">Amount Paid</p>
+          <p className="font-serif text-4xl font-medium text-primary">
             {formatPrice(total)}
           </p>
         </div>

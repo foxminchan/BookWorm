@@ -76,7 +76,7 @@ export function ConfirmationPageSkeleton() {
         </div>
       </div>
 
-      <div className="border-border mb-24 grid gap-8 border-y py-12 md:grid-cols-3">
+      <div className="mb-24 grid gap-8 border-y border-border py-12 md:grid-cols-3">
         {Array.from({ length: 3 }, (_, idx) => idx).map((i) => (
           <div key={i} className="space-y-4">
             <Skeleton className="h-6 w-32" />
@@ -101,18 +101,18 @@ export function ConfirmationPageSkeleton() {
 
 export function OrdersSkeleton() {
   return (
-    <div className="border-border/40 bg-border/40 space-y-px border">
+    <div className="space-y-px border border-border/40 bg-border/40">
       {Array.from({ length: 5 }, (_, idx) => idx).map((i) => (
         <div
           key={i}
-          className="bg-background border-border/40 border-b p-8 last:border-b-0"
+          className="border-b border-border/40 bg-background p-8 last:border-b-0"
         >
           <div className="space-y-4">
             <div className="flex items-center gap-4">
               <Skeleton className="h-8 w-32" />
               <Skeleton className="h-6 w-20" />
             </div>
-            <div className="border-border grid grid-cols-2 gap-6 border-t pt-6 md:grid-cols-3">
+            <div className="grid grid-cols-2 gap-6 border-t border-border pt-6 md:grid-cols-3">
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
               <Skeleton className="h-12 w-full" />
@@ -133,11 +133,11 @@ export function OrderDetailSkeleton() {
         <Skeleton className="h-4 w-48" />
       </div>
 
-      <div className="border-border/40 overflow-hidden rounded-lg border">
-        <div className="border-border/40 border-b px-6 py-4">
+      <div className="overflow-hidden rounded-lg border border-border/40">
+        <div className="border-b border-border/40 px-6 py-4">
           <Skeleton className="h-6 w-32" />
         </div>
-        <div className="divide-border/40 divide-y">
+        <div className="divide-y divide-border/40">
           {Array.from({ length: 3 }, (_, idx) => idx).map((i) => (
             <div key={i} className="space-y-3 px-6 py-4">
               <Skeleton className="h-5 w-48" />
@@ -147,7 +147,7 @@ export function OrderDetailSkeleton() {
         </div>
       </div>
 
-      <div className="border-border/40 rounded-lg border p-6">
+      <div className="rounded-lg border border-border/40 p-6">
         <Skeleton className="mb-6 h-6 w-32" />
         <div className="space-y-3">
           <Skeleton className="h-4 w-full" />
@@ -169,7 +169,7 @@ export function AccountPageSkeleton() {
 
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="space-y-8 lg:col-span-2">
-          <div className="border-border/40 rounded-lg border p-6">
+          <div className="rounded-lg border border-border/40 p-6">
             <div className="flex items-center gap-4">
               <Skeleton className="size-16 rounded-full" />
               <div className="flex-1 space-y-2">
@@ -179,7 +179,7 @@ export function AccountPageSkeleton() {
             </div>
           </div>
 
-          <div className="border-border/40 rounded-lg border p-8">
+          <div className="rounded-lg border border-border/40 p-8">
             <div className="mb-6 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Skeleton className="size-10 rounded-lg" />
@@ -193,7 +193,7 @@ export function AccountPageSkeleton() {
 
         <div className="lg:col-span-1">
           <div className="sticky top-24 space-y-6">
-            <div className="border-border/40 overflow-hidden rounded-lg border">
+            <div className="overflow-hidden rounded-lg border border-border/40">
               <div className="p-4">
                 <Skeleton className="h-6 w-32" />
               </div>

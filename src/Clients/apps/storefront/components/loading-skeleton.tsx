@@ -16,7 +16,7 @@ export function BookCardSkeleton() {
 export function CategoryCardSkeleton() {
   return (
     <output
-      className="bg-background border-border/40 flex items-center justify-between border p-8 md:p-12"
+      className="flex items-center justify-between border border-border/40 bg-background p-8 md:p-12"
       aria-label="Loading category"
     >
       <div className="flex flex-1 flex-col gap-4">
@@ -32,7 +32,7 @@ export function CategoryCardSkeleton() {
 export function PublisherCardSkeleton() {
   return (
     <output
-      className="bg-secondary/10 border-border/40 relative flex aspect-square flex-col justify-between overflow-hidden rounded-lg border p-8"
+      className="relative flex aspect-square flex-col justify-between overflow-hidden rounded-lg border border-border/40 bg-secondary/10 p-8"
       aria-label="Loading publisher"
     >
       <Skeleton className="mb-4 h-7 w-28 rounded-full" />

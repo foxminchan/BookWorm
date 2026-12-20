@@ -46,8 +46,8 @@
 		"export": "eventcatalog export",
 		"fitness": "eventcatalog fitness check",
 		"lint": "eventcatalog-linter",
-		"format": "prettier --write .",
-		"check": "eventcatalog-linter && prettier --check ."
+		"format": "bun fmt",
+		"check": "eventcatalog-linter && bun fmt --check"
 	},
 	"dependencies": {
 		"@eventcatalog/core": "^5.25.0",
@@ -58,8 +58,6 @@
 	"devDependencies": {
 		"@eventcatalog/fitness": "^0.1.8",
 		"@eventcatalog/linter": "^1.7.0",
-		"@types/semver": "^7.8.0",
-		"mermaid-formatter": "^0.3.0",
-		"prettier": "^3.10.3"
+		"@types/semver": "^7.8.0"
 	}
 }

@@ -1,4 +1,4 @@
-import { HttpResponse, type RequestHandler, http } from "msw";
+import { http, HttpResponse, type RequestHandler } from "msw";
 
 const MOCK_ADMIN_USER = {
   id: "admin-1",

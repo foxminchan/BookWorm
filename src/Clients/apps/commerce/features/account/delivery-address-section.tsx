@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 
-import { Form, Field as FormischField, reset, useForm } from "@formisch/react";
+import { Field as FormischField, Form, reset, useForm } from "@formisch/react";
 import { Edit2, Loader2, MapPin, Save, X } from "lucide-react";
 
 import useUpdateBuyerAddress from "@workspace/api-hooks/ordering/buyers/useUpdateBuyerAddress";
@@ -92,11 +92,11 @@ export default function DeliveryAddressSection({
   const isPending = updateAddressMutation.isPending;
 
   return (
-    <div className="border-border/40 hover:bg-secondary/20 rounded-lg border p-8 transition-colors">
+    <div className="rounded-lg border border-border/40 p-8 transition-colors hover:bg-secondary/20">
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="bg-primary/10 flex size-10 items-center justify-center rounded-lg">
-            <MapPin className="text-primary size-5" />
+          <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
+            <MapPin className="size-5 text-primary" />
           </div>
           <h3 className="font-serif text-xl font-semibold">Delivery Address</h3>
         </div>
@@ -105,7 +105,7 @@ export default function DeliveryAddressSection({
             variant="ghost"
             size="sm"
             onClick={handleEditAddress}
-            className="text-primary hover:text-primary hover:bg-primary/5 gap-2"
+            className="gap-2 text-primary hover:bg-primary/5 hover:text-primary"
           >
             <Edit2 className="size-4" />
             <span>Edit</span>
@@ -168,7 +168,7 @@ export default function DeliveryAddressSection({
           <div className="flex gap-3 pt-2">
             <Button
               type="submit"
-              className="bg-primary hover:bg-primary/90 flex-1 gap-2"
+              className="flex-1 gap-2 bg-primary hover:bg-primary/90"
               disabled={isPending}
             >
               {isPending ? (
@@ -191,7 +191,7 @@ export default function DeliveryAddressSection({
           </div>
         </Form>
       ) : (
-        <p className="text-muted-foreground pl-13 text-base leading-relaxed">
+        <p className="pl-13 text-base leading-relaxed text-muted-foreground">
           {buyer.address || "No address set"}
         </p>
       )}

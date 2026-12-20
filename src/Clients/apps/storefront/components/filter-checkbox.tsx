@@ -23,7 +23,7 @@ export function FilterCheckbox({
       <Checkbox id={id} checked={checked} onCheckedChange={onChange} />
       <Label
         htmlFor={id}
-        className="group-hover:text-primary cursor-pointer transition-colors"
+        className="cursor-pointer transition-colors group-hover:text-primary"
       >
         {label}
       </Label>

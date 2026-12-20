@@ -55,11 +55,11 @@ export function useBookSearchActions() {
               {parsedResult.results.slice(0, 5).map((book: Book) => (
                 <div
                   key={book.id}
-                  className="hover:bg-accent flex gap-3 rounded-lg border p-3 text-sm transition-colors"
+                  className="flex gap-3 rounded-lg border p-3 text-sm transition-colors hover:bg-accent"
                 >
                   <div className="flex-1">
                     <div className="font-medium">{book.name}</div>
-                    <div className="text-muted-foreground text-xs">
+                    <div className="text-xs text-muted-foreground">
                       {book.authors
                         .map((a) => a.name)
                         .filter(Boolean)
@@ -111,7 +111,7 @@ export function useBookSearchActions() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               {book.description && (
-                <p className="text-muted-foreground line-clamp-3">
+                <p className="line-clamp-3 text-muted-foreground">
                   {book.description}
                 </p>
               )}

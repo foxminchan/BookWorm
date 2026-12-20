@@ -81,7 +81,7 @@ export function BookCard({
 
   return (
     <article
-      className="group focus-visible:ring-ring focus-within:ring-ring cursor-pointer rounded-lg border-none bg-transparent shadow-none focus-within:ring-2 focus-within:ring-offset-2 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+      className="group cursor-pointer rounded-lg border-none bg-transparent shadow-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
       itemScope
       itemType="https://schema.org/Book"
       aria-label={`${book.name} by ${fullAuthorText}. ${priceText}. Rating ${ratingText} stars`}
@@ -89,7 +89,7 @@ export function BookCard({
     >
       <Card className="border-none bg-transparent shadow-none">
         <CardContent className="p-0">
-          <div className="bg-secondary relative mb-4 aspect-3/4 overflow-hidden rounded-lg">
+          <div className="relative mb-4 aspect-3/4 overflow-hidden rounded-lg bg-secondary">
             {discount !== null && (
               <Badge
                 variant="destructive"
@@ -114,25 +114,25 @@ export function BookCard({
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <p className="text-muted-foreground text-xs font-bold tracking-widest uppercase">
+              <p className="text-xs font-bold tracking-widest text-muted-foreground uppercase">
                 {book.category?.name}
               </p>
               <div className="flex items-center gap-0.5 text-xs">
-                <Star className="fill-primary text-primary size-3" />
+                <Star className="size-3 fill-primary text-primary" />
                 <span>{ratingText}</span>
               </div>
             </div>
             <h3 className="font-serif text-lg leading-snug font-medium group-hover:underline">
               {book.name}
             </h3>
-            <p className="text-muted-foreground text-sm">{displayAuthorText}</p>
+            <p className="text-sm text-muted-foreground">{displayAuthorText}</p>
             <div className="flex items-center gap-2 pt-1">
               {book.priceSale ? (
                 <>
-                  <span className="text-primary font-bold">
+                  <span className="font-bold text-primary">
                     {formatPrice(book.priceSale)}
                   </span>
-                  <span className="text-muted-foreground decoration-muted-foreground/50 text-sm line-through">
+                  <span className="text-sm text-muted-foreground line-through decoration-muted-foreground/50">
                     {formatPrice(book.price)}
                   </span>
                 </>

@@ -20,7 +20,7 @@ export default function CtaSection({
       <h2 className="mb-8 font-serif text-4xl font-medium md:text-5xl">
         {title}
       </h2>
-      <p className="text-muted-foreground mx-auto mb-12 max-w-2xl text-lg">
+      <p className="mx-auto mb-12 max-w-2xl text-lg text-muted-foreground">
         {description}
       </p>
       <Button

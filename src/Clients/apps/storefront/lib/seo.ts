@@ -1,8 +1,8 @@
 import {
-  getCanonicalUrl as createCanonicalUrl,
   generateItemListJsonLd as createItemListJsonLd,
   generateOrganizationJsonLd as createOrganizationJsonLd,
   generateWebsiteJsonLd as createWebsiteJsonLd,
+  getCanonicalUrl as createCanonicalUrl,
 } from "@workspace/seo/schema";
 import type { Book } from "@workspace/types/catalog/books";
 

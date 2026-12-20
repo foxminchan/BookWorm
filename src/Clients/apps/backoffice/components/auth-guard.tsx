@@ -29,9 +29,9 @@ function AuthStatusCard({
   const isError = Boolean(errorMessage);
 
   return (
-    <div className="bg-background flex h-dvh items-center justify-center">
+    <div className="flex h-dvh items-center justify-center bg-background">
       <Card
-        className="border-muted/50 w-full max-w-md shadow-lg"
+        className="w-full max-w-md border-muted/50 shadow-lg"
         role={isError ? "alert" : "status"}
         aria-live={isError ? "assertive" : "polite"}
         aria-busy={!isError}
@@ -45,8 +45,8 @@ function AuthStatusCard({
             {!isError && <Spinner className="size-8" />}
           </div>
           <div className="space-y-2 text-center">
-            <h1 className="text-foreground text-xl font-semibold">{title}</h1>
-            <p className="text-muted-foreground text-sm">
+            <h1 className="text-xl font-semibold text-foreground">{title}</h1>
+            <p className="text-sm text-muted-foreground">
               {errorMessage ?? description}
             </p>
           </div>

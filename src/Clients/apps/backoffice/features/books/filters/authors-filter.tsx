@@ -67,7 +67,7 @@ export function AuthorsFilter({
           variant="link"
           size="sm"
           onClick={onClear}
-          className="text-muted-foreground hover:text-foreground mt-2 flex items-center gap-1 text-xs"
+          className="mt-2 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
           aria-label="Clear all author filters"
         >
           <X className="h-3 w-3" />

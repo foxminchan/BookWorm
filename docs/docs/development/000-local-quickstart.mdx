@@ -3,23 +3,28 @@ title: Run BookWorm locally
 summary: The shortest path from a prepared machine to a responding local BookWorm application.
 owners:
   - architecture-enabling-team
+badges:
+  - content: Tutorial
+    backgroundColor: green
+    textColor: green
 ---
 
-Follow these five steps to start the application. When Docker has cached images, this path takes less than 10 minutes. First-time image downloads can take longer.
+Follow these five steps to start the application. With cached Docker images, this path takes less than 10 minutes. First-time image downloads can take longer.
 
-<Admonition type="info" title="Before you start">
-	Install Git, mise, and Docker Desktop or a compatible container runtime. Keep Docker active while
-	the application starts.
+<Admonition type="info" title="Prerequisites and scope">
+	Install Git, `mise` (`mise --version`), and Docker Desktop or a compatible container runtime
+	(`docker info` must succeed). Setting up a contributor fork or optional tools like Buf or Azure
+	CLI? Follow [[doc|development/002-getting-started]] instead.
 </Admonition>
 
 <Steps>
 <Step title="Clone the repository">
 
-Replace the placeholders with your repository URL and preferred local directory:
+Clone the repository and enter the workspace directory:
 
 ```bash
-git clone <repository-url>
-cd <repository-directory>
+git clone https://github.com/foxminchan/BookWorm.git
+cd BookWorm
 ```
 
 </Step>
@@ -55,4 +60,10 @@ Open the printed dashboard address. Check that the required resources show **Run
 </Step>
 </Steps>
 
-If a step fails, start with [[doc|development/007-troubleshoot-local-dev]]. For tool choices, secrets, and workspace-specific setup, read [[doc|development/002-getting-started]].
+If a step fails, start with [[doc|development/007-troubleshoot-local-dev]].
+
+## Next steps
+
+- Follow [[doc|development/001-developer-onboarding]] for your Day 1 and Week 1 orientation.
+- Read [[doc|development/002-getting-started]] for fork setup, optional tools, and local secrets.
+- Run targeted test suites using [[doc|development/005-testing]].

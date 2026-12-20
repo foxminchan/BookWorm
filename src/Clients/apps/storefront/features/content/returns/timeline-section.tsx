@@ -48,9 +48,9 @@ export default function TimelineSection() {
           return (
             <div key={step.title} className="flex gap-6">
               <div className="flex flex-col items-center">
-                <Icon className="text-primary mb-2 size-8" />
+                <Icon className="mb-2 size-8 text-primary" />
                 {idx < timelineSteps.length - 1 ? (
-                  <div className="bg-border h-12 w-1" />
+                  <div className="h-12 w-1 bg-border" />
                 ) : null}
               </div>
               <div className="grow pb-8">
@@ -58,11 +58,11 @@ export default function TimelineSection() {
                   <h3 className="font-serif text-lg font-medium">
                     {step.title}
                   </h3>
-                  <span className="text-muted-foreground text-sm">
+                  <span className="text-sm text-muted-foreground">
                     {step.timeline}
                   </span>
                 </div>
-                <p className="text-muted-foreground leading-relaxed">
+                <p className="leading-relaxed text-muted-foreground">
                   {step.description}
                 </p>
               </div>

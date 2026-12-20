@@ -45,7 +45,7 @@ export function OverviewDashboard() {
   return (
     <div className="space-y-6">
       {isDisconnected && (
-        <output className="text-muted-foreground text-sm">
+        <output className="text-sm text-muted-foreground">
           Live updates are reconnecting. Showing the last available statistics.
         </output>
       )}

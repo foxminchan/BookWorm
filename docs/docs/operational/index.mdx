@@ -11,6 +11,11 @@ badges:
 
 Use this hub during live incidents, production deployments, disaster recovery drills, and security rotations. Every runbook leads with copy-ready CLI commands that use consistent environment placeholders (`<SUBSCRIPTION_ID>`, `<RESOURCE_GROUP>`, `<APP_NAME>`, `<ENV>`).
 
+<Admonition type="info" title="Troubleshooting local development?">
+	This hub covers deployed Azure environments. For Docker, port, HTTPS certificate, or `mise` issues
+	on your local workstation, read [[doc|development/007-troubleshoot-local-dev]].
+</Admonition>
+
 ## Quick Triage Cheat Sheet
 
 When you respond to an alert or outage, run these emergency commands first:
@@ -61,40 +66,10 @@ az containerapp revision restart --name "<APP_NAME>" --resource-group "<RESOURCE
 		description="Environment setup, CI and CD release promotion, revision traffic shifts, and instant rollback."
 	/>
 	<Tile
-		icon="CircleStackIcon"
-		href="/docs/custom/operational/005-backup-restore-and-dr"
-		title="Backup, Restore, and DR"
-		description="PostgreSQL point-in-time restore, Cosmos DB failover, Blob recovery, and vector index rebuild."
-	/>
-	<Tile
-		icon="KeyIcon"
-		href="/docs/custom/operational/006-secrets-certificates-and-secops-rotation"
-		title="Secrets, Certificates, and SecOps"
-		description="Managed Identity checks, TLS inspection, emergency credential revocation, and audit log lookup."
-	/>
-	<Tile
-		icon="AdjustmentsHorizontalIcon"
-		href="/docs/custom/operational/007-scaling-and-cost-guardrails"
-		title="Scale and Cost Guardrails"
-		description="Manual replica overrides, concurrency and KEDA limits, and non-production pause steps."
-	/>
-	<Tile
-		icon="ShieldCheckIcon"
-		href="/docs/custom/operational/008-cicd-security-and-automation"
-		title="CI, CD, Security Gates, and Automation"
-		description="Pipeline quality gates, SAST, Sonar, and SBOM guardrails, and gh CLI triage."
-	/>
-	<Tile
-		icon="DocumentCheckIcon"
-		href="/docs/custom/operational/009-schema-registry-governance-and-avro-evolution"
-		title="Schema Registry Governance and Avro Evolution"
-		description="Compatibility checks, staging and production subject registration, and schema rollback."
-	/>
-	<Tile
-		icon="QueueListIcon"
-		href="/docs/custom/operational/010-avro-dlq-inspection-and-safe-replay"
-		title="Avro DLQ Inspection and Safe Replay"
-		description="Inspect binary Confluent Avro dead-letter payloads and replay verified messages safely."
+		icon="LockClosedIcon"
+		href="/docs/custom/operational/004-security-hardening-checklist"
+		title="Security Hardening Checklist"
+		description="Pre-production security, network, identity, and operational readiness checklist."
 	/>
 </Tiles>
 

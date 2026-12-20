@@ -28,11 +28,11 @@ export function DashboardNav() {
 
   return (
     <nav
-      className="border-border bg-background flex w-64 flex-col border-r px-4 py-6"
+      className="flex w-64 flex-col border-r border-border bg-background px-4 py-6"
       aria-label="Main navigation"
     >
       <div className="mb-8">
-        <h1 className="text-foreground text-lg font-bold">
+        <h1 className="text-lg font-bold text-foreground">
           {APP_CONFIG.brandName}
         </h1>
       </div>
@@ -44,7 +44,7 @@ export function DashboardNav() {
             className={section.title ? "mt-6" : ""}
           >
             {section.title && (
-              <p className="text-muted-foreground px-3 py-2 text-xs font-semibold tracking-wider uppercase">
+              <p className="px-3 py-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                 {section.title}
               </p>
             )}
@@ -64,7 +64,7 @@ export function DashboardNav() {
         ))}
       </ul>
 
-      <div className="border-border border-t pt-4">
+      <div className="border-t border-border pt-4">
         <Button
           variant="outline"
           className="w-full bg-transparent text-xs"

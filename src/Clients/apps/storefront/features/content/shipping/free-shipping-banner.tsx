@@ -1,6 +1,6 @@
 export default function FreeShippingBanner() {
   return (
-    <section className="bg-primary text-primary-foreground py-16">
+    <section className="bg-primary py-16 text-primary-foreground">
       <div className="container mx-auto px-4 text-center">
         <h2 className="mb-4 font-serif text-3xl font-medium md:text-4xl">
           Free Shipping on Orders Over $50

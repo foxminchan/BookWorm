@@ -54,12 +54,12 @@ export function BookCardView({
           </Badge>
         </div>
         {authors.length > 0 && (
-          <p className="text-muted-foreground text-xs">{authors.join(", ")}</p>
+          <p className="text-xs text-muted-foreground">{authors.join(", ")}</p>
         )}
       </CardHeader>
       <CardContent className="space-y-2">
         {description && (
-          <p className="text-muted-foreground line-clamp-2 text-xs">
+          <p className="line-clamp-2 text-xs text-muted-foreground">
             {description}
           </p>
         )}
@@ -70,7 +70,7 @@ export function BookCardView({
                 <span className="font-semibold text-green-700 dark:text-green-400">
                   {formatPrice(priceSale)}
                 </span>
-                <span className="text-muted-foreground text-xs line-through">
+                <span className="text-xs text-muted-foreground line-through">
                   {formatPrice(price)}
                 </span>
               </>
@@ -106,7 +106,7 @@ export function BookListView({
         <Card className="w-full">
           {query && (
             <CardHeader className="pb-2">
-              <CardTitle className="text-muted-foreground text-xs font-medium">
+              <CardTitle className="text-xs font-medium text-muted-foreground">
                 Results for &ldquo;{query}&rdquo; — {books.length} book
                 {books.length === 1 ? "" : "s"}
               </CardTitle>
@@ -124,14 +124,14 @@ export function BookListView({
                 {books.map((book) => (
                   <div
                     key={book.id}
-                    className="bg-card hover:bg-accent/40 flex items-center justify-between rounded-lg border p-2.5 transition-colors"
+                    className="flex items-center justify-between rounded-lg border bg-card p-2.5 transition-colors hover:bg-accent/40"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
                         {book.title}
                       </p>
                       {book.authors.length > 0 && (
-                        <p className="text-muted-foreground truncate text-xs">
+                        <p className="truncate text-xs text-muted-foreground">
                           {book.authors.join(", ")}
                         </p>
                       )}
@@ -142,7 +142,7 @@ export function BookListView({
                           <span className="text-sm font-semibold text-green-700 dark:text-green-400">
                             {formatPrice(book.priceSale)}
                           </span>
-                          <span className="text-muted-foreground text-xs line-through">
+                          <span className="text-xs text-muted-foreground line-through">
                             {formatPrice(book.price)}
                           </span>
                         </>
@@ -181,7 +181,7 @@ export function BasketSummaryView({
       </CardHeader>
       <CardContent className="space-y-3">
         {items.length === 0 ? (
-          <p className="text-muted-foreground text-sm">Your basket is empty.</p>
+          <p className="text-sm text-muted-foreground">Your basket is empty.</p>
         ) : (
           <>
             <div className="space-y-1.5">

@@ -115,13 +115,11 @@ export function createVitestConfig({
             links: {
               issue: {
                 nameTemplate: "Issue #%s",
-                urlTemplate:
-                  "https://github.com/foxminchan/BookWorm/issues/%s",
+                urlTemplate: "https://github.com/foxminchan/BookWorm/issues/%s",
               },
               tms: {
                 nameTemplate: "TMS #%s",
-                urlTemplate:
-                  "https://github.com/foxminchan/BookWorm/issues/%s",
+                urlTemplate: "https://github.com/foxminchan/BookWorm/issues/%s",
               },
             },
           },

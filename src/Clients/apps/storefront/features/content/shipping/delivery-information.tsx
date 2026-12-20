@@ -37,12 +37,12 @@ export default function DeliveryInformation() {
           {deliveryInfo.map((item) => (
             <div
               key={item.title}
-              className="border-primary/20 border-b pb-8 last:border-b-0"
+              className="border-b border-primary/20 pb-8 last:border-b-0"
             >
               <h3 className="mb-3 font-serif text-xl font-medium">
                 {item.title}
               </h3>
-              <p className="text-muted-foreground leading-relaxed">
+              <p className="leading-relaxed text-muted-foreground">
                 {item.description}
               </p>
             </div>

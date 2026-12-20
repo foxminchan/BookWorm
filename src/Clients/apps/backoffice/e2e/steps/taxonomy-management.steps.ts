@@ -2,7 +2,7 @@ import { faker } from "@faker-js/faker";
 import { expect } from "@playwright/test";
 
 import type { TaxonomyKind } from "../pages/SimpleCatalogPage";
-import { Given, Then, When, expectTableColumns } from "./fixtures";
+import { expectTableColumns, Given, Then, When } from "./fixtures";
 
 Given(
   "I am on the {string} management page",

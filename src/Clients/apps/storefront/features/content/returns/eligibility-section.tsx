@@ -29,18 +29,18 @@ export default function EligibilitySection() {
               <CheckCircle className="size-5" />
               Eligible for Return
             </h3>
-            <ul className="text-muted-foreground space-y-2 text-sm">
+            <ul className="space-y-2 text-sm text-muted-foreground">
               {eligibleItems.map((item) => (
                 <li key={item}>✓ {item}</li>
               ))}
             </ul>
           </div>
           <div className="space-y-4">
-            <h3 className="text-destructive flex items-center gap-2 font-serif text-lg font-medium">
+            <h3 className="flex items-center gap-2 font-serif text-lg font-medium text-destructive">
               <AlertCircle className="size-5" />
               Non-Returnable Items
             </h3>
-            <ul className="text-muted-foreground space-y-2 text-sm">
+            <ul className="space-y-2 text-sm text-muted-foreground">
               {nonReturnableItems.map((item) => (
                 <li key={item}>✗ {item}</li>
               ))}

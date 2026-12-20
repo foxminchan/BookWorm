@@ -1,4 +1,4 @@
-import { HttpResponse, http } from "msw";
+import { http, HttpResponse } from "msw";
 import * as v from "valibot";
 
 import { API_ENDPOINTS } from "@workspace/api-client/endpoints";
@@ -11,7 +11,7 @@ import {
 } from "@workspace/validations/ordering/buyers";
 
 import { mockUrl } from "../../helpers/index";
-import { MOCK_USER_ID, buyersStoreManager } from "./data";
+import { buyersStoreManager, MOCK_USER_ID } from "./data";
 
 export const buyersHandlers = [
   http.get(mockUrl(API_ENDPOINTS.ordering.buyers.me), () => {
