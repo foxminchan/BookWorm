@@ -7,6 +7,8 @@ on:
       # Source & test code
       - src/**
       - tests/**
+      - docs/domains/**/openapi*.yaml
+      - docs/domains/**/openapi*.yml
       # CI/CD configuration
       - .github/actions/**
       - .github/workflows/**
@@ -43,6 +45,7 @@ jobs:
     outputs:
       backend: ${{ steps.detect.outputs.backend }}
       frontend: ${{ steps.detect.outputs.frontend }}
+      openapi: ${{ steps.detect.outputs.openapi }}
       workflows: ${{ steps.detect.outputs.workflows }}
       aspire: ${{ steps.detect.outputs.aspire }}
     steps:
@@ -67,6 +70,13 @@ jobs:
               - 'src/Clients/**'
               - '.github/workflows/**'
               - '.github/actions/**'
+            openapi:
+              - 'src/Services/**/openapi.yaml'
+              - 'src/Clients/packages/api-client/specs/*.yaml'
+              - 'docs/domains/**/openapi*.yaml'
+              - 'docs/domains/**/openapi*.yml'
+              - '.github/actions/openapi-drift/**'
+              - '.github/workflows/pr-validation.yml'
             workflows:
               - '.github/workflows/**'
               - '.github/actions/**'
@@ -112,6 +122,25 @@ jobs:
           global-json-file: global.json
           bun-version-file: .bun-version
           base-ref: ${{ github.base_ref }}
+
+  openapi-drift:
+    name: 📄 OpenAPI Drift Check
+    needs:
+      - changes
+    if: needs.changes.outputs.openapi == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: 📄 Check OpenAPI YAML drift
+        uses: $/.github/actions/openapi-drift
 
   frontend:
     name: 🎨 Frontend CI
@@ -239,6 +268,7 @@ jobs:
       - changes
       - backend
       - contract-tests
+      - openapi-drift
       - frontend
       - workflow-lint
       - aspire-pipeline
@@ -251,13 +281,14 @@ jobs:
         env:
           BACKEND: ${{ needs.backend.result }}
           CONTRACT_TESTS: ${{ needs.contract-tests.result }}
+          OPENAPI_DRIFT: ${{ needs.openapi-drift.result }}
           FRONTEND: ${{ needs.frontend.result }}
           WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
           ASPIRE_PIPELINE: ${{ needs.aspire-pipeline.result }}
           DEPENDENCY_SUBMISSION: ${{ needs.dependency-submission.result }}
           DEPENDENCY_REVIEW: ${{ needs.dependency-review.result }}
         run: |
-          for result in "$BACKEND" "$CONTRACT_TESTS" "$FRONTEND" "$WORKFLOW_LINT" "$ASPIRE_PIPELINE" "$DEPENDENCY_SUBMISSION" "$DEPENDENCY_REVIEW"; do
+          for result in "$BACKEND" "$CONTRACT_TESTS" "$OPENAPI_DRIFT" "$FRONTEND" "$WORKFLOW_LINT" "$ASPIRE_PIPELINE" "$DEPENDENCY_SUBMISSION" "$DEPENDENCY_REVIEW"; do
             if [[ "$result" == "failure" ]]; then
               echo "::error::One or more CI pipelines failed"
               exit 1

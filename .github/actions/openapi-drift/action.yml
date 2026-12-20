@@ -1,0 +1,16 @@
+name: OpenAPI Drift Check
+description: >-
+  Verify OpenAPI YAML specifications stay in sync across services, docs, and API client
+author: BookWorm Team
+branding:
+  icon: file-text
+  color: blue
+
+runs:
+  using: composite
+  steps:
+    - name: Check OpenAPI YAML drift
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash "$ACTION_PATH/scripts/check-openapi-drift.sh"
