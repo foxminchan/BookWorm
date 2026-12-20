@@ -3,6 +3,10 @@ set -euo pipefail
 
 mode="${1:?Usage: $0 <results|reports>}"
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../lib/common.sh
+source "${SCRIPT_DIR}/../lib/common.sh"
+
 case "$mode" in
   results | reports) ;;
   *)
@@ -48,16 +52,11 @@ download_artifact() {
   fi
 }
 
-pids=()
-names=()
-
 queue_download() {
   local workflow="$1"
   local name="$2"
   local dest="$3"
-  download_artifact "$workflow" "$name" "$dest" &
-  pids+=("$!")
-  names+=("$name")
+  run_parallel "$name" download_artifact "$workflow" "$name" "$dest"
 }
 
 # Resolve both workflow run IDs in parallel first.
@@ -95,11 +94,4 @@ else
   queue_download "sonar.yml"       "tunit-report-backend"       "docs/dist/reports/tunit"
 fi
 
-failed=0
-for i in "${!pids[@]}"; do
-  if ! wait "${pids[$i]}"; then
-    echo "::error::Download task failed: ${names[$i]}"
-    failed=1
-  fi
-done
-exit "$failed"
+wait_parallel "Download task"

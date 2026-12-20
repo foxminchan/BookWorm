@@ -17,10 +17,8 @@ for project in "${contract_projects[@]}"; do
   dotnet build "$project" --no-restore
 done
 
-for project in "${contract_projects[@]}"; do
-  dotnet test "$project" --no-build --ignore-exit-code 8 --treenode-filter '/*/*/*/*[Category=PactConsumer]'
-done
-
-for project in "${contract_projects[@]}"; do
-  dotnet test "$project" --no-build --ignore-exit-code 8 --treenode-filter '/*/*/*/*[Category=PactProvider]'
+for category in PactConsumer PactProvider; do
+  for project in "${contract_projects[@]}"; do
+    dotnet test "$project" --no-build --ignore-exit-code 8 --treenode-filter "/*/*/*/*[Category=${category}]"
+  done
 done
