@@ -23,6 +23,13 @@ const (
 	maxProbeDrainBytes = 4 << 10
 	maxVitalBytes      = 16 << 10
 	maxReportBytes     = 64 << 10
+
+	headerContentType         = "Content-Type"
+	headerCacheControl        = "Cache-Control"
+	headerContentTypeOptions  = "X-Content-Type-Options"
+	contentTypeJSON           = "application/json"
+	cacheControlNoStore       = "no-store"
+	contentTypeOptionsNoSniff = "nosniff"
 )
 
 type checkResult struct {
@@ -64,9 +71,9 @@ var (
 
 // HealthGET handles lightweight readiness/liveness probes for Aspire and Azure Container Apps.
 func HealthGET(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set(headerContentType, contentTypeJSON)
+	w.Header().Set(headerCacheControl, cacheControlNoStore)
+	w.Header().Set(headerContentTypeOptions, contentTypeOptionsNoSniff)
 	w.WriteHeader(http.StatusOK)
 
 	if _, err := w.Write(healthResponsePayload); err != nil {
@@ -141,9 +148,9 @@ func ReadyGET(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set(headerContentType, contentTypeJSON)
+	w.Header().Set(headerCacheControl, cacheControlNoStore)
+	w.Header().Set(headerContentTypeOptions, contentTypeOptionsNoSniff)
 	w.WriteHeader(statusCode)
 	if _, err := w.Write(payload); err != nil {
 		logger.ErrorContext(ctx, "failed to write readiness response", "error", err)
@@ -184,9 +191,9 @@ func NewVitalsPOST(appName string) http.HandlerFunc {
 			slog.String("path", metric.Path),
 		)
 
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set(headerContentType, contentTypeJSON)
+		w.Header().Set(headerCacheControl, cacheControlNoStore)
+		w.Header().Set(headerContentTypeOptions, contentTypeOptionsNoSniff)
 		w.WriteHeader(http.StatusAccepted)
 		if _, err := w.Write(acceptedResponsePayload); err != nil {
 			logger.ErrorContext(r.Context(), "failed to write vitals response", "error", err)

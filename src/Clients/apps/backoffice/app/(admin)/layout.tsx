@@ -87,8 +87,7 @@ async function enforceBackofficeAuth(): Promise<void> {
   }
 
   if (
-    !roles ||
-    !roles.some((role) => ALLOWED_BACKOFFICE_ROLES.has(role.toLowerCase()))
+    !roles?.some((role) => ALLOWED_BACKOFFICE_ROLES.has(role.toLowerCase()))
   ) {
     redirect("/unauthorized");
   }

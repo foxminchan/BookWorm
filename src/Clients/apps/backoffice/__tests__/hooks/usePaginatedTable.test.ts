@@ -102,4 +102,26 @@ describe("usePaginatedTable", () => {
 
     expect(result.current.apiPageIndex).toBe(5);
   });
+
+  it("should reset page to first page when resetKey changes", () => {
+    const { result, rerender } = renderHook(
+      ({ resetKey }) => usePaginatedTable({ resetKey }),
+      {
+        initialProps: { resetKey: "initial" },
+        wrapper: withNuqsTestingAdapter({ hasMemory: true }),
+      },
+    );
+
+    act(() => {
+      result.current.handlePaginationChange(3, 10);
+    });
+
+    expect(result.current.pageIndex).toBe(3);
+
+    rerender({ resetKey: "initial" });
+    expect(result.current.pageIndex).toBe(3);
+
+    rerender({ resetKey: "updated" });
+    expect(result.current.pageIndex).toBe(0);
+  });
 });

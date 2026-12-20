@@ -853,4 +853,89 @@ describe("BookDetailPageClient", () => {
     successSpy.mockRestore();
     errorSpy.mockRestore();
   });
+
+  it("merges basket items when adding a book absent from existing basket and when updating with other items", () => {
+    const updateMutate = vi.fn();
+    mockUseUpdateBasket.mockReturnValue({
+      mutate: updateMutate,
+      isPending: false,
+    });
+
+    // Basket contains only another item -> covers !hasItem branch in mergeBasketItems
+    mockUseBasket.mockReturnValue({
+      data: { items: [{ id: "other-id", quantity: 2 }] },
+      refetch: vi.fn(),
+    });
+
+    const { unmount } = renderWithProviders(
+      <BookDetailPageClient id="test-id" />,
+    );
+
+    fireEvent.click(screen.getByTestId("add-to-basket"));
+    expect(updateMutate).toHaveBeenCalledWith({
+      request: {
+        items: [
+          { id: "other-id", quantity: 2 },
+          { id: "test-id", quantity: 1 },
+        ],
+      },
+    });
+
+    unmount();
+    updateMutate.mockClear();
+
+    // Basket contains both another item and this book -> covers both branches of item.id === id
+    mockUseBasket.mockReturnValue({
+      data: {
+        items: [
+          { id: "other-id", quantity: 2 },
+          { id: "test-id", quantity: 1 },
+        ],
+      },
+      refetch: vi.fn(),
+    });
+
+    const { unmount: unmount2 } = renderWithProviders(
+      <BookDetailPageClient id="test-id" />,
+    );
+
+    fireEvent.click(screen.getByTestId("increase-qty"));
+    expect(updateMutate).toHaveBeenCalledWith({
+      request: {
+        items: [
+          { id: "other-id", quantity: 2 },
+          { id: "test-id", quantity: 2 },
+        ],
+      },
+    });
+
+    unmount2();
+    updateMutate.mockClear();
+
+    // Basket undefined -> covers basket?.items ?? [] fallback in mergeBasketItems & handleAddToBasket
+    mockUseBasket.mockReturnValue({
+      data: undefined,
+      refetch: vi.fn(),
+    });
+
+    const createMutate = vi.fn();
+    mockUseCreateBasket.mockReturnValue({
+      mutate: createMutate,
+      isPending: false,
+    });
+
+    renderWithProviders(<BookDetailPageClient id="test-id" />);
+
+    fireEvent.click(screen.getByTestId("add-to-basket"));
+    expect(createMutate).toHaveBeenCalledWith({
+      items: [{ id: "test-id", quantity: 1 }],
+    });
+
+    fireEvent.click(screen.getByTestId("increase-qty"));
+    expect(updateMutate).toHaveBeenCalledWith({
+      request: {
+        items: [{ id: "test-id", quantity: 1 }],
+      },
+    });
+  });
 });

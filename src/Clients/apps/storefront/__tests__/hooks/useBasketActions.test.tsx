@@ -267,4 +267,16 @@ describe("useBasketActions", () => {
     const emptyResult = await viewAction?.handler({});
     expect(JSON.parse(emptyResult).itemCount).toBe(0);
   });
+
+  it("handles malformed JSON result in viewBasket render gracefully", () => {
+    renderHook(() => useBasketActions(), { wrapper: createWrapper() });
+
+    const viewAction = registeredActions.find((a) => a.name === "viewBasket");
+    const invalidView = viewAction?.render({
+      status: "complete",
+      result: "not-valid-json",
+    } as any);
+    const { container } = render(invalidView ?? <div />);
+    expect(container.firstChild).toBeNull();
+  });
 });
