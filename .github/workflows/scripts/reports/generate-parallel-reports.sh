@@ -6,12 +6,19 @@ REPO_ROOT="${GITHUB_WORKSPACE:-$(cd -- "${SCRIPT_DIR}/../../../.." && pwd)}"
 # shellcheck source=../lib/common.sh
 source "${SCRIPT_DIR}/../lib/common.sh"
 
+_run_in_dir_cmd() {
+  local dir="$1"
+  shift
+  cd "$dir"
+  bash "$@"
+}
+
 run_in_dir() {
   local name="$1"
   local dir="$2"
   local script="$3"
   shift 3
-  run_parallel "$name" bash -c 'cd "$1" && shift && bash "$@"' _ "$dir" "${SCRIPT_DIR}/${script}" "$@"
+  run_parallel "$name" _run_in_dir_cmd "$dir" "${SCRIPT_DIR}/${script}" "$@"
 }
 
 run_in_dir "backoffice-allure" "${REPO_ROOT}/src/Clients" "generate-combined-allure-report.sh" backoffice fe-bo
