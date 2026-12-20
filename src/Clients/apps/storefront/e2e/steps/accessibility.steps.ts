@@ -84,7 +84,7 @@ Then("focus should move to main content area", async ({ page }) => {
   await expect(page.locator("#main-content, #main").first()).toBeFocused();
 });
 
-Before({ tags: "@keyboard-nav" }, () => {
+Before({ tags: "@keyboard-nav or @focus-management" }, () => {
   test.slow();
 });
 

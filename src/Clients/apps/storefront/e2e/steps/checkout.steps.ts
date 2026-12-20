@@ -1,11 +1,15 @@
 import { expect } from "@playwright/test";
 
 import { forEachSequentially } from "../utils/forEachSequentially";
-import { Given, Then, When } from "./fixtures";
+import { Before, Given, test, Then, When } from "./fixtures";
 
 /**
  * Step definitions for checkout feature
  */
+
+Before({ tags: "@checkout" }, () => {
+  test.slow();
+});
 
 // Homepage steps
 Then("I should see the homepage", async ({ homePage }) => {
@@ -71,7 +75,9 @@ Given(
       async (_, i) => {
         await shopPage.clickBook(i);
         await productDetailPage.addToBasket();
-        await shopPage.navigate();
+        if (i < bookCount - 1) {
+          await shopPage.navigate();
+        }
       },
     );
   },
