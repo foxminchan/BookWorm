@@ -65,7 +65,7 @@ var feedbacks = ratingDb.AddContainer(Components.Container.Feedbacks, "/bookId")
 var foundry = builder.AddFoundry(Components.Foundry.Resource).InGroup(ResourceGroups.AI);
 var project = foundry.AddProject(Components.Foundry.Project);
 
-project.AddModelDeployment(Components.Foundry.Chat, FoundryModel.Microsoft.ModelRouter);
+project.AddModelDeployment(Components.Foundry.ChatCompletion, FoundryModel.Microsoft.ModelRouter);
 project.AddModelDeployment(Components.Foundry.Decision, FoundryModel.Microsoft.MicrosoftDecision1);
 project.AddModelDeployment(Components.Foundry.Embedding, FoundryModel.Cohere.EmbedV40);
 

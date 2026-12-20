@@ -49,7 +49,7 @@ public static class ModelExtensions
         {
             var clientBuilder = builder.AddAzureProjectOpenAIClient(Components.Foundry.Project);
 
-            clientBuilder.AddChatClient(Components.Foundry.Chat);
+            clientBuilder.AddChatClient(Components.Foundry.ChatCompletion);
 
             clientBuilder.AddEmbeddingGenerator(Components.Foundry.Embedding);
 

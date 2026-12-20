@@ -20,5 +20,5 @@ fi
 if [[ "$TARGET_STEP" == "deploy" ]]; then
   aspire deploy "${deploy_args[@]}"
 else
-  aspire do "$TARGET_STEP" "${deploy_args[@]}"
+  aspire 'do' "$TARGET_STEP" "${deploy_args[@]}"
 fi

@@ -30,7 +30,7 @@ public static class Components
     public static class Foundry
     {
         public const string Resource = nameof(Foundry);
-        public const string Chat = "chat";
+        public const string ChatCompletion = "chat-completion";
         public const string Decision = "decision";
         public const string Embedding = "embedding";
         public const string Project = $"{Resource}-project";
