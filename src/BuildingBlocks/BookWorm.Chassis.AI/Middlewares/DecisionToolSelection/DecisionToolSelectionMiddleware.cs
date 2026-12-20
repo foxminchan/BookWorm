@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.AI.Middlewares.DecisionToolSelection;
 
@@ -8,7 +9,8 @@ internal static class DecisionToolSelectionMiddleware
     public static ChatClientBuilder UseDecisionToolSelection(
         ChatClientBuilder builder,
         IDecisionClient decisionClient,
-        DecisionToolSelectionOptions? options = null
+        DecisionToolSelectionOptions? options = null,
+        ILogger? logger = null
     )
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -20,14 +22,16 @@ internal static class DecisionToolSelectionMiddleware
         return builder.Use(innerClient => new DecisionToolSelectionChatClient(
             innerClient,
             decisionClient,
-            resolvedOptions
+            resolvedOptions,
+            logger
         ));
     }
 
     private sealed class DecisionToolSelectionChatClient(
         IChatClient innerClient,
         IDecisionClient decisionClient,
-        DecisionToolSelectionOptions selectionOptions
+        DecisionToolSelectionOptions selectionOptions,
+        ILogger? logger
     ) : DelegatingChatClient(innerClient)
     {
         public override async Task<ChatResponse> GetResponseAsync(
@@ -115,6 +119,12 @@ internal static class DecisionToolSelectionMiddleware
                     || !cancellationToken.IsCancellationRequested
                 )
             {
+                logger?.LogWarning(
+                    ex,
+                    "[{Middleware}] Decision tool selection failed; failing open with all {ToolCount} tools.",
+                    nameof(DecisionToolSelectionMiddleware),
+                    options.Tools.Count
+                );
                 return options;
             }
 

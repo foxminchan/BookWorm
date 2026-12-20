@@ -7,9 +7,9 @@ namespace BookWorm.Chassis.CQRS.Query;
 
 internal sealed class QueryHandlerMetrics : IDisposable
 {
-    private readonly UpDownCounter<long> _activeEventHandlingCounter;
-    private readonly QueryHandlingDuration _eventHandlingDuration;
+    private readonly UpDownCounter<long> _activeQueriesCounter;
     private readonly Meter _meter;
+    private readonly QueryHandlingDuration _queryHandlingDuration;
     private readonly TimeProvider _timeProvider;
     private readonly TotalQueriesNumber _totalQueriesNumber;
 
@@ -20,13 +20,13 @@ internal sealed class QueryHandlerMetrics : IDisposable
 
         _totalQueriesNumber = QueryHandlerMetricsExtensions.CreateTotalQueriesNumber(_meter);
 
-        _activeEventHandlingCounter = _meter.CreateUpDownCounter<long>(
+        _activeQueriesCounter = _meter.CreateUpDownCounter<long>(
             TelemetryTags.Queries.ActiveQueriesNumber,
             "{query}",
             "Number of queries currently being handled"
         );
 
-        _eventHandlingDuration = QueryHandlerMetricsExtensions.CreateQueryHandlingDuration(_meter);
+        _queryHandlingDuration = QueryHandlerMetricsExtensions.CreateQueryHandlingDuration(_meter);
     }
 
     public void Dispose()
@@ -36,10 +36,10 @@ internal sealed class QueryHandlerMetrics : IDisposable
 
     public long QueryHandlingStart(string queryType)
     {
-        if (_activeEventHandlingCounter.Enabled)
+        if (_activeQueriesCounter.Enabled)
         {
             var tags = new TagList { { TelemetryTags.Queries.QueryType, queryType } };
-            _activeEventHandlingCounter.Add(1, tags);
+            _activeQueriesCounter.Add(1, tags);
         }
 
         _totalQueriesNumber.Add(1, queryType);
@@ -49,14 +49,14 @@ internal sealed class QueryHandlerMetrics : IDisposable
 
     public void QueryHandlingEnd(string queryType, long startingTimestamp)
     {
-        if (_activeEventHandlingCounter.Enabled)
+        if (_activeQueriesCounter.Enabled)
         {
             var tags = new TagList { { TelemetryTags.Queries.QueryType, queryType } };
-            _activeEventHandlingCounter.Add(-1, tags);
+            _activeQueriesCounter.Add(-1, tags);
         }
 
         var elapsed = _timeProvider.GetElapsedTime(startingTimestamp);
 
-        _eventHandlingDuration.Record(elapsed.TotalSeconds, queryType);
+        _queryHandlingDuration.Record(elapsed.TotalSeconds, queryType);
     }
 }

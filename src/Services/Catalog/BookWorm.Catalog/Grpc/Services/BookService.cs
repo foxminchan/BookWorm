@@ -7,11 +7,13 @@ using BookWorm.Catalog.Features.Categories.List;
 using BookWorm.Catalog.Features.Dashboard;
 using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using ZiggyCreatures.Caching.Fusion;
 using Status = BookWorm.Catalog.Domain.AggregatesModel.BookAggregate.Status;
 
 namespace BookWorm.Catalog.Grpc.Services;
 
+[EnableRateLimiting(RateLimiterExtensions.PerUserPolicy)]
 internal sealed class BookService(
     IBookRepository repository,
     ILogger<BookService> logger,

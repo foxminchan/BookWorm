@@ -17,5 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\BookWorm.Chassis\BookWorm.Chassis.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\BookWorm.Chassis.Security\BookWorm.Chassis.Security.csproj" />
   </ItemGroup>
 </Project>

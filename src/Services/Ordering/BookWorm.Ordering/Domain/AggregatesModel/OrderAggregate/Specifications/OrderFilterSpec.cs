@@ -30,6 +30,22 @@ public sealed class OrderFilterSpec : Specification<Order>
         }
     }
 
+    public OrderFilterSpec(Guid orderId, bool asTracking = false)
+    {
+        var typedOrderId = OrderId.From(orderId);
+
+        if (asTracking)
+        {
+            Query.AsTracking();
+        }
+        else
+        {
+            Query.AsNoTracking();
+        }
+
+        Query.Include(x => x.OrderItems).Where(x => x.Id == typedOrderId);
+    }
+
     public OrderFilterSpec(Guid orderId, Status orderStatus)
     {
         var typedOrderId = OrderId.From(orderId);

@@ -264,8 +264,11 @@ public sealed class OrderOrchestrator
             return;
         }
 
+        var pendingStep = state.BasketDeleted ? "Order completion" : "Order placement";
+
         logger.LogWarning(
-            "[OrderOrchestrator] PlaceOrder timed out for {OrderId}; retry {Attempt}/{MaxAttempts}",
+            "[OrderOrchestrator] {Step} timed out for {OrderId}; retry {Attempt}/{MaxAttempts}",
+            pendingStep,
             state.OrderId,
             state.TimeoutRetryCount,
             state.MaxAttempts

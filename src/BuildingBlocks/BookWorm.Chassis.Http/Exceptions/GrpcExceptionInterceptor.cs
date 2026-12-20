@@ -20,6 +20,10 @@ public sealed class GrpcExceptionInterceptor(ILogger<GrpcExceptionInterceptor> l
         {
             throw;
         }
+        catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)
+        {
+            throw new RpcException(new(StatusCode.Cancelled, "Request was cancelled."));
+        }
         catch (Exception exception)
         {
             logger.LogError(

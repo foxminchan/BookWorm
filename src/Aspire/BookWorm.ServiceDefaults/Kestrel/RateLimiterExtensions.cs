@@ -2,6 +2,7 @@
 using System.Net.Mime;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chassis.Utilities.Configurations;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,7 @@ namespace BookWorm.ServiceDefaults.Kestrel;
 
 public static class RateLimiterExtensions
 {
-    private const string PerUserPolicy = "PerUserRateLimit";
+    public const string PerUserPolicy = "PerUserRateLimit";
 
     extension<TBuilder>(TBuilder builder)
         where TBuilder : IHostApplicationBuilder
@@ -169,8 +170,7 @@ public static class RateLimiterExtensions
         {
             option.AddPolicy(PerUserPolicy, context =>
             {
-                var partitionKey = context.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                    ?? ResolveClientPartitionKey(context);
+                var partitionKey = context.User.GetUserId() ?? ResolveClientPartitionKey(context);
 
                 return RateLimitPartition.GetTokenBucketLimiter(partitionKey, _ =>
                     userRateLimitingOptions.CurrentValue

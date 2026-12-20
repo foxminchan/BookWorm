@@ -1,4 +1,4 @@
-using System.Security.Claims;
+using BookWorm.Chassis.Security.Extensions;
 using Microsoft.AspNetCore.Http;
 using Wolverine;
 
@@ -6,9 +6,11 @@ namespace BookWorm.Chassis.EventBus.Wolverine;
 
 internal sealed class UserIdEnvelopeMiddleware(IHttpContextAccessor contextAccessor) : IEnvelopeRule
 {
+    private const string LegacyUserIdHeader = "userid";
+
     public void Modify(Envelope envelope)
     {
-        var userId = contextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = contextAccessor.HttpContext?.User.GetUserId();
 
         if (string.IsNullOrEmpty(userId))
         {
@@ -16,7 +18,7 @@ internal sealed class UserIdEnvelopeMiddleware(IHttpContextAccessor contextAcces
         }
 
         envelope.Headers.TryAdd(EventBusHeaders.UserId, userId);
-        envelope.Headers.TryAdd("userid", userId);
+        envelope.Headers.TryAdd(LegacyUserIdHeader, userId);
     }
 
     public void ApplyCorrelation(IMessageContext originator, Envelope outgoing)
@@ -36,6 +38,6 @@ internal sealed class UserIdEnvelopeMiddleware(IHttpContextAccessor contextAcces
         }
 
         outgoing.Headers.TryAdd(EventBusHeaders.UserId, userId);
-        outgoing.Headers.TryAdd("userid", userId);
+        outgoing.Headers.TryAdd(LegacyUserIdHeader, userId);
     }
 }

@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+﻿using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.VectorData;
 
@@ -9,15 +9,10 @@ internal sealed class HybridSearch(
     VectorStoreCollection<Guid, TextSnippet> collection
 ) : ISearch
 {
-    private static readonly ConcurrentDictionary<string, byte> _ensuredCollections =
-    [
-        with(StringComparer.Ordinal),
-    ];
-
-    private static readonly ConcurrentDictionary<string, SemaphoreSlim> _collectionLocks =
-    [
-        with(StringComparer.Ordinal),
-    ];
+    private static readonly ConditionalWeakTable<
+        VectorStoreCollection<Guid, TextSnippet>,
+        CollectionEnsureState
+    > _collectionStates = [];
 
     public async Task<IReadOnlyList<TextSnippet>> SearchAsync(
         string text,
@@ -54,30 +49,34 @@ internal sealed class HybridSearch(
 
     private async ValueTask EnsureCollectionExistsOnceAsync(CancellationToken cancellationToken)
     {
-        var collectionName = collection.Name;
+        var state = _collectionStates.GetOrCreateValue(collection);
 
-        if (_ensuredCollections.ContainsKey(collectionName))
+        if (Volatile.Read(ref state.Ensured))
         {
             return;
         }
 
-        var gate = _collectionLocks.GetOrAdd(collectionName, static _ => new(1, 1));
-        await gate.WaitAsync(cancellationToken);
+        await state.Gate.WaitAsync(cancellationToken);
 
         try
         {
-            if (_ensuredCollections.ContainsKey(collectionName))
+            if (Volatile.Read(ref state.Ensured))
             {
                 return;
             }
 
             await collection.EnsureCollectionExistsAsync(cancellationToken);
-            _ensuredCollections.TryAdd(collectionName, 0);
-            _collectionLocks.TryRemove(collectionName, out _);
+            Volatile.Write(ref state.Ensured, true);
         }
         finally
         {
-            gate.Release();
+            state.Gate.Release();
         }
+    }
+
+    private sealed class CollectionEnsureState
+    {
+        public bool Ensured;
+        public SemaphoreSlim Gate { get; } = new(1, 1);
     }
 }

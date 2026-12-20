@@ -51,9 +51,7 @@ internal static class Extensions
             services.UseAgentIsolation();
 
             // Add exception handlers
-            services.AddNotFoundExceptionHandler();
-            services.AddGlobalExceptionHandler();
-            services.AddProblemDetails();
+            services.AddDefaultExceptionHandlers();
 
             builder.AddRateLimiting();
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using BookWorm.Constants.Core;
 using BookWorm.SharedKernel.Results;
 using Microsoft.AspNetCore.Builder;
@@ -84,7 +85,7 @@ internal sealed class PaginationHeaderFilter : IEndpointFilter
         context.Response.Headers.Link = new([.. links]);
         context.Response.Headers.Append(
             HeaderNames.PaginationCount,
-            metadata.TotalItems.ToString()
+            metadata.TotalItems.ToString(CultureInfo.InvariantCulture)
         );
     }
 
@@ -96,19 +97,17 @@ internal sealed class PaginationHeaderFilter : IEndpointFilter
         string rel
     )
     {
-        Dictionary<string, string?> updatedParams =
+        List<KeyValuePair<string, string?>> updatedParams =
         [
-            with(
-                queryParams
-                    .Where(kvp =>
-                        !kvp.Key.Equals("pageIndex", StringComparison.OrdinalIgnoreCase)
-                        && !kvp.Key.Equals("pageSize", StringComparison.OrdinalIgnoreCase)
-                    )
-                    .Select(kvp => new KeyValuePair<string, string?>(kvp.Key, kvp.Value.ToString()))
-            ),
+            .. from kvp in queryParams
+            where
+                !kvp.Key.Equals("pageIndex", StringComparison.OrdinalIgnoreCase)
+                && !kvp.Key.Equals("pageSize", StringComparison.OrdinalIgnoreCase)
+            from value in kvp.Value
+            select new KeyValuePair<string, string?>(kvp.Key, value),
+            new("pageIndex", pageIndex.ToString(CultureInfo.InvariantCulture)),
+            new("pageSize", pageSize.ToString(CultureInfo.InvariantCulture)),
         ];
-        updatedParams["pageIndex"] = pageIndex.ToString();
-        updatedParams["pageSize"] = pageSize.ToString();
 
         var queryString = QueryHelpers.AddQueryString(basePath, updatedParams);
         return $"<{queryString}>;rel={rel}";
