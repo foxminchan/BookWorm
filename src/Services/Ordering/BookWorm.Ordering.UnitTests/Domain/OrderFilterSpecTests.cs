@@ -88,6 +88,27 @@ public sealed class OrderFilterSpecTests
     }
 
     [Test]
+    public void GivenOrderId_WhenCreatingSpec_ThenShouldApplyFilter()
+    {
+        // Arrange
+        var orderId = Guid.CreateVersion7();
+
+        // Act
+        var spec = new OrderFilterSpec(orderId);
+        var trackedSpec = new OrderFilterSpec(orderId, true);
+
+        // Assert
+        spec.WhereExpressions.ShouldNotBeEmpty();
+        spec.IncludeExpressions.ShouldNotBeEmpty();
+        spec.AsNoTracking.ShouldBeTrue();
+        spec.AsTracking.ShouldBeFalse();
+        trackedSpec.WhereExpressions.ShouldNotBeEmpty();
+        trackedSpec.IncludeExpressions.ShouldNotBeEmpty();
+        trackedSpec.AsTracking.ShouldBeTrue();
+        trackedSpec.AsNoTracking.ShouldBeFalse();
+    }
+
+    [Test]
     public void GivenOrderIdAndStatus_WhenCreatingSpec_ThenShouldApplyFilter()
     {
         // Arrange
