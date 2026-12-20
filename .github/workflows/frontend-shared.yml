@@ -70,59 +70,29 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-frontend-allure-reports.sh"
 
-      - name: ⬆️ Upload Allure Results (Backoffice)
+      - name: ⬆️ Upload Allure Artifacts (Backoffice)
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7.0.2
+        uses: $/.github/actions/upload-frontend-allure
         with:
-          name: allure-results-fe-bo
-          path: ${{ env.FRONTEND_APPS_DIR }}/backoffice/allure-results/
+          app: backoffice
+          short: bo
           retention-days: ${{ inputs.retention-days }}
-          if-no-files-found: ignore
 
-      - name: ⬆️ Upload Allure Results (Storefront)
+      - name: ⬆️ Upload Allure Artifacts (Storefront)
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7.0.2
+        uses: $/.github/actions/upload-frontend-allure
         with:
-          name: allure-results-fe-sf
-          path: ${{ env.FRONTEND_APPS_DIR }}/storefront/allure-results/
+          app: storefront
+          short: sf
           retention-days: ${{ inputs.retention-days }}
-          if-no-files-found: ignore
 
-      - name: ⬆️ Upload Allure Results (Commerce)
+      - name: ⬆️ Upload Allure Artifacts (Commerce)
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7.0.2
+        uses: $/.github/actions/upload-frontend-allure
         with:
-          name: allure-results-fe-cm
-          path: ${{ env.FRONTEND_APPS_DIR }}/commerce/allure-results/
+          app: commerce
+          short: cm
           retention-days: ${{ inputs.retention-days }}
-          if-no-files-found: ignore
-
-      - name: ⬆️ Upload Allure Report (Backoffice)
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: allure-report-backoffice
-          path: ${{ env.FRONTEND_APPS_DIR }}/backoffice/allure-report/
-          retention-days: ${{ inputs.retention-days }}
-          if-no-files-found: ignore
-
-      - name: ⬆️ Upload Allure Report (Storefront)
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: allure-report-storefront
-          path: ${{ env.FRONTEND_APPS_DIR }}/storefront/allure-report/
-          retention-days: ${{ inputs.retention-days }}
-          if-no-files-found: ignore
-
-      - name: ⬆️ Upload Allure Report (Commerce)
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: allure-report-commerce
-          path: ${{ env.FRONTEND_APPS_DIR }}/commerce/allure-report/
-          retention-days: ${{ inputs.retention-days }}
-          if-no-files-found: ignore
 
       - name: ⬆️ Upload Coverage Reports (Frontend)
         if: ${{ !cancelled() }}
@@ -137,30 +107,24 @@ jobs:
           if-no-files-found: ignore
 
       - name: 📊 Post Allure Summary (Backoffice)
-        if: |
-          ${{ !cancelled() && hashFiles('src/Clients/apps/backoffice/allure-report/index.html') != '' }}
-        continue-on-error: true
-        uses: allure-framework/allure-action@v0.13.0
+        if: ${{ !cancelled() }}
+        uses: $/.github/actions/post-allure-summary
         with:
           report-directory: ${{ env.FRONTEND_APPS_DIR }}/backoffice/allure-report
           remote-href: https://foxminchan.github.io/BookWorm/reports/backoffice
           github-token: ${{ github.token }}
 
       - name: 📊 Post Allure Summary (Storefront)
-        if: |
-          ${{ !cancelled() && hashFiles('src/Clients/apps/storefront/allure-report/index.html') != '' }}
-        continue-on-error: true
-        uses: allure-framework/allure-action@v0.13.0
+        if: ${{ !cancelled() }}
+        uses: $/.github/actions/post-allure-summary
         with:
           report-directory: ${{ env.FRONTEND_APPS_DIR }}/storefront/allure-report
           remote-href: https://foxminchan.github.io/BookWorm/reports/storefront
           github-token: ${{ github.token }}
 
       - name: 📊 Post Allure Summary (Commerce)
-        if: |
-          ${{ !cancelled() && hashFiles('src/Clients/apps/commerce/allure-report/index.html') != '' }}
-        continue-on-error: true
-        uses: allure-framework/allure-action@v0.13.0
+        if: ${{ !cancelled() }}
+        uses: $/.github/actions/post-allure-summary
         with:
           report-directory: ${{ env.FRONTEND_APPS_DIR }}/commerce/allure-report
           remote-href: https://foxminchan.github.io/BookWorm/reports/commerce
@@ -265,29 +229,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash "$GITHUB_WORKSPACE/.github/workflows/scripts/reports/generate-e2e-allure-report.sh" "${{ matrix.app }}"
 
-      - name: ⬆️ Upload Allure Results (${{ matrix.display }} E2E)
+      - name: ⬆️ Upload Allure Artifacts (${{ matrix.display }} E2E)
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7.0.2
+        uses: $/.github/actions/upload-frontend-allure
         with:
-          name: allure-results-fe-${{ matrix.short }}-e2e
-          path: ${{ env.FRONTEND_APPS_DIR }}/${{ matrix.app }}/allure-results/
+          app: ${{ matrix.app }}
+          short: ${{ matrix.short }}
           retention-days: ${{ inputs.retention-days }}
-          if-no-files-found: ignore
-
-      - name: ⬆️ Upload Allure Report (${{ matrix.display }} E2E)
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: allure-report-${{ matrix.app }}-e2e
-          path: ${{ env.FRONTEND_APPS_DIR }}/${{ matrix.app }}/allure-report/
-          retention-days: ${{ inputs.retention-days }}
-          if-no-files-found: ignore
+          suffix: -e2e
 
       - name: 📊 Post Allure Summary (${{ matrix.display }} E2E)
-        if: |
-          ${{ !cancelled() && hashFiles(format('src/Clients/apps/{0}/allure-report/index.html', matrix.app)) != '' }}
-        continue-on-error: true
-        uses: allure-framework/allure-action@v0.13.0
+        if: ${{ !cancelled() }}
+        uses: $/.github/actions/post-allure-summary
         with:
           report-directory: ${{ env.FRONTEND_APPS_DIR }}/${{ matrix.app }}/allure-report
           remote-href: https://foxminchan.github.io/BookWorm/reports/${{ matrix.app }}

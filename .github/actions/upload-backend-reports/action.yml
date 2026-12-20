@@ -1,0 +1,41 @@
+name: Upload Backend Reports
+description: >-
+  Upload backend Allure results (unit and contract) and TUnit HTML reports as
+  workflow artifacts
+author: BookWorm Team
+branding:
+  icon: upload-cloud
+  color: blue
+
+inputs:
+  retention-days:
+    description: Number of days to retain uploaded artifacts
+    required: false
+    default: "7"
+
+runs:
+  using: composite
+  steps:
+    - name: Upload Allure Results (Backend Unit)
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: allure-results-be-unit
+        path: allure-results/unit/allure-results/
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: ignore
+
+    - name: Upload Allure Results (Backend Contract)
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: allure-results-be-contract
+        path: allure-results/contract/allure-results/
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: ignore
+
+    - name: Upload TUnit HTML Reports (Backend)
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: tunit-report-backend
+        path: test-results/**/*.html
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: ignore

@@ -1,0 +1,46 @@
+name: Husky Task
+description: >-
+  Run a Husky-managed task (format, style, analyzers) after setting up the
+  BookWorm development environment
+author: BookWorm Team
+branding:
+  icon: terminal
+  color: purple
+
+inputs:
+  task:
+    description: Husky task name to execute (e.g., format, style, analyzers)
+    required: true
+  global-json-file:
+    description: Path to the global.json file that specifies the .NET SDK version
+    required: false
+    default: global.json
+  bun-version-file:
+    description: Path to the .bun-version file specifying the Bun runtime version
+    required: false
+    default: .bun-version
+  cache-nuget:
+    description: Whether to restore and cache NuGet packages before running the task
+    required: false
+    default: "false"
+  restore:
+    description: Whether to run dotnet restore BookWorm.slnx before running the task
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Environment
+      uses: $/.github/actions/setup
+      with:
+        global-json-file: ${{ inputs.global-json-file }}
+        bun-version-file: ${{ inputs.bun-version-file }}
+        cache-nuget: ${{ inputs.cache-nuget }}
+        restore: ${{ inputs.restore }}
+
+    - name: Run Husky Task (${{ inputs.task }})
+      shell: bash
+      env:
+        HUSKY_TASK: ${{ inputs.task }}
+      run: dnx husky run --name "$HUSKY_TASK"

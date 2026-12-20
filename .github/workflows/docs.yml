@@ -34,9 +34,6 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && format('{0}-{1}', github.workflow, github.head_ref || github.run_id) || 'pages' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  BUN_VERSION_FILE: .bun-version
-
 jobs:
   check:
     name: 🔍 Lint, Format & Fitness
@@ -57,7 +54,6 @@ jobs:
       - name: 🍞 Setup Bun & Docs dependencies
         uses: $/.github/actions/frontend-setup
         with:
-          bun-version-file: ${{ env.BUN_VERSION_FILE }}
           bun-lock-path: docs/bun.lock
           working-directory: docs
 
@@ -97,7 +93,6 @@ jobs:
       - name: 🍞 Setup Bun & Docs dependencies
         uses: $/.github/actions/frontend-setup
         with:
-          bun-version-file: ${{ env.BUN_VERSION_FILE }}
           bun-lock-path: docs/bun.lock
           working-directory: docs
 
@@ -143,8 +138,6 @@ jobs:
 
       - name: 🍞 Setup Bun & Clients dependencies
         uses: $/.github/actions/frontend-setup
-        with:
-          bun-version-file: ${{ env.BUN_VERSION_FILE }}
 
       - name: ⬇️ Download Allure results & coverage artifacts
         env:

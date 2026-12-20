@@ -1,0 +1,43 @@
+name: Post Allure Summary
+description: >-
+  Post an Allure report summary to the GitHub Actions job summary when the
+  generated report exists
+author: BookWorm Team
+branding:
+  icon: bar-chart-2
+  color: green
+
+inputs:
+  report-directory:
+    description: Path to the generated Allure report directory
+    required: true
+  remote-href:
+    description: Public URL of the hosted Allure report
+    required: true
+  github-token:
+    description: GitHub token passed to allure-action
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Check Allure Report Exists
+      id: check
+      shell: bash
+      env:
+        REPORT_DIR: ${{ inputs.report-directory }}
+      run: |
+        if [[ -f "${REPORT_DIR}/index.html" ]]; then
+          echo "exists=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "exists=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Post Allure Summary
+      if: steps.check.outputs.exists == 'true'
+      continue-on-error: true
+      uses: allure-framework/allure-action@v0.13.0
+      with:
+        report-directory: ${{ inputs.report-directory }}
+        remote-href: ${{ inputs.remote-href }}
+        github-token: ${{ inputs.github-token }}
