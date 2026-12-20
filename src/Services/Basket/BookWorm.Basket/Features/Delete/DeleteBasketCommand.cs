@@ -1,6 +1,6 @@
 ﻿namespace BookWorm.Basket.Features.Delete;
 
-public sealed record DeleteBasketCommand : ICommand;
+internal sealed record DeleteBasketCommand : ICommand;
 
 internal sealed class DeleteBasketHandler(
     IBasketRepository repository,

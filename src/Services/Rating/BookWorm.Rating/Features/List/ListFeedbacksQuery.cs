@@ -4,7 +4,7 @@ using ZiggyCreatures.Caching.Fusion;
 
 namespace BookWorm.Rating.Features.List;
 
-public sealed record ListFeedbacksQuery(
+internal sealed record ListFeedbacksQuery(
     [property: Description("The ID of the book to get feedback for")] Guid BookId,
     [property: Description("Number of items to return in a single page of results")]
     [property: DefaultValue(Pagination.DefaultPageIndex)]

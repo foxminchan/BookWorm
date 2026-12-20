@@ -2,7 +2,7 @@
 
 namespace BookWorm.Basket.Features.Update;
 
-public sealed record UpdateBasketCommand(IReadOnlyList<BasketItemRequest> Items) : ICommand;
+internal sealed record UpdateBasketCommand(IReadOnlyList<BasketItemRequest> Items) : ICommand;
 
 internal sealed class UpdateBasketHandler(
     IBasketRepository repository,

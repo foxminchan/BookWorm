@@ -1,6 +1,6 @@
 ﻿namespace BookWorm.Rating.Features;
 
-public sealed record FeedbackDto(
+internal sealed record FeedbackDto(
     Guid Id,
     string? FirstName,
     string? LastName,

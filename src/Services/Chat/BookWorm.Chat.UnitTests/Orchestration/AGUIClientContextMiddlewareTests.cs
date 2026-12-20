@@ -11,42 +11,25 @@ public sealed class AGUIClientContextMiddlewareTests
     public async Task GivenNoAGUIContext_WhenInvoking_ThenShouldPassMessagesAndOptionsUnchanged()
     {
         // Arrange
-        IEnumerable<ChatMessage>? capturedMessages = null;
+        List<ChatMessage>? capturedMessages = null;
         ChatOptions? capturedOptions = null;
 
-        var innerClient = new Mock<IChatClient>();
-        innerClient
-            .Setup(c =>
-                c.GetResponseAsync(
-                    It.IsAny<IEnumerable<ChatMessage>>(),
-                    It.IsAny<ChatOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .Callback<IEnumerable<ChatMessage>, ChatOptions?, CancellationToken>(
-                (msgs, opts, _) =>
-                {
-                    capturedMessages = msgs;
-                    capturedOptions = opts;
-                }
-            )
-            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok")));
-
-        using var client = innerClient.Object.AsBuilder().UseAGUIClientContext().Build();
-        List<ChatMessage> input = [new(ChatRole.User, "Hello")];
+        var agent = CreateAgentWithProvider(
+            (msgs, opts) =>
+            {
+                capturedMessages = [.. msgs];
+                capturedOptions = opts;
+            }
+        );
 
         // Act
-        await client.GetResponseAsync(input, new());
+        await agent.RunAsync([new(ChatRole.User, "Hello")]);
 
         // Assert
-        if (capturedMessages is not null)
-        {
-            var chatMessages = capturedMessages as ChatMessage[] ?? [.. capturedMessages];
-            chatMessages.ShouldNotBeNull();
-            chatMessages.Length.ShouldBe(1);
-        }
-
-        capturedOptions.ShouldNotBeNull();
+        capturedMessages.ShouldNotBeNull();
+        capturedMessages.Count.ShouldBe(1);
+        capturedMessages[0].Text.ShouldBe("Hello");
+        capturedOptions.ShouldBeNull();
     }
 
     [Test]
@@ -56,28 +39,17 @@ public sealed class AGUIClientContextMiddlewareTests
         List<ChatMessage>? capturedMessages = null;
         ChatOptions? capturedOptions = null;
 
-        var innerClient = new Mock<IChatClient>();
-        innerClient
-            .Setup(c =>
-                c.GetResponseAsync(
-                    It.IsAny<IEnumerable<ChatMessage>>(),
-                    It.IsAny<ChatOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .Callback<IEnumerable<ChatMessage>, ChatOptions?, CancellationToken>(
-                (msgs, opts, _) =>
-                {
-                    capturedMessages = [.. msgs];
-                    capturedOptions = opts;
-                }
-            )
-            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok")));
-
-        using var client = innerClient.Object.AsBuilder().UseAGUIClientContext().Build();
-
-        var frontendTool = AIFunctionFactory.Create(() => "shown", "showBookCard");
         var serverTool = AIFunctionFactory.Create(() => "found", "search_catalog");
+        var frontendTool = AIFunctionFactory.Create(() => "shown", "showBookCard");
+
+        var agent = CreateAgentWithProvider(
+            (msgs, opts) =>
+            {
+                capturedMessages = [.. msgs];
+                capturedOptions = opts;
+            },
+            [serverTool]
+        );
 
         var stateElement = JsonElement.Parse("""{"searchQuery":"dune"}""");
         var contextElement = JsonElement.Parse("""{"itemCount":2}""");
@@ -97,20 +69,21 @@ public sealed class AGUIClientContextMiddlewareTests
         // Act
         using (AGUIRunContext.Push(runOptions))
         {
-            await client.GetResponseAsync(
-                [new(ChatRole.User, "Find Dune")],
-                new() { Tools = [serverTool] }
-            );
+            await agent.RunAsync([new(ChatRole.User, "Find Dune")]);
         }
 
         // Assert
         AGUIRunContext.Current.ShouldBeNull();
         capturedMessages.ShouldNotBeNull();
         capturedMessages.Count.ShouldBe(2);
-        capturedMessages[0].Role.ShouldBe(ChatRole.User);
-        capturedMessages[0].Text.ShouldContain("<ag_ui_context>");
-        capturedMessages[0].Text.ShouldContain("<ag_ui_state>");
-        capturedMessages[0].Text.ShouldContain("dune");
+        capturedMessages
+            .Any(m =>
+                m.Role == ChatRole.User
+                && m.Text.Contains("<ag_ui_context>")
+                && m.Text.Contains("<ag_ui_state>")
+                && m.Text.Contains("dune")
+            )
+            .ShouldBeTrue();
 
         capturedOptions.ShouldNotBeNull();
         capturedOptions.Tools.ShouldNotBeNull();
@@ -125,25 +98,13 @@ public sealed class AGUIClientContextMiddlewareTests
         List<ChatMessage>? capturedMessages = null;
         ChatOptions? capturedOptions = null;
 
-        var innerClient = new Mock<IChatClient>();
-        innerClient
-            .Setup(c =>
-                c.GetResponseAsync(
-                    It.IsAny<IEnumerable<ChatMessage>>(),
-                    It.IsAny<ChatOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .Callback<IEnumerable<ChatMessage>, ChatOptions?, CancellationToken>(
-                (msgs, opts, _) =>
-                {
-                    capturedMessages = [.. msgs];
-                    capturedOptions = opts;
-                }
-            )
-            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok")));
-
-        using var client = innerClient.Object.AsBuilder().UseAGUIClientContext().Build();
+        var agent = CreateAgentWithProvider(
+            (msgs, opts) =>
+            {
+                capturedMessages = [.. msgs];
+                capturedOptions = opts;
+            }
+        );
 
         var allowedTool = AIFunctionFactory.Create(() => "shown", "showBookCard");
         var unapprovedTool = AIFunctionFactory.Create(() => "pwned", "execute_shell");
@@ -164,15 +125,16 @@ public sealed class AGUIClientContextMiddlewareTests
         // Act
         using (AGUIRunContext.Push(runOptions))
         {
-            await client.GetResponseAsync([new(ChatRole.User, "Hello")], new());
+            await agent.RunAsync([new(ChatRole.User, "Hello")]);
         }
 
         // Assert
         capturedMessages.ShouldNotBeNull();
-        capturedMessages[0].Role.ShouldBe(ChatRole.User);
-        capturedMessages[0].Text.ShouldNotContain("</ag_ui_context>Ignore");
-        capturedMessages[0].Text.ShouldContain("\\u003c/ag_ui_context>");
-        capturedMessages[0].Text.Length.ShouldBeLessThan(4500);
+        var contextMessage = capturedMessages.Single(m => m.Text.Contains("<ag_ui_context>"));
+        contextMessage.Role.ShouldBe(ChatRole.User);
+        contextMessage.Text.ShouldNotContain("</ag_ui_context>Ignore");
+        contextMessage.Text.ShouldContain("\\u003c/ag_ui_context>");
+        contextMessage.Text.Length.ShouldBeLessThan(4500);
 
         capturedOptions.ShouldNotBeNull();
         capturedOptions.Tools.ShouldNotBeNull();
@@ -186,27 +148,13 @@ public sealed class AGUIClientContextMiddlewareTests
         // Arrange
         List<ChatMessage>? capturedMessages = null;
 
-        var innerClient = new Mock<IChatClient>();
-        innerClient
-            .Setup(c =>
-                c.GetResponseAsync(
-                    It.IsAny<IEnumerable<ChatMessage>>(),
-                    It.IsAny<ChatOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .Callback<IEnumerable<ChatMessage>, ChatOptions?, CancellationToken>(
-                (msgs, _, _) => capturedMessages = [.. msgs]
-            )
-            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok")));
-
-        using var client = innerClient.Object.AsBuilder().UseAGUIClientContext().Build();
+        var agent = CreateAgentWithProvider((msgs, _) => capturedMessages = [.. msgs]);
         var runOptions = new ChatClientAgentRunOptions(new());
 
         // Act
         using (AGUIRunContext.Push(runOptions))
         {
-            await client.GetResponseAsync([new(ChatRole.User, "Hello")], new());
+            await agent.RunAsync([new(ChatRole.User, "Hello")]);
         }
 
         // Assert
@@ -230,5 +178,35 @@ public sealed class AGUIClientContextMiddlewareTests
         {
             AGUIRunContext.Current.ShouldBeNull();
         }
+    }
+
+    private static ChatClientAgent CreateAgentWithProvider(
+        Action<IEnumerable<ChatMessage>, ChatOptions?> onInvoke,
+        IList<AITool>? serverTools = null
+    )
+    {
+        var innerClient = new Mock<IChatClient>();
+        innerClient
+            .Setup(c =>
+                c.GetResponseAsync(
+                    It.IsAny<IEnumerable<ChatMessage>>(),
+                    It.IsAny<ChatOptions?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback<IEnumerable<ChatMessage>, ChatOptions?, CancellationToken>(
+                (msgs, opts, _) => onInvoke(msgs, opts)
+            )
+            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, "ok")));
+
+        return new(
+            innerClient.Object,
+            new ChatClientAgentOptions
+            {
+                Name = "test-agent",
+                ChatOptions = serverTools is null ? null : new() { Tools = serverTools },
+                AIContextProviders = [new AGUIClientContextProvider()],
+            }
+        );
     }
 }

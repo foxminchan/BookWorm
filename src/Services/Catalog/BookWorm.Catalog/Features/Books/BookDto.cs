@@ -4,7 +4,7 @@ using BookWorm.Catalog.Features.Publishers;
 
 namespace BookWorm.Catalog.Features.Books;
 
-public sealed record BookDto(
+internal sealed record BookDto(
     BookId Id,
     string? Name,
     string? Description,

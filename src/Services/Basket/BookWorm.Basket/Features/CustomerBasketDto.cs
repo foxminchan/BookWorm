@@ -1,8 +1,8 @@
 ﻿namespace BookWorm.Basket.Features;
 
-public sealed record CustomerBasketDto(CustomerId? Id, IReadOnlyList<BasketItemDto> Items);
+internal sealed record CustomerBasketDto(CustomerId? Id, IReadOnlyList<BasketItemDto> Items);
 
-public sealed record BasketItemDto(
+internal sealed record BasketItemDto(
     [StringSyntax(StringSyntaxAttribute.GuidFormat)] string? Id,
     int Quantity,
     string? Name = null,

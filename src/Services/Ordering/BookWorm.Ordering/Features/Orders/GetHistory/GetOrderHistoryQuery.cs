@@ -3,7 +3,7 @@ using ZiggyCreatures.Caching.Fusion;
 
 namespace BookWorm.Ordering.Features.Orders.GetHistory;
 
-public sealed record GetOrderHistoryQuery(
+internal sealed record GetOrderHistoryQuery(
     [property: Description("Only 'ADMIN' role can retrieve other users' data")] OrderId Id
 ) : IQuery<IReadOnlyList<OrderEventHistoryDto>>;
 

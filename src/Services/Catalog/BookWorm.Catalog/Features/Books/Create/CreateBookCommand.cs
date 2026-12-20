@@ -3,7 +3,7 @@ using BookWorm.Chassis.CQRS;
 namespace BookWorm.Catalog.Features.Books.Create;
 
 [Transactional]
-public sealed class CreateBookCommand : ICommand<BookId>, IBookInput
+internal sealed class CreateBookCommand : ICommand<BookId>, IBookInput
 {
     [JsonIgnore]
     public string? ImageName { get; set; }

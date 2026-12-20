@@ -2,7 +2,7 @@ using ZiggyCreatures.Caching.Fusion;
 
 namespace BookWorm.Ordering.Features.Dashboard;
 
-public sealed record GetDashboardQuery : IQuery<DashboardDto>;
+internal sealed record GetDashboardQuery : IQuery<DashboardDto>;
 
 internal sealed class GetDashboardHandler(
     IOrderRepository orderRepository,

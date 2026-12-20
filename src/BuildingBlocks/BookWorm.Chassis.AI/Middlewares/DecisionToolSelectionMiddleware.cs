@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using System.Text;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -98,7 +97,10 @@ internal static class DecisionToolSelectionMiddleware
                 return options;
             }
 
-            var state = BuildDecisionState(messages, selectionOptions.MaxContextMessages);
+            var state = DecisionContextFormatter.BuildConversationState(
+                messages,
+                selectionOptions.MaxContextMessages
+            );
             if (string.IsNullOrWhiteSpace(state))
             {
                 return options;
@@ -221,44 +223,6 @@ internal static class DecisionToolSelectionMiddleware
                     alwaysIncluded.Contains(t) || selectedByDecision.Contains(t)
                 ),
             ];
-        }
-
-        private static string BuildDecisionState(
-            IReadOnlyList<ChatMessage> messages,
-            int maxContextMessages
-        )
-        {
-            List<ChatMessage> relevant = [with(Math.Min(messages.Count, maxContextMessages))];
-            for (var i = messages.Count - 1; i >= 0 && relevant.Count < maxContextMessages; i--)
-            {
-                var message = messages[i];
-                if (message.Role == ChatRole.System || string.IsNullOrWhiteSpace(message.Text))
-                {
-                    continue;
-                }
-
-                relevant.Add(message);
-            }
-
-            if (relevant.Count == 0)
-            {
-                return string.Empty;
-            }
-
-            relevant.Reverse();
-
-            var sb = new StringBuilder();
-            foreach (var message in relevant)
-            {
-                if (sb.Length > 0)
-                {
-                    sb.AppendLine();
-                }
-
-                sb.Append(message.Role.Value).Append(": ").Append(message.Text);
-            }
-
-            return sb.ToString();
         }
     }
 }

@@ -6,7 +6,7 @@ using BookWorm.Ordering.Extensions;
 namespace BookWorm.Ordering.Features.Orders.Cancel;
 
 [Transactional]
-public sealed record CancelOrderCommand(Guid OrderId) : ICommand<OrderDetailDto>;
+internal sealed record CancelOrderCommand(Guid OrderId) : ICommand<OrderDetailDto>;
 
 internal sealed class CancelOrderHandler(
     IOrderRepository repository,

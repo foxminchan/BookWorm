@@ -4,9 +4,9 @@ using Microsoft.Extensions.Options;
 namespace BookWorm.Chassis.AI.Governance;
 
 [OptionsValidator]
-public sealed partial class AgentGovernanceOptions : IValidateOptions<AgentGovernanceOptions>
+internal sealed partial class AgentGovernanceOptions : IValidateOptions<AgentGovernanceOptions>
 {
-    public const string ConfigurationSection = "AgentGovernance";
+    internal const string ConfigurationSection = "AgentGovernance";
 
     [Required]
     [MinLength(1)]

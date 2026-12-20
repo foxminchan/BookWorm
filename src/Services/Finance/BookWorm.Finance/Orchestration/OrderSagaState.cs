@@ -20,7 +20,7 @@ public enum OrderStatus : byte
     Failed = 4,
 }
 
-public readonly record struct CustomerContact(string? FullName, string? Email)
+internal readonly record struct CustomerContact(string? FullName, string? Email)
 {
     public string? FullName { get; } = string.IsNullOrWhiteSpace(FullName) ? null : FullName.Trim();
 
@@ -35,7 +35,7 @@ public readonly record struct CustomerContact(string? FullName, string? Email)
     }
 }
 
-public sealed class OrderSagaState
+internal sealed class OrderSagaState
 {
     private OrderSagaState(
         Guid orderId,

@@ -2,7 +2,7 @@ using ZiggyCreatures.Caching.Fusion;
 
 namespace BookWorm.Catalog.Features.Categories.List;
 
-public sealed record ListCategoriesQuery : IQuery<IReadOnlyList<CategoryDto>>;
+internal sealed record ListCategoriesQuery : IQuery<IReadOnlyList<CategoryDto>>;
 
 internal sealed class ListCategoriesHandler(ICategoryRepository repository, IFusionCache cache)
     : IQueryHandler<ListCategoriesQuery, IReadOnlyList<CategoryDto>>

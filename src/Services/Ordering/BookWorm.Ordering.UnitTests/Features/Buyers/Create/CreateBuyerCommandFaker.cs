@@ -1,8 +1,8 @@
-﻿using BookWorm.Ordering.Features.Buyers.Create;
+using BookWorm.Ordering.Features.Buyers.Create;
 
 namespace BookWorm.Ordering.UnitTests.Features.Buyers.Create;
 
-public sealed class CreateBuyerCommandFaker : Faker<CreateBuyerCommand>
+internal sealed class CreateBuyerCommandFaker : Faker<CreateBuyerCommand>
 {
     public CreateBuyerCommandFaker()
     {

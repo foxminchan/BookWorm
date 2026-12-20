@@ -4,7 +4,7 @@ using BookWorm.SharedKernel.Results;
 
 namespace BookWorm.Ordering.Features.Orders.List;
 
-public sealed record ListOrdersQuery(
+internal sealed record ListOrdersQuery(
     [property: Description("Number of items to return in a single page of results")]
     [property: DefaultValue(Pagination.DefaultPageIndex)]
         int PageIndex = Pagination.DefaultPageIndex,

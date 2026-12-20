@@ -57,6 +57,8 @@ internal sealed class RatingSummarizerWorkflowFactory(
             )
             .AddEdge(refine, reduce)
             .WithOutputFrom(classify)
+            .WithName(Constants.Other.Workflows.RatingSummarizer)
+            .WithOpenTelemetry()
             .Build();
     }
 }

@@ -5,7 +5,7 @@ using BookWorm.Rating.Extensions;
 
 namespace BookWorm.Rating.Features.Create;
 
-public sealed record CreateFeedbackCommand(
+internal sealed record CreateFeedbackCommand(
     Guid BookId,
     [property: PIIData] string? FirstName,
     [property: PIIData] string? LastName,

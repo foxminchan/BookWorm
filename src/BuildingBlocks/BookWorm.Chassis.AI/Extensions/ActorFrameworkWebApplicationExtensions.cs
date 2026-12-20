@@ -1,5 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Text.Json.Serialization;
+using BookWorm.Chassis.AI.Agents;
 using Microsoft.Agents.AI;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -18,19 +18,24 @@ public static class ActorFrameworkWebApplicationExtensions
         /// </summary>
         /// <param name="path">The route prefix used for the discovery endpoint.</param>
         /// <returns>The <see cref="RouteGroupBuilder" /> for further endpoint configuration.</returns>
+        /// <remarks>
+        ///     Resolves keyed <see cref="AIAgent" /> registrations lazily per request so application startup
+        ///     does not block on network-backed initialization such as MCP tool discovery.
+        /// </remarks>
         public RouteGroupBuilder MapAgentDiscovery([StringSyntax("Route")] string path)
         {
-            // Resolve all keyed AI agents from the container so they can be exposed via discovery.
-            var registeredAIAgents = endpoints.ServiceProvider.GetKeyedServices<AIAgent>(
-                KeyedService.AnyKey
-            );
-
             // Group discovery routes under the provided path.
             var routeGroup = endpoints.MapGroup(path);
 
             routeGroup
-                .MapGet("/", Ok<List<AgentDiscoveryCard>> () =>
+                .MapGet("/", Ok<List<AgentDiscoveryCard>> (HttpContext context) =>
                 {
+                    // Resolve keyed AI agents lazily on request so startup does not block on
+                    // network-backed agent initialization (e.g. MCP tool discovery).
+                    var registeredAIAgents = context.RequestServices.GetKeyedServices<AIAgent>(
+                        KeyedService.AnyKey
+                    );
+
                     // Project internal agent instances into a discovery-safe response model.
                     var results = registeredAIAgents
                         .Select(result => new AgentDiscoveryCard
@@ -47,15 +52,5 @@ public static class ActorFrameworkWebApplicationExtensions
 
             return routeGroup;
         }
-    }
-
-    private sealed record AgentDiscoveryCard
-    {
-        public required string Id { get; init; }
-
-        public required string Name { get; init; }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public string? Description { get; init; }
     }
 }

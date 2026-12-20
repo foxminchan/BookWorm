@@ -1,9 +1,9 @@
-﻿using BookWorm.Chassis.CQRS;
+using BookWorm.Chassis.CQRS;
 
 namespace BookWorm.Ordering.Features.Buyers.Delete;
 
 [Transactional]
-public sealed record DeleteBuyerCommand(BuyerId Id) : ICommand;
+internal sealed record DeleteBuyerCommand(BuyerId Id) : ICommand;
 
 internal sealed class DeleteBuyerHandler(IBuyerRepository repository)
     : ICommandHandler<DeleteBuyerCommand>

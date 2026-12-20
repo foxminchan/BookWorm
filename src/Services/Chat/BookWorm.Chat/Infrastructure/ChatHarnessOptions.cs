@@ -6,7 +6,7 @@ namespace BookWorm.Chat.Infrastructure;
 [OptionsValidator]
 internal sealed partial class ChatHarnessOptions : IValidateOptions<ChatHarnessOptions>
 {
-    public const string ConfigurationSection = "Chat:Harness";
+    internal const string ConfigurationSection = "Chat:Harness";
 
     [ValidateObjectMembers]
     public FileMemoryOptions FileMemory { get; set; } = new();

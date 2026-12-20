@@ -2,7 +2,7 @@ using BookWorm.Chassis.Utilities.Guards;
 
 namespace BookWorm.Catalog.Features.Authors.Delete;
 
-public sealed record DeleteAuthorCommand(AuthorId Id) : ICommand;
+internal sealed record DeleteAuthorCommand(AuthorId Id) : ICommand;
 
 internal sealed class DeleteAuthorHandler(IAuthorRepository repository)
     : ICommandHandler<DeleteAuthorCommand>

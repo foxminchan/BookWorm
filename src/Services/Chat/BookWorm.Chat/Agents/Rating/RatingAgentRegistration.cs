@@ -10,13 +10,14 @@ internal static class RatingAgentRegistration
         public void AddRatingAgent()
         {
             var services = builder.Services;
+            var ratingBaseAddress = new Uri(
+                ServiceDiscoveryUtilities.GetRequiredServiceEndpoint(Services.Rating)
+            );
 
             services
                 .AddHttpClient(Constants.Other.Agents.RatingAgent, client =>
                 {
-                    client.BaseAddress = new(
-                        ServiceDiscoveryUtilities.GetRequiredServiceEndpoint(Services.Rating)
-                    );
+                    client.BaseAddress = ratingBaseAddress;
                     client.Timeout = TimeSpan.FromMinutes(2);
                 })
                 .ConfigurePrimaryHttpMessageHandler(() =>

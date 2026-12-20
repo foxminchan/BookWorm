@@ -5,7 +5,7 @@ using Microsoft.Identity.Web;
 namespace BookWorm.Ordering.Features.Buyers.Create;
 
 [Transactional]
-public sealed record CreateBuyerCommand(
+internal sealed record CreateBuyerCommand(
     [property: PIIData] string Street,
     [property: PIIData] string City,
     [property: PIIData] string Province

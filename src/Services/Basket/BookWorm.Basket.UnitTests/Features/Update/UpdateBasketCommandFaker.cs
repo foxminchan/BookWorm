@@ -3,7 +3,7 @@ using BookWorm.Basket.Features.Update;
 
 namespace BookWorm.Basket.UnitTests.Features.Update;
 
-public sealed class UpdateBasketCommandFaker : Faker<UpdateBasketCommand>
+internal sealed class UpdateBasketCommandFaker : Faker<UpdateBasketCommand>
 {
     public UpdateBasketCommandFaker()
     {

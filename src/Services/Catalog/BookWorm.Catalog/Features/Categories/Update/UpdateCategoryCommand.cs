@@ -2,7 +2,7 @@ using BookWorm.Chassis.Utilities.Guards;
 
 namespace BookWorm.Catalog.Features.Categories.Update;
 
-public sealed record UpdateCategoryCommand(CategoryId Id, string Name) : ICommand;
+internal sealed record UpdateCategoryCommand(CategoryId Id, string Name) : ICommand;
 
 internal sealed class UpdateCategoryHandler(ICategoryRepository repository)
     : ICommandHandler<UpdateCategoryCommand>

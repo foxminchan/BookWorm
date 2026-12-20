@@ -5,7 +5,7 @@ using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate.Specifications;
 namespace BookWorm.Ordering.Features.Orders.Complete;
 
 [Transactional]
-public sealed record CompleteOrderCommand(Guid OrderId) : ICommand<OrderDetailDto>;
+internal sealed record CompleteOrderCommand(Guid OrderId) : ICommand<OrderDetailDto>;
 
 internal sealed class CompleteOrderHandler(IOrderRepository repository)
     : ICommandHandler<CompleteOrderCommand, OrderDetailDto>

@@ -2,13 +2,13 @@ using Microsoft.Identity.Abstractions;
 
 namespace BookWorm.Chassis.Security.TokenExchange;
 
-public sealed class AgentTokenExchangeOptions
+internal sealed class AgentTokenExchangeOptions
 {
-    public string[] Scopes { get; set; } = [];
+    internal string[] Scopes { get; set; } = [];
 
-    public string? AgentApplicationId { get; set; }
+    internal string? AgentApplicationId { get; set; }
 
-    public bool IsAppOnly { get; set; }
+    internal bool IsAppOnly { get; set; }
 
-    public Action<AuthorizationHeaderProviderOptions>? ConfigureHeaderOptions { get; set; }
+    internal Action<AuthorizationHeaderProviderOptions>? ConfigureHeaderOptions { get; set; }
 }

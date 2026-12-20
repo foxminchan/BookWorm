@@ -1,6 +1,6 @@
 ﻿namespace BookWorm.Basket.Features;
 
-public sealed record BasketItemRequest(
+internal sealed record BasketItemRequest(
     [StringSyntax(StringSyntaxAttribute.GuidFormat)] string Id,
     int Quantity
 );

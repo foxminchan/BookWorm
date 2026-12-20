@@ -1,9 +1,9 @@
-﻿using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain;
 using BookWorm.Constants.Other;
 
 namespace BookWorm.Basket.UnitTests.Fakers;
 
-public sealed class CustomerBasketFaker : Faker<CustomerBasket>
+internal sealed class CustomerBasketFaker : Faker<CustomerBasket>
 {
     public CustomerBasketFaker()
     {

@@ -41,7 +41,7 @@ Each service loads agent definitions from declarative YAML files and constructs 
 2. Filter optional tools per turn with `Microsoft-Decision-1` relevance scores.
 3. Redact PII through [[service|presidio-api]] in fail-closed mode.
 4. Run the MAF function-call loop for approved tools and skills.
-5. Enforce input and output guardrails, plus agent-specific review output checks inside [[service|rating-api]].
+5. Enforce input and output guardrails.
 6. Compact conversation history before the request goes to the generative model.
 
 **MAF agent middleware pipeline and governed tool boundary:**

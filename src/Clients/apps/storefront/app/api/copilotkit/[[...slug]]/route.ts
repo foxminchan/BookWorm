@@ -8,53 +8,17 @@ import {
 } from "@copilotkit/runtime";
 
 import { API_ENDPOINTS } from "@workspace/api-client/endpoints";
-import { AUTH } from "@workspace/utils/constants";
 
 import { BOOKWORM_CATALOG_ID } from "@/a2ui/constants";
 import { COPILOT_RUNTIME_URL } from "@/config/app-config";
 import { env } from "@/env.mjs";
-import { auth } from "@/lib/auth";
+import { getAccessToken } from "@/lib/server-auth";
 
 const jsonResponse = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
   });
-
-/**
- * Resolves the Microsoft Entra ID access token for the current Better Auth session.
- * Better Auth refreshes the token automatically when it has expired.
- */
-const getAccessToken = async (
-  requestHeaders: Headers,
-): Promise<string | null> => {
-  try {
-    const session = await auth.api.getSession({ headers: requestHeaders });
-    if (!session?.user) {
-      return null;
-    }
-
-    const accounts = await auth.api.listUserAccounts({
-      headers: requestHeaders,
-    });
-    const account = accounts?.find(
-      (account) => account.providerId === AUTH.PROVIDER,
-    );
-    if (!account) {
-      return null;
-    }
-
-    const token = await auth.api.getAccessToken({
-      body: { accountId: account.id },
-      headers: requestHeaders,
-    });
-
-    return token?.accessToken ?? null;
-  } catch (error) {
-    console.error("Failed to resolve access token for chat:", error);
-    return null;
-  }
-};
 
 const getRuntime = (accessToken: string) => {
   const gatewayUrl =

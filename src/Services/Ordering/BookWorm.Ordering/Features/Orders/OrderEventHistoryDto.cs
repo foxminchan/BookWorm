@@ -1,6 +1,6 @@
-﻿namespace BookWorm.Ordering.Features.Orders;
+namespace BookWorm.Ordering.Features.Orders;
 
-public sealed record OrderEventHistoryDto(
+internal sealed record OrderEventHistoryDto(
     long Sequence,
     long Version,
     string EventType,

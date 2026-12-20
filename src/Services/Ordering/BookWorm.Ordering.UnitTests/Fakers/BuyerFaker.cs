@@ -1,9 +1,9 @@
-﻿using BookWorm.Constants.Other;
+using BookWorm.Constants.Other;
 using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
 
 namespace BookWorm.Ordering.UnitTests.Fakers;
 
-public sealed class BuyerFaker : Faker<Buyer>
+internal sealed class BuyerFaker : Faker<Buyer>
 {
     public BuyerFaker()
     {

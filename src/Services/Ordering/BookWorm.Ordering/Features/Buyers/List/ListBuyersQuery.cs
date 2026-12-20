@@ -1,9 +1,9 @@
-﻿using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate.Specifications;
+using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate.Specifications;
 using BookWorm.SharedKernel.Results;
 
 namespace BookWorm.Ordering.Features.Buyers.List;
 
-public sealed record ListBuyersQuery(
+internal sealed record ListBuyersQuery(
     [property: Description("Number of items to return in a single page of results")]
     [property: DefaultValue(Pagination.DefaultPageIndex)]
         int PageIndex = Pagination.DefaultPageIndex,

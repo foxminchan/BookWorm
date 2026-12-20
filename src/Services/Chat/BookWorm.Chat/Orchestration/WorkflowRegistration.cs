@@ -2,6 +2,7 @@ using Azure.Storage.Blobs;
 using BookWorm.Chat.Infrastructure.Decisions;
 using BookWorm.Chat.Orchestration.Executors.Disambiguation;
 using BookWorm.Chat.Orchestration.Executors.Formatting;
+using BookWorm.Chat.Orchestration.Executors.Router;
 using BookWorm.Chat.Orchestration.Executors.Routing;
 using BookWorm.Chat.Orchestration.Executors.Validation;
 using BookWorm.Constants.Other;
@@ -41,7 +42,7 @@ internal static class WorkflowRegistration
                         key
                     );
                 })
-                .AddAsAIAgent()
+                .AddAsAIAgent(new() { Description = "BookWorm multi-agent chat workflow" })
                 .WithAzureBlobSessionStore(
                     (sp, _) => sp.GetRequiredService<BlobContainerClient>(),
                     new() { BlobNamePrefix = "ag-ui/" }
@@ -100,9 +101,9 @@ internal static class WorkflowRegistration
             threadsafe: true
         );
 
-        var bookRouteForwarder = new RouteForwarderExecutor("BookRouteForwarder");
-        var qaRouteForwarder = new RouteForwarderExecutor("QARouteForwarder");
-        var ratingRouteForwarder = new RouteForwarderExecutor("RatingRouteForwarder");
+        RouteForwarderExecutor bookRouteForwarder = new("BookRouteForwarder");
+        RouteForwarderExecutor qaRouteForwarder = new("QARouteForwarder");
+        RouteForwarderExecutor ratingRouteForwarder = new("RatingRouteForwarder");
         Func<RoutingDecision, string> extractDecisionRejection = r =>
             r.RejectionReason ?? ChatRoutingDecisionService.OutOfScopeMessage;
         var decisionRejectedExtractor = extractDecisionRejection.BindAsExecutor(
@@ -194,25 +195,5 @@ internal static class WorkflowRegistration
             )
             .WithOpenTelemetry()
             .Build();
-    }
-
-    [SendsMessage(typeof(List<ChatMessage>))]
-    [SendsMessage(typeof(TurnToken))]
-    private sealed class RouteForwarderExecutor(string id)
-        : Executor<RoutingDecision>(id, declareCrossRunShareable: true)
-    {
-        public override async ValueTask HandleAsync(
-            RoutingDecision message,
-            IWorkflowContext context,
-            CancellationToken cancellationToken = default
-        )
-        {
-            await context.SendMessageAsync(
-                (List<ChatMessage>)[.. message.EffectiveMessages],
-                cancellationToken
-            );
-
-            await context.SendMessageAsync(new TurnToken(true), cancellationToken);
-        }
     }
 }

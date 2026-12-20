@@ -51,6 +51,14 @@ public static class ModelExtensions
 
             clientBuilder.AddChatClient(Components.Foundry.Chat);
 
+            var fastChatDeployment = builder.Configuration[
+                $"ConnectionStrings:{Components.Foundry.FastChat}"
+            ];
+            if (!string.IsNullOrWhiteSpace(fastChatDeployment))
+            {
+                clientBuilder.AddKeyedChatClient(Components.Foundry.FastChat, fastChatDeployment);
+            }
+
             clientBuilder.AddEmbeddingGenerator(Components.Foundry.Embedding);
 
             return builder;
@@ -115,6 +123,29 @@ public static class ModelExtensions
                         .AddMeter("*Microsoft.Agents.AI")
                         .AddMeter("agent_governance")
                 );
+        }
+    }
+
+    extension(IServiceProvider services)
+    {
+        /// <summary>
+        ///     Resolves the optional fast/low-cost <see cref="IChatClient" /> registered under
+        ///     <see cref="Components.Foundry.FastChat" />, falling back to the primary <see cref="IChatClient" />.
+        /// </summary>
+        /// <returns>The keyed fast chat client when registered; otherwise the primary chat client.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="services" /> is <see langword="null" />.</exception>
+        /// <remarks>
+        ///     Use the returned client for background compaction summarization and as the fast tier in
+        ///     <see
+        ///         cref="Middlewares.DecisionModelRoutingMiddlewareExtensions.CreateDecisionRoutingChatClient(IServiceProvider, IChatClient, IChatClient, Middlewares.ModelRoutingOptions?)" />
+        ///     .
+        /// </remarks>
+        public IChatClient ResolveFastChatClient()
+        {
+            ArgumentNullException.ThrowIfNull(services);
+
+            return services.GetKeyedService<IChatClient>(Components.Foundry.FastChat)
+                ?? services.GetRequiredService<IChatClient>();
         }
     }
 }

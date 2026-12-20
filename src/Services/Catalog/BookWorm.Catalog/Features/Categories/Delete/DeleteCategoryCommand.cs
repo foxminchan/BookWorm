@@ -2,7 +2,7 @@ using BookWorm.Chassis.Utilities.Guards;
 
 namespace BookWorm.Catalog.Features.Categories.Delete;
 
-public sealed record DeleteCategoryCommand(Guid Id) : ICommand;
+internal sealed record DeleteCategoryCommand(Guid Id) : ICommand;
 
 internal sealed class DeleteCategoryHandler(ICategoryRepository repository)
     : ICommandHandler<DeleteCategoryCommand>

@@ -18,27 +18,32 @@ internal sealed class StructuredRatingResponseRunner(AIAgent ratingAgent)
         for (var attempt = 0; attempt < 2; attempt++)
         {
             var session = await ratingAgent.CreateSessionAsync(cancellationToken);
-            var response = await ratingAgent.RunAsync(
-                [message],
-                session,
-                new ChatClientAgentRunOptions
-                {
-                    ChatOptions = new()
-                    {
-                        ResponseFormat = ChatResponseFormat.ForJsonSchema<T>(),
-                        ToolMode = ChatToolMode.None,
-                    },
-                },
-                cancellationToken
-            );
 
             try
             {
-                return JsonSerializer.Deserialize(response.Text, jsonTypeInfo)
+                var response = await ratingAgent.RunAsync<T>(
+                    [message],
+                    session,
+                    jsonTypeInfo.Options,
+                    new ChatClientAgentRunOptions
+                    {
+                        ChatOptions = new() { ToolMode = ChatToolMode.None },
+                    },
+                    cancellationToken
+                );
+
+                return response.Result
                     ?? throw new JsonException("The structured response was null.");
             }
-            catch (JsonException exception)
+            catch (Exception exception)
+                when (exception
+                        is JsonException
+                            or InvalidOperationException { InnerException: JsonException }
+                )
             {
+                var jsonFailure =
+                    exception as JsonException ?? (JsonException)exception.InnerException!;
+
                 if (attempt != 0)
                 {
                     throw new InvalidOperationException(
@@ -47,7 +52,7 @@ internal sealed class StructuredRatingResponseRunner(AIAgent ratingAgent)
                     );
                 }
 
-                firstFailure = exception;
+                firstFailure = jsonFailure;
             }
         }
 
