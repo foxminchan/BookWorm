@@ -49,6 +49,7 @@ workflows:
         - 'bufbuild/buf-action@v1.7.0'
         - 'dorny/paths-filter@v4.0.3'
         - 'oven-sh/setup-bun@v2.2.0'
+        - 'timheuer/setup-aspire@v0.1.0'
     '.github/workflows/release.yml':
         - 'actions/attest-build-provenance@v4.2.2'
         - 'actions/checkout@v7.0.1'
