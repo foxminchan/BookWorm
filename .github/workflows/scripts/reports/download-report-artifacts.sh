@@ -27,6 +27,9 @@ resolve_latest_run_id() {
     --jq '.[0].databaseId // empty'
 }
 
+readonly SONAR_WORKFLOW="sonar.yml"
+readonly FRONTEND_WORKFLOW="frontend-ci.yml"
+
 sonar_run_id=""
 frontend_run_id=""
 
@@ -37,8 +40,12 @@ download_artifact() {
   local run_id=""
 
   case "$workflow" in
-    sonar.yml) run_id="$sonar_run_id" ;;
-    frontend-ci.yml) run_id="$frontend_run_id" ;;
+    "$SONAR_WORKFLOW") run_id="$sonar_run_id" ;;
+    "$FRONTEND_WORKFLOW") run_id="$frontend_run_id" ;;
+    *)
+      echo "::error::Unknown workflow '${workflow}' for artifact '${name}'."
+      return 1
+      ;;
   esac
 
   if [[ -z "$run_id" ]]; then
@@ -64,9 +71,9 @@ sonar_tmp="$(mktemp)"
 frontend_tmp="$(mktemp)"
 trap 'rm -f "$sonar_tmp" "$frontend_tmp"' EXIT
 
-resolve_latest_run_id "sonar.yml" >"$sonar_tmp" &
+resolve_latest_run_id "$SONAR_WORKFLOW" >"$sonar_tmp" &
 pid_sonar=$!
-resolve_latest_run_id "frontend-ci.yml" >"$frontend_tmp" &
+resolve_latest_run_id "$FRONTEND_WORKFLOW" >"$frontend_tmp" &
 pid_frontend=$!
 
 wait "$pid_sonar" || true
@@ -76,22 +83,22 @@ sonar_run_id="$(tr -d '[:space:]' <"$sonar_tmp")"
 frontend_run_id="$(tr -d '[:space:]' <"$frontend_tmp")"
 
 if [[ "$mode" == "results" ]]; then
-  queue_download "sonar.yml"       "allure-results-be-unit"     "allure-results-all/be-unit/allure-results"
-  queue_download "sonar.yml"       "allure-results-be-contract" "allure-results-all/be-contract/allure-results"
-  queue_download "frontend-ci.yml" "allure-results-fe-bo"       "allure-results-all/fe-bo/allure-results"
-  queue_download "frontend-ci.yml" "allure-results-fe-bo-e2e"   "allure-results-all/fe-bo-e2e/allure-results"
-  queue_download "frontend-ci.yml" "allure-results-fe-sf"       "allure-results-all/fe-sf/allure-results"
-  queue_download "frontend-ci.yml" "allure-results-fe-sf-e2e"   "allure-results-all/fe-sf-e2e/allure-results"
-  queue_download "frontend-ci.yml" "allure-results-fe-cm"       "allure-results-all/fe-cm/allure-results"
-  queue_download "frontend-ci.yml" "allure-results-fe-cm-e2e"   "allure-results-all/fe-cm-e2e/allure-results"
-  queue_download "sonar.yml"       "coverage-report-backend"    "coverage-backend"
-  queue_download "frontend-ci.yml" "coverage-report-frontend"   "coverage-frontend"
+  queue_download "$SONAR_WORKFLOW"    "allure-results-be-unit"     "allure-results-all/be-unit/allure-results"
+  queue_download "$SONAR_WORKFLOW"    "allure-results-be-contract" "allure-results-all/be-contract/allure-results"
+  queue_download "$FRONTEND_WORKFLOW" "allure-results-fe-bo"       "allure-results-all/fe-bo/allure-results"
+  queue_download "$FRONTEND_WORKFLOW" "allure-results-fe-bo-e2e"   "allure-results-all/fe-bo-e2e/allure-results"
+  queue_download "$FRONTEND_WORKFLOW" "allure-results-fe-sf"       "allure-results-all/fe-sf/allure-results"
+  queue_download "$FRONTEND_WORKFLOW" "allure-results-fe-sf-e2e"   "allure-results-all/fe-sf-e2e/allure-results"
+  queue_download "$FRONTEND_WORKFLOW" "allure-results-fe-cm"       "allure-results-all/fe-cm/allure-results"
+  queue_download "$FRONTEND_WORKFLOW" "allure-results-fe-cm-e2e"   "allure-results-all/fe-cm-e2e/allure-results"
+  queue_download "$SONAR_WORKFLOW"    "coverage-report-backend"    "coverage-backend"
+  queue_download "$FRONTEND_WORKFLOW" "coverage-report-frontend"   "coverage-frontend"
 else
-  queue_download "sonar.yml"       "allure-report-backend"      "docs/dist/reports/backend"
-  queue_download "frontend-ci.yml" "allure-report-backoffice"   "docs/dist/reports/backoffice"
-  queue_download "frontend-ci.yml" "allure-report-storefront"   "docs/dist/reports/storefront"
-  queue_download "frontend-ci.yml" "allure-report-commerce"     "docs/dist/reports/commerce"
-  queue_download "sonar.yml"       "tunit-report-backend"       "docs/dist/reports/tunit"
+  queue_download "$SONAR_WORKFLOW"    "allure-report-backend"      "docs/dist/reports/backend"
+  queue_download "$FRONTEND_WORKFLOW" "allure-report-backoffice"   "docs/dist/reports/backoffice"
+  queue_download "$FRONTEND_WORKFLOW" "allure-report-storefront"   "docs/dist/reports/storefront"
+  queue_download "$FRONTEND_WORKFLOW" "allure-report-commerce"     "docs/dist/reports/commerce"
+  queue_download "$SONAR_WORKFLOW"    "tunit-report-backend"       "docs/dist/reports/tunit"
 fi
 
 wait_parallel "Download task"
