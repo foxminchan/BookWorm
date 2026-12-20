@@ -4,7 +4,7 @@ using ZiggyCreatures.Caching.Fusion;
 namespace BookWorm.Ordering.Features.Orders.GetSummary;
 
 internal sealed record GetOrderSummaryQuery(
-    [property: Description("Only 'ADMIN' role can retrieve other users' data")] OrderId Id,
+    [property: Description(OrderingDescriptions.AdminOnlyOtherUsersData)] OrderId Id,
     [property: Description("Optional stream version for point-in-time replay")]
         long? Version = null,
     [property: Description("Optional UTC timestamp for point-in-time replay")]
