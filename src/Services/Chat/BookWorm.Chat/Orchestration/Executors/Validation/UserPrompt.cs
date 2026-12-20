@@ -2,8 +2,8 @@ namespace BookWorm.Chat.Orchestration.Executors.Validation;
 
 internal readonly record struct UserPrompt
 {
+    private const int MaxLength = 2000;
     public const int MinLength = 1;
-    public const int MaxLength = 2000;
     public const int TruncateLength = 1900;
     public const string TruncationSuffix = "... [Message truncated due to length]";
 

@@ -1,3 +1,4 @@
+using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate.Specifications;
 using ZiggyCreatures.Caching.Fusion;
 
 namespace BookWorm.Catalog.Features.Publishers.List;
@@ -16,7 +17,7 @@ internal sealed class ListPublishersHandler(IPublisherRepository repository, IFu
             CatalogCacheKeys.Publishers,
             async ct =>
             {
-                var publishers = await repository.ListAsync(ct);
+                var publishers = await repository.ListAsync(new PublisherFilterSpec(), ct);
 
                 return publishers.ToPublisherDtos();
             },

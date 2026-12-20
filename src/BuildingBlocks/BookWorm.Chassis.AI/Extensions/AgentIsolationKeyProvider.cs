@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace BookWorm.Chassis.AI.Extensions;
 
-public sealed class AgentIsolationKeyProvider(IHttpContextAccessor httpContextAccessor)
+internal sealed class AgentIsolationKeyProvider(IHttpContextAccessor httpContextAccessor)
     : IsolationKeyProvider
 {
     /// <summary>

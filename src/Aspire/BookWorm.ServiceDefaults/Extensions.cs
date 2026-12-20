@@ -53,15 +53,13 @@ public static class Extensions
         ///     request checkpoints, HTTP logging, and request latency telemetry.
         /// </summary>
         /// <returns>The <see cref="WebApplication" /> for fluent chaining.</returns>
-        public WebApplication UseDefaultDiagnostics()
+        private void UseDefaultDiagnostics()
         {
             ArgumentNullException.ThrowIfNull(app);
 
             app.UseRequestCheckpoint();
             app.UseHttpLogging();
             app.UseRequestLatencyTelemetry();
-
-            return app;
         }
 
         /// <summary>

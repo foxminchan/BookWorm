@@ -1,4 +1,3 @@
-using JasperFx.Events;
 using ZiggyCreatures.Caching.Fusion;
 
 namespace BookWorm.Ordering.Features.Orders.GetHistory;
@@ -28,7 +27,7 @@ internal sealed class GetOrderHistoryHandler(IQuerySession querySession, IFusion
             key,
             token: cancellationToken
         );
-        if (cached.HasValue && cached.Value is not null)
+        if (cached is { HasValue: true, Value: not null })
         {
             return cached.Value;
         }
@@ -40,7 +39,7 @@ internal sealed class GetOrderHistoryHandler(IQuerySession querySession, IFusion
             throw new NotFoundException($"Order event stream with id {orderId} not found.");
         }
 
-        IReadOnlyList<OrderEventHistoryDto> history = [.. events.Select(MapToDto)];
+        var history = events.ToOrderEventHistoryDtos();
 
         if (history.Any(e => e.Status is Status.Completed or Status.Cancelled))
         {
@@ -48,25 +47,5 @@ internal sealed class GetOrderHistoryHandler(IQuerySession querySession, IFusion
         }
 
         return history;
-    }
-
-    private static OrderEventHistoryDto MapToDto(IEvent @event)
-    {
-        var (status, totalPrice) = @event.Data switch
-        {
-            OrderPlacedEvent placed => (Status.New, placed.Order.TotalPrice),
-            OrderCompletedEvent completed => (Status.Completed, completed.Order.TotalPrice),
-            OrderCancelledEvent cancelled => (Status.Cancelled, cancelled.Order.TotalPrice),
-            _ => ((Status?)null, (decimal?)null),
-        };
-
-        return new(
-            @event.Sequence,
-            @event.Version,
-            @event.EventTypeName,
-            @event.Timestamp,
-            status,
-            totalPrice
-        );
     }
 }

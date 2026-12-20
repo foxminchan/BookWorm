@@ -1,7 +1,7 @@
 using BookWorm.Chat.Infrastructure.Decisions;
 using BookWorm.Chat.Orchestration.Executors.Validation;
 
-namespace BookWorm.Chat.Orchestration.Executors.Routing;
+namespace BookWorm.Chat.Orchestration.Executors.DecisionRouter;
 
 internal sealed class DecisionRouterExecutor(ChatRoutingDecisionService routingService)
     : Executor<AcceptedInput, RoutingDecision>(

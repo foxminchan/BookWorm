@@ -1,4 +1,5 @@
 using Azure.AI.Projects;
+using BookWorm.Chassis.AI.Middlewares.DecisionToolSelection;
 using BookWorm.Chat.Orchestration;
 using Microsoft.Agents.AI.Foundry;
 
@@ -28,29 +29,9 @@ internal static class BookAgentRegistration
 
             builder.AddAIAgent(Constants.Other.Agents.BookAgent, (sp, key) =>
             {
-                var baseChatClient = sp.GetRequiredService<IChatClient>();
-                var fastChatClient = sp.ResolveFastChatClient();
-                var routedChatClient =
-                    DecisionModelRoutingMiddlewareExtensions.CreateDecisionRoutingChatClient(
-                        sp,
-                        fastChatClient,
-                        baseChatClient
-                    );
+                var chatClient = sp.GetRequiredService<IChatClient>();
                 var toolSelectionOptions =
                     HarnessProviderFactory.CreateBookAgentToolSelectionOptions();
-
-                IChatClient BuildAgentChatClient()
-                {
-                    return routedChatClient
-                        .AsBuilder()
-                        .UseDecisionToolSelection(sp, toolSelectionOptions)
-                        .UseAgentPipeline(
-                            sp,
-                            CompactionPipelineFactory.CreateFull(fastChatClient),
-                            allowConcurrentInvocation: true
-                        )
-                        .Build(sp);
-                }
 
                 var harnessOptions = sp.GetRequiredService<ChatHarnessOptions>();
                 var mcpClient = sp.GetRequiredService<McpClient>();
@@ -126,6 +107,19 @@ internal static class BookAgentRegistration
                                 ),
                         }
                     );
+
+                IChatClient BuildAgentChatClient()
+                {
+                    return chatClient
+                        .AsBuilder()
+                        .UseDecisionToolSelection(sp, toolSelectionOptions)
+                        .UseAgentPipeline(
+                            sp,
+                            CompactionPipelineFactory.CreateFull(chatClient),
+                            allowConcurrentInvocation: true
+                        )
+                        .Build(sp);
+                }
             });
         }
     }

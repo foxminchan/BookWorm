@@ -27,7 +27,7 @@ internal sealed class GetOrderSummaryHandler(IQuerySession querySession, IFusion
     {
         var orderId = (Guid)request.Id;
 
-        if (request.Version is { } requestedVersion && request.At is null)
+        if (request is { Version: { } requestedVersion, At: null })
         {
             return await cache.GetOrSetAsync(
                 OrderingCacheKeys.OrderSummaryVersion(orderId, requestedVersion),
@@ -37,26 +37,27 @@ internal sealed class GetOrderSummaryHandler(IQuerySession querySession, IFusion
             );
         }
 
-        if (request.Version is null && request.At is null)
+        if (request.Version is not null || request.At is not null)
         {
-            var key = OrderingCacheKeys.OrderSummaryTerminal(orderId);
-            var cached = await cache.TryGetAsync<OrderSummaryDto>(key, token: cancellationToken);
-            if (cached.HasValue && cached.Value is not null)
-            {
-                return cached.Value;
-            }
-
-            var dto = await LoadSummaryAsync(orderId, null, null, cancellationToken);
-
-            if (dto.Status is Status.Completed or Status.Cancelled)
-            {
-                await cache.SetAsync(key, dto, _immutableCacheOptions, cancellationToken);
-            }
-
-            return dto;
+            return await LoadSummaryAsync(orderId, request.Version, request.At, cancellationToken);
         }
 
-        return await LoadSummaryAsync(orderId, request.Version, request.At, cancellationToken);
+        var key = OrderingCacheKeys.OrderSummaryTerminal(orderId);
+        var cached = await cache.TryGetAsync<OrderSummaryDto>(key, token: cancellationToken);
+
+        if (cached is { HasValue: true, Value: not null })
+        {
+            return cached.Value;
+        }
+
+        var dto = await LoadSummaryAsync(orderId, null, null, cancellationToken);
+
+        if (dto.Status is Status.Completed or Status.Cancelled)
+        {
+            await cache.SetAsync(key, dto, _immutableCacheOptions, cancellationToken);
+        }
+
+        return dto;
     }
 
     private async Task<OrderSummaryDto> LoadSummaryAsync(

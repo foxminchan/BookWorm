@@ -21,10 +21,10 @@ internal sealed partial class ServerInfoOptions : IValidateOptions<ServerInfoOpt
     public string? Title { get; set; }
 
     [Url]
-    public string? WebsiteUrl { get; set; }
+    public string? WebsiteUrl { get; init; }
 
     [ValidateEnumeratedItems]
-    public IReadOnlyList<Icon>? Icons { get; set; }
+    public IReadOnlyList<Icon>? Icons { get; init; }
 
     public ValidateOptionsResult Validate(string? name, ServerInfoOptions options)
     {
@@ -83,10 +83,10 @@ internal sealed partial class ServerInfoOptions : IValidateOptions<ServerInfoOpt
     {
         [Url]
         [Required]
-        public required string Src { get; set; }
+        public required string Src { get; init; }
 
-        public IReadOnlyList<string>? Sizes { get; set; }
+        public IReadOnlyList<string>? Sizes { get; init; }
 
-        public string? MimeType { get; set; }
+        public string? MimeType { get; init; }
     }
 }

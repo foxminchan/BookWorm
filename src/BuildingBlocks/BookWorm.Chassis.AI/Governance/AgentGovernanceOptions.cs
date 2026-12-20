@@ -10,7 +10,7 @@ internal sealed partial class AgentGovernanceOptions : IValidateOptions<AgentGov
 
     [Required]
     [MinLength(1)]
-    public List<string> PolicyPaths { get; set; } = ["AI/Governance/Policies/default.yaml"];
+    public List<string> PolicyPaths { get; set; } = ["Policies/default.yaml"];
 
     public bool EnableRings { get; set; } = true;
 

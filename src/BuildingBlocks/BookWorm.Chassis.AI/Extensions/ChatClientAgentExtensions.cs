@@ -1,6 +1,7 @@
 using BookWorm.Chassis.AI.Agents;
 using BookWorm.Chassis.AI.Governance;
-using BookWorm.Chassis.AI.Middlewares;
+using BookWorm.Chassis.AI.Middlewares.Guardrail;
+using BookWorm.Chassis.AI.Middlewares.PII;
 using BookWorm.Chassis.Security.Extensions;
 using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Compaction;
@@ -57,8 +58,8 @@ public static class ChatClientAgentExtensions
                 .UseApprovalResponseBinding()
                 .UseApprovalNotRequiredFunctionBypassing()
                 .UsePIIMiddleware(services)
-                .UseFunctionInvocation(services.GetService<ILoggerFactory>(), ficc =>
-                    ficc.AllowConcurrentInvocation = allowConcurrentInvocation
+                .UseFunctionInvocation(services.GetService<ILoggerFactory>(), func =>
+                    func.AllowConcurrentInvocation = allowConcurrentInvocation
                 )
                 .UseGuardrailMiddleware();
 
@@ -234,8 +235,7 @@ public static class ChatClientAgentExtensions
             for (var i = 0; i < tools.Count; i++)
             {
                 if (
-                    tools[i] is AIFunction function
-                    && function is not ApprovalRequiredAIFunction
+                    tools[i] is AIFunction function and not ApprovalRequiredAIFunction
                     && approvalRequiredToolNames.Contains(function.Name)
                 )
                 {

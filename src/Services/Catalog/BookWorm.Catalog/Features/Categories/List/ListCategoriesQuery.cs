@@ -1,3 +1,4 @@
+using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate.Specifications;
 using ZiggyCreatures.Caching.Fusion;
 
 namespace BookWorm.Catalog.Features.Categories.List;
@@ -16,7 +17,7 @@ internal sealed class ListCategoriesHandler(ICategoryRepository repository, IFus
             CatalogCacheKeys.Categories,
             async ct =>
             {
-                var categories = await repository.ListAsync(ct);
+                var categories = await repository.ListAsync(new CategoryFilterSpec(), ct);
 
                 return categories.ToCategoryDtos();
             },

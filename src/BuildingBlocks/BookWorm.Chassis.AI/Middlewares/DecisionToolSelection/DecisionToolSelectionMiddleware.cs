@@ -1,30 +1,7 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 
-namespace BookWorm.Chassis.AI.Middlewares;
-
-public sealed record DecisionToolSelectionOptions
-{
-    public double ProbabilityThreshold { get; init; } = 0.5;
-
-    public int MaxContextMessages { get; init; } = 6;
-
-    public IReadOnlySet<string> AlwaysIncludedToolNames { get; init; } =
-        new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-    internal void Validate()
-    {
-        if (double.IsNaN(ProbabilityThreshold) || ProbabilityThreshold is < 0.0 or > 1.0)
-        {
-            throw new InvalidOperationException(
-                $"{nameof(ProbabilityThreshold)} ({ProbabilityThreshold}) must be between 0.0 and 1.0."
-            );
-        }
-
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaxContextMessages, 1);
-    }
-}
+namespace BookWorm.Chassis.AI.Middlewares.DecisionToolSelection;
 
 internal static class DecisionToolSelectionMiddleware
 {
@@ -118,8 +95,9 @@ internal static class DecisionToolSelectionMiddleware
 
             DecisionQuestion[] questions =
             [
-                .. candidates.Select(static c =>
-                    (DecisionQuestion)new BinaryDecisionQuestion(c.Tool.Name, c.Proposition)
+                .. candidates.Select(
+                    static DecisionQuestion (c) =>
+                        new BinaryDecisionQuestion(c.Tool.Name, c.Proposition)
                 ),
             ];
 
@@ -223,35 +201,6 @@ internal static class DecisionToolSelectionMiddleware
                     alwaysIncluded.Contains(t) || selectedByDecision.Contains(t)
                 ),
             ];
-        }
-    }
-}
-
-public static class DecisionToolSelectionMiddlewareExtensions
-{
-    extension(ChatClientBuilder builder)
-    {
-        /// <summary>
-        ///     Adds decision-based tool selection middleware to the chat client pipeline,
-        ///     using <see cref="IDecisionClient" /> to filter <see cref="ChatOptions.Tools" /> per request.
-        /// </summary>
-        /// <param name="sp">The DI service provider used to resolve <see cref="IDecisionClient" />.</param>
-        /// <param name="options">Optional configuration for tool selection thresholds and context.</param>
-        /// <returns>The <see cref="ChatClientBuilder" /> so that additional calls can be chained.</returns>
-        public ChatClientBuilder UseDecisionToolSelection(
-            IServiceProvider sp,
-            DecisionToolSelectionOptions? options = null
-        )
-        {
-            ArgumentNullException.ThrowIfNull(sp);
-
-            var decisionClient = sp.GetRequiredService<IDecisionClient>();
-
-            return DecisionToolSelectionMiddleware.UseDecisionToolSelection(
-                builder,
-                decisionClient,
-                options
-            );
         }
     }
 }

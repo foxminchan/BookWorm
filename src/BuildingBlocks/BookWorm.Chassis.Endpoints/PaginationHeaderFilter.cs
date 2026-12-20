@@ -1,8 +1,10 @@
+using BookWorm.Constants.Core;
 using BookWorm.SharedKernel.Results;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Primitives;
+using Microsoft.Net.Http.Headers;
 
 namespace BookWorm.Chassis.Endpoints;
 
@@ -80,7 +82,10 @@ internal sealed class PaginationHeaderFilter : IEndpointFilter
         );
 
         context.Response.Headers.Link = new([.. links]);
-        context.Response.Headers.Append("Pagination-Count", metadata.TotalItems.ToString());
+        context.Response.Headers.Append(
+            HeaderNames.PaginationCount,
+            metadata.TotalItems.ToString()
+        );
     }
 
     private static string BuildLink(

@@ -1,9 +1,9 @@
 using System.Runtime.CompilerServices;
+using BookWorm.Chassis.AI.Middlewares.Guardrail;
 using BookWorm.Chassis.AI.Presidio;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 
-namespace BookWorm.Chassis.AI.Middlewares;
+namespace BookWorm.Chassis.AI.Middlewares.PII;
 
 internal static class PIIMiddleware
 {
@@ -117,21 +117,23 @@ internal static class PIIMiddleware
             }
         }
 
-        if (workItems.Count == 0)
+        switch (workItems.Count)
         {
-            return result;
-        }
-
-        if (workItems.Count == 1)
-        {
-            var item = workItems[0];
-            var anonymizedText = await presidioService.AnonymizeAsync(
-                item.Content.Text,
-                cancellationToken
-            );
-            result[item.MessageIndex].Contents[item.ContentIndex] =
-                GuardrailMiddleware.CreateTextContent(item.Content, anonymizedText);
-            return result;
+            case 0:
+                return result;
+            case 1:
+            {
+                var (messageIndex, contentIndex, content) = workItems[0];
+                var anonymizedText = await presidioService.AnonymizeAsync(
+                    content.Text,
+                    cancellationToken
+                );
+                result[messageIndex].Contents[contentIndex] = GuardrailMiddleware.CreateTextContent(
+                    content,
+                    anonymizedText
+                );
+                return result;
+            }
         }
 
         var anonymized = new TextContent[workItems.Count];
@@ -158,27 +160,5 @@ internal static class PIIMiddleware
         }
 
         return result;
-    }
-}
-
-public static class PIIMiddlewareExtensions
-{
-    extension(ChatClientBuilder builder)
-    {
-        /// <summary>
-        ///     Adds PII (Personally Identifiable Information) redaction middleware to the chat client pipeline.
-        ///     Resolves <see cref="IPresidioService" /> from the provided <paramref name="sp" /> at build time
-        ///     so the service is captured in the middleware closure rather than looked up per-request.
-        /// </summary>
-        /// <param name="sp">The DI service provider used to resolve <see cref="IPresidioService" />.</param>
-        /// <returns>The <see cref="ChatClientBuilder" /> so that additional calls can be chained.</returns>
-        public ChatClientBuilder UsePIIMiddleware(IServiceProvider sp)
-        {
-            var presidioService = sp.GetRequiredService<IPresidioService>();
-            return builder.Use(
-                PIIMiddleware.Create(presidioService),
-                PIIMiddleware.CreateStreaming(presidioService)
-            );
-        }
     }
 }

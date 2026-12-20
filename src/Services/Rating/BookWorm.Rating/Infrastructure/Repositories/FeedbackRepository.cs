@@ -41,16 +41,6 @@ internal sealed class FeedbackRepository(RatingDbContext context) : IFeedbackRep
             .FirstOrDefaultAsync(f => f.Id == FeedbackId.From(id), cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Feedback>> ListAsync(
-        ISpecification<Feedback> spec,
-        CancellationToken cancellationToken = default
-    )
-    {
-        return await Specification
-            .GetQuery(context.Feedbacks.AsQueryable(), spec)
-            .ToListAsync(cancellationToken);
-    }
-
     public async Task<IReadOnlyList<FeedbackSummary>> ListSummariesAsync(
         ISpecification<Feedback> spec,
         CancellationToken cancellationToken = default

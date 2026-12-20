@@ -78,7 +78,8 @@ aspire deploy --environment "<ENV>" --pipeline-log-level information --include-e
 gh workflow run apphost-cd.yml \
   -f environment="<ENV>" \
   -f clear_cache=false \
-  -f pipeline_log_level=information
+  -f pipeline_log_level=information \
+  -f target_step=deploy
 ```
 
 </Step>

@@ -44,6 +44,7 @@ jobs:
       backend: ${{ steps.detect.outputs.backend }}
       frontend: ${{ steps.detect.outputs.frontend }}
       workflows: ${{ steps.detect.outputs.workflows }}
+      aspire: ${{ steps.detect.outputs.aspire }}
     steps:
       - name: 🔍 Detect changed paths
         id: detect
@@ -69,6 +70,12 @@ jobs:
             workflows:
               - '.github/workflows/**'
               - '.github/actions/**'
+            aspire:
+              - 'src/Aspire/**'
+              - 'aspire.config.json'
+              - 'Directory.Packages.props'
+              - 'Versions.props'
+              - 'global.json'
 
   backend:
     name: ⚙️ Backend CI
@@ -190,6 +197,40 @@ jobs:
           done
           shellcheck -x --source-path=SCRIPTDIR "${scripts[@]}"
 
+  aspire-pipeline:
+    name: 🧭 Aspire Pipeline Graph
+    needs:
+      - changes
+    if: needs.changes.outputs.aspire == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: 📦 Cache NuGet packages
+        uses: $/.github/actions/nuget-cache
+
+      - name: 🔧 Setup .NET Core
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: 🔧 Setup Aspire CLI
+        uses: $/.github/actions/setup-aspire-cli
+
+      - name: 🧭 Verify Aspire deploy pipeline steps
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: 1
+          DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
+          DOTNET_NOLOGO: true
+        run: aspire deploy --list-steps --non-interactive --nologo
+
   status:
     name: ✅ PR Status
     runs-on: ubuntu-26.04
@@ -200,6 +241,7 @@ jobs:
       - contract-tests
       - frontend
       - workflow-lint
+      - aspire-pipeline
       - dependency-submission
       - dependency-review
     if: ${{ !cancelled() }}
@@ -211,10 +253,11 @@ jobs:
           CONTRACT_TESTS: ${{ needs.contract-tests.result }}
           FRONTEND: ${{ needs.frontend.result }}
           WORKFLOW_LINT: ${{ needs.workflow-lint.result }}
+          ASPIRE_PIPELINE: ${{ needs.aspire-pipeline.result }}
           DEPENDENCY_SUBMISSION: ${{ needs.dependency-submission.result }}
           DEPENDENCY_REVIEW: ${{ needs.dependency-review.result }}
         run: |
-          for result in "$BACKEND" "$CONTRACT_TESTS" "$FRONTEND" "$WORKFLOW_LINT" "$DEPENDENCY_SUBMISSION" "$DEPENDENCY_REVIEW"; do
+          for result in "$BACKEND" "$CONTRACT_TESTS" "$FRONTEND" "$WORKFLOW_LINT" "$ASPIRE_PIPELINE" "$DEPENDENCY_SUBMISSION" "$DEPENDENCY_REVIEW"; do
             if [[ "$result" == "failure" ]]; then
               echo "::error::One or more CI pipelines failed"
               exit 1

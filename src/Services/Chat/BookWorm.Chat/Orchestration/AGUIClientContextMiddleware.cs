@@ -22,20 +22,6 @@ internal sealed class AGUIClientContextProvider : AIContextProvider
         StringComparer.OrdinalIgnoreCase
     );
 
-    /// <summary>
-    ///     Supplies allowlisted storefront client tools and sanitized, read-only AG-UI context/state
-    ///     for the active turn from <see cref="AGUIRunContext.Current" />.
-    /// </summary>
-    /// <param name="context">The invocation context for the current agent run.</param>
-    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-    /// <returns>
-    ///     An <see cref="AIContext" /> containing allowlisted client tools and a bounded context message
-    ///     when AG-UI state or context is present; otherwise an empty <see cref="AIContext" />.
-    /// </returns>
-    /// <remarks>
-    ///     Attach only to customer-facing agents so backend subagents never receive frontend UI tools or state.
-    ///     Injected JSON payloads are truncated to 4,096 characters and escaped against delimiter breakout.
-    /// </remarks>
     protected override ValueTask<AIContext> ProvideAIContextAsync(
         InvokingContext context,
         CancellationToken cancellationToken = default

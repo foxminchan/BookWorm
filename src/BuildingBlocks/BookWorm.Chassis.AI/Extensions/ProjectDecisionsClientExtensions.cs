@@ -1,14 +1,9 @@
-// Copyright (c) Microsoft. All rights reserved.
-
 using System.ClientModel.Primitives;
 using System.Diagnostics.CodeAnalysis;
 using OpenAI.Decisions;
 
 namespace Azure.AI.Extensions.OpenAI;
 
-/// <summary>
-///     Provides extension methods for obtaining an OpenAI <see cref="DecisionsClient" /> configured for a Foundry project.
-/// </summary>
 internal static class ProjectDecisionsClientExtensions
 {
     /// <summary>

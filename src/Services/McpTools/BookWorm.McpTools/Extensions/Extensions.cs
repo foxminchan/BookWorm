@@ -43,13 +43,7 @@ internal static class Extensions
                 .WithGovernance(o =>
                 {
                     o.PolicyPaths.Add(
-                        Path.Combine(
-                            AppContext.BaseDirectory,
-                            "AI",
-                            "Governance",
-                            "Policies",
-                            "default.yaml"
-                        )
+                        Path.Combine(AppContext.BaseDirectory, "Policies", "default.yaml")
                     );
                     o.PolicyPaths.Add(
                         Path.Combine(AppContext.BaseDirectory, "Policies", "mcp-tools.yaml")

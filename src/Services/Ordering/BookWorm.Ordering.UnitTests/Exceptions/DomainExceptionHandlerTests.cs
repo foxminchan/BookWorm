@@ -41,9 +41,11 @@ public sealed class DomainExceptionHandlerTests
         // Arrange
         await using var provider = CreateServiceProvider();
         var handler = provider.GetRequiredService<IExceptionHandler>();
-        var context = new DefaultHttpContext();
-        context.Response.Body = new MemoryStream();
-        context.RequestServices = provider;
+        var context = new DefaultHttpContext
+        {
+            Response = { Body = new MemoryStream() },
+            RequestServices = provider,
+        };
 
         var exception = new OrderingDomainException("Cannot create an order from an empty basket.");
 

@@ -1,7 +1,7 @@
 ﻿using BookWorm.Contracts;
 using BookWorm.Rating.Domain.Events;
 
-namespace BookWorm.Rating.Infrastructure.Services;
+namespace BookWorm.Rating.Infrastructure;
 
 internal sealed class EventMapper : IEventMapper
 {

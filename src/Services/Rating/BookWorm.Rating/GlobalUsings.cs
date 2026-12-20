@@ -9,7 +9,6 @@ global using BookWorm.Constants.Aspire;
 global using BookWorm.Constants.Core;
 global using BookWorm.Rating.Domain.FeedbackAggregator;
 global using BookWorm.Rating.Infrastructure;
-global using BookWorm.Rating.Infrastructure.Services;
 global using BookWorm.Rating.Infrastructure.Summarizer.Models;
 global using BookWorm.ServiceDefaults;
 global using BookWorm.ServiceDefaults.Kestrel;

@@ -24,6 +24,17 @@ on:
           - trace
           - warning
           - error
+      target_step:
+        description: Aspire pipeline step to run (deploy runs full deployment; others run via aspire do)
+        required: false
+        default: deploy
+        type: choice
+        options:
+          - deploy
+          - build
+          - publish
+          - provision-infra
+          - smoke-test
 
 env:
   GLOBAL_JSON_PATH: global.json
@@ -83,24 +94,13 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: ✅ Validate environment configuration
-        shell: bash
-        env:
-          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
-          EMAIL_SMTP_ENDPOINT: ${{ vars.EMAIL_SMTP_ENDPOINT }}
-          EMAIL_SMTP_USERNAME: ${{ vars.EMAIL_SMTP_USERNAME }}
-          EMAIL_SMTP_PASSWORD: ${{ secrets.EMAIL_SMTP_PASSWORD }}
-          EMAIL_SENDER_ADDRESS: ${{ vars.EMAIL_SENDER_ADDRESS }}
-          KAFKA_BROKER: ${{ secrets.KAFKA_BROKER }}
-          QDRANT_CLOUD_CONNECTION: ${{ secrets.QDRANT_CLOUD_CONNECTION }}
-        run: bash .github/workflows/scripts/deploy/validate-apphost-env.sh
-
       - name: 🚀 Deploy with Aspire
         run: bash .github/workflows/scripts/deploy/deploy-apphost.sh
         env:
           CLEAR_CACHE: ${{ inputs.clear_cache }}
           ASPIRE_ENVIRONMENT: ${{ inputs.environment }}
           PIPELINE_LOG_LEVEL: ${{ inputs.pipeline_log_level }}
+          TARGET_STEP: ${{ inputs.target_step }}
           DOTNET_GENERATE_ASPNET_CERTIFICATE: false
           DOTNET_ADD_GLOBAL_TOOLS_TO_PATH: false
           DOTNET_MULTILEVEL_LOOKUP: 0

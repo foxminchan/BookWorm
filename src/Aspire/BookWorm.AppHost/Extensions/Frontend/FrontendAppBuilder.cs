@@ -104,7 +104,13 @@ internal sealed class FrontendAppBuilder(
             workspace.WorkingDirectory,
             context =>
             {
-                ConfigureDockerfile(context.Builder, name, turboFilter, _includeCopilot);
+                ConfigureDockerfile(
+                    context.Builder,
+                    name,
+                    turboFilter,
+                    _includeCopilot,
+                    workspace.WorkingDirectory
+                );
                 return Task.CompletedTask;
             },
             "runtime"
@@ -115,10 +121,23 @@ internal sealed class FrontendAppBuilder(
         DockerfileBuilder builder,
         string appName,
         string appTurboFilter,
-        bool includeCopilot
+        bool includeCopilot,
+        string workingDirectory
     )
     {
-        var buildStage = builder.From(BunBaseImage, BuildStage).WorkDir("/app").Copy(".", ".");
+        var buildStage = builder
+            .From(BunBaseImage, BuildStage)
+            .WorkDir("/app")
+            .Copy("package.json", ".")
+            .Copy("bun.lock", ".");
+
+        // Copy only workspace manifests first so all 3 frontend apps share a single cached bun install layer
+        foreach (var manifestPath in GetWorkspaceManifestPaths(workingDirectory))
+        {
+            buildStage.Copy(manifestPath, manifestPath);
+        }
+
+        buildStage.Run("bun install --frozen-lockfile").Copy(".", ".");
 
         if (includeCopilot)
         {
@@ -126,7 +145,6 @@ internal sealed class FrontendAppBuilder(
         }
 
         buildStage
-            .Run("bun install --frozen-lockfile")
             .Run($"bunx turbo build --filter={appTurboFilter}")
             .Run($"rm -f /app/apps/{appName}/public/mockServiceWorker.js");
 
@@ -155,5 +173,19 @@ internal sealed class FrontendAppBuilder(
             .User(RuntimeUser)
             .Expose(3000)
             .Entrypoint(["bun", $"apps/{appName}/server.js"]);
+    }
+
+    private static IEnumerable<string> GetWorkspaceManifestPaths(string workingDirectory)
+    {
+        string[] workspaceDirs = ["apps", "packages"];
+
+        return workspaceDirs
+            .Select(dir => Path.Combine(workingDirectory, dir))
+            .Where(Directory.Exists)
+            .SelectMany(Directory.EnumerateDirectories)
+            .Select(dir => Path.Combine(dir, "package.json"))
+            .Where(File.Exists)
+            .Select(path => Path.GetRelativePath(workingDirectory, path).Replace('\\', '/'))
+            .Order(StringComparer.Ordinal);
     }
 }

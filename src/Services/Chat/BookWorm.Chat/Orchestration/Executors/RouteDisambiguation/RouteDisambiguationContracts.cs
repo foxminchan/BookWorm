@@ -1,7 +1,7 @@
 using System.Text.Json;
 using BookWorm.Chat.Infrastructure.Decisions;
 
-namespace BookWorm.Chat.Orchestration.Executors.Disambiguation;
+namespace BookWorm.Chat.Orchestration.Executors.RouteDisambiguation;
 
 internal sealed record RouteDisambiguationOption(string Id, string Label, string Description);
 

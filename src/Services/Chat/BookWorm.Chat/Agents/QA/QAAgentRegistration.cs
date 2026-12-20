@@ -1,3 +1,4 @@
+using BookWorm.Chassis.AI.Middlewares.DecisionToolSelection;
 using BookWorm.Chat.Orchestration;
 
 namespace BookWorm.Chat.Agents.QA;
@@ -12,10 +13,7 @@ internal static class QAAgentRegistration
         {
             builder.AddAIAgent(Constants.Other.Agents.QAAgent, (sp, key) =>
             {
-                var baseChatClient = sp.GetRequiredService<IChatClient>();
-                var fastChatClient = sp.ResolveFastChatClient();
-                var chatClient = DecisionModelRoutingMiddlewareExtensions
-                    .CreateDecisionRoutingChatClient(sp, fastChatClient, baseChatClient)
+                var chatClient = sp.GetRequiredService<IChatClient>()
                     .AsBuilder()
                     .UseDecisionToolSelection(
                         sp,

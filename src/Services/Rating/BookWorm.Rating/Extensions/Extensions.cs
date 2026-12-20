@@ -136,7 +136,7 @@ internal static class Extensions
                     .ApplyOpenApiInfoDefinitions<RatingAppSettings>()
             );
 
-            builder.AddAgents();
+            builder.AddAIInfrastructure();
             builder.AddSummarizer();
 
             // Configure ClaimsPrincipal

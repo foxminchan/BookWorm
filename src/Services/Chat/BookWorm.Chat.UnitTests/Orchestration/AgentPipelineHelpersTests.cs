@@ -2,7 +2,8 @@ using AgentGovernance;
 using AgentGovernance.Policy;
 using BookWorm.Chassis.AI.Compaction;
 using BookWorm.Chassis.AI.Extensions;
-using BookWorm.Chassis.AI.Middlewares;
+using BookWorm.Chassis.AI.Middlewares.DecisionToolSelection;
+using BookWorm.Chassis.AI.Middlewares.PII;
 using BookWorm.Chassis.AI.Presidio;
 using BookWorm.Chat.Infrastructure;
 using Microsoft.Agents.AI;
@@ -163,13 +164,7 @@ public sealed class AgentPipelineHelpersTests
             {
                 PolicyPaths =
                 [
-                    Path.Combine(
-                        AppContext.BaseDirectory,
-                        "AI",
-                        "Governance",
-                        "Policies",
-                        "default.yaml"
-                    ),
+                    Path.Combine(AppContext.BaseDirectory, "Policies", "default.yaml"),
                     Path.Combine(AppContext.BaseDirectory, "Policies", "chat-agents.yaml"),
                 ],
                 ConflictStrategy = ConflictResolutionStrategy.DenyOverrides,
@@ -287,13 +282,7 @@ public sealed class AgentPipelineHelpersTests
             {
                 PolicyPaths =
                 [
-                    Path.Combine(
-                        AppContext.BaseDirectory,
-                        "AI",
-                        "Governance",
-                        "Policies",
-                        "default.yaml"
-                    ),
+                    Path.Combine(AppContext.BaseDirectory, "Policies", "default.yaml"),
                     Path.Combine(AppContext.BaseDirectory, "Policies", "chat-agents.yaml"),
                 ],
                 ConflictStrategy = ConflictResolutionStrategy.DenyOverrides,
@@ -510,98 +499,6 @@ public sealed class AgentPipelineHelpersTests
     }
 
     [Test]
-    public async Task GivenDistinctFastAndPrimaryClients_WhenDecisionSelectsFastAboveThreshold_ThenRoutesToFastClient()
-    {
-        // Arrange
-        var fastClient = CreateStaticReplyClient("fast-reply");
-        var primaryClient = CreateStaticReplyClient("primary-reply");
-        var decisionClient = CreateModelRouteDecisionClient(ModelRoute.Fast, 0.85);
-
-        using var router = DecisionModelRoutingMiddlewareExtensions.CreateDecisionRoutingChatClient(
-            decisionClient,
-            fastClient,
-            primaryClient
-        );
-
-        // Act
-        var response = await router.GetResponseAsync([new(ChatRole.User, "Hi there")]);
-
-        // Assert
-        response.Text.ShouldBe("fast-reply");
-    }
-
-    [Test]
-    public async Task GivenDistinctFastAndPrimaryClients_WhenDecisionConfidenceBelowThreshold_ThenRoutesToPrimaryClient()
-    {
-        // Arrange
-        var fastClient = CreateStaticReplyClient("fast-reply");
-        var primaryClient = CreateStaticReplyClient("primary-reply");
-        var decisionClient = CreateModelRouteDecisionClient(ModelRoute.Fast, 0.40);
-
-        using var router = DecisionModelRoutingMiddlewareExtensions.CreateDecisionRoutingChatClient(
-            decisionClient,
-            fastClient,
-            primaryClient,
-            new() { FastProbabilityThreshold = 0.6 }
-        );
-
-        // Act
-        var response = await router.GetResponseAsync([new(ChatRole.User, "Compare three books")]);
-
-        // Assert
-        response.Text.ShouldBe("primary-reply");
-    }
-
-    [Test]
-    public void GivenSameFastAndPrimaryClient_WhenCreatingDecisionRouter_ThenReturnsPrimaryDirectly()
-    {
-        // Arrange
-        var primaryClient = CreateStaticReplyClient("primary-reply");
-        var decisionClientMock = new Mock<IDecisionClient>(MockBehavior.Strict);
-
-        // Act
-        var router = DecisionModelRoutingMiddlewareExtensions.CreateDecisionRoutingChatClient(
-            decisionClientMock.Object,
-            primaryClient,
-            primaryClient
-        );
-
-        // Assert
-        router.ShouldBeSameAs(primaryClient);
-        decisionClientMock.VerifyNoOtherCalls();
-    }
-
-    [Test]
-    public async Task GivenDecisionClientFailure_WhenRouting_ThenFallsBackToPrimaryClient()
-    {
-        // Arrange
-        var fastClient = CreateStaticReplyClient("fast-reply");
-        var primaryClient = CreateStaticReplyClient("primary-reply");
-        var decisionClientMock = new Mock<IDecisionClient>();
-        decisionClientMock
-            .Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ThrowsAsync(new InvalidOperationException("Decision endpoint unavailable"));
-
-        using var router = DecisionModelRoutingMiddlewareExtensions.CreateDecisionRoutingChatClient(
-            decisionClientMock.Object,
-            fastClient,
-            primaryClient
-        );
-
-        // Act
-        var response = await router.GetResponseAsync([new(ChatRole.User, "Hello")]);
-
-        // Assert
-        response.Text.ShouldBe("primary-reply");
-    }
-
-    [Test]
     public async Task GivenApprovalRequiredToolNames_WhenCreatingGovernedAgent_ThenSurfacesApprovalRequestWithoutExecutingTool()
     {
         // Arrange
@@ -683,48 +580,5 @@ public sealed class AgentPipelineHelpersTests
         {
             File.Delete(policyPath);
         }
-    }
-
-    private static IChatClient CreateStaticReplyClient(string replyText)
-    {
-        var mock = new Mock<IChatClient>();
-        mock.Setup(c =>
-                c.GetResponseAsync(
-                    It.IsAny<IEnumerable<ChatMessage>>(),
-                    It.IsAny<ChatOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(new ChatResponse(new ChatMessage(ChatRole.Assistant, replyText)));
-        return mock.Object;
-    }
-
-    private static IDecisionClient CreateModelRouteDecisionClient(
-        ModelRoute route,
-        double confidence
-    )
-    {
-        var mock = new Mock<IDecisionClient>();
-        mock.Setup(c =>
-                c.GetDecisionAsync(
-                    It.IsAny<DecisionRequest>(),
-                    It.IsAny<DecisionOptions?>(),
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                (DecisionRequest request, DecisionOptions? _, CancellationToken _) =>
-                {
-                    var routeName = route.ToString();
-                    return new([
-                        new ChoiceDecisionAnswer(
-                            request.Questions[0].Id,
-                            routeName,
-                            [new(routeName, confidence)]
-                        ),
-                    ]);
-                }
-            );
-        return mock.Object;
     }
 }

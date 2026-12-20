@@ -12,6 +12,7 @@ public sealed class CreateBuyerCommandTests
 {
     private readonly Mock<IBuyerRepository> _buyerRepositoryMock;
     private readonly Mock<ClaimsPrincipal> _claimsPrincipalMock;
+    private readonly CreateBuyerCommandFaker _faker;
     private readonly CreateBuyerHandler _handler;
     private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly string _userName;
@@ -23,6 +24,7 @@ public sealed class CreateBuyerCommandTests
 
         _buyerRepositoryMock = new();
         _claimsPrincipalMock = new();
+        _faker = new();
         _unitOfWorkMock = new();
 
         // Setup claims principal
@@ -43,7 +45,7 @@ public sealed class CreateBuyerCommandTests
     public async Task GivenValidCommand_WhenHandlingCreateBuyer_ThenShouldCreateBuyerAndReturnId()
     {
         // Arrange
-        var command = new CreateBuyerCommand("123 Main St", "Seattle", "Washington");
+        var command = _faker.Generate();
         var buyerId = Guid.CreateVersion7();
         Buyer? buyerEntity = null;
 
@@ -70,9 +72,9 @@ public sealed class CreateBuyerCommandTests
         result.ShouldBe(BuyerId.From(buyerId));
         buyerEntity.ShouldNotBeNull();
         buyerEntity.Name.ShouldBe(_userName);
-        buyerEntity.Address.Street.ShouldBe("123 Main St");
-        buyerEntity.Address.City.ShouldBe("Seattle");
-        buyerEntity.Address.Province.ShouldBe("Washington");
+        buyerEntity.Address.Street.ShouldBe(command.Street);
+        buyerEntity.Address.City.ShouldBe(command.City);
+        buyerEntity.Address.Province.ShouldBe(command.Province);
         _buyerRepositoryMock.Verify(
             x => x.AddAsync(It.IsAny<Buyer>(), It.IsAny<CancellationToken>()),
             Times.Once
@@ -84,7 +86,7 @@ public sealed class CreateBuyerCommandTests
     public async Task GivenInvalidUserId_WhenHandlingCreateBuyer_ThenShouldThrowArgumentException()
     {
         // Arrange
-        var command = new CreateBuyerCommand("123 Main St", "Seattle", "Washington");
+        var command = _faker.Generate();
         _claimsPrincipalMock
             .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
             .Returns(new Claim(ClaimTypes.NameIdentifier, "invalid-guid"));
@@ -105,7 +107,7 @@ public sealed class CreateBuyerCommandTests
     public async Task GivenMissingUserId_WhenHandlingCreateBuyer_ThenThrowUnauthorizedAccessException()
     {
         // Arrange
-        var command = new CreateBuyerCommand("123 Main St", "Seattle", "Washington");
+        var command = _faker.Generate();
         _claimsPrincipalMock
             .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
             .Returns((Claim?)null!);
@@ -126,7 +128,7 @@ public sealed class CreateBuyerCommandTests
     public async Task GivenMissingName_WhenHandlingCreateBuyer_ThenShouldCreateBuyerWithAnonymousName()
     {
         // Arrange
-        var command = new CreateBuyerCommand("123 Main St", "Seattle", "Washington");
+        var command = _faker.Generate();
         _claimsPrincipalMock.Setup(x => x.FindFirst(ClaimConstants.Name)).Returns((Claim?)null!);
 
         Buyer? buyerEntity = null;
