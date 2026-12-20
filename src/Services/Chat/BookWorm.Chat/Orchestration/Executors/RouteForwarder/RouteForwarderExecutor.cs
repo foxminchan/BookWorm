@@ -1,6 +1,6 @@
 ﻿using BookWorm.Chat.Infrastructure.Decisions;
 
-namespace BookWorm.Chat.Orchestration.Executors.Router;
+namespace BookWorm.Chat.Orchestration.Executors.RouteForwarder;
 
 [SendsMessage(typeof(List<ChatMessage>))]
 [SendsMessage(typeof(TurnToken))]

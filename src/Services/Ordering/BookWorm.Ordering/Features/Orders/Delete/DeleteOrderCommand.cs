@@ -15,11 +15,8 @@ internal sealed class DeleteOrderHandler(IOrderRepository repository)
     {
         var deleted = await repository.SoftDeleteAsync((Guid)request.Id, cancellationToken);
 
-        if (!deleted)
-        {
-            throw new NotFoundException($"Order with id {(Guid)request.Id} not found.");
-        }
-
-        return Unit.Value;
+        return !deleted
+            ? throw new NotFoundException($"Order with id {(Guid)request.Id} not found.")
+            : Unit.Value;
     }
 }

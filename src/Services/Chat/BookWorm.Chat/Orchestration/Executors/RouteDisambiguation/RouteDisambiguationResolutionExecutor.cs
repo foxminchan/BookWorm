@@ -1,6 +1,6 @@
 using BookWorm.Chat.Infrastructure.Decisions;
 
-namespace BookWorm.Chat.Orchestration.Executors.Disambiguation;
+namespace BookWorm.Chat.Orchestration.Executors.RouteDisambiguation;
 
 internal sealed class RouteDisambiguationResolutionExecutor()
     : Executor<RouteDisambiguationResponse, RoutingDecision>(

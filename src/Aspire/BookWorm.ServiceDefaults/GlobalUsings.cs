@@ -1,5 +1,4 @@
 ﻿global using System.Security.Claims;
-global using BookWorm.Constants.Aspire;
 global using BookWorm.Constants.Core;
 global using Microsoft.AspNetCore.Builder;
 global using Microsoft.AspNetCore.Http;

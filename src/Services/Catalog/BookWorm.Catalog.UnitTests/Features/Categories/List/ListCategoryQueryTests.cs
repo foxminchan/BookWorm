@@ -1,4 +1,5 @@
 ﻿using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
+using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate.Specifications;
 using BookWorm.Catalog.Features.Categories;
 using BookWorm.Catalog.Features.Categories.List;
 using BookWorm.Catalog.UnitTests.Fakers;
@@ -45,7 +46,9 @@ public sealed class ListCategoryQueryTests : IDisposable
         // Arrange
         var categories = _faker.Generate();
         _repositoryMock
-            .Setup(repo => repo.ListAsync(It.IsAny<CancellationToken>()))
+            .Setup(repo =>
+                repo.ListAsync(It.IsAny<CategoryFilterSpec>(), It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync(categories);
 
         var query = new ListCategoriesQuery();
@@ -63,7 +66,9 @@ public sealed class ListCategoryQueryTests : IDisposable
     {
         // Arrange
         _repositoryMock
-            .Setup(repo => repo.ListAsync(It.IsAny<CancellationToken>()))
+            .Setup(repo =>
+                repo.ListAsync(It.IsAny<CategoryFilterSpec>(), It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync([]);
 
         var query = new ListCategoriesQuery();
@@ -81,7 +86,9 @@ public sealed class ListCategoryQueryTests : IDisposable
     {
         // Arrange
         _repositoryMock
-            .Setup(repo => repo.ListAsync(It.IsAny<CancellationToken>()))
+            .Setup(repo =>
+                repo.ListAsync(It.IsAny<CategoryFilterSpec>(), It.IsAny<CancellationToken>())
+            )
             .ThrowsAsync(new("Database error"));
 
         var query = new ListCategoriesQuery();
@@ -154,7 +161,9 @@ public sealed class ListCategoryQueryTests : IDisposable
         // Arrange
         var categories = _faker.Generate();
         _repositoryMock
-            .Setup(repo => repo.ListAsync(It.IsAny<CancellationToken>()))
+            .Setup(repo =>
+                repo.ListAsync(It.IsAny<CategoryFilterSpec>(), It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync(categories);
 
         // Act
@@ -164,6 +173,9 @@ public sealed class ListCategoryQueryTests : IDisposable
         // Assert
         first.Count.ShouldBe(categories.Length);
         second.Count.ShouldBe(categories.Length);
-        _repositoryMock.Verify(repo => repo.ListAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _repositoryMock.Verify(
+            repo => repo.ListAsync(It.IsAny<CategoryFilterSpec>(), It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 }

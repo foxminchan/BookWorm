@@ -39,15 +39,12 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
                     ct
                 );
 
-                if (logger.IsEnabled(LogLevel.Information))
-                {
-                    logger.LogInformation(
-                        "[{Behavior}] Begin transaction {TransactionId} for {Request}",
-                        Behavior,
-                        transaction.TransactionId,
-                        _messageName
-                    );
-                }
+                logger.LogInformation(
+                    "[{Behavior}] Begin transaction {TransactionId} for {Request}",
+                    Behavior,
+                    transaction.TransactionId,
+                    _messageName
+                );
 
                 try
                 {
@@ -55,15 +52,12 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
 
                     await transaction.CommitAsync(ct);
 
-                    if (logger.IsEnabled(LogLevel.Information))
-                    {
-                        logger.LogInformation(
-                            "[{Behavior}] Committed transaction {TransactionId} for {Request}",
-                            Behavior,
-                            transaction.TransactionId,
-                            _messageName
-                        );
-                    }
+                    logger.LogInformation(
+                        "[{Behavior}] Committed transaction {TransactionId} for {Request}",
+                        Behavior,
+                        transaction.TransactionId,
+                        _messageName
+                    );
 
                     return response;
                 }
@@ -73,15 +67,12 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
                     {
                         await transaction.RollbackAsync(CancellationToken.None);
 
-                        if (logger.IsEnabled(LogLevel.Warning))
-                        {
-                            logger.LogWarning(
-                                "[{Behavior}] Rolled back transaction {TransactionId} for {Request}",
-                                Behavior,
-                                transaction.TransactionId,
-                                _messageName
-                            );
-                        }
+                        logger.LogWarning(
+                            "[{Behavior}] Rolled back transaction {TransactionId} for {Request}",
+                            Behavior,
+                            transaction.TransactionId,
+                            _messageName
+                        );
                     }
                     catch (Exception rollbackEx)
                     {

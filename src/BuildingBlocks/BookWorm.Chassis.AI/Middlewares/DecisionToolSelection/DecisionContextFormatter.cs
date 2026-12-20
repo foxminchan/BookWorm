@@ -1,7 +1,7 @@
 using System.Text;
 using Microsoft.Extensions.AI;
 
-namespace BookWorm.Chassis.AI.Middlewares;
+namespace BookWorm.Chassis.AI.Middlewares.DecisionToolSelection;
 
 internal static class DecisionContextFormatter
 {

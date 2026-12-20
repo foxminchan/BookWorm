@@ -220,6 +220,34 @@ public sealed class GetOrderQueryTests
         }
     }
 
+    [Test]
+    public async Task GivenOrderWithNoItems_WhenGettingOrder_ThenShouldReturnOrderWithoutCallingBookService()
+    {
+        // Arrange
+        SetupAdminUser();
+        var emptyOrder = new Order(BuyerId.From(_buyerId), null, []) { Id = _id };
+
+        _orderRepositoryMock
+            .Setup(r => r.GetByIdAsync((Guid)_id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(emptyOrder);
+
+        // Act
+        var result = await _handler.Handle(new(_id), CancellationToken.None);
+
+        // Assert
+        result.ShouldNotBeNull();
+        result.Id.ShouldBe(_id);
+        result.Items.ShouldBeEmpty();
+        _bookServiceMock.Verify(
+            x =>
+                x.GetBooksByIdsAsync(
+                    It.IsAny<IEnumerable<string>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+    }
+
     private void SetupAdminUser()
     {
         var roles = new[] { Authorization.Roles.Admin };

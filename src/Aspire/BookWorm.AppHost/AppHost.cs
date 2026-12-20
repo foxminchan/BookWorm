@@ -37,7 +37,7 @@ var catalogContainer = storage
     .WithAzureStorageExplorer();
 
 var chatSessionContainer = storage
-    .AddBlobContainer(Components.Azure.Storage.BlobContainer(Services.Chatting))
+    .AddBlobContainer(Components.Azure.Storage.BlobContainer(Services.Chat))
     .WithAzureStorageExplorer();
 
 // Add Azure Postgres Flexible Server and Databases
@@ -65,7 +65,7 @@ var feedbacks = ratingDb.AddContainer(Components.Container.Feedbacks, "/bookId")
 var foundry = builder.AddFoundry(Components.Foundry.Resource).InGroup(ResourceGroups.AI);
 var project = foundry.AddProject(Components.Foundry.Project);
 
-project.AddModelDeployment(Components.Foundry.Chat, FoundryModel.Microsoft.ModelRouter);
+project.AddModelDeployment(Components.Foundry.ChatCompletion, FoundryModel.Microsoft.ModelRouter);
 project.AddModelDeployment(Components.Foundry.Decision, FoundryModel.Microsoft.MicrosoftDecision1);
 project.AddModelDeployment(Components.Foundry.Embedding, FoundryModel.Cohere.EmbedV40);
 
@@ -85,7 +85,10 @@ var entraAgentIdentities = builder.AddEntraAgentIdentities(entraId);
 
 // Add services and their dependencies
 var catalogApi = builder
-    .AddDotnetProject(Services.Catalog, RepositoryPaths.ServiceProjectPath("Catalog"))
+    .AddDotnetProject(
+        Services.Catalog,
+        RepositoryPaths.ServiceProjectPath(nameof(Services.Catalog))
+    )
     .WithReference(broker)
     .WaitFor(broker)
     .WithReference(schemaRegistry)
@@ -107,17 +110,20 @@ var catalogApi = builder
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
 var mcp = builder
-    .AddDotnetProject(Services.McpTools, RepositoryPaths.ServiceProjectPath("McpTools"))
+    .AddDotnetProject(
+        Services.McpTools,
+        RepositoryPaths.ServiceProjectPath(nameof(Services.McpTools))
+    )
     .WithReference(catalogApi)
     .WithEntraId(entraId)
     .WithApplicationInsights(appInsights)
     .WithDisplayUrls()
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
-var hmacKey = builder.AddSecret("hmac-key");
+var hmacKey = builder.AddSecret(Components.Secret.HmacKey);
 
 var basketApi = builder
-    .AddDotnetProject(Services.Basket, RepositoryPaths.ServiceProjectPath("Basket"))
+    .AddDotnetProject(Services.Basket, RepositoryPaths.ServiceProjectPath(nameof(Services.Basket)))
     .WithReference(redis)
     .WaitFor(redis)
     .WithReference(broker)
@@ -132,7 +138,10 @@ var basketApi = builder
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
 var orderingApi = builder
-    .AddDotnetProject(Services.Ordering, RepositoryPaths.ServiceProjectPath("Ordering"))
+    .AddDotnetProject(
+        Services.Ordering,
+        RepositoryPaths.ServiceProjectPath(nameof(Services.Ordering))
+    )
     .WithReference(orderingDb)
     .WaitFor(orderingDb)
     .WithReference(broker)
@@ -151,7 +160,7 @@ var orderingApi = builder
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
 var chatApi = builder
-    .AddDotnetProject(Services.Chatting, RepositoryPaths.ServiceProjectPath("Chat"))
+    .AddDotnetProject(Services.Chat, RepositoryPaths.ServiceProjectPath(nameof(Services.Chat)))
     .WithReference(project)
     .WithReference(mcp)
     .WaitFor(mcp)
@@ -173,7 +182,7 @@ var chatApi = builder
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
 var ratingApi = builder
-    .AddDotnetProject(Services.Rating, RepositoryPaths.ServiceProjectPath("Rating"))
+    .AddDotnetProject(Services.Rating, RepositoryPaths.ServiceProjectPath(nameof(Services.Rating)))
     .WithReference(project)
     .WithReference(feedbacks)
     .WaitFor(feedbacks)
@@ -198,7 +207,10 @@ var ratingApi = builder
 chatApi.WithReference(ratingApi).WaitFor(ratingApi);
 
 builder
-    .AddDotnetProject(Services.Notification, RepositoryPaths.ServiceProjectPath("Notification"))
+    .AddDotnetProject(
+        Services.Notification,
+        RepositoryPaths.ServiceProjectPath(nameof(Services.Notification))
+    )
     .WithEmailProvider()
     .WithReference(broker)
     .WaitFor(broker)
@@ -224,7 +236,10 @@ if (builder.ExecutionContext.IsRunMode)
 }
 
 builder
-    .AddDotnetProject(Services.Scheduler, RepositoryPaths.ServiceProjectPath("Scheduler"))
+    .AddDotnetProject(
+        Services.Scheduler,
+        RepositoryPaths.ServiceProjectPath(nameof(Services.Scheduler))
+    )
     .WithReference(broker)
     .WaitFor(broker)
     .WithReference(schemaRegistry)
@@ -239,7 +254,10 @@ builder
 
 // Add Functions projects for Finance and Catalog Ingestion
 builder
-    .AddAzureFunctionsProject(Services.Finance, RepositoryPaths.ServiceProjectPath("Finance"))
+    .AddAzureFunctionsProject(
+        Services.Finance,
+        RepositoryPaths.ServiceProjectPath(nameof(Services.Finance))
+    )
     .WithHostStorage(storage)
     .WithDurableTaskHub(
         Components.Azure.DurableTask.Scheduler,
@@ -257,7 +275,7 @@ builder
 builder
     .AddAzureFunctionsProject(
         Services.CatalogIngestion,
-        RepositoryPaths.ServiceProjectPath("Catalog", "BookWorm.Catalog.Ingestion")
+        RepositoryPaths.ServiceProjectPath(nameof(Services.Catalog), "BookWorm.Catalog.Ingestion")
     )
     .WithHostStorage(storage)
     .WithReference(broker)
@@ -321,6 +339,7 @@ else
 {
     storage.ProvisionAsService(builder.Environment);
     containerAppEnvironment.AssignComputeResources();
+    builder.AddConfigValidation().AddSmokeTests(gatewayBuilder.Resource);
 }
 
 await builder.Build().RunAsync();

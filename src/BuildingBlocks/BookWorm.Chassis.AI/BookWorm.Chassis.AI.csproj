@@ -33,8 +33,7 @@
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
   </ItemGroup>
   <ItemGroup Label="Governance Policies">
-    <Content Include="Governance\Policies\default.yaml">
-      <Link>AI\Governance\Policies\default.yaml</Link>
+    <Content Include="Policies\default.yaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

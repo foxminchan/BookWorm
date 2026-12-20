@@ -16,14 +16,12 @@ internal sealed class AuthorRepository(CatalogDbContext context) : IAuthorReposi
         return entry.Entity;
     }
 
-    public async Task<IReadOnlyList<Author>> ListAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Author>> ListAsync(
+        ISpecification<Author> spec,
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context
-            .Authors.AsNoTracking()
-            .OrderBy(a => a.Name)
-            .ThenBy(a => a.Id)
-            .Take(Pagination.DefaultQueryLimit)
-            .ToListAsync(cancellationToken);
+        return await Specification.GetQuery(context.Authors, spec).ToListAsync(cancellationToken);
     }
 
     public void Delete(Author author)

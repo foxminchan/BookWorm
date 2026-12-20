@@ -30,7 +30,7 @@ public closed class ArchUnitBaseTest : BaseTest
         )
         .Build();
 
-    protected static readonly IObjectProvider<IType> BasketServiceTypes = ArchRuleDefinition
+    private static readonly IObjectProvider<IType> _basketServiceTypes = ArchRuleDefinition
         .Types()
         .That()
         .ResideInAssembly(BasketAssembly)
@@ -38,7 +38,7 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Basket));
 
-    protected static readonly IObjectProvider<IType> CatalogServiceTypes = ArchRuleDefinition
+    private static readonly IObjectProvider<IType> _catalogServiceTypes = ArchRuleDefinition
         .Types()
         .That()
         .ResideInAssembly(CatalogAssembly)
@@ -46,7 +46,7 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Catalog));
 
-    protected static readonly IObjectProvider<IType> ChatServiceTypes = ArchRuleDefinition
+    private static readonly IObjectProvider<IType> _chatServiceTypes = ArchRuleDefinition
         .Types()
         .That()
         .ResideInAssembly(ChatAssembly)
@@ -54,7 +54,7 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Chat));
 
-    protected static readonly IObjectProvider<IType> FinanceServiceTypes = ArchRuleDefinition
+    private static readonly IObjectProvider<IType> _financeServiceTypes = ArchRuleDefinition
         .Types()
         .That()
         .ResideInAssembly(FinanceAssembly)
@@ -62,7 +62,7 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Finance));
 
-    protected static readonly IObjectProvider<IType> NotificationServiceTypes = ArchRuleDefinition
+    private static readonly IObjectProvider<IType> _notificationServiceTypes = ArchRuleDefinition
         .Types()
         .That()
         .ResideInAssembly(NotificationAssembly)
@@ -70,7 +70,7 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Notification));
 
-    protected static readonly IObjectProvider<IType> OrderingServiceTypes = ArchRuleDefinition
+    private static readonly IObjectProvider<IType> _orderingServiceTypes = ArchRuleDefinition
         .Types()
         .That()
         .ResideInAssembly(OrderingAssembly)
@@ -78,7 +78,7 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Ordering));
 
-    protected static readonly IObjectProvider<IType> RatingServiceTypes = ArchRuleDefinition
+    private static readonly IObjectProvider<IType> _ratingServiceTypes = ArchRuleDefinition
         .Types()
         .That()
         .ResideInAssembly(RatingAssembly)
@@ -86,7 +86,7 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Rating));
 
-    protected static readonly IObjectProvider<IType> SchedulerServiceTypes = ArchRuleDefinition
+    private static readonly IObjectProvider<IType> _schedulerServiceTypes = ArchRuleDefinition
         .Types()
         .That()
         .ResideInAssembly(SchedulerAssembly)
@@ -94,7 +94,7 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Scheduler));
 
-    protected static readonly IObjectProvider<IType> McpToolsServiceTypes = ArchRuleDefinition
+    private static readonly IObjectProvider<IType> _mcpToolsServiceTypes = ArchRuleDefinition
         .Types()
         .That()
         .ResideInAssembly(McpToolsAssembly)
@@ -102,7 +102,7 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(McpTools));
 
-    protected static readonly IObjectProvider<IType> ChassisServiceTypes = ArchRuleDefinition
+    private static readonly IObjectProvider<IType> _chassisServiceTypes = ArchRuleDefinition
         .Types()
         .That()
         .ResideInAssembly(ChassisAssembly)
@@ -161,7 +161,7 @@ public closed class ArchUnitBaseTest : BaseTest
             .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
             .As("Chassis.Security");
 
-    protected static readonly IObjectProvider<IType> ConstantsServiceTypes = ArchRuleDefinition
+    private static readonly IObjectProvider<IType> _constantsServiceTypes = ArchRuleDefinition
         .Types()
         .That()
         .ResideInAssembly(ConstantsAssembly)
@@ -177,7 +177,7 @@ public closed class ArchUnitBaseTest : BaseTest
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Contracts));
 
-    protected static readonly IObjectProvider<IType> SharedKernelServiceTypes = ArchRuleDefinition
+    private static readonly IObjectProvider<IType> _sharedKernelServiceTypes = ArchRuleDefinition
         .Types()
         .That()
         .ResideInAssembly(SharedKernelAssembly)
@@ -189,25 +189,25 @@ public closed class ArchUnitBaseTest : BaseTest
     {
         return serviceName switch
         {
-            nameof(Basket) => BasketServiceTypes,
-            nameof(Catalog) => CatalogServiceTypes,
-            nameof(Chat) => ChatServiceTypes,
-            nameof(Finance) => FinanceServiceTypes,
-            nameof(Notification) => NotificationServiceTypes,
-            nameof(Ordering) => OrderingServiceTypes,
-            nameof(Rating) => RatingServiceTypes,
-            nameof(Scheduler) => SchedulerServiceTypes,
-            nameof(McpTools) => McpToolsServiceTypes,
-            nameof(Chassis) => ChassisServiceTypes,
+            nameof(Basket) => _basketServiceTypes,
+            nameof(Catalog) => _catalogServiceTypes,
+            nameof(Chat) => _chatServiceTypes,
+            nameof(Finance) => _financeServiceTypes,
+            nameof(Notification) => _notificationServiceTypes,
+            nameof(Ordering) => _orderingServiceTypes,
+            nameof(Rating) => _ratingServiceTypes,
+            nameof(Scheduler) => _schedulerServiceTypes,
+            nameof(McpTools) => _mcpToolsServiceTypes,
+            nameof(Chassis) => _chassisServiceTypes,
             "Chassis.AI" => ChassisAIServiceTypes,
             "Chassis.Data" => ChassisDataServiceTypes,
             "Chassis.Endpoints" => ChassisEndpointsServiceTypes,
             "Chassis.EventBus" => ChassisEventBusServiceTypes,
             "Chassis.Http" => ChassisHttpServiceTypes,
             "Chassis.Security" => ChassisSecurityServiceTypes,
-            nameof(Constants) => ConstantsServiceTypes,
+            nameof(Constants) => _constantsServiceTypes,
             nameof(Contracts) => ContractsServiceTypes,
-            nameof(SharedKernel) => SharedKernelServiceTypes,
+            nameof(SharedKernel) => _sharedKernelServiceTypes,
             _ => throw new ArgumentException($"Unknown service: {serviceName}"),
         };
     }

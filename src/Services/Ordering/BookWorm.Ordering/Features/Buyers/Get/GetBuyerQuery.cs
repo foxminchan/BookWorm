@@ -4,7 +4,7 @@ using BookWorm.Ordering.Extensions;
 namespace BookWorm.Ordering.Features.Buyers.Get;
 
 internal sealed record GetBuyerQuery(
-    [property: Description("Only 'ADMIN' role can retrieve other users' data")] Guid Id
+    [property: Description(OrderingDescriptions.AdminOnlyOtherUsersData)] Guid Id
 ) : IQuery<BuyerDto>;
 
 internal sealed class GetBuyerHandler(IBuyerRepository repository, ClaimsPrincipal claimsPrincipal)

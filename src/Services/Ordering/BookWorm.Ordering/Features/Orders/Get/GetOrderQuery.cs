@@ -5,7 +5,7 @@ using BookWorm.Ordering.Extensions;
 namespace BookWorm.Ordering.Features.Orders.Get;
 
 internal sealed record GetOrderQuery(
-    [property: Description("Only 'ADMIN' role can retrieve other users' data")] OrderId Id
+    [property: Description(OrderingDescriptions.AdminOnlyOtherUsersData)] OrderId Id
 ) : IQuery<OrderDetailDto>;
 
 internal sealed class GetOrderHandler(
@@ -38,31 +38,35 @@ internal sealed class GetOrderHandler(
 
         var dto = order.ToOrderDetailDto();
 
-        if (dto.Items.Count > 0)
+        if (dto.Items.Count <= 0)
         {
-            var bookIds = dto.Items.Select(item => item.Id.ToString()).Distinct();
-            var bookResponses = await bookService.GetBooksByIdsAsync(bookIds, cancellationToken);
-
-            if (bookResponses?.Books.Count is not null and not 0)
-            {
-                var bookLookup = bookResponses.Books.ToDictionary(b => b.Id);
-
-                dto = dto with
-                {
-                    Items =
-                    [
-                        .. dto.Items.Select(item =>
-                            bookLookup.TryGetValue(item.Id.ToString(), out var book)
-                                ? item with
-                                {
-                                    Name = book.Name,
-                                }
-                                : item
-                        ),
-                    ],
-                };
-            }
+            return dto;
         }
+
+        var bookIds = dto.Items.Select(item => item.Id.ToString()).Distinct();
+        var bookResponses = await bookService.GetBooksByIdsAsync(bookIds, cancellationToken);
+
+        if (bookResponses?.Books.Count is null or 0)
+        {
+            return dto;
+        }
+
+        var bookLookup = bookResponses.Books.ToDictionary(b => b.Id);
+
+        dto = dto with
+        {
+            Items =
+            [
+                .. dto.Items.Select(item =>
+                    bookLookup.TryGetValue(item.Id.ToString(), out var book)
+                        ? item with
+                        {
+                            Name = book.Name,
+                        }
+                        : item
+                ),
+            ],
+        };
 
         return dto;
     }

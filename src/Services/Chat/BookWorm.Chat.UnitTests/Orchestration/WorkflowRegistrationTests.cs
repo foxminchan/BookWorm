@@ -1,6 +1,6 @@
 using BookWorm.Chat.Infrastructure.Decisions;
 using BookWorm.Chat.Orchestration;
-using BookWorm.Chat.Orchestration.Executors.Disambiguation;
+using BookWorm.Chat.Orchestration.Executors.RouteDisambiguation;
 using BookWorm.Constants.Other;
 using Microsoft.Agents.AI;
 using Microsoft.Agents.AI.Workflows;
@@ -24,7 +24,7 @@ public sealed class WorkflowRegistrationTests
 
         var decisionClient = CreateDecisionClient(0.99, 0.02, 0.90, routeRefused: true);
 
-        var workflow = WorkflowRegistration.BuildChatWorkflow(
+        var workflow = Workflows.Chat.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
@@ -68,7 +68,7 @@ public sealed class WorkflowRegistrationTests
             confidence: 0.93
         );
 
-        var workflow = WorkflowRegistration.BuildChatWorkflow(
+        var workflow = Workflows.Chat.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
@@ -108,7 +108,7 @@ public sealed class WorkflowRegistrationTests
 
         var decisionClient = CreateDecisionClient(0.99, 0.99, 0.05, routeRefused: true);
 
-        var workflow = WorkflowRegistration.BuildChatWorkflow(
+        var workflow = Workflows.Chat.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
@@ -147,7 +147,7 @@ public sealed class WorkflowRegistrationTests
 
         var decisionClient = CreateDecisionClient(0.05, 0.99, 0.90, routeRefused: true);
 
-        var workflow = WorkflowRegistration.BuildChatWorkflow(
+        var workflow = Workflows.Chat.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
@@ -180,7 +180,7 @@ public sealed class WorkflowRegistrationTests
         var qaAgent = CreateStubAgent("qa", null, "qa-reply");
         var ratingAgent = CreateStubAgent("rating", null, "rating-reply");
 
-        var workflow = WorkflowRegistration.BuildChatWorkflow(
+        var workflow = Workflows.Chat.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
@@ -213,7 +213,7 @@ public sealed class WorkflowRegistrationTests
             confidence: 0.94
         );
 
-        var workflow = WorkflowRegistration.BuildChatWorkflow(
+        var workflow = Workflows.Chat.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
@@ -254,7 +254,7 @@ public sealed class WorkflowRegistrationTests
         var qaAgent = CreateStubAgent("qa", null, "qa-reply");
         var ratingAgent = CreateStubAgent("rating", null, "rating-reply");
 
-        var workflow = WorkflowRegistration.BuildChatWorkflow(
+        var workflow = Workflows.Chat.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
@@ -305,7 +305,7 @@ public sealed class WorkflowRegistrationTests
             confidence: 0.41
         );
 
-        var workflow = WorkflowRegistration.BuildChatWorkflow(
+        var workflow = Workflows.Chat.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,
@@ -365,7 +365,7 @@ public sealed class WorkflowRegistrationTests
             confidence: 0.38
         );
 
-        var workflow = WorkflowRegistration.BuildChatWorkflow(
+        var workflow = Workflows.Chat.BuildChatWorkflow(
             bookAgent,
             qaAgent,
             ratingAgent,

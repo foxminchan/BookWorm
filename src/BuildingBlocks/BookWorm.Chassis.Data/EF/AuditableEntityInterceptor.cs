@@ -37,7 +37,7 @@ internal sealed class AuditableEntityInterceptor(TimeProvider timeProvider) : Sa
 
         foreach (var entry in context.ChangeTracker.Entries())
         {
-            if (entry.State == EntityState.Deleted && entry.Entity is ISoftDelete softDelete)
+            if (entry is { State: EntityState.Deleted, Entity: ISoftDelete softDelete })
             {
                 entry.State = EntityState.Modified;
                 softDelete.Delete();
@@ -53,6 +53,12 @@ internal sealed class AuditableEntityInterceptor(TimeProvider timeProvider) : Sa
                     ProtectCreatedAt(entry);
                     SetLastModifiedAt(entry, utcNow);
                     break;
+                case EntityState.Detached:
+                case EntityState.Unchanged:
+                case EntityState.Deleted:
+                    break;
+                default:
+                    throw new InvalidOperationException($"Unexpected entity state: {entry.State}.");
             }
         }
     }

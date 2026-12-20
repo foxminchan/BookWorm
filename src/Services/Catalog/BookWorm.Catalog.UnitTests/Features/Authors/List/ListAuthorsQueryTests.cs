@@ -1,4 +1,5 @@
 ﻿using BookWorm.Catalog.Domain.AggregatesModel.AuthorAggregate;
+using BookWorm.Catalog.Domain.AggregatesModel.AuthorAggregate.Specifications;
 using BookWorm.Catalog.Features.Authors;
 using BookWorm.Catalog.Features.Authors.List;
 using BookWorm.Catalog.UnitTests.Fakers;
@@ -45,7 +46,9 @@ public sealed class ListAuthorsQueryTests : IDisposable
         // Arrange
         var authors = _faker.Generate();
         _repositoryMock
-            .Setup(repo => repo.ListAsync(It.IsAny<CancellationToken>()))
+            .Setup(repo =>
+                repo.ListAsync(It.IsAny<AuthorFilterSpec>(), It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync(authors);
 
         var query = new ListAuthorsQuery();
@@ -56,7 +59,10 @@ public sealed class ListAuthorsQueryTests : IDisposable
         // Assert
         result.ShouldNotBeNull();
         result.Count.ShouldBe(authors.Length);
-        _repositoryMock.Verify(repo => repo.ListAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _repositoryMock.Verify(
+            repo => repo.ListAsync(It.IsAny<AuthorFilterSpec>(), It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Test]
@@ -64,7 +70,9 @@ public sealed class ListAuthorsQueryTests : IDisposable
     {
         // Arrange
         _repositoryMock
-            .Setup(repo => repo.ListAsync(It.IsAny<CancellationToken>()))
+            .Setup(repo =>
+                repo.ListAsync(It.IsAny<AuthorFilterSpec>(), It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync([]);
 
         var query = new ListAuthorsQuery();
@@ -75,7 +83,10 @@ public sealed class ListAuthorsQueryTests : IDisposable
         // Assert
         result.ShouldNotBeNull();
         result.ShouldBeEmpty();
-        _repositoryMock.Verify(repo => repo.ListAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _repositoryMock.Verify(
+            repo => repo.ListAsync(It.IsAny<AuthorFilterSpec>(), It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Test]
@@ -83,7 +94,9 @@ public sealed class ListAuthorsQueryTests : IDisposable
     {
         // Arrange
         _repositoryMock
-            .Setup(repo => repo.ListAsync(It.IsAny<CancellationToken>()))
+            .Setup(repo =>
+                repo.ListAsync(It.IsAny<AuthorFilterSpec>(), It.IsAny<CancellationToken>())
+            )
             .ThrowsAsync(new("Database error"));
 
         var query = new ListAuthorsQuery();
@@ -94,7 +107,10 @@ public sealed class ListAuthorsQueryTests : IDisposable
         );
 
         // Assert
-        _repositoryMock.Verify(repo => repo.ListAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _repositoryMock.Verify(
+            repo => repo.ListAsync(It.IsAny<AuthorFilterSpec>(), It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Test]
@@ -161,7 +177,9 @@ public sealed class ListAuthorsQueryTests : IDisposable
         // Arrange
         var authors = _faker.Generate();
         _repositoryMock
-            .Setup(repo => repo.ListAsync(It.IsAny<CancellationToken>()))
+            .Setup(repo =>
+                repo.ListAsync(It.IsAny<AuthorFilterSpec>(), It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync(authors);
 
         // Act
@@ -171,6 +189,9 @@ public sealed class ListAuthorsQueryTests : IDisposable
         // Assert
         first.Count.ShouldBe(authors.Length);
         second.Count.ShouldBe(authors.Length);
-        _repositoryMock.Verify(repo => repo.ListAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _repositoryMock.Verify(
+            repo => repo.ListAsync(It.IsAny<AuthorFilterSpec>(), It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 }

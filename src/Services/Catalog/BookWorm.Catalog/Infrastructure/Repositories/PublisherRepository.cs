@@ -1,9 +1,13 @@
 using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.Data.Specification;
+using BookWorm.Chassis.Data.Specification.Evaluators;
 
 namespace BookWorm.Catalog.Infrastructure.Repositories;
 
 internal sealed class PublisherRepository(CatalogDbContext context) : IPublisherRepository
 {
+    private static SpecificationEvaluator Specification => SpecificationEvaluator.Instance;
+
     public IUnitOfWork UnitOfWork => context;
 
     public async Task<Publisher> AddAsync(Publisher publisher, CancellationToken cancellationToken)
@@ -13,13 +17,13 @@ internal sealed class PublisherRepository(CatalogDbContext context) : IPublisher
         return result.Entity;
     }
 
-    public async Task<IReadOnlyList<Publisher>> ListAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Publisher>> ListAsync(
+        ISpecification<Publisher> spec,
+        CancellationToken cancellationToken = default
+    )
     {
-        return await context
-            .Publishers.AsNoTracking()
-            .OrderBy(p => p.Name)
-            .ThenBy(p => p.Id)
-            .Take(Pagination.DefaultQueryLimit)
+        return await Specification
+            .GetQuery(context.Publishers, spec)
             .ToListAsync(cancellationToken);
     }
 

@@ -1,6 +1,6 @@
 using BookWorm.Contracts;
 using BookWorm.Rating.Domain.Events;
-using BookWorm.Rating.Infrastructure.Services;
+using BookWorm.Rating.Infrastructure;
 using BookWorm.Testing.Pact;
 
 namespace BookWorm.Rating.ContractTests.Publishers;

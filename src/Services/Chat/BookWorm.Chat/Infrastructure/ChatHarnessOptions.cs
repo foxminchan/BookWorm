@@ -15,7 +15,7 @@ internal sealed partial class ChatHarnessOptions : IValidateOptions<ChatHarnessO
     public FoundryMemoryOptions FoundryMemory { get; set; } = new();
 
     [ValidateObjectMembers]
-    public LoopOptions Loop { get; set; } = new();
+    public LoopOptions Loop { get; init; } = new();
 
     public sealed class FileMemoryOptions
     {
@@ -32,6 +32,6 @@ internal sealed partial class ChatHarnessOptions : IValidateOptions<ChatHarnessO
     public sealed class LoopOptions
     {
         [Range(1, int.MaxValue, ErrorMessage = "Loop max iterations must be greater than zero.")]
-        public int MaxIterations { get; set; } = 5;
+        public int MaxIterations { get; init; } = 5;
     }
 }

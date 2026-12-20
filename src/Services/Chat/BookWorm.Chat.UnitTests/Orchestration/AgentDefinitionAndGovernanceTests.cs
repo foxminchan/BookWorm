@@ -121,13 +121,7 @@ public sealed class AgentDefinitionAndGovernanceTests
             {
                 PolicyPaths =
                 [
-                    Path.Combine(
-                        AppContext.BaseDirectory,
-                        "AI",
-                        "Governance",
-                        "Policies",
-                        "default.yaml"
-                    ),
+                    Path.Combine(AppContext.BaseDirectory, "Policies", "default.yaml"),
                     Path.Combine(AppContext.BaseDirectory, "Policies", "chat-agents.yaml"),
                 ],
                 ConflictStrategy = ConflictResolutionStrategy.DenyOverrides,

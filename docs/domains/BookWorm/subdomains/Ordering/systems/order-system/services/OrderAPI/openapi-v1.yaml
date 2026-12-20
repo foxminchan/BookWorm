@@ -461,7 +461,7 @@ paths:
       parameters:
         - name: Id
           in: query
-          description: "Only 'ADMIN' role can retrieve other users' data"
+          description: "Only 'admin' role can retrieve other users' data"
           required: true
           schema:
             type: string

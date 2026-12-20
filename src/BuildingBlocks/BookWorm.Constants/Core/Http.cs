@@ -1,4 +1,6 @@
-﻿namespace BookWorm.Constants.Core;
+﻿using Microsoft.Net.Http.Headers;
+
+namespace BookWorm.Constants.Core;
 
 public static class Http
 {
@@ -8,5 +10,13 @@ public static class Http
     {
         public const string HealthEndpointPath = "/health";
         public const string AlivenessEndpointPath = "/alive";
+    }
+}
+
+public static class HeaderNamesExtensions
+{
+    extension(HeaderNames)
+    {
+        public static string PaginationCount => "Pagination-Count";
     }
 }

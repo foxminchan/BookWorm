@@ -1,9 +1,13 @@
 using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.Data.Specification;
+using BookWorm.Chassis.Data.Specification.Evaluators;
 
 namespace BookWorm.Catalog.Infrastructure.Repositories;
 
 internal sealed class CategoryRepository(CatalogDbContext context) : ICategoryRepository
 {
+    private static SpecificationEvaluator Specification => SpecificationEvaluator.Instance;
+
     public IUnitOfWork UnitOfWork => context;
 
     public async Task<Category> AddAsync(
@@ -16,14 +20,12 @@ internal sealed class CategoryRepository(CatalogDbContext context) : ICategoryRe
     }
 
     public async Task<IReadOnlyList<Category>> ListAsync(
+        ISpecification<Category> spec,
         CancellationToken cancellationToken = default
     )
     {
-        return await context
-            .Categories.AsNoTracking()
-            .OrderBy(c => c.Name)
-            .ThenBy(c => c.Id)
-            .Take(Pagination.DefaultQueryLimit)
+        return await Specification
+            .GetQuery(context.Categories, spec)
             .ToListAsync(cancellationToken);
     }
 

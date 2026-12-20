@@ -23,30 +23,30 @@ internal static class Extensions
                 .AddAuthorizationBuilder()
                 .AddScopePolicy(
                     Authorization.Policies.Admin,
-                    Services.Chatting,
+                    Services.Chat,
                     Authorization.Actions.Write,
                     Authorization.Roles.Admin
                 )
                 .AddScopePolicy(
                     Authorization.Policies.Customer,
-                    Services.Chatting,
+                    Services.Chat,
                     Authorization.Actions.Write,
                     Authorization.Roles.Customer
                 )
                 .AddScopePolicy(
                     Authorization.Policies.Read,
-                    Services.Chatting,
+                    Services.Chat,
                     Authorization.Actions.Read
                 )
                 .SetDefaultScopePolicy(
-                    Services.Chatting,
+                    Services.Chat,
                     Authorization.Actions.Write,
                     Authorization.Roles.Customer
                 );
 
             // Configure Blob Storage client for chat session storage
             builder.AddAzureBlobContainerClient(
-                Components.Azure.Storage.BlobContainer(Services.Chatting)
+                Components.Azure.Storage.BlobContainer(Services.Chat)
             );
             services.UseAgentIsolation();
 

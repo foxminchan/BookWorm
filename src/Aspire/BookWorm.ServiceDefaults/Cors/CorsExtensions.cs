@@ -9,9 +9,9 @@ public static class CorsExtensions
     private static readonly string[] _defaultExposedHeaders =
     [
         HeaderNames.ETag,
-        "Pagination-Count",
         HeaderNames.Link,
         HeaderNames.RetryAfter,
+        HeaderNames.PaginationCount,
     ];
 
     extension<TBuilder>(TBuilder builder)

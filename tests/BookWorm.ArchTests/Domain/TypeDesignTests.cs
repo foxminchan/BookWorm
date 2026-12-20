@@ -39,10 +39,9 @@ public sealed class TypeDesignTests : ArchUnitBaseTest
         var nonReadOnlyStructs = _solutionAssemblies
             .SelectMany(GetLoadableTypes)
             .Where(t =>
-                t.IsValueType
-                && !t.IsEnum
+                t is { IsValueType: true, IsEnum: false }
                 && !IsCompilerOrSourceGenerated(t)
-                && !t.GetCustomAttributes(false).Any(a => a.GetType().Name == "UnionAttribute")
+                && t.GetCustomAttributes(false).All(a => a.GetType().Name != "UnionAttribute")
                 && !t.IsDefined(typeof(IsReadOnlyAttribute), false)
             )
             .Select(t => t.FullName ?? t.Name)
@@ -62,10 +61,7 @@ public sealed class TypeDesignTests : ArchUnitBaseTest
         var unsealedClasses = _solutionAssemblies
             .SelectMany(GetLoadableTypes)
             .Where(t =>
-                t.IsClass
-                && !t.IsAbstract
-                && !t.IsSealed
-                && !t.IsNestedPrivate
+                t is { IsClass: true, IsAbstract: false, IsSealed: false, IsNestedPrivate: false }
                 && !IsCompilerOrSourceGenerated(t)
                 && !t.IsDefined(typeof(DbContextAttribute), false)
                 && !IsAllowedUnsealed(t)
@@ -87,7 +83,8 @@ public sealed class TypeDesignTests : ArchUnitBaseTest
         var integrationEvents = _solutionAssemblies
             .SelectMany(GetLoadableTypes)
             .Where(t =>
-                typeof(IIntegrationEvent).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface
+                typeof(IIntegrationEvent).IsAssignableFrom(t)
+                && t is { IsAbstract: false, IsInterface: false }
             );
 
         foreach (var eventType in integrationEvents)

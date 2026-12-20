@@ -1,4 +1,3 @@
-using BookWorm.Constants.Other;
 using BookWorm.Rating.Infrastructure.Summarizer.Providers;
 using BookWorm.Rating.Infrastructure.Summarizer.Workflows.Executors;
 using BookWorm.Rating.Infrastructure.Summarizer.Workflows.Runners;
@@ -13,7 +12,7 @@ internal interface IRatingSummarizerWorkflowFactory
 }
 
 internal sealed class RatingSummarizerWorkflowFactory(
-    [FromKeyedServices(Agents.RatingAgent)] AIAgent ratingAgent,
+    [FromKeyedServices(Constants.Other.Agents.RatingAgent)] AIAgent ratingAgent,
     IRatingPromptProvider promptProvider,
     IDecisionClient decisionClient,
     RatingSummarizerOptions options
