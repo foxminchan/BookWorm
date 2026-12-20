@@ -170,14 +170,22 @@ public static class McpClientExtensions
 
                 // Microsoft.Agents.AI.Hosting AddAIAgent takes a synchronous DI factory,
                 // so singleton McpClient initialization completes synchronously during DI resolution.
-                return McpClient
-                    .CreateAsync(
-                        transport,
-                        loggerFactory: loggerFactory,
-                        cancellationToken: cts.Token
-                    )
-                    .GetAwaiter()
-                    .GetResult();
+                try
+                {
+                    return McpClient
+                        .CreateAsync(
+                            transport,
+                            loggerFactory: loggerFactory,
+                            cancellationToken: cts.Token
+                        )
+                        .GetAwaiter()
+                        .GetResult();
+                }
+                catch
+                {
+                    transport.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                    throw;
+                }
             });
 
             services

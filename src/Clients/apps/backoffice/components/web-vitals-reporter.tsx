@@ -2,7 +2,7 @@
 
 import { useReportWebVitals } from "next/web-vitals";
 
-import { sendWebVital } from "@workspace/ui/lib/web-vitals";
+import { sendWebVital } from "@workspace/otel/web-vitals";
 
 /**
  * Subscribes to Next.js Web Vitals and forwards metrics to `/backoffice/api/vitals`.

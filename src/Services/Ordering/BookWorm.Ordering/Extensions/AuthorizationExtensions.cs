@@ -1,7 +1,11 @@
+using Microsoft.Identity.Web;
+
 namespace BookWorm.Ordering.Extensions;
 
 internal static class AuthorizationExtensions
 {
+    public const string CatalogReadPolicy = "CatalogRead";
+
     extension(IHostApplicationBuilder builder)
     {
         public void AddSecurityServices()
@@ -17,6 +21,9 @@ internal static class AuthorizationExtensions
                     Services.Ordering,
                     Authorization.Actions.Read,
                     Authorization.Roles.Admin
+                )
+                .AddPolicy(CatalogReadPolicy, policy =>
+                    policy.RequireScope($"{Services.Catalog}_{Authorization.Actions.Read}")
                 )
                 .AddScopePolicy(
                     Authorization.Policies.Customer,

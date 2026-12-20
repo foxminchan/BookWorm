@@ -19,7 +19,7 @@ internal sealed class CancelOrderHandler(
     )
     {
         var spec = claimsPrincipal.HasRole(Authorization.Roles.Admin)
-            ? new OrderFilterSpec(request.OrderId, Status.New)
+            ? new OrderFilterSpec(request.OrderId, true)
             : new OrderFilterSpec(
                 request.OrderId,
                 (Guid)claimsPrincipal.GetUserId().ToBuyerId(),

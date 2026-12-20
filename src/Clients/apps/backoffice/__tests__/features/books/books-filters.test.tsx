@@ -31,10 +31,6 @@ vi.mock("@workspace/ui/hooks/useDebounceCallback", () => ({
   useDebounceCallback: (fn: (...args: unknown[]) => void) => fn,
 }));
 
-// Capture callback from PriceRangeFilter
-let capturedPriceRangeOnChange: ((min: number, max: number) => void) | null =
-  null;
-
 vi.mock("@/features/books/filters/price-range-filter", () => ({
   PriceRangeFilter: ({
     onChange,
@@ -45,7 +41,6 @@ vi.mock("@/features/books/filters/price-range-filter", () => ({
     minPrice: number;
     maxPrice: number;
   }) => {
-    capturedPriceRangeOnChange = onChange;
     return (
       <div data-testid="price-range-filter">
         Price Range: ${minPrice} - ${maxPrice}

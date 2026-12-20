@@ -7,7 +7,6 @@ import Image from "next/image";
 import imageCompression from "browser-image-compression";
 import { Loader2, Upload } from "lucide-react";
 import { type FileRejection, useDropzone } from "react-dropzone";
-import { toast } from "sonner";
 
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -17,6 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
+import { toast } from "@workspace/ui/components/sonner";
 import { cn } from "@workspace/ui/lib/utils";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;

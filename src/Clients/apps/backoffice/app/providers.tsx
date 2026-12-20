@@ -9,10 +9,10 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 
 import { getQueryClient } from "@workspace/api-hooks/query-client";
+import { useAccessToken } from "@workspace/auth/useAccessToken";
+import { useMocksReady } from "@workspace/mocks/useMocksReady";
 import { initializeBrowserTelemetry } from "@workspace/otel/browser";
 import { Toaster } from "@workspace/ui/components/sonner";
-import { useAccessToken } from "@workspace/ui/hooks/useAccessToken";
-import { useMocksReady } from "@workspace/ui/hooks/useMocksReady";
 
 import { WebVitalsReporter } from "@/components/web-vitals-reporter";
 import { env } from "@/env.mjs";

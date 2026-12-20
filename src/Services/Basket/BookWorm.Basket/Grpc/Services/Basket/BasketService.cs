@@ -12,7 +12,7 @@ internal sealed partial class BasketService(
 ) : BasketGrpcService.BasketGrpcServiceBase
 {
     [Authorize]
-    [EnableRateLimiting("PerUserRateLimit")]
+    [EnableRateLimiting(RateLimiterExtensions.PerUserPolicy)]
     public override async Task<GetBasketResponse> GetBasket(
         Empty request,
         ServerCallContext context

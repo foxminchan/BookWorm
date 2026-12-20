@@ -2,10 +2,10 @@ import { useRouter } from "next/navigation";
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HTTPError } from "@workspace/api-client/client";
+import { toast } from "@workspace/ui/components/sonner";
 
 import {
   createMockAuthor,

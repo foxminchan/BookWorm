@@ -1,20 +1,45 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useFrontendTool } from "@copilotkit/react-core";
+import { useQueryClient } from "@tanstack/react-query";
 import { toStandardJsonSchema } from "@valibot/to-json-schema";
 import { Check } from "lucide-react";
 import * as v from "valibot";
 
 import basketApiClient from "@workspace/api-client/basket/baskets";
+import { basketKeys } from "@workspace/api-hooks/keys";
 import type { BasketItem } from "@workspace/types/basket";
 import { formatPrice } from "@workspace/utils/format";
 
 import { useBasketConfirmation } from "./useBasketConfirmation";
 
+type BasketToolResult = {
+  items: BasketItem[];
+  totalPrice: number;
+  itemCount: number;
+};
+
+function parseBasketToolResult(result: string): BasketToolResult | null {
+  try {
+    return JSON.parse(result) as BasketToolResult;
+  } catch {
+    return null;
+  }
+}
+
 export function useBasketActions() {
+  const queryClient = useQueryClient();
   const { requestConfirmation, ConfirmationDialog } = useBasketConfirmation();
   const [announcement, setAnnouncement] = useState<string>("");
   const clearTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
+
+  useEffect(() => {
+    return () => {
+      if (clearTimerRef.current) {
+        clearTimeout(clearTimerRef.current);
+      }
+    };
+  }, []);
 
   const announce = useCallback((message: string) => {
     if (clearTimerRef.current) {
@@ -64,6 +89,7 @@ export function useBasketActions() {
       await basketApiClient.update({
         items: [{ id: bookId, quantity }],
       });
+      await queryClient.invalidateQueries({ queryKey: basketKeys.detail() });
 
       const bookSuffix = bookTitle ? ` of ${bookTitle}` : "";
       const message = `Added ${quantity} ${quantity === 1 ? "copy" : "copies"}${bookSuffix} to basket`;
@@ -106,7 +132,7 @@ export function useBasketActions() {
       const data = await basketApiClient.get();
 
       const totalPrice = data.items.reduce(
-        (sum, item) => sum + (item.priceSale || item.price) * item.quantity,
+        (sum, item) => sum + (item.priceSale ?? item.price) * item.quantity,
         0,
       );
 
@@ -123,13 +149,7 @@ export function useBasketActions() {
     },
     render: ({ status, result }) => {
       const parsedResult =
-        status === "complete" && result
-          ? (JSON.parse(result) as {
-              items: BasketItem[];
-              totalPrice: number;
-              itemCount: number;
-            })
-          : null;
+        status === "complete" && result ? parseBasketToolResult(result) : null;
 
       if (status === "executing") {
         return (

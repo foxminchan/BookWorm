@@ -47,7 +47,8 @@ internal static class Extensions
                     Authorization.Policies.Write,
                     Services.Rating,
                     Authorization.Actions.Write
-                );
+                )
+                .SetDefaultScopePolicy(Services.Rating, Authorization.Actions.Read);
 
             // Add exception handlers
             services.AddDefaultExceptionHandlers(s => s.AddConcurrencyExceptionHandler());

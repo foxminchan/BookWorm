@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BookWorm.Chassis\BookWorm.Chassis.csproj" />
+    <ProjectReference Include="..\BookWorm.Chassis.Security\BookWorm.Chassis.Security.csproj" />
     <ProjectReference Include="..\BookWorm.Contracts\BookWorm.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>

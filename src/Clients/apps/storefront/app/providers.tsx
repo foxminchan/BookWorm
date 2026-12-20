@@ -9,24 +9,17 @@ import { type QueryClient } from "@tanstack/react-query";
 import { useAtomValue, useSetAtom } from "jotai";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 
+import { useAccessToken } from "@workspace/auth/useAccessToken";
+import { useMocksReady } from "@workspace/mocks/useMocksReady";
 import { initializeBrowserTelemetry } from "@workspace/otel/browser";
 import { isAuthenticatedAtom } from "@workspace/storefront-shell/atoms/basket-atom";
 import { StorefrontProvidersShell } from "@workspace/storefront-shell/components/providers-shell";
 import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
-import { useAccessToken } from "@workspace/ui/hooks/useAccessToken";
-import { useMocksReady } from "@workspace/ui/hooks/useMocksReady";
 
-import { bookwormCatalog } from "@/a2ui/catalog";
 import { isCopilotEnabledAtom } from "@/atoms/feature-flags-atom";
-import { COPILOT_RUNTIME_URL } from "@/config/app-config";
 import { env } from "@/env.mjs";
 import { useWebMCPTools } from "@/hooks/useWebMCPTools";
 import { authClient, useSession } from "@/lib/auth-client";
-
-const CopilotKitProvider = dynamic(
-  () => import("@copilotkit/react-core").then((m) => m.CopilotKitProvider),
-  { ssr: false },
-);
 
 const ReactQueryDevtools =
   process.env.NODE_ENV === "development"
@@ -107,7 +100,7 @@ function ProvidersContent({
     }
     setHasFeatureGatewayOverride(gatewayOverride);
     setIsCopilotEnabled(effectiveCopilotEnabled);
-  }, [isCopilotEnabled, setIsCopilotEnabled, gatewayUrl]);
+  }, [isCopilotEnabled, setIsCopilotEnabled]);
 
   useEffect(() => {
     setIsAuthenticated(!!session?.user);
@@ -128,18 +121,7 @@ function ProvidersContent({
 
   useWebMCPTools(!shouldShowCopilot);
 
-  return shouldShowCopilot ? (
-    <CopilotKitProvider
-      runtimeUrl={COPILOT_RUNTIME_URL}
-      agentId={env.NEXT_PUBLIC_COPILOT_AGENT_NAME}
-      injectStyles={false}
-      generativeUI={{ ui: bookwormCatalog }}
-    >
-      <div className="pb-16 md:pb-0">{isMocksReady ? children : null}</div>
-    </CopilotKitProvider>
-  ) : (
-    <div className="pb-16 md:pb-0">{isMocksReady ? children : null}</div>
-  );
+  return <div className="pb-16 md:pb-0">{isMocksReady ? children : null}</div>;
 }
 
 export function Providers({

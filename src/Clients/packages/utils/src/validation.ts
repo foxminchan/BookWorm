@@ -35,7 +35,8 @@ export function formatValidationErrors(error: {
         ? String(rawKey)
         : "") || "Unknown";
     const fieldName = field.charAt(0).toUpperCase() + field.slice(1);
-    errors[fieldName] = [issue.message];
+    errors[fieldName] ??= [];
+    errors[fieldName].push(issue.message);
   }
 
   return {

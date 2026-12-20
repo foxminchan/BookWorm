@@ -12,7 +12,10 @@ public sealed class CreateBasketValidatorTests
     public void GivenValidItems_WhenValidating_ThenShouldNotHaveValidationErrors()
     {
         // Arrange
-        var command = new CreateBasketCommand([new("item1", 1), new("item2", 2)]);
+        var command = new CreateBasketCommand([
+            new(Guid.CreateVersion7().ToString(), 1),
+            new(Guid.CreateVersion7().ToString(), 2),
+        ]);
 
         // Act
         var result = _validator.TestValidate(command);

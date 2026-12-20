@@ -18,17 +18,6 @@ export default defineConfig(
       },
       "@hey-api/typescript",
       "@hey-api/sdk",
-      {
-        name: "@tanstack/react-query",
-        queryOptions: true,
-        mutationOptions: true,
-      },
-      {
-        name: "valibot",
-        definitions: true,
-        requests: true,
-        responses: true,
-      },
     ],
   })),
 );

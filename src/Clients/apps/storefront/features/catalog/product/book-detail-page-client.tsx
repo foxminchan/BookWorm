@@ -92,8 +92,23 @@ export default function BookDetailPageClient({
   const createFeedbackMutation = useCreateFeedback();
   const basketItem = basket?.items?.find((item) => item.id === id);
   const quantity = basketItem?.quantity ?? 0;
-  const isLoading = isLoadingBook || isLoadingFeedbacks;
   const feedbacks = feedbacksData?.items ?? [];
+
+  const mergeBasketItems = (targetQuantity: number) => {
+    const existing = basket?.items ?? [];
+    const hasItem = existing.some((item) => item.id === id);
+    const merged = hasItem
+      ? existing.map((item) =>
+          item.id === id
+            ? { id: item.id, quantity: targetQuantity }
+            : { id: item.id, quantity: item.quantity },
+        )
+      : [
+          ...existing.map((item) => ({ id: item.id, quantity: item.quantity })),
+          { id, quantity: targetQuantity },
+        ];
+    return merged;
+  };
 
   const handleQuantityDecreaseDebounced = useDebounceCallback(
     () => {
@@ -103,7 +118,7 @@ export default function BookDetailPageClient({
         const newQuantity = Math.max(0, quantity - 1);
         updateBasketMutation.mutate({
           request: {
-            items: [{ id: id, quantity: newQuantity }],
+            items: mergeBasketItems(newQuantity),
           },
         });
       }
@@ -117,7 +132,7 @@ export default function BookDetailPageClient({
       const newQuantity = Math.min(99, quantity + 1);
       updateBasketMutation.mutate({
         request: {
-          items: [{ id: id, quantity: newQuantity }],
+          items: mergeBasketItems(newQuantity),
         },
       });
     },
@@ -147,7 +162,7 @@ export default function BookDetailPageClient({
     [],
   );
 
-  if (isLoading) {
+  if (isLoadingBook) {
     return (
       <div className="container mx-auto grow px-4 py-8">
         <h1 className="sr-only">Loading Book Details</h1>
@@ -183,15 +198,14 @@ export default function BookDetailPageClient({
   };
 
   const handleAddToBasket = () => {
-    if (quantity > 0) {
-      // Update existing basket item
+    const existingItems = basket?.items ?? [];
+    if (existingItems.length > 0) {
       updateBasketMutation.mutate({
         request: {
-          items: [{ id: id, quantity: quantity + 1 }],
+          items: mergeBasketItems(quantity + 1),
         },
       });
     } else {
-      // Add new item to basket
       createBasketMutation.mutate({
         items: [{ id: id, quantity: 1 }],
       });
@@ -211,7 +225,7 @@ export default function BookDetailPageClient({
     if (!Number.isNaN(numValue) && numValue > 0 && numValue <= 99) {
       updateBasketMutation.mutate({
         request: {
-          items: [{ id: id, quantity: numValue }],
+          items: mergeBasketItems(numValue),
         },
       });
     } else if (numValue <= 0) {
@@ -298,7 +312,7 @@ export default function BookDetailPageClient({
           aria-label="Customer Reviews"
         >
           <ReviewsContainer
-            isLoading={isLoading}
+            isLoading={isLoadingFeedbacks}
             reviews={feedbacks}
             averageRating={book.averageRating || 0}
             totalReviews={book.totalReviews || 0}

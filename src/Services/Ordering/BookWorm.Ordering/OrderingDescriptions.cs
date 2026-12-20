@@ -1,5 +1,6 @@
 namespace BookWorm.Ordering;
 
+[ExcludeFromCodeCoverage]
 internal static class OrderingDescriptions
 {
     public const string AdminOnlyOtherUsersData =

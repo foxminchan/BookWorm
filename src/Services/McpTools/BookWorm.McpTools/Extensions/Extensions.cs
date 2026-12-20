@@ -30,8 +30,7 @@ internal static class Extensions
                 .SetDefaultScopePolicy(Services.McpTools, Authorization.Actions.Read);
 
             // Add exception handlers
-            services.AddGlobalExceptionHandler();
-            services.AddProblemDetails();
+            services.AddDefaultExceptionHandlers();
 
             builder.AddRateLimiting();
 

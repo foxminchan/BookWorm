@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useCrudPage } from "@/hooks/useCrudPage";
 
 // Mock sonner toast
-vi.mock("sonner", () => ({
+vi.mock("@workspace/ui/components/sonner", () => ({
   toast: {
     success: vi.fn(),
     error: vi.fn(),
@@ -130,7 +130,7 @@ describe("useCrudPage", () => {
   });
 
   it("should call createMutation and close dialog on handleCreate", async () => {
-    const { toast } = await import("sonner");
+    const { toast } = await import("@workspace/ui/components/sonner");
     const options = createDefaultOptions();
     const mockMutateAsync = vi.fn().mockResolvedValue({ id: "new-id" });
     options.createMutation = createMockMutation({
@@ -156,7 +156,7 @@ describe("useCrudPage", () => {
   });
 
   it("should call updateMutation on handleUpdate", async () => {
-    const { toast } = await import("sonner");
+    const { toast } = await import("@workspace/ui/components/sonner");
     const options = createDefaultOptions();
     const mockMutateAsync = vi.fn().mockResolvedValue(undefined);
     options.updateMutation = createMockMutation({
@@ -177,7 +177,7 @@ describe("useCrudPage", () => {
   });
 
   it("should call deleteMutation on handleDelete", async () => {
-    const { toast } = await import("sonner");
+    const { toast } = await import("@workspace/ui/components/sonner");
     const options = createDefaultOptions();
     const mockMutateAsync = vi.fn().mockResolvedValue(undefined);
     options.deleteMutation = createMockMutation({
@@ -221,7 +221,7 @@ describe("useCrudPage", () => {
   });
 
   it("should show error toasts when create, update, or delete fail", async () => {
-    const { toast } = await import("sonner");
+    const { toast } = await import("@workspace/ui/components/sonner");
     const options = createDefaultOptions();
     const rejection = vi.fn().mockRejectedValue(new Error("fail"));
     options.createMutation = createMockMutation({ mutateAsync: rejection });

@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
 import { Form, getInput, reset, useForm } from "@formisch/react";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
 
 import {
   formatETag,
@@ -24,6 +23,7 @@ import {
   AlertTitle,
 } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
+import { toast } from "@workspace/ui/components/sonner";
 import { DEFAULT_BOOK_IMAGE } from "@workspace/utils/constants";
 import {
   type CreateBookInput,
@@ -46,6 +46,7 @@ export function BookForm({ bookId }: BookFormProps) {
   const [imageFile, setImageFile] = useState<File | undefined>(undefined);
   const [isRemoveImage, setIsRemoveImage] = useState(false);
   const [hasVersionConflict, setHasVersionConflict] = useState(false);
+  const initializedBookIdRef = useRef<string | null>(null);
 
   const createMutation = useCreateBook();
   const updateMutation = useUpdateBook();
@@ -82,7 +83,8 @@ export function BookForm({ bookId }: BookFormProps) {
   });
 
   useEffect(() => {
-    if (bookData && bookId) {
+    if (bookData && bookId && initializedBookIdRef.current !== bookId) {
+      initializedBookIdRef.current = bookId;
       reset(form, {
         initialInput: {
           name: bookData.name ?? "",
@@ -102,6 +104,7 @@ export function BookForm({ bookId }: BookFormProps) {
   }, [bookData, bookId, form]);
 
   const handleReloadLatest = () => {
+    initializedBookIdRef.current = null;
     setHasVersionConflict(false);
     void refetchBook?.();
   };

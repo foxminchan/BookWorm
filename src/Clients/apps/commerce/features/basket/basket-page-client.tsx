@@ -85,6 +85,21 @@ export default function BasketPageClient() {
         quantity: getDisplayQuantity(item, modifiedItems),
       }));
 
+    if (updatedItems.length === 0) {
+      deleteBasket.mutate(undefined, {
+        onSuccess: () => {
+          setModifiedItems({});
+          setShowRemoveDialog(false);
+          setItemsToRemove([]);
+          toast.success("Basket updated");
+        },
+        onError: () => {
+          toast.error("Failed to update basket");
+        },
+      });
+      return;
+    }
+
     updateBasket.mutate(
       { request: { items: updatedItems } },
       {
@@ -121,6 +136,19 @@ export default function BasketPageClient() {
         id: item.id,
         quantity: item.quantity,
       }));
+
+    if (updatedItems.length === 0) {
+      deleteBasket.mutate(undefined, {
+        onSuccess: () => {
+          setModifiedItems({});
+          toast.success("Item removed from basket");
+        },
+        onError: () => {
+          toast.error("Failed to remove item");
+        },
+      });
+      return;
+    }
 
     updateBasket.mutate(
       { request: { items: updatedItems } },

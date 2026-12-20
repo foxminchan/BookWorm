@@ -2,8 +2,6 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import usePublishers from "@workspace/api-hooks/catalog/publishers/usePublishers";
-
 import { createMockPublisher } from "@/__tests__/factories";
 import { PublisherSelect } from "@/features/books/filters/publisher-select";
 

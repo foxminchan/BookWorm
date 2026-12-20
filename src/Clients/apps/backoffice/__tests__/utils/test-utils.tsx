@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -7,7 +7,6 @@ import {
   type RenderResult,
 } from "@testing-library/react";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
-import { vi } from "vitest";
 
 /**
  * Create a new QueryClient for testing with default options
@@ -36,7 +35,7 @@ type AllTheProvidersProps = {
  * Wrapper component that provides all necessary contexts for testing
  */
 function AllTheProviders({ children }: Readonly<AllTheProvidersProps>) {
-  const queryClient = createTestQueryClient();
+  const [queryClient] = useState(createTestQueryClient);
 
   return (
     <NuqsTestingAdapter hasMemory>
@@ -61,22 +60,6 @@ export function renderWithProviders(
 ): RenderResult {
   return render(ui, { wrapper: AllTheProviders, ...options });
 }
-
-/**
- * Mock session object for testing authenticated components
- */
-const mockSession = {
-  user: {
-    id: "test-admin-id",
-    email: "admin@bookworm.com",
-    name: "Admin User",
-    role: "admin",
-  },
-  session: {
-    token: "mock-admin-token",
-    expiresAt: new Date(Date.now() + 3600000).toISOString(),
-  },
-} as const;
 
 // Re-export everything from React Testing Library
 export * from "@testing-library/react";

@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.AI.Middlewares.DecisionToolSelection;
 
@@ -22,11 +23,14 @@ public static class DecisionToolSelectionMiddlewareExtensions
             ArgumentNullException.ThrowIfNull(sp);
 
             var decisionClient = sp.GetRequiredService<IDecisionClient>();
+            var logger = sp.GetService<ILoggerFactory>()
+                ?.CreateLogger(typeof(DecisionToolSelectionMiddleware).FullName!);
 
             return DecisionToolSelectionMiddleware.UseDecisionToolSelection(
                 builder,
                 decisionClient,
-                options
+                options,
+                logger
             );
         }
     }

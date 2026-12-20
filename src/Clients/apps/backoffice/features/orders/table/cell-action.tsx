@@ -5,13 +5,13 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 
 import { CheckCircle2, Eye, Trash2, XCircle } from "lucide-react";
-import { toast } from "sonner";
 
 import useCancelOrder from "@workspace/api-hooks/ordering/orders/useCancelOrder";
 import useCompleteOrder from "@workspace/api-hooks/ordering/orders/useCompleteOrder";
 import useDeleteOrder from "@workspace/api-hooks/ordering/orders/useDeleteOrder";
 import type { Order, OrderStatus } from "@workspace/types/ordering/orders";
 import { Button } from "@workspace/ui/components/button";
+import { toast } from "@workspace/ui/components/sonner";
 import { canCancelOrder, canCompleteOrder } from "@workspace/utils/order";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";

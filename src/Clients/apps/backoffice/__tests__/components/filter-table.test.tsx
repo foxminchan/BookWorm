@@ -179,7 +179,8 @@ describe("FilterTable", () => {
   });
 
   it("should render without description when not provided", () => {
-    const { description, ...propsWithoutDescription } = defaultProps;
+    const { description: _description, ...propsWithoutDescription } =
+      defaultProps;
     render(<FilterTable {...propsWithoutDescription} />);
 
     expect(screen.getAllByText("Test Table").length).toBeGreaterThanOrEqual(1);

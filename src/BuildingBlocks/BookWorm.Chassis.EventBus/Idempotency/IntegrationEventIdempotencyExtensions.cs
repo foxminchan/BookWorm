@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.EventBus.Idempotency;
 
@@ -15,45 +16,29 @@ public static class IntegrationEventIdempotencyExtensions
         /// <param name="consumerName">The logical name of the consumer handling the event.</param>
         /// <param name="action">The asynchronous handler action to execute when the guard is acquired.</param>
         /// <param name="ttl">Optional time-to-live for the idempotency lock entry.</param>
+        /// <param name="logger">Optional logger used when releasing the lock fails after a handler error.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
-        public async Task ExecuteAsync(
+        public Task ExecuteAsync(
             Guid eventId,
             string consumerName,
             Func<CancellationToken, Task> action,
             TimeSpan? ttl = null,
-            CancellationToken cancellationToken = default
+            CancellationToken cancellationToken = default,
+            ILogger? logger = null
         )
         {
-            if (
-                idempotencyGuard is not null
-                && !await idempotencyGuard.TryAcquireAsync(
-                    eventId,
-                    consumerName,
-                    ttl,
-                    cancellationToken
-                )
-            )
-            {
-                return;
-            }
-
-            try
-            {
-                await action(cancellationToken);
-            }
-            catch
-            {
-                if (idempotencyGuard is not null)
+            return idempotencyGuard.ExecuteAsync<object?>(
+                eventId,
+                consumerName,
+                async ct =>
                 {
-                    await idempotencyGuard.ReleaseAsync(
-                        eventId,
-                        consumerName,
-                        CancellationToken.None
-                    );
-                }
-
-                throw;
-            }
+                    await action(ct);
+                    return null;
+                },
+                ttl,
+                cancellationToken,
+                logger
+            );
         }
 
         /// <summary>
@@ -66,6 +51,7 @@ public static class IntegrationEventIdempotencyExtensions
         /// <param name="action">The asynchronous handler action to execute when the guard is acquired.</param>
         /// <param name="ttl">Optional time-to-live for the idempotency lock entry.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+        /// <param name="logger">Optional logger used when releasing the lock fails after a handler error.</param>
         /// <returns>
         ///     The result returned by <paramref name="action" />, or <see langword="default" /> if the event was already
         ///     processed.
@@ -75,7 +61,8 @@ public static class IntegrationEventIdempotencyExtensions
             string consumerName,
             Func<CancellationToken, Task<TResult?>> action,
             TimeSpan? ttl = null,
-            CancellationToken cancellationToken = default
+            CancellationToken cancellationToken = default,
+            ILogger? logger = null
         )
         {
             if (
@@ -95,14 +82,37 @@ public static class IntegrationEventIdempotencyExtensions
             {
                 return await action(cancellationToken);
             }
-            catch
+            catch (Exception ex)
             {
-                if (idempotencyGuard is not null)
+                if (idempotencyGuard is null)
+                {
+                    throw;
+                }
+
+                try
                 {
                     await idempotencyGuard.ReleaseAsync(
                         eventId,
                         consumerName,
                         CancellationToken.None
+                    );
+                }
+                catch (Exception releaseEx)
+                {
+                    if (logger is null)
+                    {
+                        throw new AggregateException(
+                            $"Failed to release idempotency lock for event {eventId} in consumer '{consumerName}' after handler failure.",
+                            ex,
+                            releaseEx
+                        );
+                    }
+
+                    logger.LogWarning(
+                        releaseEx,
+                        "Failed to release idempotency lock for event {EventId} in consumer {ConsumerName}",
+                        eventId,
+                        consumerName
                     );
                 }
 

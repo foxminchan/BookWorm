@@ -55,6 +55,7 @@
     "@vercel/microfrontends": "^2.4.2",
     "@workspace/api-client": "workspace:*",
     "@workspace/api-hooks": "workspace:*",
+    "@workspace/auth": "workspace:*",
     "@workspace/env": "workspace:*",
     "@workspace/mocks": "workspace:*",
     "@workspace/otel": "workspace:*",

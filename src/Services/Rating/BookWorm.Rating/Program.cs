@@ -17,7 +17,7 @@ app.MapAgentDiscovery("/agents")
     .RequireAuthorization(Authorization.Policies.Read)
     .RequirePerUserRateLimit();
 
-app.MapGrpcA2A().RequireAuthorization(Authorization.Policies.Read);
+app.MapGrpcA2A().RequireAuthorization(Authorization.Policies.Read).RequirePerUserRateLimit();
 
 app.MapDefaultEndpoints();
 

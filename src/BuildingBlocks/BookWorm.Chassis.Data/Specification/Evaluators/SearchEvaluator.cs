@@ -38,18 +38,23 @@ internal sealed class SearchEvaluator : IEvaluator
     )
         where T : class
     {
-        var groupStart = 0;
-        for (var i = 1; i <= span.Length; i++)
+        Dictionary<int, List<SearchExpression<T>>> groups = [];
+
+        foreach (var expression in span)
         {
-            if (i != span.Length && span[i].SearchGroup == span[groupStart].SearchGroup)
+            if (!groups.TryGetValue(expression.SearchGroup, out var list))
             {
-                continue;
+                list = [];
+                groups[expression.SearchGroup] = list;
             }
 
-            source = source.ApplyLikesAsOrGroup(span[groupStart..i]);
-            groupStart = i;
+            list.Add(expression);
         }
 
-        return source;
+        return groups.Values.Aggregate(source, (current, list) =>
+            list.Count == 1
+                ? current.ApplySingleLike(list[0])
+                : current.ApplyLikesAsOrGroup(CollectionsMarshal.AsSpan(list))
+        );
     }
 }

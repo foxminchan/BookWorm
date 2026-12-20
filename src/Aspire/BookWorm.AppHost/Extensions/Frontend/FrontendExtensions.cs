@@ -29,6 +29,7 @@ internal static class FrontendExtensions
 
             var storefront = workspace
                 .AddApp(Clients.StoreFront, Clients.StoreFrontTurboApp)
+                .WithHealthCheckPath("/api/health")
                 .WithCopilot()
                 .Build();
 
@@ -41,7 +42,7 @@ internal static class FrontendExtensions
             var backoffice = workspace
                 .AddApp(Clients.BackOffice, Clients.BackOfficeTurboApp)
                 .WithPathPrefix("/backoffice")
-                .WithHealthCheckPath("/backoffice")
+                .WithHealthCheckPath("/backoffice/api/health")
                 .Build();
 
             return (storefront, commerce, backoffice);

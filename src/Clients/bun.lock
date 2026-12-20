@@ -87,6 +87,7 @@
         "@vercel/microfrontends": "^2.4.2",
         "@workspace/api-client": "workspace:*",
         "@workspace/api-hooks": "workspace:*",
+        "@workspace/auth": "workspace:*",
         "@workspace/env": "workspace:*",
         "@workspace/mocks": "workspace:*",
         "@workspace/otel": "workspace:*",
@@ -218,11 +219,9 @@
       "dependencies": {
         "@workspace/utils": "workspace:*",
         "ky": "^2.3.0",
-        "valibot": "^1.6.0",
       },
       "devDependencies": {
         "@hey-api/openapi-ts": "^0.99.0",
-        "@tanstack/react-query": "^5.108.9",
         "@types/node": "^26.6.12",
         "@workspace/eslint-config": "workspace:*",
         "@workspace/types": "workspace:*",
@@ -230,7 +229,6 @@
         "eslint": "^10.17.0",
       },
       "peerDependencies": {
-        "@tanstack/react-query": "^5.108.7",
         "@workspace/types": "workspace:*",
       },
     },
@@ -239,13 +237,13 @@
       "version": "1.0.0",
       "dependencies": {
         "@tanstack/react-query": "^5.108.9",
+        "@workspace/types": "workspace:*",
       },
       "devDependencies": {
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",
         "@workspace/api-client": "workspace:*",
         "@workspace/eslint-config": "workspace:*",
-        "@workspace/types": "workspace:*",
         "@workspace/typescript-config": "workspace:*",
         "eslint": "^10.17.0",
         "react": "^19.3.1",
@@ -263,7 +261,9 @@
       "name": "@workspace/auth",
       "version": "1.0.0",
       "dependencies": {
+        "@workspace/api-client": "workspace:*",
         "@workspace/env": "workspace:*",
+        "@workspace/utils": "workspace:*",
         "better-auth": "^1.7.31",
       },
       "devDependencies": {
@@ -299,17 +299,19 @@
     "packages/eslint-config": {
       "name": "@workspace/eslint-config",
       "version": "1.0.0",
-      "devDependencies": {
+      "dependencies": {
         "@eslint/js": "^10.0.1",
         "@next/eslint-plugin-next": "^16.5.3",
-        "eslint": "^10.17.0",
         "eslint-config-prettier": "^10.2.0",
         "eslint-plugin-react": "^7.37.5",
         "eslint-plugin-react-hooks": "^7.1.1",
         "eslint-plugin-turbo": "^2.11.17",
         "globals": "^17.15.0",
-        "typescript": "npm:typescript@^6.0.3",
         "typescript-eslint": "^8.76.0",
+      },
+      "devDependencies": {
+        "eslint": "^10.17.0",
+        "typescript": "npm:typescript@^6.0.3",
       },
     },
     "packages/mocks": {
@@ -325,24 +327,22 @@
       },
       "devDependencies": {
         "@types/node": "^26.6.12",
+        "@types/react": "^19.3.4",
         "@workspace/eslint-config": "workspace:*",
         "@workspace/types": "workspace:*",
         "@workspace/typescript-config": "workspace:*",
         "eslint": "^10.17.0",
+        "react": "^19.3.1",
         "typescript": "npm:typescript@^6.0.3",
       },
       "peerDependencies": {
-        "@workspace/api-client": "workspace:*",
-        "@workspace/types": "workspace:*",
-        "@workspace/utils": "workspace:*",
-        "@workspace/validations": "workspace:*",
+        "react": "^19.3.0",
       },
     },
     "packages/otel": {
       "name": "@workspace/otel",
       "version": "1.0.0",
       "dependencies": {
-        "@opentelemetry/api": "^1.10.0",
         "@opentelemetry/instrumentation": "^0.302.0",
         "@opentelemetry/instrumentation-fetch": "^0.302.0",
         "@opentelemetry/resources": "^3.2.0",
@@ -391,6 +391,7 @@
         "@workspace/api-client": "workspace:*",
         "@workspace/api-hooks": "workspace:*",
         "@workspace/auth": "workspace:*",
+        "@workspace/otel": "workspace:*",
         "@workspace/types": "workspace:*",
         "@workspace/ui": "workspace:*",
         "@workspace/utils": "workspace:*",
@@ -435,15 +436,12 @@
       "version": "1.0.0",
       "dependencies": {
         "@base-ui/react": "^1.10.0",
-        "@workspace/api-client": "workspace:*",
         "@workspace/utils": "workspace:*",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "cmdk": "^1.1.1",
         "lucide-react": "^1.94.0",
         "next-themes": "^0.4.6",
-        "react": "^19.3.1",
-        "react-dom": "^19.3.1",
         "sonner": "^2.0.8",
         "tailwind-merge": "^3.7.3",
         "tw-animate-css": "^1.5.0",
@@ -456,20 +454,26 @@
         "@workspace/eslint-config": "workspace:*",
         "@workspace/typescript-config": "workspace:*",
         "eslint": "^10.17.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
         "tailwindcss": "^4.3.5",
         "typescript": "npm:typescript@^6.0.3",
+      },
+      "peerDependencies": {
+        "react": "^19.3.0",
+        "react-dom": "^19.3.0",
       },
     },
     "packages/utils": {
       "name": "@workspace/utils",
       "version": "1.0.0",
       "dependencies": {
+        "@workspace/types": "workspace:*",
         "date-fns": "^4.4.0",
       },
       "devDependencies": {
         "@types/node": "^26.6.12",
         "@workspace/eslint-config": "workspace:*",
-        "@workspace/types": "workspace:*",
         "@workspace/typescript-config": "workspace:*",
         "eslint": "^10.17.0",
         "typescript": "npm:typescript@^6.0.3",

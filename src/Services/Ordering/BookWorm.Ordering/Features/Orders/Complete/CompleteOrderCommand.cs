@@ -16,7 +16,7 @@ internal sealed class CompleteOrderHandler(IOrderRepository repository)
     )
     {
         var order = await repository.FirstOrDefaultAsync(
-            new OrderFilterSpec(request.OrderId, Status.New),
+            new OrderFilterSpec(request.OrderId, true),
             cancellationToken
         );
 

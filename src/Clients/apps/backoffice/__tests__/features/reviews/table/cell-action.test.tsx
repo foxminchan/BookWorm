@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
+
+import { toast } from "@workspace/ui/components/sonner";
 
 import { createMockFeedback } from "@/__tests__/factories";
 import { CellAction } from "@/features/reviews/table/cell-action";

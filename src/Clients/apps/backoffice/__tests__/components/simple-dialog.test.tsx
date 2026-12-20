@@ -1,6 +1,7 @@
 import { fireEvent, waitFor } from "@testing-library/react";
-import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
+
+import { toast } from "@workspace/ui/components/sonner";
 
 import {
   renderWithProviders,

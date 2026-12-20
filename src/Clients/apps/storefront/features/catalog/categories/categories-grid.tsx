@@ -1,5 +1,3 @@
-"use client";
-
 import { CategoryCardSkeleton } from "@/components/loading-skeleton";
 
 import CategoryCard from "./category-card";

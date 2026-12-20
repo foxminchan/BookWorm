@@ -30,12 +30,10 @@
   },
   "dependencies": {
     "@workspace/utils": "workspace:*",
-    "ky": "^2.3.0",
-    "valibot": "^1.6.0"
+    "ky": "^2.3.0"
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.99.0",
-    "@tanstack/react-query": "^5.108.9",
     "@types/node": "^26.6.12",
     "@workspace/eslint-config": "workspace:*",
     "@workspace/types": "workspace:*",
@@ -43,7 +41,6 @@
     "eslint": "^10.17.0"
   },
   "peerDependencies": {
-    "@tanstack/react-query": "^5.108.7",
     "@workspace/types": "workspace:*"
   },
   "exports": {

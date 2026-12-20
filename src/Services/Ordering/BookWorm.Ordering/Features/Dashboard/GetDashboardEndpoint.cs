@@ -1,4 +1,4 @@
-using Microsoft.Identity.Web;
+using AuthorizationExtensions = BookWorm.Ordering.Extensions.AuthorizationExtensions;
 
 namespace BookWorm.Ordering.Features.Dashboard;
 
@@ -18,9 +18,7 @@ internal sealed class GetDashboardEndpoint : IEndpoint<Ok<DashboardDto>, ISender
             )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
-            .RequireAuthorization(policy =>
-                policy.RequireScope($"{Services.Catalog}_{Authorization.Actions.Read}")
-            )
+            .RequireAuthorization(AuthorizationExtensions.CatalogReadPolicy)
             .RequirePerUserRateLimit();
     }
 

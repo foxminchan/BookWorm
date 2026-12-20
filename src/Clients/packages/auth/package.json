@@ -27,14 +27,17 @@
     "./server": "./src/server.ts",
     "./client": "./src/client.ts",
     "./hooks": "./src/hooks.ts",
-    "./keys": "./src/keys.ts"
+    "./keys": "./src/keys.ts",
+    "./useAccessToken": "./src/useAccessToken.ts"
   },
   "scripts": {
     "lint": "bun lint --max-warnings 0",
     "check-types": "bun check"
   },
   "dependencies": {
+    "@workspace/api-client": "workspace:*",
     "@workspace/env": "workspace:*",
+    "@workspace/utils": "workspace:*",
     "better-auth": "^1.7.31"
   },
   "devDependencies": {

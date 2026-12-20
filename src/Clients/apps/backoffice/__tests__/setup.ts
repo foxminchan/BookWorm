@@ -7,6 +7,7 @@ import {
   createNextNavigationMock,
   setupTestLifecycle,
 } from "@workspace/app-config/vitest-setup";
+import { resetAllMockStores } from "@workspace/mocks";
 import { server } from "@workspace/mocks/node";
 import { DEFAULT_GATEWAY_URL } from "@workspace/utils/constants";
 
@@ -19,6 +20,7 @@ setupTestLifecycle({
   afterAll,
   onUnhandledFrame: "warn",
   httpsGatewayUrl: DEFAULT_GATEWAY_URL,
+  resetMocks: resetAllMockStores,
 });
 
 vi.mock("next/navigation", () => createNextNavigationMock(vi));

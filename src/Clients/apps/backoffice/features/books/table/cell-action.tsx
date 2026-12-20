@@ -5,11 +5,11 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 
 import { Edit, Loader2, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 
 import useDeleteBook from "@workspace/api-hooks/catalog/books/useDeleteBook";
 import type { Book } from "@workspace/types/catalog/books";
 import { Button } from "@workspace/ui/components/button";
+import { toast } from "@workspace/ui/components/sonner";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
 

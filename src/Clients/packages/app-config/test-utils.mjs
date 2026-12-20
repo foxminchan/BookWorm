@@ -5,6 +5,7 @@
  * @template TQueryClient
  * @param {{
  *   createElement: typeof import("react").createElement;
+ *   useState?: typeof import("react").useState;
  *   QueryClient: new (config?: any) => TQueryClient;
  *   QueryClientProvider: any;
  *   render: any;
@@ -16,6 +17,7 @@
  */
 export function createTestUtils({
   createElement,
+  useState,
   QueryClient,
   QueryClientProvider,
   render,
@@ -45,7 +47,9 @@ export function createTestUtils({
   }
 
   function AllTheProviders({ children }) {
-    const queryClient = createTestQueryClient();
+    const queryClient = useState
+      ? useState(createTestQueryClient)[0]
+      : createTestQueryClient();
 
     return createElement(
       QueryClientProvider,

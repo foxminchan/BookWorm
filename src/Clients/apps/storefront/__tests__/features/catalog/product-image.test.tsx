@@ -11,7 +11,14 @@ import { renderWithProviders } from "../../utils/test-utils";
 vi.mock("next/image", () => ({
   default: (props: any) => {
     // Filter out Next.js-specific props that shouldn't be passed to img element
-    const { fill, priority, quality, sizes, loader, ...imgProps } = props;
+    const {
+      fill: _fill,
+      priority: _priority,
+      quality: _quality,
+      sizes: _sizes,
+      loader: _loader,
+      ...imgProps
+    } = props;
     // eslint-disable-next-line @next/next/no-img-element
     return <img alt="" {...imgProps} />;
   },

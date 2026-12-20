@@ -3,7 +3,8 @@
 import { useCallback, useMemo, useState } from "react";
 
 import type { UseMutationResult, UseQueryResult } from "@tanstack/react-query";
-import { toast } from "sonner";
+
+import { toast } from "@workspace/ui/components/sonner";
 
 type CrudPageOptions<
   TItem,

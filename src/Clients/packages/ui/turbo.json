@@ -1,5 +1,5 @@
 {
   "extends": ["//"],
-  "tags": ["domain"],
+  "tags": ["foundation"],
   "tasks": {}
 }
