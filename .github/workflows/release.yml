@@ -47,6 +47,7 @@ jobs:
         run: bash .github/workflows/scripts/release/generate-source-archive.sh
 
       - name: 📝 Attest build provenance
+        id: attest
         uses: actions/attest-build-provenance@v4.2.2
         with:
           subject-path: BookWorm-${{ env.VERSION }}.tar.gz
@@ -54,4 +55,5 @@ jobs:
       - name: 🎉 Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
         run: bash .github/workflows/scripts/release/create-github-release.sh

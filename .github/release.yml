@@ -10,6 +10,16 @@ changelog:
       - github-actions[bot]
 
   categories:
+    - title: 💥 Breaking Changes
+      labels:
+        - breaking-change
+        - breaking
+
+    - title: 🔒 Security
+      labels:
+        - security
+        - vulnerability
+
     - title: 🚀 Features
       labels:
         - feature
@@ -22,6 +32,24 @@ changelog:
         - bugfix
         - fix
 
+    - title: ⚠️ Deprecations
+      labels:
+        - deprecated
+        - deprecation
+
+    - title: 🎨 UI/UX
+      labels:
+        - ui
+        - ux
+        - design
+        - accessibility
+
+    - title: 🔌 Integrations
+      labels:
+        - integration
+        - mcp
+        - aspire
+
     - title: 📚 Documentation
       labels:
         - documentation
@@ -32,16 +60,6 @@ changelog:
         - refactor
         - architecture
         - performance
-
-    - title: 🧪 Testing
-      labels:
-        - test
-        - testing
-
-    - title: 🔒 Security
-      labels:
-        - security
-        - vulnerability
 
     - title: 🛠️ Infrastructure & DevOps
       labels:
@@ -55,18 +73,16 @@ changelog:
         - dependencies
         - dependency-update
 
+    - title: 🧪 Testing
+      labels:
+        - test
+        - testing
+
     - title: 🔧 Maintenance
       labels:
         - chore
         - maintenance
         - cleanup
-
-    - title: 🎨 UI/UX
-      labels:
-        - ui
-        - ux
-        - design
-        - accessibility
 
     - title: 📊 Services
       labels:
@@ -80,12 +96,6 @@ changelog:
         - service:rating
         - service:scheduler
 
-    - title: 🔌 Integrations
-      labels:
-        - integration
-        - mcp
-        - aspire
-
-    - title: Other Changes
+    - title: 🔖 Other Changes
       labels:
         - "*"
