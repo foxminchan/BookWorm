@@ -1,5 +1,5 @@
 name: Supply Chain Security
-run-name: OpenSSF Scorecard & SLSA Provenance - ${{ github.event_name }} by ${{ github.actor }}
+run-name: OpenSSF Scorecard - ${{ github.event_name }} by ${{ github.actor }}
 
 on:
   push:
@@ -9,9 +9,6 @@ on:
     # Runs every Thursday at 10:00 AM Asia/Ho_Chi_Minh (UTC+7)
     - cron: 0 3 * * 4
   workflow_dispatch:
-  release:
-    types:
-      - created
 
 permissions: {}
 
@@ -22,7 +19,6 @@ concurrency:
 jobs:
   scorecard:
     name: 🛡️ Scorecard Analysis
-    if: github.event_name != 'release'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
@@ -43,6 +39,7 @@ jobs:
           results_file: results.sarif
           results_format: sarif
           publish_results: true
+          fail_on_publish_error: true
 
       - name: ⬆️ Upload SARIF artifact
         uses: actions/upload-artifact@v7.0.2
@@ -59,52 +56,3 @@ jobs:
           category: openssf-scorecard
           ref: ${{ github.ref }}
           sha: ${{ github.sha }}
-
-  build:
-    name: 📦 Build SLSA provenance subject
-    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    outputs:
-      digests: ${{ steps.hash.outputs.digests }}
-    permissions:
-      contents: read
-
-    steps:
-      - name: 📥 Checkout release source
-        uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ github.event.release.tag_name || github.ref }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: 📦 Generate source archive
-        env:
-          VERSION: ${{ github.event.release.tag_name || github.ref_name }}
-        run: bash .github/workflows/scripts/release/generate-source-archive.sh
-
-      - name: 🔐 Generate subject for provenance
-        id: hash
-        run: |
-          set -euo pipefail
-
-          archive=$(find . -maxdepth 1 -name 'BookWorm-*.tar.gz' -type f -print -quit)
-          if [[ -z "$archive" ]]; then
-            echo "::error::No release archive found"
-            exit 1
-          fi
-          echo "digests=$(sha256sum "$archive" | base64 -w0)" >> "$GITHUB_OUTPUT"
-
-  provenance:
-    name: 🔏 Generate SLSA provenance
-    needs:
-      - build
-    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
-    permissions:
-      actions: read
-      id-token: write
-      contents: write
-    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
-    with:
-      base64-subjects: ${{ needs.build.outputs.digests }}
-      upload-assets: ${{ github.event_name == 'release' }}
