@@ -18,7 +18,8 @@ internal sealed class CompleteOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, Orde
                     CancellationToken cancellationToken
                 ) => await HandleAsync(orderId, sender, cancellationToken)
             )
-            .ProducesPatch<OrderDetailDto>(false)
+            .ProducesPatch<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithIdempotency()
             .WithTags(nameof(Order))
             .WithName(nameof(CompleteOrderEndpoint))

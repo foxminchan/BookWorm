@@ -21,6 +21,7 @@ internal sealed class CreateBuyerEndpoint
                 ) => await HandleAsync(command, sender, linker, cancellationToken)
             )
             .ProducesPost<BuyerId>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithIdempotency()
             .WithTags(nameof(Buyer))
             .WithName(nameof(CreateBuyerEndpoint))

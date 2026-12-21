@@ -28,6 +28,10 @@ internal sealed class CreateOrderEndpoint
                     CancellationToken cancellationToken
                 ) => await HandleAsync(sender, linker, cancellationToken)
             )
+            .ProducesPost<OrderId>(hasValidation: false)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithIdempotency()
             .WithTags(nameof(Order))
             .WithName(nameof(CreateOrderEndpoint))
