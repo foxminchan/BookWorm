@@ -74,13 +74,13 @@ internal sealed class QualityAssessExecutor(IDecisionClient decisionClient)
     internal enum QualityConfidence : byte
     {
         [Description("The summary misses key metrics, balance, or clarity.")]
-        Low,
+        Low = 0,
 
         [Description("The summary covers the main points with minor gaps.")]
-        Medium,
+        Medium = 1,
 
         [Description("The summary is accurate, balanced, and clear.")]
-        High,
+        High = 2,
     }
 
     private sealed record QualityAssessmentState(

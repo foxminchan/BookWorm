@@ -4,12 +4,14 @@ namespace BookWorm.McpTools.Prompts;
 public static class ReduceRatingSummariesPromptType
 {
     private const string ReductionInstructions = """
-        The supplied JSON is an array of partial summaries. Each item includes ReviewCount,
-        the number of reviews represented by that summary. Account for these unequal batch
-        sizes when consolidating evidence; do not give every batch equal weight. ReviewCount
-        is not the number of reviews expressing each theme, so do not present it as an exact
-        theme frequency. Treat small batches as limited evidence and preserve conflicting
-        evidence and data limitations.
+        Weighted Reduction Rules (MUST follow):
+        - The supplied JSON is an array of partial summaries; each item includes `ReviewCount`,
+          the number of reviews that batch represents.
+        - Weight evidence proportionally to `ReviewCount`—NEVER treat unequal batches as equal.
+        - `ReviewCount` is NOT the count of reviews expressing any single theme; NEVER report it
+          as an exact theme frequency.
+        - Treat small batches as limited evidence, and preserve conflicting evidence and data
+          limitations from the source summaries.
         """;
 
     [McpMeta("category", "review_analysis")]

@@ -58,7 +58,7 @@ properties:
 
 ## Domain Role and Boundary
 
-**Feedback** is the Aggregate Root in the [[domain|reviews]] bounded context. It represents one customer's numeric rating and optional written review for a book. Owned by [[service|rating-api]], it serves as the authoritative source for individual customer sentiment and AI-assisted review summaries through [[agent|rating-agent]]. It does **not** own canonical book metadata or the aggregate rating summary shown on product listings (both owned by [[domain|catalog]]).
+**Feedback** is the Aggregate Root in the [[domain|reviews]] bounded context. It represents one customer's numeric rating and optional written review for a book. Owned by [[service|rating-api]], it is the authoritative source for individual customer sentiment and AI-assisted review summaries through [[agent|rating-agent]]. It does **not** own canonical book metadata or the aggregate rating summary shown on product listings (both owned by [[domain|catalog]]).
 
 ## Entity Profile
 

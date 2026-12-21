@@ -128,17 +128,17 @@ internal sealed class ChatRoutingDecisionService(
         [Description(
             "Book searches, recommendations, book information, conversational book feedback, or review/rating requests where the book is identified only by title, author, or description."
         )]
-        Book,
+        Book = 0,
 
         [Description(
             "Questions about BookWorm store policies, services, accounts, orders, billing, or service complaints."
         )]
-        QA,
+        QA = 1,
 
         [Description(
             "Requests to summarize reviews or analyze ratings ONLY when a specific book catalog ID (such as a UUID/GUID) is already present in the message."
         )]
-        Rating,
+        Rating = 2,
     }
 
     private sealed record ChatRoutingVerdict(

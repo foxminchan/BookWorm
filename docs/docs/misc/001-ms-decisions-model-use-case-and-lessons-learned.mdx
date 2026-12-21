@@ -83,7 +83,7 @@ When [[agent|book-agent]] or [[agent|qa-agent]] prepares a generative model turn
 :::
 
 - **Tool filters add a per-turn hop:** Dynamic tool selection reduces prompt bloat as the catalog grows. However, it adds an extra decision call on every specialist turn with optional tools. That makes fail-open fallback essential during transient latency spikes.
-- **HITL disambiguation trades speed for accuracy:** When the service pauses below `0.6` route confidence, it avoids wrong-agent handoffs. For example, it prevents routing a general book query to [[agent|rating-agent]] without a book identifier. However, it adds an extra customer interaction turn when intent is genuinely ambiguous.
+- **HITL disambiguation trades speed for accuracy:** When the service pauses below `0.6` route confidence, it avoids wrong-agent handoffs. For example, it prevents routing a general book query to [[agent|rating-agent]] without a book identifier. However, it adds an extra customer interaction turn when intent is ambiguous.
 - **Probabilistic screens are not a security boundary alone:** [[doc|arc42/11-risks-and-technical-debt]] (R-03) tracks this boundary. Model-based screens must always pair with fail-closed privacy controls and least-privilege tool governance.
 
 ## Related Documentation

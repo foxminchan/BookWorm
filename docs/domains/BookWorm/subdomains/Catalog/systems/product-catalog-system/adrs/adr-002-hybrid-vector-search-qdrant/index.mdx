@@ -43,7 +43,7 @@ Catalog separates **candidate match lookup** from **authoritative product data d
 
 1. **Maintain a focused search index:** [[container|catalog-vector]] holds one search entry for each active [[entity|book]]. Each entry contains searchable text built from the book's title, description, [[entity|author]]s, [[entity|category]], and [[entity|publisher]], paired with a semantic vector. [[service|catalog-ingestion]] omits prices, cover images, and rating summaries, and deletes retired books.
 2. **Match by meaning and keywords together:** When a customer runs a text search, [[service|catalog-api]] converts the search query into a semantic vector. It then runs a hybrid search in [[container|catalog-vector]] that combines conceptual similarity with exact keyword matches.
-3. **Return candidate identifiers, not final records:** The search engine returns only a list of matching book identifiers. It never serves as the final product response.
+3. **Return candidate identifiers, not final records:** The search engine returns only a list of matching book identifiers. It is never the final product response.
 4. **Hydrate and filter from the authoritative database:** [[service|catalog-api]] gets the live book records for those candidates from [[container|catalog-database]]. It applies the customer's requested filters, sort order, and page bounds before it returns the response.
 
 Browse and filtered list requests that do not include a search term bypass the search index and query [[container|catalog-database]] directly.
