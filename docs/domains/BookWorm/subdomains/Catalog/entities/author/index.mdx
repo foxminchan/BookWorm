@@ -24,7 +24,7 @@ properties:
 
 ## Domain Role and Boundary
 
-**Author** is an Aggregate Root in the [[domain|catalog]] bounded context. It represents a person credited on one or more books. [[service|catalog-api]] owns this entity and serves as the authoritative source for author identity and display names across storefront discovery and backoffice management. **Author** does **not** own book metadata, publication details, or customer review attribution. Separate aggregates or bounded contexts manage those concerns.
+**Author** is an Aggregate Root in the [[domain|catalog]] bounded context. It represents a person credited on one or more books. [[service|catalog-api]] owns this entity and is the authoritative source for author identity and display names across storefront discovery and backoffice management. **Author** does **not** own book metadata, publication details, or customer review attribution. Separate aggregates or bounded contexts manage those concerns.
 
 ## Entity Profile
 

@@ -25,7 +25,7 @@ The visual below traces how feature slices use server query caches, minimal clie
 ## Architectural principles and rules
 
 - **OpenAPI-generated typed clients over `ky`:** Backend REST contracts (Catalog, Basket, Ordering, Rating) generate typed SDKs, Valibot schemas, and query options over `ky` (see [[adr|adr-bw-028-frontend-go-route-handlers-and-openapi-client]]). Catalog book search and listing uses HTTP `QUERY` over the same gateway boundary.
-- **RFC 9457 `ProblemDetails` parsing:** Transactional mutations (such as checkout in [[service|commerce-app]]) parse `ProblemDetails` payloads. This lets the UI show actionable feedback for `422`, `404`, and `409` errors.
+- **RFC 9457 `ProblemDetails` parsing:** Transactional mutations (such as checkout in [[service|commerce-app]]) parse `ProblemDetails` payloads. This lets the UI show specific feedback for `422`, `404`, and `409` errors.
 - **Gateway-only communication:** Frontend surfaces never call internal backend services directly. Every request routes through the **API Gateway** with shared, typed domain contracts.
 - **Safe retry and idempotency discipline:** Transient timeouts, rate-limit responses (honoring server retry-after hints), and safe read methods retry automatically with bounded backoff. When a non-idempotent write carries an explicit request idempotency identifier, the client can retry it.
 - **Optimistic concurrency for staff edits:** Mutable resources in **Backoffice** (such as catalog items and order summaries) exchange entity tags (`ETag`) on reads. Updates require matching preconditions to prevent silent lost updates.

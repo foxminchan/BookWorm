@@ -22,7 +22,7 @@ describe("PublishersInfoSection", () => {
     renderWithProviders(<PublishersInfoSection />);
 
     expect(
-      screen.getByText(/Publishing houses are more than distributors/),
+      screen.getByText(/Publishing houses do more than distribute books/),
     ).toBeInTheDocument();
   });
 

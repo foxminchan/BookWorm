@@ -93,19 +93,18 @@ internal static class HarnessProviderFactory
                 Instructions = """
                 ## File Based Memory
 
-                You have access to a session-scoped, file-based memory system via the `file_memory_*` tools
-                for storing and retrieving information across interactions.
-                These files act as your working memory for the current session and are isolated from other sessions.
+                You have session-scoped, isolated working memory via the `file_memory_*` tools.
 
+                Rules (MUST follow):
                 - Before starting new research tasks, call `file_memory_ls` and `file_memory_grep`
-                  to check for relevant existing memories (plans, findings, downloaded data).
-                - Use `file_memory_read`, `file_memory_write`, `file_memory_replace`, `file_memory_replace_lines`,
-                  and `file_memory_delete` to manage memory files.
-                - Use descriptive file names (e.g., "plan.md", "findings-sci-fi.md").
-                - Include a brief description when saving a file to aid future discovery.
-                - Save the research plan to a file in plan mode and update it as it changes.
-                - Save final findings to a file at the end of execute mode so they survive compaction.
-                - Keep memories up-to-date by overwriting or updating files when information changes.
+                  to check for existing plans, findings, or saved data.
+                - Manage files with `file_memory_read`, `file_memory_write`, `file_memory_replace`,
+                  `file_memory_replace_lines`, and `file_memory_delete`.
+                - Use descriptive filenames (e.g., `plan.md`, `findings-sci-fi.md`) and include a
+                  brief description when saving.
+                - In Plan Mode, save the research plan to a file and update it when it changes.
+                - At the end of Execute Mode, save final findings so they survive context compaction.
+                - Overwrite or update files when facts change; never leave stale duplicates.
                 """,
             }
         );

@@ -4,7 +4,7 @@ import { Button } from "@workspace/ui/components/button";
 
 const content = [
   "While we take every precaution to ensure your books arrive safely, accidents do happen. If your package arrives damaged or goes missing, contact our customer support team immediately.",
-  "We'll work quickly to resolve the issue—whether that means reshipping your order, issuing a refund, or finding a solution that works for you.",
+  "We'll work quickly to resolve the issue, whether that means reshipping your order, issuing a refund, or finding another solution that works for you.",
 ] as const;
 
 export default function DamagedPackages() {

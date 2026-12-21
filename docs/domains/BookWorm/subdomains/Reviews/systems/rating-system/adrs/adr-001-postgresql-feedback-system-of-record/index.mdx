@@ -45,7 +45,7 @@ To keep creation, browse, and deletion consistent, BookWorm needs a single autho
 
 ## 3. How It Works
 
-[[container|rating-database]] serves as the sole authoritative store for all individual [[entity|feedback]] records. Only the Rating service ([[service|rating-api]]) can write to or manage them.
+[[container|rating-database]] is the sole authoritative store for all individual [[entity|feedback]] records. Only the Rating service ([[service|rating-api]]) can write to or manage them.
 
 - When a customer submits feedback, the service validates that the rating is between 0 and 5. It then saves the rating, book reference, reviewer details, and optional comment in one place.
 - The store enforces uniqueness for each combination of book and reviewer name. This prevents duplicate submissions with the same details.

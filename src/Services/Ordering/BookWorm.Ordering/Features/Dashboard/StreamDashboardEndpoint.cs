@@ -1,3 +1,4 @@
+using System.Net.Mime;
 using System.Runtime.CompilerServices;
 using AuthorizationExtensions = BookWorm.Ordering.Extensions.AuthorizationExtensions;
 
@@ -13,6 +14,7 @@ internal sealed class StreamDashboardEndpoint
                 async (ISender sender, ClaimsPrincipal user, CancellationToken ct) =>
                     await HandleAsync(sender, user, ct)
             )
+            .Produces<DashboardDto>(contentType: MediaTypeNames.Text.EventStream)
             .WithTags("Dashboard")
             .WithName(nameof(StreamDashboardEndpoint))
             .WithSummary("Stream backoffice dashboard")

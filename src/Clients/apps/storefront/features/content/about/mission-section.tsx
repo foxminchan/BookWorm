@@ -14,15 +14,14 @@ export default function MissionSection() {
                 Curated for Readers, by Readers
               </h2>
               <p className="mb-4 text-lg leading-relaxed text-muted-foreground">
-                BookWorm started with a vision: to create a haven where book
-                lovers can explore a thoughtfully curated collection of titles
-                across every genre. We handpick every book on our shelves,
-                ensuring that quality and discovery go hand in hand.
+                BookWorm started with a clear goal: build a bookshop where
+                readers can browse a curated collection of titles across every
+                genre. We handpick every book on our shelves.
               </p>
               <p className="text-lg leading-relaxed text-muted-foreground">
-                From debut authors to literary classics, from practical guides
-                to immersive fiction—we celebrate the diverse world of books and
-                the transformative power of reading.
+                From debut authors to literary classics, and from practical
+                guides to fiction, we celebrate the diverse world of books and
+                how reading changes lives.
               </p>
             </div>
             <Button

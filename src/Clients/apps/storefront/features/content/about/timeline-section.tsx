@@ -15,13 +15,13 @@ const timeline = [
     year: "2025",
     title: "Complete Core Business",
     description:
-      "We launch BookWorm with a curated collection, user reviews, publisher partnerships, and a robust e-commerce platform serving thousands of readers.",
+      "We launch BookWorm with a curated collection, user reviews, publisher partnerships, and a reliable e-commerce platform serving thousands of readers.",
   },
   {
     year: "2026",
     title: "AI Agent Integration",
     description:
-      "We introduce advanced AI agents to personalize recommendations, predict reading trends, and revolutionize how readers discover their next great book.",
+      "We introduce advanced AI agents to personalize recommendations, predict reading trends, and change how readers find their next book.",
   },
 ] as const satisfies readonly Milestone[];
 

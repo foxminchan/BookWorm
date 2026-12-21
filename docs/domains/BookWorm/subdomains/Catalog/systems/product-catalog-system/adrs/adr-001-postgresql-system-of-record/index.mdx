@@ -42,7 +42,7 @@ At the same time, Catalog uses a read cache to speed up popular queries and a se
 
 ## 3. How It Works
 
-[[container|catalog-database]] serves as the single authoritative store for Catalog-owned books, authors, categories, publishers, and their relationships.
+[[container|catalog-database]] is the single authoritative store for Catalog-owned books, authors, categories, publishers, and their relationships.
 
 - **Controlled access:** [[service|catalog-api]] checks and applies all product updates. Other domains consume published service interfaces instead of direct database tables. [[service|catalog-ingestion]] reads catalog data and manages the search-index work queue, but never creates or changes canonical product records.
 - **Automatic relationship protection:** Database rules keep relationships coherent. Category or publisher deletion keeps affected books and clears that link. Book deletion removes its author links. You cannot remove an author while it stays linked to books.

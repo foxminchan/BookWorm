@@ -28,7 +28,7 @@ This ADR is **Superseded**. [[service|notification-api]] now operates as a state
 
 ## 1. Context and Problem
 
-External email providers can fail or time out after Notification formats an email. Direct in-memory sends without a prior save risk lost emails during a crash, restart, or network drop. No record would remain for operations teams to inspect or retry. Furthermore, BookWorm cannot rely on an external provider as its system of record for requested or pending notifications.
+External email providers can fail or time out after Notification formats an email. Direct in-memory sends without a prior save risk lost emails during a crash, restart, or network drop. No record would remain for operations teams to inspect or retry. BookWorm also cannot rely on an external provider as its system of record for requested or pending notifications.
 
 ## 2. Business Value
 

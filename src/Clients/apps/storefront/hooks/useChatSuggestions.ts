@@ -35,7 +35,7 @@ export function useChatSuggestions() {
     {
       consumerAgentId: env.NEXT_PUBLIC_COPILOT_AGENT_NAME,
       instructions:
-        "Suggest 2-3 concise next steps for exploring books, checking reviews, or managing the customer's basket.",
+        "Return 2-3 concise, actionable next-step prompts grounded in the conversation for exploring books, checking reviews, or managing the customer's basket. Do not repeat already-answered questions or invent catalog titles.",
       available: "after-first-message",
     },
     [],

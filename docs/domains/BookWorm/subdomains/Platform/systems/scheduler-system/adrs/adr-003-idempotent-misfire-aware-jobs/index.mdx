@@ -38,7 +38,7 @@ Service restarts, database outages, or timeouts can make scheduled jobs miss the
 2. Non-overlap jobs use configuration that prevents two runs of the same job in parallel in the scheduler.
 3. Restarts, timeouts, manual triggers, or downstream retries can still request the same work multiple times. Receiver systems protect themselves with their own locks, duplicate detection, and durable work tracking.
 4. Per-run batch limits (such as 200 books per catalog vector batch trigger) control load per call. Other eligible items stay queued for later scheduled runs instead of loss.
-5. Retries remain bounded and visible, and a successful trigger handoff never serves as proof that the downstream business task completed.
+5. Retries remain bounded and visible, and a successful trigger handoff is never proof that the downstream business task completed.
 
 ## 4. Trade-offs and Lessons Learned
 

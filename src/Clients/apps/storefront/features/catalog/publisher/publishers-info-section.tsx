@@ -2,12 +2,12 @@ const INFO_SECTIONS = [
   {
     title: "Why Publishers Matter",
     description:
-      "Publishing houses are more than distributors—they're curators of human expression. Each brings distinctive editorial vision and commitment to authors and readers alike.",
+      "Publishing houses do more than distribute books. They curate human expression, and each brings a distinct editorial vision to its authors and readers.",
   },
   {
     title: "Find Your Next Read",
     description:
-      "Browse books from your favorite publishers. Discover how each house shapes the literary landscape through their unique selections and commitments.",
+      "Browse books from your favorite publishers to see what each house publishes and stands for.",
   },
 ];
 

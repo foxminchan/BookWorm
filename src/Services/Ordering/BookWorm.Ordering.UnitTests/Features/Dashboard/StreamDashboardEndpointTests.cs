@@ -1,6 +1,12 @@
+using System.Net.Mime;
 using BookWorm.Ordering.Features.Dashboard;
 using Mediator;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BookWorm.Ordering.UnitTests.Features.Dashboard;
 
@@ -112,6 +118,34 @@ public sealed class StreamDashboardEndpointTests
         _senderMock.Verify(
             sender => sender.Send(It.IsAny<GetDashboardQuery>(), It.IsAny<CancellationToken>()),
             Times.Never
+        );
+    }
+
+    [Test]
+    public void GivenMappedEndpoint_WhenInspectingOpenApiMetadata_ThenShouldExposeEventStreamResponseMetadata()
+    {
+        // Arrange
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddApiVersioning();
+        builder.Services.AddSingleton(Mock.Of<ISender>());
+        var app = builder.Build();
+        var group = app.NewVersionedApi().MapGroup("/api/v{version:apiVersion}");
+
+        // Act
+        _endpoint.MapEndpoint(group);
+        var endpoint = ((IEndpointRouteBuilder)app)
+            .DataSources.SelectMany(ds => ds.Endpoints)
+            .Single();
+
+        var produces = endpoint
+            .Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>()
+            .ToArray();
+
+        // Assert
+        produces.ShouldContain(m =>
+            m.StatusCode == StatusCodes.Status200OK
+            && m.Type == typeof(DashboardDto)
+            && m.ContentTypes.Contains(MediaTypeNames.Text.EventStream)
         );
     }
 }

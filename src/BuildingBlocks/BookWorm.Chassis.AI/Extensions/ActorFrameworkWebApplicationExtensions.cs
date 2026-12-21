@@ -48,6 +48,7 @@ public static class ActorFrameworkWebApplicationExtensions
 
                     return TypedResults.Ok(results);
                 })
+                .Produces<List<AgentDiscoveryCard>>()
                 .WithName("GetAgents");
 
             return routeGroup;

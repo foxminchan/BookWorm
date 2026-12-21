@@ -2,7 +2,7 @@
 
 🎉 Thank you for your interest in contributing to **BookWorm**!
 
-BookWorm is a cloud-native microservices application showcasing Aspire, Domain-Driven Design, Vertical Slice Architecture, and AI integration. We welcome contributions of all kinds—bug fixes, features, tests, and documentation improvements.
+BookWorm is a cloud-native microservices application demonstrating Aspire, Domain-Driven Design, Vertical Slice Architecture, and AI integration. We welcome contributions of all kinds: bug fixes, features, tests, and documentation improvements.
 
 ## Developer Onboarding & Guidelines
 
@@ -35,4 +35,4 @@ Please follow the onboarding guide above before opening a pull request so your c
 ## Community & Policies
 
 - **Code of Conduct:** All contributors must follow [CODE-OF-CONDUCT.md](CODE-OF-CONDUCT.md).
-- **Security:** Do **not** report security vulnerabilities through public issues—follow [SECURITY.md](SECURITY.md).
+- **Security:** Do **not** report security vulnerabilities through public issues. Follow [SECURITY.md](SECURITY.md).
