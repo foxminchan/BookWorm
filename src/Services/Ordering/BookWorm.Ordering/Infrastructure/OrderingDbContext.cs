@@ -1,4 +1,5 @@
 using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.EventBus.Wolverine;
 using Wolverine.EntityFrameworkCore;
 
 namespace BookWorm.Ordering.Infrastructure;
@@ -25,7 +26,7 @@ internal sealed class OrderingDbContext(DbContextOptions<OrderingDbContext> opti
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        modelBuilder.MapWolverineEnvelopeStorage();
+        modelBuilder.MapWolverineEnvelopeStorage(WolverineHostExtensions.SchemaName);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(OrderingDbContext).Assembly);
     }
 }

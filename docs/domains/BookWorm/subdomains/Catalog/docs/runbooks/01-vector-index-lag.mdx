@@ -15,7 +15,7 @@ badges:
 New, edited, or deleted books appear in direct lookups and structured browse, but are missing or outdated in free-text search. [[service|scheduler-service]] triggers [[service|catalog-ingestion]] every 5 minutes over [[channel|scheduler.process-vector-batch]]. That worker syncs up to 200 queued rows per batch from [[container|catalog-database]] into [[container|catalog-vector]]. This failure affects only free-text search discovery. Checkout and authoritative catalog browse stay unaffected.
 
 <Admonition type="danger">
-	Run a full index rebuild only after confirmed vector store data loss or an indexed-field schema
+	Run a full index rebuild only after observed vector store data loss or an indexed-field schema
 	change. Never manually delete pending queue rows from [[container|catalog-database]] to hide a
 	backlog.
 </Admonition>

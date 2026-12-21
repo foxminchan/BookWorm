@@ -2,6 +2,8 @@ namespace BookWorm.Ordering.Infrastructure.EventStore.Projections;
 
 internal sealed record OrderSummary(Guid Id, Status Status, decimal TotalPrice)
 {
+    public long Version { get; set; }
+
     public static OrderSummary Create(OrderPlacedEvent @event)
     {
         return new((Guid)@event.Order.Id, Status.New, @event.Order.TotalPrice);

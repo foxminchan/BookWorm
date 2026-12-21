@@ -24,7 +24,7 @@ _Ordering and Finance Data Ownership and Messaging Boundaries_
 
 ## Core Invariants & Design Rules
 
-- **Authoritative order state:** [[container|order-database]] (PostgreSQL) is the sole system of record for [[entity|buyer]], [[entity|order]], and [[entity|order-item]] aggregates, Marten audit event streams (`DaemonLockId = 44444`), and Wolverine outbox and inbox tables. Marten projections (`OrderSummary`, `OrderSummaryView`) give read-only views and never replace the `Order` aggregate.
+- **Authoritative order state:** [[container|order-database]] (PostgreSQL) is the sole system of record for [[entity|buyer]], [[entity|order]], and [[entity|order-item]] aggregates. It also stores Marten audit event streams (`DaemonLockId = 44444`) and Wolverine outbox and inbox tables. Marten projections (`OrderSummary`, `OrderSummaryView`) give read-only views and never replace the `Order` aggregate.
 - **Deterministic checkout snapshot:** During `POST /api/v1/orders`, [[service|order-api]] reads the customer's basket with [[query|GetBasketGrpc]] and resolves each `BookId` with [[query|GetBooksGrpc]]. If any book is missing, [[service|order-api]] stops with `404 Not Found`. It locks `PriceSale ?? Price` on each [[entity|order-item]] and saves the sum as the immutable order total. Later [[service|catalog-api]] or [[service|basket-api]] changes never rewrite accepted orders.
 - **Strict status and orchestration separation:** Only explicit HTTP transitions (`POST /api/v1/orders`, `PATCH .../complete`, `PATCH .../cancel`) change an order's `Status` (`New` → `Completed` or `New` → `Cancelled`). [[service|order-orchestration]] keeps an independent saga state in Azure Durable Task Scheduler (`finance-taskhub`) and never calls [[service|order-api]] to cancel an order.
 - **Soft delete and cancellation:** [[command|DeleteBasketFailedCommand]] triggers soft deletion (`IsDeleted = true`) to hide the order from standard queries, and it leaves `Status` unchanged. [[service|order-api]] logs [[command|DeleteBasketCompleteCommand]] and leaves `Status` as `New`.
@@ -45,7 +45,7 @@ _Ordering and Finance Data Ownership and Messaging Boundaries_
 
 ## Safe Change & Verification Checklist
 
-- Keep [[entity|order-item]] purchase prices (`PriceSale ?? Price`) immutable after checkout. Allow read-time Catalog enrichment for display titles only.
+- Keep [[entity|order-item]] purchase prices (`PriceSale ?? Price`) immutable after checkout. Allow read-time Catalog enrichment for book titles only.
 - Keep `Request-Id` idempotency, `order-create:{userId}` buyer write locks, and `24h` integration-event idempotency guards.
 - Keep `Order.Status` transitions (`New` → `Completed` or `Cancelled`), soft deletion (`IsDeleted`), and `finance-taskhub` orchestration states strictly decoupled.
 - Check Pact contracts (`Ordering-Finance`, `Finance-Ordering`) and run `mise run format`, `mise run build`, and `mise run test`.

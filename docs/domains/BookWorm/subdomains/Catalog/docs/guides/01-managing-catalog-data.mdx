@@ -16,7 +16,7 @@ badges:
 
 ## Context and motivation
 
-Books depend on taxonomy records (a category, a publisher, and one or more authors) and carry sale price rules. They also reference cover artwork in [[container|catalog-blob]] and display derived customer ratings from Reviews. Without strict invariants at [[service|catalog-api]], invalid discounts, orphaned authors, expired image links, or manual rating overrides would corrupt merchandising data.
+Books depend on taxonomy records (a category, a publisher, and one or more authors) and carry sale price rules. They also reference cover artwork in [[container|catalog-blob]] and show derived customer ratings from Reviews. Without strict invariants at [[service|catalog-api]], invalid discounts, orphaned authors, expired image links, or manual rating overrides would corrupt merchandising data.
 
 ## How it works
 
@@ -59,7 +59,7 @@ Never bypass [[service|catalog-api]] or manually edit `average_rating` and `tota
 | **Discount bounds**                | Discount price must be between `0` and the original price                  | Prevents negative or inflated sale prices at checkout                    |
 | **Category or publisher deletion** | Keeps associated books and clears their foreign-key reference              | Keeps catalog titles intact during taxonomy reorganization               |
 | **Author deletion protection**     | Blocked while any [[entity\|book]] still references the [[entity\|author]] | Prevents orphaned author attributions. Unlink or retire books first      |
-| **Book soft deletion**             | Marks the book deleted, hides it from lists, and queues vector removal     | Keeps historical [[entity\|order]] references and removes search results |
+| **Book soft deletion**             | Marks the book deleted, hides it from lists, and queues vector removal     | Keeps historical [[entity\|order]] references and deletes search results |
 | **Read-only rating summaries**     | Updated only through integration events from [[service\|rating-api]]       | Keeps Reviews authoritative and prevents manual score changes            |
 
 ### Cover artwork and post-change propagation

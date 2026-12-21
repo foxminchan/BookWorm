@@ -20,7 +20,7 @@ sidebar:
   badge: "GET"
 ---
 
-`ListOrders` queries [[service|order-api]] (`GET /ordering/api/v1/orders`) to return a paginated list of order summaries with optional status and buyer filters. Non-administrator callers are limited to their own authenticated Microsoft Entra ID buyer ID, and administrators (`admin` role) can filter across buyers.
+`ListOrders` queries [[service|order-api]] (`GET /ordering/api/v1/orders`) to return a paginated list of order summaries with optional status and buyer filters. Non-administrator callers see only their own authenticated Microsoft Entra ID buyer ID, while administrators (`admin` role) can filter across buyers.
 
 ## Overview
 

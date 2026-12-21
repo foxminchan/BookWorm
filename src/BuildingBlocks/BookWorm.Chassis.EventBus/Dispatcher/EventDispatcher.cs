@@ -33,7 +33,6 @@ internal sealed class EventDispatcher(IMessageBus bus, IEventMapper eventMapper)
         // UserIdEnvelopeMiddleware picks it up when writing outbound Kafka headers.
         var deliveryOptions = new DeliveryOptions();
         deliveryOptions.Headers.Add(EventBusHeaders.UserId, userId);
-        deliveryOptions.Headers.Add("userid", userId);
 
         await bus.PublishAsync<object>(integrationEvent, deliveryOptions);
     }

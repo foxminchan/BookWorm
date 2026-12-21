@@ -33,7 +33,7 @@ az containerapp logs show --name <SERVICE_NAME> --resource-group <RESOURCE_GROUP
 <Steps>
 <Step title="Check ingress status and endpoint">
 
-Confirm that the request targeted `/chatting/ag-ui` (forwarded to `/ag-ui` on [[service|chat-api]]). Read the HTTP status code:
+Check that the request targeted `/chatting/ag-ui` (forwarded to `/ag-ui` on [[service|chat-api]]). Read the HTTP status code:
 
 **`401` or `403`:** Check for an absent or invalid Entra ID token, or absent `customer` role and `chatting_read` and `chatting_write` scopes.
 

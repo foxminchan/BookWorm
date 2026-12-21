@@ -28,7 +28,7 @@ These rules depend on the requested operation and the business resource. If an e
 
 The [[system|identity-provider]] authenticates users and sends identity claims. Each BookWorm service validates the identity and applies its own authorization policy. This policy includes endpoint permissions, resource ownership, and administrative rules.
 
-A service must not treat a valid token or successful authentication as sufficient authorization. It must check the caller against the rules for the specific operation and resource before it allows that operation.
+A service must not treat a valid token or successful authentication as sufficient authorization. It must validate the caller against the rules for the specific operation and resource before it allows that operation.
 
 ## Alternatives considered
 

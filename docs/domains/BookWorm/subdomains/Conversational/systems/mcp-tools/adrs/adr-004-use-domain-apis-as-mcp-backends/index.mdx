@@ -33,7 +33,7 @@ BookWorm needed a clear rule for how the AI integration layer gets domain data w
 ## 2. Business Value
 
 - **Independent domain evolution**: Catalog and Reviews teams redesign or optimize their internal databases without impact on AI integrations.
-- **Consistent business rules and security**: Reuse of domain service interfaces makes sure AI lookups respect the exact same query semantics and authorization checks as every other consumer.
+- **Consistent business rules and security**: Reusing domain service interfaces makes sure AI lookups respect the same query semantics and authorization checks as other consumers.
 - **Transparent reliability**: When an upstream domain service is unavailable, the adapter surfaces the failure honestly instead of a false empty response. This prevents misleading AI answers.
 - **Zero data-sync overhead**: No separate copy of catalog or review data removes synchronization pipelines, stale-cache repair jobs, and storage duplication costs.
 

@@ -124,7 +124,7 @@ Book Agent operates inside a **read-only discovery boundary**. It must never pla
 <Steps>
 <Step title="Receive routed turn and client context">
 
-The orchestrator validates the prompt, injects live storefront context, and filters candidate tools with the decision model before it calls Book Agent.
+The orchestrator checks the prompt, injects live storefront context, and filters candidate tools with the decision model before it calls Book Agent.
 
 </Step>
 <Step title="Delegate parallel research when needed">
@@ -153,7 +153,7 @@ Book Agent merges verified catalog identifiers into structured storefront UI car
 </Admonition>
 
 :::warning
-**Identity Isolation and Least Privilege:** Outbound calls to [[service|mcp-server]] and handoffs to [[agent|rating-agent]] use [[service|chat-api]]'s Entra Agent Identity through OBO delegation in Azure publish mode. This isolates agent permissions from end-user and parent service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
+**Identity Isolation and Least Privilege:** Outbound [[service|mcp-server]] calls and [[agent|rating-agent]] handoffs use [[service|chat-api]]'s Entra Agent Identity through OBO delegation in Azure publish mode. This isolates agent permissions from end-user and parent service credentials (see [[adr|adr-bw-026-entra-agent-identities-isolation]]).
 :::
 
 <Accordion title="Fallback Behavior and Evaluation Criteria">

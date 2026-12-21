@@ -1,6 +1,10 @@
 using BookWorm.Chassis.EventBus.Dispatcher;
+using BookWorm.Chassis.EventBus.Kafka;
 using BookWorm.Chassis.EventBus.Wolverine;
+using BookWorm.Constants.Aspire;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Wolverine;
 
@@ -28,6 +32,28 @@ public static class Extensions
                 opts.ConfigureIntegrationEventTopicsIn(builder.Environment, assembly);
                 configure?.Invoke(opts);
             });
+        }
+
+        /// <summary>
+        ///     Registers the Dekaf Schema Registry client and <see cref="IAvroMessageDeserializer" />
+        ///     when the schema registry connection string is configured.
+        /// </summary>
+        public void AddAvroSchemaRegistry()
+        {
+            if (
+                string.IsNullOrWhiteSpace(
+                    builder.Configuration.GetConnectionString(Components.SchemaRegistry)
+                )
+            )
+            {
+                return;
+            }
+
+            builder.AddDekafSchemaRegistryClient(Components.SchemaRegistry);
+            builder.Services.TryAddSingleton<
+                IAvroMessageDeserializer,
+                AvroSchemaRegistryMessageDeserializer
+            >();
         }
     }
 

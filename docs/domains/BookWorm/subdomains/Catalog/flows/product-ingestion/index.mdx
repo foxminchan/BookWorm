@@ -236,7 +236,7 @@ This workflow starts when a catalog administrator creates, updates, or soft-dele
 	</Step>
 	<Step title="Acknowledge unchanged revisions">
 		After all vector operations succeed, [[service|catalog-ingestion]] deletes pending rows whose
-		book ID and revision token match the processed snapshot. This check keeps any concurrent edits
+		book ID and revision token match the processed snapshot. This guard keeps any concurrent edits
 		that occurred during processing.
 	</Step>
 </Steps>

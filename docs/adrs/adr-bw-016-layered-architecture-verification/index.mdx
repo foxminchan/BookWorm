@@ -47,7 +47,7 @@ No single test layer catches every failure mode in a distributed microservices p
 
 ## Decision and Consequences
 
-**Chosen Option:** Enforce a layered test strategy that combines unit tests, architecture boundary tests, consumer and provider contract tests, schema and catalog lint checks, and high-value end-to-end journeys.
+**Chosen Option:** Enforce a layered test strategy. Combine unit tests, architecture boundary tests, consumer and provider contract tests, schema and catalog lint checks, and high-value end-to-end journeys.
 
 - **Positive:** Tests catch regressions in domain logic, contracts, or documentation at the cheapest appropriate layer.
 - **Negative:** Contributors must keep contract and catalog checks aligned with code changes.

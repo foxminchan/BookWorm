@@ -70,7 +70,7 @@ Check that all local tests and linters pass. Follow [[doc|development/006-pull-r
 
 - **Package manager discipline:** Runs all tasks through `bun run` and blocks non-Bun lockfiles.
 - **Workspace boundaries:** Keeps shared UI, API clients, hooks, auth, validation, and utilities separate from app-specific code.
-- **Check loop:** Runs `bun run lint`, `bun run check-types`, `bun run boundaries`, and `bun run test` (or targeted unit tests), fixes root causes with minimal edits, and reruns failing commands to confirm green output.
+- **Check loop:** Runs `bun run lint`, `bun run check-types`, `bun run boundaries`, and `bun run test` (or targeted unit tests), fixes root causes with minimal edits, and reruns failing commands to check green output.
 
 </Accordion>
 <Accordion title="docs-auditor: EventCatalog drift and quality checks">
@@ -87,7 +87,7 @@ Check that all local tests and linters pass. Follow [[doc|development/006-pull-r
 Alongside the three subagents, the repository configures shared workspace guardrails:
 
 - **Workspace rules and skills:** Codify C#, Next.js, test, documentation-sync, and plain-language conventions for all coding agents.
-- **Pre-tool hooks:** Automatically block disallowed package managers (`npm`, `pnpm`, `yarn`) and require explicit human confirmation before you change toolchain or NuGet configuration, or before you start the local Aspire AppHost (`mise run run`).
+- **Pre-tool hooks:** Automatically block disallowed package managers (`npm`, `pnpm`, `yarn`). They also require explicit human confirmation before you change toolchain or NuGet configuration, or before you start the local Aspire AppHost (`mise run run`).
 
 </Accordion>
 </AccordionGroup>

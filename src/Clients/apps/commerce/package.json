@@ -102,7 +102,7 @@
     "jotai-devtools": "^0.15.1",
     "playwright-bdd": "^9.2.1",
     "typescript": "npm:typescript@^6.0.3",
-    "vite": "^8.4.4",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   }
 }

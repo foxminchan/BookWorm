@@ -16,7 +16,7 @@ This case study documents how BookWorm's [[domain|conversational]] capability ap
 
 ## Decision Model Overview
 
-Before a specialist agent responds to a customer turn, [[service|chat-api]] must resolve two high-frequency classification problems. First, it checks whether the request is safe, in English, and in scope for a specialist. Second, it selects which optional tools are relevant to the current turn. When BookWorm treats both as calibrated binary or multiple-choice decisions instead of open-ended generation, the system aligns with its strategy for governed AI integrations and predictable runtime behavior.
+Before a specialist agent responds to a customer turn, [[service|chat-api]] must resolve two high-frequency classification problems. First, it checks whether the request is safe, in English, and in scope for a specialist. Second, it selects which optional tools are relevant to the current turn. BookWorm treats both as calibrated binary or multiple-choice decisions instead of open-ended generation. This choice aligns the system with its strategy for governed AI integrations and predictable runtime behavior.
 
 | Dimension              | BookWorm Approach                                                                           | Primary Trade-off                                                                | Related Docs or ADRs                                                                     |
 | :--------------------- | :------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |

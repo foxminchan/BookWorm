@@ -10,7 +10,7 @@ info:
     Payloads use Confluent Avro wire format (`application/avro`) with Schema
     Registry subject naming `TopicNameStrategy` (`{topic}-value`). Native Kafka
     headers carry Wolverine envelope metadata (`message-type`, `traceparent`,
-    `requestid`, `x-user-id`, `userid`). Message identities are the
+    `requestid`, `x-user-id`). Message identities are the
     BookWorm.Contracts types shown below. Topic names come from
     IntegrationMessageOwner and KafkaTopicRouter.
 
@@ -308,6 +308,3 @@ components:
         x-user-id:
           type: string
           description: Authenticated user identifier stamped by UserIdEnvelopeMiddleware.
-        userid:
-          type: string
-          description: Wolverine native user identifier header.

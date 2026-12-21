@@ -52,7 +52,7 @@ properties:
 
 - **Name required:** The domain model rejects a category with a null, empty, or whitespace-only name.
 - **Global uniqueness:** The database rejects duplicate category names to keep storefront filters unambiguous.
-- **Non-cascading hard delete:** Category deletion permanently removes the category record and sets `categoryId` to null on linked [[entity|book]] records without book deletion.
+- **Non-cascading hard delete:** Category deletion permanently deletes the category record and sets `categoryId` to null on linked [[entity|book]] records without book deletion.
 - **Lifecycle events:** Creation, rename, and deletion actions publish internal domain events inside [[service|catalog-api]].
 
 :::note

@@ -12,7 +12,7 @@ description: Pre-merge checklist, checkout snapshot invariants, Redis lock gotch
 - **Never flush `order-cache` Redis broadly:** `order-cache` holds active HTTP idempotency markers (`{METHOD}:{PATH}:{Request-Id}`, `3600s` TTL) and buyer creation locks (`order-create:{userId}`, `60s` TTL) alongside FusionCache entries. Broad flushes expose concurrent checkouts to duplicate orders.
 - **Do not conflate soft-delete or saga timeout with `Order.Status = Cancelled`:** `DeleteBasketFailedCommand` sets `IsDeleted = true` while leaving `Status` as `New`. `OrderOrchestration` timeout exhaustion (`MaxAttempts: 3` at `30m` intervals) cancels only the `finance-taskhub` orchestration and emits `CancelOrderCommand` to `NotificationAPI`.
 - **Duplicate `Request-Id` returns `409 Conflict`:** It does NOT replay a cached response body. Unhandled exceptions or `>= 500` responses clear the idempotency marker so clients can retry.
-- **Marten projections are read-only:** `OrderSummary` and `OrderSummaryView` (`DaemonLockId = 44444`) never replace the authoritative `Order` aggregate.
+- **Keep Marten projections read-only:** `OrderSummary` and `OrderSummaryView` (`DaemonLockId = 44444`) never replace the authoritative `Order` aggregate.
 
 ## Core Invariants
 

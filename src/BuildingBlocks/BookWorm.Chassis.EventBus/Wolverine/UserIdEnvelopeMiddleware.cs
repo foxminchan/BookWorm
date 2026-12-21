@@ -6,8 +6,6 @@ namespace BookWorm.Chassis.EventBus.Wolverine;
 
 internal sealed class UserIdEnvelopeMiddleware(IHttpContextAccessor contextAccessor) : IEnvelopeRule
 {
-    private const string LegacyUserIdHeader = "userid";
-
     public void Modify(Envelope envelope)
     {
         var userId = contextAccessor.HttpContext?.User.GetUserId();
@@ -18,7 +16,6 @@ internal sealed class UserIdEnvelopeMiddleware(IHttpContextAccessor contextAcces
         }
 
         envelope.Headers.TryAdd(EventBusHeaders.UserId, userId);
-        envelope.Headers.TryAdd(LegacyUserIdHeader, userId);
     }
 
     public void ApplyCorrelation(IMessageContext originator, Envelope outgoing)
@@ -38,6 +35,5 @@ internal sealed class UserIdEnvelopeMiddleware(IHttpContextAccessor contextAcces
         }
 
         outgoing.Headers.TryAdd(EventBusHeaders.UserId, userId);
-        outgoing.Headers.TryAdd(LegacyUserIdHeader, userId);
     }
 }

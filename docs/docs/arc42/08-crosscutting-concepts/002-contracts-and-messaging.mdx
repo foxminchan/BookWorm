@@ -45,13 +45,13 @@ Contracts and message rules preserve service autonomy. They prevent cross-servic
 
 ## Messaging Pipeline
 
-| Stage     | Responsibility                                                                                                                                                                                                                    |
-| :-------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Publish   | Serialize with Confluent Avro wire format (`[0x00][4-byte schema ID][payload]`) through Schema Registry (`TopicNameStrategy`) and attach native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`, `userid`) |
-| Transport | Preserve native Kafka envelope headers and delivery acknowledgement                                                                                                                                                               |
-| Persist   | Select outbox, inbox, or idempotency storage according to durability and duplicate needs                                                                                                                                          |
-| Consume   | Resolve schema by wire-format ID from Schema Registry, enforce authorization, run idempotently, and commit state atomically where possible                                                                                        |
-| Fail      | Classify transient, permanent, and poison failures. Retry transient work. Route exhausted work for inspection                                                                                                                     |
+| Stage     | Responsibility                                                                                                                                                                                                          |
+| :-------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Publish   | Serialize with Confluent Avro wire format (`[0x00][4-byte schema ID][payload]`) through Schema Registry (`TopicNameStrategy`) and attach native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`) |
+| Transport | Preserve native Kafka envelope headers and delivery acknowledgement                                                                                                                                                     |
+| Persist   | Select outbox, inbox, or idempotency storage according to durability and duplicate needs                                                                                                                                |
+| Consume   | Resolve schema by wire-format ID from Schema Registry, enforce authorization, run idempotently, and commit state atomically where possible                                                                              |
+| Fail      | Classify transient, permanent, and poison failures. Retry transient work. Route exhausted work for inspection                                                                                                           |
 
 ## Verification and Governance
 

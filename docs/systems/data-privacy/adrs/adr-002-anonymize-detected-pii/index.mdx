@@ -42,4 +42,4 @@ Do not log raw text, detected PII, or anonymized payloads. If analysis or anonym
 - Reviews stays responsible for feedback storage. Privacy checks do not rewrite stored feedback or the Catalog rating projection.
 - Fail-closed checks stop the pipeline from sending unfiltered content. However, Analyzer or Anonymizer outages make summary or chat requests unavailable. Monitor failures without saving sensitive payloads.
 - Buffering streamed output delays delivery until checks finish. The middleware must hold the response temporarily.
-- Anonymization effectiveness depends on detection coverage and operator configuration. If you change either, validate both input and output paths.
+- Anonymization effectiveness depends on detection coverage and operator configuration. If you change either, check both input and output paths.

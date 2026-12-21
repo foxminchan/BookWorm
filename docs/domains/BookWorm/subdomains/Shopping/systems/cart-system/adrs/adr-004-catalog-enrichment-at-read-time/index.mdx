@@ -42,7 +42,7 @@ If the catalog has no record for a book, the cart service does not invent missin
 ## 4. Trade-offs & Lessons Learned
 
 - **Catalog read dependency**: Complete product details in the basket depend on [[domain|catalog]] availability when a caller reads the basket.
-- **Checkout must re-validate prices**: Downstream checkout workflows must independently check final product eligibility and prices at purchase time. They must not treat the price shown in the basket as an accepted price.
+- **Checkout must re-validate prices**: Downstream checkout workflows must independently validate final product eligibility and prices at purchase time. They must not treat the price shown in the basket as an accepted price.
 - **Unprescribed fallback behavior**: This decision does not define stale-data caching or specific error-handling behavior when Catalog communication fails. Teams must define those policies explicitly in the service contract and implementation.
 
 ## 5. Technical Reference

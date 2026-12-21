@@ -48,7 +48,7 @@ Customer journeys such as checkout and review projection span microfrontends, HT
 
 ## Decision and Consequences
 
-**Chosen Option:** Services pass W3C trace context (`traceparent`), request IDs (`requestid`), user identity (`x-user-id` and `userid`), and stable message identities (`message-type`) as native Kafka headers (as amended by [[adr|adr-bw-027-avro-schema-registry-centralized-contracts]]). Apply this rule across all synchronous and asynchronous hops. Check authentication and authorization independently at each boundary.
+**Chosen Option:** Services pass W3C trace context (`traceparent`), request IDs (`requestid`), user identity (`x-user-id`), and stable message identities (`message-type`) as native Kafka headers (as amended by [[adr|adr-bw-027-avro-schema-registry-centralized-contracts]]). Apply this rule across all synchronous and asynchronous hops. Check authentication and authorization independently at each boundary.
 
 - **Positive:** Operators trace a single request across [[service|order-api]], [[service|order-orchestration]], [[service|basket-api]], and [[service|notification-api]] without PII exposure.
 - **Negative:** If a team renames an event or drops header pass-through, trace continuity breaks.

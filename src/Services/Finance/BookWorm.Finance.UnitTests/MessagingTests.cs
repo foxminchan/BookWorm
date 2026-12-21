@@ -1,9 +1,18 @@
 using System.Buffers.Binary;
+using System.Security.Claims;
+using BookWorm.Chassis.EventBus;
+using BookWorm.Chassis.EventBus.Dispatcher;
 using BookWorm.Chassis.EventBus.Kafka;
+using BookWorm.Chassis.EventBus.Reflection;
 using BookWorm.Chassis.EventBus.Wolverine;
 using BookWorm.Contracts;
+using BookWorm.SharedKernel.SeedWork;
 using Dekaf.SchemaRegistry;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Wolverine;
+using Wolverine.Attributes;
 using Wolverine.Runtime.Serialization;
 
 namespace BookWorm.Finance.UnitTests;
@@ -109,6 +118,177 @@ public sealed class MessagingTests
         KafkaTopicRouter
             .CreateTopicName<PlaceOrderCommand>(env.Object)
             .ShouldBe("bookworm.development.finance.place-order");
+    }
+
+    [Test]
+    public void GivenHttpContextUser_WhenModifyingEnvelope_ThenShouldStampUserIdHeaders()
+    {
+        var httpContext = new DefaultHttpContext
+        {
+            User = new(
+                new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "user-123")], "TestAuth")
+            ),
+        };
+        var accessor = new HttpContextAccessor { HttpContext = httpContext };
+        var middleware = new UserIdEnvelopeMiddleware(accessor);
+        var envelope = new Envelope();
+
+        middleware.Modify(envelope);
+
+        envelope.Headers[EventBusHeaders.UserId].ShouldBe("user-123");
+        envelope.Headers.ContainsKey("userid").ShouldBeFalse();
+    }
+
+    [Test]
+    public void GivenOriginatorHeaderAndNoHttpContext_WhenApplyingCorrelation_ThenShouldFallbackToOriginatorUserId()
+    {
+        var accessor = new HttpContextAccessor { HttpContext = null };
+        var middleware = new UserIdEnvelopeMiddleware(accessor);
+
+        var incomingEnvelope = new Envelope
+        {
+            Headers = { [EventBusHeaders.UserId] = "origin-user" },
+        };
+        var originator = new Mock<IMessageContext>();
+        originator.Setup(x => x.Envelope).Returns(incomingEnvelope);
+
+        var outgoing = new Envelope();
+
+        middleware.ApplyCorrelation(originator.Object, outgoing);
+
+        outgoing.Headers[EventBusHeaders.UserId].ShouldBe("origin-user");
+        outgoing.Headers.ContainsKey("userid").ShouldBeFalse();
+    }
+
+    [Test]
+    public void GivenBothHttpContextAndOriginatorHeader_WhenApplyingCorrelation_ThenShouldPreferHttpContextUserId()
+    {
+        var httpContext = new DefaultHttpContext
+        {
+            User = new(
+                new ClaimsIdentity([new(ClaimTypes.NameIdentifier, "http-user")], "TestAuth")
+            ),
+        };
+        var accessor = new HttpContextAccessor { HttpContext = httpContext };
+        var middleware = new UserIdEnvelopeMiddleware(accessor);
+
+        var incomingEnvelope = new Envelope
+        {
+            Headers = { [EventBusHeaders.UserId] = "origin-user" },
+        };
+        var originator = new Mock<IMessageContext>();
+        originator.Setup(x => x.Envelope).Returns(incomingEnvelope);
+
+        var outgoing = new Envelope();
+
+        middleware.ApplyCorrelation(originator.Object, outgoing);
+
+        outgoing.Headers[EventBusHeaders.UserId].ShouldBe("http-user");
+        outgoing.Headers.ContainsKey("userid").ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task GivenDomainEventWithUserId_WhenDispatching_ThenShouldPublishWithUserIdHeaders()
+    {
+        var domainEvent = new TestDomainEvent();
+        var integrationEvent = new ProcessVectorBatchIntegrationEvent();
+        var busMock = new Mock<IMessageBus>();
+        var mapperMock = new Mock<IEventMapper>();
+        mapperMock.Setup(x => x.MapToIntegrationEvent(domainEvent)).Returns(integrationEvent);
+
+        DeliveryOptions? capturedOptions = null;
+        busMock
+            .Setup(x => x.PublishAsync<object>(integrationEvent, It.IsAny<DeliveryOptions>()))
+            .Callback<object, DeliveryOptions?>((_, opts) => capturedOptions = opts)
+            .Returns(ValueTask.CompletedTask);
+
+        var dispatcher = new EventDispatcher(busMock.Object, mapperMock.Object);
+
+        await dispatcher.DispatchAsync(domainEvent, "user-456");
+
+        capturedOptions.ShouldNotBeNull();
+        capturedOptions.Headers[EventBusHeaders.UserId].ShouldBe("user-456");
+        capturedOptions.Headers.ContainsKey("userid").ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task GivenDomainEventWithoutUserId_WhenDispatching_ThenShouldPublishWithoutDeliveryOptions()
+    {
+        var domainEvent = new TestDomainEvent();
+        var integrationEvent = new ProcessVectorBatchIntegrationEvent();
+        var busMock = new Mock<IMessageBus>();
+        var mapperMock = new Mock<IEventMapper>();
+        mapperMock.Setup(x => x.MapToIntegrationEvent(domainEvent)).Returns(integrationEvent);
+
+        busMock
+            .Setup(x => x.PublishAsync<object>(integrationEvent, null))
+            .Returns(ValueTask.CompletedTask);
+
+        var dispatcher = new EventDispatcher(busMock.Object, mapperMock.Object);
+
+        await dispatcher.DispatchAsync(domainEvent);
+
+        busMock.Verify(x => x.PublishAsync<object>(integrationEvent, null), Times.Once);
+    }
+
+    [Test]
+    public void GivenAssemblies_WhenScanningHandledIntegrationEvents_ThenShouldDiscoverAttributeAndConventionHandlers()
+    {
+        var handledTypes = new[] { typeof(MessagingTests).Assembly }
+            .GetHandledIntegrationEventTypes()
+            .ToArray();
+
+        handledTypes.ShouldContain(typeof(UserCheckedOutIntegrationEvent));
+        handledTypes.ShouldContain(typeof(BasketDeletedCompleteIntegrationEvent));
+        handledTypes.ShouldContain(typeof(BasketDeletedFailedIntegrationEvent));
+    }
+
+    [Test]
+    public void GivenWolverineHostExtensions_WhenCheckingSchemaAndRegistry_ThenShouldConfigureExpectedDefaults()
+    {
+        WolverineHostExtensions.SchemaName.ShouldBe("wolverine");
+
+        var builderWithRegistry = Host.CreateApplicationBuilder();
+        builderWithRegistry.Configuration.AddInMemoryCollection([
+            new("ConnectionStrings:schema-registry", "http://localhost:8081"),
+        ]);
+        builderWithRegistry.AddAvroSchemaRegistry();
+        builderWithRegistry
+            .Services.Any(s => s.ServiceType == typeof(IAvroMessageDeserializer))
+            .ShouldBeTrue();
+
+        var builderWithoutRegistry = Host.CreateApplicationBuilder();
+        builderWithoutRegistry.AddAvroSchemaRegistry();
+        builderWithoutRegistry
+            .Services.Any(s => s.ServiceType == typeof(IAvroMessageDeserializer))
+            .ShouldBeFalse();
+    }
+
+    private sealed class TestDomainEvent : DomainEvent;
+
+    public sealed class AttributeIntegrationConsumer
+    {
+        [WolverineHandler]
+        public static void Process(UserCheckedOutIntegrationEvent @event)
+        {
+            ArgumentNullException.ThrowIfNull(@event);
+        }
+    }
+
+    public sealed class ConventionIntegrationHandler
+    {
+        public static Task Handle() => Task.CompletedTask;
+
+        public static Task HandleAsync(BasketDeletedCompleteIntegrationEvent @event)
+        {
+            ArgumentNullException.ThrowIfNull(@event);
+            return Task.CompletedTask;
+        }
+
+        public static void Consume(BasketDeletedFailedIntegrationEvent @event)
+        {
+            ArgumentNullException.ThrowIfNull(@event);
+        }
     }
 
     internal sealed class InMemorySchemaRegistryClient : ISchemaRegistryClient

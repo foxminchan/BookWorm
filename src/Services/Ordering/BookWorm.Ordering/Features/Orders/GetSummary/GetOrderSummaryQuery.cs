@@ -76,18 +76,6 @@ internal sealed class GetOrderSummaryHandler(IQuerySession querySession, IFusion
 
         Guard.Against.NotFound(summary, orderId);
 
-        if (requestedVersion is { } explicitVersion)
-        {
-            return new(summary.Id, summary.Status, summary.TotalPrice, explicitVersion);
-        }
-
-        var streamState = await querySession.Events.FetchStreamStateAsync(
-            orderId,
-            cancellationToken
-        );
-
-        var version = streamState?.Version ?? 0;
-
-        return new(summary.Id, summary.Status, summary.TotalPrice, version);
+        return new(summary.Id, summary.Status, summary.TotalPrice, summary.Version);
     }
 }

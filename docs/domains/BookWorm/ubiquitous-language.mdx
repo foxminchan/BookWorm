@@ -110,7 +110,7 @@ The BookWorm domain vocabulary connects six core capability areas:
 ## 4. Trade-offs and Lessons Learned
 
 - **Identifier references over duplicated entities:** Other contexts reference a **Book** by identifier instead of full catalog copies. This keeps Catalog as the single source of truth, though consumers need targeted lookups or read projections for enriched details.
-- **Recorded order prices vs. live catalog prices:** When Ordering stores the agreed purchase price on each **Order Item**, it preserves historical financial accuracy when catalog prices change. By contrast, a **Basket** remains transient and reflects current catalog state until checkout.
+- **Recorded order prices vs. live catalog prices:** Ordering stores the agreed purchase price on each **Order Item**. This preserves historical financial accuracy when catalog prices change. By contrast, a **Basket** remains transient and reflects current catalog state until checkout.
 - **Aggregated ratings vs. individual reviews:** Reviews stores detailed **Feedback** records and Catalog stores only an aggregate summary. This design avoids tight links between browse views and reviews, but it adds eventual consistency for rating totals.
 
 ## 5. Technical Reference

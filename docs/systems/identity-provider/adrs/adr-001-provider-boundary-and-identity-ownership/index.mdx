@@ -43,4 +43,4 @@ BookWorm delegates authentication without domain ownership transfer to the provi
 
 Clients and APIs depend on provider availability and the token contract. So the integration boundary must be explicit and its failures must be observable.
 
-Each consumer API must validate identity evidence before it processes a protected request. Provider account changes do not define the lifecycle or ownership of BookWorm business records. Applications must keep those concerns within their own domains.
+Each consumer API must verify identity evidence before it processes a protected request. Provider account changes do not define the lifecycle or ownership of BookWorm business records. Applications must keep those concerns within their own domains.

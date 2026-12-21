@@ -60,7 +60,7 @@ All identifiers use `snake_case`. Primary keys default to time-ordered `uuidv7()
 - **Derived rating projections:** `average_rating` and `total_reviews` on `books` are eventually consistent projections updated from [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]]. [[container|rating-database]] remains authoritative for individual reviews.
 
 :::warning
-**Database-per-Service Isolation:** Only [[service|catalog-api]] can mutate catalog domain tables. [[service|catalog-ingestion]] is restricted to read access on catalog state and acknowledgments on `pending_vector_updates`. External services (such as [[service|basket-api]], [[service|order-api]], or [[service|rating-api]]) must never connect to `catalogdb` directly. All cross-context reads flow through [[service|catalog-api]] HTTP and gRPC contracts or Kafka events.
+**Database-per-Service Isolation:** Only [[service|catalog-api]] can mutate catalog domain tables. [[service|catalog-ingestion]] has only read access on catalog state and acknowledgments on `pending_vector_updates`. External services (such as [[service|basket-api]], [[service|order-api]], or [[service|rating-api]]) must never connect to `catalogdb` directly. All cross-context reads flow through [[service|catalog-api]] HTTP and gRPC contracts or Kafka events.
 :::
 
 ## Operational and Resilience Notes

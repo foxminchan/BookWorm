@@ -36,7 +36,7 @@ Finance coordinates these steps, and it does not own the purchase record. It mus
 
 When checkout completes, Finance starts a durable coordination workflow tied to the Order's unique identifier:
 
-- **Stored coordination context:** Finance stores only the details needed for follow-up work: basket reference, recipient details, order total, placement timestamp, workflow stage, and timeout retry count.
+- **Stored coordination context:** Finance stores only the details needed for follow-up work. These fields include basket reference, recipient details, order total, placement timestamp, workflow stage, and timeout retry count.
 - **Stage progression:** Explicit orchestration handlers track basket cleanup outcomes, Order status updates, and scheduled timeout checks across five stages: **Placed**, **BasketDeletionFailed**, **Completed**, **Cancelled**, and **Failed**.
 - **Clear completion rules:** Basket removal is an intermediate step, not the end of the workflow. After basket cleanup succeeds, Finance waits until Ordering reports that the Order completed or cancelled. If basket cleanup fails or retries run out, Finance closes its coordination workflow and does not change the Order's status in Ordering.
 

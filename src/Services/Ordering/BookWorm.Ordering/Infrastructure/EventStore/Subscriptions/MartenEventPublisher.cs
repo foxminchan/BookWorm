@@ -40,16 +40,11 @@ internal sealed class MartenEventPublisher(
                         var eventDispatcher =
                             scope.ServiceProvider.GetRequiredService<IEventDispatcher>();
 
-                        var dbContext =
-                            scope.ServiceProvider.GetRequiredService<OrderingDbContext>();
-
                         if (@event.Data is DomainEvent domainEvent)
                         {
                             var userId = ExtractUserIdFromEventMetadata(@event.Headers);
 
                             await eventDispatcher.DispatchAsync(domainEvent, userId, ct);
-
-                            await dbContext.SaveChangesAsync(ct);
                         }
                     },
                     new()
@@ -69,20 +64,22 @@ internal sealed class MartenEventPublisher(
 
             return NullChangeListener.Instance;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception exc)
         {
             logger.LogError(
                 exc,
-                "Error while processing Marten Subscription: {ExceptionMessage}",
+                "Error while processing Marten Subscription at sequence {LastProcessed}: {ExceptionMessage}",
+                lastProcessed,
                 exc.Message
             );
 
             await controller.ReportCriticalFailureAsync(exc, lastProcessed);
 
-            throw new InvalidOperationException(
-                $"Failed to process events in Marten subscription at sequence {lastProcessed}. See inner exception for details.",
-                exc
-            );
+            return NullChangeListener.Instance;
         }
     }
 

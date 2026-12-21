@@ -49,7 +49,7 @@ However, a cache introduces a secondary copy of data that can briefly lag behind
 
 ### Alternatives considered
 
-- **No cache:** This is simplest to operate and always up to date, but leaves avoidable database pressure and higher latency on frequent book and dashboard reads.
+- **No cache:** This is simplest to operate and always up to date. However, it leaves avoidable database pressure and higher latency on frequent book and dashboard reads.
 - **Cache everything aggressively:** This maximizes database offload, but greatly increases the risk and business impact of stale prices, outdated metadata, and complex invalidation bugs.
 - **Shared distributed cache only (no local memory layer):** This reduces cache layers. However, every cache hit requires a network round trip instead of a read from instance memory.
 

@@ -94,7 +94,7 @@
     "@workspace/utils": "workspace:*",
     "@workspace/validations": "workspace:*",
     "date-fns": "^4.4.0",
-    "msw": "^3.0.12",
+    "msw": "^3.0.13",
     "valibot": "^1.6.0"
   },
   "devDependencies": {

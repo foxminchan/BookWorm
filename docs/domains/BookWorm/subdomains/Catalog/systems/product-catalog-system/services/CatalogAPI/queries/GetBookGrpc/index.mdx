@@ -61,7 +61,7 @@ An invalid `book_id` returns gRPC `Unknown` (`2`) instead of `InvalidArgument` (
 | Status or Code       | Condition                                         | Client Recovery Action                                 |
 | :------------------- | :------------------------------------------------ | :----------------------------------------------------- |
 | `NotFound` (`5`)     | No active book exists with the supplied `book_id` | Treat the book as unavailable. Do not retry unchanged. |
-| `Unknown` (`2`)      | `book_id` is not a valid UUID                     | Validate UUID format before the call.                  |
+| `Unknown` (`2`)      | `book_id` is not a valid UUID                     | Check UUID format before the call.                     |
 | `Unavailable` (`14`) | Catalog API is unreachable                        | Retry within the budgeted resilience policy.           |
 
 ## Related Documentation

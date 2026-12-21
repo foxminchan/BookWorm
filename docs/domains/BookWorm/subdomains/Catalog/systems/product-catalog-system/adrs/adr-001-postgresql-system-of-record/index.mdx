@@ -28,9 +28,9 @@ badges:
 
 ## 1. Context and Problem
 
-Catalog data is interconnected: [[entity|book]]s link to [[entity|author]]s, [[entity|category]]s, and [[entity|publisher]]s, with many-to-many links between books and authors. These records must stay consistent whenever [[service|catalog-api]] creates, updates, filters, sorts, or pages products. Price and availability also require a single trusted value for downstream checkout checks.
+Catalog entities link tightly: [[entity|book]]s link to [[entity|author]]s, [[entity|category]]s, and [[entity|publisher]]s, with many-to-many links between books and authors. These records must stay consistent whenever [[service|catalog-api]] creates, updates, filters, sorts, or pages products. Price and availability also require a single trusted value for downstream checkout checks.
 
-At the same time, Catalog uses a read cache to speed up popular queries and a search index to match books by meaning and keywords. Both are derived helpers that can lag behind edits or become temporarily unavailable. Neither can become a second source of product truth. Book cover images and customer reviews belong to separate capabilities, so Catalog also needs an explicit boundary around what data it owns.
+At the same time, Catalog uses a read cache to speed up popular queries and a search index to match books by meaning and keywords. Both serve as derived helpers that can lag behind edits or become temporarily unavailable. Neither can become a second source of product truth. Book cover images and customer reviews belong to separate capabilities, so Catalog also needs an explicit boundary around what data it owns.
 
 ## 2. Business Value
 
@@ -44,8 +44,8 @@ At the same time, Catalog uses a read cache to speed up popular queries and a se
 
 [[container|catalog-database]] serves as the single authoritative store for Catalog-owned books, authors, categories, publishers, and their relationships.
 
-- **Controlled access:** [[service|catalog-api]] validates and applies all product updates. Other domains consume published service interfaces instead of direct database tables. [[service|catalog-ingestion]] reads catalog data and manages the search-index work queue, but never creates or changes canonical product records.
-- **Automatic relationship protection:** Database rules keep relationships coherent. Category or publisher deletion keeps affected books and clears that link. Book deletion removes its author links. You cannot delete an author while it stays linked to books.
+- **Controlled access:** [[service|catalog-api]] checks and applies all product updates. Other domains consume published service interfaces instead of direct database tables. [[service|catalog-ingestion]] reads catalog data and manages the search-index work queue, but never creates or changes canonical product records.
+- **Automatic relationship protection:** Database rules keep relationships coherent. Category or publisher deletion keeps affected books and clears that link. Book deletion removes its author links. You cannot remove an author while it stays linked to books.
 - **Guaranteed handoff to search:** Whenever catalog data changes, database triggers save a pending search-update marker in the same transaction. This lets [[service|catalog-ingestion]] refresh [[container|catalog-vector]] in the background without slow product saves. See [[adr|adr-003-database-queue-for-vector-indexing]].
 - **Derived helpers only:** [[container|catalog-cache]] and [[container|catalog-vector]] are non-authoritative copies that [[service|catalog-api]] or [[service|catalog-ingestion]] can rebuild from source data at any time. Search queries use the vector index only to find candidate books, then load current details from the authoritative database. This makes sure purchase-time price and availability lookups never rely on cached or search-index copies.
 - **Scoped authority:** Book cover images live in [[container|catalog-blob]], linked by reference. The Reviews domain owns individual customer reviews. Catalog keeps only a summary rating updated through integration messages.

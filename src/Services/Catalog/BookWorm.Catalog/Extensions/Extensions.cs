@@ -101,7 +101,10 @@ internal static class Extensions
             // Configure EventBus
             builder.AddEventBus<CatalogApiMarker>(opts =>
             {
-                opts.UsePostgresOutbox(builder.Configuration, Components.Database.Catalog);
+                opts.UseEntityFrameworkCoreOutbox(
+                    builder.Configuration,
+                    Components.Database.Catalog
+                );
 
                 // Preserve per-book / per-feedback ordering on Kafka so concurrent
                 // rating updates for the same book land on a single partition.

@@ -56,7 +56,7 @@ Whenever a client or storefront requests book details, [[service|catalog-api]] c
 
 - **Non-atomic updates and orphan risk:** The product database and object storage do not share a single all-or-nothing transaction. If an image upload succeeds before a book update fails, an unreferenced file can remain in object storage. Operational reconciliation must clean up orphaned files or repair broken links.
 - **On-demand link resolution:** Every book read generates a fresh access link. Client applications must handle time-limited links and get current book data instead of long-term link caches.
-- **Operational recovery rules:** An expired image link does not mean the cover image is missing. A fresh book read resolves a fresh link. When teams move or restore records, they must keep the asset reference and restore the image under the exact same name in the configured storage location. If an image cannot be recovered, replace or delete it through [[service|catalog-api]] instead of hand-edits to database records.
+- **Operational recovery rules:** An expired image link does not mean the cover image is missing. A fresh book read resolves a fresh link. When teams move or restore records, they must keep the asset reference. They must also restore the image under the exact same name in the configured storage location. If an image cannot be recovered, replace or delete it through [[service|catalog-api]] instead of hand-edits to database records.
 - **Storage-target coupling:** Because the asset reference encodes the storage account and container, moves between targets require coordinated updates across object storage and catalog references.
 
 ## 5. Technical Reference

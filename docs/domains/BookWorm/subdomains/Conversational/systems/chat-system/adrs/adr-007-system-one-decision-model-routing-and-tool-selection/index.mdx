@@ -87,5 +87,5 @@ For the book and Q&A specialists, a pre-turn filter reviews the recent conversat
 
 - **Registration:** Applied to [[agent|book-agent]] and [[agent|qa-agent]] chat-client pipelines.
 - **Filter behavior:** Evaluates candidate tool definitions in a single batched `GetDecisionAsync` request against the recent conversation window (default `6` messages) and keeps tools at or above `0.5` probability.
-- **Safety and bypass rules:** Always preserves required and always-included tools. Skips evaluation when tools are empty or tool mode is disabled. Fails open (keeps all tools) if the decision call throws or returns no selection. Missing per-tool answers keep that tool. If the model scores all candidate tools below `0.5`, only required and always-included tools remain.
+- **Safety and bypass rules:** Always preserves required and always-included tools. Skips evaluation when tools are empty or tool mode stays off. Fails open (keeps all tools) if the decision call throws or returns no selection. Missing per-tool answers keep that tool. If the model scores all candidate tools below `0.5`, only required and always-included tools remain.
 - **Operational and test duties:** Requires a `Microsoft-Decision-1` deployment in Foundry. Covered by route and workflow registration tests.

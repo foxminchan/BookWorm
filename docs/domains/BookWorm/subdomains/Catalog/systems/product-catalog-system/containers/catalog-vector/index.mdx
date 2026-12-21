@@ -62,7 +62,7 @@ Catalog Vector (`vectordb`) is the non-authoritative Qdrant search index owned b
 <Accordion title="Host environments, environment parity, and lag triage">
 
 - **Local and Cloud:** Local development runs a persistent Qdrant container managed by Aspire. Cloud environments connect to an external Qdrant Cloud cluster through environment connection strings.
-- **Triage stale search results:** Inspect three signals together: pending row count and oldest `updated_at` in `catalogdb.pending_vector_updates`, scheduled job history in [[container|scheduler-database]], and Qdrant and Microsoft Foundry traces in OpenTelemetry.
+- **Triage stale search results:** Inspect three signals together. Check the pending row count and oldest `updated_at` in `catalogdb.pending_vector_updates`, scheduled job history in [[container|scheduler-database]], and Qdrant and Microsoft Foundry traces in OpenTelemetry.
 
 </Accordion>
 </AccordionGroup>

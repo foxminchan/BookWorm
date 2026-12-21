@@ -54,7 +54,7 @@ Browse and filtered list requests that do not include a search term bypass the s
 
 - **Database-only text search:** This is simpler to operate and immediately consistent with edits. However, it struggles with semantic intent when queries lack exact description words.
 - **Semantic vector-only search:** This is strong at conceptual matches, but weaker on exact title and author lookups. Hybrid search combines semantic recall with exact-term precision.
-- **Store the full book record in the search engine:** This removes the second database lookup. However, it duplicates canonical state and makes stale prices or partial updates hard to isolate from authoritative data.
+- **Store the full book record in the search engine:** This avoids the second database lookup. However, it duplicates canonical state and makes stale prices or partial updates hard to isolate from authoritative data.
 
 ### Trade-offs and operational considerations
 

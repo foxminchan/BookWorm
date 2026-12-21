@@ -45,16 +45,16 @@ Catalog can receive a newly created feedback notice for a book it cannot find. I
 
 When Catalog rejects a newly created feedback notice because the referenced book does not exist, a targeted compensation flow cleans up the invalid record:
 
-1. **Catalog notifies Rating of the absent book:** Catalog cannot apply the rating update, so it sends a specific failure notice that identifies the rejected feedback entry.
+1. **Catalog notifies Rating of the absent book:** Catalog cannot apply the rating update. It sends a specific failure notice that identifies the rejected feedback entry.
 2. **Reviews deletes only that record:** The Rating service looks up the specific feedback record with the identifier in the notice and deletes it.
-3. **Repeated notices are harmless:** If the service already deleted that feedback entry, it finishes without changes to any other feedback for the same book or reviewer. It also avoids endless retries.
+3. **Repeated notices are harmless:** If the service already deleted that feedback entry, it finishes safely. It leaves other feedback for the same book or reviewer unchanged. It also avoids endless retries.
 4. **Scoped to absent books:** This cleanup runs only for absent-book rejections on newly created feedback, not for temporary outages, network glitches, or other errors.
 
 ## 4. Trade-offs and Lessons Learned
 
 - **Temporary inconsistency window:** A feedback record that references an absent book can exist briefly in Reviews. It remains until Catalog processes the creation notice and sends back the rejection notice.
 - **Operational distinction required:** Support and operations teams must distinguish automated absent-book compensation from customer or administrator deletions when they audit feedback history.
-- **Correlation is essential for diagnostics:** Investigation of a disappeared review requires trace correlation across the original creation notice, Catalog's rejection notice, and the targeted feedback identifier.
+- **Correlation is essential for diagnostics:** Investigating a disappeared review requires trace correlation across three items. Correlate the creation notice, Catalog's rejection notice, and the targeted feedback identifier.
 - **Narrow scope prevents data loss:** Compensation runs only for absent-book rejections. Transient consumer or infrastructure failures never cause the service to delete valid customer feedback.
 
 ### Alternatives Considered
@@ -69,6 +69,6 @@ When Catalog rejects a newly created feedback notice because the referenced book
 - **Compensation event and channel:** Catalog publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] on `bookworm.{env}.catalog.book-update-rating-failed` when the referenced book is absent.
 - **Consumer behavior in `rating-api`:**
   - Extracts `feedbackId` from `BookUpdatedRatingFailedIntegrationEvent` and deletes only that `Feedback` record.
-  - **Idempotency:** If the record for `feedbackId` is already absent, the handler completes as an idempotent no-op. It does not modify other records for the same book or reviewer or trigger endless retries.
+  - **Idempotency:** If the record for `feedbackId` is already absent, the handler completes as an idempotent no-op. It does not change other records for the same book or reviewer or trigger endless retries.
   - **Scope guard:** Strictly limited to absent-book rejection of a created-feedback event. Other delivery, validation, or transient Catalog failures use separate error paths.
 - **Diagnostic correlation:** Correlate `FeedbackCreatedIntegrationEvent`, `BookUpdatedRatingFailedIntegrationEvent`, and `feedbackId` across logs and traces.

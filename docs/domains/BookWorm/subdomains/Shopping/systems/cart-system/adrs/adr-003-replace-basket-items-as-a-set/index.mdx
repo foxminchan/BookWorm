@@ -40,7 +40,7 @@ When customers edit their [[entity|basket]] on the storefront, they expect the s
 
 Every basket update replaces the entire item list in the customer's [[entity|basket]] with the full collection sent by the storefront. When a customer adds a [[entity|book]], changes a quantity, or removes an item, the storefront sends the complete desired list instead of a partial edit.
 
-Before saving, the system checks three conditions: the submitted basket is not empty, every item references a valid book, and every quantity is more than zero. Callers express item removal when they omit the item from the submitted list instead of a zero quantity. A new basket also requires at least one valid item. The system rejects tries to update a missing basket or submit invalid details.
+Before saving, the system checks three conditions. The submitted basket must not be empty, every item must reference a valid book, and every quantity must exceed zero. Callers express item removal when they omit the item from the submitted list instead of a zero quantity. A new basket also requires at least one valid item. The system rejects tries to update a missing basket or submit invalid details.
 
 ## 4. Trade-offs & Lessons Learned
 

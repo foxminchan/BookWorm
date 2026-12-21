@@ -39,8 +39,10 @@ internal static class Extensions
             ]);
 
             builder.AddEventBus<IFinanceApiMarker>(opts =>
-                opts.MessagePartitioning.ByPropertyNamed("OrderId")
-            );
+            {
+                opts.Durability.Mode = DurabilityMode.Serverless;
+                opts.MessagePartitioning.ByPropertyNamed("OrderId");
+            });
 
             builder.Configure<OrderStateMachineSettings>(
                 OrderStateMachineSettings.ConfigurationSection

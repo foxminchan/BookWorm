@@ -44,13 +44,13 @@ To support real online payments safely, BookWorm needs a payment gateway solutio
 
 ### Payment Flow
 
-1. **Server-verified checkout creation:** An authenticated customer requests payment for an order they own. BookWorm creates a payment session with Stripe from the locked purchase snapshot and a validated currency. It never trusts prices or totals sent from the customer's browser.
+1. **Server-verified checkout creation:** An authenticated customer requests payment for an order they own. BookWorm creates a payment session with Stripe from the locked purchase snapshot and a valid currency. It never trusts prices or totals sent from the customer's browser.
 2. **Duplicate protection:** BookWorm ties each payment session and payment record to an opaque order identifier and a saved payment-attempt identifier. Retries reuse the same protection key. The system blocks concurrent payment tries on the same order and resolves unclear outcomes before it starts a new try.
 3. **Hosted card entry:** BookWorm redirects the customer to Stripe's hosted checkout page. Card entry and customer authentication happen on Stripe's infrastructure. BookWorm never collects, stores, forwards, or logs card numbers or security codes.
 4. **Verified payment notifications:** Stripe sends payment outcome notifications back to BookWorm over encrypted channels. BookWorm cryptographically checks every notification before it trusts it, rejects unverified messages, and never disables signature validation even if config is missing.
 5. **Reliable, duplicate-safe recording:** BookWorm saves verified payment events durably before it acknowledges receipt. It deduplicates them so repeated or out-of-order notifications never corrupt payment state. It also reconciles directly with Stripe if state is unclear.
 6. **Strict confirmation before paid status:** A redirect back to a "payment success" web page is never proof of payment. BookWorm checks the expected order, payment attempt, amount, currency, live or test mode, and a settled paid status before it records payment success. It handles delayed payment methods asynchronously if enabled.
-7. **Separation of payment, order, and cleanup states:** Payment state stays separate from the order's business status and Finance's cleanup workflow. A successful payment does not automatically fulfill the order, and a failed basket cleanup must never erase a paid order. A late payment after cancellation requires reconciliation and an explicit refund or recovery decision.
+7. **Separation of payment, order, and cleanup states:** Payment state stays separate from the order's business status and Finance's cleanup workflow. A successful payment does not automatically fulfill the order, and a failed basket cleanup must never remove a paid order. A late payment after cancellation requires reconciliation and an explicit refund or recovery decision.
 
 ### Merchant Security & Compliance Responsibilities
 
@@ -88,7 +88,7 @@ Before the team accepts this proposal or enables live payments, they must:
 
 - **Target gateway and compliance profile:** Stripe-hosted Checkout targeting PCI DSS **SAQ A** eligibility over HTTPS with TLS 1.2 or newer.
 - **Checkout and correlation rules:**
-  - Server-side integration creates a Stripe Checkout Session from the saved purchase snapshot and a validated currency with Stripe currency units and rounding rules.
+  - Server-side integration creates a Stripe Checkout Session from the saved purchase snapshot and a valid currency with Stripe currency units and rounding rules.
   - Correlate each Checkout Session and `PaymentIntent` with an opaque Order ID and saved payment-attempt ID with idempotency keys on retries.
 - **Webhook verification and idempotency:**
   - Check `Stripe-Signature` against the unmodified raw request body with the endpoint's signing secret and official Stripe SDK timestamp tolerance. Reject invalid signatures. Never bypass verification when config is absent.

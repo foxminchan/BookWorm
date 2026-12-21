@@ -59,5 +59,11 @@
 		"@eventcatalog/fitness": "^0.1.8",
 		"@eventcatalog/linter": "^1.7.0",
 		"@types/semver": "^7.8.0"
+	},
+	"overrides": {
+		"css-what": "^8.1.0",
+		"katex": "^0.18.2",
+		"@tailwindcss/typography>postcss-selector-parser": "^6.1.5",
+		"semver": "^7.8.6"
 	}
 }

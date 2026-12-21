@@ -39,7 +39,7 @@ One combined entry point for both needs would tightly link customer chat to agen
 
 The chat system gives distinct entry points that depend on who calls and what they need:
 
-- **Interactive customer workflow:** Customer applications connect to the interactive workflow channel. Every request through this channel goes through request validation, coordinated handoffs to the right local specialists, and final response format rules before return of an answer.
+- **Interactive customer workflow:** Customer applications connect to the interactive workflow channel. Every request through this channel goes through request validation and coordinated handoffs to local specialists. It then follows final response format rules before returning an answer.
 - **Agent discovery:** A separate discovery directory lets agent-to-agent consumers see which available agents [[service|chat-api]] registers. Discovery of an agent in this directory only identifies it and grants no permission to call it.
 - **Direct agent-to-agent calls:** Individual agents expose direct agent-to-agent access only when they explicitly opt in. Direct calls require authorization and run only the targeted specialist agent. They do not trigger the full customer workflow's validation, route selection, specialist handoffs, or format rules.
 - **Selective participation:** Support for one communication style on a service does not mean every local or remote agent participates in every protocol.

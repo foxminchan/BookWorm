@@ -57,7 +57,7 @@ Two closely linked areas organize the Platform vocabulary:
 
 ## 4. Trade-offs and Lessons Learned
 
-- **Stateless delivery over a relational email outbox:** **Idempotency Guard** deduplication, in-memory **Email Template** render steps, transient retries, and the **Dead-Letter Queue** replace a relational database and sweep jobs. The trade-off is reliance on dead-letter tools to replay exhausted failures.
+- **Stateless delivery over a relational email outbox:** **Idempotency Guard** deduplication, in-memory **Email Template** render steps, and transient retries replace a relational database. Together with the **Dead-Letter Queue**, they also replace sweep jobs. The trade-off is reliance on dead-letter tools to replay exhausted failures.
 - **Coordination without data ownership:** Definition of **Vector Batch Job** strictly as a trigger for catalog ingestion preserves clean domain boundaries. Downstream systems remain responsible for checks and updates to their own data.
 
 ## 5. Technical Reference

@@ -10,12 +10,11 @@ public sealed class OrderSummaryViewProjectionTests
     private readonly OrderFaker _orderFaker = new();
 
     [Test]
-    public void GivenConstructor_WhenInstantiated_ThenShouldSetupIdentities()
+    public void GivenConstructor_WhenInstantiated_ThenShouldInitializeProjectionOptions()
     {
-        // No explicit assertions needed as the constructor behavior is validated
-        // through the Apply method tests. If identities weren't properly set up,
-        // the Apply methods wouldn't work correctly.
-        new OrderSummaryViewProjection().ShouldNotBeNull();
+        var projection = new OrderSummaryViewProjection();
+        projection.ShouldNotBeNull();
+        projection.Name.ShouldBe(nameof(OrderSummaryView));
     }
 
     [Test]

@@ -54,7 +54,7 @@ Note: Neither the Aspire Redis configuration nor the generated Azure Redis templ
 - **Not a record of accepted orders:** After checkout completes, [[service|order-api]] saves the immutable purchase in [[container|order-database]]. Post-checkout cleanup publishes [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]].
 
 :::warning
-**Shared Redis Key-Prefix and Flush Isolation:** Basket Database shares the `redis` cluster with [[container|catalog-cache]], [[container|order-cache]], [[container|rating-cache]], and Notification idempotency markers. Because `basket:{userId}` is **authoritative** for active pre-checkout carts, if operators flush the shared Redis instance, they permanently drop all active customer baskets, cached responses, and distributed locks. Only [[service|basket-api]] can read or write `basket:*` keys.
+**Shared Redis Key-Prefix and Flush Isolation:** Basket Database shares the `redis` cluster with [[container|catalog-cache]], [[container|order-cache]], [[container|rating-cache]], and Notification idempotency markers. Because `basket:{userId}` is **authoritative** for active pre-checkout carts, flushing the shared Redis instance permanently drops all active customer baskets. It also drops cached responses and distributed locks. Only [[service|basket-api]] can read or write `basket:*` keys.
 :::
 
 ## Operational & Resilience Notes

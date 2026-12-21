@@ -50,9 +50,16 @@
     "node": ">=26.0.0"
   },
   "overrides": {
+    "cross-spawn": "^7.1.2",
     "hono": "^4.13.16",
     "ip-address": "^10.7.4",
-    "postcss": "8.5.26"
+    "js-yaml": "^4.3.3",
+    "postcss": "8.5.26",
+    "@hey-api/shared>semver": "^7.8.6",
+    "@npmcli/package-json>glob": "^14.0.9",
+    "eslint>minimatch": "^11.0.19",
+    "@eslint/config-array>minimatch": "^11.0.19",
+    "node-gyp>tar": "^8.1.12"
   },
   "workspaces": [
     "apps/*",

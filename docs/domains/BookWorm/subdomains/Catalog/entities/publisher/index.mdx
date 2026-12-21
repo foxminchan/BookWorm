@@ -52,7 +52,7 @@ properties:
 
 - **Name required:** The domain model rejects a publisher with a null, empty, or whitespace-only name.
 - **Global uniqueness:** The database rejects duplicate publisher names.
-- **Non-cascading hard delete:** Publisher deletion permanently removes the publisher record and sets `publisherId` to null on linked [[entity|book]] records without book deletion.
+- **Non-cascading hard delete:** Publisher deletion permanently deletes the publisher record and sets `publisherId` to null on linked [[entity|book]] records without book deletion.
 - **Lifecycle events:** Creation, rename, and deletion actions publish internal domain events inside [[service|catalog-api]].
 
 :::note

@@ -54,7 +54,7 @@ For every item in the checkout, Ordering captures a permanent purchase snapshot 
 
 - **Resolve Order history from the current basket:** Rejected because baskets are mutable and routinely cleared or modified after checkout.
 - **Re-read Catalog prices on Order display:** Rejected because historical order totals would shift whenever catalog prices change.
-- **Store a complete copy of the Catalog book:** Rejected because a duplicate copy of all book metadata creates unnecessary ownership overlap, update sync work, and retention overhead.
+- **Store a complete copy of the Catalog book:** Rejected. A duplicate copy of all book metadata creates unnecessary ownership overlap, update sync work, and retention overhead.
 
 ### Operational Trade-offs & Risks
 

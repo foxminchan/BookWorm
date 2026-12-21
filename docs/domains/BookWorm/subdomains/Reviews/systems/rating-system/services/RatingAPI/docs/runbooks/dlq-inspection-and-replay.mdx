@@ -21,7 +21,7 @@ Check whether the target [[entity|feedback]] record still exists in [[container|
 </Step>
 <Step title="Replay transient failures">
 
-For transient Cosmos DB or cache invalidation failures on [[event|BookUpdatedRatingFailedIntegrationEvent]], publish the original Confluent Avro payload and native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`, `userid`) again to `bookworm.${ENV}.catalog.book-update-rating-failed`.
+For transient Cosmos DB or cache invalidation failures on [[event|BookUpdatedRatingFailedIntegrationEvent]], publish the original Confluent Avro payload and native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`) again to `bookworm.${ENV}.catalog.book-update-rating-failed`.
 
 </Step>
 </Steps>

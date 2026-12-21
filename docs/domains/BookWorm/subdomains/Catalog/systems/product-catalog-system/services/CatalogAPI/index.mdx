@@ -151,7 +151,7 @@ repository:
 
 ## Service Responsibility and Boundary
 
-Catalog API is the system of record in [[domain|catalog]] for [[entity|book]], [[entity|author]], [[entity|category]], and [[entity|publisher]] records. It also owns prices, cover image references, and derived rating summaries. Catalog API serves versioned HTTP endpoints for storefront and backoffice workflows, exposes internal gRPC read contracts to peer services, and runs hybrid keyword and semantic search. It delegates asynchronous vector index updates to [[service|catalog-ingestion]], while [[service|rating-api]] owns individual customer reviews.
+Catalog API is the system of record in [[domain|catalog]] for [[entity|book]], [[entity|author]], [[entity|category]], and [[entity|publisher]] records. It also owns prices, cover image references, and derived rating summaries. Catalog API serves versioned HTTP endpoints for storefront and backoffice workflows. It also exposes internal gRPC read contracts to peer services and runs hybrid keyword and semantic search. It delegates asynchronous vector index updates to [[service|catalog-ingestion]], while [[service|rating-api]] owns individual customer reviews.
 
 ## Service Profile
 

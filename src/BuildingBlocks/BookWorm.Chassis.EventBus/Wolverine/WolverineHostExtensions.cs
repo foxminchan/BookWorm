@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
-using BookWorm.Chassis.EventBus.Kafka;
+using Avro;
 using BookWorm.Chassis.EventBus.Reflection;
 using BookWorm.Constants.Aspire;
 using BookWorm.Contracts;
@@ -19,24 +19,28 @@ using Wolverine.EntityFrameworkCore;
 using Wolverine.ErrorHandling;
 using Wolverine.HealthChecks;
 using Wolverine.Kafka;
+using Wolverine.Persistence;
 using Wolverine.Postgresql;
+using Wolverine.Runtime.Serialization;
 using Wolverine.ServiceDefaults;
 
 namespace BookWorm.Chassis.EventBus.Wolverine;
 
 public static class WolverineHostExtensions
 {
+    public const string SchemaName = "wolverine";
+
     extension(IHostApplicationBuilder builder)
     {
         /// <summary>
-        ///     Registers WolverineFx with per-service Postgres durable outbox/inbox,
-        ///     Schema Registry-backed Avro Kafka transport, and BookWorm header propagation
-        ///     policies. When no broker connection string is configured the call is a
-        ///     no-op so services can start without a live Kafka cluster (FR-015).
+        ///     Registers WolverineFx with Kafka transport (Schema Registry-backed Avro),
+        ///     resilient error handling, BookWorm header propagation policies, OpenTelemetry,
+        ///     and readiness health checks. When no broker connection string is configured the
+        ///     call is a no-op so services can start without a live Kafka cluster (FR-015).
         /// </summary>
         /// <param name="configure">
         ///     Optional callback for additional <see cref="WolverineOptions" />
-        ///     customization (e.g. service-specific handler discovery or endpoint overrides).
+        ///     customization (e.g. durable outbox/inbox, handler discovery, or endpoint overrides).
         /// </param>
         public void UseEventFramework(Action<WolverineOptions>? configure = null)
         {
@@ -50,33 +54,10 @@ public static class WolverineHostExtensions
                 return;
             }
 
-            if (
-                !string.IsNullOrWhiteSpace(
-                    builder.Configuration.GetConnectionString(Components.SchemaRegistry)
-                )
-            )
-            {
-                builder.AddDekafSchemaRegistryClient(Components.SchemaRegistry);
-                services.AddSingleton<
-                    IAvroMessageDeserializer,
-                    AvroSchemaRegistryMessageDeserializer
-                >();
-            }
-
-            services.AddSingleton<UserIdEnvelopeMiddleware>();
+            builder.AddAvroSchemaRegistry();
 
             services.AddWolverine(ExtensionDiscovery.ManualOnly, opts =>
             {
-                // ── Durable outbox/inbox ──────────────────────────────────────────
-                opts.Policies.UseDurableOutboxOnAllSendingEndpoints();
-                opts.Policies.UseDurableInboxOnAllListeners();
-                opts.Durability.KeepAfterMessageHandling = TimeSpan.FromHours(1);
-                opts.Durability.DeadLetterQueueExpiration = TimeSpan.FromDays(7);
-
-                // Ensures the Wolverine schema (wolverine_incoming, wolverine_outgoing, etc.)
-                // is created on first boot without requiring a manual migration step (T040).
-                opts.Services.AddResourceSetupOnStartup();
-
                 // Log the start of every message execution at Debug level so OTel/structured
                 // logs capture message flow without flooding production logs (T045).
                 opts.Policies.LogMessageStarting(LogLevel.Debug);
@@ -86,9 +67,7 @@ public static class WolverineHostExtensions
 
                 // UserIdEnvelopeMiddleware stamps the HTTP user ID into envelope headers.
                 // Resolves from DI so the shared IHttpContextAccessor instance is used.
-                opts.Services.AddSingleton<IEnvelopeRule, UserIdEnvelopeMiddleware>(sp =>
-                    sp.GetRequiredService<UserIdEnvelopeMiddleware>()
-                );
+                opts.Services.AddSingleton<IEnvelopeRule, UserIdEnvelopeMiddleware>();
 
                 // ── Resilient error handling ──────────────────────────────────────
                 opts.ConfigureDefaultErrorHandling();
@@ -115,14 +94,15 @@ public static class WolverineHostExtensions
         }
     }
 
-    extension(WolverineOptions opts)
+    extension(PolicyExpression policy)
     {
-        private void ConfigureDefaultErrorHandling()
+        /// <summary>
+        ///     Applies the default BookWorm transient retry policy (50ms, 250ms, 1s cooldowns
+        ///     with full jitter) and moves exhausted messages to the error queue.
+        /// </summary>
+        public void ApplyDefaultTransientRetry()
         {
-            opts.OnException<TimeoutException>()
-                .Or<HttpRequestException>()
-                .Or<DbUpdateConcurrencyException>()
-                .Or<NpgsqlException>(ex => ex.IsTransient)
+            policy
                 .RetryWithCooldown(
                     TimeSpan.FromMilliseconds(50),
                     TimeSpan.FromMilliseconds(250),
@@ -130,13 +110,46 @@ public static class WolverineHostExtensions
                 )
                 .WithFullJitter()
                 .Then.MoveToErrorQueue();
+        }
+    }
 
-            opts.OnException<JsonException>().Or<FormatException>().MoveToErrorQueue();
+    extension(WolverineOptions opts)
+    {
+        /// <summary>
+        ///     Enables durable outbox/inbox policies, message retention, dead letter expiration,
+        ///     and startup resource setup for services backed by a durable message store.
+        /// </summary>
+        public void EnableDurableMessaging()
+        {
+            opts.Policies.UseDurableOutboxOnAllSendingEndpoints();
+            opts.Policies.UseDurableInboxOnAllListeners();
+            opts.Durability.KeepAfterMessageHandling = TimeSpan.FromHours(1);
+            opts.Durability.DeadLetterQueueExpiration = TimeSpan.FromDays(7);
+
+            // Ensures the Wolverine schema (wolverine_incoming, wolverine_outgoing, etc.)
+            // is created on first boot without requiring a manual migration step (T040).
+            opts.Services.AddResourceSetupOnStartup();
+        }
+
+        private void ConfigureDefaultErrorHandling()
+        {
+            opts.OnException<TimeoutException>()
+                .Or<HttpRequestException>()
+                .Or<DbUpdateConcurrencyException>()
+                .Or<NpgsqlException>(ex => ex.IsTransient)
+                .ApplyDefaultTransientRetry();
+
+            opts.OnException<JsonException>()
+                .Or<FormatException>()
+                .Or<AvroException>()
+                .Or<InvalidDataException>()
+                .Or<InvalidEnvelopeException>()
+                .MoveToErrorQueue();
         }
 
         /// <summary>
-        ///     Configures PostgreSQL durable outbox/inbox storage and EF Core transactional
-        ///     middleware when the specified connection string is present.
+        ///     Configures PostgreSQL durable outbox/inbox storage when the specified connection
+        ///     string is present.
         /// </summary>
         /// <param name="configuration">Application configuration containing connection strings.</param>
         /// <param name="connectionName">Name of the PostgreSQL connection string.</param>
@@ -149,8 +162,31 @@ public static class WolverineHostExtensions
                 return;
             }
 
-            opts.PersistMessagesWithPostgresqlUsingNamedConnection(connectionName, "wolverine");
-            opts.UseEntityFrameworkCoreTransactions();
+            opts.PersistMessagesWithPostgresqlUsingNamedConnection(connectionName, SchemaName);
+            opts.EnableDurableMessaging();
+        }
+
+        /// <summary>
+        ///     Configures PostgreSQL durable outbox/inbox storage and EF Core lightweight
+        ///     transactional middleware (compatible with <c>EnableRetryOnFailure</c>) when
+        ///     the specified connection string is present.
+        /// </summary>
+        /// <param name="configuration">Application configuration containing connection strings.</param>
+        /// <param name="connectionName">Name of the PostgreSQL connection string.</param>
+        public void UseEntityFrameworkCoreOutbox(
+            IConfiguration configuration,
+            string connectionName
+        )
+        {
+            var connectionString = configuration.GetConnectionString(connectionName);
+
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                return;
+            }
+
+            opts.UsePostgresOutbox(configuration, connectionName);
+            opts.UseEntityFrameworkCoreTransactions(TransactionMiddlewareMode.Lightweight);
         }
 
         private void UseKafkaWithSchemaRegistry(IHostEnvironment environment)
@@ -169,6 +205,8 @@ public static class WolverineHostExtensions
 
             opts.Policies.PropagateGroupIdToPartitionKey();
 
+            AvroPocoSchemaRegistryWolverineSerializer? sharedSerializer = null;
+
             opts.Policies.Add(
                 new LambdaEndpointPolicy<KafkaTopic>(
                     (topic, runtime) =>
@@ -181,7 +219,7 @@ public static class WolverineHostExtensions
                             return;
                         }
 
-                        topic.DefaultSerializer = new AvroPocoSchemaRegistryWolverineSerializer(
+                        sharedSerializer ??= new(
                             schemaRegistry,
                             new()
                             {
@@ -189,6 +227,8 @@ public static class WolverineHostExtensions
                                 AutoRegisterSchemas = environment.IsDevelopment(),
                             }
                         );
+
+                        topic.DefaultSerializer = sharedSerializer;
                     }
                 )
             );
@@ -236,13 +276,11 @@ public static class WolverineHostExtensions
                     )
                 )
                 {
-                    opts.PublishMessage(messageType).ToKafkaTopic(topic).TelemetryEnabled(true);
+                    opts.PublishMessage(messageType).ToKafkaTopic(topic);
                 }
             }
 
-            var scannedTypes = assemblies.ScanIntegrationTypes();
-
-            foreach (var messageType in scannedTypes.GetHandledIntegrationEventTypes().Distinct())
+            foreach (var messageType in assemblies.GetHandledIntegrationEventTypes())
             {
                 var topic = KafkaTopicRouter.CreateTopicName(
                     messageType,

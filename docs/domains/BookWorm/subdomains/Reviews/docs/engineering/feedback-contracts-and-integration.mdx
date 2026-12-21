@@ -65,7 +65,7 @@ _Feedback Persistence, Catalog Projection, and Summary Boundaries_
 - Check that compensation never publishes [[event|FeedbackDeletedIntegrationEvent]].
 - Check `BookId` cache-tag invalidation in [[container|rating-cache]] on create, delete, and compensation paths.
 - Keep `0`–`5` rating validation, PII log redaction, and `admin` and `read` authorization policies intact.
-- Run `mise run format`, `mise run build`, and `mise run test` to verify Rating unit tests and Pact contracts (`Rating-Catalog`, `Catalog-Rating`).
+- Run `mise run format`, `mise run build`, and `mise run test` to check Rating unit tests and Pact contracts (`Rating-Catalog`, `Catalog-Rating`).
 
 ## Related Resources
 

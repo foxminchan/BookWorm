@@ -46,7 +46,7 @@ BookWorm needs a practical way to send emails across environments. Developers mu
 - **Broad error handling without permanent failure classification:** Current retry and circuit-breaker rules treat errors broadly. They do not automatically move permanently undeliverable addresses into a separate terminal failure state.
 - **Connection lifecycle sits outside the send pipeline:** Connection, authentication, and disconnect occur outside the wrapped send step. As a result, timeouts and retries do not cover the entire connection lifecycle equally.
 - **Ambiguous failures can still cause duplicates:** A provider can accept a message right before a disconnect error or failed status update. In that case, a later retry can submit the email again. Provider acceptance remains a submission result, not a delivery receipt.
-- **Provider switches still require operational checks:** Order contracts stay unchanged on provider switches. However, teams must still verify endpoint details, authentication credentials, encryption settings, and provider capabilities.
+- **Provider switches still require operational reviews:** Order contracts stay unchanged on provider switches. However, teams must still verify endpoint details, authentication credentials, encryption settings, and provider capabilities.
 - **Alternatives rejected:**
   - _Call a provider's proprietary HTTP mail API:_ Rejected to avoid vendor-specific HTTP contract links. The active path uses standard mail transport instead of SendGrid's HTTP API.
   - _Hard-code a production provider into order handlers:_ Rejected because it links Finance workflows directly to provider configuration.
@@ -54,7 +54,7 @@ BookWorm needs a practical way to send emails across environments. Developers mu
 
 ## 5. Technical Reference
 
-- **Status and Context:** `accepted` (`2026-11-01`). Preserves the external-provider boundary from [[adr|adr-001-provider-boundary-and-ownership]], while it documents the active MailKit SMTP path and the absence of saved provider responses (the older record remains unchanged).
+- **Status and Context:** `accepted` (`2026-11-01`). Preserves the external-provider boundary from [[adr|adr-001-provider-boundary-and-ownership]] while documenting the active MailKit SMTP path. It also notes the absence of saved provider responses (the older record remains unchanged).
 - **Boundaries and Abstractions:**
   - [[system|notification-system]] owns render rules, email outbox state, and submission policy.
   - MailKit SMTP runs submission of the rendered MIME message.
@@ -63,4 +63,4 @@ BookWorm needs a practical way to send emails across environments. Developers mu
   - Wraps the SMTP send call with a circuit breaker, exponential retry backoff with jitter, and a **30-second** timeout.
   - Connection and optional authentication occur before the pipeline. Disconnect occurs afterward and can fail independently of the send call.
   - Notification logs and propagates failures instead of a false sent mark. It does not save provider responses or final delivery statuses.
-- **Operational Validation on Provider Change:** Check SMTP endpoint, authentication, TLS behavior, and delivery configuration even though Finance's message contracts stay unchanged.
+- **Operational Validation on Provider Change:** Verify SMTP endpoint, authentication, TLS behavior, and delivery configuration even though Finance's message contracts stay unchanged.

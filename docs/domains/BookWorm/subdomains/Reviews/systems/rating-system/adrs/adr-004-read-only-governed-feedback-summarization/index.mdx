@@ -54,7 +54,7 @@ Write access for an AI summary workflow could compromise data integrity. An untr
 - **Bounded staleness from cache:** Cached summaries stay valid for up to six hours for reviewed books, or one minute when no reviews exist. Because of this, a summary can temporarily trail newly added or deleted feedback.
 - **Read-time dependency chain:** On a cache miss, summary generation relies on the feedback store, Catalog context, prompt access, and AI model availability. If any dependency is unavailable, the summary request can fail even though regular review browse continues to work.
 - **Ongoing governance obligation:** Read-only access eliminates mutation risk, but it does not automatically eliminate privacy risk when the agent reads customer comments. PII redaction rules, tool allow-lists, and rate limits require continuous monitoring.
-- **Clear separation of authority:** Consumers must treat the returned narrative as an explanatory aid, while they trust deterministic application metrics for exact rating counts and averages.
+- **Clear separation of authority:** Consumers must treat the returned narrative as an explanatory aid. They must trust deterministic application metrics for exact rating counts and averages.
 
 ### Alternatives Considered
 

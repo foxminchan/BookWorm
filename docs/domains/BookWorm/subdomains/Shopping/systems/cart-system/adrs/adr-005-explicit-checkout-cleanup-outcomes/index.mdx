@@ -30,7 +30,7 @@ badges:
 
 ## 1. Context & Problem
 
-After checkout passes a customer's purchase intent to downstream order processing, the system must clear the submitted [[entity|basket]] so callers cannot reuse it by mistake. However, basket deletion can fail on its own after the order has started. If a system treats a failed cleanup as a success, it leaves a submitted cart active. If a team confuses a cleanup failure with a failed order, that causes business and customer-support errors.
+After checkout passes a customer's purchase intent to downstream order processing, the system must clear the submitted [[entity|basket]] so callers cannot reuse it by mistake. However, basket deletion can fail on its own after the order starts. If a system treats a failed cleanup as a success, it leaves a submitted cart active. If a team confuses a cleanup failure with a failed order, that causes business and customer-support errors.
 
 ## 2. Business Value
 

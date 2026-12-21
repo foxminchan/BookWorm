@@ -1,4 +1,5 @@
 using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.EventBus.Wolverine;
 using Wolverine.EntityFrameworkCore;
 
 namespace BookWorm.Catalog.Infrastructure;
@@ -27,7 +28,7 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        modelBuilder.MapWolverineEnvelopeStorage();
+        modelBuilder.MapWolverineEnvelopeStorage(WolverineHostExtensions.SchemaName);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(CatalogDbContext).Assembly);
     }
 }

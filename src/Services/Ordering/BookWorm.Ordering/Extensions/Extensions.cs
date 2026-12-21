@@ -50,7 +50,10 @@ internal static class Extensions
             // Add event bus configuration
             builder.AddEventBus<OrderingApiMarker>(opts =>
             {
-                opts.UsePostgresOutbox(builder.Configuration, Components.Database.Ordering);
+                opts.UseEntityFrameworkCoreOutbox(
+                    builder.Configuration,
+                    Components.Database.Ordering
+                );
 
                 // Preserve per-order saga ordering on Kafka by routing all events that
                 // expose an OrderId to the same partition.

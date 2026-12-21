@@ -6,7 +6,6 @@ using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate.Specifications;
 using BookWorm.Ordering.Features.Orders.GetSummary;
 using BookWorm.Ordering.Infrastructure.EventStore.Projections;
 using BookWorm.Ordering.UnitTests.Fakers;
-using JasperFx.Events;
 using Marten;
 using ZiggyCreatures.Caching.Fusion;
 using IQueryEventStore = Marten.Events.IQueryEventStore;
@@ -36,8 +35,10 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
     {
         // Arrange
         var handler = CreateHandler(CreateAdminPrincipal());
-        var expectedSummary = new OrderSummary((Guid)_orderId, Status.Completed, 125.50m);
-        var streamState = new StreamState { Id = (Guid)_orderId, Version = 2 };
+        var expectedSummary = new OrderSummary((Guid)_orderId, Status.Completed, 125.50m)
+        {
+            Version = 2,
+        };
 
         _eventsMock
             .Setup(e =>
@@ -51,9 +52,6 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
                 )
             )
             .ReturnsAsync(expectedSummary);
-        _eventsMock
-            .Setup(e => e.FetchStreamStateAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(streamState);
 
         // Act
         var result = await handler.Handle(new(_orderId), CancellationToken.None);
@@ -70,7 +68,7 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
     {
         // Arrange
         var handler = CreateHandler(CreateAdminPrincipal());
-        var expectedSummary = new OrderSummary((Guid)_orderId, Status.New, 125.50m);
+        var expectedSummary = new OrderSummary((Guid)_orderId, Status.New, 125.50m) { Version = 1 };
 
         _eventsMock
             .Setup(e =>
@@ -84,9 +82,6 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
                 )
             )
             .ReturnsAsync(expectedSummary);
-        _eventsMock
-            .Setup(e => e.FetchStreamStateAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((StreamState?)null);
 
         // Act
         var result = await handler.Handle(new(_orderId, 1), CancellationToken.None);
@@ -102,8 +97,7 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
         // Arrange
         var handler = CreateHandler(CreateAdminPrincipal());
         var at = DateTimeOffset.UtcNow.AddMinutes(-5);
-        var expectedSummary = new OrderSummary((Guid)_orderId, Status.New, 125.50m);
-        var streamState = new StreamState { Id = (Guid)_orderId, Version = 2 };
+        var expectedSummary = new OrderSummary((Guid)_orderId, Status.New, 125.50m) { Version = 1 };
 
         _eventsMock
             .Setup(e =>
@@ -117,16 +111,13 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
                 )
             )
             .ReturnsAsync(expectedSummary);
-        _eventsMock
-            .Setup(e => e.FetchStreamStateAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(streamState);
 
         // Act
         var result = await handler.Handle(new(_orderId, At: at), CancellationToken.None);
 
         // Assert
         result.Status.ShouldBe(Status.New);
-        result.Version.ShouldBe(2);
+        result.Version.ShouldBe(1);
     }
 
     [Test]
@@ -155,7 +146,7 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
     }
 
     [Test]
-    public async Task GivenNullStreamStateAndNoRequestedVersion_WhenGettingOrderSummary_ThenShouldReturnZeroVersion()
+    public async Task GivenUnsetVersion_WhenGettingOrderSummary_ThenShouldReturnZeroVersion()
     {
         // Arrange
         var handler = CreateHandler(CreateAdminPrincipal());
@@ -173,9 +164,6 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
                 )
             )
             .ReturnsAsync(expectedSummary);
-        _eventsMock
-            .Setup(e => e.FetchStreamStateAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((StreamState?)null);
 
         // Act
         var result = await handler.Handle(new(_orderId), CancellationToken.None);
@@ -191,8 +179,10 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
         var buyerId = Guid.CreateVersion7();
         var handler = CreateHandler(CreateBuyerPrincipal(buyerId));
         var order = new OrderFaker().Generate()[0];
-        var expectedSummary = new OrderSummary((Guid)_orderId, Status.Completed, order.TotalPrice);
-        var streamState = new StreamState { Id = (Guid)_orderId, Version = 2 };
+        var expectedSummary = new OrderSummary((Guid)_orderId, Status.Completed, order.TotalPrice)
+        {
+            Version = 2,
+        };
 
         _orderRepositoryMock
             .Setup(r => r.AnyAsync(It.IsAny<OrderFilterSpec>(), It.IsAny<CancellationToken>()))
@@ -209,9 +199,6 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
                 )
             )
             .ReturnsAsync(expectedSummary);
-        _eventsMock
-            .Setup(e => e.FetchStreamStateAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(streamState);
 
         // Act
         var result = await handler.Handle(new(_orderId), CancellationToken.None);
@@ -233,7 +220,7 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
     {
         // Arrange
         var handler = CreateHandler(CreateAdminPrincipal());
-        var expectedSummary = new OrderSummary((Guid)_orderId, Status.New, 125.50m);
+        var expectedSummary = new OrderSummary((Guid)_orderId, Status.New, 125.50m) { Version = 1 };
 
         _eventsMock
             .Setup(e =>
@@ -278,8 +265,7 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
     {
         // Arrange
         var handler = CreateHandler(CreateAdminPrincipal());
-        var expectedSummary = new OrderSummary((Guid)_orderId, status, 99.00m);
-        var streamState = new StreamState { Id = (Guid)_orderId, Version = 3 };
+        var expectedSummary = new OrderSummary((Guid)_orderId, status, 99.00m) { Version = 3 };
 
         _eventsMock
             .Setup(e =>
@@ -293,9 +279,6 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
                 )
             )
             .ReturnsAsync(expectedSummary);
-        _eventsMock
-            .Setup(e => e.FetchStreamStateAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(streamState);
 
         // Act
         var first = await handler.Handle(new(_orderId), CancellationToken.None);
@@ -323,8 +306,7 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
     {
         // Arrange
         var handler = CreateHandler(CreateAdminPrincipal());
-        var expectedSummary = new OrderSummary((Guid)_orderId, Status.New, 99.00m);
-        var streamState = new StreamState { Id = (Guid)_orderId, Version = 1 };
+        var expectedSummary = new OrderSummary((Guid)_orderId, Status.New, 99.00m) { Version = 1 };
 
         _eventsMock
             .Setup(e =>
@@ -338,9 +320,6 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
                 )
             )
             .ReturnsAsync(expectedSummary);
-        _eventsMock
-            .Setup(e => e.FetchStreamStateAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(streamState);
 
         // Act
         await handler.Handle(new(_orderId), CancellationToken.None);
@@ -367,8 +346,10 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
         // Arrange
         var handler = CreateHandler(CreateAdminPrincipal());
         var at = DateTimeOffset.UtcNow.AddMinutes(-5);
-        var expectedSummary = new OrderSummary((Guid)_orderId, Status.Completed, 99.00m);
-        var streamState = new StreamState { Id = (Guid)_orderId, Version = 2 };
+        var expectedSummary = new OrderSummary((Guid)_orderId, Status.Completed, 99.00m)
+        {
+            Version = 2,
+        };
 
         _eventsMock
             .Setup(e =>
@@ -382,9 +363,6 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
                 )
             )
             .ReturnsAsync(expectedSummary);
-        _eventsMock
-            .Setup(e => e.FetchStreamStateAsync((Guid)_orderId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(streamState);
 
         // Act
         await handler.Handle(new(_orderId, At: at), CancellationToken.None);

@@ -37,7 +37,7 @@ dictionary:
 
 ## 1. Context & Problem
 
-The Shopping subdomain captures what a customer intends to purchase before an order is placed. Teams include business analysts, product managers, solution architects, and developers. Without a shared vocabulary, they can confuse pre-order terms with accepted orders, catalog records, or inventory holds. These pre-order terms include "basket", "item", "customer", and "checkout".
+The Shopping subdomain captures what a customer intends to purchase before a customer places an order. Teams include business analysts, product managers, solution architects, and developers. Without a shared vocabulary, they can confuse pre-order terms with accepted orders, catalog records, or inventory holds. These pre-order terms include "basket", "item", "customer", and "checkout".
 
 This ubiquitous language defines the authoritative meanings and boundaries for Shopping concepts across BookWorm.
 
@@ -57,7 +57,7 @@ The Shopping vocabulary covers pre-purchase state, customer identity, and checko
 
 ## 4. Trade-offs & Lessons Learned
 
-- **Slim basket items:** Because **Basket Item** excludes catalog book details and locked order prices, shopping intent stays lightweight and avoids stale catalog data. Display requires live catalog enrichment, and order creation records explicit prices.
+- **Slim basket items:** Because **Basket Item** excludes catalog book details and locked order prices, shopping intent stays lightweight and avoids stale catalog data. Storefront views require live catalog enrichment, and order creation records explicit prices.
 - **Decoupled customer and buyer identities:** Separate **Customer Identifier** and Ordering buyer identity protect bounded-context autonomy. This requires explicit identity mapping when checkout starts.
 - **Checkout as workflow start:** **Checkout** and **Checked-out Event** mark the start of coordination rather than a synchronous completion guarantee. This lets downstream workflows run independently and handle failures or retries explicitly.
 

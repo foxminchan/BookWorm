@@ -17,7 +17,7 @@ Operational runbook for [[service|chat-api]] when [[service|presidio-api]] fails
 <Steps>
 <Step title="Verify Presidio sidecar health">
 
-Check Container App revision status and replica counts for the Presidio analyzer and anonymizer workloads in `<RESOURCE_GROUP>`:
+Verify Container App revision status and replica counts for the Presidio analyzer and anonymizer workloads in `<RESOURCE_GROUP>`:
 
 ```bash
 az containerapp revision list \
@@ -81,7 +81,7 @@ az containerapp logs show \
   --tail 30
 ```
 
-Confirm that new turns complete without `500` errors and that [[service|presidio-api]] logs show healthy `200` responses.
+Verify that new turns complete without `500` errors and that [[service|presidio-api]] logs show healthy `200` responses.
 
 </Step>
 </Steps>

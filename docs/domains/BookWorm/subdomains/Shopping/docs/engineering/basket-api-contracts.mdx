@@ -46,10 +46,10 @@ _Basket Persistence, Enrichment, and Checkout Cleanup Boundaries_
 <AccordionGroup>
 	<Accordion title="Why checkout cleanup failure does not fail the order">
 		After [[service|order-api]] commits an order, [[service|order-orchestration]] sends
-		[[command|PlaceOrderCommand]] asynchronously to clean up the customer's basket. If the basket
-		was already deleted or expired, [[service|basket-api]] publishes
-		[[event|BasketDeletedFailedIntegrationEvent]] so the saga can record the cleanup outcome and not
-		roll back an accepted order.
+		[[command|PlaceOrderCommand]] asynchronously to clean up the customer's basket. The basket might
+		no longer exist or might be expired. In that case, [[service|basket-api]] publishes
+		[[event|BasketDeletedFailedIntegrationEvent]] so the saga records the cleanup outcome without
+		rolling back an accepted order.
 	</Accordion>
 	<Accordion title="Exception and absent-key handling in cleanup">
 		If basket deletion returns `false` (key absent), that is a deterministic business outcome that

@@ -34,18 +34,18 @@ Each BookWorm bounded context owns its authoritative store, isolated behind serv
 
 ### Data Ownership per Service
 
-| Service                          | Primary store                                    | Cache or idempotency              | Messages                          | Other                                                               |
-| :------------------------------- | :----------------------------------------------- | :-------------------------------- | :-------------------------------- | :------------------------------------------------------------------ |
-| [[service\|catalog-api]]         | [[container\|catalog-database]]                  | [[container\|catalog-cache]]      | Kafka + PostgreSQL outbox/inbox   | [[container\|catalog-vector]], [[container\|catalog-blob]], Foundry |
-| [[service\|catalog-ingestion]]   | [[container\|catalog-database]] (read)           | —                                 | Kafka trigger + PostgreSQL outbox | [[container\|catalog-vector]] (write), Foundry, host storage        |
-| [[service\|basket-api]]          | [[container\|basket-database]]                   | [[container\|basket-database]]    | Kafka                             | No SQL database                                                     |
-| [[service\|order-api]]           | [[container\|order-database]] (EF Core + Marten) | [[container\|order-cache]]        | Kafka + PostgreSQL outbox/inbox   | —                                                                   |
-| [[service\|order-orchestration]] | [[container\|finance-taskhub]]                   | —                                 | Kafka                             | Host storage. No PostgreSQL                                         |
-| [[service\|rating-api]]          | [[container\|rating-database]]                   | [[container\|rating-cache]]       | Kafka + Cosmos DB persistence     | Foundry. No PostgreSQL                                              |
-| [[service\|chat-api]]            | [[container\|chat-session-blob]]                 | —                                 | —                                 | Foundry. No PostgreSQL, Redis, or Kafka                             |
-| [[service\|mcp-server]]          | — (stateless)                                    | —                                 | —                                 | —                                                                   |
-| [[service\|notification-api]]    | —                                                | Redis (FusionCache + idempotency) | Kafka                             | MailKit + Mjml.Net over SMTP. No PostgreSQL                         |
-| [[service\|scheduler-service]]   | [[container\|scheduler-database]]                | —                                 | Kafka + PostgreSQL outbox/inbox   | —                                                                   |
+| Service                          | Primary store                                    | Cache or idempotency              | Messages                               | Other                                                               |
+| :------------------------------- | :----------------------------------------------- | :-------------------------------- | :------------------------------------- | :------------------------------------------------------------------ |
+| [[service\|catalog-api]]         | [[container\|catalog-database]]                  | [[container\|catalog-cache]]      | Kafka + PostgreSQL outbox/inbox        | [[container\|catalog-vector]], [[container\|catalog-blob]], Foundry |
+| [[service\|catalog-ingestion]]   | [[container\|catalog-database]] (read)           | —                                 | Kafka trigger + Schema Registry (Avro) | [[container\|catalog-vector]] (write), Foundry, host storage        |
+| [[service\|basket-api]]          | [[container\|basket-database]]                   | [[container\|basket-database]]    | Kafka                                  | No SQL database                                                     |
+| [[service\|order-api]]           | [[container\|order-database]] (EF Core + Marten) | [[container\|order-cache]]        | Kafka + PostgreSQL outbox/inbox        | —                                                                   |
+| [[service\|order-orchestration]] | [[container\|finance-taskhub]]                   | —                                 | Kafka                                  | Host storage. No PostgreSQL                                         |
+| [[service\|rating-api]]          | [[container\|rating-database]]                   | [[container\|rating-cache]]       | Kafka + Cosmos DB persistence          | Foundry. No PostgreSQL                                              |
+| [[service\|chat-api]]            | [[container\|chat-session-blob]]                 | —                                 | —                                      | Foundry. No PostgreSQL, Redis, or Kafka                             |
+| [[service\|mcp-server]]          | — (stateless)                                    | —                                 | —                                      | —                                                                   |
+| [[service\|notification-api]]    | —                                                | Redis (FusionCache + idempotency) | Kafka                                  | MailKit + Mjml.Net over SMTP. No PostgreSQL                         |
+| [[service\|scheduler-service]]   | [[container\|scheduler-database]]                | —                                 | Kafka + PostgreSQL outbox/inbox        | —                                                                   |
 
 :::note
 **Durable Task Scheduler (Local and Azure):** Only [[service|order-orchestration]] uses Azure Durable Task Scheduler at runtime ([[service|chat-api]] and [[service|scheduler-service]] do not). Local development runs the persistent Aspire Durable Task Scheduler emulator with `finance-taskhub`. Azure deployments provision a `Consumption` SKU scheduler (`Dedicated` supported) authenticated with `DefaultAzure` Managed Identity. Read [[adr|adr-bw-025-durable-task-scheduler-managed-state]].
@@ -54,10 +54,10 @@ Each BookWorm bounded context owns its authoritative store, isolated behind serv
 ### Kafka Message Conventions
 
 - **Transport:** Wolverine with Kafka transport (`Dekaf.Aspire.Hosting`) and Confluent Avro format (`application/avro`) backed by Confluent Schema Registry (`TopicNameStrategy` -> `{topic}-value`, auto-registration enabled in `Development` only).
-- **Envelope headers:** Wolverine passes `message-type`, `traceparent`, `requestid`, `x-user-id`, and `userid` as native Kafka headers.
+- **Envelope headers:** Wolverine passes `message-type`, `traceparent`, `requestid`, and `x-user-id` as native Kafka headers.
 - **Default topic names:** `bookworm.{env}.{owner-service}.{topic-name}` (exception: `scheduler.process-vector-batch` has no prefix).
 - **Dead-letter queues:** One native dead-letter queue per service (`bookworm.{env}.{service}.dead-letter-queue`).
-- **Retry policy:** Cooldowns of `50ms`, `250ms`, and `1s` with full jitter before routes send to the native dead-letter queue.
+- **Retry policy:** Cooldowns of `50ms`, `250ms`, and `1s` with full jitter before routes send to the native dead-letter queue. Poison deserialization errors (`JsonException`, `FormatException`, `AvroException`, `InvalidDataException`, `InvalidEnvelopeException`) route directly to the dead-letter queue, and [[service|rating-api]] retries transient Cosmos DB failures (`OnTransientCosmosDbFailure`) on the same cooldown schedule.
 
 <AccordionGroup>
 	<Accordion title="Azure-Managed Store SKUs by Environment">

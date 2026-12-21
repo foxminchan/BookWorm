@@ -31,7 +31,7 @@ export ENV="<ENV>"
 <Steps>
 <Step title="Inspect native Kafka headers and raw keys">
 
-Read the dead-letter topic metadata and native envelope headers (`message-type`, `traceparent`, `requestid`, `x-user-id`, `userid`):
+Read the dead-letter topic metadata and native envelope headers (`message-type`, `traceparent`, `requestid`, `x-user-id`):
 
 ```bash
 kcat -C -b "${KAFKA_BOOTSTRAP}" \

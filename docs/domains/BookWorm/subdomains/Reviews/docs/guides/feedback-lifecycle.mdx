@@ -48,7 +48,7 @@ A `200 OK` response confirms review persistence in [[container|rating-database]]
 </Step>
 <Step title="Delete feedback (moderation)">
 
-Authorized administrators delete a review through `DELETE /api/v1/feedbacks/{id}` (absent IDs return `404 Not Found`). The delete operation removes the document from [[container|rating-database]] and publishes [[event|FeedbackDeletedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]] so Catalog decrements its projection asynchronously.
+Authorized administrators delete a review through `DELETE /api/v1/feedbacks/{id}` (absent IDs return `404 Not Found`). The delete operation deletes the document from [[container|rating-database]] and publishes [[event|FeedbackDeletedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]] so Catalog decrements its projection asynchronously.
 
 </Step>
 <Step title="Asynchronous projection and compensation">
@@ -70,7 +70,7 @@ Authorized administrators delete a review through `DELETE /api/v1/feedbacks/{id}
 
 **Rejected alternatives:**
 
-- **Synchronous gRPC lookup against Catalog before save of feedback:** A book can still be deleted between the lookup and projection. Also, synchronous checks link Reviews write availability to Catalog uptime.
+- **Synchronous gRPC lookup against Catalog before save of feedback:** A book can still be deleted between the lookup and projection. Also, synchronous lookups link Reviews write availability to Catalog uptime.
 - **Feedback storage in PostgreSQL inside [[container|catalog-database]]:** Breaks bounded-context isolation between Reviews and Catalog.
 
 </Accordion>

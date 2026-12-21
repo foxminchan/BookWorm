@@ -33,17 +33,17 @@ internal static class Extensions
             {
                 config
                     .AddAsyncDaemon(martenConfig.DaemonMode)
-                    .AddSubscriptionWithServices<MartenEventPublisher>(ServiceLifetime.Scoped);
+                    .AddSubscriptionWithServices<MartenEventPublisher>(ServiceLifetime.Singleton);
             }
 
             configureMarten?.Invoke(config);
 
-            // In a "Production" environment, we're turning off the
-            // automatic database migrations and dynamic code generation
+            // In a "Production" environment, we keep Auto codegen and CreateOrUpdate
+            // because BookWorm does not pre-generate CritterStack types at build time.
             services.CritterStackDefaults(x =>
             {
-                x.Production.GeneratedCodeMode = TypeLoadMode.Static;
-                x.Production.ResourceAutoCreate = AutoCreate.None;
+                x.Production.GeneratedCodeMode = TypeLoadMode.Auto;
+                x.Production.ResourceAutoCreate = AutoCreate.CreateOrUpdate;
             });
 
             services.AddExceptionHandler<EventStoreConcurrencyExceptionHandler>();

@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using BookWorm.Chassis.OpenTelemetry.ActivityScope;
-using BookWorm.Contracts;
 using BookWorm.Ordering.Infrastructure.EventStore.Diagnostic;
 
 namespace BookWorm.Ordering.Infrastructure.EventStore.Extensions;
@@ -28,25 +27,6 @@ internal static class DocumentSessionWithTelemetryExtensions
             );
         }
 
-        public Task Add<T>(
-            Guid id,
-            IIntegrationEvent @event,
-            IActivityScope activityScope,
-            CancellationToken ct = default
-        )
-            where T : class
-        {
-            return documentSession.WithTelemetry<IIntegrationEvent>(
-                activityScope,
-                async token =>
-                {
-                    documentSession.Events.StartStream<T>(id, @event);
-                    await documentSession.SaveChangesAsync(token);
-                },
-                ct
-            );
-        }
-
         public async Task GetAndUpdate<T>(
             Guid id,
             DomainEvent @event,
@@ -62,12 +42,12 @@ internal static class DocumentSessionWithTelemetryExtensions
                 {
                     if (expectedVersion.HasValue)
                     {
-                        var stream = await documentSession.Events.FetchForWriting<T>(
+                        await documentSession.Events.WriteToAggregate<T>(
                             id,
-                            expectedVersion.Value,
+                            checked((int)expectedVersion.Value),
+                            stream => stream.AppendOne(@event),
                             token
                         );
-                        stream.AppendOne(@event);
                     }
                     else
                     {
@@ -77,31 +57,6 @@ internal static class DocumentSessionWithTelemetryExtensions
                             token
                         );
                     }
-
-                    await documentSession.SaveChangesAsync(token);
-                },
-                cancellationToken
-            );
-        }
-
-        public async Task GetAndUpdate<T>(
-            Guid id,
-            IIntegrationEvent @event,
-            IActivityScope activityScope,
-            CancellationToken cancellationToken = default
-        )
-            where T : class
-        {
-            await documentSession.WithTelemetry<IIntegrationEvent>(
-                activityScope,
-                async token =>
-                {
-                    await documentSession.Events.WriteToAggregate<T>(
-                        id,
-                        stream => stream.AppendOne(@event),
-                        token
-                    );
-                    await documentSession.SaveChangesAsync(token);
                 },
                 cancellationToken
             );

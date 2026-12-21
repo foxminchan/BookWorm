@@ -5,6 +5,7 @@ using BookWorm.Chassis.Data.Exceptions;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 using BookWorm.Chassis.EventBus.Idempotency;
+using BookWorm.Chassis.EventBus.Wolverine;
 using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.Rating.Configurations;
@@ -117,7 +118,10 @@ internal static class Extensions
                 if (hasCosmos)
                 {
                     opts.UseCosmosDbPersistence(Components.Database.Rating);
+                    opts.EnableDurableMessaging();
                 }
+
+                opts.Policies.OnTransientCosmosDbFailure().ApplyDefaultTransientRetry();
 
                 // Preserve per-book / per-feedback ordering on Kafka so concurrent
                 // rating updates for the same book land on a single partition.

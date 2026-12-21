@@ -66,7 +66,7 @@ Catalog listing availability describes whether a title is in stock for discovery
 | **[[domain\|conversational]]** | Downstream (`Catalog` → `Conversational`) | Sync (with MCP Tools) | Read-only catalog search, book details, categories, and authors                                          |
 
 :::note
-**Eventual Consistency and Compensation:** [[domain|catalog]] never queries [[domain|reviews]] synchronously, so storefront discovery stays available even when [[domain|reviews]] is degraded. Rating summaries and semantic search vectors are rebuildable derived projections. If a rating event references a nonexistent or deleted book, [[service|catalog-api]] publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] so [[domain|reviews]] can compensate idempotently.
+**Eventual Consistency and Compensation:** [[domain|catalog]] never queries [[domain|reviews]] synchronously, so storefront discovery stays available even when [[domain|reviews]] degrades. Rating summaries and semantic search vectors are rebuildable derived projections. If a rating event references a nonexistent or deleted book, [[service|catalog-api]] publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] so [[domain|reviews]] can compensate idempotently.
 :::
 
 ## Ubiquitous Language Highlights

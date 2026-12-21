@@ -26,7 +26,6 @@ internal static class Extensions
             {
                 storeOptions.ConfigureOrders();
                 storeOptions.Projections.DaemonLockId = 44444;
-                storeOptions.DisableNpgsqlLogging = true;
 
                 // If we're running in development mode, let Marten just take care
                 // of all necessary schema building and patching behind the scenes

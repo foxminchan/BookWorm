@@ -22,7 +22,7 @@ This checklist defines the mandatory pre-merge verification steps for engineers 
 - **Keep support policy-only:** [[agent|qa-agent]] must answer strictly from static store-policy guidance and never claim live access to customer accounts, baskets, or orders.
 
 :::warning
-**Governance rules default to deny.** If you add a tool to an agent prompt or [[service|mcp-server]] without an update to the agent's governance allowlist, runtime governance silently blocks or rejects the tool call.
+**Governance rules default to deny.** If you add a tool to an agent prompt or [[service|mcp-server]] without an allowlist update, runtime governance silently blocks or rejects the tool call.
 :::
 
 ## Boundaries and Guarantees
@@ -39,7 +39,7 @@ This checklist defines the mandatory pre-merge verification steps for engineers 
 <Steps title="Pre-merge verification workflow">
 	<Step title="Audit workflow layer and boundary impact">
 		Check whether the change affects input validation, decision routes, specialist sub-workflows, or
-		response format. Confirm that you added no backend write clients or databases.
+		response format. Check that you added no backend write clients or databases.
 	</Step>
 	<Step title="Update governance allowlists and PII or auth middleware">
 		Add explicit allow rules in the agent governance policy for any new tools. Keep `qa-agent`
@@ -47,7 +47,7 @@ This checklist defines the mandatory pre-merge verification steps for engineers 
 		and `PerUserRateLimit` active.
 	</Step>
 	<Step title="Check MCP Tools and Rating A2A contracts">
-		Check that [[service|mcp-server]] tool signatures match specialist definitions. Confirm that
+		Check that [[service|mcp-server]] tool signatures match specialist definitions. Check that
 		[[service|rating-api]] A2A gRPC token exchange stays intact.
 	</Step>
 	<Step title="Run route, handoff, and session test cases">

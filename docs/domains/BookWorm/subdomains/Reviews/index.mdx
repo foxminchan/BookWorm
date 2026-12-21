@@ -56,7 +56,7 @@ Reviews references books by identifier only and never duplicates Catalog metadat
 | **[[system\|data-privacy]]**   | Upstream (`Data Privacy` → `Reviews`)     | Sync (HTTP)                | Fail-closed PII detection and anonymization before AI summary generation                                                   |
 
 :::note
-**Separate Availability and Compensation:** Storefront discovery in [[domain|catalog]] never calls Reviews synchronously, so catalog browse stays available during Reviews maintenance. Asynchronous events maintain eventual consistency between individual feedback writes and Catalog's rating summary. Explicit compensating deletion removes feedback that targets an invalid or deleted book.
+**Separate Availability and Compensation:** Storefront discovery in [[domain|catalog]] never calls Reviews synchronously, so catalog browse stays available during Reviews maintenance. Asynchronous events maintain eventual consistency between individual feedback writes and Catalog's rating summary. Explicit compensating deletion deletes feedback that targets an invalid or deleted book.
 :::
 
 ## Ubiquitous Language Highlights

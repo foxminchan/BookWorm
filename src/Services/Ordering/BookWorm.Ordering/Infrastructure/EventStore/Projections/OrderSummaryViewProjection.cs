@@ -1,4 +1,6 @@
-﻿namespace BookWorm.Ordering.Infrastructure.EventStore.Projections;
+﻿using Marten.Events.Aggregation;
+
+namespace BookWorm.Ordering.Infrastructure.EventStore.Projections;
 
 internal sealed class OrderSummaryView
 {
@@ -7,15 +9,16 @@ internal sealed class OrderSummaryView
 
     public Status Status { get; set; }
     public decimal TotalPrice { get; set; }
+    public long Version { get; set; }
 }
 
-internal sealed class OrderSummaryViewProjection : MultiStreamProjection<OrderSummaryView, Guid>
+internal sealed class OrderSummaryViewProjection : SingleStreamProjection<OrderSummaryView, Guid>
 {
     public OrderSummaryViewProjection()
     {
         Name = nameof(OrderSummaryView);
 
-        // Opt into 2nd level caching of up to 100
+        // Opt into 2nd level caching of up to 1000
         // most recently encountered aggregates as a
         // performance optimization
         Options.CacheLimitPerTenant = 1000;
@@ -25,12 +28,6 @@ internal sealed class OrderSummaryViewProjection : MultiStreamProjection<OrderSu
         // default can greatly improve throughput and especially
         // improve projection rebuild times
         Options.BatchSize = 5000;
-
-        // Tell the projection how to group the events
-        // by the aggregate id
-        Identity<OrderPlacedEvent>(e => (Guid)e.Order.Id);
-        Identity<OrderCancelledEvent>(e => (Guid)e.Order.Id);
-        Identity<OrderCompletedEvent>(e => (Guid)e.Order.Id);
     }
 
     public static OrderSummaryView Create(OrderPlacedEvent @event)

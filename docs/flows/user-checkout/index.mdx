@@ -446,10 +446,10 @@ An authenticated customer starts this flow in the Commerce storefront to convert
 	</Step>
 	<Step title="Enforce bounded timeout retries">
 		While orchestration stays active, each 30-minute timeout reissues [[command|PlaceOrderCommand]]
-		up to two times (three total tries). When the retry limit is reached,
-		[[service|order-orchestration]] cancels its own orchestration. If contact details exist,
-		[[service|order-orchestration]] publishes [[command|CancelOrderCommand]] to
-		[[service|notification-api]] and does not cancel the [[entity|order]] in [[service|order-api]].
+		up to two times (three total tries). When retries hit the limit, [[service|order-orchestration]]
+		cancels its own orchestration. If contact details exist, [[service|order-orchestration]]
+		publishes [[command|CancelOrderCommand]] to [[service|notification-api]] and does not cancel the
+		[[entity|order]] in [[service|order-api]].
 	</Step>
 </Steps>
 

@@ -34,7 +34,7 @@ This decision applies to protected operations. A service can expose public or an
 
 ## Alternatives considered
 
-- **Accept a token after partial validation.** If you omit issuer, audience, integrity, expiry, or required-claim checks, the API can accept invalid or untrustworthy credentials.
+- **Accept a token after partial validation.** If you omit issuer, audience, integrity, expiry, or required-claim validation, the API can accept invalid or untrustworthy credentials.
 - **Continue protected work when validation is unavailable.** A permissive fallback makes an infrastructure failure look like successful authentication and bypasses the API trust boundary.
 - **Require authentication on every endpoint.** This removes explicitly public operations without need. Each service contract continues to define its authentication requirements.
 
