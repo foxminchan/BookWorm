@@ -195,5 +195,6 @@
   </ItemGroup>
   <ItemGroup Label="Transitive Security Pins">
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(DotnetPackagesVersion)" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>
