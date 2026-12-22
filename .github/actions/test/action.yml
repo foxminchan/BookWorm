@@ -40,6 +40,9 @@ runs:
         cache-nuget: "true"
         restore: "true"
 
+    - name: Setup Aspire CLI
+      uses: $/.github/actions/setup-aspire-cli
+
     - name: Expose GitHub Actions Runtime
       uses: actions/github-script@v9.0.0
       with:
