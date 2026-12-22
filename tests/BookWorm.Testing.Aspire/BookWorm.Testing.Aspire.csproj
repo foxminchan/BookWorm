@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <IsTestProject>false</IsTestProject>
+    <SonarQubeTestProject>true</SonarQubeTestProject>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+    <IsTestingPlatformEnabled>false</IsTestingPlatformEnabled>
+    <EnableTUnitSourceGeneration>false</EnableTUnitSourceGeneration>
+    <IsPackable>false</IsPackable>
+    <ExcludeFromCodeCoverage>true</ExcludeFromCodeCoverage>
+    <NoWarn>$(NoWarn);ASPIREPOSTGRES001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup Label="Aspire Testing">
+    <PackageReference Include="Aspire.Hosting.Testing" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.Azure.PostgreSQL" />
+    <PackageReference Include="Aspire.Hosting.Azure.Redis" />
+    <PackageReference Include="CommunityToolkit.Aspire.Hosting.MailPit" />
+    <PackageReference Include="Dekaf.Aspire.Hosting" />
+    <PackageReference Include="Dekaf.Aspire.SchemaRegistry" />
+    <PackageReference Include="Dekaf.SchemaRegistry.Avro" />
+  </ItemGroup>
+  <ItemGroup Label="Testing">
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\BookWorm.Chassis.EventBus\BookWorm.Chassis.EventBus.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\BookWorm.Constants\BookWorm.Constants.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\BookWorm.Contracts\BookWorm.Contracts.csproj" />
+  </ItemGroup>
+</Project>

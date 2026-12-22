@@ -97,7 +97,7 @@ bun run build
 - TUnit shows the discovered, passed, failed, and skipped test counts. Use the failed test name and assertion output to locate the first failure.
 - If provider checks show a missing or outdated contract, rerun the consumer contract tests (`Category=PactConsumer`) to regenerate consumer contracts first.
 - CI publishes test and coverage reports as artifacts when the corresponding workflow produces them.
-- No backend `.IntegrationTests` projects currently exist. Do not treat the absence of that layer as a failed or skipped suite.
+- Run backend Aspire integration tests (Notification and Scheduler) with `dotnet test <integration-test-project>`. Docker must be running locally.
 
 <Admonition type="info" title="Container requirement">
 	Backend unit, architecture, and message contract suites do not require Docker. Browser end-to-end

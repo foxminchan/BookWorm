@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ExcludeFromCodeCoverage>true</ExcludeFromCodeCoverage>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\tests\BookWorm.Testing.Aspire\BookWorm.Testing.Aspire.csproj" />
+    <ProjectReference Include="..\BookWorm.Notification\BookWorm.Notification.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Bogus" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Bogus" />
+    <Using Include="Shouldly" />
+  </ItemGroup>
+</Project>

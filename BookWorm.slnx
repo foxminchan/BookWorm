@@ -57,6 +57,7 @@
   </Folder>
   <Folder Name="/src/Services/Notification/">
     <Project Path="src/Services/Notification/BookWorm.Notification.ContractTests/BookWorm.Notification.ContractTests.csproj" />
+    <Project Path="src/Services/Notification/BookWorm.Notification.IntegrationTests/BookWorm.Notification.IntegrationTests.csproj" />
     <Project Path="src/Services/Notification/BookWorm.Notification.UnitTests/BookWorm.Notification.UnitTests.csproj" />
     <Project Path="src/Services/Notification/BookWorm.Notification/BookWorm.Notification.csproj" />
   </Folder>
@@ -72,11 +73,13 @@
   </Folder>
   <Folder Name="/src/Services/Scheduler/">
     <Project Path="src/Services/Scheduler/BookWorm.Scheduler.ContractTests/BookWorm.Scheduler.ContractTests.csproj" />
+    <Project Path="src/Services/Scheduler/BookWorm.Scheduler.IntegrationTests/BookWorm.Scheduler.IntegrationTests.csproj" />
     <Project Path="src/Services/Scheduler/BookWorm.Scheduler.UnitTests/BookWorm.Scheduler.UnitTests.csproj" />
     <Project Path="src/Services/Scheduler/BookWorm.Scheduler/BookWorm.Scheduler.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/BookWorm.ArchTests/BookWorm.ArchTests.csproj" />
     <Project Path="tests/BookWorm.Testing/BookWorm.Testing.csproj" />
+    <Project Path="tests/BookWorm.Testing.Aspire/BookWorm.Testing.Aspire.csproj" />
   </Folder>
 </Solution>
