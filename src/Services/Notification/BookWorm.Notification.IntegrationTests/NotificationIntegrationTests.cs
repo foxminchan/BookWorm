@@ -7,8 +7,8 @@ namespace BookWorm.Notification.IntegrationTests;
 
 public sealed class NotificationIntegrationTests
 {
-    private static readonly TimeSpan DeliveryTimeout = TimeSpan.FromSeconds(30);
-    private static readonly Faker Faker = new();
+    private static readonly TimeSpan _deliveryTimeout = TimeSpan.FromSeconds(30);
+    private static readonly Faker _faker = new();
 
     [ClassDataSource<NotificationFixture>(Shared = SharedType.PerClass)]
     public required NotificationFixture Fixture { get; init; }
@@ -30,10 +30,10 @@ public sealed class NotificationIntegrationTests
         CancellationToken cancellationToken
     )
     {
-        var email = Faker.Internet.Email();
+        var email = _faker.Internet.Email();
         var command = new PlaceOrderCommand(
             basketId: Guid.CreateVersion7(),
-            fullName: Faker.Name.FullName(),
+            fullName: _faker.Name.FullName(),
             email: email,
             orderId: Guid.CreateVersion7(),
             totalMoney: 49.95m
@@ -66,7 +66,7 @@ public sealed class NotificationIntegrationTests
                 );
                 return delivered is not null;
             },
-            DeliveryTimeout,
+            _deliveryTimeout,
             failureMessage: $"Expected PlaceOrder email for '{email}' in MailPit.",
             cancellationToken: cancellationToken
         );
@@ -79,10 +79,10 @@ public sealed class NotificationIntegrationTests
         CancellationToken cancellationToken
     )
     {
-        var email = Faker.Internet.Email();
+        var email = _faker.Internet.Email();
         var command = new CompleteOrderCommand(
             orderId: Guid.CreateVersion7(),
-            fullName: Faker.Name.FullName(),
+            fullName: _faker.Name.FullName(),
             email: email,
             totalMoney: 29.50m
         );
@@ -114,7 +114,7 @@ public sealed class NotificationIntegrationTests
                 );
                 return delivered is not null;
             },
-            DeliveryTimeout,
+            _deliveryTimeout,
             failureMessage: $"Expected CompleteOrder email for '{email}' in MailPit.",
             cancellationToken: cancellationToken
         );
@@ -127,10 +127,10 @@ public sealed class NotificationIntegrationTests
         CancellationToken cancellationToken
     )
     {
-        var email = Faker.Internet.Email();
+        var email = _faker.Internet.Email();
         var command = new CancelOrderCommand(
             orderId: Guid.CreateVersion7(),
-            fullName: Faker.Name.FullName(),
+            fullName: _faker.Name.FullName(),
             email: email,
             totalMoney: 19.00m
         );
@@ -162,7 +162,7 @@ public sealed class NotificationIntegrationTests
                 );
                 return delivered is not null;
             },
-            DeliveryTimeout,
+            _deliveryTimeout,
             failureMessage: $"Expected CancelOrder email for '{email}' in MailPit.",
             cancellationToken: cancellationToken
         );
@@ -175,10 +175,10 @@ public sealed class NotificationIntegrationTests
         CancellationToken cancellationToken
     )
     {
-        var email = Faker.Internet.Email();
+        var email = _faker.Internet.Email();
         var orderId = Guid.CreateVersion7();
         var basketId = Guid.CreateVersion7();
-        var fullName = Faker.Name.FullName();
+        var fullName = _faker.Name.FullName();
 
         var first = new PlaceOrderCommand(basketId, fullName, email, orderId, 39.99m);
         var duplicate = new PlaceOrderCommand(basketId, fullName, email, orderId, 39.99m);
@@ -201,7 +201,7 @@ public sealed class NotificationIntegrationTests
 
         await AsyncPolling.WaitUntilAsync(
             async ct => (await mailpit.CountMessagesForRecipientAsync(email, ct)) == 1,
-            DeliveryTimeout,
+            _deliveryTimeout,
             failureMessage: $"Expected first PlaceOrder email for '{email}' in MailPit.",
             cancellationToken: cancellationToken
         );
