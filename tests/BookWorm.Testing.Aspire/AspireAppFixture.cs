@@ -19,6 +19,8 @@ public abstract class AspireAppFixture : IAsyncInitializer, IAsyncDisposable
     protected static readonly TimeSpan DefaultStartupTimeout = TimeSpan.FromMinutes(3);
 
     private DistributedApplication? _app;
+    private CancellationTokenSource? _logForwardingCts;
+    private readonly List<Task> _logForwardingTasks = [];
 
     protected DistributedApplication App =>
         _app
@@ -45,6 +47,7 @@ public abstract class AspireAppFixture : IAsyncInitializer, IAsyncDisposable
         ConfigureApplication(builder);
 
         _app = builder.Build();
+        _logForwardingCts = new CancellationTokenSource();
 
         using var cts = new CancellationTokenSource(DefaultStartupTimeout);
         await _app.StartAsync(cts.Token);
@@ -54,6 +57,18 @@ public abstract class AspireAppFixture : IAsyncInitializer, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        if (_logForwardingCts is not null)
+        {
+            await _logForwardingCts.CancelAsync();
+            try
+            {
+                await Task.WhenAll(_logForwardingTasks);
+            }
+            catch (OperationCanceledException) { }
+            _logForwardingCts.Dispose();
+            _logForwardingCts = null;
+        }
+
         if (_app is not null)
         {
             await _app.DisposeAsync();
@@ -61,6 +76,41 @@ public abstract class AspireAppFixture : IAsyncInitializer, IAsyncDisposable
         }
 
         GC.SuppressFinalize(this);
+    }
+
+    protected void ForwardResourceLogs(string resourceName)
+    {
+        if (_logForwardingCts is null)
+        {
+            return;
+        }
+
+        var token = _logForwardingCts.Token;
+        var loggerService = App.Services.GetRequiredService<ResourceLoggerService>();
+
+        _logForwardingTasks.Add(
+            Task.Run(
+                async () =>
+                {
+                    try
+                    {
+                        await foreach (
+                            var batch in loggerService
+                                .WatchAsync(resourceName)
+                                .WithCancellation(token)
+                        )
+                        {
+                            foreach (var line in batch)
+                            {
+                                Console.WriteLine($"[{resourceName}] {line.Content}");
+                            }
+                        }
+                    }
+                    catch (OperationCanceledException) { }
+                },
+                token
+            )
+        );
     }
 
     public HttpClient CreateHttpClient(string resourceName, string? endpointName = null)

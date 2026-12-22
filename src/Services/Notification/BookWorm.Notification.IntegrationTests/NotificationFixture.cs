@@ -8,7 +8,9 @@ public sealed class NotificationFixture : AspireAppFixture
 {
     public HttpClient CreateNotificationClient()
     {
-        return CreateHttpClient(Services.Notification, "http");
+        var client = CreateHttpClient(Services.Notification, "http");
+        client.Timeout = TimeSpan.FromSeconds(15);
+        return client;
     }
 
     public HttpClient CreateMailPitClient()
@@ -40,6 +42,8 @@ public sealed class NotificationFixture : AspireAppFixture
 
     protected override async Task WaitForResourcesAsync(CancellationToken cancellationToken)
     {
+        ForwardResourceLogs(Services.Notification);
+
         await WaitForResourceHealthyAsync(
             Services.Notification,
             DefaultStartupTimeout,

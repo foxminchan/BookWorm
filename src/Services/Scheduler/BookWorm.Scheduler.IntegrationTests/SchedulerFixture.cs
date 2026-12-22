@@ -33,6 +33,8 @@ public sealed class SchedulerFixture : AspireAppFixture
 
     protected override async Task WaitForResourcesAsync(CancellationToken cancellationToken)
     {
+        ForwardResourceLogs(Services.Scheduler);
+
         await WaitForResourceHealthyAsync(
             Services.Scheduler,
             DefaultStartupTimeout,
