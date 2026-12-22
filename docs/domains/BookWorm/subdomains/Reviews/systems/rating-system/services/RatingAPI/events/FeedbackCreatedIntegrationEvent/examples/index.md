@@ -38,7 +38,6 @@ After **Rating API** persists a new feedback record, it dispatches `FeedbackCrea
 
 ```csharp EventBus.cs
 using BookWorm.Chassis.EventBus.Dispatcher;
-using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Constants.Aspire;
 using BookWorm.Contracts;
 using Dekaf.SchemaRegistry.Avro.Poco;
@@ -80,11 +79,9 @@ await eventDispatcher.DispatchAsync(
     cancellationToken
 );
 
-// 2. Consuming in Catalog API with Wolverine + IIntegrationEventIdempotencyGuard
-internal sealed class FeedbackCreatedIntegrationEventHandler(
-    IBookRepository repository,
-    IIntegrationEventIdempotencyGuard? idempotencyGuard = null
-)
+// 2. Consuming in Catalog API with Wolverine eager inbox (IdempotencyStyle.Eager, 1h KeepAfterMessageHandling)
+// Note: AddRating is not naturally idempotent; duplicate envelopes after 1h or with a new Envelope.Id can skew ratings.
+internal sealed class FeedbackCreatedIntegrationEventHandler(IBookRepository repository)
 {
     [WolverineHandler]
     public async Task<BookUpdatedRatingFailedIntegrationEvent?> Handle(
@@ -92,24 +89,16 @@ internal sealed class FeedbackCreatedIntegrationEventHandler(
         CancellationToken cancellationToken
     )
     {
-        return await idempotencyGuard.ExecuteAsync(
-            @event.Id,
-            nameof(FeedbackCreatedIntegrationEventHandler),
-            async ct =>
-            {
-                var book = await repository.GetByIdAsync(@event.BookId, ct);
-                if (book is null)
-                {
-                    await repository.UnitOfWork.SaveEntitiesAsync(ct);
-                    return new BookUpdatedRatingFailedIntegrationEvent(@event.FeedbackId);
-                }
+        var book = await repository.GetByIdAsync(@event.BookId, cancellationToken);
+        if (book is null)
+        {
+            await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+            return new BookUpdatedRatingFailedIntegrationEvent(@event.FeedbackId);
+        }
 
-                book.AddRating(@event.Rating);
-                await repository.UnitOfWork.SaveEntitiesAsync(ct);
-                return null;
-            },
-            cancellationToken: cancellationToken
-        );
+        book.AddRating(@event.Rating);
+        await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+        return null;
     }
 }
 ```

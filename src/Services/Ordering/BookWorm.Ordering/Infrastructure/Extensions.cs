@@ -1,7 +1,6 @@
 using BookWorm.Chassis.Caching;
 using BookWorm.Chassis.Data.EF;
 using BookWorm.Chassis.Data.Repository;
-using BookWorm.Chassis.EventBus.Idempotency;
 
 namespace BookWorm.Ordering.Infrastructure;
 
@@ -41,7 +40,6 @@ internal static class Extensions
                 .WithAzureAuthentication();
 
             builder.AddCaching();
-            services.AddIntegrationEventIdempotency();
         }
     }
 

@@ -44,16 +44,8 @@ internal sealed class EventStoreConcurrencyExceptionHandler(
             exception.Message
         );
 
-        httpContext.Response.StatusCode = problemDetails.Status!.Value;
-        await httpContext.Response.WriteAsJsonAsync(
-            problemDetails,
-            EventStoreExceptionSerializationContext.Default.ProblemDetails,
-            cancellationToken: cancellationToken
-        );
+        await TypedResults.Problem(problemDetails).ExecuteAsync(httpContext);
 
         return true;
     }
 }
-
-[JsonSerializable(typeof(ProblemDetails))]
-internal sealed partial class EventStoreExceptionSerializationContext : JsonSerializerContext;

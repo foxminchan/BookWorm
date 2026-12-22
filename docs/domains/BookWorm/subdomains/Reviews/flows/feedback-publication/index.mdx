@@ -93,8 +93,8 @@ steps:
   - id: catalog-api
     title: Catalog API updates derived rating summary
     summary: >-
-      Applies a 24-hour Redis idempotency guard, looks up the book in Catalog
-      Database, and updates the derived average rating and review count.
+      Uses Wolverine eager inbox (1h Envelope.Id retention), looks up the book
+      in Catalog Database, and updates the derived average rating and review count.
     service:
       id: catalog-api
       version: 1.0.0
@@ -155,10 +155,10 @@ This flow starts when a customer submits [[command|CreateFeedback]] for a book t
 		[[channel|bookworm.&#123;env&#125;.rating.feedback-create]] .
 	</Step>
 	<Step title="Update derived rating summary in Catalog">
-		[[service|catalog-api]] consumes [[event|FeedbackCreatedIntegrationEvent]] behind a 24-hour
-		Redis idempotency guard. It loads the target [[entity|book]] from [[container|catalog-database]]
-		and updates its derived average rating and total review count without copies of review text or
-		reviewer PII.
+		[[service|catalog-api]] consumes [[event|FeedbackCreatedIntegrationEvent]] behind Wolverine's
+		eager inbox (`IdempotencyStyle.Eager`, `KeepAfterMessageHandling = 1h` on `Envelope.Id`). It
+		loads the target [[entity|book]] from [[container|catalog-database]] and updates its derived
+		average rating and total review count without copies of review text or reviewer PII.
 	</Step>
 	<Step title="Compensate on absent book reference">
 		If [[service|catalog-api]] finds no active book for the referenced ID, it publishes
@@ -171,11 +171,11 @@ This flow starts when a customer submits [[command|CreateFeedback]] for a book t
 
 ## Failure, Retry, and Compensation Behavior
 
-| Failure Point                        | System Behavior                                                                       | Compensation or Recovery                                                                                     |
-| :----------------------------------- | :------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------- |
-| **Duplicate event delivery**         | Redis idempotency guard deduplicates by event ID for 24 hours                         | Prevents double-counted ratings during Kafka redeliveries or transient retries                               |
-| **Referenced book does not exist**   | [[service\|catalog-api]] publishes [[event\|BookUpdatedRatingFailedIntegrationEvent]] | [[service\|rating-api]] deletes the orphaned [[entity\|feedback]] record from [[container\|rating-database]] |
-| **Transient Catalog database error** | Worker retries with exponential backoff                                               | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] for replay       |
+| Failure Point                        | System Behavior                                                                             | Compensation or Recovery                                                                                                                                             |
+| :----------------------------------- | :------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Duplicate event delivery**         | Wolverine eager inbox deduplicates by `Envelope.Id` for 1 hour (`KeepAfterMessageHandling`) | Prevents double-counted ratings within 1 hour. Because `AddRating` is not naturally idempotent, duplicates after 1 hour or with a new `Envelope.Id` can skew ratings |
+| **Referenced book does not exist**   | [[service\|catalog-api]] publishes [[event\|BookUpdatedRatingFailedIntegrationEvent]]       | [[service\|rating-api]] deletes the orphaned [[entity\|feedback]] record from [[container\|rating-database]]                                                         |
+| **Transient Catalog database error** | Worker retries with exponential backoff                                                     | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] for replay                                                               |
 
 :::note
 **Feedback deletion follows a separate one-way contract:** When an administrator deletes a review, [[service|rating-api]] publishes [[event|FeedbackDeletedIntegrationEvent]] on [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]]. [[service|catalog-api]] then decrements the derived rating summary and treats an absent book as a safe no-op.

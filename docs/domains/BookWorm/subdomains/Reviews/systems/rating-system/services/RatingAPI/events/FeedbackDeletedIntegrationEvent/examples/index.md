@@ -38,7 +38,6 @@ When **Rating API** deletes a feedback record, it dispatches `FeedbackDeletedInt
 
 ```csharp EventBus.cs
 using BookWorm.Chassis.EventBus.Dispatcher;
-using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Constants.Aspire;
 using BookWorm.Contracts;
 using Dekaf.SchemaRegistry.Avro.Poco;
@@ -80,11 +79,9 @@ await eventDispatcher.DispatchAsync(
     cancellationToken
 );
 
-// 2. Consuming in Catalog API with Wolverine + IIntegrationEventIdempotencyGuard
-internal sealed class FeedbackDeletedIntegrationEventHandler(
-    IBookRepository repository,
-    IIntegrationEventIdempotencyGuard? idempotencyGuard = null
-)
+// 2. Consuming in Catalog API with Wolverine eager inbox (IdempotencyStyle.Eager, 1h KeepAfterMessageHandling)
+// Note: RemoveRating is not naturally idempotent; duplicate envelopes after 1h or with a new Envelope.Id can skew ratings.
+internal sealed class FeedbackDeletedIntegrationEventHandler(IBookRepository repository)
 {
     [WolverineHandler]
     public async Task Handle(
@@ -92,20 +89,12 @@ internal sealed class FeedbackDeletedIntegrationEventHandler(
         CancellationToken cancellationToken
     )
     {
-        await idempotencyGuard.ExecuteAsync(
-            @event.Id,
-            nameof(FeedbackDeletedIntegrationEventHandler),
-            async ct =>
-            {
-                var book = await repository.GetByIdAsync(@event.BookId, ct);
-                if (book is not null)
-                {
-                    book.RemoveRating(@event.Rating);
-                    await repository.UnitOfWork.SaveEntitiesAsync(ct);
-                }
-            },
-            cancellationToken: cancellationToken
-        );
+        var book = await repository.GetByIdAsync(@event.BookId, cancellationToken);
+        if (book is not null)
+        {
+            book.RemoveRating(@event.Rating);
+            await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+        }
     }
 }
 ```

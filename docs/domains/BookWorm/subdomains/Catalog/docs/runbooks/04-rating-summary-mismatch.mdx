@@ -16,9 +16,10 @@ A book's `average_rating` or `total_reviews` in [[service|catalog-api]] disagree
 
 <Admonition type="danger">
 	Never invent or hand-edit `average_rating` or `total_reviews` in [[container|catalog-database]]
-	unless you derive the exact aggregate from [[container|rating-database]]. If you replay applied
-	rating events after the 24-hour idempotency window expires, [[service|catalog-api]] will
-	double-count ratings.
+	unless you derive the exact aggregate from [[container|rating-database]]. `AddRating` and
+	`RemoveRating` are not naturally idempotent. If you replay applied rating events after the 1-hour
+	Wolverine `KeepAfterMessageHandling` window expires (or with a new `Envelope.Id`),
+	[[service|catalog-api]] will skew ratings.
 </Admonition>
 
 ## Pre-Flight Check
@@ -85,11 +86,11 @@ Expected output:
 <AccordionGroup>
 <Accordion title="Troubleshooting edge cases">
 
-| Symptom                                                                    | Cause                                                     | Fix                                                                                 |
-| :------------------------------------------------------------------------- | :-------------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| [[container\|catalog-database]] matches Cosmos DB, API returns old numbers | Stale entry in [[container\|catalog-cache]]               | Evict `book:<BOOK_ID>` with the stale cache runbook                                 |
-| `total_reviews` higher than Cosmos DB count                                | Duplicate event replayed after 24-hour idempotency expiry | Reconcile directly from [[container\|rating-database]] and evict cache              |
-| Messages pile up in Catalog DLQ                                            | Transient DB or handler error exhausted retries           | Fix dependency in [[service\|catalog-api]] logs, then replay unapplied DLQ messages |
+| Symptom                                                                    | Cause                                                                                               | Fix                                                                                 |
+| :------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| [[container\|catalog-database]] matches Cosmos DB, API returns old numbers | Stale entry in [[container\|catalog-cache]]                                                         | Evict `book:<BOOK_ID>` with the stale cache runbook                                 |
+| `total_reviews` higher than Cosmos DB count                                | Duplicate event replayed after 1-hour `KeepAfterMessageHandling` expiry or with a new `Envelope.Id` | Reconcile directly from [[container\|rating-database]] and evict cache              |
+| Messages pile up in Catalog DLQ                                            | Transient DB or handler error exhausted retries                                                     | Fix dependency in [[service\|catalog-api]] logs, then replay unapplied DLQ messages |
 
 </Accordion>
 </AccordionGroup>

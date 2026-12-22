@@ -13,31 +13,31 @@ This reference defines how [[service|catalog-api]] consumes [[event|FeedbackDele
 
 ## Overview
 
-| Property                | Value                                                                                                   |
-| :---------------------- | :------------------------------------------------------------------------------------------------------ |
-| **Owner (producer)**    | Reviews bounded context — [[service\|rating-api]]                                                       |
-| **Consumer**            | Catalog bounded context — [[service\|catalog-api]]                                                      |
-| **Kafka topic**         | [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]]                                            |
-| **Message identity**    | `BookWorm.Contracts.FeedbackDeletedIntegrationEvent`                                                    |
-| **Protocol and format** | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`), partitioned by `BookId` |
-| **Idempotency**         | Redis 24-hour TTL keyed by `id`                                                                         |
-| **Contract tests**      | Pact messaging tests (`Catalog-Rating`, `Rating-Catalog`)                                               |
+| Property                | Value                                                                                                                                                              |
+| :---------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Owner (producer)**    | Reviews bounded context — [[service\|rating-api]]                                                                                                                  |
+| **Consumer**            | Catalog bounded context — [[service\|catalog-api]]                                                                                                                 |
+| **Kafka topic**         | [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]]                                                                                                       |
+| **Message identity**    | `BookWorm.Contracts.FeedbackDeletedIntegrationEvent`                                                                                                               |
+| **Protocol and format** | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`), partitioned by `BookId`                                                            |
+| **Idempotency**         | Wolverine eager inbox (`IdempotencyStyle.Eager`), deduplicated on `Envelope.Id` for `1h` (`KeepAfterMessageHandling`). `RemoveRating` is not naturally idempotent. |
+| **Contract tests**      | Pact messaging tests (`Catalog-Rating`, `Rating-Catalog`)                                                                                                          |
 
 ## Parameters and fields
 
-| Name         | Type     | Required | Default   | Constraints | Description                                               |
-| :----------- | :------- | :------- | :-------- | :---------- | :-------------------------------------------------------- |
-| `id`         | `string` | Yes      | Generated | UUIDv7      | Unique event identifier used as the Redis idempotency key |
-| `bookId`     | `string` | Yes      | —         | Valid UUID  | Target Catalog book identifier to adjust                  |
-| `rating`     | `int`    | Yes      | —         | `1` to `5`  | Original star rating of the deleted feedback              |
-| `feedbackId` | `string` | Yes      | —         | Valid UUID  | Identifier of the deleted Cosmos DB feedback record       |
+| Name         | Type     | Required | Default   | Constraints | Description                                                                                          |
+| :----------- | :------- | :------- | :-------- | :---------- | :--------------------------------------------------------------------------------------------------- |
+| `id`         | `string` | Yes      | Generated | UUIDv7      | Unique integration event identifier (note: Wolverine deduplicates on `Envelope.Id`, not `@event.Id`) |
+| `bookId`     | `string` | Yes      | —         | Valid UUID  | Target Catalog book identifier to adjust                                                             |
+| `rating`     | `int`    | Yes      | —         | `1` to `5`  | Original star rating of the deleted feedback                                                         |
+| `feedbackId` | `string` | Yes      | —         | Valid UUID  | Identifier of the deleted Cosmos DB feedback record                                                  |
 
 ## Processing and error behavior
 
-| Condition                                | Consumer behavior                                                                   | Recovery or downstream effect                                                               |
-| :--------------------------------------- | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
-| **Book exists (`totalReviews > 1`)**     | [[service\|catalog-api]] subtracts `rating` from the book summary and saves         | [[service\|catalog-api]] commits the updated summary and clears the cached book entry       |
-| **Book exists (`totalReviews <= 1`)**    | [[service\|catalog-api]] resets `averageRating` to `0` and `totalReviews` to `0`    | Prevents division by zero or negative review counts                                         |
-| **Book missing**                         | [[service\|catalog-api]] returns without writing or publishing a compensation event | Safe no-op. No local rating projection exists to adjust                                     |
-| **Duplicate event within 24 hours**      | The Redis idempotency guard skips reprocessing for the same `id`                    | Prevents double-decrementing `totalReviews` on Kafka redelivery                             |
-| **Transient DB or infrastructure error** | Wolverine retries (`50ms`, `250ms`, `1s` with full jitter)                          | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] |
+| Condition                                | Consumer behavior                                                                                       | Recovery or downstream effect                                                                                                                                              |
+| :--------------------------------------- | :------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Book exists (`totalReviews > 1`)**     | [[service\|catalog-api]] subtracts `rating` from the book summary and saves                             | [[service\|catalog-api]] commits the updated summary and clears the cached book entry                                                                                      |
+| **Book exists (`totalReviews <= 1`)**    | [[service\|catalog-api]] resets `averageRating` to `0` and `totalReviews` to `0`                        | Prevents division by zero or negative review counts                                                                                                                        |
+| **Book missing**                         | [[service\|catalog-api]] returns without writing or publishing a compensation event                     | Safe no-op. No local rating projection exists to adjust                                                                                                                    |
+| **Duplicate envelope within 1 hour**     | Wolverine's eager inbox skips reprocessing for the same `Envelope.Id` (`KeepAfterMessageHandling = 1h`) | Prevents double-decrementing `totalReviews` within 1h. Duplicates after 1h or with a new `Envelope.Id` can skew ratings because `RemoveRating` is not naturally idempotent |
+| **Transient DB or infrastructure error** | Wolverine retries (`50ms`, `250ms`, `1s` with full jitter)                                              | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]                                                                                |

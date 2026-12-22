@@ -13,7 +13,7 @@ description: Pre-merge workflow, invariants, and gotchas for CatalogAPI and Cata
 - **Taxonomy delete asymmetry:** Deleting a `Category` or `Publisher` clears the foreign key on books, whereas deleting an `Author` with active books fails (`DeleteBehavior.Restrict`).
 - **Missing vector triggers drop edits silently:** `CatalogIngestion` relies on PostgreSQL triggers upserting `(book_id, revision)` into the pending-update queue under advisory lock `740031001` (batch size `200`). Changing searchable columns without updating triggers silently omits edits from Qdrant.
 - **Cache DTO drift across rolling deploys:** Changing cached DTO shapes without bumping versioned key prefixes (e.g. `catalog:dashboard:v1`) causes deserialization failures.
-- **Rating event double-counting:** Removing the `24h` Redis idempotency guard on `FeedbackCreatedIntegrationEvent` / `FeedbackDeletedIntegrationEvent` lets Kafka retries skew `average_rating` and `total_reviews`.
+- **Rating event double-counting:** `FeedbackCreatedIntegrationEventHandler` and `FeedbackDeletedIntegrationEventHandler` (`AddRating` / `RemoveRating`) are NOT naturally idempotent. Wolverine's eager inbox (`EnableDurableMessaging()`, `IdempotencyStyle.Eager`) prevents duplicate `Envelope.Id` deliveries for `1h` (`KeepAfterMessageHandling`), but duplicates after `1h` or with a new `Envelope.Id` can skew `average_rating` and `total_reviews`.
 - **Price bounds:** Enforce `0 <= DiscountPrice <= OriginalPrice` and Entra ID policies (`catalog_read` default, `business_user` mutations, `admin` dashboard/privileged routes).
 
 ## Pre-Merge Checklist

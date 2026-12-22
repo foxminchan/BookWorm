@@ -18,28 +18,28 @@ badges:
 
 ## Overview
 
-| Property                     | Value                                                                                                |
-| :--------------------------- | :--------------------------------------------------------------------------------------------------- |
-| **Bounded Context**          | Reviews                                                                                              |
-| **Producer**                 | [[service\|rating-api]]                                                                              |
-| **Consumer**                 | [[service\|catalog-api]]                                                                             |
-| **Protocol and Format**      | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                         |
-| **Channel or Topic**         | [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]]                                         |
-| **Dead-Letter Channel**      | [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]                                      |
-| **Partition Key**            | `BookId`                                                                                             |
-| **Delivery and Idempotency** | Published through transactional outbox. Consumed with Redis-backed 24-hour idempotency keyed by `id` |
+| Property                     | Value                                                                                                                                                                                                 |
+| :--------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**          | Reviews                                                                                                                                                                                               |
+| **Producer**                 | [[service\|rating-api]]                                                                                                                                                                               |
+| **Consumer**                 | [[service\|catalog-api]]                                                                                                                                                                              |
+| **Protocol and Format**      | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                                                                                          |
+| **Channel or Topic**         | [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]]                                                                                                                                          |
+| **Dead-Letter Channel**      | [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]                                                                                                                                       |
+| **Partition Key**            | `BookId`                                                                                                                                                                                              |
+| **Delivery and Idempotency** | Published through transactional outbox. Consumed with Wolverine eager inbox (`IdempotencyStyle.Eager`, `KeepAfterMessageHandling = 1h` on `Envelope.Id`). `RemoveRating` is not naturally idempotent. |
 
 ## Payload Fields and Envelope
 
 ### Event Payload
 
-| Name           | Type                        | Required | Constraints                        | Description                                                                           |
-| :------------- | :-------------------------- | :------- | :--------------------------------- | :------------------------------------------------------------------------------------ |
-| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                             | Unique event identifier used by [[service\|catalog-api]] as the Redis idempotency key |
-| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                      | UTC timestamp when [[service\|rating-api]] created the event                          |
-| `bookId`       | `string` (`uuid`)           | Yes      | Valid UUID and Kafka partition key | Identifier of the book whose rating summary must be decremented                       |
-| `rating`       | `int`                       | Yes      | `0`-`5`                            | Rating score subtracted from the book's denormalized rating summary                   |
-| `feedbackId`   | `string` (`uuid`)           | Yes      | Valid UUID                         | Identifier of the deleted feedback record                                             |
+| Name           | Type                        | Required | Constraints                        | Description                                                                   |
+| :------------- | :-------------------------- | :------- | :--------------------------------- | :---------------------------------------------------------------------------- |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                             | Unique integration event identifier (Wolverine deduplicates on `Envelope.Id`) |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                      | UTC timestamp when [[service\|rating-api]] created the event                  |
+| `bookId`       | `string` (`uuid`)           | Yes      | Valid UUID and Kafka partition key | Identifier of the book whose rating summary must be decremented               |
+| `rating`       | `int`                       | Yes      | `0`-`5`                            | Rating score subtracted from the book's denormalized rating summary           |
+| `feedbackId`   | `string` (`uuid`)           | Yes      | Valid UUID                         | Identifier of the deleted feedback record                                     |
 
 ### Native Kafka Envelope Headers
 
@@ -51,12 +51,12 @@ badges:
 
 ## Delivery Guarantees and Error Handling
 
-| Condition                                         | System Behavior                                                                    | Recovery or Compensation                                                                    |
-| :------------------------------------------------ | :--------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
-| Duplicate delivery within 24 hours                | Consumer skips repeat work through Redis-backed 24-hour idempotency keyed by `id`  | Prevents double-subtracted ratings on retries                                               |
-| Target book not found in [[service\|catalog-api]] | Consumer returns without state changes or a compensating event                     | No action needed. No local rating summary exists to adjust                                  |
-| Transient database or concurrency error           | Retried with cooldown (`50ms`, `250ms`, `1s`) and full jitter                      | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] |
-| Deserialization failure                           | Routed directly to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] | Inspect dead-letter payload against Schema Registry Avro schema                             |
+| Condition                                         | System Behavior                                                                                      | Recovery or Compensation                                                                                                                                          |
+| :------------------------------------------------ | :--------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Duplicate envelope within 1 hour                  | Wolverine eager inbox skips repeat work for the same `Envelope.Id` (`KeepAfterMessageHandling = 1h`) | Prevents double-subtracted ratings within 1h. Duplicates after 1h or with a new `Envelope.Id` can skew ratings because `RemoveRating` is not naturally idempotent |
+| Target book not found in [[service\|catalog-api]] | Consumer returns without state changes or a compensating event                                       | No action needed. No local rating summary exists to adjust                                                                                                        |
+| Transient database or concurrency error           | Retried with cooldown (`50ms`, `250ms`, `1s`) and full jitter                                        | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]                                                                       |
+| Deserialization failure                           | Routed directly to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]                   | Inspect dead-letter payload against Schema Registry Avro schema                                                                                                   |
 
 ## Related Documentation
 

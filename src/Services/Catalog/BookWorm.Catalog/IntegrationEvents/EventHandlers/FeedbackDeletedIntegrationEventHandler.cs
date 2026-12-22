@@ -1,13 +1,9 @@
-using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
 using Wolverine.Attributes;
 
 namespace BookWorm.Catalog.IntegrationEvents.EventHandlers;
 
-public sealed class FeedbackDeletedIntegrationEventHandler(
-    IBookRepository repository,
-    IIntegrationEventIdempotencyGuard? idempotencyGuard = null
-)
+public sealed class FeedbackDeletedIntegrationEventHandler(IBookRepository repository)
 {
     [WolverineHandler]
     public async Task Handle(
@@ -15,26 +11,18 @@ public sealed class FeedbackDeletedIntegrationEventHandler(
         CancellationToken cancellationToken
     )
     {
-        await idempotencyGuard.ExecuteAsync(
-            @event.Id,
-            nameof(FeedbackDeletedIntegrationEventHandler),
-            async ct =>
-            {
-                var book = await repository.GetByIdForUpdateAsync(
-                    @event.BookId,
-                    cancellationToken: ct
-                );
-
-                if (book is null)
-                {
-                    return;
-                }
-
-                book.RemoveRating(@event.Rating);
-
-                await repository.UnitOfWork.SaveEntitiesAsync(ct);
-            },
+        var book = await repository.GetByIdForUpdateAsync(
+            @event.BookId,
             cancellationToken: cancellationToken
         );
+
+        if (book is null)
+        {
+            return;
+        }
+
+        book.RemoveRating(@event.Rating);
+
+        await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
     }
 }

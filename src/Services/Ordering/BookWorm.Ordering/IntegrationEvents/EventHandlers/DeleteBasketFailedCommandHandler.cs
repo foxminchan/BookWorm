@@ -1,25 +1,13 @@
-using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
 using Wolverine.Attributes;
 
 namespace BookWorm.Ordering.IntegrationEvents.EventHandlers;
 
-public sealed class DeleteBasketFailedCommandHandler(
-    IOrderRepository repository,
-    IIntegrationEventIdempotencyGuard? idempotencyGuard = null
-)
+public sealed class DeleteBasketFailedCommandHandler(IOrderRepository repository)
 {
     [WolverineHandler]
     public async Task Handle(DeleteBasketFailedCommand message, CancellationToken cancellationToken)
     {
-        await idempotencyGuard.ExecuteAsync(
-            message.Id,
-            nameof(DeleteBasketFailedCommandHandler),
-            async ct =>
-            {
-                await repository.SoftDeleteAsync(message.OrderId, ct);
-            },
-            cancellationToken: cancellationToken
-        );
+        await repository.SoftDeleteAsync(message.OrderId, cancellationToken);
     }
 }

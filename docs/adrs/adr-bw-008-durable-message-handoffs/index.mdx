@@ -48,13 +48,14 @@ A service can crash or restart after it commits local state but before it publis
 
 ## Decision and Consequences
 
-**Chosen Option:** Save broker handoffs with each service's native durability mechanism. Use transactional PostgreSQL outboxes in [[service|catalog-api]], [[service|order-api]], and [[service|scheduler-service]], and a Cosmos DB outbox in [[service|rating-api]]. Use Azure Durable Task Scheduler orchestration state in [[service|order-orchestration]], and Redis idempotency guards and DLQs in Redis and stateless workers. All consumers must treat delivery as at-least-once and handle duplicates idempotently.
+**Chosen Option:** Save broker handoffs with each service's native durability mechanism. Use transactional PostgreSQL outboxes and Wolverine eager inbox idempotency (`IdempotencyStyle.Eager`, deduplicated on `Envelope.Id` for 1 hour via `KeepAfterMessageHandling`) in [[service|catalog-api]], [[service|order-api]], and [[service|scheduler-service]]. Use a Cosmos DB outbox and lease-based Wolverine eager inbox idempotency (`IdempotencyLease = 5 minutes`, plus container TTL) in [[service|rating-api]]. Use Azure Durable Task Scheduler orchestration state in [[service|order-orchestration]]. Use Redis-backed 24-hour idempotency guards (`FusionCacheIdempotencyGuard`) and DLQs in non-durable Redis and stateless workers ([[service|basket-api]], [[service|notification-api]]). All consumers must treat delivery as at-least-once and handle duplicates idempotently.
 
-- **Positive:** Prevents lost events on crash without extra databases on stateless services.
-- **Negative:** Operators must know both SQL outbox inspection and Redis or DLQ recovery paths.
+- **Positive:** Prevents lost events on crash without extra databases on stateless services, and eliminates duplicate Redis idempotency hops on durable services.
+- **Negative:** Operators must know SQL/Cosmos durable inbox and outbox inspection, the 1-hour envelope retention window on durable services, and Redis 24-hour guard or DLQ recovery paths on non-durable services.
 
 ### Compliance Criteria
 
-- Relational-backed services that publish Kafka messages must use a transactional outbox.
-- All Kafka consumers must implement idempotent handlers (such as 24-hour idempotency guards or natural idempotency).
+- Relational-backed and Cosmos DB services that publish or consume Kafka messages must use Wolverine durable messaging (`EnableDurableMessaging()`), which applies `IdempotencyStyle.Eager` and `KeepAfterMessageHandling = 1 hour` on `Envelope.Id`.
+- [[service|rating-api]] (Cosmos DB) must configure `opts.Durability.IdempotencyLease = TimeSpan.FromMinutes(5)` because Cosmos DB lacks cross-partition transactions.
+- Non-durable Kafka consumers ([[service|basket-api]], [[service|notification-api]]) must use `AddIntegrationEventIdempotency()` (24-hour Redis `FusionCacheIdempotencyGuard` keyed by `@event.Id` / `message.OrderId`).
 - Documentation must never claim "exactly-once" side effects across external brokers or SMTP providers.

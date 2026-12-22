@@ -45,7 +45,6 @@ Rating Cache is the non-authoritative FusionCache L1 + Redis L2 cache tier owned
 | `rating:summary:v1:{BookId}` (`reviewCount > 0`)  | JSON summary payload (`summary`, `classification`, `averageRating`, `reviewCount`, `evidence`, `confidence`) | `6 hours` (L1 and L2)  | Actively evicted on feedback deletions or reversions. Refreshes by 6-hour TTL on additional reviews. |
 | `rating:summary:v1:{BookId}` (`reviewCount == 0`) | Empty-state summary payload (avoids LLM calls)                                                               | `1 minute` (L1 and L2) | Actively evicted immediately when the service creates, deletes, or compensates the first feedback.   |
 | Feedback list keys (tagged by `BookId`)           | Paged [[entity\|feedback]] list payloads                                                                     | `10 minutes`           | Actively evicted by tag on feedback creation, deletion, or reversion.                                |
-| Integration idempotency keys                      | 24-hour Kafka message deduplication markers                                                                  | `24 hours`             | Automatic TTL expiration after consumer work completes.                                              |
 
 ## Consistency, Isolation, and Security Guardrails
 
@@ -54,7 +53,7 @@ Rating Cache is the non-authoritative FusionCache L1 + Redis L2 cache tier owned
 - **Targeted invalidation:** To force regeneration for a single book, delete only `rating:summary:v1:{BookId}`.
 
 :::warning
-**Shared Redis Key-Prefix and Flush Isolation:** Rating Cache shares the `redis` cluster with [[container|basket-database]], [[container|catalog-cache]], [[container|order-cache]], and Notification idempotency markers. Never flush the shared Redis instance globally. A global flush clears active customer baskets, distributed checkout locks, and 24-hour Kafka idempotency markers across five services.
+**Shared Redis Key-Prefix and Flush Isolation:** Rating Cache shares the `redis` cluster with [[container|basket-database]], [[container|catalog-cache]], [[container|order-cache]], and non-durable service idempotency markers ([[service|basket-api]], [[service|notification-api]]). Never flush the shared Redis instance globally. A global flush clears active customer baskets, distributed checkout locks, and 24-hour Kafka idempotency markers for non-durable services.
 :::
 
 ## Operational and Resilience Notes

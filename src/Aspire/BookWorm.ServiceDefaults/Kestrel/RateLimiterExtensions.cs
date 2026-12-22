@@ -1,12 +1,9 @@
 ﻿using System.Globalization;
-using System.Net.Mime;
-using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chassis.Utilities.Configurations;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace BookWorm.ServiceDefaults.Kestrel;
@@ -180,10 +177,9 @@ public static class RateLimiterExtensions
 
         private void AddRejectBehavior()
         {
-            option.OnRejected = async (context, cancellationToken) =>
+            option.OnRejected = async (context, _) =>
             {
                 var httpContext = context.HttpContext;
-                var serviceProvider = httpContext.RequestServices;
 
                 var detail = "The server is currently shedding load. Please try again shortly.";
 
@@ -197,22 +193,14 @@ public static class RateLimiterExtensions
                         $"You have exceeded the rate limit. Try again in {retryAfterSeconds} seconds.";
                 }
 
-                var problemDetailsFactory =
-                    serviceProvider.GetRequiredService<ProblemDetailsFactory>();
+                var problemDetails = new ProblemDetails
+                {
+                    Status = StatusCodes.Status429TooManyRequests,
+                    Title = "Rate limit exceeded",
+                    Detail = detail,
+                };
 
-                var problemDetails = problemDetailsFactory.CreateProblemDetails(
-                    httpContext,
-                    StatusCodes.Status429TooManyRequests,
-                    "Rate limit exceeded",
-                    detail: detail
-                );
-
-                await httpContext.Response.WriteAsJsonAsync(
-                    problemDetails,
-                    RateLimiterSerializationContext.Default.ProblemDetails,
-                    MediaTypeNames.Application.ProblemJson,
-                    cancellationToken
-                );
+                await TypedResults.Problem(problemDetails).ExecuteAsync(httpContext);
             };
         }
     }
@@ -230,6 +218,3 @@ public static class RateLimiterExtensions
         return string.IsNullOrEmpty(host) ? "anonymous" : host;
     }
 }
-
-[JsonSerializable(typeof(ProblemDetails))]
-internal sealed partial class RateLimiterSerializationContext : JsonSerializerContext;
