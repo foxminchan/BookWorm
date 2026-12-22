@@ -32,11 +32,6 @@ internal static partial class MicrofrontendsConfigLoader
         return Parse(json);
     }
 
-    /// <summary>
-    ///     Parses Vercel-style microfrontends JSON content into YARP route definitions.
-    /// </summary>
-    /// <param name="json">Raw JSON content of <c>microfrontends.json</c>.</param>
-    /// <returns>The ordered list of YARP route definitions derived from the configuration.</returns>
     private static IReadOnlyList<MicrofrontendRouteDefinition> Parse(string json)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
@@ -126,11 +121,6 @@ internal static partial class MicrofrontendsConfigLoader
         }
     }
 
-    /// <summary>
-    ///     Translates a Vercel <c>path-to-regexp</c> route expression into an ASP.NET Core / YARP route pattern.
-    /// </summary>
-    /// <param name="vercelPath">A path expression from <c>microfrontends.json</c>.</param>
-    /// <returns>A tuple containing the YARP route template and whether it is an exact (non-catch-all) route.</returns>
     private static (string Pattern, bool IsExact) TranslatePathPattern(string vercelPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(vercelPath);

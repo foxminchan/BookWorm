@@ -1,12 +1,12 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { buildPaginationLink } from "@workspace/utils/link";
 import { formatValidationErrors } from "@workspace/utils/validation";
 
 describe("formatValidationErrors (property-based)", () => {
-  it("should always return status 400", () => {
-    fc.assert(
+  it("should always return status 400", async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({
@@ -24,8 +24,8 @@ describe("formatValidationErrors (property-based)", () => {
     );
   });
 
-  it("should capitalize field names in errors", () => {
-    fc.assert(
+  it("should capitalize field names in errors", async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({
@@ -48,8 +48,8 @@ describe("formatValidationErrors (property-based)", () => {
     );
   });
 
-  it("should use 'Unknown' when path is empty", () => {
-    fc.assert(
+  it("should use 'Unknown' when path is empty", async () => {
+    await fc.assert(
       fc.property(fc.string({ minLength: 1 }), (message) => {
         const result = formatValidationErrors({
           issues: [{ path: [], message }],
@@ -61,8 +61,8 @@ describe("formatValidationErrors (property-based)", () => {
 });
 
 describe("buildPaginationLink (property-based)", () => {
-  it("should always produce a valid link header format", () => {
-    fc.assert(
+  it("should always produce a valid link header format", async () => {
+    await fc.assert(
       fc.property(
         fc.webUrl(),
         fc.integer({ min: 1, max: 10_000 }),

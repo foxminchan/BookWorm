@@ -11,6 +11,7 @@
   ],
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "repository": {
     "type": "git",
     "url": "git+https://github.com/foxminchan/BookWorm.git",
@@ -26,7 +27,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./browser": "./src/browser.ts",
-    "./keys": "./src/keys.ts",
     "./instrumentation": "./src/instrumentation.ts",
     "./web-vitals": "./src/web-vitals.ts"
   },
@@ -35,10 +35,10 @@
     "check-types": "bun check"
   },
   "dependencies": {
-    "@opentelemetry/instrumentation": "^0.302.0",
-    "@opentelemetry/instrumentation-fetch": "^0.302.0",
+    "@opentelemetry/instrumentation": "^0.303.0",
+    "@opentelemetry/instrumentation-fetch": "^0.303.0",
     "@opentelemetry/resources": "^3.2.0",
-    "@opentelemetry/sdk-node": "^0.302.0",
+    "@opentelemetry/sdk-node": "^0.303.0",
     "@opentelemetry/sdk-trace-web": "^2.12.2",
     "@opentelemetry/semantic-conventions": "^1.45.0",
     "@workspace/env": "workspace:*"

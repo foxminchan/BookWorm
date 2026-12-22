@@ -4,6 +4,10 @@ namespace BookWorm.Chassis.Utilities;
 
 public static class HttpUtilities
 {
+    /// <summary>
+    ///     Creates a new fluent <see cref="UrlBuilder" /> instance.
+    /// </summary>
+    /// <returns>A new <see cref="UrlBuilder" />.</returns>
     public static UrlBuilder AsUrlBuilder()
     {
         return new();
@@ -19,6 +23,11 @@ public sealed class UrlBuilder
 
     internal UrlBuilder() { }
 
+    /// <summary>
+    ///     Sets the absolute base URL.
+    /// </summary>
+    /// <param name="baseUrl">An absolute URL string.</param>
+    /// <returns>The current <see cref="UrlBuilder" /> for chaining.</returns>
     public UrlBuilder WithBase(string baseUrl)
     {
         if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out _))
@@ -30,6 +39,11 @@ public sealed class UrlBuilder
         return this;
     }
 
+    /// <summary>
+    ///     Sets the URI scheme (for example, <c>http</c> or <c>https</c>).
+    /// </summary>
+    /// <param name="scheme">The URI scheme.</param>
+    /// <returns>The current <see cref="UrlBuilder" /> for chaining.</returns>
     public UrlBuilder WithScheme(string scheme)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(scheme);
@@ -37,12 +51,22 @@ public sealed class UrlBuilder
         return this;
     }
 
+    /// <summary>
+    ///     Sets the host (and optional port) from a string.
+    /// </summary>
+    /// <param name="host">The host value.</param>
+    /// <returns>The current <see cref="UrlBuilder" /> for chaining.</returns>
     public UrlBuilder WithHost(string host)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(host);
         return WithHost(new HostString(host.Trim()));
     }
 
+    /// <summary>
+    ///     Sets the host (and optional port) from a <see cref="HostString" />.
+    /// </summary>
+    /// <param name="host">The host value.</param>
+    /// <returns>The current <see cref="UrlBuilder" /> for chaining.</returns>
     public UrlBuilder WithHost(HostString host)
     {
         if (!host.HasValue)
@@ -54,6 +78,11 @@ public sealed class UrlBuilder
         return this;
     }
 
+    /// <summary>
+    ///     Appends one or more slash-separated path segments.
+    /// </summary>
+    /// <param name="path">The path segments to append.</param>
+    /// <returns>The current <see cref="UrlBuilder" /> for chaining.</returns>
     public UrlBuilder WithPath(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -66,6 +95,10 @@ public sealed class UrlBuilder
         return this;
     }
 
+    /// <summary>
+    ///     Builds and returns the formatted URL string.
+    /// </summary>
+    /// <returns>The constructed URL string.</returns>
     public string Build()
     {
         var inner = CreateUriBuilder();
@@ -87,6 +120,7 @@ public sealed class UrlBuilder
         return url;
     }
 
+    /// <inheritdoc />
     public override string ToString()
     {
         return Build();

@@ -146,16 +146,7 @@ public static class ETagExtensions
 
     extension(HttpRequest request)
     {
-        /// <summary>
-        ///     Attempts to parse an <c>If-Match</c> header (strong <c>"123"</c> or weak <c>W/"123"</c>)
-        ///     into a <see cref="uint" /> row version matching <c>AuditableEntity.RowVersion</c>.
-        /// </summary>
-        /// <param name="version">The parsed row version if successful; otherwise, 0.</param>
-        /// <returns>
-        ///     <see langword="true" /> if the <c>If-Match</c> header was successfully parsed; otherwise,
-        ///     <see langword="false" />.
-        /// </returns>
-        public bool TryGetIfMatchVersion(out uint version)
+        internal bool TryGetIfMatchVersion(out uint version)
         {
             version = 0;
 
@@ -164,14 +155,7 @@ public static class ETagExtensions
         }
     }
 
-    /// <summary>
-    ///     Attempts to parse an ETag header value (strong <c>"123"</c> or weak <c>W/"123"</c>)
-    ///     into a <see cref="uint" /> row version matching <c>AuditableEntity.RowVersion</c>.
-    /// </summary>
-    /// <param name="rawHeader">The raw ETag header value to parse.</param>
-    /// <param name="version">The parsed row version if successful; otherwise, 0.</param>
-    /// <returns><see langword="true" /> if the ETag was successfully parsed; otherwise, <see langword="false" />.</returns>
-    public static bool TryParseETagVersion(string? rawHeader, out uint version)
+    internal static bool TryParseETagVersion(string? rawHeader, out uint version)
     {
         version = 0;
 

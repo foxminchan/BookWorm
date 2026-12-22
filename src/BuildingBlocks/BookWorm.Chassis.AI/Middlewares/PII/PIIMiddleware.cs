@@ -93,7 +93,7 @@ internal static class PIIMiddleware
         }
 
         var result = new ChatMessage[messageList.Count];
-        List<(int MessageIndex, int ContentIndex, TextContent Content)> workItems = [];
+        List<WorkItem> workItems = [];
 
         for (var i = 0; i < messageList.Count; i++)
         {
@@ -108,11 +108,15 @@ internal static class PIIMiddleware
             anonymizedMessage.Contents = [.. message.Contents];
             result[i] = anonymizedMessage;
 
-            for (var j = 0; j < anonymizedMessage.Contents.Count; j++)
+            for (
+                var contentIndex = 0;
+                contentIndex < anonymizedMessage.Contents.Count;
+                contentIndex++
+            )
             {
-                if (anonymizedMessage.Contents[j] is TextContent textContent)
+                if (anonymizedMessage.Contents[contentIndex] is TextContent textContent)
                 {
-                    workItems.Add((i, j, textContent));
+                    workItems.Add(new(i, contentIndex, textContent));
                 }
             }
         }
@@ -161,4 +165,10 @@ internal static class PIIMiddleware
 
         return result;
     }
+
+    private readonly record struct WorkItem(
+        int MessageIndex,
+        int ContentIndex,
+        TextContent Content
+    );
 }

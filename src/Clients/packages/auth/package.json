@@ -11,6 +11,7 @@
   ],
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "repository": {
     "type": "git",
     "url": "git+https://github.com/foxminchan/BookWorm.git",
@@ -27,7 +28,6 @@
     "./server": "./src/server.ts",
     "./client": "./src/client.ts",
     "./hooks": "./src/hooks.ts",
-    "./keys": "./src/keys.ts",
     "./useAccessToken": "./src/useAccessToken.ts"
   },
   "scripts": {

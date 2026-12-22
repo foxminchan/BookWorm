@@ -19,6 +19,7 @@ public readonly record struct Address : IValueObject
     public string City { get; }
     public string Province { get; }
 
+    /// <inheritdoc />
     public override string ToString()
     {
         return $"{Street}, {City}, {Province}";

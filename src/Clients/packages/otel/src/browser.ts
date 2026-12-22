@@ -38,8 +38,11 @@ function trimTrailingSlashes(value: string): string {
 }
 
 /**
- * Initialize OpenTelemetry WebTracerProvider and FetchInstrumentation in the browser
+ * Initializes OpenTelemetry `WebTracerProvider` and `FetchInstrumentation` in the browser
  * so client-side API requests propagate W3C `traceparent` headers to the API Gateway.
+ * Idempotent across calls via a global symbol guard.
+ * @param options - Browser telemetry configuration including service name and CORS propagation URLs.
+ * @returns The registered `WebTracerProvider`, or `undefined` when called outside the browser.
  */
 export function initializeBrowserTelemetry(
   options: BrowserTelemetryOptions,

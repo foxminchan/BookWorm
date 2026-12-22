@@ -22,6 +22,8 @@ export type MetadataGenerator = Omit<Metadata, "description" | "title"> & {
 
 /**
  * Generates consistent Next.js page metadata with Open Graph and Twitter defaults.
+ * @param options - Page title, description, image, indexing, and branding overrides.
+ * @returns A Next.js `Metadata` object ready to export from a route or layout.
  */
 export function createMetadata({
   title,

@@ -27,6 +27,13 @@ function mapBookAuthors(authors: Book["authors"]) {
   }));
 }
 
+/**
+ * Generates Schema.org `Book` structured data including offer availability,
+ * optional aggregate rating, and individual reviews.
+ * @param book - The book entity to describe.
+ * @param reviews - Optional customer reviews used to populate `aggregateRating` and `review`.
+ * @returns A Schema.org `Book` JSON-LD object.
+ */
 export function generateProductJsonLd(book: Book, reviews?: Feedback[]) {
   const aggregateRating =
     reviews && reviews.length > 0
@@ -84,6 +91,11 @@ export function generateProductJsonLd(book: Book, reviews?: Feedback[]) {
   };
 }
 
+/**
+ * Generates Schema.org `BreadcrumbList` structured data from ordered name/URL pairs.
+ * @param items - Ordered breadcrumb entries with display `name` and target `url`.
+ * @returns A Schema.org `BreadcrumbList` JSON-LD object.
+ */
 export function generateBreadcrumbJsonLd(
   items: Array<{ name: string; url: string }>,
 ) {
@@ -99,6 +111,12 @@ export function generateBreadcrumbJsonLd(
   };
 }
 
+/**
+ * Generates Schema.org `Organization` structured data, including a `ContactPoint`
+ * when `supportEmail` is provided.
+ * @param options - Organization metadata including `name`, optional `description`, `logo`, `sameAs`, and `supportEmail`.
+ * @returns A Schema.org `Organization` JSON-LD object.
+ */
 export function generateOrganizationJsonLd(
   options: OrganizationJsonLdOptions & { supportEmail: string },
 ): {
@@ -155,6 +173,11 @@ export function generateOrganizationJsonLd({
   };
 }
 
+/**
+ * Generates Schema.org `WebSite` structured data with a `SearchAction` targeting `/shop`.
+ * @param options - Site metadata with `name` and `baseUrl`.
+ * @returns A Schema.org `WebSite` JSON-LD object.
+ */
 export function generateWebsiteJsonLd({ name, baseUrl }: WebsiteJsonLdOptions) {
   return {
     "@context": "https://schema.org",
@@ -173,7 +196,11 @@ export function generateWebsiteJsonLd({ name, baseUrl }: WebsiteJsonLdOptions) {
 }
 
 /**
- * Generates ItemList structured data for book listings.
+ * Generates Schema.org `ItemList` structured data for book listings.
+ * @param books - Ordered list of books to include in the listing.
+ * @param listName - Display name of the list.
+ * @param baseUrl - Origin URL prefix for item links (defaults to `"https://bookworm.com"`).
+ * @returns A Schema.org `ItemList` JSON-LD object.
  */
 export function generateItemListJsonLd(
   books: Book[],
@@ -201,7 +228,9 @@ export function generateItemListJsonLd(
 }
 
 /**
- * Generates FAQ structured data.
+ * Generates Schema.org `FAQPage` structured data.
+ * @param faqs - Question-and-answer entries to serialize.
+ * @returns A Schema.org `FAQPage` JSON-LD object.
  */
 export function generateFAQJsonLd(
   faqs: Array<{ question: string; answer: string }>,
@@ -221,7 +250,11 @@ export function generateFAQJsonLd(
 }
 
 /**
- * Generates CollectionPage structured data for category pages.
+ * Generates Schema.org `CollectionPage` structured data for category pages.
+ * @param categoryName - Display name of the category.
+ * @param description - Summary description for the category page.
+ * @param bookCount - Total number of books in the category.
+ * @returns A Schema.org `CollectionPage` JSON-LD object.
  */
 export function generateCollectionPageJsonLd(
   categoryName: string,

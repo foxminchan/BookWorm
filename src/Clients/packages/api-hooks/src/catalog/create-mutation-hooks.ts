@@ -15,6 +15,13 @@ type EntityKeyFactory = {
   detail: (id: string) => QueryKey;
 };
 
+/**
+ * Creates `useCreate`, `useUpdate`, and `useDelete` TanStack Query mutation hooks
+ * for a catalog entity, keeping list and detail caches synchronized on success.
+ * @param client - The catalog entity API client used to execute mutations.
+ * @param keys - Query key factory providing `lists()` and `detail(id)` keys.
+ * @returns An object containing `useCreate`, `useUpdate`, and `useDelete` hooks.
+ */
 export function createCatalogMutationHooks<
   TEntity,
   TCreate,

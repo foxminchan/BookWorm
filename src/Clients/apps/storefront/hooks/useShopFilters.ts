@@ -38,6 +38,11 @@ function normalizePriceRange(
   return min <= max ? [min, max] : [max, min];
 }
 
+/**
+ * Manages storefront shop filter, sort, price-range, and pagination state in
+ * shallow URL query parameters (`nuqs`), clamping and ordering price bounds automatically.
+ * @returns Normalized filter values, filter drawer state, and URL-synced update handlers.
+ */
 export function useShopFilters() {
   const [filters, setFilters] = useQueryStates(shopFilterParsers, {
     shallow: true,

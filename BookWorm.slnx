@@ -17,6 +17,7 @@
   </Folder>
   <Folder Name="/src/BuildingBlocks/">
     <Project Path="src/BuildingBlocks/BookWorm.Chassis/BookWorm.Chassis.csproj" />
+    <File Path="src/BuildingBlocks/Directory.Build.props" />
     <Project Path="src/BuildingBlocks/BookWorm.Chassis.AI/BookWorm.Chassis.AI.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.Chassis.Data/BookWorm.Chassis.Data.csproj" />
     <Project Path="src/BuildingBlocks/BookWorm.Chassis.Endpoints/BookWorm.Chassis.Endpoints.csproj" />

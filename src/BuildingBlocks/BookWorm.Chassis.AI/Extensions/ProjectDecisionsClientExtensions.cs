@@ -25,13 +25,6 @@ internal static class ProjectDecisionsClientExtensions
 
         var decisionsClient = projectOpenAIClient.GetDecisionsClient();
 
-        // ProjectOpenAIClient.GetDecisionsClient() inherits OpenAIClient.GetDecisionsClient() with the project-scoped
-        // endpoint (/api/projects/<project>/openai/v1), where Foundry currently returns 404 for /decisions, while the
-        // resource-level /openai/v1/decisions route succeeds with the same pipeline and bearer token. Returning a
-        // normalized DecisionsClient lets callers chain directly into Microsoft.Extensions.AI.OpenAI's official
-        // AsIDecisionClient(...) without competing extension overloads. Non-matching endpoints and mock clients pass
-        // through untouched. Remove this normalization once Foundry routes /api/projects/<project>/openai/v1/decisions
-        // or Microsoft.Agents.AI.Foundry ships GetProjectDecisionsClient().
         return
             decisionsClient.Pipeline is { } pipeline
             && TryGetFoundryResourceEndpoint(decisionsClient.Endpoint) is { } resourceEndpoint

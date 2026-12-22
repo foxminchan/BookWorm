@@ -18,6 +18,12 @@ type UseShopDataParams = {
   sortBy: string;
 };
 
+/**
+ * Fetches paginated catalog books along with categories, publishers, and authors
+ * for the storefront shop page using the active filter and sort state.
+ * @param params - Active pagination, price range, taxonomy filter, search, and sort values.
+ * @returns Books, filter option lists, and combined loading flags.
+ */
 export function useShopData({
   currentPage,
   priceRange,

@@ -5,7 +5,11 @@ export { createEntraAuth } from "./entra";
 type AuthHandlerInput = Parameters<typeof toNextJsHandler>[0];
 type NextJsAuthHandlers = ReturnType<typeof toNextJsHandler>;
 
-/** Creates Next.js App Router route handlers for a Better Auth instance. */
+/**
+ * Creates lazily initialized Next.js App Router route handlers for a Better Auth instance.
+ * @param auth - The Better Auth instance passed to `toNextJsHandler`.
+ * @returns An object exposing `GET`, `POST`, `PATCH`, `PUT`, and `DELETE` route handlers.
+ */
 export function createAuthRouteHandler(
   auth: AuthHandlerInput,
 ): NextJsAuthHandlers {

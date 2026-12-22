@@ -22,6 +22,11 @@
   "engines": {
     "node": ">=26.0.0"
   },
+  "exports": {
+    "./base.json": "./base.json",
+    "./nextjs.json": "./nextjs.json",
+    "./react-library.json": "./react-library.json"
+  },
   "publishConfig": {
     "access": "public"
   }

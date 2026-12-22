@@ -20,6 +20,12 @@ type DeleteEndpoint = (options: {
   throwOnError: true;
 }) => Promise<unknown>;
 
+/**
+ * Creates a typed CRUD client wrapper around generated catalog entity endpoints.
+ * All requests set `throwOnError: true` so failures reject with `HTTPError`.
+ * @param endpoints - Generated `list`, `create`, `update`, and `delete` endpoint functions.
+ * @returns A typed {@link CatalogEntityClient} exposing `list`, `create`, `update`, and `delete`.
+ */
 export function createCatalogEntityClient<
   TEntity,
   TCreate,

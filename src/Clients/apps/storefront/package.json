@@ -51,7 +51,7 @@
   "dependencies": {
     "@ag-ui/client": "1.0.5",
     "@copilotkit/react-core": "2.0.0-rc.76",
-    "@copilotkit/runtime": "2.0.0-rc.76",
+    "@copilotkit/runtime": "2.0.0-rc.80",
     "@formisch/react": "^1.2.0",
     "@generative-a11y/ag-ui": "^0.3.0",
     "@generative-a11y/react": "^0.2.0",
@@ -107,7 +107,7 @@
     "allure-vitest": "^3.16.0",
     "eslint": "^10.17.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
-    "fast-check": "^4.11.1",
+    "fast-check": "^5.0.1",
     "happy-dom": "^21.0.4",
     "jotai-devtools": "^0.15.1",
     "playwright-bdd": "^9.2.1",

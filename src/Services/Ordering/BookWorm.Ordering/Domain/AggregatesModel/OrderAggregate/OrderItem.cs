@@ -22,6 +22,10 @@ public sealed class OrderItem() : Entity
     public OrderId OrderId { get; private set; }
     public Order? Order { get; private set; } = null!;
 
+    /// <summary>
+    ///     Calculates the total line price for this order item (<see cref="Price" /> multiplied by <see cref="Quantity" />).
+    /// </summary>
+    /// <returns>The total price for this order item.</returns>
     public decimal GetTotalPrice()
     {
         return Price * Quantity;

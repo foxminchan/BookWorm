@@ -113,7 +113,13 @@ function buildEntraAuth({
   });
 }
 
-/** Creates a lazily initialized Better Auth instance configured with Microsoft Entra ID OAuth. */
+/**
+ * Creates a lazily initialized Better Auth instance configured with Microsoft Entra ID OAuth.
+ * Server-side OIDC discovery and token exchange are routed through the YARP `/entra` proxy
+ * while browser authorization redirects point directly at Entra ID.
+ * @param options - Entra ID environment settings, default base URL, API scopes, and optional cookie prefix.
+ * @returns A lazy proxy over the initialized Better Auth instance.
+ */
 export function createEntraAuth(options: CreateEntraAuthOptions) {
   let instance: ReturnType<typeof buildEntraAuth> | undefined;
   const getInstance = () => (instance ??= buildEntraAuth(options));

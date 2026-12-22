@@ -2,6 +2,9 @@
   "name": "@workspace/ui",
   "version": "1.0.0",
   "type": "module",
+  "sideEffects": [
+    "./src/styles/globals.css"
+  ],
   "description": "Shared UI components and utilities for BookWorm frontend clients",
   "author": "Nhan Nguyen <nguyenxuannhan407@gmail.com> (https://github.com/foxminchan)",
   "licenses": [

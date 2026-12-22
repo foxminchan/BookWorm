@@ -9,8 +9,9 @@ import ky, {
 import apiConfig, { type ApiClientConfig } from "./config";
 import { HttpHeaders } from "./headers";
 
-export { HTTPError } from "ky";
+export { HTTPError, isHTTPError } from "ky";
 export { HttpHeaders } from "./headers";
+export type { ApiClientConfig } from "./config";
 
 const parsedMaxRetries = Number(process.env.NEXT_PUBLIC_MAX_RETRIES);
 const DEFAULT_MAX_RETRIES =
@@ -51,6 +52,11 @@ export type ApiRequestOptions = Omit<
   next?: NextFetchRequestConfig;
 };
 
+/**
+ * Formats a finite numeric version as a strong HTTP ETag header value (e.g. `"3"`).
+ * @param version - The numeric row version to quote.
+ * @returns A quoted ETag string, or `undefined` when the version is missing or non-finite.
+ */
 export function formatETag(version?: number | null): string | undefined {
   if (version === undefined || version === null || !Number.isFinite(version)) {
     return undefined;
@@ -59,6 +65,12 @@ export function formatETag(version?: number | null): string | undefined {
   return `"${version}"`;
 }
 
+/**
+ * Returns the trimmed value of a response header, or `undefined` if absent or blank.
+ * @param headers - The HTTP headers collection to read from.
+ * @param name - The case-insensitive header name.
+ * @returns The trimmed header value, or `undefined` when missing or empty.
+ */
 export function getHeaderValue(
   headers: Headers,
   name: string,
@@ -107,6 +119,12 @@ function hasHeader(headers: Options["headers"], name: string): boolean {
   );
 }
 
+/**
+ * Determines whether an error is a Ky `HTTPError` with status `412 Precondition Failed`
+ * (optimistic concurrency / ETag mismatch).
+ * @param error - The caught error value to inspect.
+ * @returns `true` if the error represents an HTTP 412 response; otherwise `false`.
+ */
 export function isPreconditionFailedError(error: unknown): boolean {
   return isHTTPError(error) && error.response.status === 412;
 }
@@ -119,6 +137,11 @@ export type ProblemDetails = {
   errors?: Record<string, string[]>;
 };
 
+/**
+ * Parses an RFC 7807 ProblemDetails JSON body from a cloned `HTTPError` response.
+ * @param error - The caught error value to inspect.
+ * @returns The parsed {@link ProblemDetails} object, or `null` if unavailable or invalid JSON.
+ */
 export async function parseProblemDetails(
   error: unknown,
 ): Promise<ProblemDetails | null> {
@@ -134,6 +157,13 @@ export async function parseProblemDetails(
   }
 }
 
+/**
+ * Extracts a user-facing error message from a ProblemDetails response
+ * (`detail`, then `title`), falling back to `fallback` when unavailable.
+ * @param error - The caught error value to inspect.
+ * @param fallback - Default message returned when no ProblemDetails message exists.
+ * @returns The extracted error message or `fallback`.
+ */
 export async function getProblemDetailsMessage(
   error: unknown,
   fallback: string,
@@ -234,6 +264,12 @@ export default class ApiClient {
     };
   }
 
+  /**
+   * Sends a `GET` request and returns the parsed response body with status and headers.
+   * @param url - Relative or absolute request URL.
+   * @param options - Optional Ky request options and Next.js fetch cache metadata.
+   * @returns The parsed {@link ApiResponse}.
+   */
   public get<T>(
     url: string,
     options?: ApiRequestOptions,
@@ -241,6 +277,13 @@ export default class ApiClient {
     return this.toApiResponse(this.client.get<T>(url, options));
   }
 
+  /**
+   * Sends a conditional `GET` with `Cache-Control: no-cache` and an optional `If-None-Match` header.
+   * Treats HTTP `304 Not Modified` as a non-error result returning `{ data: null, etag, notModified: true }`.
+   * @param url - Relative or absolute request URL.
+   * @param options - Optional `ifNoneMatch` ETag, search params, abort signal, cache, and timeout settings.
+   * @returns A {@link ConditionalResponse} indicating whether the resource was modified.
+   */
   public async getConditional<T>(
     url: string,
     options?: {
@@ -279,6 +322,13 @@ export default class ApiClient {
     return { data: response.data, etag, notModified: false };
   }
 
+  /**
+   * Sends an HTTP `QUERY` request with an optional JSON or `FormData` payload.
+   * @param url - Relative or absolute request URL.
+   * @param data - Optional request body (`FormData` sent raw; other values serialized as JSON).
+   * @param options - Optional Ky request options and Next.js fetch cache metadata.
+   * @returns The parsed {@link ApiResponse}.
+   */
   public query<T>(
     url: string,
     data?: unknown,
@@ -289,6 +339,14 @@ export default class ApiClient {
     );
   }
 
+  /**
+   * Sends a `POST` request with an optional JSON or `FormData` payload.
+   * Retries are enabled for `POST` only when the `X-Request-Id` idempotency header is supplied.
+   * @param url - Relative or absolute request URL.
+   * @param data - Optional request body (`FormData` sent raw; other values serialized as JSON).
+   * @param options - Optional Ky request options, headers, and Next.js fetch cache metadata.
+   * @returns The parsed {@link ApiResponse}.
+   */
   public post<T>(
     url: string,
     data?: unknown,
@@ -303,6 +361,13 @@ export default class ApiClient {
     );
   }
 
+  /**
+   * Sends a `PUT` request with an optional JSON or `FormData` payload.
+   * @param url - Relative or absolute request URL.
+   * @param data - Optional request body (`FormData` sent raw; other values serialized as JSON).
+   * @param options - Optional Ky request options and Next.js fetch cache metadata.
+   * @returns The parsed {@link ApiResponse}.
+   */
   public put<T>(
     url: string,
     data?: unknown,

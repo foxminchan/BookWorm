@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
 
@@ -13,8 +13,8 @@ import {
 
 describe("validation schemas (property-based)", () => {
   describe("createBookSchema", () => {
-    it("should never throw on arbitrary input", () => {
-      fc.assert(
+    it("should never throw on arbitrary input", async () => {
+      await fc.assert(
         fc.property(
           fc.record({
             name: fc.string(),
@@ -35,8 +35,8 @@ describe("validation schemas (property-based)", () => {
       );
     });
 
-    it("should accept valid book data", () => {
-      fc.assert(
+    it("should accept valid book data", async () => {
+      await fc.assert(
         fc.property(
           fc.record({
             name: fc.string({ minLength: 1, maxLength: 50 }),
@@ -55,8 +55,8 @@ describe("validation schemas (property-based)", () => {
       );
     });
 
-    it("should reject negative prices", () => {
-      fc.assert(
+    it("should reject negative prices", async () => {
+      await fc.assert(
         fc.property(
           fc.double({ min: -100_000, max: -0.01, noNaN: true }),
           (price) => {
@@ -74,8 +74,8 @@ describe("validation schemas (property-based)", () => {
       );
     });
 
-    it("should reject empty author arrays", () => {
-      fc.assert(
+    it("should reject empty author arrays", async () => {
+      await fc.assert(
         fc.property(
           fc.record({
             name: fc.string({ minLength: 1, maxLength: 50 }),
@@ -97,8 +97,8 @@ describe("validation schemas (property-based)", () => {
   });
 
   describe("updateBookSchema", () => {
-    it("should never throw on arbitrary input", () => {
-      fc.assert(
+    it("should never throw on arbitrary input", async () => {
+      await fc.assert(
         fc.property(fc.anything(), (input) => {
           const result = v.safeParse(updateBookSchema, input);
           expect(typeof result.success).toBe("boolean");
@@ -106,8 +106,8 @@ describe("validation schemas (property-based)", () => {
       );
     });
 
-    it("should reject non-UUID id values", () => {
-      fc.assert(
+    it("should reject non-UUID id values", async () => {
+      await fc.assert(
         fc.property(
           fc.string().filter((s) => !isUuid(s)),
           (id) => {
@@ -128,8 +128,8 @@ describe("validation schemas (property-based)", () => {
   });
 
   describe("createAuthorSchema", () => {
-    it("should never throw on arbitrary input", () => {
-      fc.assert(
+    it("should never throw on arbitrary input", async () => {
+      await fc.assert(
         fc.property(fc.anything(), (input) => {
           const result = v.safeParse(createAuthorSchema, input);
           expect(typeof result.success).toBe("boolean");
@@ -137,8 +137,8 @@ describe("validation schemas (property-based)", () => {
       );
     });
 
-    it("should reject names exceeding max length", () => {
-      fc.assert(
+    it("should reject names exceeding max length", async () => {
+      await fc.assert(
         fc.property(fc.string({ minLength: 101, maxLength: 500 }), (name) => {
           const result = v.safeParse(createAuthorSchema, { name });
           expect(result.success).toBe(false);
@@ -148,8 +148,8 @@ describe("validation schemas (property-based)", () => {
   });
 
   describe("updateAuthorSchema", () => {
-    it("should accept valid UUID + name pairs", () => {
-      fc.assert(
+    it("should accept valid UUID + name pairs", async () => {
+      await fc.assert(
         fc.property(
           fc.uuid(),
           fc.string({ minLength: 1, maxLength: 100 }),

@@ -1,12 +1,12 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import { calculateDiscount, formatPrice } from "@workspace/utils/format";
 
 describe("format utils (property-based)", () => {
   describe("formatPrice", () => {
-    it("should never throw for any finite number", () => {
-      fc.assert(
+    it("should never throw for any finite number", async () => {
+      await fc.assert(
         fc.property(fc.double({ noNaN: true }), (n) => {
           const result = formatPrice(n);
           expect(typeof result).toBe("string");
@@ -14,8 +14,8 @@ describe("format utils (property-based)", () => {
       );
     });
 
-    it("should always contain a dollar sign", () => {
-      fc.assert(
+    it("should always contain a dollar sign", async () => {
+      await fc.assert(
         fc.property(fc.double({ min: 0, max: 1_000_000, noNaN: true }), (n) => {
           expect(formatPrice(n)).toContain("$");
         }),
@@ -24,8 +24,8 @@ describe("format utils (property-based)", () => {
   });
 
   describe("calculateDiscount", () => {
-    it("should return 0-100 for valid price pairs", () => {
-      fc.assert(
+    it("should return 0-100 for valid price pairs", async () => {
+      await fc.assert(
         fc.property(
           fc.double({ min: 0.01, max: 100_000, noNaN: true }),
           fc.double({ min: 0, max: 1, noNaN: true }),
@@ -39,8 +39,8 @@ describe("format utils (property-based)", () => {
       );
     });
 
-    it("should return an integer (rounded)", () => {
-      fc.assert(
+    it("should return an integer (rounded)", async () => {
+      await fc.assert(
         fc.property(
           fc.double({ min: 1, max: 10_000, noNaN: true }),
           fc.double({ min: 0.01, max: 1, noNaN: true }),

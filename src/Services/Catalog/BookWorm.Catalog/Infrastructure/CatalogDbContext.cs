@@ -14,6 +14,7 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
     public DbSet<Book> Books => Set<Book>();
     public DbSet<BookAuthor> BookAuthors => Set<BookAuthor>();
 
+    /// <inheritdoc />
     public async Task<bool> SaveEntitiesAsync(CancellationToken cancellationToken = default)
     {
         await SaveChangesAsync(cancellationToken);

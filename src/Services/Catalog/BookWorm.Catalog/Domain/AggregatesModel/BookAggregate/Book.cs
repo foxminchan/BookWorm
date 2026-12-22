@@ -48,6 +48,10 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
     public IReadOnlyCollection<BookAuthor> BookAuthors => _bookAuthors.AsReadOnly();
     public bool IsDeleted { get; set; }
 
+    /// <summary>
+    ///     Soft-deletes the book by setting <see cref="IsDeleted" /> to <see langword="true" /> and registers a
+    ///     <see cref="BookChangedEvent" />.
+    /// </summary>
     public void Delete()
     {
         IsDeleted = true;

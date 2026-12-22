@@ -35,6 +35,13 @@ export const initialBookDetailState: BookDetailState = {
   newReview: INITIAL_REVIEW,
 };
 
+/**
+ * Reducer managing review form visibility, pagination, sort order, draft fields,
+ * and delete-confirmation dialog state on the book detail page.
+ * @param state - Current book detail UI state.
+ * @param action - Dispatched state transition action.
+ * @returns The next book detail UI state.
+ */
 export function bookDetailReducer(
   state: BookDetailState,
   action: BookDetailAction,

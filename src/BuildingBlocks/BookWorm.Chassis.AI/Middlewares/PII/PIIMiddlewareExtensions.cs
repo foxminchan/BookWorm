@@ -10,11 +10,11 @@ public static class PIIMiddlewareExtensions
     {
         /// <summary>
         ///     Adds PII (Personally Identifiable Information) redaction middleware to the chat client pipeline.
-        ///     Resolves <see cref="sp" /> from the provided <paramref name="sp" /> at build time
+        ///     Resolves <see cref="IPresidioService" /> from the provided <paramref name="sp" /> at build time
         ///     so the service is captured in the middleware closure rather than looked up per-request.
         /// </summary>
-        /// <param name="sp">The DI service provider used to resolve <see cref="ChatClientBuilder" />.</param>
-        /// <returns>The <see cref="IPresidioService" /> so that additional calls can be chained.</returns>
+        /// <param name="sp">The DI service provider used to resolve <see cref="IPresidioService" />.</param>
+        /// <returns>The <see cref="ChatClientBuilder" /> so that additional calls can be chained.</returns>
         public ChatClientBuilder UsePIIMiddleware(IServiceProvider sp)
         {
             var presidioService = sp.GetRequiredService<IPresidioService>();
