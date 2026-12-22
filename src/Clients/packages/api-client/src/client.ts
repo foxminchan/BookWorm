@@ -263,6 +263,12 @@ export default class ApiClient {
     };
   }
 
+  /**
+   * Sends a `GET` request and returns the parsed response body with status and headers.
+   * @param url - Relative or absolute request URL.
+   * @param options - Optional Ky request options and Next.js fetch cache metadata.
+   * @returns The parsed {@link ApiResponse}.
+   */
   public get<T>(
     url: string,
     options?: ApiRequestOptions,
@@ -270,6 +276,13 @@ export default class ApiClient {
     return this.toApiResponse(this.client.get<T>(url, options));
   }
 
+  /**
+   * Sends a conditional `GET` with `Cache-Control: no-cache` and an optional `If-None-Match` header.
+   * Treats HTTP `304 Not Modified` as a non-error result returning `{ data: null, etag, notModified: true }`.
+   * @param url - Relative or absolute request URL.
+   * @param options - Optional `ifNoneMatch` ETag, search params, abort signal, cache, and timeout settings.
+   * @returns A {@link ConditionalResponse} indicating whether the resource was modified.
+   */
   public async getConditional<T>(
     url: string,
     options?: {
@@ -308,6 +321,13 @@ export default class ApiClient {
     return { data: response.data, etag, notModified: false };
   }
 
+  /**
+   * Sends an HTTP `QUERY` request with an optional JSON or `FormData` payload.
+   * @param url - Relative or absolute request URL.
+   * @param data - Optional request body (`FormData` sent raw; other values serialized as JSON).
+   * @param options - Optional Ky request options and Next.js fetch cache metadata.
+   * @returns The parsed {@link ApiResponse}.
+   */
   public query<T>(
     url: string,
     data?: unknown,
@@ -318,6 +338,14 @@ export default class ApiClient {
     );
   }
 
+  /**
+   * Sends a `POST` request with an optional JSON or `FormData` payload.
+   * Retries are enabled for `POST` only when the `X-Request-Id` idempotency header is supplied.
+   * @param url - Relative or absolute request URL.
+   * @param data - Optional request body (`FormData` sent raw; other values serialized as JSON).
+   * @param options - Optional Ky request options, headers, and Next.js fetch cache metadata.
+   * @returns The parsed {@link ApiResponse}.
+   */
   public post<T>(
     url: string,
     data?: unknown,
@@ -332,6 +360,13 @@ export default class ApiClient {
     );
   }
 
+  /**
+   * Sends a `PUT` request with an optional JSON or `FormData` payload.
+   * @param url - Relative or absolute request URL.
+   * @param data - Optional request body (`FormData` sent raw; other values serialized as JSON).
+   * @param options - Optional Ky request options and Next.js fetch cache metadata.
+   * @returns The parsed {@link ApiResponse}.
+   */
   public put<T>(
     url: string,
     data?: unknown,
