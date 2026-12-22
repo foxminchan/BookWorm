@@ -18,16 +18,16 @@ schemaPath: schema.avsc
 
 ## Overview
 
-| Property                               | Value                                                                                |
-| :------------------------------------- | :----------------------------------------------------------------------------------- |
-| **Bounded Context**                    | Ordering                                                                             |
-| **Producer**                           | [[service\|order-orchestration]]                                                     |
-| **Consumer(s)**                        | [[service\|order-api]]                                                               |
-| **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)         |
-| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-failed]]                   |
-| **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]                     |
-| **Partition Key**                      | `OrderId`                                                                            |
-| **Delivery and Idempotency Guarantee** | At-least-once delivery. Consumed with Redis-backed 24-hour idempotency keyed by `id` |
+| Property                               | Value                                                                                                                                    |
+| :------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                    | Ordering                                                                                                                                 |
+| **Producer**                           | [[service\|order-orchestration]]                                                                                                         |
+| **Consumer(s)**                        | [[service\|order-api]]                                                                                                                   |
+| **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                             |
+| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-failed]]                                                                       |
+| **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]                                                                         |
+| **Partition Key**                      | `OrderId`                                                                                                                                |
+| **Delivery and Idempotency Guarantee** | At-least-once delivery. Consumed with Wolverine eager inbox (`IdempotencyStyle.Eager`, `KeepAfterMessageHandling = 1h` on `Envelope.Id`) |
 
 :::note
 `DeleteBasketFailedCommand` is distinct from [[event|BasketDeletedFailedIntegrationEvent]]. [[service|basket-api]] publishes `BasketDeletedFailedIntegrationEvent` to [[service|order-orchestration]], which then publishes `DeleteBasketFailedCommand` to [[service|order-api]].
@@ -37,14 +37,14 @@ schemaPath: schema.avsc
 
 ### Command Payload
 
-| Name           | Type                        | Required | Constraints                     | Description                                                     |
-| :------------- | :-------------------------- | :------- | :------------------------------ | :-------------------------------------------------------------- |
-| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique message identifier used as the Redis idempotency key     |
-| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when the producer created the command             |
-| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                      | Identifier of the basket whose cleanup failed                   |
-| `email`        | `string \| null`            | No       | Nullable Avro union (`null`)    | Customer email address when available (`null` when unavailable) |
-| `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID. Kafka partition key | Identifier of the affected order to soft-delete                 |
-| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Total purchase amount for the order                             |
+| Name           | Type                        | Required | Constraints                     | Description                                                                     |
+| :------------- | :-------------------------- | :------- | :------------------------------ | :------------------------------------------------------------------------------ |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique integration message identifier (Wolverine deduplicates on `Envelope.Id`) |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when the producer created the command                             |
+| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                      | Identifier of the basket whose cleanup failed                                   |
+| `email`        | `string \| null`            | No       | Nullable Avro union (`null`)    | Customer email address when available (`null` when unavailable)                 |
+| `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID. Kafka partition key | Identifier of the affected order to soft-delete                                 |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Total purchase amount for the order                                             |
 
 ### Native Kafka Envelope Headers
 
@@ -56,11 +56,11 @@ schemaPath: schema.avsc
 
 ## Delivery Guarantees & Error Handling
 
-| Condition                               | System Behavior                                                                 | Recovery or Compensation                                                                     |
-| :-------------------------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------- |
-| Duplicate delivery within 24 hours      | Consumer skips reprocessing with Redis-backed 24-hour idempotency keyed by `id` | Safe at-least-once delivery                                                                  |
-| Order not found or already soft-deleted | Consumer exits cleanly without error                                            | Naturally idempotent no-op                                                                   |
-| Transient database or broker failure    | Retried with cooldown (`50ms`, `250ms`, `1s` with full jitter)                  | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
+| Condition                               | System Behavior                                                                                       | Recovery or Compensation                                                                     |
+| :-------------------------------------- | :---------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------- |
+| Duplicate envelope within 1 hour        | Wolverine eager inbox skips reprocessing for the same `Envelope.Id` (`KeepAfterMessageHandling = 1h`) | Safe at-least-once delivery. Soft-delete is also naturally idempotent                        |
+| Order not found or already soft-deleted | Consumer exits cleanly without error                                                                  | Naturally idempotent no-op                                                                   |
+| Transient database or broker failure    | Retried with cooldown (`50ms`, `250ms`, `1s` with full jitter)                                        | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] |
 
 ## Related Documentation
 

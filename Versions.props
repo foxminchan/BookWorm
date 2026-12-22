@@ -7,7 +7,7 @@
     <GrpcVersion>2.85.0</GrpcVersion>
     <!-- Integration Libraries -->
     <DekafVersion>1.36.1</DekafVersion>
-    <WolverineVersion>7.2.0</WolverineVersion>
+    <WolverineVersion>7.3.0</WolverineVersion>
     <QuartzVersion>4.10.0</QuartzVersion>
     <FusionCacheVersion>2.10.0</FusionCacheVersion>
     <McpVersion>2.5.0</McpVersion>

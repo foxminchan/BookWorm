@@ -33,7 +33,6 @@ When **Catalog API** receives `FeedbackCreatedIntegrationEvent` for a missing or
 <CodeGroup dropdown>
 
 ```csharp EventBus.cs
-using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Constants.Aspire;
 using BookWorm.Contracts;
 using Dekaf.SchemaRegistry.Avro.Poco;
@@ -71,10 +70,9 @@ if (book is null)
     return new BookUpdatedRatingFailedIntegrationEvent(@event.FeedbackId);
 }
 
-// 2. Consumed in Rating API with Wolverine + IIntegrationEventIdempotencyGuard
+// 2. Consumed in Rating API with Wolverine eager inbox (IdempotencyStyle.Eager + 5m lease on Cosmos DB)
 internal sealed class BookUpdatedRatingFailedIntegrationEventHandler(
-    IFeedbackRepository repository,
-    IIntegrationEventIdempotencyGuard idempotencyGuard
+    IFeedbackRepository repository
 )
 {
     [WolverineHandler]
@@ -83,20 +81,12 @@ internal sealed class BookUpdatedRatingFailedIntegrationEventHandler(
         CancellationToken cancellationToken
     )
     {
-        await idempotencyGuard.ExecuteAsync(
-            @event.Id,
-            nameof(BookUpdatedRatingFailedIntegrationEventHandler),
-            async ct =>
-            {
-                var feedback = await repository.GetByIdAsync(@event.FeedbackId, ct);
-                if (feedback is not null)
-                {
-                    repository.Delete(feedback);
-                    await repository.UnitOfWork.SaveEntitiesAsync(ct);
-                }
-            },
-            cancellationToken: cancellationToken
-        );
+        var feedback = await repository.GetByIdAsync(@event.FeedbackId, cancellationToken);
+        if (feedback is not null)
+        {
+            repository.Delete(feedback);
+            await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+        }
     }
 }
 ```

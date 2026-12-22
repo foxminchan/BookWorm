@@ -17,7 +17,8 @@ badges:
 <Admonition type="danger">
 	Never run `FLUSHDB` or `FLUSHALL` on BookWorm's shared Redis instance. The same Redis cluster
 	stores customer baskets ([[container|basket-database]]), distributed locks
-	([[container|order-cache]]), and 24-hour idempotency keys across services.
+	([[container|order-cache]]), and 24-hour idempotency keys for non-durable services
+	([[service|basket-api]], [[service|notification-api]]).
 </Admonition>
 
 ## Pre-Flight Check

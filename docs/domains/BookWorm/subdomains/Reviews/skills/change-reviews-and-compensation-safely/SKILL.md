@@ -22,6 +22,6 @@ description: Rules, compensation gotchas, and pre-merge checklist for RatingAPI,
 ## Pre-Merge Checklist
 
 - [ ] Verify `/bookId` partition key, ETag concurrency, and `BookId` cache-tag invalidation on all write/compensation paths.
-- [ ] Keep the `24h` Redis idempotency guard on `BookUpdatedRatingFailedIntegrationEvent` and verify `Rating-Catalog` / `Catalog-Rating` Pact contracts.
+- [ ] Keep Wolverine durable messaging (`EnableDurableMessaging()` with `opts.Durability.IdempotencyLease = TimeSpan.FromMinutes(5)` in Cosmos DB) on `BookUpdatedRatingFailedIntegrationEvent` and verify `Rating-Catalog` / `Catalog-Rating` Pact contracts.
 - [ ] Preserve `PerUserRateLimit`, `admin` delete policy, and Entra Agent Identity OBO token exchange for A2A gRPC.
 - [ ] Run validation loop: execute `mise run format`, `mise run build`, and `mise run test`. Fix failures and re-run until green.

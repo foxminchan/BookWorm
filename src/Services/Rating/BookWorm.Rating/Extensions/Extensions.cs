@@ -4,7 +4,6 @@ using BookWorm.Chassis.Data.EF;
 using BookWorm.Chassis.Data.Exceptions;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
-using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Chassis.EventBus.Wolverine;
 using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chassis.Utilities.Configurations;
@@ -105,7 +104,6 @@ internal static class Extensions
                 .WithAzureAuthentication();
 
             builder.AddCaching();
-            services.AddIntegrationEventIdempotency();
 
             // Configure FluentValidation
             services.AddValidatorsFromAssemblyContaining<RatingApiMarker>(
@@ -119,6 +117,10 @@ internal static class Extensions
                 {
                     opts.UseCosmosDbPersistence(Components.Database.Rating);
                     opts.EnableDurableMessaging();
+                    // Cosmos DB has no cross-partition transaction, so eager idempotency
+                    // relies on a lease-based claim + container TTL; keep comfortably
+                    // above the slowest handler runtime.
+                    opts.Durability.IdempotencyLease = TimeSpan.FromMinutes(5);
                 }
 
                 opts.Policies.OnTransientCosmosDbFailure().ApplyDefaultTransientRetry();

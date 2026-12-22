@@ -47,7 +47,6 @@ Catalog Cache is the non-authoritative, read-through cache tier owned by [[servi
 | `catalog:books:list:v1:{hash}`                 | Paginated catalog book list payloads                                                                                                   | `60 seconds`                                | Short TTL expiration or tag and key eviction on catalog updates.                             |
 | `catalog:books:search:v1:{hash}:{pageSize}`    | Vector search candidate IDs from [[container\|catalog-vector]]                                                                         | `5 minutes`                                 | Short TTL expiration or tag and key eviction on catalog updates.                             |
 | `catalog:{categories\|authors\|publishers}:v1` | Taxonomy list payloads (categories, authors, publishers)                                                                               | `30 minutes` (`Caching:Expiration` default) | TTL expiration or tag and key eviction on taxonomy updates.                                  |
-| Integration idempotency keys                   | 24-hour message deduplication markers                                                                                                  | `24 hours`                                  | Automatic TTL expiration after consumer processing.                                          |
 
 ## Consistency, Isolation, and Security Guardrails
 
@@ -56,7 +55,7 @@ Catalog Cache is the non-authoritative, read-through cache tier owned by [[servi
 - **Dashboard staleness window:** Dashboard aggregates (`catalog:dashboard:v1`) can lag live writes by up to `15 seconds` due to TTL-only expiration.
 
 :::warning
-**Shared Redis Key-Prefix and Flush Isolation:** Catalog Cache shares the `redis` cluster with [[container|basket-database]], [[container|order-cache]], [[container|rating-cache]], and Notification idempotency markers. Never run a global `FLUSHALL` or `FLUSHDB` on the shared instance. A global flush erases active customer baskets, distributed checkout locks, and 24-hour Kafka idempotency guards across five services. Always target `book:{id}` or `catalog:*` keys for manual invalidation.
+**Shared Redis Key-Prefix and Flush Isolation:** Catalog Cache shares the `redis` cluster with [[container|basket-database]], [[container|order-cache]], [[container|rating-cache]], and non-durable service idempotency markers ([[service|basket-api]], [[service|notification-api]]). Never run a global `FLUSHALL` or `FLUSHDB` on the shared instance. A global flush erases active customer baskets, distributed checkout locks, and 24-hour Kafka idempotency guards for non-durable services. Always target `book:{id}` or `catalog:*` keys for manual invalidation.
 :::
 
 ## Operational and Resilience Notes

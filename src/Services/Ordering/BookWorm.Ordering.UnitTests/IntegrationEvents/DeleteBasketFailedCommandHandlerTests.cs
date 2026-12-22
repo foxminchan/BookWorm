@@ -1,5 +1,4 @@
 using BookWorm.Chassis.Data.Repository;
-using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.IntegrationEvents.EventHandlers;
@@ -62,45 +61,6 @@ public sealed class DeleteBasketFailedCommandHandlerTests
         _repositoryMock.Verify(
             x => x.SoftDeleteAsync(orderId, It.IsAny<CancellationToken>()),
             Times.Once
-        );
-    }
-
-    [Test]
-    public async Task GivenDuplicateCommand_WhenHandling_ThenShouldIgnoreWithoutMutatingOrder()
-    {
-        var command = new DeleteBasketFailedCommand(
-            Guid.CreateVersion7(),
-            "user@test.com",
-            Guid.CreateVersion7(),
-            50.00m
-        );
-
-        var guardMock = new Mock<IIntegrationEventIdempotencyGuard>();
-        guardMock
-            .Setup(x =>
-                x.TryAcquireAsync(
-                    command.Id,
-                    nameof(DeleteBasketFailedCommandHandler),
-                    null,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(false);
-
-        var handler = new DeleteBasketFailedCommandHandler(
-            _repositoryMock.Object,
-            guardMock.Object
-        );
-
-        await handler.Handle(command, CancellationToken.None);
-
-        _repositoryMock.Verify(
-            x => x.SoftDeleteAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
-            Times.Never
-        );
-        _unitOfWorkMock.Verify(
-            x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
-            Times.Never
         );
     }
 }

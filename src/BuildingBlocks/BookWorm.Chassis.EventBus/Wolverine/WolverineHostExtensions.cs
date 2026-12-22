@@ -123,6 +123,11 @@ public static class WolverineHostExtensions
         {
             opts.Policies.UseDurableOutboxOnAllSendingEndpoints();
             opts.Policies.UseDurableInboxOnAllListeners();
+            // Durable services deduplicate incoming messages on Envelope.Id for
+            // KeepAfterMessageHandling (1h). Non-durable services (Basket, Notification)
+            // deduplicate on @event.Id for 24h via FusionCacheIdempotencyGuard.
+            opts.Policies.AutoApplyTransactions(IdempotencyStyle.Eager);
+            opts.Policies.AutoApplyIdempotencyOnNonTransactionalHandlers();
             opts.Durability.KeepAfterMessageHandling = TimeSpan.FromHours(1);
             opts.Durability.DeadLetterQueueExpiration = TimeSpan.FromDays(7);
 

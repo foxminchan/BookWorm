@@ -53,7 +53,7 @@ Authorized administrators delete a review through `DELETE /api/v1/feedbacks/{id}
 </Step>
 <Step title="Asynchronous projection and compensation">
 
-[[service|catalog-api]] consumes create and delete events with a 24-hour idempotency guard so at-least-once retries cannot double-count ratings. If a [[event|FeedbackCreatedIntegrationEvent]] arrives for a `bookId` that does not exist in [[container|catalog-database]], Catalog publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]. [[service|rating-api]]'s compensation handler invalidates [[container|rating-cache]] and deletes the orphaned document without publication of a delete event.
+[[service|catalog-api]] consumes create and delete events behind Wolverine's eager inbox (`IdempotencyStyle.Eager`, `KeepAfterMessageHandling = 1h` on `Envelope.Id`) so duplicate envelopes within 1 hour cannot double-count ratings. Because `AddRating` and `RemoveRating` are not naturally idempotent, duplicates after 1 hour or with a new `Envelope.Id` can skew ratings. If a [[event|FeedbackCreatedIntegrationEvent]] arrives for a `bookId` that does not exist in [[container|catalog-database]], Catalog publishes [[event|BookUpdatedRatingFailedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]. [[service|rating-api]]'s compensation handler invalidates [[container|rating-cache]] and deletes the orphaned document without publication of a delete event.
 
 </Step>
 </Steps>
@@ -61,12 +61,12 @@ Authorized administrators delete a review through `DELETE /api/v1/feedbacks/{id}
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives">
 
-| Decision                                             | Benefits                                                                            | Costs and limits                                                                     |
-| :--------------------------------------------------- | :---------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
-| **Cosmos DB for Reviews vs. PostgreSQL for Catalog** | Partition key `/bookId` gives fast per-book queries and isolates write scale        | Two database technologies to operate. Cross-domain consistency is eventual.          |
-| **Post-commit Kafka projection with compensation**   | Keeps review submissions fast and resilient when Catalog is temporarily unavailable | Rating summaries briefly trail Reviews. Invalid submissions clean up asynchronously. |
-| **Idempotent consumers**                             | Accepts at-least-once Kafka redelivery without skewed Catalog totals                | Requires healthy Redis alongside Kafka consumers                                     |
-| **Read-only AI summary ([[agent\|rating-agent]])**   | Gives governed, PII-filtered insights without risk of corrupted customer ratings    | Summary generation incurs live LLM and MCP lookup latency                            |
+| Decision                                             | Benefits                                                                                              | Costs and limits                                                                                                              |
+| :--------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| **Cosmos DB for Reviews vs. PostgreSQL for Catalog** | Partition key `/bookId` gives fast per-book queries and isolates write scale                          | Two database technologies to operate. Cross-domain consistency is eventual.                                                   |
+| **Post-commit Kafka projection with compensation**   | Keeps review submissions fast and resilient when Catalog is temporarily unavailable                   | Rating summaries briefly trail Reviews. Invalid submissions clean up asynchronously.                                          |
+| **Idempotent consumers**                             | Accepts at-least-once Kafka redelivery without skewed Catalog totals within the `1h` retention window | `AddRating` / `RemoveRating` are not naturally idempotent; duplicates after `1h` or with a new `Envelope.Id` can skew ratings |
+| **Read-only AI summary ([[agent\|rating-agent]])**   | Gives governed, PII-filtered insights without risk of corrupted customer ratings                      | Summary generation incurs live LLM and MCP lookup latency                                                                     |
 
 **Rejected alternatives:**
 

@@ -39,7 +39,6 @@ When **Basket API** emits `BasketDeletedFailedIntegrationEvent` (or checkout sag
 <CodeGroup dropdown>
 
 ```csharp EventBus.cs
-using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Constants.Aspire;
 using BookWorm.Contracts;
 using Dekaf.SchemaRegistry.Avro.Poco;
@@ -90,29 +89,18 @@ await bus.PublishAsync(
     )
 );
 
-// 2. Consuming in Ordering API with Wolverine + IIntegrationEventIdempotencyGuard
-internal sealed class DeleteBasketFailedCommandHandler(
-    IOrderRepository repository,
-    IIntegrationEventIdempotencyGuard idempotencyGuard
-)
+// 2. Consuming in Ordering API with Wolverine eager inbox (IdempotencyStyle.Eager, 1h KeepAfterMessageHandling)
+internal sealed class DeleteBasketFailedCommandHandler(IOrderRepository repository)
 {
     [WolverineHandler]
     public async Task Handle(DeleteBasketFailedCommand command, CancellationToken cancellationToken)
     {
-        await idempotencyGuard.ExecuteAsync(
-            command.Id,
-            nameof(DeleteBasketFailedCommandHandler),
-            async ct =>
-            {
-                var order = await repository.GetByIdAsync(command.OrderId, ct);
-                if (order is not null)
-                {
-                    order.Delete();
-                    await repository.UnitOfWork.SaveEntitiesAsync(ct);
-                }
-            },
-            cancellationToken: cancellationToken
-        );
+        var order = await repository.GetByIdAsync(command.OrderId, cancellationToken);
+        if (order is not null)
+        {
+            order.Delete();
+            await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+        }
     }
 }
 ```

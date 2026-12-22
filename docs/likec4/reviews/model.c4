@@ -73,7 +73,7 @@ model {
 
     cache = database 'Rating Cache' {
       technology 'Redis + FusionCache'
-      description 'Caches feedback lists and AI summaries, and stores 24h integration event idempotency markers.'
+      description 'Caches feedback lists and AI summaries. Integration event idempotency uses Wolverine eager inbox leases in Cosmos DB.'
     }
 
     feedbackCreated = container 'Feedback created topic' {

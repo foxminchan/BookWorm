@@ -72,7 +72,7 @@
     <PackageVersion Include="Microsoft.Identity.Web" Version="4.19.0" />
     <PackageVersion Include="Microsoft.Identity.Web.AgentIdentities" Version="4.19.0" />
     <!-- Data -->
-    <PackageVersion Include="Marten.AspNetCore" Version="10.5.0" />
+    <PackageVersion Include="Marten.AspNetCore" Version="10.6.0" />
     <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
     <PackageVersion
       Include="Microsoft.EntityFrameworkCore.Tools"
@@ -161,7 +161,7 @@
     <PackageVersion Include="Quartz.Plugins" Version="$(QuartzVersion)" />
     <PackageVersion Include="Quartz.Dashboard.Agent" Version="$(QuartzVersion)" />
     <!-- Email & Messaging -->
-    <PackageVersion Include="MailKit" Version="5.1.1" />
+    <PackageVersion Include="MailKit" Version="5.2.0" />
     <PackageVersion Include="Mjml.Net" Version="4.16.0" />
     <!-- Other Integrations -->
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="$(McpVersion)" />
@@ -189,7 +189,7 @@
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
-    <PackageVersion Include="TUnit" Version="1.95.9" />
+    <PackageVersion Include="TUnit" Version="1.95.10" />
     <!-- Contract Testing -->
     <PackageVersion Include="PactNet" Version="5.1.0" />
   </ItemGroup>

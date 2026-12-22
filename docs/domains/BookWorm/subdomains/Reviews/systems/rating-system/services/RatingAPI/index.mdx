@@ -119,7 +119,7 @@ Rating API is the system of record within the [[domain|reviews]] domain for indi
 | **Runtime Style**                    | REST API, A2A gRPC Server, and Async Kafka Producer and Consumer                                                                                                                |
 | **Public or Gateway Exposure**       | Yes through API Gateway (HTTP) and Internal Only (A2A gRPC)                                                                                                                     |
 | **Authentication and Authorization** | Microsoft Entra ID JWT and Entra Agent Identity through [[system\|identity-provider]]. Uses `admin` policy for deletion and `rating_read` scope for A2A gRPC                    |
-| **Owned Data Stores**                | [[container\|rating-database]] (Azure Cosmos DB partitioned by book ID), [[container\|rating-cache]] (Redis read cache and idempotency)                                         |
+| **Owned Data Stores**                | [[container\|rating-database]] (Azure Cosmos DB partitioned by book ID, with Wolverine eager inbox leases), [[container\|rating-cache]] (Redis read cache)                      |
 | **Resilience and Idempotency**       | Compensating delete on Catalog rejection, fail-closed PII checks, per-user rate limits, and dead-letter route on [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] |
 
 ## Contracts and Data Ownership
@@ -157,5 +157,5 @@ If [[service|catalog-api]] publishes [[event|BookUpdatedRatingFailedIntegrationE
 - [[doc|platform/006-api-and-contracts]] — Consolidated service, HTTP, gRPC, and Kafka directory.
 - [[agent|rating-agent]] — AI review summary agent contract.
 - [[container|rating-database]] — Azure Cosmos DB persistence reference.
-- [[container|rating-cache]] — Redis cache and idempotency reference.
+- [[container|rating-cache]] — Redis read cache reference.
 - [[diagram|rating-summarizer-workflow]] — Read-time feedback summary flow.

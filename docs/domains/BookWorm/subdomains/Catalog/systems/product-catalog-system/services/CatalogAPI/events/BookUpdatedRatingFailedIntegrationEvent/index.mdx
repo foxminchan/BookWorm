@@ -18,26 +18,26 @@ badges:
 
 ## Overview
 
-| Property                               | Value                                                                                                |
-| :------------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                    | Catalog (compensation for Reviews)                                                                   |
-| **Producer**                           | [[service\|catalog-api]]                                                                             |
-| **Consumers**                          | [[service\|rating-api]]                                                                              |
-| **Protocol and Format**                | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                       |
-| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]                              |
-| **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]]                                       |
-| **Partition Key**                      | `FeedbackId`                                                                                         |
-| **Delivery and Idempotency Guarantee** | Published through transactional outbox. Consumed with Redis-backed 24-hour idempotency keyed by `id` |
+| Property                               | Value                                                                                                                                                                         |
+| :------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                    | Catalog (compensation for Reviews)                                                                                                                                            |
+| **Producer**                           | [[service\|catalog-api]]                                                                                                                                                      |
+| **Consumers**                          | [[service\|rating-api]]                                                                                                                                                       |
+| **Protocol and Format**                | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                                                                |
+| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]                                                                                                       |
+| **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]]                                                                                                                |
+| **Partition Key**                      | `FeedbackId`                                                                                                                                                                  |
+| **Delivery and Idempotency Guarantee** | Published through transactional outbox. Consumed with Wolverine eager inbox (`IdempotencyStyle.Eager`, `IdempotencyLease = 5m` on Cosmos DB, `KeepAfterMessageHandling = 1h`) |
 
 ## Payload Fields and Envelope
 
 ### Event Payload
 
-| Name           | Type                        | Required | Constraints                     | Description                                                                          |
-| :------------- | :-------------------------- | :------- | :------------------------------ | :----------------------------------------------------------------------------------- |
-| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique event identifier used by [[service\|rating-api]] as the Redis idempotency key |
-| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when the producer created the event                                    |
-| `feedbackId`   | `string` (`uuid`)           | Yes      | Valid UUID. Kafka partition key | Identifier of the orphaned [[entity\|feedback]] record to delete                     |
+| Name           | Type                        | Required | Constraints                     | Description                                                                   |
+| :------------- | :-------------------------- | :------- | :------------------------------ | :---------------------------------------------------------------------------- |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique integration event identifier (Wolverine deduplicates on `Envelope.Id`) |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when the producer created the event                             |
+| `feedbackId`   | `string` (`uuid`)           | Yes      | Valid UUID. Kafka partition key | Identifier of the orphaned [[entity\|feedback]] record to delete              |
 
 ### Native Kafka Envelope Headers
 
@@ -49,12 +49,12 @@ badges:
 
 ## Delivery Guarantees and Error Handling
 
-| Condition                          | System Behavior                                                                      | Recovery or Compensation                                                                   |
-| :--------------------------------- | :----------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| Duplicate delivery within 24 hours | Consumer skips duplicate work through Redis-backed 24-hour idempotency keyed by `id` | Safe at-least-once delivery                                                                |
-| Feedback record already deleted    | Consumer returns without error                                                       | No action required. Compensation is naturally idempotent                                   |
-| Transient store or network failure | Retried with cooldown (`50ms`, `250ms`, `1s`) and full jitter                        | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] |
-| Deserialization failure            | Routed directly to [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]]    | Inspect dead-letter payload against Schema Registry Avro schema                            |
+| Condition                          | System Behavior                                                                            | Recovery or Compensation                                                                   |
+| :--------------------------------- | :----------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
+| Duplicate envelope within 1 hour   | Wolverine eager inbox skips duplicate `Envelope.Id` (`IdempotencyLease = 5m` in Cosmos DB) | Safe at-least-once delivery. Delete is also naturally idempotent                           |
+| Feedback record already deleted    | Consumer returns without error                                                             | No action required. Compensation is naturally idempotent                                   |
+| Transient store or network failure | Retried with cooldown (`50ms`, `250ms`, `1s`) and full jitter                              | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] |
+| Deserialization failure            | Routed directly to [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]]          | Inspect dead-letter payload against Schema Registry Avro schema                            |
 
 ## Related Documentation
 

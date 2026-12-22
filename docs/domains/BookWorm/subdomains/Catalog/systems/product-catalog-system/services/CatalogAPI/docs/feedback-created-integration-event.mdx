@@ -13,30 +13,30 @@ This reference defines how [[service|catalog-api]] consumes [[event|FeedbackCrea
 
 ## Overview
 
-| Property                | Value                                                                                                   |
-| :---------------------- | :------------------------------------------------------------------------------------------------------ |
-| **Owner (producer)**    | Reviews bounded context — [[service\|rating-api]]                                                       |
-| **Consumer**            | Catalog bounded context — [[service\|catalog-api]]                                                      |
-| **Kafka topic**         | [[channel\|bookworm.&#123;env&#125;.rating.feedback-create]]                                            |
-| **Message identity**    | `BookWorm.Contracts.FeedbackCreatedIntegrationEvent`                                                    |
-| **Protocol and format** | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`), partitioned by `BookId` |
-| **Idempotency**         | Redis 24-hour TTL keyed by `id`                                                                         |
-| **Contract tests**      | Pact messaging tests (`Catalog-Rating`, `Rating-Catalog`)                                               |
+| Property                | Value                                                                                                                                                           |
+| :---------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Owner (producer)**    | Reviews bounded context — [[service\|rating-api]]                                                                                                               |
+| **Consumer**            | Catalog bounded context — [[service\|catalog-api]]                                                                                                              |
+| **Kafka topic**         | [[channel\|bookworm.&#123;env&#125;.rating.feedback-create]]                                                                                                    |
+| **Message identity**    | `BookWorm.Contracts.FeedbackCreatedIntegrationEvent`                                                                                                            |
+| **Protocol and format** | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`), partitioned by `BookId`                                                         |
+| **Idempotency**         | Wolverine eager inbox (`IdempotencyStyle.Eager`), deduplicated on `Envelope.Id` for `1h` (`KeepAfterMessageHandling`). `AddRating` is not naturally idempotent. |
+| **Contract tests**      | Pact messaging tests (`Catalog-Rating`, `Rating-Catalog`)                                                                                                       |
 
 ## Parameters and fields
 
 | Name         | Type     | Required | Default   | Constraints | Description                                                                                                         |
 | :----------- | :------- | :------- | :-------- | :---------- | :------------------------------------------------------------------------------------------------------------------ |
-| `id`         | `string` | Yes      | Generated | UUIDv7      | Unique event identifier used as the Redis idempotency key                                                           |
+| `id`         | `string` | Yes      | Generated | UUIDv7      | Unique integration event identifier (note: Wolverine deduplicates on `Envelope.Id`, not `@event.Id`)                |
 | `bookId`     | `string` | Yes      | —         | Valid UUID  | Target Catalog book identifier to update                                                                            |
 | `rating`     | `int`    | Yes      | —         | `1` to `5`  | Star rating added to the book's running summary                                                                     |
 | `feedbackId` | `string` | Yes      | —         | Valid UUID  | Cosmos DB feedback identifier returned in [[event\|BookUpdatedRatingFailedIntegrationEvent]] if the book is missing |
 
 ## Processing and error behavior
 
-| Condition                                | Consumer behavior                                                                                       | Recovery or downstream effect                                                               |
-| :--------------------------------------- | :------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------ |
-| **Book exists in Catalog database**      | [[service\|catalog-api]] adds `rating` to the book summary and saves the updated record                 | [[service\|catalog-api]] commits the updated summary and clears the cached book entry       |
-| **Book missing**                         | [[service\|catalog-api]] publishes [[event\|BookUpdatedRatingFailedIntegrationEvent]] with `feedbackId` | [[service\|rating-api]] deletes the orphaned Cosmos DB feedback record                      |
-| **Duplicate event within 24 hours**      | The Redis idempotency guard skips reprocessing for the same `id`                                        | Prevents double-counting `totalReviews` on Kafka redelivery                                 |
-| **Transient DB or infrastructure error** | Wolverine retries (`50ms`, `250ms`, `1s` with full jitter)                                              | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] |
+| Condition                                | Consumer behavior                                                                                       | Recovery or downstream effect                                                                                                                                       |
+| :--------------------------------------- | :------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Book exists in Catalog database**      | [[service\|catalog-api]] adds `rating` to the book summary and saves the updated record                 | [[service\|catalog-api]] commits the updated summary and clears the cached book entry                                                                               |
+| **Book missing**                         | [[service\|catalog-api]] publishes [[event\|BookUpdatedRatingFailedIntegrationEvent]] with `feedbackId` | [[service\|rating-api]] deletes the orphaned Cosmos DB feedback record                                                                                              |
+| **Duplicate envelope within 1 hour**     | Wolverine's eager inbox skips reprocessing for the same `Envelope.Id` (`KeepAfterMessageHandling = 1h`) | Prevents double-counting `totalReviews` within 1h. Duplicates after 1h or with a new `Envelope.Id` can skew ratings because `AddRating` is not naturally idempotent |
+| **Transient DB or infrastructure error** | Wolverine retries (`50ms`, `250ms`, `1s` with full jitter)                                              | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]                                                                         |

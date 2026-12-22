@@ -49,7 +49,6 @@ Order Cache and Distributed Locks is the non-authoritative Redis coordination an
 | `ordering:summary:v1:{orderId}:v{version}`           | Versioned order summary projection                                  | `30 minutes` default                           | Immutable per version. Expires by TTL.                                                                              |
 | `ordering:summary:v1:{orderId}:terminal`             | Terminal-state order summary view                                   | `1 hour` (L1 & L2)                             | Cached only for terminal orders. Expires by TTL.                                                                    |
 | `ordering:history:v1:{orderId}:terminal`             | Terminal-state order event history                                  | `1 hour` (L1 & L2)                             | Cached only for terminal orders. Expires by TTL.                                                                    |
-| Integration idempotency keys                         | 24-hour Kafka message deduplication markers                         | `24 hours`                                     | Automatic TTL expiration after consumer processing.                                                                 |
 
 ## Consistency, Isolation & Security Guardrails
 

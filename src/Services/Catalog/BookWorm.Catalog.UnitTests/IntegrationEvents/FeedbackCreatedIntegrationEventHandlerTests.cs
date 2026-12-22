@@ -4,7 +4,6 @@ using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
 using BookWorm.Catalog.IntegrationEvents.EventHandlers;
 using BookWorm.Chassis.Data.Repository;
-using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
 
 namespace BookWorm.Catalog.UnitTests.IntegrationEvents;
@@ -84,69 +83,13 @@ public sealed class FeedbackCreatedIntegrationEventHandlerTests
     }
 
     [Test]
-    public async Task GivenDuplicateEvent_WhenHandling_ThenShouldIgnoreWithoutMutatingBook()
+    public async Task GivenRepositoryThrowsException_WhenHandling_ThenShouldRethrow()
     {
         var @event = new FeedbackCreatedIntegrationEvent(
             Guid.CreateVersion7(),
             5,
             Guid.CreateVersion7()
         );
-
-        var guardMock = new Mock<IIntegrationEventIdempotencyGuard>();
-        guardMock
-            .Setup(x =>
-                x.TryAcquireAsync(
-                    @event.Id,
-                    nameof(FeedbackCreatedIntegrationEventHandler),
-                    null,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(false);
-
-        var handler = new FeedbackCreatedIntegrationEventHandler(
-            _repositoryMock.Object,
-            guardMock.Object
-        );
-
-        var result = await handler.Handle(@event, CancellationToken.None);
-
-        result.ShouldBeNull();
-        _repositoryMock.Verify(
-            x =>
-                x.GetByIdForUpdateAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<bool>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Never
-        );
-        _unitOfWorkMock.Verify(
-            x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
-            Times.Never
-        );
-    }
-
-    [Test]
-    public async Task GivenRepositoryThrowsException_WhenHandling_ThenShouldReleaseIdempotencyGuardAndRethrow()
-    {
-        var @event = new FeedbackCreatedIntegrationEvent(
-            Guid.CreateVersion7(),
-            5,
-            Guid.CreateVersion7()
-        );
-
-        var guardMock = new Mock<IIntegrationEventIdempotencyGuard>();
-        guardMock
-            .Setup(x =>
-                x.TryAcquireAsync(
-                    @event.Id,
-                    nameof(FeedbackCreatedIntegrationEventHandler),
-                    null,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(true);
 
         _repositoryMock
             .Setup(x =>
@@ -154,22 +97,8 @@ public sealed class FeedbackCreatedIntegrationEventHandlerTests
             )
             .ThrowsAsync(new InvalidOperationException("Database transient failure"));
 
-        var handler = new FeedbackCreatedIntegrationEventHandler(
-            _repositoryMock.Object,
-            guardMock.Object
-        );
-
-        var act = async () => await handler.Handle(@event, CancellationToken.None);
+        var act = async () => await _handler.Handle(@event, CancellationToken.None);
 
         await act.ShouldThrowAsync<InvalidOperationException>();
-        guardMock.Verify(
-            x =>
-                x.ReleaseAsync(
-                    @event.Id,
-                    nameof(FeedbackCreatedIntegrationEventHandler),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Once
-        );
     }
 }

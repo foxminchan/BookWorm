@@ -4,7 +4,6 @@ using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
 using BookWorm.Catalog.IntegrationEvents.EventHandlers;
 using BookWorm.Chassis.Data.Repository;
-using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
 
 namespace BookWorm.Catalog.UnitTests.IntegrationEvents;
@@ -74,49 +73,6 @@ public sealed class FeedbackDeletedIntegrationEventHandlerTests
 
         await _handler.Handle(@event, CancellationToken.None);
 
-        _unitOfWorkMock.Verify(
-            x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
-            Times.Never
-        );
-    }
-
-    [Test]
-    public async Task GivenDuplicateEvent_WhenHandling_ThenShouldIgnoreWithoutMutatingBook()
-    {
-        var @event = new FeedbackDeletedIntegrationEvent(
-            Guid.CreateVersion7(),
-            4,
-            Guid.CreateVersion7()
-        );
-
-        var guardMock = new Mock<IIntegrationEventIdempotencyGuard>();
-        guardMock
-            .Setup(x =>
-                x.TryAcquireAsync(
-                    @event.Id,
-                    nameof(FeedbackDeletedIntegrationEventHandler),
-                    null,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(false);
-
-        var handler = new FeedbackDeletedIntegrationEventHandler(
-            _repositoryMock.Object,
-            guardMock.Object
-        );
-
-        await handler.Handle(@event, CancellationToken.None);
-
-        _repositoryMock.Verify(
-            x =>
-                x.GetByIdForUpdateAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<bool>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Never
-        );
         _unitOfWorkMock.Verify(
             x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Never
