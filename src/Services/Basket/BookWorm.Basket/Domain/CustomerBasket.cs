@@ -21,6 +21,12 @@ public sealed class CustomerBasket() : AuditableEntity<CustomerId>
 
     public IReadOnlyCollection<BasketItem> Items => _basketItems.AsReadOnly();
 
+    /// <summary>
+    ///     Rehydrates a <see cref="CustomerBasket" /> from persisted state without enforcing non-empty item validation.
+    /// </summary>
+    /// <param name="id">The customer identifier formatted as a GUID string.</param>
+    /// <param name="items">The persisted basket items to populate.</param>
+    /// <returns>The rehydrated <see cref="CustomerBasket" /> instance.</returns>
     public static CustomerBasket Rehydrate(
         [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id,
         IReadOnlyList<BasketItem> items

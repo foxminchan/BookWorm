@@ -10,6 +10,12 @@ public static partial class SpecificationBuilderExtensions
     )
         where TEntity : class
     {
+        /// <summary>
+        ///     Includes an additional related property following a previously included navigation property.
+        /// </summary>
+        /// <typeparam name="TProperty">The type of the nested navigation property.</typeparam>
+        /// <param name="navigationSelector">Expression selecting the nested navigation property.</param>
+        /// <returns>An include builder for further chaining.</returns>
         public IIncludeSpecificationBuilder<TEntity, TProperty> ThenInclude<TProperty>(
             Expression<Func<TPreviousProperty, TProperty>> navigationSelector
         )
@@ -29,6 +35,12 @@ public static partial class SpecificationBuilderExtensions
     )
         where TEntity : class
     {
+        /// <summary>
+        ///     Includes an additional related property following a previously included collection navigation property.
+        /// </summary>
+        /// <typeparam name="TProperty">The type of the nested navigation property.</typeparam>
+        /// <param name="navigationSelector">Expression selecting the nested navigation property.</param>
+        /// <returns>An include builder for further chaining.</returns>
         public IIncludeSpecificationBuilder<TEntity, TProperty> ThenInclude<TProperty>(
             Expression<Func<TPreviousProperty, TProperty>> navigationSelector
         )
@@ -49,12 +61,23 @@ public static partial class SpecificationBuilderExtensions
     extension<T>(ISpecificationBuilder<T> builder)
         where T : class
     {
+        /// <summary>
+        ///     Includes a related navigation path specified as a dot-separated string.
+        /// </summary>
+        /// <param name="includeString">The dot-separated navigation property path.</param>
+        /// <returns>The specification builder for chaining.</returns>
         public ISpecificationBuilder<T> Include(string includeString)
         {
             builder.Specification.Add(includeString);
             return builder;
         }
 
+        /// <summary>
+        ///     Includes a related navigation property selected by an expression.
+        /// </summary>
+        /// <typeparam name="TProperty">The type of the navigation property.</typeparam>
+        /// <param name="navigationSelector">Expression selecting the navigation property to include.</param>
+        /// <returns>An include builder for chaining <c>ThenInclude</c> calls.</returns>
         public IIncludeSpecificationBuilder<T, TProperty> Include<TProperty>(
             Expression<Func<T, TProperty>> navigationSelector
         )

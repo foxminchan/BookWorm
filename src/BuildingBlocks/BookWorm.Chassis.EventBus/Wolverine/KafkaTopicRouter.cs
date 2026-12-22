@@ -7,13 +7,19 @@ namespace BookWorm.Chassis.EventBus.Wolverine;
 
 public static class KafkaTopicRouter
 {
+    /// <summary>
+    ///     Creates the Kafka topic name for the specified integration event type using the host environment.
+    /// </summary>
+    /// <typeparam name="T">The integration event type decorated with <see cref="IntegrationMessageOwnerAttribute" />.</typeparam>
+    /// <param name="environment">The host environment providing the application and environment names.</param>
+    /// <returns>The resolved Kafka topic name.</returns>
     public static string CreateTopicName<T>(IHostEnvironment environment)
         where T : IIntegrationEvent
     {
         return CreateTopicName(typeof(T), environment.ApplicationName, environment.EnvironmentName);
     }
 
-    public static string CreateTopicName(
+    internal static string CreateTopicName(
         Type messageType,
         string applicationName,
         string environmentName

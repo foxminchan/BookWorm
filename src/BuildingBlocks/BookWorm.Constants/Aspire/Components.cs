@@ -65,6 +65,11 @@ public static class Components
         {
             public const string Resource = "storage";
 
+            /// <summary>
+            ///     Formats the Aspire resource name for a blob storage container.
+            /// </summary>
+            /// <param name="containerName">The logical container name.</param>
+            /// <returns>The formatted blob container resource name.</returns>
             public static string BlobContainer(string containerName)
             {
                 return $"{containerName}-blob";

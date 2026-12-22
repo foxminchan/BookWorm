@@ -22,6 +22,9 @@ public static class RatingAgentRegistration
 
     extension(IHostApplicationBuilder builder)
     {
+        /// <summary>
+        ///     Registers the Rating AI agent, its governance policies, compaction pipeline, review tools, and A2A server.
+        /// </summary>
         public void AddRatingAgent()
         {
             var services = builder.Services;

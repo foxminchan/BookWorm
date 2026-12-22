@@ -204,5 +204,11 @@ public static class MigrateDbContextExtensions
 public interface IDbSeeder<in TContext>
     where TContext : DbContext
 {
+    /// <summary>
+    ///     Seeds initial data into the specified database context.
+    /// </summary>
+    /// <param name="context">The database context to seed.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>A task representing the asynchronous seeding operation.</returns>
     Task SeedAsync(TContext context, CancellationToken cancellationToken = default);
 }

@@ -32,17 +32,7 @@ public static class WolverineHostExtensions
 
     extension(IHostApplicationBuilder builder)
     {
-        /// <summary>
-        ///     Registers WolverineFx with Kafka transport (Schema Registry-backed Avro),
-        ///     resilient error handling, BookWorm header propagation policies, OpenTelemetry,
-        ///     and readiness health checks. When no broker connection string is configured the
-        ///     call is a no-op so services can start without a live Kafka cluster (FR-015).
-        /// </summary>
-        /// <param name="configure">
-        ///     Optional callback for additional <see cref="WolverineOptions" />
-        ///     customization (e.g. durable outbox/inbox, handler discovery, or endpoint overrides).
-        /// </param>
-        public void UseEventFramework(Action<WolverineOptions>? configure = null)
+        internal void UseEventFramework(Action<WolverineOptions>? configure = null)
         {
             var services = builder.Services;
             var kafkaConnectionString = builder.Configuration.GetConnectionString(
@@ -239,14 +229,7 @@ public static class WolverineHostExtensions
             );
         }
 
-        /// <summary>
-        ///     Scans <see cref="BookWorm.Contracts" /> for integration messages and the specified
-        ///     assemblies for handlers, configures publishing routes for owned messages, and
-        ///     registers listeners for handled messages.
-        /// </summary>
-        /// <param name="environment">Host environment used to construct Kafka topic names.</param>
-        /// <param name="assemblies">Assemblies containing integration message handlers.</param>
-        public void ConfigureIntegrationEventTopicsIn(
+        internal void ConfigureIntegrationEventTopicsIn(
             IHostEnvironment environment,
             params Assembly[] assemblies
         )

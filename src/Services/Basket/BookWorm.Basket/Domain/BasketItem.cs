@@ -16,6 +16,7 @@ public sealed class BasketItem() : IValidatableObject
 
     public int Quantity { get; }
 
+    /// <inheritdoc />
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (Quantity <= 0)

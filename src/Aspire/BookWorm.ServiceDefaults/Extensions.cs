@@ -48,11 +48,6 @@ public static class Extensions
             return app;
         }
 
-        /// <summary>
-        ///     Configures the default HTTP request diagnostics middleware pipeline, including
-        ///     request checkpoints, HTTP logging, and request latency telemetry.
-        /// </summary>
-        /// <returns>The <see cref="WebApplication" /> for fluent chaining.</returns>
         private void UseDefaultDiagnostics()
         {
             ArgumentNullException.ThrowIfNull(app);

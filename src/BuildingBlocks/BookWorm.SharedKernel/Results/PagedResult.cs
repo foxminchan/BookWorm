@@ -48,6 +48,16 @@ public sealed class PagedResult<T>(
 
 public static class PagedResultBuilder
 {
+    /// <summary>
+    ///     Creates a <see cref="PagedResult{T}" /> by combining an existing item list with additional items.
+    /// </summary>
+    /// <typeparam name="T">The item type.</typeparam>
+    /// <param name="items">The initial items for the page.</param>
+    /// <param name="pageIndex">The 1-based index of the page.</param>
+    /// <param name="pageSize">The maximum number of items per page.</param>
+    /// <param name="totalItems">The total number of items across all pages.</param>
+    /// <param name="additionalItems">Additional items to append to the page.</param>
+    /// <returns>A new <see cref="PagedResult{T}" /> containing the combined items.</returns>
     public static PagedResult<T> Create<T>(
         IReadOnlyList<T> items,
         int pageIndex,
@@ -61,6 +71,15 @@ public static class PagedResultBuilder
             : new([.. items, .. additionalItems], pageIndex, pageSize, totalItems);
     }
 
+    /// <summary>
+    ///     Creates a <see cref="PagedResult{T}" /> from a span of items.
+    /// </summary>
+    /// <typeparam name="T">The item type.</typeparam>
+    /// <param name="pageIndex">The 1-based index of the page.</param>
+    /// <param name="pageSize">The maximum number of items per page.</param>
+    /// <param name="totalItems">The total number of items across all pages.</param>
+    /// <param name="items">The items for the page.</param>
+    /// <returns>A new <see cref="PagedResult{T}" /> containing the specified items.</returns>
     public static PagedResult<T> Create<T>(
         int pageIndex,
         int pageSize,

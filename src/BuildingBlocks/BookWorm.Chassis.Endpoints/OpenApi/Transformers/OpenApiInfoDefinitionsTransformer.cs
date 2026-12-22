@@ -44,6 +44,11 @@ public static class OpenApiInfoDefinitionsTransformerExtensions
 {
     extension(OpenApiOptions options)
     {
+        /// <summary>
+        ///     Adds a document transformer that populates OpenAPI document info from <typeparamref name="T" /> and the API version.
+        /// </summary>
+        /// <typeparam name="T">The application settings type providing <see cref="AppSettings.OpenApi" /> metadata.</typeparam>
+        /// <returns>The <see cref="OpenApiOptions" /> for chaining.</returns>
         public OpenApiOptions ApplyOpenApiInfoDefinitions<T>()
             where T : AppSettings, new()
         {

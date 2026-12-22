@@ -30,6 +30,17 @@ public sealed class SpecificationEvaluator
     private List<IEvaluator> CriteriaEvaluators { get; } = [];
     private List<IEvaluator> Evaluators { get; } = [];
 
+    /// <summary>
+    ///     Applies the configured specification rules to an <see cref="IQueryable{T}" />.
+    /// </summary>
+    /// <typeparam name="T">The entity type being queried.</typeparam>
+    /// <param name="query">The base query to transform.</param>
+    /// <param name="specification">The specification containing query rules.</param>
+    /// <param name="evaluateCriteriaOnly">
+    ///     When <see langword="true" />, evaluates only filtering, search, query-filter, and no-tracking criteria
+    ///     (suitable for count queries).
+    /// </param>
+    /// <returns>The transformed <see cref="IQueryable{T}" />.</returns>
     public IQueryable<T> GetQuery<T>(
         IQueryable<T> query,
         ISpecification<T> specification,

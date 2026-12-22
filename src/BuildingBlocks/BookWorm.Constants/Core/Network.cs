@@ -4,6 +4,11 @@ public static class Network
 {
     public const string Localhost = "localhost";
 
+    /// <summary>
+    ///     Determines whether the specified origin uses HTTP or HTTPS and targets <c>localhost</c> or a subdomain of it.
+    /// </summary>
+    /// <param name="origin">The origin URI string to inspect.</param>
+    /// <returns><see langword="true" /> if the origin is an HTTP/HTTPS localhost origin; otherwise, <see langword="false" />.</returns>
     public static bool IsLocalhostOrigin(string origin)
     {
         if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri))
