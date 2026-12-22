@@ -28,11 +28,11 @@ Please follow the onboarding guide above before opening a pull request so your c
 
 - **Report a bug:** Open a [Bug Report](https://github.com/foxminchan/BookWorm/issues/new?template=bug-report.yml).
 - **Request a feature:** Open a [Feature Request](https://github.com/foxminchan/BookWorm/issues/new?template=feature-request.yml).
-- **Report an accessibility issue:** Open an [Accessibility Issue](https://github.com/foxminchan/BookWorm/issues/new?template=accessibility.yml) (see [ACCESSIBILITY.md](ACCESSIBILITY.md)).
+- **Report an accessibility issue:** Open an [Accessibility Issue](https://github.com/foxminchan/BookWorm/issues/new?template=accessibility.yml) (see [Accessibility statement](https://github.com/foxminchan/BookWorm/blob/main/.github/ACCESSIBILITY.md)).
 - **Ask questions or share ideas:** Start a thread in [GitHub Discussions](https://github.com/foxminchan/BookWorm/discussions).
-- **Submit a pull request:** Fill out [pull_request_template.md](pull_request_template.md) with a clear title and description explaining _what_ changed and _why_.
+- **Submit a pull request:** Fill out [Pull request template](https://github.com/foxminchan/BookWorm/blob/main/.github/pull_request_template.md) with a clear title and description explaining _what_ changed and _why_.
 
 ## Community & Policies
 
-- **Code of Conduct:** All contributors must follow [CODE-OF-CONDUCT.md](CODE-OF-CONDUCT.md).
-- **Security:** Do **not** report security vulnerabilities through public issues. Follow [SECURITY.md](SECURITY.md).
+- **Code of Conduct:** All contributors must follow [Code of Conduct](https://github.com/foxminchan/BookWorm/blob/main/.github/CODE-OF-CONDUCT.md).
+- **Security:** Do **not** report security vulnerabilities through public issues. Follow [Security Policy](https://github.com/foxminchan/BookWorm/blob/main/.github/SECURITY.md).

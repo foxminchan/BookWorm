@@ -7,7 +7,7 @@ This directory contains the living architecture documentation for BookWorm, buil
 This catalog serves product, engineering, platform, and operations teams by providing a shared view of the business model, ownership boundaries, and integration contracts.
 
 > [!TIP]
-> Looking to run the BookWorm application instead of the documentation site? Follow the root [README.md](../README.md) or [Local Quickstart](https://foxminchan.github.io/BookWorm/docs/custom/development/000-local-quickstart).
+> Looking to run the BookWorm application instead of the documentation site? Follow the root [BookWorm README](../README.md) or [Local Quickstart](https://foxminchan.github.io/BookWorm/docs/custom/development/000-local-quickstart).
 
 ## What this repository documents
 

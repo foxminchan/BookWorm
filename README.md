@@ -60,7 +60,7 @@ The diagram below illustrates BookWorm's high-level system architecture. The API
 ## Getting Started
 
 > [!TIP]
-> Looking only to browse or edit the architecture documentation site? See [docs/README.md](docs/README.md) instead.
+> Looking only to browse or edit the architecture documentation site? See [Catalog README](docs/README.md) instead.
 
 ### Prerequisites
 
@@ -157,7 +157,7 @@ For more symptom-first fixes (ports, Entra ID callbacks, user secrets, and Bun e
 | Resource                 | Purpose                                                     | Link                                                                                                       |
 | :----------------------- | :---------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
 | **BookWorm Catalog**     | Interactive architecture portal, schemas, flows, and guides | [foxminchan.github.io/BookWorm](https://foxminchan.github.io/BookWorm/)                                    |
-| **Catalog Workspace**    | Local setup and authoring workflow for `docs/`              | [docs/README.md](docs/README.md)                                                                           |
+| **Catalog Workspace**    | Local setup and authoring workflow for `docs/`              | [Catalog README](docs/README.md)                                                                           |
 | **Local Quickstart**     | Shortest path from clean clone to running app               | [Run BookWorm Locally](https://foxminchan.github.io/BookWorm/docs/custom/development/000-local-quickstart) |
 | **arc42 Architecture**   | System context, building blocks, runtime flows, and ADRs    | [arc42 Overview](https://foxminchan.github.io/BookWorm/docs/custom/arc42)                                  |
 | **Operational Runbooks** | Azure deployment, observability, and incident triage        | [Operational Guides](https://foxminchan.github.io/BookWorm/docs/custom/operational)                        |
