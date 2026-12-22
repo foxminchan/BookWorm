@@ -23,7 +23,11 @@ function normalizeBasePath(basePath: string): string {
   return start < end ? `/${basePath.slice(start, end)}` : "";
 }
 
-/** Creates a Better Auth React client configured for browser and SSR origins. */
+/**
+ * Creates a Better Auth React client configured for browser and SSR origins.
+ * @param options - Configuration specifying optional `basePath` and SSR `defaultOrigin`.
+ * @returns The configured Better Auth React client.
+ */
 export function createAppAuthClient({
   basePath = "",
   defaultOrigin,

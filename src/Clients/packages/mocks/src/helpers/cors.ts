@@ -18,6 +18,13 @@ const DEFAULT_EXPOSE_HEADERS = [
   HttpHeaders.RetryAfter,
 ].join(", ");
 
+/**
+ * Builds CORS headers for MSW mock responses, echoing the request `Origin`
+ * and `Access-Control-Request-Headers` when present.
+ * @param request - The incoming mocked `Request`.
+ * @param extraHeaders - Optional additional headers merged into the result.
+ * @returns A header record containing the computed CORS headers.
+ */
 export function createCorsHeaders(
   request: Request,
   extraHeaders?: Record<string, string>,
@@ -38,6 +45,11 @@ export function createCorsHeaders(
   };
 }
 
+/**
+ * Returns a `204 No Content` CORS preflight response for MSW handlers.
+ * @param request - The incoming `OPTIONS` preflight `Request`.
+ * @returns An empty `204` `HttpResponse` populated with CORS headers.
+ */
 export function createPreflightResponse(request: Request) {
   return new HttpResponse(null, {
     status: 204,
@@ -45,6 +57,12 @@ export function createPreflightResponse(request: Request) {
   });
 }
 
+/**
+ * Applies CORS headers derived from `request` onto an existing `Response` in place.
+ * @param request - The incoming mocked `Request`.
+ * @param response - The `Response` instance to mutate.
+ * @returns The same `Response` instance with CORS headers attached.
+ */
 export function withCorsHeaders(
   request: Request,
   response: Response,

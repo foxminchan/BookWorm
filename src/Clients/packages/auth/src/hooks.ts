@@ -25,6 +25,8 @@ export interface CreateUseLogoutOptions {
 /**
  * Shared logout hook supporting optional loading state, navigation redirect,
  * router refresh, and Better Auth fetchOptions success callbacks.
+ * @param options - Sign-out callback and post-logout navigation options.
+ * @returns The `logout` action and `isLoggingOut` pending flag.
  */
 export function useAuthLogout({
   signOut,

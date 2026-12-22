@@ -22,6 +22,12 @@ type CrudPageOptions<
   buildUpdateRequest: (id: string, name: string) => TUpdateRequest;
 }>;
 
+/**
+ * Coordinates create/update/delete handlers, dialog state, loading state,
+ * and toast notifications for a backoffice named-entity CRUD page.
+ * @param options - Entity metadata, query/mutation hooks, and request payload builders.
+ * @returns List items, loading/submitting flags, dialog controls, and CRUD action handlers.
+ */
 export function useCrudPage<
   TItem,
   TCreateResult,

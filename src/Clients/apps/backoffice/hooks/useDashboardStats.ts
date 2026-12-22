@@ -10,6 +10,11 @@ import type { Dashboard } from "@workspace/types/ordering/dashboard";
 
 import { useUserContext } from "@/hooks/useUserContext";
 
+/**
+ * Fetches ordering dashboard metrics for the signed-in user and subscribes to
+ * live snapshot updates while keeping cache `staleTime` at `Infinity`.
+ * @returns The TanStack Query result augmented with `isDisconnected` stream state.
+ */
 export function useDashboardStats() {
   const queryClient = useQueryClient();
   const { user } = useUserContext();

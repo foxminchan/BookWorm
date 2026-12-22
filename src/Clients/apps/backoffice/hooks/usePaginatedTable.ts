@@ -17,6 +17,13 @@ type UsePaginatedTableOptions = Readonly<{
   resetKey?: unknown;
 }>;
 
+/**
+ * Manages table pagination and sorting in shallow URL query state (`nuqs`).
+ * Exposes 0-based `pageIndex` for TanStack Table and 1-based `apiPageIndex` for API calls,
+ * and resets to page 1 whenever `options.resetKey` changes.
+ * @param options - Optional initial page size and reset key that triggers returning to page 1.
+ * @returns Pagination/sorting state, API query parameters, change handlers, and spreadable `tableProps`.
+ */
 export function usePaginatedTable(options?: UsePaginatedTableOptions) {
   const defaultPageSize = options?.initialPageSize ?? DEFAULT_PAGE_SIZE;
 

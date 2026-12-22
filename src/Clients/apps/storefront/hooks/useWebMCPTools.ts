@@ -8,6 +8,7 @@ import { useEffect } from "react";
  *
  * Disabled when `CopilotKitProvider` is mounted so `useBookSearchActions`
  * owns the tool registrations without duplicates.
+ * @param enabled - Whether to register standalone WebMCP tools on mount.
  */
 export function useWebMCPTools(enabled: boolean) {
   useEffect(() => {

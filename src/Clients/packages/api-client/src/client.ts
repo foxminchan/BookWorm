@@ -51,6 +51,11 @@ export type ApiRequestOptions = Omit<
   next?: NextFetchRequestConfig;
 };
 
+/**
+ * Formats a finite numeric version as a strong HTTP ETag header value (e.g. `"3"`).
+ * @param version - The numeric row version to quote.
+ * @returns A quoted ETag string, or `undefined` when the version is missing or non-finite.
+ */
 export function formatETag(version?: number | null): string | undefined {
   if (version === undefined || version === null || !Number.isFinite(version)) {
     return undefined;
@@ -59,6 +64,12 @@ export function formatETag(version?: number | null): string | undefined {
   return `"${version}"`;
 }
 
+/**
+ * Returns the trimmed value of a response header, or `undefined` if absent or blank.
+ * @param headers - The HTTP headers collection to read from.
+ * @param name - The case-insensitive header name.
+ * @returns The trimmed header value, or `undefined` when missing or empty.
+ */
 export function getHeaderValue(
   headers: Headers,
   name: string,
@@ -107,6 +118,12 @@ function hasHeader(headers: Options["headers"], name: string): boolean {
   );
 }
 
+/**
+ * Determines whether an error is a Ky `HTTPError` with status `412 Precondition Failed`
+ * (optimistic concurrency / ETag mismatch).
+ * @param error - The caught error value to inspect.
+ * @returns `true` if the error represents an HTTP 412 response; otherwise `false`.
+ */
 export function isPreconditionFailedError(error: unknown): boolean {
   return isHTTPError(error) && error.response.status === 412;
 }
@@ -119,6 +136,11 @@ export type ProblemDetails = {
   errors?: Record<string, string[]>;
 };
 
+/**
+ * Parses an RFC 7807 ProblemDetails JSON body from a cloned `HTTPError` response.
+ * @param error - The caught error value to inspect.
+ * @returns The parsed {@link ProblemDetails} object, or `null` if unavailable or invalid JSON.
+ */
 export async function parseProblemDetails(
   error: unknown,
 ): Promise<ProblemDetails | null> {
@@ -134,6 +156,13 @@ export async function parseProblemDetails(
   }
 }
 
+/**
+ * Extracts a user-facing error message from a ProblemDetails response
+ * (`detail`, then `title`), falling back to `fallback` when unavailable.
+ * @param error - The caught error value to inspect.
+ * @param fallback - Default message returned when no ProblemDetails message exists.
+ * @returns The extracted error message or `fallback`.
+ */
 export async function getProblemDetailsMessage(
   error: unknown,
   fallback: string,

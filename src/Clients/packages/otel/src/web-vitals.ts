@@ -9,6 +9,8 @@ export type WebVitalMetric = {
 /**
  * Reports a Web Vital metric to the app's `/api/vitals` endpoint using
  * `navigator.sendBeacon` with a `fetch(..., { keepalive: true })` fallback.
+ * @param metric - The Web Vital measurement to report.
+ * @param endpoint - Target ingestion endpoint path (defaults to `"/api/vitals"`).
  */
 export function sendWebVital(
   metric: WebVitalMetric,
