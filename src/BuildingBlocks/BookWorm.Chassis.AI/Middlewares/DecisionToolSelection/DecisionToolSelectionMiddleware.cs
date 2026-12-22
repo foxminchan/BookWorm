@@ -140,13 +140,13 @@ internal static class DecisionToolSelectionMiddleware
             return filteredOptions;
         }
 
-        private (
-            HashSet<AITool> AlwaysIncluded,
-            List<(AITool Tool, string Proposition)> Candidates
-        ) PartitionTools(IList<AITool> tools, string? requiredToolName)
+        private (HashSet<AITool> AlwaysIncluded, List<Candidate> Candidates) PartitionTools(
+            IList<AITool> tools,
+            string? requiredToolName
+        )
         {
             HashSet<AITool> alwaysIncluded = [];
-            List<(AITool Tool, string Proposition)> candidates = [];
+            List<Candidate> candidates = [];
 
             foreach (var tool in tools)
             {
@@ -160,7 +160,7 @@ internal static class DecisionToolSelectionMiddleware
                     ? $"The '{tool.Name}' tool should be available to handle this request."
                     : $"The '{tool.Name}' tool should be available to handle this request. Tool description: {tool.Description}";
 
-                candidates.Add((tool, proposition));
+                candidates.Add(new(tool, proposition));
             }
 
             return (alwaysIncluded, candidates);
@@ -182,11 +182,11 @@ internal static class DecisionToolSelectionMiddleware
         private List<AITool> ResolveSelectedTools(
             IList<AITool> allTools,
             HashSet<AITool> alwaysIncluded,
-            List<(AITool Tool, string Proposition)> candidates,
+            List<Candidate> candidates,
             DecisionResponse response
         )
         {
-            Dictionary<string, double> probabilities = new(StringComparer.Ordinal);
+            Dictionary<string, double> probabilities = [with(StringComparer.Ordinal)];
             foreach (var answer in response.Answers)
             {
                 if (answer is BinaryDecisionAnswer binary)
@@ -212,5 +212,7 @@ internal static class DecisionToolSelectionMiddleware
                 ),
             ];
         }
+
+        private readonly record struct Candidate(AITool Tool, string Proposition);
     }
 }
