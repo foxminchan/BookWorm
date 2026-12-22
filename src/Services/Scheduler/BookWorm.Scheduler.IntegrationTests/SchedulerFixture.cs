@@ -28,7 +28,8 @@ public sealed class SchedulerFixture : AspireAppFixture
             .WithReference(schemaRegistry)
             .WaitFor(schemaRegistry)
             .WithReference(schedulerDb)
-            .WaitFor(schedulerDb);
+            .WaitFor(schedulerDb)
+            .WithHttpHealthCheck("/health");
     }
 
     protected override async Task WaitForResourcesAsync(CancellationToken cancellationToken)

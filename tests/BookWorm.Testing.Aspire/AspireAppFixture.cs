@@ -102,7 +102,9 @@ public abstract class AspireAppFixture : IAsyncInitializer, IAsyncDisposable
                         {
                             foreach (var line in batch)
                             {
-                                Console.WriteLine($"[{resourceName}] {line.Content}");
+                                await Console.Error.WriteLineAsync(
+                                    $"[{resourceName}] {line.Content}"
+                                );
                             }
                         }
                     }

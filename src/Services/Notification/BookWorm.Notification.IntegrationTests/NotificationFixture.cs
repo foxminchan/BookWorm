@@ -37,7 +37,8 @@ public sealed class NotificationFixture : AspireAppFixture
             .WaitFor(schemaRegistry)
             .WithReference(redis)
             .WaitFor(redis)
-            .WithEnvironment("HMAC__Key", DefaultTestHmacKey);
+            .WithEnvironment("HMAC__Key", DefaultTestHmacKey)
+            .WithHttpHealthCheck("/health");
     }
 
     protected override async Task WaitForResourcesAsync(CancellationToken cancellationToken)
