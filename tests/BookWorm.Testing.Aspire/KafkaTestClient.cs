@@ -40,11 +40,11 @@ public static class KafkaTestClient
         );
         var serializer = CreateSerializer<TEvent>(schemaRegistry);
 
-        await using var producer = Kafka
+        await using var producer = await Kafka
             .CreateProducer<string, TEvent>()
             .WithBootstrapServers(bootstrapServers)
             .WithValueSerializer(serializer)
-            .Build();
+            .BuildAsync(cancellationToken);
 
         var headers = new Headers
         {
@@ -85,14 +85,14 @@ public static class KafkaTestClient
         );
         var deserializer = CreateDeserializer<TEvent>(schemaRegistry);
 
-        await using var consumer = Kafka
+        await using var consumer = await Kafka
             .CreateConsumer<string, TEvent>()
             .WithBootstrapServers(bootstrapServers)
             .WithGroupId($"integration-tests-{Guid.NewGuid():N}")
             .WithAutoOffsetReset(AutoOffsetReset.Earliest)
             .WithValueDeserializer(deserializer)
             .SubscribeTo(topic)
-            .Build();
+            .BuildAsync(cancellationToken);
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(timeout);

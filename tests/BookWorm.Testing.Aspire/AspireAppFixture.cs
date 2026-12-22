@@ -42,8 +42,6 @@ public abstract class AspireAppFixture : IAsyncInitializer, IAsyncDisposable
             logging.AddFilter("Aspire.", LogLevel.Information);
         });
 
-        builder.Services.ConfigureHttpClientDefaults(http => http.AddStandardResilienceHandler());
-
         ConfigureApplication(builder);
 
         _app = builder.Build();
