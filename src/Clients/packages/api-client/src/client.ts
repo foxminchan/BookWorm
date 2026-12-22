@@ -9,8 +9,9 @@ import ky, {
 import apiConfig, { type ApiClientConfig } from "./config";
 import { HttpHeaders } from "./headers";
 
-export { HTTPError } from "ky";
+export { HTTPError, isHTTPError } from "ky";
 export { HttpHeaders } from "./headers";
+export type { ApiClientConfig } from "./config";
 
 const parsedMaxRetries = Number(process.env.NEXT_PUBLIC_MAX_RETRIES);
 const DEFAULT_MAX_RETRIES =

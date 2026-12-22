@@ -11,6 +11,7 @@
   ],
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "repository": {
     "type": "git",
     "url": "git+https://github.com/foxminchan/BookWorm.git",
