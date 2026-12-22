@@ -19,6 +19,7 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'bufbuild/buf-action@v1.7.0'
         - 'oven-sh/setup-bun@v2.2.0'
+        - 'timheuer/setup-aspire@v0.1.0'
     '.github/workflows/docs.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
@@ -65,6 +66,7 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'allure-framework/allure-action@v0.13.0'
         - 'oven-sh/setup-bun@v2.2.0'
+        - 'timheuer/setup-aspire@v0.1.0'
     '.github/workflows/supply-chain-security.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
