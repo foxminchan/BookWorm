@@ -2,6 +2,62 @@
   "$schema": "https://alirezanet.github.io/Husky.Net/schema.json",
   "tasks": [
     {
+      "name": "pre-commit:cs",
+      "group": "pre-commit",
+      "command": "dnx",
+      "args": ["csharpier", "check", "${staged}"],
+      "include": ["**/*.cs"],
+      "output": "always"
+    },
+    {
+      "name": "pre-commit:fe",
+      "group": "pre-commit",
+      "cwd": "src/Clients",
+      "pathMode": "absolute",
+      "command": "bun",
+      "args": ["fmt", "--check", "${staged}"],
+      "include": [
+        "src/Clients/**/*.ts",
+        "src/Clients/**/*.tsx",
+        "src/Clients/**/*.js",
+        "src/Clients/**/*.jsx",
+        "src/Clients/**/*.mjs",
+        "src/Clients/**/*.cjs",
+        "src/Clients/**/*.json",
+        "src/Clients/**/*.css",
+        "src/Clients/**/*.md",
+        "src/Clients/**/*.mdx"
+      ],
+      "output": "always"
+    },
+    {
+      "name": "pre-commit:docs",
+      "group": "pre-commit",
+      "cwd": "docs",
+      "pathMode": "absolute",
+      "command": "bun",
+      "args": ["fmt", "--check", "${staged}"],
+      "include": [
+        "docs/**/*.md",
+        "docs/**/*.mdx",
+        "docs/**/*.json",
+        "docs/**/*.yml",
+        "docs/**/*.yaml",
+        "docs/**/*.js",
+        "docs/**/*.ts",
+        "docs/**/*.css"
+      ],
+      "output": "always"
+    },
+    {
+      "name": "pre-commit:go",
+      "group": "pre-commit",
+      "command": "gofmt",
+      "args": ["-l", "${staged}"],
+      "include": ["src/Clients/apps/**/*.go", "src/Clients/internal/**/*.go"],
+      "output": "always"
+    },
+    {
       "name": "format",
       "command": "dnx",
       "args": ["csharpier", "format", "."]

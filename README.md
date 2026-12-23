@@ -53,7 +53,7 @@ The screenshots below show the customer-facing Storefront and the staff Backoffi
 
 ## Architecture
 
-The diagram below illustrates BookWorm's high-level system architecture. The API gateway routes traffic across the Storefront, Commerce, and Backoffice zones to bounded-context microservices, Kafka streams, data stores, and Microsoft Foundry AI services. For an interactive dependency view, explore the [BookWorm Architecture Catalog](https://foxminchan.github.io/BookWorm/visualiser/system-context-map).
+The diagram below illustrates BookWorm's high-level system architecture. The API gateway routes traffic across the Storefront, Commerce, and Backoffice zones to bounded-context microservices, Kafka Streams, data stores, and Microsoft Foundry AI services. For an interactive dependency view, explore the [BookWorm Architecture Catalog](https://foxminchan.github.io/BookWorm/visualiser/system-context-map).
 
 ![BookWorm system architecture diagram showing API gateway, Next.js microfrontends, .NET microservices, Kafka, data stores, and AI agents](assets/BookWorm.png)
 
