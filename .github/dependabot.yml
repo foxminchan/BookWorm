@@ -24,3 +24,323 @@ updates:
     package-ecosystem: github-actions
     schedule:
       interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /docs
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Aspire/BookWorm.AppHost
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Aspire/BookWorm.ServiceDefaults
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/BuildingBlocks/BookWorm.Chassis.AI
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/BuildingBlocks/BookWorm.Chassis.Data
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/BuildingBlocks/BookWorm.Chassis.Endpoints
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/BuildingBlocks/BookWorm.Chassis.EventBus
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/BuildingBlocks/BookWorm.Chassis.Http
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/BuildingBlocks/BookWorm.Chassis.Security
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/BuildingBlocks/BookWorm.Chassis
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/BuildingBlocks/BookWorm.Constants
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/BuildingBlocks/BookWorm.Contracts
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/BuildingBlocks/BookWorm.SharedKernel
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/apps/backoffice
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/apps/commerce
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/apps/storefront
+    schedule:
+      interval: daily
+
+  - package-ecosystem: gomod
+    directory: /src/Clients
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/allure-config
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/api-client
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/api-hooks
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/app-config
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/auth
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/env
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/eslint-config
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/mocks
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/otel
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/seo
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/storefront-shell
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/types
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/typescript-config
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/ui
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/utils
+    schedule:
+      interval: daily
+
+  - package-ecosystem: npm
+    directory: /src/Clients/packages/validations
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Integrations/BookWorm.Hosting.Presidio
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Basket/BookWorm.Basket.ContractTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Basket/BookWorm.Basket.UnitTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Basket/BookWorm.Basket
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Catalog/BookWorm.Catalog.ContractTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Catalog/BookWorm.Catalog.Ingestion
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Catalog/BookWorm.Catalog.UnitTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Catalog/BookWorm.Catalog
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Chat/BookWorm.Chat.UnitTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Chat/BookWorm.Chat
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Finance/BookWorm.Finance.ContractTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Finance/BookWorm.Finance.UnitTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Finance/BookWorm.Finance
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/McpTools/BookWorm.McpTools.UnitTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/McpTools/BookWorm.McpTools
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Notification/BookWorm.Notification.ContractTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Notification/BookWorm.Notification.UnitTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Notification/BookWorm.Notification
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Ordering/BookWorm.Ordering.ContractTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Ordering/BookWorm.Ordering.UnitTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Ordering/BookWorm.Ordering
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Rating/BookWorm.Rating.ContractTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Rating/BookWorm.Rating.UnitTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Rating/BookWorm.Rating
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Scheduler/BookWorm.Scheduler.ContractTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Scheduler/BookWorm.Scheduler.UnitTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /src/Services/Scheduler/BookWorm.Scheduler
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /tests/BookWorm.ArchTests
+    schedule:
+      interval: daily
+
+  - package-ecosystem: nuget
+    directory: /tests/BookWorm.Testing
+    schedule:
+      interval: daily
