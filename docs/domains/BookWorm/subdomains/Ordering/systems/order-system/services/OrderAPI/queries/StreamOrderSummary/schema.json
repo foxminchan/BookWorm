@@ -1,0 +1,22 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "OrderSummaryView",
+	"description": "Async-projected order summary aggregate streamed directly from Marten.",
+	"type": "object",
+	"properties": {
+		"id": {
+			"type": "string",
+			"format": "uuid"
+		},
+		"status": {
+			"type": "string",
+			"enum": ["New", "Cancelled", "Completed"]
+		},
+		"totalPrice": {
+			"type": "number"
+		},
+		"version": {
+			"type": "integer"
+		}
+	}
+}

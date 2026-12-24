@@ -24,6 +24,7 @@ import {
   getOrderHistoryEndpoint,
   getOrderSummaryEndpoint,
   listOrdersEndpoint,
+  streamOrderSummaryEndpoint,
 } from "../generated/ordering/sdk.gen";
 
 const ordersApiClient = {
@@ -72,9 +73,18 @@ const ordersApiClient = {
     query?: OrderSummaryQuery,
     signal?: AbortSignal,
   ): Promise<OrderSummarySnapshot> {
-    const { data } = await getOrderSummaryEndpoint({
+    if (query?.version !== undefined || query?.at !== undefined) {
+      const { data } = await getOrderSummaryEndpoint({
+        path: { id },
+        query,
+        signal,
+        throwOnError: true,
+      });
+      return data as OrderSummarySnapshot;
+    }
+
+    const { data } = await streamOrderSummaryEndpoint({
       path: { id },
-      query,
       signal,
       throwOnError: true,
     });
@@ -86,14 +96,17 @@ const ordersApiClient = {
     query?: OrderSummaryQuery,
     options?: { ifNoneMatch?: string; signal?: AbortSignal },
   ): Promise<ConditionalResponse<OrderSummarySnapshot>> {
-    return apiClient.getConditional<OrderSummarySnapshot>(
-      API_ENDPOINTS.ordering.orders.summary(id),
-      {
-        searchParams: query,
-        ifNoneMatch: options?.ifNoneMatch,
-        signal: options?.signal,
-      },
-    );
+    const isPointInTime =
+      query?.version !== undefined || query?.at !== undefined;
+    const url = isPointInTime
+      ? API_ENDPOINTS.ordering.orders.summary(id)
+      : API_ENDPOINTS.ordering.orders.summaryStream(id);
+
+    return apiClient.getConditional<OrderSummarySnapshot>(url, {
+      searchParams: isPointInTime ? query : undefined,
+      ifNoneMatch: options?.ifNoneMatch,
+      signal: options?.signal,
+    });
   },
 
   async create(basketId: string): Promise<string> {

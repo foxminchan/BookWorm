@@ -212,6 +212,31 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+  "/api/v1/orders/{id}/summary/stream":
+    get:
+      tags:
+        - Order
+      summary: Stream Order Summary View
+      description: Streams the raw JSON of the async-projected OrderSummaryView aggregate directly from PostgreSQL by strong-typed OrderId with ETag and If-None-Match support
+      operationId: StreamOrderSummaryEndpoint
+      parameters:
+        - name: id
+          in: path
+          description: The unique identifier of the order
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderSummaryView"
+        "304":
+          description: Not Modified
+        "404":
+          description: Not Found
   "/api/v1/orders/{id}/history":
     get:
       tags:
@@ -751,6 +776,22 @@ components:
         - status
         - totalPrice
         - version
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/Status"
+        totalPrice:
+          format: double
+        version:
+          pattern: "^-?(?:0|[1-9]\\d*)$"
+          type:
+            - integer
+            - string
+          format: int64
+    OrderSummaryView:
       type: object
       properties:
         id:

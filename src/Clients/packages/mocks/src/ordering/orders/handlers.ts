@@ -24,6 +24,11 @@ export const ordersHandlers = [
     ({ request }) => createPreflightResponse(request),
   ),
 
+  http.options(
+    mockUrl(API_ENDPOINTS.ordering.orders.summaryStream()),
+    ({ request }) => createPreflightResponse(request),
+  ),
+
   http.get(mockUrl(API_ENDPOINTS.ordering.orders.history()), ({ params }) => {
     const { id } = params;
 
@@ -103,6 +108,51 @@ export const ordersHandlers = [
       const summary: OrderSummarySnapshot = {
         id: order.id,
         status: version === 1 ? "New" : order.status,
+        totalPrice: order.total,
+        version,
+      };
+
+      return HttpResponse.json(summary, {
+        status: 200,
+        headers: createCorsHeaders(request, { [HttpHeaders.ETag]: etag }),
+      });
+    },
+  ),
+
+  http.get(
+    mockUrl(API_ENDPOINTS.ordering.orders.summaryStream()),
+    ({ params, request }) => {
+      const { id } = params;
+
+      if (!id || typeof id !== "string") {
+        return new HttpResponse(null, { status: 400 });
+      }
+
+      const order = ordersStoreManager.get(id);
+
+      if (!order) {
+        return new HttpResponse(null, { status: 404 });
+      }
+
+      const version = order.status === "New" ? 1 : 2;
+      const etag = `"${version}"`;
+      const ifNoneMatch = request.headers.get(HttpHeaders.IfNoneMatch);
+
+      if (
+        ifNoneMatch
+          ?.split(",")
+          .map((tag) => tag.trim().replace(/^W\//, ""))
+          .some((tag) => tag === "*" || tag === etag)
+      ) {
+        return new HttpResponse(null, {
+          status: 304,
+          headers: createCorsHeaders(request, { [HttpHeaders.ETag]: etag }),
+        });
+      }
+
+      const summary: OrderSummarySnapshot = {
+        id: order.id,
+        status: order.status,
         totalPrice: order.total,
         version,
       };

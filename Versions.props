@@ -7,8 +7,8 @@
     <GrpcVersion>2.85.0</GrpcVersion>
     <!-- Integration Libraries -->
     <DekafVersion>1.36.1</DekafVersion>
-    <WolverineVersion>7.4.1</WolverineVersion>
-    <QuartzVersion>4.10.0</QuartzVersion>
+    <WolverineVersion>7.4.2</WolverineVersion>
+    <QuartzVersion>4.10.1</QuartzVersion>
     <FusionCacheVersion>2.10.0</FusionCacheVersion>
     <McpVersion>2.5.0</McpVersion>
     <!-- Microsoft Packages -->

@@ -45,6 +45,8 @@ export const API_ENDPOINTS = {
       byId: (id = ":id") => `/ordering/api/v1/orders/${id}`,
       history: (id = ":id") => `/ordering/api/v1/orders/${id}/history`,
       summary: (id = ":id") => `/ordering/api/v1/orders/${id}/summary`,
+      summaryStream: (id = ":id") =>
+        `/ordering/api/v1/orders/${id}/summary/stream`,
       cancel: (id = ":id") => `/ordering/api/v1/orders/${id}/cancel`,
       complete: (id = ":id") => `/ordering/api/v1/orders/${id}/complete`,
     },
