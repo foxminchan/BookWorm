@@ -18,6 +18,59 @@ import {
 } from "../../helpers/index";
 import { ordersStoreManager } from "./data";
 
+const handleOrderSummaryRequest = (
+  params: Record<string, string | readonly string[] | undefined>,
+  request: Request,
+  { allowPointInTime }: { allowPointInTime: boolean },
+) => {
+  const { id } = params;
+
+  if (!id || typeof id !== "string") {
+    return new HttpResponse(null, { status: 400 });
+  }
+
+  const order = ordersStoreManager.get(id);
+
+  if (!order) {
+    return new HttpResponse(null, { status: 404 });
+  }
+
+  const defaultVersion = order.status === "New" ? 1 : 2;
+  const requestedVersion = allowPointInTime
+    ? new URL(request.url).searchParams.get("version")
+    : null;
+  const version = requestedVersion
+    ? Number.parseInt(requestedVersion, 10)
+    : defaultVersion;
+
+  const etag = `"${version}"`;
+  const ifNoneMatch = request.headers.get(HttpHeaders.IfNoneMatch);
+
+  if (
+    ifNoneMatch
+      ?.split(",")
+      .map((tag) => tag.trim().replace(/^W\//, ""))
+      .some((tag) => tag === "*" || tag === etag)
+  ) {
+    return new HttpResponse(null, {
+      status: 304,
+      headers: createCorsHeaders(request, { [HttpHeaders.ETag]: etag }),
+    });
+  }
+
+  const summary: OrderSummarySnapshot = {
+    id: order.id,
+    status: allowPointInTime && version === 1 ? "New" : order.status,
+    totalPrice: order.total,
+    version,
+  };
+
+  return HttpResponse.json(summary, {
+    status: 200,
+    headers: createCorsHeaders(request, { [HttpHeaders.ETag]: etag }),
+  });
+};
+
 export const ordersHandlers = [
   http.options(
     mockUrl(API_ENDPOINTS.ordering.orders.summary()),
@@ -70,98 +123,14 @@ export const ordersHandlers = [
 
   http.get(
     mockUrl(API_ENDPOINTS.ordering.orders.summary()),
-    ({ params, request }) => {
-      const { id } = params;
-
-      if (!id || typeof id !== "string") {
-        return new HttpResponse(null, { status: 400 });
-      }
-
-      const order = ordersStoreManager.get(id);
-
-      if (!order) {
-        return new HttpResponse(null, { status: 404 });
-      }
-
-      const url = new URL(request.url);
-      const requestedVersion = url.searchParams.get("version");
-      const defaultVersion = order.status === "New" ? 1 : 2;
-      const version = requestedVersion
-        ? Number.parseInt(requestedVersion, 10)
-        : defaultVersion;
-
-      const etag = `"${version}"`;
-      const ifNoneMatch = request.headers.get(HttpHeaders.IfNoneMatch);
-
-      if (
-        ifNoneMatch
-          ?.split(",")
-          .map((tag) => tag.trim().replace(/^W\//, ""))
-          .some((tag) => tag === "*" || tag === etag)
-      ) {
-        return new HttpResponse(null, {
-          status: 304,
-          headers: createCorsHeaders(request, { [HttpHeaders.ETag]: etag }),
-        });
-      }
-
-      const summary: OrderSummarySnapshot = {
-        id: order.id,
-        status: version === 1 ? "New" : order.status,
-        totalPrice: order.total,
-        version,
-      };
-
-      return HttpResponse.json(summary, {
-        status: 200,
-        headers: createCorsHeaders(request, { [HttpHeaders.ETag]: etag }),
-      });
-    },
+    ({ params, request }) =>
+      handleOrderSummaryRequest(params, request, { allowPointInTime: true }),
   ),
 
   http.get(
     mockUrl(API_ENDPOINTS.ordering.orders.summaryStream()),
-    ({ params, request }) => {
-      const { id } = params;
-
-      if (!id || typeof id !== "string") {
-        return new HttpResponse(null, { status: 400 });
-      }
-
-      const order = ordersStoreManager.get(id);
-
-      if (!order) {
-        return new HttpResponse(null, { status: 404 });
-      }
-
-      const version = order.status === "New" ? 1 : 2;
-      const etag = `"${version}"`;
-      const ifNoneMatch = request.headers.get(HttpHeaders.IfNoneMatch);
-
-      if (
-        ifNoneMatch
-          ?.split(",")
-          .map((tag) => tag.trim().replace(/^W\//, ""))
-          .some((tag) => tag === "*" || tag === etag)
-      ) {
-        return new HttpResponse(null, {
-          status: 304,
-          headers: createCorsHeaders(request, { [HttpHeaders.ETag]: etag }),
-        });
-      }
-
-      const summary: OrderSummarySnapshot = {
-        id: order.id,
-        status: order.status,
-        totalPrice: order.total,
-        version,
-      };
-
-      return HttpResponse.json(summary, {
-        status: 200,
-        headers: createCorsHeaders(request, { [HttpHeaders.ETag]: etag }),
-      });
-    },
+    ({ params, request }) =>
+      handleOrderSummaryRequest(params, request, { allowPointInTime: false }),
   ),
 
   http.get(mockUrl(API_ENDPOINTS.ordering.orders.byId()), ({ params }) => {
