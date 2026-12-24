@@ -2,70 +2,51 @@ asyncapi: 3.1.0
 info:
   title: Scheduler integration events
   version: 1.0.0
-  description: |
-    Kafka integration contract for the BookWorm Scheduler host. A durable Quartz
-    job publishes a vector-batch trigger event to Catalog Ingestion every five
-    minutes in UTC (cron 0 0/5 * * * ?, misfire policy FireOnceNow). The job
-    disallows concurrent executions and reports publication failures to Quartz
-    as JobExecutionException.
-
-    Messages are serialized with Confluent Avro wire format and Schema Registry
-    using TopicNameStrategy (`{topic}-value`). HeartbeatJob writes logs only
-    and does not publish a Kafka integration event.
+  description: >-
+    Kafka integration contract for the BookWorm Scheduler host. Messages are
+    serialized with Confluent Avro wire format and Schema Registry using
+    TopicNameStrategy (`{topic}-value`).
 defaultContentType: application/avro
 channels:
   processVectorBatch:
     address: scheduler.process-vector-batch
-    description: Scheduler triggers Catalog Ingestion to process a bounded batch of pending vector updates.
     messages:
       processVectorBatch:
+        IsReference: true
         $ref: "#/components/messages/ProcessVectorBatchIntegrationEvent"
+    description: Kafka topic for ProcessVectorBatchIntegrationEvent.
 operations:
   sendProcessVectorBatch:
     action: send
     channel:
       $ref: "#/channels/processVectorBatch"
-    summary: Publish a five-minute catalog vector batch trigger
-    description: |
-      ProcessVectorBatchJob publishes this event through Wolverine. Catalog
-      Ingestion consumes it via a Kafka-triggered Azure Function, acquires a
-      PostgreSQL advisory lock, and processes up to 200 pending updates.
+    summary: Publish ProcessVectorBatchIntegrationEvent
     messages:
       - $ref: "#/channels/processVectorBatch/messages/processVectorBatch"
 components:
   messages:
     ProcessVectorBatchIntegrationEvent:
-      name: ProcessVectorBatchIntegrationEvent
-      title: Process catalog vector batch
-      summary: Triggers Catalog Ingestion to process pending book embedding updates.
-      description: "Wolverine message identity: BookWorm.Contracts.ProcessVectorBatchIntegrationEvent."
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: ProcessVectorBatchIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
       contentType: application/avro
+      name: ProcessVectorBatchIntegrationEvent
+      title: ProcessVectorBatchIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.ProcessVectorBatchIntegrationEvent.
       bindings:
         kafka:
-          bindingVersion: "0.5.0"
-          schemaIdLocation: payload
-          schemaIdPayloadEncoding: confluent
-          schemaLookupStrategy: TopicNameStrategy
-      payload:
-        $ref: "#/components/schemas/ProcessVectorBatchIntegrationEvent"
-      examples:
-        - name: processVectorBatchTrigger
-          payload:
-            id: "019a1c00-0000-7000-8000-000000000001"
-            creationDate: "2026-11-17T00:05:00Z"
-  schemas:
-    ProcessVectorBatchIntegrationEvent:
-      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
-      schema:
-        type: record
-        name: ProcessVectorBatchIntegrationEvent
-        namespace: bookworm.contracts
-        fields:
-          - name: id
-            type:
-              type: string
-              logicalType: uuid
-          - name: creationDate
-            type:
-              type: long
-              logicalType: timestamp-micros
+          bindingVersion: 0.5.0

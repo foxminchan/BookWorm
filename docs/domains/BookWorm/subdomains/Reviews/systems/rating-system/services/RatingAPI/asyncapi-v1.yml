@@ -1,181 +1,174 @@
----
 asyncapi: 3.1.0
 info:
   title: Rating API integration events
   version: 1.0.0
-  description: |
+  description: >-
     AsyncAPI contract for the Rating service's Kafka integration events.
-    Rating publishes feedback lifecycle events for Catalog and consumes
-    compensation events when Catalog cannot apply a rating update.
     Messages are serialized with Confluent Avro wire format and Schema Registry
     using TopicNameStrategy (`{topic}-value`).
 defaultContentType: application/avro
 channels:
   feedbackCreated:
-    address: bookworm.{env}.rating.feedback-create
-    description: Rating service publishes this event when feedback is created.
-    parameters:
-      env:
-        $ref: "#/components/parameters/env"
+    address: "bookworm.{env}.rating.feedback-create"
     messages:
       feedbackCreated:
+        IsReference: true
         $ref: "#/components/messages/FeedbackCreatedIntegrationEvent"
-  feedbackDeleted:
-    address: bookworm.{env}.rating.feedback-delete
-    description: Rating service publishes this event when feedback is deleted.
+    description: Kafka topic for FeedbackCreatedIntegrationEvent.
     parameters:
       env:
+        IsReference: true
         $ref: "#/components/parameters/env"
+  feedbackDeleted:
+    address: "bookworm.{env}.rating.feedback-delete"
     messages:
       feedbackDeleted:
+        IsReference: true
         $ref: "#/components/messages/FeedbackDeletedIntegrationEvent"
-  bookUpdatedRatingFailed:
-    address: bookworm.{env}.catalog.book-update-rating-failed
-    description: Catalog publishes this event when a feedback-created event cannot update a book.
+    description: Kafka topic for FeedbackDeletedIntegrationEvent.
     parameters:
       env:
+        IsReference: true
         $ref: "#/components/parameters/env"
+  bookUpdatedRatingFailed:
+    address: "bookworm.{env}.catalog.book-update-rating-failed"
     messages:
       bookUpdatedRatingFailed:
+        IsReference: true
         $ref: "#/components/messages/BookUpdatedRatingFailedIntegrationEvent"
+    description: Kafka topic for BookUpdatedRatingFailedIntegrationEvent.
+    parameters:
+      env:
+        IsReference: true
+        $ref: "#/components/parameters/env"
 operations:
   sendFeedbackCreated:
     action: send
     channel:
       $ref: "#/channels/feedbackCreated"
-    summary: Publish feedback-created events
+    summary: Publish FeedbackCreatedIntegrationEvent
     messages:
       - $ref: "#/channels/feedbackCreated/messages/feedbackCreated"
   sendFeedbackDeleted:
     action: send
     channel:
       $ref: "#/channels/feedbackDeleted"
-    summary: Publish feedback-deleted events
+    summary: Publish FeedbackDeletedIntegrationEvent
     messages:
       - $ref: "#/channels/feedbackDeleted/messages/feedbackDeleted"
   receiveBookUpdatedRatingFailed:
     action: receive
     channel:
       $ref: "#/channels/bookUpdatedRatingFailed"
-    summary: Consume failed rating update notifications
+    summary: Consume BookUpdatedRatingFailedIntegrationEvent
     messages:
       - $ref: "#/channels/bookUpdatedRatingFailed/messages/bookUpdatedRatingFailed"
 components:
+  messages:
+    FeedbackCreatedIntegrationEvent:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: FeedbackCreatedIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: bookId
+              type:
+                type: string
+                logicalType: uuid
+            - name: rating
+              type: int
+            - name: feedbackId
+              type:
+                type: string
+                logicalType: uuid
+      contentType: application/avro
+      name: FeedbackCreatedIntegrationEvent
+      title: FeedbackCreatedIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.FeedbackCreatedIntegrationEvent.
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    FeedbackDeletedIntegrationEvent:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: FeedbackDeletedIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: bookId
+              type:
+                type: string
+                logicalType: uuid
+            - name: rating
+              type: int
+            - name: feedbackId
+              type:
+                type: string
+                logicalType: uuid
+      contentType: application/avro
+      name: FeedbackDeletedIntegrationEvent
+      title: FeedbackDeletedIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.FeedbackDeletedIntegrationEvent.
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    BookUpdatedRatingFailedIntegrationEvent:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: BookUpdatedRatingFailedIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: feedbackId
+              type:
+                type: string
+                logicalType: uuid
+      contentType: application/avro
+      name: BookUpdatedRatingFailedIntegrationEvent
+      title: BookUpdatedRatingFailedIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.BookUpdatedRatingFailedIntegrationEvent.
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
   parameters:
     env:
-      description: BookWorm deployment environment.
       enum:
         - development
         - staging
         - production
       default: development
-  messages:
-    FeedbackCreatedIntegrationEvent:
-      name: FeedbackCreatedIntegrationEvent
-      title: Feedback created
-      summary: A new rating was created for a book.
-      contentType: application/avro
-      bindings:
-        kafka:
-          bindingVersion: "0.5.0"
-          schemaIdLocation: payload
-          schemaIdPayloadEncoding: confluent
-          schemaLookupStrategy: TopicNameStrategy
-      payload:
-        $ref: "#/components/schemas/FeedbackCreatedIntegrationEvent"
-    FeedbackDeletedIntegrationEvent:
-      name: FeedbackDeletedIntegrationEvent
-      title: Feedback deleted
-      summary: An existing rating was deleted from a book.
-      contentType: application/avro
-      bindings:
-        kafka:
-          bindingVersion: "0.5.0"
-          schemaIdLocation: payload
-          schemaIdPayloadEncoding: confluent
-          schemaLookupStrategy: TopicNameStrategy
-      payload:
-        $ref: "#/components/schemas/FeedbackDeletedIntegrationEvent"
-    BookUpdatedRatingFailedIntegrationEvent:
-      name: BookUpdatedRatingFailedIntegrationEvent
-      title: Book rating update failed
-      summary: Catalog could not update a book rating for the feedback event.
-      contentType: application/avro
-      bindings:
-        kafka:
-          bindingVersion: "0.5.0"
-          schemaIdLocation: payload
-          schemaIdPayloadEncoding: confluent
-          schemaLookupStrategy: TopicNameStrategy
-      payload:
-        $ref: "#/components/schemas/BookUpdatedRatingFailedIntegrationEvent"
-  schemas:
-    FeedbackCreatedIntegrationEvent:
-      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
-      schema:
-        type: record
-        name: FeedbackCreatedIntegrationEvent
-        namespace: bookworm.contracts
-        fields:
-          - name: id
-            type:
-              type: string
-              logicalType: uuid
-          - name: creationDate
-            type:
-              type: long
-              logicalType: timestamp-micros
-          - name: bookId
-            type:
-              type: string
-              logicalType: uuid
-          - name: rating
-            type: int
-          - name: feedbackId
-            type:
-              type: string
-              logicalType: uuid
-    FeedbackDeletedIntegrationEvent:
-      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
-      schema:
-        type: record
-        name: FeedbackDeletedIntegrationEvent
-        namespace: bookworm.contracts
-        fields:
-          - name: id
-            type:
-              type: string
-              logicalType: uuid
-          - name: creationDate
-            type:
-              type: long
-              logicalType: timestamp-micros
-          - name: bookId
-            type:
-              type: string
-              logicalType: uuid
-          - name: rating
-            type: int
-          - name: feedbackId
-            type:
-              type: string
-              logicalType: uuid
-    BookUpdatedRatingFailedIntegrationEvent:
-      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
-      schema:
-        type: record
-        name: BookUpdatedRatingFailedIntegrationEvent
-        namespace: bookworm.contracts
-        fields:
-          - name: id
-            type:
-              type: string
-              logicalType: uuid
-          - name: creationDate
-            type:
-              type: long
-              logicalType: timestamp-micros
-          - name: feedbackId
-            type:
-              type: string
-              logicalType: uuid
+      description: BookWorm deployment environment.

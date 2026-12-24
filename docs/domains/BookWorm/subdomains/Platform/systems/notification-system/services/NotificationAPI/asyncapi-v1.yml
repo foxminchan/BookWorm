@@ -2,309 +2,207 @@ asyncapi: 3.1.0
 info:
   title: Notification service integration messages
   version: 1.0.0
-  description: |
-    Kafka consumer contract for the BookWorm Notification host. Finance publishes
-    order-placement, cancellation, and completion commands. Notification does
-    not publish application-level acknowledgment, delivery, or failure events.
-
-    Payloads use Confluent Avro wire format (`application/avro`) with Schema
-    Registry subject naming `TopicNameStrategy` (`{topic}-value`). Native Kafka
-    headers carry Wolverine envelope metadata (`message-type`, `traceparent`,
-    `requestid`, `x-user-id`). Message identities are the
-    BookWorm.Contracts types shown below. Topic names come from
-    IntegrationMessageOwner and KafkaTopicRouter.
-
-    Order handlers skip null, empty, or whitespace-only email addresses. Otherwise
-    they render Orders/OrderEmail via MjmlTemplateRenderer and submit through
-    MailKit over SMTP with a configured resilience pipeline. Development uses
-    MailPit; other environments use the configured email provider. SMTP
-    acceptance is not confirmation of final recipient delivery.
-
-    A missing broker connection disables event-bus registration. Exhausted
-    listener retries use the native dead-letter topic
-    bookworm.{env}.notification.dead-letter-queue. Repeated commands, including
-    Finance's placement retries, can produce duplicate emails.
+  description: >-
+    Kafka consumer contract for the BookWorm Notification host. Messages are
+    serialized with Confluent Avro wire format and Schema Registry using
+    TopicNameStrategy (`{topic}-value`).
 defaultContentType: application/avro
 channels:
   placeOrder:
-    address: bookworm.{env}.finance.place-order
-    description: Finance requests order placement; Notification consumes the same command to send a new-order email.
-    parameters:
-      env:
-        $ref: "#/components/parameters/env"
+    address: "bookworm.{env}.finance.place-order"
     messages:
       placeOrder:
+        IsReference: true
         $ref: "#/components/messages/PlaceOrderCommand"
-  cancelOrder:
-    address: bookworm.{env}.finance.cancel-order
-    description: Finance publishes order cancellation work; Notification consumes it to send a canceled-order email.
+    description: Kafka topic for PlaceOrderCommand.
     parameters:
       env:
+        IsReference: true
         $ref: "#/components/parameters/env"
+  cancelOrder:
+    address: "bookworm.{env}.finance.cancel-order"
     messages:
       cancelOrder:
+        IsReference: true
         $ref: "#/components/messages/CancelOrderCommand"
-  completeOrder:
-    address: bookworm.{env}.finance.complete-order
-    description: Finance publishes order completion work; Notification consumes it to send a completed-order email.
+    description: Kafka topic for CancelOrderCommand.
     parameters:
       env:
+        IsReference: true
         $ref: "#/components/parameters/env"
+  completeOrder:
+    address: "bookworm.{env}.finance.complete-order"
     messages:
       completeOrder:
+        IsReference: true
         $ref: "#/components/messages/CompleteOrderCommand"
+    description: Kafka topic for CompleteOrderCommand.
+    parameters:
+      env:
+        IsReference: true
+        $ref: "#/components/parameters/env"
 operations:
   receivePlaceOrder:
     action: receive
     channel:
       $ref: "#/channels/placeOrder"
-    summary: Send a new-order notification
-    description: |
-      PlaceOrderCommandHandler maps the command to Status.New and renders the
-      order email. BasketId is part of the shared command but is not used by
-      Notification. A null fullName becomes Customer. Rendering, persistence,
-      and sender failures propagate; a blank email skips all email work.
+    summary: Consume PlaceOrderCommand
     messages:
       - $ref: "#/channels/placeOrder/messages/placeOrder"
   receiveCancelOrder:
     action: receive
     channel:
       $ref: "#/channels/cancelOrder"
-    summary: Send a canceled-order notification
-    description: |
-      CancelOrderCommandHandler maps the command to Status.Canceled and renders
-      the order email. A null fullName becomes Customer. Rendering, persistence,
-      and sender failures propagate; a blank email skips all email work.
+    summary: Consume CancelOrderCommand
     messages:
       - $ref: "#/channels/cancelOrder/messages/cancelOrder"
   receiveCompleteOrder:
     action: receive
     channel:
       $ref: "#/channels/completeOrder"
-    summary: Send a completed-order notification
-    description: |
-      CompleteOrderCommandHandler maps the command to Status.Completed and renders
-      the order email. A null fullName becomes Customer. Rendering, persistence,
-      and sender failures propagate; a blank email skips all email work.
+    summary: Consume CompleteOrderCommand
     messages:
       - $ref: "#/channels/completeOrder/messages/completeOrder"
 components:
+  messages:
+    PlaceOrderCommand:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: PlaceOrderCommand
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: basketId
+              type:
+                type: string
+                logicalType: uuid
+            - name: fullName
+              type:
+                - "null"
+                - string
+              default: null
+            - name: email
+              type:
+                - "null"
+                - string
+              default: null
+            - name: orderId
+              type:
+                type: string
+                logicalType: uuid
+            - name: totalMoney
+              type:
+                type: bytes
+                logicalType: decimal
+                precision: 18
+                scale: 2
+      contentType: application/avro
+      name: PlaceOrderCommand
+      title: PlaceOrderCommand
+      summary: "Wolverine message identity: BookWorm.Contracts.PlaceOrderCommand."
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    CancelOrderCommand:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: CancelOrderCommand
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: orderId
+              type:
+                type: string
+                logicalType: uuid
+            - name: fullName
+              type:
+                - "null"
+                - string
+              default: null
+            - name: email
+              type:
+                - "null"
+                - string
+              default: null
+            - name: totalMoney
+              type:
+                type: bytes
+                logicalType: decimal
+                precision: 18
+                scale: 2
+      contentType: application/avro
+      name: CancelOrderCommand
+      title: CancelOrderCommand
+      summary: "Wolverine message identity: BookWorm.Contracts.CancelOrderCommand."
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    CompleteOrderCommand:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: CompleteOrderCommand
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: orderId
+              type:
+                type: string
+                logicalType: uuid
+            - name: fullName
+              type:
+                - "null"
+                - string
+              default: null
+            - name: email
+              type:
+                - "null"
+                - string
+              default: null
+            - name: totalMoney
+              type:
+                type: bytes
+                logicalType: decimal
+                precision: 18
+                scale: 2
+      contentType: application/avro
+      name: CompleteOrderCommand
+      title: CompleteOrderCommand
+      summary: "Wolverine message identity: BookWorm.Contracts.CompleteOrderCommand."
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
   parameters:
     env:
-      description: BookWorm deployment environment transformed to kebab case by KafkaTopicRouter.
       enum:
         - development
         - staging
         - production
       default: development
-  messages:
-    PlaceOrderCommand:
-      name: PlaceOrderCommand
-      title: Place order
-      summary: Shared Finance command consumed by Notification for a new-order email.
-      description: "Wolverine message identity: BookWorm.Contracts.PlaceOrderCommand."
-      contentType: application/avro
-      bindings:
-        kafka:
-          bindingVersion: "0.5.0"
-          schemaIdLocation: payload
-          schemaIdPayloadEncoding: confluent
-          schemaLookupStrategy: TopicNameStrategy
-      headers:
-        $ref: "#/components/schemas/KafkaHeaders"
-      payload:
-        $ref: "#/components/schemas/PlaceOrderCommand"
-      examples:
-        - name: newOrder
-          payload:
-            id: "019a1c00-0000-7000-8000-000000000001"
-            creationDate: "2026-11-01T14:00:00Z"
-            basketId: "019a1c00-0000-7000-8000-000000000010"
-            orderId: "019a1c00-0000-7000-8000-000000000020"
-            fullName: Example Customer
-            email: customer@example.com
-            totalMoney: 49.95
-    CancelOrderCommand:
-      name: CancelOrderCommand
-      title: Cancel order
-      summary: Shared Finance command consumed by Notification for a canceled-order email.
-      description: "Wolverine message identity: BookWorm.Contracts.CancelOrderCommand."
-      contentType: application/avro
-      bindings:
-        kafka:
-          bindingVersion: "0.5.0"
-          schemaIdLocation: payload
-          schemaIdPayloadEncoding: confluent
-          schemaLookupStrategy: TopicNameStrategy
-      headers:
-        $ref: "#/components/schemas/KafkaHeaders"
-      payload:
-        $ref: "#/components/schemas/CancelOrderCommand"
-      examples:
-        - name: canceledOrder
-          payload:
-            id: "019a1c00-0000-7000-8000-000000000002"
-            creationDate: "2026-11-01T14:01:00Z"
-            orderId: "019a1c00-0000-7000-8000-000000000020"
-            fullName: null
-            email: customer@example.com
-            totalMoney: 49.95
-    CompleteOrderCommand:
-      name: CompleteOrderCommand
-      title: Complete order
-      summary: Shared Finance command consumed by Notification to request a completed-order email.
-      description: "Wolverine message identity: BookWorm.Contracts.CompleteOrderCommand."
-      contentType: application/avro
-      bindings:
-        kafka:
-          bindingVersion: "0.5.0"
-          schemaIdLocation: payload
-          schemaIdPayloadEncoding: confluent
-          schemaLookupStrategy: TopicNameStrategy
-      headers:
-        $ref: "#/components/schemas/KafkaHeaders"
-      payload:
-        $ref: "#/components/schemas/CompleteOrderCommand"
-      examples:
-        - name: completedOrder
-          payload:
-            id: "019a1c00-0000-7000-8000-000000000003"
-            creationDate: "2026-11-01T14:02:00Z"
-            orderId: "019a1c00-0000-7000-8000-000000000020"
-            fullName: Example Customer
-            email: customer@example.com
-            totalMoney: 49.95
-        - name: skippedRecipient
-          summary: A null email is accepted by the contract but skips notification work.
-          payload:
-            id: "019a1c00-0000-7000-8000-000000000004"
-            creationDate: "2026-11-01T14:02:00Z"
-            orderId: "019a1c00-0000-7000-8000-000000000020"
-            fullName: null
-            email: null
-            totalMoney: 49.95
-  schemas:
-    PlaceOrderCommand:
-      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
-      schema:
-        type: record
-        name: PlaceOrderCommand
-        namespace: bookworm.contracts
-        fields:
-          - name: id
-            type:
-              type: string
-              logicalType: uuid
-          - name: creationDate
-            type:
-              type: long
-              logicalType: timestamp-micros
-          - name: basketId
-            type:
-              type: string
-              logicalType: uuid
-          - name: fullName
-            type:
-              - "null"
-              - string
-            default: null
-          - name: email
-            type:
-              - "null"
-              - string
-            default: null
-          - name: orderId
-            type:
-              type: string
-              logicalType: uuid
-          - name: totalMoney
-            type:
-              type: bytes
-              logicalType: decimal
-              precision: 18
-              scale: 2
-    CancelOrderCommand:
-      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
-      schema:
-        type: record
-        name: CancelOrderCommand
-        namespace: bookworm.contracts
-        fields:
-          - name: id
-            type:
-              type: string
-              logicalType: uuid
-          - name: creationDate
-            type:
-              type: long
-              logicalType: timestamp-micros
-          - name: orderId
-            type:
-              type: string
-              logicalType: uuid
-          - name: fullName
-            type:
-              - "null"
-              - string
-            default: null
-          - name: email
-            type:
-              - "null"
-              - string
-            default: null
-          - name: totalMoney
-            type:
-              type: bytes
-              logicalType: decimal
-              precision: 18
-              scale: 2
-    CompleteOrderCommand:
-      schemaFormat: "application/vnd.apache.avro+json;version=1.9.0"
-      schema:
-        type: record
-        name: CompleteOrderCommand
-        namespace: bookworm.contracts
-        fields:
-          - name: id
-            type:
-              type: string
-              logicalType: uuid
-          - name: creationDate
-            type:
-              type: long
-              logicalType: timestamp-micros
-          - name: orderId
-            type:
-              type: string
-              logicalType: uuid
-          - name: fullName
-            type:
-              - "null"
-              - string
-            default: null
-          - name: email
-            type:
-              - "null"
-              - string
-            default: null
-          - name: totalMoney
-            type:
-              type: bytes
-              logicalType: decimal
-              precision: 18
-              scale: 2
-    KafkaHeaders:
-      type: object
-      properties:
-        message-type:
-          type: string
-          description: Wolverine message identity header propagated by KafkaEnvelopeMapper.
-        traceparent:
-          type: string
-          description: W3C trace context propagated by KafkaEnvelopeMapper.
-        requestid:
-          type: string
-          description: Request correlation identifier propagated by Wolverine envelope rules.
-        x-user-id:
-          type: string
-          description: Authenticated user identifier stamped by UserIdEnvelopeMiddleware.
+      description: BookWorm deployment environment.
