@@ -140,6 +140,12 @@ paths:
           required: true
           schema:
             type: string
+        - name: bookId
+          in: query
+          description: Optional book identifier partition key to scope the lookup
+          schema:
+            type: string
+            format: uuid
       responses:
         "204":
           description: No Content

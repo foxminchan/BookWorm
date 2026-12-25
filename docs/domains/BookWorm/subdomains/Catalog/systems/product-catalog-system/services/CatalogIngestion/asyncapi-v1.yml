@@ -1,0 +1,53 @@
+asyncapi: 3.1.0
+info:
+  title: Catalog Ingestion integration events
+  version: 1.0.0
+  description: >-
+    Kafka consumer contract for the BookWorm Catalog Ingestion Azure Function.
+    Consumes `scheduler.process-vector-batch` with consumer group
+    `catalog-ingestion`. Messages are serialized with Confluent Avro wire format
+    and Schema Registry using TopicNameStrategy (`{topic}-value`).
+defaultContentType: application/avro
+channels:
+  processVectorBatch:
+    address: scheduler.process-vector-batch
+    messages:
+      processVectorBatch:
+        IsReference: true
+        $ref: "#/components/messages/ProcessVectorBatchIntegrationEvent"
+    description: Kafka topic for ProcessVectorBatchIntegrationEvent.
+operations:
+  receiveProcessVectorBatch:
+    action: receive
+    channel:
+      $ref: "#/channels/processVectorBatch"
+    summary: Consume ProcessVectorBatchIntegrationEvent
+    messages:
+      - $ref: "#/channels/processVectorBatch/messages/processVectorBatch"
+components:
+  messages:
+    ProcessVectorBatchIntegrationEvent:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: ProcessVectorBatchIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+      contentType: application/avro
+      name: ProcessVectorBatchIntegrationEvent
+      title: ProcessVectorBatchIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.ProcessVectorBatchIntegrationEvent.
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0

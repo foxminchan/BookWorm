@@ -128,7 +128,7 @@ Despite the Finance system name, this service does **not** authorize or settle p
 :::
 
 :::warning
-Both [[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] on the same topic. On timeout reissue, both receive the retry. Each applies a 24-hour `OrderId`-keyed Redis idempotency guard to prevent duplicate side effects.
+Both [[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] on the same topic. On timeout reissue, both receive the retry. [[service|basket-api]] applies a 24-hour `OrderId`-keyed Redis idempotency guard, while [[service|notification-api]] deduplicates by message `id` (24-hour TTL).
 :::
 
 <MessageTable format="all" limit={15} showChannels={true} />

@@ -38,7 +38,7 @@
     "@workspace/api-client": "workspace:*",
     "@workspace/env": "workspace:*",
     "@workspace/utils": "workspace:*",
-    "better-auth": "^1.7.31"
+    "better-auth": "^1.7.32"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

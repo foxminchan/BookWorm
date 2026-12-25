@@ -214,6 +214,7 @@ describe("ETag and conditional request hooks", () => {
       status: 200,
       etag: '"2"',
     });
+    expect(exchanges[0]?.url).toContain(`/orders/${order.id}/summary/stream`);
 
     await act(async () => {
       await result.current.refetch();
@@ -225,6 +226,7 @@ describe("ETag and conditional request hooks", () => {
       status: 304,
       etag: '"2"',
     });
+    expect(exchanges[1]?.url).toContain(`/orders/${order.id}/summary/stream`);
     expect(result.current.data?.status).toBe("Completed");
     expect(result.current.etag).toBe('"2"');
 
@@ -244,5 +246,6 @@ describe("ETag and conditional request hooks", () => {
       status: 200,
       etag: '"1"',
     });
+    expect(exchanges[2]?.url).toContain(`/orders/${order.id}/summary?`);
   });
 });

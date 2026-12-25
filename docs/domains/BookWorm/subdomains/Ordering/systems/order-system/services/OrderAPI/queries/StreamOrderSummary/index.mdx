@@ -1,0 +1,92 @@
+---
+id: StreamOrderSummary
+name: Stream order summary view
+version: 1.0.0
+badges:
+  - content: Order Lifecycle
+    backgroundColor: blue
+    textColor: blue
+summary: Streams the raw JSON of the async-projected OrderSummaryView aggregate directly from PostgreSQL by strong-typed OrderId.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.json
+operation:
+  method: GET
+  path: /api/v1/orders/{id}/summary/stream
+  statusCodes:
+    - "200"
+    - "304"
+    - "404"
+sidebar:
+  badge: "GET"
+---
+
+`StreamOrderSummary` queries [[service|order-api]] (`GET /ordering/api/v1/orders/{id}/summary/stream`). It uses Marten 10.7.0 `StreamAggregate<OrderSummaryView, OrderId>` to stream the latest `OrderSummaryView` JSON directly from PostgreSQL. The endpoint supports `ETag` and `If-None-Match` (`304 Not Modified`) and requires the `admin` role.
+
+## Overview
+
+| Property                           | Value                                                                                                        |
+| :--------------------------------- | :----------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Ordering                                                                                                     |
+| **Owner Service**                  | [[service\|order-api]]                                                                                       |
+| **Protocol or Format**             | HTTP `GET`, `application/json` raw JSONB stream                                                              |
+| **Gateway Endpoint**               | `GET /ordering/api/v1/orders/{id}/summary/stream` (service path `/api/v1/orders/{id}/summary/stream`)        |
+| **Authentication & Authorization** | Microsoft Entra ID JWT with the `admin` role                                                                 |
+| **Idempotency and Concurrency**    | Read-only and idempotent. Supports conditional `If-None-Match` and `ETag` revalidation (`304 Not Modified`). |
+| **Rate Limit and Caching**         | Per-user rate limit. Streams raw JSONB from the Marten `OrderSummaryView` async projection.                  |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                   |
+
+## Request & Response Contract
+
+### Path Parameters
+
+| Name | Type              | Required | Constraints | Description                           |
+| :--- | :---------------- | :------- | :---------- | :------------------------------------ |
+| `id` | `string` (`uuid`) | Yes      | Valid UUID  | Unique identifier of the order to get |
+
+### Request Headers
+
+| Name            | Type     | Required | Description                                                                       |
+| :-------------- | :------- | :------- | :-------------------------------------------------------------------------------- |
+| `If-None-Match` | `string` | No       | Previous `ETag` value. The server returns `304 Not Modified` if the ETag matches. |
+
+### Success Response (`200 OK`)
+
+| Name         | Type              | Required | Constraints                           | Description                                           |
+| :----------- | :---------------- | :------- | :------------------------------------ | :---------------------------------------------------- |
+| `id`         | `string` (`uuid`) | Yes      | Valid UUID                            | Unique identifier of the order                        |
+| `status`     | `string`          | Yes      | Enum: `New`, `Cancelled`, `Completed` | Current projected status of the order                 |
+| `totalPrice` | `number`          | Yes      | Decimal currency amount               | Total order amount from the latest projected event    |
+| `version`    | `integer`         | Yes      | `>= 1`                                | Event stream version (also sent in the `ETag` header) |
+
+## Behavior & Side Effects
+
+- **Zero-copy JSON streaming:** Uses Marten 10.7.0 `StreamAggregate<OrderSummaryView, OrderId>` over a read-only `IQuerySession`. This avoids deserialize and serialize round-trips.
+- **No state mutation:** Runs a read-only query with no database writes or integration events.
+- **Point-in-time replay:** For `?version=` or `?at=` replay queries, call `GET /api/v1/orders/{id}/summary`.
+
+## Error Responses
+
+| Status or Code          | Condition                                           | Client Recovery Action                               |
+| :---------------------- | :-------------------------------------------------- | :--------------------------------------------------- |
+| `304 Not Modified`      | Request `If-None-Match` matches current stream ETag | Reuse the cached `OrderSummaryView` snapshot         |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token  | Re-authenticate and retry                            |
+| `403 Forbidden`         | Caller lacks the `admin` role                       | Request a token with `admin` role                    |
+| `404 Not Found`         | No live event stream exists for the given `OrderId` | Display a not-found state                            |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` included)  | Wait for the `Retry-After` duration before you retry |
+
+## Related Documentation
+
+- [[service|order-api]] — Service overview, persistence, and endpoints.
+- [[entity|order]] — Order entity model.
+- [[query|GetOrder]] — Relational order detail query with line items.
+- [[query|ListOrders]] — Paginated and filterable order summary listing.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.json"
+	title="Stream order summary view schema"
+	maxHeight="500"
+	search="true"
+/>
