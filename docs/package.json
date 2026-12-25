@@ -61,6 +61,7 @@
 		"@types/semver": "^7.8.0"
 	},
 	"overrides": {
+		"css-select": "^7.0.0",
 		"css-what": "^8.1.0",
 		"katex": "^0.18.2",
 		"@tailwindcss/typography>postcss-selector-parser": "^6.1.5",
