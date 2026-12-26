@@ -1,0 +1,76 @@
+---
+id: CheckAbandonedBasketsIntegrationEvent
+name: Check abandoned baskets
+version: 1.0.0
+summary: |
+  Integration event published by Scheduler every hour to trigger Basket API
+  abandoned-basket detection over Kafka.
+owners:
+  - platform-engineering-team
+badges:
+  - content: Integration Event
+    backgroundColor: orange
+    textColor: orange
+    icon: BoltIcon
+schemaPath: schema.avsc
+---
+
+`CheckAbandonedBasketsIntegrationEvent` (v1.0.0) is a lightweight scheduled trigger published every hour by [[service|scheduler-service]] over Kafka. [[service|basket-api]] consumes this event to scan Redis for inactive baskets past the abandonment threshold (default 24 hours). For each eligible basket with a captured customer email, [[service|basket-api]] publishes [[event|BasketAbandonedIntegrationEvent]].
+
+## Overview
+
+| Property                     | Value                                                                           |
+| :--------------------------- | :------------------------------------------------------------------------------ |
+| **Bounded Context**          | Platform and Scheduler                                                          |
+| **Producer**                 | [[service\|scheduler-service]]                                                  |
+| **Consumer**                 | [[service\|basket-api]]                                                         |
+| **Protocol and Format**      | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)    |
+| **Channel or Topic**         | [[channel\|scheduler.check-abandoned-baskets]] (unprefixed across environments) |
+| **Dead-Letter Channel**      | [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]]                  |
+| **Partition Key**            | None (single trigger event per hourly cron `0 0 * * * ?` UTC)                   |
+| **Delivery and Idempotency** | Published through transactional outbox. Misfire policy is `FireOnceNow`         |
+
+:::note
+Like `scheduler.process-vector-batch`, `scheduler.check-abandoned-baskets` is **unprefixed** (omits `bookworm.{env}.`) across environments.
+:::
+
+## Payload Fields and Envelope
+
+### Event Payload
+
+The event carries only the two base envelope fields. [[service|basket-api]] owns abandonment thresholds, customer email checks, and reminder-sent markers.
+
+| Name           | Type                        | Required | Constraints   | Description                                            |
+| :------------- | :-------------------------- | :------- | :------------ | :----------------------------------------------------- |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7        | Unique identifier of the trigger event                 |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp | UTC timestamp when Scheduler created the trigger event |
+
+### Native Kafka Envelope Headers
+
+| Header         | Value or Source                                            | Purpose                           |
+| :------------- | :--------------------------------------------------------- | :-------------------------------- |
+| `message-type` | `BookWorm.Contracts.CheckAbandonedBasketsIntegrationEvent` | Explicit message identity         |
+| `traceparent`  | Distributed W3C trace context                              | Distributed trace across services |
+
+## Delivery Guarantees and Error Handling
+
+| Condition                         | System Behavior                               | Recovery or Compensation                                                                   |
+| :-------------------------------- | :-------------------------------------------- | :----------------------------------------------------------------------------------------- |
+| Misfire during Scheduler downtime | Scheduler applies `FireOnceNow` misfire rules | Scheduler publishes one catch-up event when it resumes                                     |
+| Basket API scan failure           | Wolverine retries and applies cooldowns       | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] |
+
+## Related Documentation
+
+- [[channel|scheduler.check-abandoned-baskets]] — Unprefixed Kafka channel specification.
+- [[event|BasketAbandonedIntegrationEvent]] — Downstream event emitted for each eligible abandoned basket.
+- [[service|scheduler-service]] — Quartz scheduler service.
+- [[service|basket-api]] — Basket consumer service.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.avsc"
+	title="Check abandoned baskets schema"
+	maxHeight="500"
+	search="true"
+/>

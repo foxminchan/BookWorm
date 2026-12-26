@@ -5,11 +5,10 @@ namespace BookWorm.Contracts;
 
 [IntegrationMessageOwner(ServiceName = Services.Finance, TopicName = "complete-order")]
 [AvroRecord(Name = nameof(CompleteOrderCommand), Namespace = "bookworm.contracts")]
-public sealed partial record CompleteOrderCommand : IIntegrationEvent
+public sealed partial record CompleteOrderCommand() : IIntegrationEvent
 {
-    public CompleteOrderCommand() { }
-
     public CompleteOrderCommand(Guid orderId, string? fullName, string? email, decimal totalMoney)
+        : this()
     {
         OrderId = orderId;
         FullName = fullName;

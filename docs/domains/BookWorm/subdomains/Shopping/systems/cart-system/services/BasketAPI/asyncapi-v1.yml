@@ -41,6 +41,24 @@ channels:
       env:
         IsReference: true
         $ref: "#/components/parameters/env"
+  checkAbandonedBaskets:
+    address: scheduler.check-abandoned-baskets
+    messages:
+      checkAbandonedBaskets:
+        IsReference: true
+        $ref: "#/components/messages/CheckAbandonedBasketsIntegrationEvent"
+    description: Kafka topic for CheckAbandonedBasketsIntegrationEvent.
+  basketAbandoned:
+    address: "bookworm.{env}.basket.abandoned"
+    messages:
+      basketAbandoned:
+        IsReference: true
+        $ref: "#/components/messages/BasketAbandonedIntegrationEvent"
+    description: Kafka topic for BasketAbandonedIntegrationEvent.
+    parameters:
+      env:
+        IsReference: true
+        $ref: "#/components/parameters/env"
 operations:
   sendBasketDeletedComplete:
     action: send
@@ -63,6 +81,20 @@ operations:
     summary: Consume PlaceOrderCommand
     messages:
       - $ref: "#/channels/placeOrder/messages/placeOrder"
+  receiveCheckAbandonedBaskets:
+    action: receive
+    channel:
+      $ref: "#/channels/checkAbandonedBaskets"
+    summary: Consume CheckAbandonedBasketsIntegrationEvent
+    messages:
+      - $ref: "#/channels/checkAbandonedBaskets/messages/checkAbandonedBaskets"
+  sendBasketAbandoned:
+    action: send
+    channel:
+      $ref: "#/channels/basketAbandoned"
+    summary: Publish BasketAbandonedIntegrationEvent
+    messages:
+      - $ref: "#/channels/basketAbandoned/messages/basketAbandoned"
 components:
   messages:
     BasketDeletedCompleteIntegrationEvent:
@@ -192,6 +224,78 @@ components:
       name: PlaceOrderCommand
       title: PlaceOrderCommand
       summary: "Wolverine message identity: BookWorm.Contracts.PlaceOrderCommand."
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    CheckAbandonedBasketsIntegrationEvent:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: CheckAbandonedBasketsIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+      contentType: application/avro
+      name: CheckAbandonedBasketsIntegrationEvent
+      title: CheckAbandonedBasketsIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.CheckAbandonedBasketsIntegrationEvent.
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    BasketAbandonedIntegrationEvent:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: BasketAbandonedIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: basketId
+              type:
+                type: string
+                logicalType: uuid
+            - name: fullName
+              type:
+                - "null"
+                - string
+              default: null
+            - name: email
+              type:
+                - "null"
+                - string
+              default: null
+            - name: itemCount
+              type: int
+            - name: totalQuantity
+              type: int
+            - name: lastActivityAtUtc
+              type:
+                type: long
+                logicalType: timestamp-micros
+      contentType: application/avro
+      name: BasketAbandonedIntegrationEvent
+      title: BasketAbandonedIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.BasketAbandonedIntegrationEvent.
       bindings:
         kafka:
           bindingVersion: 0.5.0

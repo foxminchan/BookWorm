@@ -5,11 +5,10 @@ namespace BookWorm.Contracts;
 
 [IntegrationMessageOwner(ServiceName = Services.Finance, TopicName = "delete-basket-failed")]
 [AvroRecord(Name = nameof(DeleteBasketFailedCommand), Namespace = "bookworm.contracts")]
-public sealed partial record DeleteBasketFailedCommand : IIntegrationEvent
+public sealed partial record DeleteBasketFailedCommand() : IIntegrationEvent
 {
-    public DeleteBasketFailedCommand() { }
-
     public DeleteBasketFailedCommand(Guid basketId, string? email, Guid orderId, decimal totalMoney)
+        : this()
     {
         BasketId = basketId;
         Email = email;

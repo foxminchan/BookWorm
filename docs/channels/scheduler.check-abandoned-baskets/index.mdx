@@ -1,0 +1,71 @@
+---
+id: scheduler.check-abandoned-baskets
+name: Check Abandoned Baskets Channel
+version: 1.0.0
+type: topic
+summary: |
+  Unprefixed Kafka trigger topic owned by the platform team used by Scheduler
+  Service every hour to initiate Basket API abandoned-basket scans.
+owners:
+  - platform-engineering-team
+badges:
+  - content: Kafka
+    backgroundColor: blue
+    textColor: blue
+  - content: Scheduled Trigger
+    backgroundColor: yellow
+    textColor: yellow
+address: scheduler.check-abandoned-baskets
+deliveryGuarantee: at-least-once
+protocols:
+  - kafka
+deadLetterChannel:
+  id: bookworm.{env}.basket.dead-letter-queue
+  version: 1.0.0
+---
+
+## Purpose and Scope
+
+This platform trigger topic carries hourly events published by [[service|scheduler-service]]. [[service|basket-api]] consumes each event to scan Redis for inactive customer baskets past the abandonment threshold (default 24 hours). The payload contains only an event identifier and timestamp, with no basket or customer data.
+
+:::note
+**Intentional Naming Exception:** Like `scheduler.process-vector-batch`, this topic omits the `{env}` parameter and has no prefix (`scheduler.check-abandoned-baskets`) across all environments.
+:::
+
+## Channel Specification
+
+| Property                                 | Value                                                                          |
+| :--------------------------------------- | :----------------------------------------------------------------------------- |
+| **Bounded Context and Owner**            | [[domain\|platform]] and [[team\|platform-engineering-team]]                   |
+| **Channel Type**                         | Topic                                                                          |
+| **Address Pattern**                      | `scheduler.check-abandoned-baskets`                                            |
+| **Parameters**                           | None (static topic name across all environments)                               |
+| **Protocol and Envelope Format**         | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`) |
+| **Partition Key and Ordering Guarantee** | Unkeyed with no strict partition order required                                |
+| **Delivery Semantics**                   | At-least-once                                                                  |
+| **Dead-Letter Channel**                  | [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]]                 |
+
+## Messages and Participants
+
+| Message                                          | Type  | Producer                       | Consumers               | Consumer Group       |
+| :----------------------------------------------- | :---- | :----------------------------- | :---------------------- | :------------------- |
+| [[event\|CheckAbandonedBasketsIntegrationEvent]] | Event | [[service\|scheduler-service]] | [[service\|basket-api]] | Basket service group |
+
+## Ordering, Retries, and Failure Handling
+
+- **Misfire recovery:** Scheduler applies `FireOnceNow` so missed hourly triggers fire once when Scheduler resumes.
+- **Transient retries:** [[service|basket-api]] retries failed Redis scans before routing exhausted messages to [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]].
+- **Consumer idempotency:** [[service|basket-api]] marks each reminded basket as sent so repeated scans do not emit duplicate reminders.
+
+## Channel Details and Visualization
+
+<ChannelInformation />
+
+<NodeGraph />
+
+## Related Documentation
+
+- [[service|scheduler-service]] — Periodic trigger producer
+- [[service|basket-api]] — Abandoned-basket scan consumer
+- [[channel|bookworm.&#123;env&#125;.basket.abandoned]] — Downstream abandoned-basket event topic
+- [[doc|arc42/08-crosscutting-concepts/002-contracts-and-messaging]] — Messaging standards and idempotency rules

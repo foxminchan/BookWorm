@@ -5,11 +5,10 @@ namespace BookWorm.Contracts;
 
 [IntegrationMessageOwner(ServiceName = Services.Rating, TopicName = "feedback-create")]
 [AvroRecord(Name = nameof(FeedbackCreatedIntegrationEvent), Namespace = "bookworm.contracts")]
-public sealed partial record FeedbackCreatedIntegrationEvent : IIntegrationEvent
+public sealed partial record FeedbackCreatedIntegrationEvent() : IIntegrationEvent
 {
-    public FeedbackCreatedIntegrationEvent() { }
-
     public FeedbackCreatedIntegrationEvent(Guid bookId, int rating, Guid feedbackId)
+        : this()
     {
         BookId = bookId;
         Rating = rating;

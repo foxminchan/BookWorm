@@ -1,4 +1,6 @@
-﻿namespace BookWorm.Basket.Features.Create;
+﻿using Microsoft.Identity.Web;
+
+namespace BookWorm.Basket.Features.Create;
 
 internal sealed record CreateBasketCommand(IReadOnlyList<BasketItemRequest> Items)
     : ICommand<CustomerId>;
@@ -14,8 +16,10 @@ internal sealed class CreateBasketHandler(
     )
     {
         var userId = claimsPrincipal.GetRequiredUserId();
+        var fullName = claimsPrincipal[ClaimConstants.Name];
+        var email = claimsPrincipal[ClaimTypes.Email];
 
-        var basket = new CustomerBasket(userId, request.Items.ToBasketItem());
+        var basket = new CustomerBasket(userId, request.Items.ToBasketItem(), fullName, email);
 
         var result = await repository.CreateOrUpdateBasketAsync(basket);
 

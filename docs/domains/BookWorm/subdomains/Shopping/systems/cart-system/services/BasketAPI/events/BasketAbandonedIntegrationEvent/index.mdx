@@ -1,0 +1,78 @@
+---
+id: BasketAbandonedIntegrationEvent
+name: Basket abandoned
+version: 1.0.0
+summary: |
+  Indicates that a customer shopping basket remained inactive past the
+  abandonment threshold and is eligible for a reminder email.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.avsc
+badges:
+  - content: Integration Event
+    backgroundColor: orange
+    textColor: orange
+    icon: BoltIcon
+---
+
+`BasketAbandonedIntegrationEvent` (v1.0.0) signals that [[service|basket-api]] detected an inactive customer basket past the abandonment threshold (default 24 hours) during a scheduled [[event|CheckAbandonedBasketsIntegrationEvent]] scan. [[service|notification-api]] consumes this event to render and send a reminder email.
+
+## Overview
+
+| Property                               | Value                                                                                                                            |
+| :------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                    | Shopping                                                                                                                         |
+| **Producer**                           | [[service\|basket-api]]                                                                                                          |
+| **Consumer(s)**                        | [[service\|notification-api]]                                                                                                    |
+| **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                     |
+| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.basket.abandoned]]                                                                           |
+| **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]                                                             |
+| **Partition Key**                      | `BasketId`                                                                                                                       |
+| **Delivery and Idempotency Guarantee** | At-least-once delivery. [[service\|basket-api]] marks reminders as sent, and [[service\|notification-api]] deduplicates by `id`. |
+
+## Payload Fields and Envelope
+
+### Event Payload
+
+| Name                | Type                        | Required | Constraints                     | Description                                                    |
+| :------------------ | :-------------------------- | :------- | :------------------------------ | :------------------------------------------------------------- |
+| `id`                | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique identifier for this integration event instance          |
+| `creationDate`      | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when the producer created the event              |
+| `basketId`          | `string` (`uuid`)           | Yes      | Valid UUID, Kafka partition key | Identifier of the abandoned [[entity\|basket]]                 |
+| `fullName`          | `string \| null`            | No       | Nullable Avro union (`null`)    | Customer display name when captured                            |
+| `email`             | `string \| null`            | No       | Nullable Avro union (`null`)    | Recipient email address (blank or `null` skips email delivery) |
+| `itemCount`         | `int`                       | Yes      | Positive integer                | Number of distinct line items remaining in the basket          |
+| `totalQuantity`     | `int`                       | Yes      | Positive integer                | Sum of item quantities remaining in the basket                 |
+| `lastActivityAtUtc` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp of the customer's last recorded basket activity  |
+
+:::note
+[[service|basket-api]] skips baskets without a captured email address or valid GUID identifier. [[service|notification-api]] also ignores messages with a blank or `null` `email`.
+:::
+
+### Native Kafka Envelope Headers
+
+| Header         | Value or Source                                                  | Purpose                                  |
+| :------------- | :--------------------------------------------------------------- | :--------------------------------------- |
+| `message-type` | `BookWorm.Contracts.BasketAbandonedIntegrationEvent`             | Explicit message identity                |
+| `traceparent`  | Propagated W3C trace context                                     | Distributed tracing across services      |
+| `request-id`   | Propagated from [[event\|CheckAbandonedBasketsIntegrationEvent]] | Correlates scheduled scan and email logs |
+
+## Delivery Guarantees and Error Handling
+
+| Condition                                                | System Behavior                                                                                                   | Recovery or Compensation                                                                        |
+| :------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| Blank or `null` `email` in [[service\|notification-api]] | Consumer returns without error and skips template render and SMTP submission                                      | No action needed                                                                                |
+| Duplicate event delivery                                 | [[service\|notification-api]] deduplicates by message `id` using its 24-hour Redis idempotency guard              | Safe at-least-once delivery                                                                     |
+| Transient SMTP failure in [[service\|notification-api]]  | Retried by the notification resilience pipeline (circuit breaker, exponential backoff with jitter, `30s` timeout) | Exhausted retries route to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] |
+
+## Related Documentation
+
+- [[service|basket-api]] — Producer service contract and abandonment scan settings.
+- [[service|notification-api]] — Reminder email consumer service.
+- [[channel|bookworm.&#123;env&#125;.basket.abandoned]] — Kafka channel specification.
+- [[event|CheckAbandonedBasketsIntegrationEvent]] — Upstream scheduled trigger event.
+- [[entity|basket]] — Redis basket data model.
+
+<NodeGraph />
+
+<SchemaViewer file="schema.avsc" title="Basket abandoned schema" maxHeight="500" search="true" />

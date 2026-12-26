@@ -15,6 +15,13 @@ channels:
         IsReference: true
         $ref: "#/components/messages/ProcessVectorBatchIntegrationEvent"
     description: Kafka topic for ProcessVectorBatchIntegrationEvent.
+  checkAbandonedBaskets:
+    address: scheduler.check-abandoned-baskets
+    messages:
+      checkAbandonedBaskets:
+        IsReference: true
+        $ref: "#/components/messages/CheckAbandonedBasketsIntegrationEvent"
+    description: Kafka topic for CheckAbandonedBasketsIntegrationEvent.
 operations:
   sendProcessVectorBatch:
     action: send
@@ -23,6 +30,13 @@ operations:
     summary: Publish ProcessVectorBatchIntegrationEvent
     messages:
       - $ref: "#/channels/processVectorBatch/messages/processVectorBatch"
+  sendCheckAbandonedBaskets:
+    action: send
+    channel:
+      $ref: "#/channels/checkAbandonedBaskets"
+    summary: Publish CheckAbandonedBasketsIntegrationEvent
+    messages:
+      - $ref: "#/channels/checkAbandonedBaskets/messages/checkAbandonedBaskets"
 components:
   messages:
     ProcessVectorBatchIntegrationEvent:
@@ -47,6 +61,31 @@ components:
       summary: >-
         Wolverine message identity:
         BookWorm.Contracts.ProcessVectorBatchIntegrationEvent.
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    CheckAbandonedBasketsIntegrationEvent:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: CheckAbandonedBasketsIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+      contentType: application/avro
+      name: CheckAbandonedBasketsIntegrationEvent
+      title: CheckAbandonedBasketsIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.CheckAbandonedBasketsIntegrationEvent.
       bindings:
         kafka:
           bindingVersion: 0.5.0

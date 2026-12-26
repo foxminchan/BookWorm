@@ -26,6 +26,15 @@ sends:
     to:
       - id: scheduler.process-vector-batch
         version: 1.0.0
+  - id: CheckAbandonedBasketsIntegrationEvent
+    version: 1.0.0
+    group: Basket Maintenance
+    edge:
+      label: triggers hourly abandoned-basket scan
+      description: Publishes scheduled scan triggers through the transactional outbox for Basket API to consume.
+    to:
+      - id: scheduler.check-abandoned-baskets
+        version: 1.0.0
 readsFrom:
   - id: scheduler-database
     version: 1.0.0

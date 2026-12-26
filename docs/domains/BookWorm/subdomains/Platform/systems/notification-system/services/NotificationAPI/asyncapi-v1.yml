@@ -41,6 +41,17 @@ channels:
       env:
         IsReference: true
         $ref: "#/components/parameters/env"
+  basketAbandoned:
+    address: "bookworm.{env}.basket.abandoned"
+    messages:
+      basketAbandoned:
+        IsReference: true
+        $ref: "#/components/messages/BasketAbandonedIntegrationEvent"
+    description: Kafka topic for BasketAbandonedIntegrationEvent.
+    parameters:
+      env:
+        IsReference: true
+        $ref: "#/components/parameters/env"
 operations:
   receivePlaceOrder:
     action: receive
@@ -63,6 +74,13 @@ operations:
     summary: Consume CompleteOrderCommand
     messages:
       - $ref: "#/channels/completeOrder/messages/completeOrder"
+  receiveBasketAbandoned:
+    action: receive
+    channel:
+      $ref: "#/channels/basketAbandoned"
+    summary: Consume BasketAbandonedIntegrationEvent
+    messages:
+      - $ref: "#/channels/basketAbandoned/messages/basketAbandoned"
 components:
   messages:
     PlaceOrderCommand:
@@ -195,6 +213,53 @@ components:
       name: CompleteOrderCommand
       title: CompleteOrderCommand
       summary: "Wolverine message identity: BookWorm.Contracts.CompleteOrderCommand."
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    BasketAbandonedIntegrationEvent:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: BasketAbandonedIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: basketId
+              type:
+                type: string
+                logicalType: uuid
+            - name: fullName
+              type:
+                - "null"
+                - string
+              default: null
+            - name: email
+              type:
+                - "null"
+                - string
+              default: null
+            - name: itemCount
+              type: int
+            - name: totalQuantity
+              type: int
+            - name: lastActivityAtUtc
+              type:
+                type: long
+                logicalType: timestamp-micros
+      contentType: application/avro
+      name: BasketAbandonedIntegrationEvent
+      title: BasketAbandonedIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.BasketAbandonedIntegrationEvent.
       bindings:
         kafka:
           bindingVersion: 0.5.0

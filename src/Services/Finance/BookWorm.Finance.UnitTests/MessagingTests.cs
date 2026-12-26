@@ -441,6 +441,13 @@ public sealed class MessagingTests
             }
         }
 
-        public void Dispose() { }
+        public void Dispose()
+        {
+            lock (_lock)
+            {
+                _schemasById.Clear();
+                _subjects.Clear();
+            }
+        }
     }
 }

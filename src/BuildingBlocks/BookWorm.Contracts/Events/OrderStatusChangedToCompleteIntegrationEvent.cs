@@ -11,10 +11,8 @@ namespace BookWorm.Contracts;
     Name = nameof(OrderStatusChangedToCompleteIntegrationEvent),
     Namespace = "bookworm.contracts"
 )]
-public sealed partial record OrderStatusChangedToCompleteIntegrationEvent : IIntegrationEvent
+public sealed partial record OrderStatusChangedToCompleteIntegrationEvent() : IIntegrationEvent
 {
-    public OrderStatusChangedToCompleteIntegrationEvent() { }
-
     public OrderStatusChangedToCompleteIntegrationEvent(
         Guid orderId,
         Guid basketId,
@@ -22,6 +20,7 @@ public sealed partial record OrderStatusChangedToCompleteIntegrationEvent : IInt
         string? email,
         decimal totalMoney
     )
+        : this()
     {
         OrderId = orderId;
         BasketId = basketId;

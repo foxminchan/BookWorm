@@ -1,0 +1,131 @@
+using BookWorm.Basket.Configurations;
+using BookWorm.Basket.Domain;
+using BookWorm.Basket.IntegrationEvents.EventHandlers;
+using BookWorm.Contracts;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Wolverine;
+
+namespace BookWorm.Basket.UnitTests.IntegrationEvents;
+
+public sealed class CheckAbandonedBasketsIntegrationEventHandlerTests
+{
+    private readonly Mock<IMessageBus> _busMock = new();
+    private readonly Mock<ILogger<CheckAbandonedBasketsIntegrationEventHandler>> _loggerMock =
+        new();
+    private readonly Mock<IBasketRepository> _repositoryMock = new();
+
+    [Test]
+    public async Task GivenAbandonedBasketWithEmail_WhenHandling_ThenShouldPublishEventAndMarkReminderSent()
+    {
+        // Arrange
+        var customerId = Guid.CreateVersion7();
+        var lastActivity = DateTime.UtcNow.AddHours(-30);
+        var basket = CustomerBasket.Rehydrate(
+            customerId.ToString(),
+            [new("book-1", 2), new("book-2", 1)],
+            "Jane Doe",
+            "jane@example.com",
+            lastActivity
+        );
+
+        var threshold = TimeSpan.FromHours(12);
+        var options = Options.Create(
+            new AbandonedBasketOptions { AbandonmentThreshold = threshold }
+        );
+
+        _repositoryMock
+            .Setup(x => x.GetAbandonedBasketsAsync(threshold, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([basket]);
+
+        BasketAbandonedIntegrationEvent? publishedEvent = null;
+        _busMock
+            .Setup(x =>
+                x.PublishAsync(
+                    It.IsAny<BasketAbandonedIntegrationEvent>(),
+                    It.IsAny<DeliveryOptions>()
+                )
+            )
+            .Callback<BasketAbandonedIntegrationEvent, DeliveryOptions?>(
+                (evt, _) => publishedEvent = evt
+            )
+            .Returns(ValueTask.CompletedTask);
+
+        var handler = new CheckAbandonedBasketsIntegrationEventHandler(
+            _repositoryMock.Object,
+            _busMock.Object,
+            _loggerMock.Object,
+            options
+        );
+
+        // Act
+        await handler.Handle(new CheckAbandonedBasketsIntegrationEvent(), CancellationToken.None);
+
+        // Assert
+        publishedEvent.ShouldNotBeNull();
+        publishedEvent.BasketId.ShouldBe(customerId);
+        publishedEvent.FullName.ShouldBe("Jane Doe");
+        publishedEvent.Email.ShouldBe("jane@example.com");
+        publishedEvent.ItemCount.ShouldBe(2);
+        publishedEvent.TotalQuantity.ShouldBe(3);
+        publishedEvent.LastActivityAtUtc.ShouldBe(lastActivity);
+
+        _repositoryMock.Verify(
+            x =>
+                x.MarkReminderSentAsync(
+                    customerId.ToString(),
+                    It.IsAny<DateTime>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenAbandonedBasketWithoutEmail_WhenHandling_ThenShouldSkipWithoutPublishing()
+    {
+        // Arrange
+        var customerId = Guid.CreateVersion7();
+        var basket = CustomerBasket.Rehydrate(
+            customerId.ToString(),
+            [new("book-1", 1)],
+            "Jane Doe",
+            null,
+            DateTime.UtcNow.AddHours(-30)
+        );
+
+        _repositoryMock
+            .Setup(x =>
+                x.GetAbandonedBasketsAsync(TimeSpan.FromHours(24), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync([basket]);
+
+        var handler = new CheckAbandonedBasketsIntegrationEventHandler(
+            _repositoryMock.Object,
+            _busMock.Object,
+            _loggerMock.Object
+        );
+
+        // Act
+        await handler.Handle(new CheckAbandonedBasketsIntegrationEvent(), CancellationToken.None);
+
+        // Assert
+        _busMock.Verify(
+            x =>
+                x.PublishAsync(
+                    It.IsAny<BasketAbandonedIntegrationEvent>(),
+                    It.IsAny<DeliveryOptions>()
+                ),
+            Times.Never
+        );
+        _repositoryMock.Verify(
+            x =>
+                x.MarkReminderSentAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<DateTime>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+    }
+}

@@ -19,6 +19,14 @@
         "JobType": "BookWorm.Scheduler.Jobs.HeartbeatJob, BookWorm.Scheduler",
         "Name": "HeartbeatJob",
         "Recover": false
+      },
+      {
+        "Description": "Publishes an event to check for abandoned customer baskets",
+        "Durable": true,
+        "Group": "Scheduler",
+        "JobType": "BookWorm.Scheduler.Jobs.CheckAbandonedBasketsJob, BookWorm.Scheduler",
+        "Name": "CheckAbandonedBasketsJob",
+        "Recover": false
       }
     ],
     "Triggers": [
@@ -47,6 +55,19 @@
         "JobName": "HeartbeatJob",
         "JobTimeout": "00:00:15",
         "Name": "HeartbeatTrigger"
+      },
+      {
+        "Cron": {
+          "Expression": "0 0 * * * ?",
+          "MisfireInstruction": "FireOnceNow",
+          "TimeZone": "UTC"
+        },
+        "Description": "Fires every hour to detect abandoned customer baskets",
+        "Group": "Scheduler",
+        "JobGroup": "Scheduler",
+        "JobName": "CheckAbandonedBasketsJob",
+        "JobTimeout": "00:02:00",
+        "Name": "CheckAbandonedBasketsTrigger"
       }
     ]
   }
