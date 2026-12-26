@@ -2,25 +2,18 @@ import { createRef } from "react";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createStore, Provider } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { isCopilotEnabledAtom } from "@/atoms/feature-flags-atom";
 import { ChatBot, type ChatBotRef } from "@/features/chat/chat-bot";
 
-const mockUseAtomValue = vi.hoisted(() => vi.fn());
 const mockUseSession = vi.hoisted(() => vi.fn());
 const mockEnv = vi.hoisted(() => ({
   NEXT_PUBLIC_GATEWAY_HTTPS: "",
   NEXT_PUBLIC_GATEWAY_HTTP: "",
   NEXT_PUBLIC_COPILOT_ENABLED: true,
 }));
-
-vi.mock("jotai", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("jotai")>();
-  return {
-    ...actual,
-    useAtomValue: mockUseAtomValue,
-  };
-});
 
 vi.mock("@workspace/storefront-shell/auth-client", () => ({
   useSession: mockUseSession,
@@ -45,21 +38,32 @@ vi.mock("next/dynamic", () => ({
   },
 }));
 
+function renderChatBot(
+  options: { copilotEnabled?: boolean; ref?: React.Ref<ChatBotRef> } = {},
+) {
+  const { copilotEnabled = true, ref } = options;
+  const store = createStore();
+  store.set(isCopilotEnabledAtom, copilotEnabled);
+  return render(
+    <Provider store={store}>
+      <ChatBot ref={ref} />
+    </Provider>,
+  );
+}
+
 describe("ChatBot", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
     mockEnv.NEXT_PUBLIC_GATEWAY_HTTPS = "";
     mockEnv.NEXT_PUBLIC_GATEWAY_HTTP = "";
-    mockUseAtomValue.mockReturnValue(true);
     mockUseSession.mockReturnValue({ data: null });
   });
 
   it("renders disabled state and opens/closes unavailable dialog", async () => {
     const user = userEvent.setup();
-    mockUseAtomValue.mockReturnValue(false);
 
-    render(<ChatBot />);
+    renderChatBot({ copilotEnabled: false });
 
     const trigger = screen.getByRole("button", {
       name: "Chat feature coming soon - click to learn more",
@@ -79,7 +83,7 @@ describe("ChatBot", () => {
     const user = userEvent.setup();
     mockEnv.NEXT_PUBLIC_GATEWAY_HTTPS = "https://gateway.example.com";
 
-    render(<ChatBot />);
+    renderChatBot();
 
     const trigger = screen.getByRole("button", {
       name: "Open chat - sign in required",
@@ -94,7 +98,7 @@ describe("ChatBot", () => {
     const user = userEvent.setup();
     mockUseSession.mockReturnValue({ data: { user: { id: "user-1" } } });
 
-    render(<ChatBot />);
+    renderChatBot();
 
     const trigger = screen.getByRole("button", {
       name: "Open chat - feature currently unavailable",
@@ -109,7 +113,7 @@ describe("ChatBot", () => {
     mockEnv.NEXT_PUBLIC_GATEWAY_HTTP = "http://gateway.local";
     mockUseSession.mockReturnValue({ data: { user: { id: "user-1" } } });
 
-    render(<ChatBot />);
+    renderChatBot();
 
     expect(screen.getByTestId("chat-bot-content")).toBeInTheDocument();
   });
@@ -119,10 +123,9 @@ describe("ChatBot", () => {
       "feature-flags",
       JSON.stringify({ copilotEnabled: true, gatewayAvailable: true }),
     );
-    mockUseAtomValue.mockReturnValue(false);
     mockUseSession.mockReturnValue({ data: { user: { id: "user-1" } } });
 
-    render(<ChatBot />);
+    renderChatBot({ copilotEnabled: false });
 
     expect(screen.getByTestId("chat-bot-content")).toBeInTheDocument();
   });
@@ -132,9 +135,8 @@ describe("ChatBot", () => {
       "feature-flags",
       JSON.stringify({ copilotEnabled: false, gatewayAvailable: false }),
     );
-    mockUseAtomValue.mockReturnValue(true);
 
-    render(<ChatBot />);
+    renderChatBot({ copilotEnabled: true });
 
     expect(
       screen.getByRole("button", {
@@ -145,9 +147,8 @@ describe("ChatBot", () => {
 
   it("ignores invalid JSON in localStorage feature-flags", () => {
     localStorage.setItem("feature-flags", "{not-json");
-    mockUseAtomValue.mockReturnValue(false);
 
-    render(<ChatBot />);
+    renderChatBot({ copilotEnabled: false });
 
     expect(
       screen.getByRole("button", {
@@ -158,9 +159,8 @@ describe("ChatBot", () => {
 
   it("ignores localStorage feature-flags without boolean copilotEnabled", () => {
     localStorage.setItem("feature-flags", JSON.stringify({}));
-    mockUseAtomValue.mockReturnValue(false);
 
-    render(<ChatBot />);
+    renderChatBot({ copilotEnabled: false });
 
     expect(
       screen.getByRole("button", {
@@ -171,9 +171,8 @@ describe("ChatBot", () => {
 
   it("exposes openChat ref method that opens unavailable dialog when chat cannot be shown", () => {
     const ref = createRef<ChatBotRef>();
-    mockUseAtomValue.mockReturnValue(false);
 
-    render(<ChatBot ref={ref} />);
+    renderChatBot({ copilotEnabled: false, ref });
 
     fireEvent.keyDown(document, { key: "Tab" });
     act(() => {
@@ -194,7 +193,7 @@ describe("ChatBot", () => {
       mockEnv.NEXT_PUBLIC_GATEWAY_HTTPS = "https://gateway.example.com";
       mockUseSession.mockReturnValue({ data: { user: { id: "user-1" } } });
 
-      render(<ChatBot ref={ref} />);
+      renderChatBot({ ref });
 
       ref.current?.openChat();
       expect(clickSpy).toHaveBeenCalledTimes(1);
@@ -208,7 +207,7 @@ describe("ChatBot", () => {
     mockEnv.NEXT_PUBLIC_GATEWAY_HTTPS = "https://gateway.example.com";
     mockUseSession.mockReturnValue({ data: { user: { id: "user-1" } } });
 
-    render(<ChatBot ref={ref} />);
+    renderChatBot({ ref });
 
     expect(() => ref.current?.openChat()).not.toThrow();
   });
