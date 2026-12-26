@@ -1,5 +1,5 @@
 import { PublisherCardSkeleton } from "@/components/loading-skeleton";
-import PublishersHeader from "@/features/catalog/publisher/publishers-header";
+import PublishersHeader from "@/features/catalog/publishers/publishers-header";
 
 export default function PublishersLoading() {
   return (

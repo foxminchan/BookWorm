@@ -1,8 +1,8 @@
 "use client";
 
 import { SHOP_ITEMS_PER_PAGE } from "@/config/app-config";
-import { useShopData } from "@/hooks/useShopData";
-import { useShopFilters } from "@/hooks/useShopFilters";
+import { useShopData } from "@/features/catalog/shop/useShopData";
+import { useShopFilters } from "@/features/catalog/shop/useShopFilters";
 
 import BookGrid from "./book-grid";
 import ShopFilters from "./shop-filters";

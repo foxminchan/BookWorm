@@ -14,7 +14,8 @@ import { Button } from "@workspace/ui/components/button";
 import { RootShell } from "@workspace/ui/components/root-shell";
 import "@workspace/ui/globals.css";
 
-import { JsonLd } from "@/components/json-ld";
+import { JsonLd } from "@workspace/seo/json-ld";
+
 import { APP_CONFIG } from "@/config/app-config";
 import { env } from "@/env.mjs";
 import { generateOrganizationJsonLd, generateWebsiteJsonLd } from "@/lib/seo";

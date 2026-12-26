@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { Heart, Loader2, ShoppingBasket } from "lucide-react";
 
+import { useSession } from "@workspace/storefront-shell/auth-client";
 import { QuantityControl } from "@workspace/storefront-shell/components/quantity-control";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -16,8 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@workspace/ui/components/dialog";
-
-import { useSession } from "@/lib/auth-client";
 
 type ProductActionsProps = {
   quantity: number;

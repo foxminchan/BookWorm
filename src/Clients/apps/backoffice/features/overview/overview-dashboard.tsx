@@ -10,7 +10,7 @@ import {
 } from "@/components/loading-skeleton";
 import { KPICards } from "@/features/overview/kpi-cards";
 import { RecentOrdersTable } from "@/features/overview/recent-orders-table";
-import { useDashboardStats } from "@/hooks/useDashboardStats";
+import { useDashboardStats } from "@/features/overview/useDashboardStats";
 
 // Dynamic imports for heavy recharts-based components (~300KB)
 const OrdersRevenueChart = dynamic(

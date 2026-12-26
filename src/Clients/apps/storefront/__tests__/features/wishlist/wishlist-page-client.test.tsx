@@ -15,7 +15,7 @@ const mockUseCreateBasket = vi.hoisted(() => vi.fn());
 const mockUseUpdateBasket = vi.hoisted(() => vi.fn());
 const mockUseRemoveFromWishlist = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/auth-client", () => ({
+vi.mock("@workspace/storefront-shell/auth-client", () => ({
   useSession: mockUseSession,
 }));
 vi.mock("@workspace/api-hooks/basket/useWishlist", () => ({

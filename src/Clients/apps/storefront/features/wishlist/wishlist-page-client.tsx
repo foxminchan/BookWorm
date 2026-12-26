@@ -9,6 +9,7 @@ import useCreateBasket from "@workspace/api-hooks/basket/useCreateBasket";
 import useRemoveFromWishlist from "@workspace/api-hooks/basket/useRemoveFromWishlist";
 import useUpdateBasket from "@workspace/api-hooks/basket/useUpdateBasket";
 import useWishlist from "@workspace/api-hooks/basket/useWishlist";
+import { useSession } from "@workspace/storefront-shell/auth-client";
 import { EmptyState } from "@workspace/storefront-shell/components/empty-state";
 import type { WishlistItem } from "@workspace/types/basket";
 import { Button } from "@workspace/ui/components/button";
@@ -16,8 +17,6 @@ import { Card, CardContent } from "@workspace/ui/components/card";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { toast } from "@workspace/ui/components/sonner";
 import { formatPrice } from "@workspace/utils/format";
-
-import { useSession } from "@/lib/auth-client";
 
 function WishlistItemRow({
   item,

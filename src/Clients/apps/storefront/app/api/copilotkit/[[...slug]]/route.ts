@@ -9,9 +9,9 @@ import {
 
 import { API_ENDPOINTS } from "@workspace/api-client/endpoints";
 
-import { BOOKWORM_CATALOG_ID } from "@/a2ui/constants";
 import { COPILOT_RUNTIME_URL } from "@/config/app-config";
 import { env } from "@/env.mjs";
+import { BOOKWORM_CATALOG_ID } from "@/features/chat/a2ui/constants";
 import { getAccessToken } from "@/lib/server-auth";
 
 const jsonResponse = (status: number, body: Record<string, unknown>) =>

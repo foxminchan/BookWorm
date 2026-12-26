@@ -15,7 +15,7 @@ import { Slider } from "@workspace/ui/components/slider";
 import { PRICE_RANGE } from "@workspace/utils/constants";
 import { formatPrice } from "@workspace/utils/format";
 
-import { FilterSection } from "@/components/filter-section";
+import { FilterSection } from "@/features/catalog/shop/filter-section";
 
 type FilterItem = { id: string; name: string };
 
