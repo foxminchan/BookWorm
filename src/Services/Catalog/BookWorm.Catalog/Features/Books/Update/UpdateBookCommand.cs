@@ -17,12 +17,13 @@ internal sealed class UpdateBookCommand : ICommand, IHasExpectedVersion, IBookIn
     [JsonIgnore]
     public string? OldImageUrn { get; set; }
 
+    public int? StockQuantity { get; init; }
+
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
     public IFormFile? Image { get; init; }
     public decimal Price { get; init; }
     public decimal? PriceSale { get; init; }
-    public int? StockQuantity { get; init; }
     public Guid CategoryId { get; init; }
     public Guid PublisherId { get; init; }
     public Guid[] AuthorIds { get; init; } = [];
