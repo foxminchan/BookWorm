@@ -69,6 +69,8 @@ public sealed class DomainConventionTests : ArchUnitBaseTest
             .HaveNameEndingWith("Repository")
             .And()
             .DoNotHaveNameEndingWith("BasketRepository")
+            .And()
+            .DoNotHaveNameEndingWith("WishlistRepository")
             .Should()
             .ImplementInterface(typeof(IRepository<>))
             .OrShould()

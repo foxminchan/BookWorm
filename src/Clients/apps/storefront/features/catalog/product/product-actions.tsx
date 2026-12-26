@@ -4,7 +4,7 @@ import { type ChangeEvent, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { Loader2, ShoppingBasket } from "lucide-react";
+import { Heart, Loader2, ShoppingBasket } from "lucide-react";
 
 import { QuantityControl } from "@workspace/storefront-shell/components/quantity-control";
 import { Button } from "@workspace/ui/components/button";
@@ -27,6 +27,9 @@ type ProductActionsProps = {
   onQuantityChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onDecrease: () => void;
   onIncrease: () => void;
+  isInWishlist?: boolean;
+  isTogglingWishlist?: boolean;
+  onToggleWishlist?: () => void;
 };
 
 export default function ProductActions({
@@ -37,6 +40,9 @@ export default function ProductActions({
   onQuantityChange,
   onDecrease,
   onIncrease,
+  isInWishlist = false,
+  isTogglingWishlist = false,
+  onToggleWishlist,
 }: Readonly<ProductActionsProps>) {
   const { data: session } = useSession();
   const router = useRouter();
@@ -48,6 +54,14 @@ export default function ProductActions({
       return;
     }
     onAddToBasket();
+  };
+
+  const handleToggleWishlist = () => {
+    if (!session?.user) {
+      setShowLoginDialog(true);
+      return;
+    }
+    onToggleWishlist?.();
   };
 
   return (
@@ -80,6 +94,27 @@ export default function ProductActions({
             variant="input"
             size="lg"
           />
+        )}
+
+        {onToggleWishlist && (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="h-14 gap-2 rounded-full px-6"
+            onClick={handleToggleWishlist}
+            disabled={isTogglingWishlist}
+            aria-pressed={isInWishlist}
+            aria-label={
+              isInWishlist ? "Remove from wishlist" : "Save to wishlist"
+            }
+          >
+            <Heart
+              className={`size-5 ${isInWishlist ? "fill-primary text-primary" : ""}`}
+              aria-hidden="true"
+            />
+            <span>{isInWishlist ? "Saved" : "Save"}</span>
+          </Button>
         )}
       </div>
 

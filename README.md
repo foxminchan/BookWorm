@@ -29,7 +29,7 @@ BookWorm is an open-source, cloud-native bookstore reference application built w
 - **Solution and software architects** exploring bounded contexts, sagas, event sourcing, and EventCatalog architecture governance.
 - **.NET and Aspire engineers** building Vertical Slice services with WolverineFx, Kafka, and gRPC.
 - **Frontend engineers** working with a Bun + Turborepo monorepo, Next.js multi-zones, and WCAG 2.1 AA accessibility.
-- **AI and platform engineers** integrating Microsoft Foundry, Model Context Protocol (MCP), Agent-to-Agent (A2A), and AG-UI / A2UI protocols.
+- **AI and platform engineers** integrating Microsoft Foundry, MCP, A2A and AG-UI / A2UI protocols.
 
 The screenshots below show the customer-facing Storefront and the staff Backoffice dashboard served through the API gateway.
 

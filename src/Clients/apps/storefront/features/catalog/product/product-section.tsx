@@ -26,6 +26,9 @@ type ProductSectionProps = {
   onQuantityChange: (e: ChangeEvent<HTMLInputElement>) => void;
   onDecrease: () => void;
   onIncrease: () => void;
+  isInWishlist?: boolean;
+  isTogglingWishlist?: boolean;
+  onToggleWishlist?: () => void;
 };
 
 export default function ProductSection({
@@ -36,6 +39,9 @@ export default function ProductSection({
   onQuantityChange,
   onDecrease,
   onIncrease,
+  isInWishlist,
+  isTogglingWishlist,
+  onToggleWishlist,
 }: Readonly<ProductSectionProps>) {
   return (
     <article
@@ -71,6 +77,9 @@ export default function ProductSection({
           onQuantityChange={onQuantityChange}
           onDecrease={onDecrease}
           onIncrease={onIncrease}
+          isInWishlist={isInWishlist}
+          isTogglingWishlist={isTogglingWishlist}
+          onToggleWishlist={onToggleWishlist}
         />
       </div>
     </article>

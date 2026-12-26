@@ -1,6 +1,8 @@
 using BookWorm.Basket.Configurations;
 using BookWorm.Basket.Features;
 using BookWorm.Basket.Features.Get;
+using BookWorm.Basket.Features.Wishlist;
+using BookWorm.Basket.Features.Wishlist.Get;
 using BookWorm.Chassis.Caching;
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
@@ -49,6 +51,10 @@ internal static class Extensions
                 .AddScoped<
                     IPipelineBehavior<GetBasketQuery, CustomerBasketDto>,
                     GetBasketPostProcessor
+                >()
+                .AddScoped<
+                    IPipelineBehavior<GetWishlistQuery, WishlistDto>,
+                    GetWishlistPostProcessor
                 >();
 
             builder.AddRateLimiting();
@@ -64,6 +70,7 @@ internal static class Extensions
             services.AddIntegrationEventIdempotency();
 
             services.AddSingleton<IBasketRepository, BasketRepository>();
+            services.AddSingleton<IWishlistRepository, WishlistRepository>();
 
             // Configure FluentValidation
             services.AddValidatorsFromAssemblyContaining<BasketApiMarker>(

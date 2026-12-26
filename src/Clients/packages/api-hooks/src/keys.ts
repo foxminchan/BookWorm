@@ -1,6 +1,7 @@
 export const basketKeys = {
   all: ["basket"] as const,
   detail: () => [...basketKeys.all, "detail"] as const,
+  wishlist: () => [...basketKeys.all, "wishlist"] as const,
 };
 
 const catalogBase = ["catalog"] as const;

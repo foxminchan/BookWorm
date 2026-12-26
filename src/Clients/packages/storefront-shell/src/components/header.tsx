@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { Link } from "@vercel/microfrontends/next/client";
 import { useAtomValue } from "jotai";
-import { Home, ShoppingBag } from "lucide-react";
+import { Heart, Home, ShoppingBag } from "lucide-react";
 
 import { Badge } from "@workspace/ui/components/badge";
 
@@ -117,10 +117,20 @@ export function Header({ hardNavigateSearch }: Readonly<HeaderProps> = {}) {
             />
 
             {session?.user && (
-              <BasketLink
-                totalItems={totalItems}
-                isBasketActive={isNavActive(pathname, "/basket")}
-              />
+              <>
+                <Link
+                  href="/wishlist"
+                  className={`relative shrink-0 rounded-full p-1.5 transition-colors md:p-2 ${isNavActive(pathname, "/wishlist") ? "bg-secondary" : "hover:bg-secondary"}`}
+                  aria-label="Wishlist"
+                >
+                  <Heart className="size-4 md:size-5" aria-hidden="true" />
+                  <span className="sr-only">Wishlist</span>
+                </Link>
+                <BasketLink
+                  totalItems={totalItems}
+                  isBasketActive={isNavActive(pathname, "/basket")}
+                />
+              </>
             )}
           </div>
         </div>

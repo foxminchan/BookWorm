@@ -1,0 +1,39 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "WishlistDto",
+	"type": "object",
+	"required": ["items"],
+	"properties": {
+		"items": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": ["id", "addedAt"],
+				"properties": {
+					"id": {
+						"type": "string",
+						"format": "uuid"
+					},
+					"addedAt": {
+						"type": "string",
+						"format": "date-time"
+					},
+					"name": {
+						"type": ["string", "null"]
+					},
+					"price": {
+						"type": ["number", "string"],
+						"format": "double",
+						"pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+						"default": 0
+					},
+					"priceSale": {
+						"type": ["number", "string", "null"],
+						"format": "double",
+						"pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+					}
+				}
+			}
+		}
+	}
+}

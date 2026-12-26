@@ -23,3 +23,15 @@ export type CreateBasketRequest = {
 export type UpdateBasketRequest = {
   items: BasketItemRequest[];
 };
+
+export type WishlistItem = {
+  id: string;
+  addedAt: string;
+  name?: string | null;
+  price?: number;
+  priceSale?: number | null;
+};
+
+export type Wishlist = {
+  items: WishlistItem[];
+};

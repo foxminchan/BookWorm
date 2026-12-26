@@ -10,12 +10,22 @@ import {
 } from "@workspace/validations/basket";
 
 import { mockUrl } from "../helpers/index";
-import { basketStore, MOCK_USER_ID } from "./data";
+import { basketStore, MOCK_USER_ID, wishlistStore } from "./data";
 
 // Support both direct basket URL and gateway pattern
 const basketPaths = [
   mockUrl(API_ENDPOINTS.basket.root),
   `*${API_ENDPOINTS.basket.root}`, // Gateway pattern
+];
+
+const wishlistPaths = [
+  mockUrl(API_ENDPOINTS.basket.wishlist.root),
+  `*${API_ENDPOINTS.basket.wishlist.root}`,
+];
+
+const wishlistItemPaths = [
+  mockUrl(API_ENDPOINTS.basket.wishlist.item()),
+  `*${API_ENDPOINTS.basket.wishlist.item()}`,
 ];
 
 const corsHeaders = {
@@ -135,6 +145,49 @@ export const basketHandlers = [
         return new HttpResponse("Basket not found", { status: 404 });
       }
 
+      return new HttpResponse(null, { status: 204 });
+    }),
+  ),
+
+  ...wishlistPaths.map((path) =>
+    http.options(
+      path,
+      () => new HttpResponse(null, { status: 204, headers: corsHeaders }),
+    ),
+  ),
+
+  ...wishlistPaths.map((path) =>
+    http.get(path, () => {
+      const wishlist = wishlistStore.get(MOCK_USER_ID);
+      return HttpResponse.json(wishlist, { status: 200 });
+    }),
+  ),
+
+  ...wishlistItemPaths.map((path) =>
+    http.options(
+      path,
+      () => new HttpResponse(null, { status: 204, headers: corsHeaders }),
+    ),
+  ),
+
+  ...wishlistItemPaths.map((path) =>
+    http.put(path, ({ params }) => {
+      const bookId = String(params.bookId ?? "");
+      if (!bookId) {
+        return new HttpResponse(null, { status: 400 });
+      }
+      wishlistStore.add(MOCK_USER_ID, bookId);
+      return new HttpResponse(null, { status: 204 });
+    }),
+  ),
+
+  ...wishlistItemPaths.map((path) =>
+    http.delete(path, ({ params }) => {
+      const bookId = String(params.bookId ?? "");
+      const removed = wishlistStore.remove(MOCK_USER_ID, bookId);
+      if (!removed) {
+        return new HttpResponse("Wishlist item not found", { status: 404 });
+      }
       return new HttpResponse(null, { status: 204 });
     }),
   ),

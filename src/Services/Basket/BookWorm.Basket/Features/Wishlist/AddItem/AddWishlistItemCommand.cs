@@ -1,0 +1,55 @@
+using Grpc.Core;
+
+namespace BookWorm.Basket.Features.Wishlist.AddItem;
+
+internal sealed record AddWishlistItemCommand(Guid BookId) : ICommand;
+
+internal sealed class AddWishlistItemHandler(
+    IWishlistRepository repository,
+    IBookService bookService,
+    ClaimsPrincipal claimsPrincipal,
+    TimeProvider timeProvider
+) : ICommandHandler<AddWishlistItemCommand>
+{
+    public async ValueTask<Unit> Handle(
+        AddWishlistItemCommand request,
+        CancellationToken cancellationToken
+    )
+    {
+        var userId = claimsPrincipal.GetRequiredUserId();
+        var bookId = request.BookId.ToString();
+
+        var wishlist = await repository.GetWishlistAsync(userId) ?? new CustomerWishlist(userId);
+
+        if (wishlist.Contains(bookId))
+        {
+            return Unit.Value;
+        }
+
+        await EnsureBookExistsAsync(bookId, cancellationToken);
+
+        wishlist.AddItem(bookId, timeProvider.GetUtcNow().UtcDateTime);
+
+        if (!await repository.SaveWishlistAsync(wishlist))
+        {
+            throw new BasketCreatedException("An error occurred while saving the wishlist.");
+        }
+
+        return Unit.Value;
+    }
+
+    private async Task EnsureBookExistsAsync(string bookId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (await bookService.GetBookByIdAsync(bookId, cancellationToken) is null)
+            {
+                throw new NotFoundException($"Book with id {bookId} not found.");
+            }
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            throw new NotFoundException($"Book with id {bookId} not found.");
+        }
+    }
+}
