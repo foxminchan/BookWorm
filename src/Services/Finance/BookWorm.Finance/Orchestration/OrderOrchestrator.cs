@@ -348,10 +348,12 @@ public sealed class OrderOrchestrator
             return;
         }
 
-        var pendingStep =
-            !state.StockReserved ? "Stock reservation"
-            : !state.BasketDeleted ? "Order placement"
-            : "Order completion";
+        var pendingStep = (state.StockReserved, state.BasketDeleted) switch
+        {
+            (false, _) => "Stock reservation",
+            (true, false) => "Order placement",
+            _ => "Order completion",
+        };
 
         logger.LogWarning(
             "[OrderOrchestrator] {Step} timed out for {OrderId}; retry {Attempt}/{MaxAttempts}",

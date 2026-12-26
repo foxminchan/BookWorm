@@ -436,6 +436,45 @@ public sealed class OrderOrchestratorTests
             .ShouldBe([nameof(PublishReserveStockActivity)]);
     }
 
+    [Test]
+    public async Task GivenOrderCancelledAfterStockReserved_WhenRun_ThenShouldReleaseStockAndSendCancelOrder()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var input = CreateInput(orderId, basketId);
+        var harness = new OrchestratorTestHarness(input);
+
+        var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
+
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.StockReserved,
+            new StockReservedIntegrationEvent(orderId, basketId, 99.99m)
+        );
+        await harness.WaitForActivityCountAsync(2);
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.OrderCancelled,
+            new OrderStatusChangedToCancelIntegrationEvent(
+                orderId,
+                basketId,
+                "John Doe",
+                "john@example.com",
+                99.99m
+            )
+        );
+
+        var result = await runTask;
+
+        result.FinalStatus.ShouldBe(OrderStatus.Cancelled);
+        harness
+            .CalledActivities.Select(a => a.Name)
+            .ShouldBe([
+                nameof(PublishReserveStockActivity),
+                nameof(PublishPlaceOrderActivity),
+                nameof(PublishReleaseStockActivity),
+                nameof(PublishCancelOrderActivity),
+            ]);
+    }
+
     private static OrderOrchestrationInput CreateInput(
         Guid orderId,
         Guid basketId,

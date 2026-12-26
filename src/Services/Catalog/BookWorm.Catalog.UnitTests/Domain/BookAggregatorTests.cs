@@ -526,4 +526,79 @@ public sealed class BookAggregatorTests
         // Assert
         result.ShouldBeSameAs(book);
     }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(-1)]
+    public void GivenNonPositiveQuantity_WhenReservingStock_ThenShouldThrowCatalogDomainException(
+        int quantity
+    )
+    {
+        // Arrange
+        var book = new Book(
+            "Test Book",
+            "Test Description",
+            "test.jpg",
+            19.99m,
+            15.99m,
+            CategoryId.From(Guid.CreateVersion7()),
+            PublisherId.From(Guid.CreateVersion7()),
+            [AuthorId.From(Guid.CreateVersion7())]
+        );
+
+        // Act & Assert
+        Should
+            .Throw<CatalogDomainException>(() => book.TryReserveStock(quantity))
+            .Message.ShouldBe("Reserve quantity must be greater than zero.");
+    }
+
+    [Test]
+    public void GivenInsufficientStock_WhenReservingStock_ThenShouldReturnFalseWithoutChangingStock()
+    {
+        // Arrange
+        var book = new Book(
+            "Test Book",
+            "Test Description",
+            "test.jpg",
+            19.99m,
+            15.99m,
+            CategoryId.From(Guid.CreateVersion7()),
+            PublisherId.From(Guid.CreateVersion7()),
+            [AuthorId.From(Guid.CreateVersion7())]
+        );
+        var initialStock = book.StockQuantity;
+
+        // Act
+        var result = book.TryReserveStock(initialStock + 1);
+
+        // Assert
+        result.ShouldBeFalse();
+        book.StockQuantity.ShouldBe(initialStock);
+        book.Status.ShouldBe(Status.InStock);
+    }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(-1)]
+    public void GivenNonPositiveQuantity_WhenReleasingStock_ThenShouldThrowCatalogDomainException(
+        int quantity
+    )
+    {
+        // Arrange
+        var book = new Book(
+            "Test Book",
+            "Test Description",
+            "test.jpg",
+            19.99m,
+            15.99m,
+            CategoryId.From(Guid.CreateVersion7()),
+            PublisherId.From(Guid.CreateVersion7()),
+            [AuthorId.From(Guid.CreateVersion7())]
+        );
+
+        // Act & Assert
+        Should
+            .Throw<CatalogDomainException>(() => book.ReleaseStock(quantity))
+            .Message.ShouldBe("Release quantity must be greater than zero.");
+    }
 }

@@ -98,6 +98,118 @@ public sealed class StockCommandHandlersTests
         _unitOfWorkMock.Verify(u => u.SaveEntitiesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Test]
+    public async Task GivenEmptyItems_WhenReserving_ThenShouldReturnReservedEventWithoutSaving()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var itemsJson = OrderLineItemSerializer.Serialize([]);
+
+        var handler = new ReserveStockCommandHandler(_repositoryMock.Object);
+        var result = await handler.Handle(
+            new(orderId, basketId, "john@example.com", 50m, itemsJson),
+            CancellationToken.None
+        );
+
+        result.ShouldBeOfType<StockReservedIntegrationEvent>();
+        _repositoryMock.Verify(
+            r =>
+                r.GetByIdForUpdateAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<bool>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            u => u.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(-2)]
+    public async Task GivenNonPositiveQuantity_WhenReserving_ThenShouldReturnFailedEventWithoutSaving(
+        int quantity
+    )
+    {
+        var bookId = Guid.CreateVersion7();
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, quantity)]);
+
+        var handler = new ReserveStockCommandHandler(_repositoryMock.Object);
+        var result = await handler.Handle(
+            new(orderId, basketId, "john@example.com", 50m, itemsJson),
+            CancellationToken.None
+        );
+
+        result.ShouldBeOfType<StockReservationFailedIntegrationEvent>();
+        _repositoryMock.Verify(
+            r =>
+                r.GetByIdForUpdateAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<bool>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            u => u.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GivenMissingBook_WhenReserving_ThenShouldReturnFailedEventWithoutSaving()
+    {
+        var bookId = Guid.CreateVersion7();
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 1)]);
+
+        _repositoryMock
+            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Book?)null);
+
+        var handler = new ReserveStockCommandHandler(_repositoryMock.Object);
+        var result = await handler.Handle(
+            new(orderId, basketId, "john@example.com", 50m, itemsJson),
+            CancellationToken.None
+        );
+
+        result.ShouldBeOfType<StockReservationFailedIntegrationEvent>();
+        _unitOfWorkMock.Verify(
+            u => u.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GivenEmptyItems_WhenReleasingStock_ThenShouldNotQueryRepositoryOrSave()
+    {
+        var orderId = Guid.CreateVersion7();
+        var itemsJson = OrderLineItemSerializer.Serialize([]);
+
+        var handler = new ReleaseStockCommandHandler(_repositoryMock.Object);
+        await handler.Handle(new(orderId, itemsJson), CancellationToken.None);
+
+        _repositoryMock.Verify(
+            r =>
+                r.GetByIdForUpdateAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<bool>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            u => u.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
     private static Book CreateBook()
     {
         return new(

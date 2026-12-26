@@ -58,15 +58,9 @@ public sealed class ReserveStockCommandHandler(IBookRepository repository)
             booksToReserve.Add((bookId, book, quantity));
         }
 
-        foreach (var (bookId, book, quantity) in booksToReserve)
+        foreach (var (_, book, quantity) in booksToReserve)
         {
-            if (!book.TryReserveStock(quantity))
-            {
-                return Fail(
-                    command,
-                    $"Insufficient stock for book {bookId}: requested {quantity}, available {book.StockQuantity}."
-                );
-            }
+            book.TryReserveStock(quantity);
         }
 
         await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
