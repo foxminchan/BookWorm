@@ -1,5 +1,11 @@
+import type { ReactNode } from "react";
+import { createElement } from "react";
+
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { atom, createStore, Provider } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { BasketItem } from "@workspace/types/basket";
 
 import { useBasketPage } from "@/features/basket/use-basket-page";
 
@@ -9,52 +15,15 @@ const mockDeleteMutate = vi.fn();
 const mockCreateOrderMutate = vi.fn();
 const mockToastSuccess = vi.fn();
 const mockToastError = vi.fn();
-const mockBasketState = vi.hoisted(() => ({
-  basket: {
-    id: "basket-1",
-    items: [
-      {
-        id: "book-1",
-        name: "Clean Architecture",
-        quantity: 2,
-        price: 30,
-        priceSale: 20,
-      },
-      {
-        id: "book-2",
-        name: "Domain-Driven Design",
-        quantity: 1,
-        price: 40,
-        priceSale: null,
-      },
-    ],
-  } as {
-    id?: string;
-    items: Array<{
-      id: string;
-      name: string;
-      quantity: number;
-      price: number;
-      priceSale: number | null;
-    }>;
-  } | null,
-  items: [
-    {
-      id: "book-1",
-      name: "Clean Architecture",
-      quantity: 2,
-      price: 30,
-      priceSale: 20,
-    },
-    {
-      id: "book-2",
-      name: "Domain-Driven Design",
-      quantity: 1,
-      price: 40,
-      priceSale: null,
-    },
-  ],
-  isPending: false,
+
+const mockAtoms = vi.hoisted(() => ({
+  basketAtom: null as unknown as ReturnType<
+    typeof atom<{
+      isPending: boolean;
+      data: { id?: string; items: BasketItem[] } | null;
+    }>
+  >,
+  basketItemsAtom: null as unknown as ReturnType<typeof atom<BasketItem[]>>,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -84,55 +53,67 @@ vi.mock("@workspace/ui/components/sonner", () => ({
   },
 }));
 
-vi.mock("jotai", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("jotai")>();
+vi.mock("@workspace/storefront-shell/atoms/basket-atom", async () => {
+  const { atom: createAtom } = await import("jotai");
+  const basketAtom = createAtom<{
+    isPending: boolean;
+    data: { id?: string; items: BasketItem[] } | null;
+  }>({
+    isPending: false,
+    data: null,
+  });
+  const basketItemsAtom = createAtom<BasketItem[]>([]);
+  mockAtoms.basketAtom = basketAtom;
+  mockAtoms.basketItemsAtom = basketItemsAtom;
   return {
-    ...actual,
-    useAtomValue: (atomRef: { debugLabel?: string }) => {
-      if (atomRef.debugLabel === "basketAtom") {
-        return {
-          isPending: mockBasketState.isPending,
-          data: mockBasketState.basket,
-        };
-      }
-      return mockBasketState.items;
-    },
+    basketAtom,
+    basketItemsAtom,
   };
 });
 
-vi.mock("@workspace/storefront-shell/atoms/basket-atom", () => ({
-  basketAtom: { debugLabel: "basketAtom" },
-  basketItemsAtom: { debugLabel: "basketItemsAtom" },
-}));
+function createDefaultItems(): BasketItem[] {
+  return [
+    {
+      id: "book-1",
+      name: "Clean Architecture",
+      quantity: 2,
+      price: 30,
+      priceSale: 20,
+    },
+    {
+      id: "book-2",
+      name: "Domain-Driven Design",
+      quantity: 1,
+      price: 40,
+      priceSale: null,
+    },
+  ];
+}
+
+function createWrapper(
+  items: BasketItem[] = createDefaultItems(),
+  basket: { id?: string; items: BasketItem[] } | null = {
+    id: "basket-1",
+    items,
+  },
+) {
+  const store = createStore();
+  store.set(mockAtoms.basketAtom, { isPending: false, data: basket });
+  store.set(mockAtoms.basketItemsAtom, items);
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return createElement(Provider, { store }, children);
+  };
+}
 
 describe("useBasketPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockBasketState.isPending = false;
-    mockBasketState.items = [
-      {
-        id: "book-1",
-        name: "Clean Architecture",
-        quantity: 2,
-        price: 30,
-        priceSale: 20,
-      },
-      {
-        id: "book-2",
-        name: "Domain-Driven Design",
-        quantity: 1,
-        price: 40,
-        priceSale: null,
-      },
-    ];
-    mockBasketState.basket = {
-      id: "basket-1",
-      items: mockBasketState.items,
-    };
   });
 
   it("computes subtotal using priceSale when available and tracks quantity updates", () => {
-    const { result } = renderHook(() => useBasketPage());
+    const { result } = renderHook(() => useBasketPage(), {
+      wrapper: createWrapper(),
+    });
 
     // 2 * 20 + 1 * 40 = 80
     expect(result.current.subtotal).toBe(80);
@@ -164,7 +145,9 @@ describe("useBasketPage", () => {
   });
 
   it("saveAllQuantities opens remove dialog when an item reaches zero", () => {
-    const { result } = renderHook(() => useBasketPage());
+    const { result } = renderHook(() => useBasketPage(), {
+      wrapper: createWrapper(),
+    });
 
     act(() => {
       result.current.updateQuantity("book-2", -1);
@@ -183,7 +166,9 @@ describe("useBasketPage", () => {
       opts?.onSuccess?.();
     });
 
-    const { result } = renderHook(() => useBasketPage());
+    const { result } = renderHook(() => useBasketPage(), {
+      wrapper: createWrapper(),
+    });
 
     act(() => {
       result.current.updateQuantity("book-1", 1);
@@ -198,7 +183,9 @@ describe("useBasketPage", () => {
   });
 
   it("applyChanges handles updateBasket error and deleteBasket success/error when all filtered out", () => {
-    const { result } = renderHook(() => useBasketPage());
+    const { result } = renderHook(() => useBasketPage(), {
+      wrapper: createWrapper(),
+    });
 
     // updateBasket error path
     mockUpdateMutate.mockImplementation((_payload, opts) => {
@@ -238,7 +225,9 @@ describe("useBasketPage", () => {
   });
 
   it("removeItem calls updateBasket when other items remain (success and error)", () => {
-    const { result } = renderHook(() => useBasketPage());
+    const { result } = renderHook(() => useBasketPage(), {
+      wrapper: createWrapper(),
+    });
 
     act(() => {
       result.current.updateQuantity("book-1", 1);
@@ -268,7 +257,7 @@ describe("useBasketPage", () => {
   });
 
   it("removeItem calls deleteBasket when removing the last item (success and error)", () => {
-    mockBasketState.items = [
+    const singleItem: BasketItem[] = [
       {
         id: "book-1",
         name: "Clean Architecture",
@@ -278,7 +267,9 @@ describe("useBasketPage", () => {
       },
     ];
 
-    const { result } = renderHook(() => useBasketPage());
+    const { result } = renderHook(() => useBasketPage(), {
+      wrapper: createWrapper(singleItem),
+    });
 
     mockDeleteMutate.mockImplementation((_payload, opts) => {
       opts?.onSuccess?.();
@@ -299,7 +290,9 @@ describe("useBasketPage", () => {
   });
 
   it("clearBasket calls deleteBasket for both success and error paths", () => {
-    const { result } = renderHook(() => useBasketPage());
+    const { result } = renderHook(() => useBasketPage(), {
+      wrapper: createWrapper(),
+    });
 
     mockDeleteMutate.mockImplementation((_payload, opts) => {
       opts?.onSuccess?.();
@@ -319,8 +312,9 @@ describe("useBasketPage", () => {
   });
 
   it("handleCheckout returns early when basket id is missing", async () => {
-    mockBasketState.basket = null;
-    const { result } = renderHook(() => useBasketPage());
+    const { result } = renderHook(() => useBasketPage(), {
+      wrapper: createWrapper(createDefaultItems(), null),
+    });
 
     act(() => {
       result.current.handleCheckout();
