@@ -11,7 +11,7 @@ import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
 
 import { APP_CONFIG } from "@/config/app-config";
 import { env } from "@/env.mjs";
-import PublishersPageClient from "@/features/catalog/publisher/publishers-page-client";
+import PublishersPageClient from "@/features/catalog/publishers/publishers-page-client";
 import { getCachedPublishers } from "@/lib/cached-catalog";
 
 import PublishersLoading from "./loading";

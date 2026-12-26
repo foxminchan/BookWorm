@@ -6,7 +6,7 @@ import { createMetadata } from "@workspace/seo/metadata";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 
 import { APP_CONFIG } from "@/config/app-config";
-import { BooksListing } from "@/features/books/books-listing";
+import { BooksListing } from "@/features/catalog/books/books-listing";
 
 export const metadata: Metadata = createMetadata({
   title: "Books",

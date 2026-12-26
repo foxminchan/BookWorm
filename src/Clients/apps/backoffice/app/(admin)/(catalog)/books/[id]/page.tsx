@@ -4,7 +4,7 @@ import { createMetadata } from "@workspace/seo/metadata";
 
 import { PageContainer } from "@/components/page-container";
 import { APP_CONFIG } from "@/config/app-config";
-import { BookForm } from "@/features/books/book-form";
+import { BookForm } from "@/features/catalog/books/book-form";
 
 export const metadata: Metadata = createMetadata({
   title: "Edit Book",

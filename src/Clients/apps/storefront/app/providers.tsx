@@ -18,7 +18,7 @@ import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
 
 import { isCopilotEnabledAtom } from "@/atoms/feature-flags-atom";
 import { env } from "@/env.mjs";
-import { useWebMCPTools } from "@/hooks/useWebMCPTools";
+import { useWebMCPTools } from "@/features/chat/hooks/useWebMCPTools";
 import { authClient, useSession } from "@/lib/auth-client";
 
 const ReactQueryDevtools =

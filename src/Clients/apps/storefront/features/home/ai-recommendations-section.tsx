@@ -6,7 +6,7 @@ import { BookOpen, MessageSquare, Quote } from "lucide-react";
 
 import { Button } from "@workspace/ui/components/button";
 
-import type { ChatBotRef } from "@/components/chat-bot";
+import type { ChatBotRef } from "@/features/chat/chat-bot";
 
 type AiRecommendationsSectionProps = {
   readonly chatBotRef: React.RefObject<ChatBotRef | null>;

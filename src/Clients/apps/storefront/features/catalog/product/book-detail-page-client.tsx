@@ -12,12 +12,12 @@ import { Separator } from "@workspace/ui/components/separator";
 import { JsonLd } from "@/components/json-ld";
 import { ProductLoadingSkeleton } from "@/components/loading-skeleton";
 import ProductSection from "@/features/catalog/product/product-section";
-import ReviewsContainer from "@/features/catalog/product/reviews-container";
+import ReviewsContainer from "@/features/catalog/product/reviews/reviews-container";
 import { generateBreadcrumbJsonLd, generateProductJsonLd } from "@/lib/seo";
 
-import { useBookBasket } from "./use-book-basket";
-import { useBookReviews } from "./use-book-reviews";
-import { useBookWishlist } from "./use-book-wishlist";
+import { useBookBasket } from "./hooks/use-book-basket";
+import { useBookReviews } from "./hooks/use-book-reviews";
+import { useBookWishlist } from "./hooks/use-book-wishlist";
 
 type BookDetailPageClientProps = {
   id: string;

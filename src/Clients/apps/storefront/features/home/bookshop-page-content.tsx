@@ -3,7 +3,7 @@
 import type React from "react";
 import { useRef } from "react";
 
-import { ChatBot, type ChatBotRef } from "@/components/chat-bot";
+import { ChatBot, type ChatBotRef } from "@/features/chat/chat-bot";
 import AiRecommendationsSection from "@/features/home/ai-recommendations-section";
 import CategoriesSection from "@/features/home/categories-section";
 import FeaturedBooksSection from "@/features/home/featured-books-section";

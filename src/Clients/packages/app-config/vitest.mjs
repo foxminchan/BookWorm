@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -81,6 +82,29 @@ export function createVitestConfig({
   const alias = {
     "@": path.resolve(appDir, "./"),
   };
+
+  // Map @workspace/storefront-shell explicit subpath exports before the package prefix
+  // so grouped component subdirectories (layout/, pwa/, fallbacks/, widgets/) resolve.
+  const shellPkgPath = path.resolve(
+    appDir,
+    "../../packages/storefront-shell/package.json",
+  );
+  if (fs.existsSync(shellPkgPath)) {
+    const shellPkg = JSON.parse(fs.readFileSync(shellPkgPath, "utf8"));
+    for (const [subpath, target] of Object.entries(shellPkg.exports ?? {})) {
+      if (
+        typeof target === "string" &&
+        !subpath.includes("*") &&
+        subpath.startsWith("./components/")
+      ) {
+        alias[`@workspace/storefront-shell/${subpath.slice(2)}`] = path.resolve(
+          path.dirname(shellPkgPath),
+          target,
+        );
+      }
+    }
+  }
+
   for (const pkg of WORKSPACE_PACKAGES) {
     alias[`@workspace/${pkg}`] = path.resolve(
       appDir,
