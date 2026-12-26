@@ -46,14 +46,14 @@ sidebar:
 
 ### Success Response (`204 No Content`)
 
-An empty response body indicates the book is saved in the customer's wishlist.
+An empty response body shows that [[service|basket-api]] saved the book to the customer's wishlist.
 
 ## Behavior & Side Effects
 
 - **Short-circuit on duplicate:** If the book ID is already in the customer's wishlist (case-insensitive match), returns `204 No Content` immediately.
 - **Catalog validation:** Before adding a new book, checks book existence through [[query|GetBookGrpc]]. Returns `404 Not Found` if Catalog reports the book does not exist.
 - **Capacity limit:** Each wishlist stores up to 100 distinct books. Exceeding the limit raises a domain error.
-- **No TTL or events:** Wishlist entries are stored without expiration and do not publish integration events.
+- **No TTL or events:** Redis stores wishlist entries without expiration, and this command does not publish integration events.
 
 ## Error Responses
 
@@ -71,7 +71,7 @@ An empty response body indicates the book is saved in the customer's wishlist.
 - [[service|basket-api]] — Service overview, Redis storage, and authorization policy.
 - [[query|GetWishlist]] — Retrieve the authenticated customer's saved books.
 - [[command|RemoveWishlistItem]] — Remove a book from the wishlist.
-- [[query|GetBookGrpc]] — Catalog gRPC lookup used to verify book existence.
+- [[query|GetBookGrpc]] — Catalog gRPC lookup used to check book existence.
 
 <NodeGraph />
 

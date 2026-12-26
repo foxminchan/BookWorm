@@ -19,7 +19,7 @@ sidebar:
   badge: "GET"
 ---
 
-`GetWishlist` retrieves the authenticated customer's wishlist from [[service|basket-api]] (`GET /basket/api/v1/baskets/wishlist`). Unlike `GetBasket`, a customer who has never saved a book receives `200 OK` with an empty `items` array rather than `404 Not Found`.
+`GetWishlist` gets the authenticated customer's wishlist from [[service|basket-api]] (`GET /basket/api/v1/baskets/wishlist`). Unlike `GetBasket`, a customer who has never saved a book receives `200 OK` with an empty `items` array rather than `404 Not Found`.
 
 ## Overview
 
@@ -46,7 +46,7 @@ This endpoint accepts no path parameters, query parameters, or request body.
 | :------------------ | :------------------------- | :------- | :-------------------- | :------------------------------------------------------------------------------------------ |
 | `items`             | `object[]`                 | Yes      | Array (can be empty)  | Saved books ordered newest-first by `addedAt`                                               |
 | `items[].id`        | `string`                   | Yes      | UUID                  | Catalog book identifier                                                                     |
-| `items[].addedAt`   | `string`                   | Yes      | `date-time` (UTC)     | When the book was saved to the wishlist                                                     |
+| `items[].addedAt`   | `string`                   | Yes      | `date-time` (UTC)     | UTC timestamp when the customer saved the book to the wishlist                              |
 | `items[].name`      | `string \| null`           | No       | Nullable              | Book title enriched from [[service\|catalog-api]] (`null` when unavailable)                 |
 | `items[].price`     | `number \| string`         | No       | `double`, default `0` | Regular unit price enriched from [[service\|catalog-api]]                                   |
 | `items[].priceSale` | `number \| string \| null` | No       | `double` or `null`    | Promotional sale price enriched from [[service\|catalog-api]] (`null` when no sale applies) |
@@ -54,7 +54,7 @@ This endpoint accepts no path parameters, query parameters, or request body.
 ## Behavior & Side Effects
 
 - **Empty default:** Returns `{ "items": [] }` with `200 OK` if no wishlist key exists in Redis.
-- **Newest-first ordering:** Items are sorted descending by `addedAt`.
+- **Newest-first ordering:** The query sorts items in descending order by `addedAt`.
 - **Read-time catalog enrichment:** When `items` is non-empty, batches distinct book IDs into one [[query|GetBooksGrpc]] call against [[service|catalog-api]].
 - **No state mutation:** Pure read query with no database writes or integration events.
 

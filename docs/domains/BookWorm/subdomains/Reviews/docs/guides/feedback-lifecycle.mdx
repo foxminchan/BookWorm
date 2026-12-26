@@ -61,12 +61,12 @@ Authorized administrators delete a review through `DELETE /api/v1/feedbacks/{id}
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives">
 
-| Decision                                             | Benefits                                                                                              | Costs and limits                                                                                                              |
-| :--------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
-| **Cosmos DB for Reviews vs. PostgreSQL for Catalog** | Partition key `/bookId` gives fast per-book queries and isolates write scale                          | Two database technologies to operate. Cross-domain consistency is eventual.                                                   |
-| **Post-commit Kafka projection with compensation**   | Keeps review submissions fast and resilient when Catalog is temporarily unavailable                   | Rating summaries briefly trail Reviews. Invalid submissions clean up asynchronously.                                          |
-| **Idempotent consumers**                             | Accepts at-least-once Kafka redelivery without skewed Catalog totals within the `1h` retention window | `AddRating` / `RemoveRating` are not naturally idempotent; duplicates after `1h` or with a new `Envelope.Id` can skew ratings |
-| **Read-only AI summary ([[agent\|rating-agent]])**   | Gives governed, PII-filtered insights without risk of corrupted customer ratings                      | Summary generation incurs live LLM and MCP lookup latency                                                                     |
+| Decision                                             | Benefits                                                                                              | Costs and limits                                                                                                               |
+| :--------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| **Cosmos DB for Reviews vs. PostgreSQL for Catalog** | Partition key `/bookId` gives fast per-book queries and isolates write scale                          | Two database technologies to operate. Cross-domain consistency is eventual.                                                    |
+| **Post-commit Kafka projection with compensation**   | Keeps review submissions fast and resilient when Catalog is temporarily unavailable                   | Rating summaries briefly trail Reviews. Invalid submissions clean up asynchronously.                                           |
+| **Idempotent consumers**                             | Accepts at-least-once Kafka redelivery without skewed Catalog totals within the `1h` retention window | `AddRating` / `RemoveRating` are not naturally idempotent. Duplicates after `1h` or with a new `Envelope.Id` can skew ratings. |
+| **Read-only AI summary ([[agent\|rating-agent]])**   | Gives governed, PII-filtered insights without risk of corrupted customer ratings                      | Summary generation incurs live LLM and MCP lookup latency                                                                      |
 
 **Rejected alternatives:**
 

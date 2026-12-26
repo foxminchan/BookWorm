@@ -13,7 +13,7 @@ An authenticated shopper removes a saved book from the `/wishlist` page or toggl
 
 ### Using this example
 
-Returns `204 No Content` when the book is removed, or `404 Not Found` if it is not in the wishlist.
+Returns `204 No Content` when the service removes the book, or `404 Not Found` if the wishlist does not contain the book.
 
 </Column>
 

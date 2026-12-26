@@ -51,7 +51,7 @@ A service can crash or restart after it commits local state but before it publis
 **Chosen Option:** Save broker handoffs with each service's native durability mechanism. Use transactional PostgreSQL outboxes and Wolverine eager inbox idempotency (`IdempotencyStyle.Eager`, deduplicated on `Envelope.Id` for 1 hour via `KeepAfterMessageHandling`) in [[service|catalog-api]], [[service|order-api]], and [[service|scheduler-service]]. Use a Cosmos DB outbox and lease-based Wolverine eager inbox idempotency (`IdempotencyLease = 5 minutes`, plus container TTL) in [[service|rating-api]]. Use Azure Durable Task Scheduler orchestration state in [[service|order-orchestration]]. Use Redis-backed 24-hour idempotency guards (`FusionCacheIdempotencyGuard`) and DLQs in non-durable Redis and stateless workers ([[service|basket-api]], [[service|notification-api]]). All consumers must treat delivery as at-least-once and handle duplicates idempotently.
 
 - **Positive:** Prevents lost events on crash without extra databases on stateless services, and eliminates duplicate Redis idempotency hops on durable services.
-- **Negative:** Operators must know SQL/Cosmos durable inbox and outbox inspection, the 1-hour envelope retention window on durable services, and Redis 24-hour guard or DLQ recovery paths on non-durable services.
+- **Negative:** Operators must know SQL/Cosmos durable inbox and outbox inspection and the 1-hour envelope retention window on durable services. They must also know Redis 24-hour guard and DLQ recovery paths on non-durable services.
 
 ### Compliance Criteria
 
