@@ -12,11 +12,20 @@ import {
   publisherQueries,
 } from "@workspace/api-hooks/catalog/queries";
 import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
-import { PRICE_RANGE } from "@workspace/utils/constants";
 
 import { APP_CONFIG, SHOP_ITEMS_PER_PAGE } from "@/config/app-config";
 import { env } from "@/env.mjs";
+import {
+  buildPaginationUrls,
+  checkHasNextPage,
+  resolveShopMetadataText,
+} from "@/features/catalog/shop/shop-metadata";
 import ShopPageClient from "@/features/catalog/shop/shop-page-client";
+import {
+  parsePageNumber,
+  parsePriceRange,
+  type ShopSearchParams,
+} from "@/features/catalog/shop/shop-search-params";
 import {
   getCachedAuthors,
   getCachedBooks,
@@ -28,126 +37,9 @@ import { buildQueryString } from "@/lib/seo";
 
 import ShopLoading from "./loading";
 
-function parsePageNumber(page: string | undefined): number {
-  const parsed = Number.parseInt(page ?? "1", 10);
-  return Number.isNaN(parsed) || parsed < 1 ? 1 : parsed;
-}
-
-function parsePrice(value: string | undefined, fallback: number): number {
-  if (!value) return fallback;
-  const parsed = Number.parseInt(value, 10);
-  if (Number.isNaN(parsed)) return fallback;
-  return Math.min(PRICE_RANGE.max, Math.max(PRICE_RANGE.min, parsed));
-}
-
-function parsePriceRange(
-  minParam: string | undefined,
-  maxParam: string | undefined,
-): { minPrice: number; maxPrice: number } {
-  const min = parsePrice(minParam, PRICE_RANGE.min);
-  const max = parsePrice(maxParam, PRICE_RANGE.max);
-  return min <= max
-    ? { minPrice: min, maxPrice: max }
-    : { minPrice: max, maxPrice: min };
-}
-
-type ShopSearchParams = {
-  category?: string;
-  publisher?: string;
-  author?: string;
-  search?: string;
-  page?: string;
-  sort?: string;
-  minPrice?: string;
-  maxPrice?: string;
-};
-
 type ShopPageProps = {
   searchParams: Promise<ShopSearchParams>;
 };
-
-async function resolveShopMetadataText(
-  params: ShopSearchParams,
-  currentPage: number,
-): Promise<{ title: string; description: string; keywords: string[] }> {
-  let title = "Shop Books";
-  let description =
-    "Browse our curated collection of books across various genres and categories.";
-  const keywords = ["books", "online bookstore", "buy books", "literature"];
-
-  if (params.search) {
-    title = `Search: "${params.search}"`;
-    description = `Search results for "${params.search}" in our book collection.`;
-    keywords.push(params.search);
-  } else if (params.category) {
-    const categories = await getCachedCategories();
-    const category = categories.find((c) => c.id === params.category);
-    if (category) {
-      title = `${category.name} Books`;
-      description = `Explore our collection of ${category.name} books. Find your next great read in this category.`;
-      keywords.push(category.name ?? "Unknown Category");
-    }
-  }
-
-  if (currentPage > 1) {
-    title = `${title} - Page ${currentPage}`;
-  }
-
-  return { title, description, keywords };
-}
-
-async function checkHasNextPage(
-  params: ShopSearchParams,
-  currentPage: number,
-  minPrice: number,
-  maxPrice: number,
-  sortParams: ReturnType<typeof getShopSortParams>,
-): Promise<boolean> {
-  try {
-    const booksData = await getCachedBooks({
-      pageIndex: currentPage,
-      pageSize: SHOP_ITEMS_PER_PAGE,
-      categoryId: params.category,
-      publisherId: params.publisher,
-      authorId: params.author,
-      search: params.search,
-      minPrice,
-      maxPrice,
-      orderBy: sortParams.orderBy,
-      isDescending: sortParams.isDescending,
-    });
-    return (booksData?.totalCount ?? 0) > currentPage * SHOP_ITEMS_PER_PAGE;
-  } catch {
-    return false;
-  }
-}
-
-function buildPaginationUrls(
-  url: string,
-  queryString: string,
-  currentPage: number,
-  hasNextPage: boolean,
-): { prevUrl?: string; nextUrl?: string } {
-  const searchParamsObj = new URLSearchParams(queryString);
-  const prevParams = new URLSearchParams(searchParamsObj);
-  const nextParams = new URLSearchParams(searchParamsObj);
-
-  let prevUrl: string | undefined;
-  if (currentPage > 1) {
-    if (currentPage === 2) {
-      prevParams.delete("page");
-    } else {
-      prevParams.set("page", String(currentPage - 1));
-    }
-    const prevQuery = prevParams.toString();
-    prevUrl = prevQuery ? `${url}?${prevQuery}` : url;
-  }
-
-  nextParams.set("page", String(currentPage + 1));
-  const nextUrl = hasNextPage ? `${url}?${nextParams.toString()}` : undefined;
-
-  return { prevUrl, nextUrl };
-}
 
 /**
  * Generates dynamic metadata for shop page based on filters.

@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 
 import { Field as FormischField, Form, reset, useForm } from "@formisch/react";
 import { ArrowRight, BookOpen, Compass, Search } from "lucide-react";
-import * as v from "valibot";
 
 import useBooks from "@workspace/api-hooks/catalog/books/useBooks";
 import { Button } from "@workspace/ui/components/button";
@@ -26,12 +25,11 @@ import { useDebounceCallback } from "@workspace/ui/hooks/useDebounceCallback";
 import { formatPrice } from "@workspace/utils/format";
 
 import { STOREFRONT_HEADER_NAV } from "../../config/nav-config";
-
-const searchFormSchema = v.object({
-  search: v.string(),
-});
-
-type SearchFormValues = v.InferOutput<typeof searchFormSchema>;
+import {
+  navigateToUrl,
+  searchFormSchema,
+  type SearchFormValues,
+} from "./header-search-utils";
 
 export type HeaderSearchProps = {
   /**
@@ -41,28 +39,6 @@ export type HeaderSearchProps = {
    */
   readonly hardNavigate?: boolean;
 };
-
-function shouldUseHardNavigate(hardNavigate?: boolean): boolean {
-  if (hardNavigate !== undefined) {
-    return hardNavigate;
-  }
-
-  const currentApp = process.env.NEXT_PUBLIC_MFE_CURRENT_APPLICATION;
-  return Boolean(currentApp && currentApp !== "storefront");
-}
-
-function navigateToUrl(
-  targetUrl: string,
-  router: ReturnType<typeof useRouter>,
-  hardNavigate?: boolean,
-): void {
-  if (shouldUseHardNavigate(hardNavigate) && globalThis.window !== undefined) {
-    globalThis.location.assign(targetUrl);
-    return;
-  }
-
-  router.push(targetUrl);
-}
 
 export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
   const router = useRouter();

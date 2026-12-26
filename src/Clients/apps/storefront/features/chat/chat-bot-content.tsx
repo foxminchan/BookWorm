@@ -1,12 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useRef } from "react";
-
 import { CopilotKitProvider, CopilotSidebar } from "@copilotkit/react-core";
 import "@copilotkit/react-core/v2/styles.css";
 import { A11yProvider } from "@generative-a11y/react";
-import { AlertCircle, MessageCircle, RefreshCw, WifiOff } from "lucide-react";
-import { match } from "ts-pattern";
+import { MessageCircle, WifiOff } from "lucide-react";
 
 import { Button } from "@workspace/ui/components/button";
 import { Card, CardContent } from "@workspace/ui/components/card";
@@ -26,65 +23,13 @@ import { useRouteDisambiguation } from "@/features/chat/hooks/useRouteDisambigua
 import { useUserContext } from "@/features/chat/hooks/useUserContext";
 import "@/styles/copilot.css";
 
+import { ChatBotErrorFallback } from "./chat-bot-error-fallback";
 import { CopilotKitAccessibility } from "./copilot-accessibility";
-
-const ChatBotErrorFallback = ({ onReset }: { onReset: () => void }) => (
-  <div className="flex h-full flex-col items-center justify-center gap-4 p-6">
-    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-100 dark:bg-red-950">
-      <AlertCircle className="h-8 w-8 text-red-600 dark:text-red-400" />
-    </div>
-    <div className="text-center">
-      <h3 className="mb-2 text-lg font-semibold">Something went wrong</h3>
-      <p className="mb-4 text-sm text-muted-foreground">
-        The chat encountered an error. Please try again.
-      </p>
-      <Button onClick={onReset} size="sm" className="gap-2">
-        <RefreshCw className="h-4 w-4" />
-        Retry
-      </Button>
-    </div>
-  </div>
-);
-
-type ChatUIState = {
-  isOpen: boolean;
-  hasError: boolean;
-  error?: Error;
-};
-
-type ChatUIAction =
-  { type: "OPEN" } | { type: "SET_ERROR"; error: Error } | { type: "RESET" };
-
-function chatUIReducer(state: ChatUIState, action: ChatUIAction): ChatUIState {
-  return match(action)
-    .with({ type: "OPEN" }, () => ({
-      ...state,
-      isOpen: true,
-      hasError: false,
-    }))
-    .with({ type: "SET_ERROR" }, ({ error }) => ({
-      ...state,
-      hasError: true,
-      error,
-    }))
-    .with({ type: "RESET" }, () => ({
-      ...state,
-      hasError: false,
-      error: undefined,
-      isOpen: false,
-    }))
-    .exhaustive();
-}
+import { useChatDialog } from "./hooks/use-chat-dialog";
 
 function ChatBotContentInner() {
-  const [uiState, dispatch] = useReducer(chatUIReducer, {
-    isOpen: false,
-    hasError: false,
-  });
-
-  const triggerButtonRef = useRef<HTMLButtonElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const wasOpenRef = useRef(false);
+  const { uiState, triggerButtonRef, dialogRef, handleOpen, handleReset } =
+    useChatDialog();
 
   // Enable copilot tools, A2UI components, suggestions, and bidirectional agent state
   useChatAgentState();
@@ -98,70 +43,6 @@ function ChatBotContentInner() {
 
   const isOnline = useOnlineStatus();
 
-  // Focus management: return focus to trigger button only when dialog transitions open -> closed
-  useEffect(() => {
-    if (wasOpenRef.current && !uiState.isOpen && triggerButtonRef.current) {
-      triggerButtonRef.current.focus();
-    }
-    wasOpenRef.current = uiState.isOpen;
-  }, [uiState.isOpen]);
-
-  // Focus trap: keep focus within dialog when open
-  useEffect(() => {
-    if (!uiState.isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        dispatch({ type: "RESET" });
-        return;
-      }
-      if (e.key === "Tab") {
-        const dialog = dialogRef.current;
-        if (!dialog) return;
-
-        const focusableElements = dialog.querySelectorAll(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-        );
-        const firstElement = focusableElements[0] as HTMLElement;
-        const lastElement = focusableElements[
-          focusableElements.length - 1
-        ] as HTMLElement;
-
-        if (e.shiftKey) {
-          if (document.activeElement === firstElement) {
-            e.preventDefault();
-            lastElement?.focus();
-          }
-        } else if (document.activeElement === lastElement) {
-          e.preventDefault();
-          firstElement?.focus();
-        }
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [uiState.isOpen]);
-
-  useEffect(() => {
-    const handleError = (event: ErrorEvent) => {
-      if (
-        event.message.includes("copilot") ||
-        event.message.includes("agent")
-      ) {
-        dispatch({ type: "SET_ERROR", error: event.error });
-        event.preventDefault();
-      }
-    };
-
-    globalThis.addEventListener("error", handleError);
-    return () => globalThis.removeEventListener("error", handleError);
-  }, []);
-
-  const handleReset = useCallback(() => {
-    dispatch({ type: "RESET" });
-  }, []);
-
   if (!uiState.isOpen) {
     return (
       <>
@@ -170,7 +51,7 @@ function ChatBotContentInner() {
         {liveRegion}
         <Button
           ref={triggerButtonRef}
-          onClick={() => dispatch({ type: "OPEN" })}
+          onClick={handleOpen}
           size="icon"
           className="fixed right-6 bottom-6 z-50 hidden size-12 rounded-full shadow-lg transition-transform duration-200 hover:scale-110 motion-reduce:transition-none md:flex"
           aria-label="Open BookWorm Literary Guide chat"

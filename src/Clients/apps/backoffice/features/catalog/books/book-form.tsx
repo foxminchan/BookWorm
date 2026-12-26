@@ -1,183 +1,53 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-
-import { useRouter } from "next/navigation";
-
-import { Form, getInput, reset, useForm } from "@formisch/react";
+import { Form } from "@formisch/react";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 
-import {
-  formatETag,
-  isPreconditionFailedError,
-} from "@workspace/api-client/client";
-import useAuthors from "@workspace/api-hooks/catalog/authors/useAuthors";
-import useBook from "@workspace/api-hooks/catalog/books/useBook";
-import useCreateBook from "@workspace/api-hooks/catalog/books/useCreateBook";
-import useUpdateBook from "@workspace/api-hooks/catalog/books/useUpdateBook";
-import useCategories from "@workspace/api-hooks/catalog/categories/useCategories";
-import usePublishers from "@workspace/api-hooks/catalog/publishers/usePublishers";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
 } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
-import { toast } from "@workspace/ui/components/sonner";
-import { DEFAULT_BOOK_IMAGE } from "@workspace/utils/constants";
-import {
-  type CreateBookInput,
-  createBookSchema,
-} from "@workspace/validations/catalog/books";
 
 import { BookFormSkeleton } from "@/components/loading-skeleton";
 
 import { BookInfoCard } from "./book-info-card";
 import { ClassificationCard } from "./classification-card";
 import { ImageCard } from "./image-card";
+import { useBookForm } from "./use-book-form";
 
 type BookFormProps = Readonly<{
   bookId?: string;
 }>;
 
 export function BookForm({ bookId }: BookFormProps) {
-  const router = useRouter();
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [imageFile, setImageFile] = useState<File | undefined>(undefined);
-  const [isRemoveImage, setIsRemoveImage] = useState(false);
-  const [hasVersionConflict, setHasVersionConflict] = useState(false);
-  const initializedBookIdRef = useRef<string | null>(null);
-
-  const createMutation = useCreateBook();
-  const updateMutation = useUpdateBook();
   const {
-    data: bookData,
-    isLoading: isLoadingBook,
-    etag: bookEtag,
-    refetch: refetchBook,
-  } = useBook(bookId ?? "", {
-    enabled: !!bookId,
-  });
-
-  const { data: authorsData, isLoading: isLoadingAuthors } = useAuthors();
-  const { data: categoriesData, isLoading: isLoadingCategories } =
-    useCategories();
-  const { data: publishersData, isLoading: isLoadingPublishers } =
-    usePublishers();
-
-  const authors = authorsData ?? [];
-  const categories = categoriesData ?? [];
-  const publishers = publishersData ?? [];
-
-  const form = useForm({
-    schema: createBookSchema,
-    initialInput: {
-      name: "",
-      description: "",
-      price: undefined,
-      priceSale: null,
-      categoryId: "",
-      publisherId: "",
-      authorIds: [],
-    },
-  });
-
-  useEffect(() => {
-    if (bookData && bookId && initializedBookIdRef.current !== bookId) {
-      initializedBookIdRef.current = bookId;
-      reset(form, {
-        initialInput: {
-          name: bookData.name ?? "",
-          description: bookData.description ?? "",
-          price: bookData.price,
-          priceSale: bookData.priceSale,
-          categoryId: bookData.category?.id ?? "",
-          publisherId: bookData.publisher?.id ?? "",
-          authorIds: bookData.authors.map((a) => a.id),
-        },
-      });
-      if (bookData.imageUrl) {
-        setImagePreview(bookData.imageUrl);
-      }
-      setHasVersionConflict(false);
-    }
-  }, [bookData, bookId, form]);
-
-  const handleReloadLatest = () => {
-    initializedBookIdRef.current = null;
-    setHasVersionConflict(false);
-    void refetchBook?.();
-  };
-
-  const onSubmit = (data: CreateBookInput) => {
-    if (bookId) {
-      const ifMatch = bookEtag ?? formatETag(bookData?.version);
-      updateMutation.mutate(
-        {
-          request: {
-            id: bookId,
-            ...data,
-            image: imageFile,
-            isRemoveImage,
-          },
-          ...(ifMatch && { ifMatch }),
-        },
-        {
-          onSuccess: () => {
-            setHasVersionConflict(false);
-            router.push("/books");
-          },
-          onError: (error) => {
-            if (isPreconditionFailedError(error)) {
-              setHasVersionConflict(true);
-              toast.error(
-                "This book was modified by another user. Reload the latest version to save your changes.",
-              );
-            } else {
-              toast.error("Failed to update book");
-            }
-          },
-        },
-      );
-    } else {
-      createMutation.mutate(
-        {
-          ...data,
-          image: imageFile,
-        },
-        {
-          onSuccess: (response) => router.push(`/books?new=${response.id}`),
-          onError: () => {
-            toast.error("Failed to create book");
-          },
-        },
-      );
-    }
-  };
-
-  const handleImageSelect = (file: File) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === "string") {
-        setImagePreview(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
-    setImageFile(file);
-    setIsRemoveImage(false);
-  };
+    form,
+    bookData,
+    authors,
+    categories,
+    publishers,
+    imagePreview,
+    hasVersionConflict,
+    isLoadingBook,
+    isLoadingClassificationData,
+    isSubmitting,
+    isSubmitDisabled,
+    onSubmit,
+    handleReloadLatest,
+    handleImageSelect,
+    handleImageRemove,
+    handleImageError,
+    handleCancel,
+  } = useBookForm(bookId);
 
   if (bookId && isLoadingBook) {
     return <BookFormSkeleton />;
   }
 
-  const isLoading = createMutation.isPending || updateMutation.isPending;
-  const isLoadingClassificationData =
-    isLoadingCategories || isLoadingPublishers || isLoadingAuthors;
-
   const submitLabel = bookId ? "Update Book" : "Create Book";
   const submittingLabel = bookId ? "Updating..." : "Creating...";
-  const currentInput = getInput(form);
 
   return (
     <Form of={form} onSubmit={onSubmit} className="space-y-6">
@@ -218,28 +88,16 @@ export function BookForm({ bookId }: BookFormProps) {
         bookName={bookData?.name ?? undefined}
         imagePreview={imagePreview}
         onImageSelect={handleImageSelect}
-        onImageRemove={() => {
-          setImagePreview(null);
-          setImageFile(undefined);
-          setIsRemoveImage(true);
-        }}
-        onImageError={() => setImagePreview(DEFAULT_BOOK_IMAGE)}
+        onImageRemove={handleImageRemove}
+        onImageError={handleImageError}
       />
 
       <div className="flex gap-4">
-        <Button type="button" variant="outline" onClick={() => router.back()}>
+        <Button type="button" variant="outline" onClick={handleCancel}>
           Cancel
         </Button>
-        <Button
-          type="submit"
-          disabled={
-            isLoading ||
-            (currentInput.authorIds?.length ?? 0) === 0 ||
-            !currentInput.categoryId ||
-            !currentInput.publisherId
-          }
-        >
-          {isLoading ? (
+        <Button type="submit" disabled={isSubmitDisabled}>
+          {isSubmitting ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               {submittingLabel}
