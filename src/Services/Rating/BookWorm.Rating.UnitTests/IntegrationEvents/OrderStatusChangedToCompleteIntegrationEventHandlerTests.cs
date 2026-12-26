@@ -180,4 +180,31 @@ public sealed class OrderStatusChangedToCompleteIntegrationEventHandlerTests
             Times.Never
         );
     }
+
+    [Test]
+    public async Task GivenEmptyItemsArrayJson_WhenHandling_ThenShouldReturnWithoutSaving()
+    {
+        // Arrange
+        var @event = new OrderStatusChangedToCompleteIntegrationEvent(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            "Jane Doe",
+            "jane@example.com",
+            29.99m,
+            "[]"
+        );
+
+        // Act
+        await _handler.Handle(@event, CancellationToken.None);
+
+        // Assert
+        _repositoryMock.Verify(
+            x => x.AddAsync(It.IsAny<VerifiedPurchase>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
 }
