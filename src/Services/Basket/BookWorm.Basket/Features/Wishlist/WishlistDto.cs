@@ -2,7 +2,7 @@ namespace BookWorm.Basket.Features.Wishlist;
 
 internal static class WishlistConstants
 {
-    public const string Tag = "Wishlist";
+    public const string Tag = nameof(Wishlist);
     public const string Route = "/wishlist";
     public const string ItemRoute = "/wishlist/items/{bookId:guid}";
 }
