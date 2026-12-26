@@ -26,7 +26,8 @@ public interface IBasketRepository
     Task<bool> DeleteBasketAsync([StringSyntax(StringSyntaxAttribute.GuidFormat)] string id);
 
     /// <summary>
-    ///     Retrieves baskets that have been inactive for at least <paramref name="threshold" /> and have not yet been reminded.
+    ///     Retrieves baskets that have been inactive for at least <paramref name="threshold" /> and have not yet been
+    ///     reminded.
     /// </summary>
     /// <param name="threshold">The minimum inactivity duration before a basket is considered abandoned.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>

@@ -1,4 +1,5 @@
 using Grpc.Core;
+using Microsoft.Identity.Web;
 
 namespace BookWorm.Basket.Features.Wishlist.AddItem;
 
@@ -28,6 +29,10 @@ internal sealed class AddWishlistItemHandler(
 
         await EnsureBookExistsAsync(bookId, cancellationToken);
 
+        wishlist.UpdateContact(
+            claimsPrincipal[ClaimConstants.Name],
+            claimsPrincipal[ClaimTypes.Email]
+        );
         wishlist.AddItem(bookId, timeProvider.GetUtcNow().UtcDateTime);
 
         if (!await repository.SaveWishlistAsync(wishlist))

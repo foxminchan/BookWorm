@@ -38,17 +38,17 @@ The visual below shows how customer and staff requests enter the single-origin *
 
 ## Patterns and boundaries
 
-| Concern or surface | Architectural Approach                                                            | Responsibility Boundary                                                                          | Key Trade-off                                                                               |
-| :----------------- | :-------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
-| **Storefront**     | Public catch-all zone with aggressive component cache rules and structured SEO    | Owns landing showcase, catalog discovery, book details, reviews, customer auth, and AI assistant | Catch-all ownership means new top-level routes in other zones must be explicitly registered |
-| **Commerce**       | Explicit transactional zone with dynamic, uncached renders and crawler exclusion  | Owns shopping basket, checkout confirmation, customer account, and order history                 | Depends on **Storefront** for initial sign-in handoff while sharing the origin session      |
-| **Backoffice**     | Isolated staff zone mounted under a dedicated administrative base path            | Owns KPI dashboard, catalog CRUD, customer management, order operations, and review moderation   | Requires explicit staff role checks and separate authentication scopes                      |
-| **API Gateway**    | Reverse proxy that reads a shared customer route manifest and backend route rules | Owns TLS termination, CORS checks, prefix removal, and zone header tags                          | When you add a top-level **Commerce** route, you must update the shared route manifest      |
+| Concern or surface | Architectural Approach                                                            | Responsibility Boundary                                                                                                  | Key Trade-off                                                                               |
+| :----------------- | :-------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| **Storefront**     | Public catch-all zone with aggressive component cache rules and structured SEO    | Owns landing showcase, catalog discovery, book details, reviews, customer wishlist (`/wishlist`), auth, and AI assistant | Catch-all ownership means new top-level routes in other zones must be explicitly registered |
+| **Commerce**       | Explicit transactional zone with dynamic, uncached renders and crawler exclusion  | Owns shopping basket, checkout confirmation, customer account, and order history                                         | Depends on **Storefront** for initial sign-in handoff while sharing the origin session      |
+| **Backoffice**     | Isolated staff zone mounted under a dedicated administrative base path            | Owns KPI dashboard, catalog and stock CRUD, customer management, order operations, and review moderation                 | Requires explicit staff role checks and separate authentication scopes                      |
+| **API Gateway**    | Reverse proxy that reads a shared customer route manifest and backend route rules | Owns TLS termination, CORS checks, prefix removal, and zone header tags                                                  | When you add a top-level **Commerce** route, you must update the shared route manifest      |
 
 <Accordion title="Domain Backing Alignment">
 
-- **Catalog and Discovery:** Backed by **Catalog API** and **Rating API** for book details, taxonomy directories, and customer feedback.
-- **Shopping and Orders:** Backed by **Basket API** and **Ordering API** for basket storage, checkout, and order lifecycle status.
+- **Catalog and Discovery:** Backed by **Catalog API** and **Rating API** for book details, stock levels, taxonomy directories, and customer feedback.
+- **Shopping and Orders:** Backed by **Basket API** and **Ordering API** for basket storage, customer wishlists, checkout, and order lifecycle status.
 - **Conversational Discovery:** Backed by **Chat API** through a dedicated server-side assistant runtime in **Storefront**.
 
 </Accordion>

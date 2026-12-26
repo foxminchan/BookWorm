@@ -29,6 +29,8 @@ internal sealed class BookConfiguration : IEntityTypeConfiguration<Book>
 
         builder.Property(p => p.AverageRating).HasDefaultValue(0.0);
 
+        builder.Property(p => p.StockQuantity).HasDefaultValue(Book.DefaultStockQuantity);
+
         builder.Property(p => p.CreatedAt).HasDefaultValueSql(DateTimeHelper.SqlUtcNow);
 
         builder.Property(p => p.LastModifiedAt).HasDefaultValueSql(DateTimeHelper.SqlUtcNow);

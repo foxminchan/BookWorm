@@ -125,6 +125,26 @@ receives:
       - id: "bookworm.{env}.rating.feedback-delete"
         parameters:
           env: development
+  - id: ReserveStockCommand
+    version: 1.0.0
+    group: Stock Reservation
+    edge:
+      label: reserves book stock
+      description: Decrements book stock quantities for placed orders and emits reservation outcome events.
+    from:
+      - id: "bookworm.{env}.finance.reserve-stock"
+        parameters:
+          env: development
+  - id: ReleaseStockCommand
+    version: 1.0.0
+    group: Stock Reservation
+    edge:
+      label: restores reserved stock
+      description: Restores previously reserved stock quantities on order cancellation or failure.
+    from:
+      - id: "bookworm.{env}.finance.release-stock"
+        parameters:
+          env: development
 sends:
   - id: BookUpdatedRatingFailedIntegrationEvent
     version: 1.0.0
@@ -133,6 +153,36 @@ sends:
       description: Notifies Rating API to compensate when updating a book's derived rating summary fails.
     to:
       - id: "bookworm.{env}.catalog.book-update-rating-failed"
+        parameters:
+          env: development
+  - id: StockReservedIntegrationEvent
+    version: 1.0.0
+    group: Stock Reservation
+    edge:
+      label: confirms stock reserved
+      description: Notifies Order Orchestration that requested book stock quantities were reserved.
+    to:
+      - id: "bookworm.{env}.catalog.stock-reserved"
+        parameters:
+          env: development
+  - id: StockReservationFailedIntegrationEvent
+    version: 1.0.0
+    group: Stock Reservation
+    edge:
+      label: reports stock reservation failure
+      description: Notifies Order Orchestration when stock is insufficient or a book is missing.
+    to:
+      - id: "bookworm.{env}.catalog.stock-reservation-failed"
+        parameters:
+          env: development
+  - id: BookPriceChangedIntegrationEvent
+    version: 1.0.0
+    group: Price Alerts
+    edge:
+      label: reports book price drop
+      description: Notifies Basket API when a book's effective price decreases so wishlist alerts can be fanned out.
+    to:
+      - id: "bookworm.{env}.catalog.price-changed"
         parameters:
           env: development
 styles:
@@ -183,6 +233,7 @@ When [[service|catalog-api]] consumes [[event|FeedbackCreatedIntegrationEvent]] 
 
 - **Internal gRPC consumers:** [[service|basket-api]], [[service|order-api]], and [[service|mcp-server]] query book prices, details, categories, authors, and dashboard counts over gRPC.
 - **Kafka feedback projections:** [[service|catalog-api]] consumes [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]] from [[service|rating-api]] to maintain derived average rating and review count projections.
+- **Kafka stock reservation:** [[service|catalog-api]] consumes [[command|ReserveStockCommand]] and [[command|ReleaseStockCommand]] from [[service|order-orchestration]] with Redis idempotency guards and `OrderId` partitioning. It publishes [[event|StockReservedIntegrationEvent]] on success or [[event|StockReservationFailedIntegrationEvent]] on insufficient stock or missing books.
 
 </Accordion>
 

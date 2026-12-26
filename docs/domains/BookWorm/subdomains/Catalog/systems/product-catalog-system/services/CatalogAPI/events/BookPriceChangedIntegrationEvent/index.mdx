@@ -1,0 +1,70 @@
+---
+id: BookPriceChangedIntegrationEvent
+name: Book price changed
+version: 1.0.0
+summary: |
+  Indicates that a book's effective price decreased during a catalog update,
+  triggering wishlist price-drop alert fan-out.
+owners:
+  - catalog-experience-team
+schemaPath: schema.avsc
+badges:
+  - content: Integration Event
+    backgroundColor: orange
+    textColor: orange
+    icon: BoltIcon
+---
+
+`BookPriceChangedIntegrationEvent` (v1.0.0) signals that [[service|catalog-api]] lowered a book's effective price (sale price when set, otherwise regular price). [[service|basket-api]] consumes this event to fan out [[event|WishlistBookPriceDroppedIntegrationEvent]] messages for customers who saved the book.
+
+## Overview
+
+| Property                               | Value                                                                        |
+| :------------------------------------- | :--------------------------------------------------------------------------- |
+| **Bounded Context**                    | Catalog                                                                      |
+| **Producer**                           | [[service\|catalog-api]]                                                     |
+| **Consumer(s)**                        | [[service\|basket-api]]                                                      |
+| **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`) |
+| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.catalog.price-changed]]                  |
+| **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]]               |
+| **Partition Key**                      | `BookId`                                                                     |
+| **Delivery and Idempotency Guarantee** | Published through the transactional outbox (at-least-once).                  |
+
+## Payload Fields and Envelope
+
+### Event Payload
+
+| Name            | Type                        | Required | Constraints                     | Description                                       |
+| :-------------- | :-------------------------- | :------- | :------------------------------ | :------------------------------------------------ |
+| `id`            | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique identifier for this integration event      |
+| `creationDate`  | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when the producer created the event |
+| `bookId`        | `string` (`uuid`)           | Yes      | Valid UUID, Kafka partition key | Identifier of the updated book                    |
+| `bookName`      | `string`                    | Yes      | Non-empty display title         | Title of the updated book                         |
+| `previousPrice` | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Previous effective price before the update        |
+| `newPrice`      | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Lowered effective price after the update          |
+
+### Native Kafka Envelope Headers
+
+| Header         | Value or Source                                       | Purpose                             |
+| :------------- | :---------------------------------------------------- | :---------------------------------- |
+| `message-type` | `BookWorm.Contracts.BookPriceChangedIntegrationEvent` | Explicit message identity           |
+| `traceparent`  | Propagated W3C trace context                          | Distributed tracing across services |
+
+## Delivery Guarantees and Error Handling
+
+| Condition                           | System Behavior                                           | Recovery or Compensation                                                                   |
+| :---------------------------------- | :-------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
+| `newPrice >= previousPrice`         | [[service\|basket-api]] ignores the event without fan-out | No action needed                                                                           |
+| Wishlist has blank or missing email | [[service\|basket-api]] skips that wishlist and continues | No action needed                                                                           |
+| Transient Redis or broker failure   | Wolverine retries with cooldown and jitter                | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]] |
+
+## Related Documentation
+
+- [[service|catalog-api]] — Producer service.
+- [[service|basket-api]] — Consumer service that scans wishlists.
+- [[channel|bookworm.&#123;env&#125;.catalog.price-changed]] — Kafka channel specification.
+- [[event|WishlistBookPriceDroppedIntegrationEvent]] — Downstream per-customer alert event.
+
+<NodeGraph />
+
+<SchemaViewer file="schema.avsc" title="Book price changed schema" maxHeight="500" search="true" />

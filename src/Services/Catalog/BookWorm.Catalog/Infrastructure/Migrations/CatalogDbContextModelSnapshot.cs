@@ -112,6 +112,12 @@ namespace BookWorm.Catalog.Infrastructure.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("status");
 
+                    b.Property<int>("StockQuantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(100)
+                        .HasColumnName("stock_quantity");
+
                     b.Property<int>("TotalReviews")
                         .HasColumnType("integer")
                         .HasColumnName("total_reviews");

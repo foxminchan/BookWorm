@@ -49,6 +49,11 @@
 				"precision": 18,
 				"scale": 2
 			}
+		},
+		{
+			"name": "itemsJson",
+			"type": ["null", "string"],
+			"default": null
 		}
 	]
 }

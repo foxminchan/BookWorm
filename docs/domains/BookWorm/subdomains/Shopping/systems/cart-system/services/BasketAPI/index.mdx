@@ -69,6 +69,16 @@ receives:
     from:
       - id: scheduler.check-abandoned-baskets
         version: 1.0.0
+  - id: BookPriceChangedIntegrationEvent
+    version: 1.0.0
+    group: Price Alerts
+    edge:
+      label: finds wishlisted customers
+      description: Queries wishlists containing the book and fans out per-customer price-drop alerts.
+    from:
+      - id: "bookworm.{env}.catalog.price-changed"
+        parameters:
+          env: development
 sends:
   - id: GetBookGrpc
     version: 1.0.0
@@ -91,6 +101,13 @@ sends:
     group: Basket Reminders
     to:
       - id: bookworm.{env}.basket.abandoned
+  - id: WishlistBookPriceDroppedIntegrationEvent
+    version: 1.0.0
+    group: Price Alerts
+    to:
+      - id: "bookworm.{env}.basket.wishlist-price-dropped"
+        parameters:
+          env: development
 styles:
   icon: /icons/languages/dotnet.svg
 specifications:

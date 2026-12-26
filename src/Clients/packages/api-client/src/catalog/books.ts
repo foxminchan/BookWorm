@@ -66,6 +66,10 @@ class BooksApiClient {
       formData.append("priceSale", request.priceSale.toString());
     }
 
+    if ("stockQuantity" in request && request.stockQuantity !== undefined) {
+      formData.append("stockQuantity", request.stockQuantity.toString());
+    }
+
     formData.append("categoryId", request.categoryId);
     formData.append("publisherId", request.publisherId);
 

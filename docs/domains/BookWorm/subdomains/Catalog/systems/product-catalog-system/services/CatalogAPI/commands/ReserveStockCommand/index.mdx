@@ -1,0 +1,72 @@
+---
+id: ReserveStockCommand
+name: Reserve stock
+version: 1.0.0
+summary: |
+  Command published by Order Orchestration to reserve book stock in Catalog API
+  for a placed order.
+owners:
+  - catalog-experience-team
+schemaPath: schema.avsc
+badges:
+  - content: Order Lifecycle
+    backgroundColor: blue
+    textColor: blue
+---
+
+`ReserveStockCommand` (v1.0.0) instructs [[service|catalog-api]] to decrement stock quantities for the books in a placed order. [[service|catalog-api]] emits [[event|StockReservedIntegrationEvent]] on success or [[event|StockReservationFailedIntegrationEvent]] when stock is insufficient.
+
+## Overview
+
+| Property                     | Value                                                                        |
+| :--------------------------- | :--------------------------------------------------------------------------- |
+| **Bounded Context**          | Catalog and Ordering                                                         |
+| **Producer**                 | [[service\|order-orchestration]]                                             |
+| **Consumer**                 | [[service\|catalog-api]]                                                     |
+| **Protocol and Format**      | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`) |
+| **Channel or Topic**         | [[channel\|bookworm.&#123;env&#125;.finance.reserve-stock]]                  |
+| **Dead-Letter Channel**      | [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]              |
+| **Partition Key**            | `OrderId`                                                                    |
+| **Delivery and Idempotency** | At-least-once delivery. Consumed through the transactional inbox.            |
+
+## Payload Fields and Envelope
+
+### Command Payload
+
+| Name           | Type                        | Required | Constraints                     | Description                                                               |
+| :------------- | :-------------------------- | :------- | :------------------------------ | :------------------------------------------------------------------------ |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique message identifier                                                 |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when [[service\|order-orchestration]] created the command   |
+| `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID, Kafka partition key | Identifier of the placed order                                            |
+| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                      | Basket identifier echoed in the reservation outcome event                 |
+| `email`        | `string \| null`            | No       | Nullable Avro union (`null`)    | Customer email forwarded on reservation failure                           |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Order total echoed in the reservation outcome event                       |
+| `itemsJson`    | `string \| null`            | No       | Nullable Avro union (`null`)    | JSON-serialized list of `OrderLineItem` (`bookId`, `quantity`) to reserve |
+
+### Native Kafka Envelope Headers
+
+| Header         | Value or Source                                       | Purpose                                                   |
+| :------------- | :---------------------------------------------------- | :-------------------------------------------------------- |
+| `message-type` | `BookWorm.Contracts.ReserveStockCommand`              | Explicit message identity                                 |
+| `traceparent`  | Propagated W3C trace context                          | Distributed tracing across services                       |
+| `request-id`   | Passed from [[event\|UserCheckedOutIntegrationEvent]] | Correlates checkout and stock reservation across services |
+
+## Delivery Guarantees and Error Handling
+
+| Condition                            | System Behavior                                    | Recovery or Compensation                                                                    |
+| :----------------------------------- | :------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| Insufficient stock or missing book   | [[service\|catalog-api]] skips partial reservation | Publishes [[event\|StockReservationFailedIntegrationEvent]]                                 |
+| Transient database or broker failure | Wolverine retries with cooldown and jitter         | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] |
+
+## Related Documentation
+
+- [[service|catalog-api]] — Consumer service owning book stock quantities.
+- [[service|order-orchestration]] — Producer orchestration service.
+- [[channel|bookworm.&#123;env&#125;.finance.reserve-stock]] — Kafka channel specification.
+- [[event|StockReservedIntegrationEvent]] — Success outcome event.
+- [[event|StockReservationFailedIntegrationEvent]] — Failure outcome event.
+- [[command|ReleaseStockCommand]] — Compensating command to restore reserved stock.
+
+<NodeGraph />
+
+<SchemaViewer file="schema.avsc" title="Reserve stock schema" maxHeight="500" search="true" />

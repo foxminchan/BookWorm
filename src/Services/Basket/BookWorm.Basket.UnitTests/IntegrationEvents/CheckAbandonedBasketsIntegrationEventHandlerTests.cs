@@ -11,8 +11,10 @@ namespace BookWorm.Basket.UnitTests.IntegrationEvents;
 public sealed class CheckAbandonedBasketsIntegrationEventHandlerTests
 {
     private readonly Mock<IMessageBus> _busMock = new();
+
     private readonly Mock<ILogger<CheckAbandonedBasketsIntegrationEventHandler>> _loggerMock =
         new();
+
     private readonly Mock<IBasketRepository> _repositoryMock = new();
 
     [Test]

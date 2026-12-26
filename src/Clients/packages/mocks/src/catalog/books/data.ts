@@ -18,6 +18,7 @@ export const mockBooks: Book[] = booksData.map((book, index) => {
   return {
     ...bookData,
     status: bookData.status as "InStock" | "OutOfStock",
+    stockQuantity: bookData.status === "OutOfStock" ? 0 : 100,
     category,
     publisher,
     authors,
@@ -157,6 +158,7 @@ export const booksStore = {
       price: data.price,
       priceSale: data.priceSale ?? null,
       status: "InStock",
+      stockQuantity: 100,
       category,
       publisher,
       authors,
@@ -173,6 +175,7 @@ export const booksStore = {
     description: string;
     price: number;
     priceSale?: number | null;
+    stockQuantity?: number;
     categoryId: string;
     publisherId: string;
     authorIds: string[];
@@ -181,6 +184,8 @@ export const booksStore = {
     if (index === -1) return false;
 
     const existingBook = this.books[index]!;
+    const stockQuantity =
+      data.stockQuantity ?? existingBook.stockQuantity ?? 100;
     const category =
       mockCategories.find((c) => c.id === data.categoryId) ?? null;
     const publisher =
@@ -196,7 +201,8 @@ export const booksStore = {
       imageUrl: existingBook.imageUrl,
       price: data.price,
       priceSale: data.priceSale ?? null,
-      status: existingBook.status,
+      status: stockQuantity === 0 ? "OutOfStock" : "InStock",
+      stockQuantity,
       category,
       publisher,
       authors,

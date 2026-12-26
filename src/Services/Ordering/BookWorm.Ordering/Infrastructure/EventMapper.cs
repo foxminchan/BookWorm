@@ -17,7 +17,13 @@ internal sealed class EventMapper(ClaimsPrincipal claimsPrincipal) : IEventMappe
                 (Guid)orderPlacedEvent.Order.BuyerId,
                 fullName,
                 email,
-                orderPlacedEvent.Order.TotalPrice
+                orderPlacedEvent.Order.TotalPrice,
+                OrderLineItemSerializer.Serialize(
+                    orderPlacedEvent.Order.OrderItems.Select(item => new OrderLineItem(
+                        item.BookId,
+                        item.Quantity
+                    ))
+                )
             ),
             OrderCancelledEvent orderCancelledEvent =>
                 new OrderStatusChangedToCancelIntegrationEvent(

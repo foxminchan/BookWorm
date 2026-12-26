@@ -1,0 +1,76 @@
+---
+id: WishlistBookPriceDroppedIntegrationEvent
+name: Wishlist book price dropped
+version: 1.0.0
+summary: |
+  Notifies a customer that a book saved to their wishlist decreased in price.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.avsc
+badges:
+  - content: Integration Event
+    backgroundColor: orange
+    textColor: orange
+    icon: BoltIcon
+---
+
+`WishlistBookPriceDroppedIntegrationEvent` (v1.0.0) alerts a customer that a book on their wishlist decreased in price. [[service|basket-api]] publishes it for each matching wishlist after [[event|BookPriceChangedIntegrationEvent]]. [[service|notification-api]] consumes it to render and send a price-drop alert email.
+
+## Overview
+
+| Property                               | Value                                                                                             |
+| :------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| **Bounded Context**                    | Shopping                                                                                          |
+| **Producer**                           | [[service\|basket-api]]                                                                           |
+| **Consumer(s)**                        | [[service\|notification-api]]                                                                     |
+| **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                      |
+| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.basket.wishlist-price-dropped]]                               |
+| **Dead-Letter Channel**                | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]                              |
+| **Partition Key**                      | `BookId`                                                                                          |
+| **Delivery and Idempotency Guarantee** | At-least-once delivery. [[service\|notification-api]] deduplicates by `id` (24-hour Redis guard). |
+
+## Payload Fields and Envelope
+
+### Event Payload
+
+| Name            | Type                        | Required | Constraints                     | Description                                                    |
+| :-------------- | :-------------------------- | :------- | :------------------------------ | :------------------------------------------------------------- |
+| `id`            | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique identifier for this integration event                   |
+| `creationDate`  | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when the producer created the event              |
+| `bookId`        | `string` (`uuid`)           | Yes      | Valid UUID, Kafka partition key | Identifier of the book whose price dropped                     |
+| `bookName`      | `string`                    | Yes      | Non-empty display title         | Title of the book                                              |
+| `previousPrice` | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Previous effective price before the drop                       |
+| `newPrice`      | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Lowered effective price after the drop                         |
+| `fullName`      | `string \| null`            | No       | Nullable Avro union (`null`)    | Customer display name when captured                            |
+| `email`         | `string \| null`            | No       | Nullable Avro union (`null`)    | Recipient email address (blank or `null` skips email delivery) |
+
+### Native Kafka Envelope Headers
+
+| Header         | Value or Source                                               | Purpose                             |
+| :------------- | :------------------------------------------------------------ | :---------------------------------- |
+| `message-type` | `BookWorm.Contracts.WishlistBookPriceDroppedIntegrationEvent` | Explicit message identity           |
+| `traceparent`  | Propagated W3C trace context                                  | Distributed tracing across services |
+
+## Delivery Guarantees and Error Handling
+
+| Condition                                                | System Behavior                                                                                                   | Recovery or Compensation                                                                        |
+| :------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| Blank or `null` `email` in [[service\|notification-api]] | Consumer returns without error and skips template render and SMTP submission                                      | No action needed                                                                                |
+| Duplicate event delivery                                 | [[service\|notification-api]] deduplicates by message `id` using its 24-hour Redis idempotency guard              | Safe at-least-once delivery                                                                     |
+| Transient SMTP failure in [[service\|notification-api]]  | Retried by the notification resilience pipeline (circuit breaker, exponential backoff with jitter, `30s` timeout) | Exhausted retries route to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] |
+
+## Related Documentation
+
+- [[service|basket-api]] — Producer service.
+- [[service|notification-api]] — Alert email consumer service.
+- [[channel|bookworm.&#123;env&#125;.basket.wishlist-price-dropped]] — Kafka channel specification.
+- [[event|BookPriceChangedIntegrationEvent]] — Upstream price-drop event.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.avsc"
+	title="Wishlist book price dropped schema"
+	maxHeight="500"
+	search="true"
+/>

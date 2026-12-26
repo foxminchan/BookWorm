@@ -124,4 +124,19 @@ public sealed class CustomerWishlistTests
         removed.ShouldBeFalse();
         wishlist.Items.Count.ShouldBe(1);
     }
+
+    [Test]
+    public void GivenContactDetails_WhenUpdatingContact_ThenShouldUpdateNonEmptyValues()
+    {
+        // Arrange
+        var wishlist = new CustomerWishlist(Guid.CreateVersion7().ToString());
+
+        // Act
+        wishlist.UpdateContact("Jane Doe", "jane@example.com");
+        wishlist.UpdateContact(" ", null);
+
+        // Assert
+        wishlist.FullName.ShouldBe("Jane Doe");
+        wishlist.Email.ShouldBe("jane@example.com");
+    }
 }

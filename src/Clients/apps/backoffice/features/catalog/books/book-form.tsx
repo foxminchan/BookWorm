@@ -73,7 +73,7 @@ export function BookForm({ bookId }: BookFormProps) {
         </Alert>
       )}
 
-      <BookInfoCard form={form} />
+      <BookInfoCard form={form} isEdit={!!bookId} />
 
       <ClassificationCard
         form={form}

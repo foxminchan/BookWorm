@@ -17,6 +17,14 @@ internal static class Extensions
                     KafkaTopicRouter.CreateTopicName<UserCheckedOutIntegrationEvent>(env)
                 ),
                 new(
+                    "KafkaTopics:StockReserved",
+                    KafkaTopicRouter.CreateTopicName<StockReservedIntegrationEvent>(env)
+                ),
+                new(
+                    "KafkaTopics:StockReservationFailed",
+                    KafkaTopicRouter.CreateTopicName<StockReservationFailedIntegrationEvent>(env)
+                ),
+                new(
                     "KafkaTopics:BasketDeletedComplete",
                     KafkaTopicRouter.CreateTopicName<BasketDeletedCompleteIntegrationEvent>(env)
                 ),

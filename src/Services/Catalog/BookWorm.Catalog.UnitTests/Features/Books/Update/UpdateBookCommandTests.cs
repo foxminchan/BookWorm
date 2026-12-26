@@ -5,7 +5,9 @@ using BookWorm.Catalog.Features.Books.Update;
 using BookWorm.Catalog.Infrastructure.Blob;
 using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.Exceptions;
+using BookWorm.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Wolverine;
 
 namespace BookWorm.Catalog.UnitTests.Features.Books.Update;
 
@@ -352,6 +354,125 @@ public sealed class UpdateBookCommandTests
         blobService.Verify(
             x => x.DeleteFileAsync("orphaned-new-image.jpg", CancellationToken.None),
             Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenStockQuantityAndLowerPrice_WhenHandling_ThenShouldUpdateStockAndPublishPriceChangedEvent()
+    {
+        // Arrange
+        var book = new BookFaker().Generate(1)[0];
+        book.Update(
+            "Clean Architecture",
+            "Updated",
+            50.00m,
+            null,
+            null,
+            CategoryId.From((Guid)(CategoryId)book.CategoryId!),
+            PublisherId.From((Guid)(PublisherId)book.PublisherId!),
+            [.. book.BookAuthors.Select(x => x.AuthorId)]
+        );
+
+        var repository = new Mock<IBookRepository>();
+        repository
+            .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(book);
+        repository
+            .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        BookPriceChangedIntegrationEvent? publishedEvent = null;
+        var messageBus = new Mock<IMessageBus>();
+        messageBus
+            .Setup(x =>
+                x.PublishAsync(
+                    It.IsAny<BookPriceChangedIntegrationEvent>(),
+                    It.IsAny<DeliveryOptions>()
+                )
+            )
+            .Callback<BookPriceChangedIntegrationEvent, DeliveryOptions?>(
+                (evt, _) => publishedEvent = evt
+            )
+            .Returns(ValueTask.CompletedTask);
+
+        var command = new UpdateBookCommand
+        {
+            Id = (Guid)book.Id,
+            Name = "Clean Architecture",
+            Description = "Updated",
+            Price = 50.00m,
+            PriceSale = 35.00m,
+            StockQuantity = 0,
+            CategoryId = (Guid)(CategoryId)book.CategoryId!,
+            PublisherId = (Guid)(PublisherId)book.PublisherId!,
+            AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
+        };
+
+        var handler = new UpdateBookHandler(repository.Object, null, messageBus.Object);
+
+        // Act
+        await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        book.StockQuantity.ShouldBe(0);
+        book.Status.ShouldBe(Status.OutOfStock);
+        publishedEvent.ShouldNotBeNull();
+        publishedEvent.BookId.ShouldBe((Guid)book.Id);
+        publishedEvent.BookName.ShouldBe("Clean Architecture");
+        publishedEvent.PreviousPrice.ShouldBe(50.00m);
+        publishedEvent.NewPrice.ShouldBe(35.00m);
+    }
+
+    [Test]
+    public async Task GivenHigherPrice_WhenHandling_ThenShouldNotPublishPriceChangedEvent()
+    {
+        // Arrange
+        var book = new BookFaker().Generate(1)[0];
+        book.Update(
+            "Clean Architecture",
+            "Updated",
+            30.00m,
+            null,
+            null,
+            CategoryId.From((Guid)(CategoryId)book.CategoryId!),
+            PublisherId.From((Guid)(PublisherId)book.PublisherId!),
+            [.. book.BookAuthors.Select(x => x.AuthorId)]
+        );
+
+        var repository = new Mock<IBookRepository>();
+        repository
+            .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(book);
+        repository
+            .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var messageBus = new Mock<IMessageBus>();
+        var command = new UpdateBookCommand
+        {
+            Id = (Guid)book.Id,
+            Name = "Clean Architecture",
+            Description = "Updated",
+            Price = 40.00m,
+            PriceSale = null,
+            CategoryId = (Guid)(CategoryId)book.CategoryId!,
+            PublisherId = (Guid)(PublisherId)book.PublisherId!,
+            AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
+        };
+
+        var handler = new UpdateBookHandler(repository.Object, null, messageBus.Object);
+
+        // Act
+        await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        messageBus.Verify(
+            x =>
+                x.PublishAsync(
+                    It.IsAny<BookPriceChangedIntegrationEvent>(),
+                    It.IsAny<DeliveryOptions>()
+                ),
+            Times.Never
         );
     }
 }

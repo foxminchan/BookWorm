@@ -3,9 +3,9 @@ id: finance-system
 name: Finance System
 version: 1.0.0
 summary: |
-  Internal BookWorm workflow system that coordinates post-checkout basket
-  cleanup and order notifications through Durable Task Scheduler; it does not
-  process payments.
+  Internal BookWorm workflow system that coordinates post-checkout stock
+  reservation, basket cleanup, and order notifications through Durable Task
+  Scheduler; it does not process payments.
 scope: internal
 owners:
   - commerce-fulfillment-team
@@ -25,6 +25,11 @@ relationships:
     edge:
       label: coordinates checkout & status
       description: Consumes checkout and order-status events and reports basket-cleanup outcomes back to Ordering.
+  - id: product-catalog-system
+    version: 1.0.0
+    edge:
+      label: reserves & releases stock
+      description: Issues ReserveStockCommand and ReleaseStockCommand and consumes stock reservation outcome events.
   - id: cart-system
     version: 1.0.0
     edge:
@@ -44,7 +49,7 @@ badges:
 
 ## System Purpose & Boundary
 
-The Finance System coordinates post-checkout basket cleanup, bounded retry timers, and order lifecycle notification requests in [[domain|ordering]]. It reacts to checkout and order-status events that [[system|order-system]] publishes. Then it orchestrates follow-up actions across [[system|cart-system]] and [[system|notification-system]]. Payment authorization, payment settlement, customer-facing APIs, and authoritative Order status are out of scope.
+The Finance System coordinates post-checkout stock reservation, basket cleanup, bounded retry timers, and order lifecycle notification requests in [[domain|ordering]]. It reacts to checkout and order-status events that [[system|order-system]] publishes. Then it orchestrates follow-up actions across [[system|product-catalog-system]], [[system|cart-system]], and [[system|notification-system]]. Payment authorization, payment settlement, customer-facing APIs, and authoritative Order status are out of scope.
 
 :::warning
 Despite its name, the Finance System does **not** process payments or own Order truth. [[system|order-system]] is the sole authority for Order aggregates and business status (`New`, `Completed`, `Cancelled`). Finance orchestration timeouts or cancellations never cancel an Order in Ordering.
@@ -58,7 +63,8 @@ Despite its name, the Finance System does **not** process payments or own Order 
 
 ## External Interactions & Trust Boundaries
 
-- **Ordering integration:** Consumes [[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], and [[event|OrderStatusChangedToCancelIntegrationEvent]] from [[system|order-system]]. It reports basket-cleanup outcomes with [[command|DeleteBasketCompleteCommand]] and [[command|DeleteBasketFailedCommand]].
+- **Ordering integration:** Consumes [[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], and [[event|OrderStatusChangedToCancelIntegrationEvent]] from [[system|order-system]]. It reports basket-cleanup and stock-reservation failure outcomes with [[command|DeleteBasketCompleteCommand]] and [[command|DeleteBasketFailedCommand]].
+- **Catalog integration:** Sends [[command|ReserveStockCommand]] and compensating [[command|ReleaseStockCommand]] to [[system|product-catalog-system]]. It consumes [[event|StockReservedIntegrationEvent]] or [[event|StockReservationFailedIntegrationEvent]].
 - **Shopping integration:** Sends [[command|PlaceOrderCommand]] to [[system|cart-system]] to clear the submitted basket. It consumes [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]].
 - **Notification integration:** Sends [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], and [[command|CancelOrderCommand]] to [[system|notification-system]] for customer email delivery.
 

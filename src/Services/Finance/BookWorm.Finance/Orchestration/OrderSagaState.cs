@@ -18,6 +18,9 @@ public enum OrderStatus : byte
 
     [Description("Order Failed")]
     Failed = 4,
+
+    [Description("Stock Reservation Failed")]
+    StockReservationFailed = 5,
 }
 
 internal readonly record struct CustomerContact(string? FullName, string? Email)
@@ -43,7 +46,8 @@ internal sealed class OrderSagaState
         CustomerContact customer,
         decimal totalMoney,
         int maxAttempts,
-        DateTime orderPlacedDate
+        DateTime orderPlacedDate,
+        string? itemsJson
     )
     {
         if (orderId == Guid.Empty)
@@ -65,6 +69,7 @@ internal sealed class OrderSagaState
         TotalMoney = totalMoney;
         MaxAttempts = maxAttempts;
         OrderPlacedDate = orderPlacedDate;
+        ItemsJson = itemsJson;
         Status = OrderStatus.Placed;
     }
 
@@ -73,9 +78,11 @@ internal sealed class OrderSagaState
     public CustomerContact Customer { get; private set; }
     public decimal TotalMoney { get; private set; }
     public DateTime OrderPlacedDate { get; }
+    public string? ItemsJson { get; }
     public OrderStatus Status { get; private set; }
     public int TimeoutRetryCount { get; private set; }
     public int MaxAttempts { get; }
+    public bool StockReserved { get; private set; }
     public bool BasketDeleted { get; private set; }
     public string? FailureReason { get; private set; }
 
@@ -87,6 +94,7 @@ internal sealed class OrderSagaState
             is OrderStatus.Completed
                 or OrderStatus.Cancelled
                 or OrderStatus.BasketDeletionFailed
+                or OrderStatus.StockReservationFailed
                 or OrderStatus.Failed;
 
     public static OrderSagaState Start(
@@ -95,10 +103,55 @@ internal sealed class OrderSagaState
         CustomerContact customer,
         decimal totalMoney,
         int maxAttempts,
-        DateTime orderPlacedDate
+        DateTime orderPlacedDate,
+        string? itemsJson = null
     )
     {
-        return new(orderId, basketId, customer, totalMoney, maxAttempts, orderPlacedDate);
+        return new(
+            orderId,
+            basketId,
+            customer,
+            totalMoney,
+            maxAttempts,
+            orderPlacedDate,
+            itemsJson
+        );
+    }
+
+    public void MarkStockReserved(Guid basketId, decimal totalMoney)
+    {
+        EnsureNotTerminal(nameof(MarkStockReserved));
+        EnsureValidBasketId(basketId);
+        EnsureValidAmount(totalMoney);
+
+        if (StockReserved)
+        {
+            throw new InvalidOperationException(
+                "Cannot mark stock reserved because stock has already been reserved."
+            );
+        }
+
+        BasketId = basketId;
+        TotalMoney = totalMoney;
+        StockReserved = true;
+    }
+
+    public void FailStockReservation(
+        Guid basketId,
+        string? email,
+        decimal totalMoney,
+        string? reason = null
+    )
+    {
+        EnsureNotTerminal(nameof(FailStockReservation));
+        EnsureValidBasketId(basketId);
+        EnsureValidAmount(totalMoney);
+
+        BasketId = basketId;
+        Customer = Customer.WithEmail(email);
+        TotalMoney = totalMoney;
+        FailureReason = string.IsNullOrWhiteSpace(reason) ? "Stock reservation failed." : reason;
+        Status = OrderStatus.StockReservationFailed;
     }
 
     public void MarkBasketDeleted(Guid basketId, decimal totalMoney)

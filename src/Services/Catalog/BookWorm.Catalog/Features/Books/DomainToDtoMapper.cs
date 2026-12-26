@@ -53,7 +53,8 @@ internal sealed class DomainToDtoMapper(IBlobService blobService)
             book.Authors,
             book.AverageRating,
             book.TotalReviews,
-            book.Version
+            book.Version,
+            book.StockQuantity
         );
     }
 

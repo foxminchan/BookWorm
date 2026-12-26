@@ -1,5 +1,7 @@
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Utilities.Guards;
+using BookWorm.Contracts;
+using Wolverine;
 
 namespace BookWorm.Catalog.Features.Books.Update;
 
@@ -14,6 +16,8 @@ internal sealed class UpdateBookCommand : ICommand, IHasExpectedVersion, IBookIn
 
     [JsonIgnore]
     public string? OldImageUrn { get; set; }
+
+    public int? StockQuantity { get; init; }
 
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
@@ -30,7 +34,8 @@ internal sealed class UpdateBookCommand : ICommand, IHasExpectedVersion, IBookIn
 
 internal sealed class UpdateBookHandler(
     IBookRepository repository,
-    IBlobService? blobService = null
+    IBlobService? blobService = null,
+    IMessageBus? messageBus = null
 ) : ICommandHandler<UpdateBookCommand>
 {
     public async ValueTask<Unit> Handle(
@@ -56,6 +61,7 @@ internal sealed class UpdateBookHandler(
 
             var previousImage = book.Image;
             var imageName = request.IsRemoveImage ? null : request.ImageUrn ?? previousImage;
+            var previousEffectivePrice = book.Price.DiscountPrice ?? book.Price.OriginalPrice;
 
             book.Update(
                 request.Name,
@@ -67,6 +73,25 @@ internal sealed class UpdateBookHandler(
                 PublisherId.From(request.PublisherId),
                 [.. request.AuthorIds.Select(AuthorId.From)]
             );
+
+            if (request.StockQuantity is { } stockQuantity)
+            {
+                book.SetStockQuantity(stockQuantity);
+            }
+
+            var newEffectivePrice = book.Price.DiscountPrice ?? book.Price.OriginalPrice;
+
+            if (newEffectivePrice < previousEffectivePrice && messageBus is not null)
+            {
+                await messageBus.PublishAsync(
+                    new BookPriceChangedIntegrationEvent(
+                        (Guid)book.Id,
+                        book.Name!,
+                        previousEffectivePrice,
+                        newEffectivePrice
+                    )
+                );
+            }
 
             await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
 

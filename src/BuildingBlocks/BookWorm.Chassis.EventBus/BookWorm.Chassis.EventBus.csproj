@@ -5,7 +5,6 @@
   <ItemGroup Label="Integration">
     <PackageReference Include="Dekaf.Aspire.SchemaRegistry" />
     <PackageReference Include="WolverineFx.Kafka" />
-    <PackageReference Include="WolverineFx.ServiceDefaults" />
     <PackageReference Include="WolverineFx.Postgresql" />
     <PackageReference Include="WolverineFx.EntityFrameworkCore" />
   </ItemGroup>

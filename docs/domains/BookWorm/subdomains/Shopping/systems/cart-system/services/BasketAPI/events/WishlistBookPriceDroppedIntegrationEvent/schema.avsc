@@ -1,0 +1,60 @@
+{
+	"type": "record",
+	"name": "WishlistBookPriceDroppedIntegrationEvent",
+	"namespace": "bookworm.contracts",
+	"fields": [
+		{
+			"name": "id",
+			"type": {
+				"type": "string",
+				"logicalType": "uuid"
+			}
+		},
+		{
+			"name": "creationDate",
+			"type": {
+				"type": "long",
+				"logicalType": "timestamp-micros"
+			}
+		},
+		{
+			"name": "bookId",
+			"type": {
+				"type": "string",
+				"logicalType": "uuid"
+			}
+		},
+		{
+			"name": "bookName",
+			"type": "string"
+		},
+		{
+			"name": "previousPrice",
+			"type": {
+				"type": "bytes",
+				"logicalType": "decimal",
+				"precision": 18,
+				"scale": 2
+			}
+		},
+		{
+			"name": "newPrice",
+			"type": {
+				"type": "bytes",
+				"logicalType": "decimal",
+				"precision": 18,
+				"scale": 2
+			}
+		},
+		{
+			"name": "fullName",
+			"type": ["null", "string"],
+			"default": null
+		},
+		{
+			"name": "email",
+			"type": ["null", "string"],
+			"default": null
+		}
+	]
+}

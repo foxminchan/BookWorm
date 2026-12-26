@@ -12,6 +12,7 @@ using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.Chassis.Utilities.Converters;
 using BookWorm.Constants.Aspire;
+using BookWorm.Contracts;
 using BookWorm.ServiceDefaults.Cors;
 
 namespace BookWorm.Catalog.Extensions;
@@ -106,9 +107,23 @@ internal static class Extensions
                     Components.Database.Catalog
                 );
 
-                // Preserve per-book / per-feedback ordering on Kafka so concurrent
-                // rating updates for the same book land on a single partition.
-                opts.MessagePartitioning.ByPropertyNamed(nameof(BookId), "FeedbackId");
+                // Preserve per-book / per-feedback / per-order ordering on Kafka so concurrent
+                // updates for the same entity land on a single partition.
+                opts.MessagePartitioning.ByPropertyNamed(nameof(BookId), "FeedbackId", "OrderId");
+
+                // Derive logical deduplication keys for built-in Wolverine [Deduplicated] handlers.
+                opts.MessageDeduplication.ByMessage<ReserveStockCommand>(x =>
+                    $"reserve-stock|{x.OrderId}"
+                );
+                opts.MessageDeduplication.ByMessage<ReleaseStockCommand>(x =>
+                    $"release-stock|{x.OrderId}"
+                );
+                opts.MessageDeduplication.ByMessage<FeedbackCreatedIntegrationEvent>(x =>
+                    $"feedback-created|{x.FeedbackId}"
+                );
+                opts.MessageDeduplication.ByMessage<FeedbackDeletedIntegrationEvent>(x =>
+                    $"feedback-deleted|{x.FeedbackId}"
+                );
             });
         }
     }

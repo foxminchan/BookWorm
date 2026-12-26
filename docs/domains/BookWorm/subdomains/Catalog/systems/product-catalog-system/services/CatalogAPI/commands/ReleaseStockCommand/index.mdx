@@ -1,0 +1,66 @@
+---
+id: ReleaseStockCommand
+name: Release stock
+version: 1.0.0
+summary: |
+  Compensating command published by Order Orchestration to restore reserved
+  book stock in Catalog API.
+owners:
+  - catalog-experience-team
+schemaPath: schema.avsc
+badges:
+  - content: Order Lifecycle
+    backgroundColor: blue
+    textColor: blue
+---
+
+`ReleaseStockCommand` (v1.0.0) instructs [[service|catalog-api]] to restore previously reserved book stock. [[service|order-orchestration]] sends this compensating command when an order fails or is cancelled after reservation.
+
+## Overview
+
+| Property                     | Value                                                                        |
+| :--------------------------- | :--------------------------------------------------------------------------- |
+| **Bounded Context**          | Catalog and Ordering                                                         |
+| **Producer**                 | [[service\|order-orchestration]]                                             |
+| **Consumer**                 | [[service\|catalog-api]]                                                     |
+| **Protocol and Format**      | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`) |
+| **Channel or Topic**         | [[channel\|bookworm.&#123;env&#125;.finance.release-stock]]                  |
+| **Dead-Letter Channel**      | [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]              |
+| **Partition Key**            | `OrderId`                                                                    |
+| **Delivery and Idempotency** | At-least-once delivery. Consumed through the transactional inbox.            |
+
+## Payload Fields and Envelope
+
+### Command Payload
+
+| Name           | Type                        | Required | Constraints                     | Description                                                               |
+| :------------- | :-------------------------- | :------- | :------------------------------ | :------------------------------------------------------------------------ |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique message identifier                                                 |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when [[service\|order-orchestration]] created the command   |
+| `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID, Kafka partition key | Identifier of the order whose stock must be restored                      |
+| `itemsJson`    | `string \| null`            | No       | Nullable Avro union (`null`)    | JSON-serialized list of `OrderLineItem` (`bookId`, `quantity`) to release |
+
+### Native Kafka Envelope Headers
+
+| Header         | Value or Source                          | Purpose                             |
+| :------------- | :--------------------------------------- | :---------------------------------- |
+| `message-type` | `BookWorm.Contracts.ReleaseStockCommand` | Explicit message identity           |
+| `traceparent`  | Propagated W3C trace context             | Distributed tracing across services |
+
+## Delivery Guarantees and Error Handling
+
+| Condition                            | System Behavior                         | Recovery or Compensation                                                                    |
+| :----------------------------------- | :-------------------------------------- | :------------------------------------------------------------------------------------------ |
+| `itemsJson` is empty or `null`       | [[service\|catalog-api]] returns safely | No stock changes applied                                                                    |
+| Transient database or broker failure | Wolverine retries with cooldown/jitter  | Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] |
+
+## Related Documentation
+
+- [[service|catalog-api]] — Consumer service owning book stock quantities.
+- [[service|order-orchestration]] — Producer orchestration service.
+- [[channel|bookworm.&#123;env&#125;.finance.release-stock]] — Kafka channel specification.
+- [[command|ReserveStockCommand]] — Paired forward stock reservation command.
+
+<NodeGraph />
+
+<SchemaViewer file="schema.avsc" title="Release stock schema" maxHeight="500" search="true" />

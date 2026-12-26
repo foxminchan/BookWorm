@@ -43,6 +43,61 @@ channels:
       env:
         IsReference: true
         $ref: "#/components/parameters/env"
+  reserveStock:
+    address: "bookworm.{env}.finance.reserve-stock"
+    messages:
+      reserveStock:
+        IsReference: true
+        $ref: "#/components/messages/ReserveStockCommand"
+    description: Kafka topic for ReserveStockCommand.
+    parameters:
+      env:
+        IsReference: true
+        $ref: "#/components/parameters/env"
+  releaseStock:
+    address: "bookworm.{env}.finance.release-stock"
+    messages:
+      releaseStock:
+        IsReference: true
+        $ref: "#/components/messages/ReleaseStockCommand"
+    description: Kafka topic for ReleaseStockCommand.
+    parameters:
+      env:
+        IsReference: true
+        $ref: "#/components/parameters/env"
+  stockReserved:
+    address: "bookworm.{env}.catalog.stock-reserved"
+    messages:
+      stockReserved:
+        IsReference: true
+        $ref: "#/components/messages/StockReservedIntegrationEvent"
+    description: Kafka topic for StockReservedIntegrationEvent.
+    parameters:
+      env:
+        IsReference: true
+        $ref: "#/components/parameters/env"
+  stockReservationFailed:
+    address: "bookworm.{env}.catalog.stock-reservation-failed"
+    messages:
+      stockReservationFailed:
+        IsReference: true
+        $ref: "#/components/messages/StockReservationFailedIntegrationEvent"
+    description: Kafka topic for StockReservationFailedIntegrationEvent.
+    parameters:
+      env:
+        IsReference: true
+        $ref: "#/components/parameters/env"
+  bookPriceChanged:
+    address: "bookworm.{env}.catalog.price-changed"
+    messages:
+      bookPriceChanged:
+        IsReference: true
+        $ref: "#/components/messages/BookPriceChangedIntegrationEvent"
+    description: Kafka topic for BookPriceChangedIntegrationEvent.
+    parameters:
+      env:
+        IsReference: true
+        $ref: "#/components/parameters/env"
 operations:
   sendBookUpdatedRatingFailed:
     action: send
@@ -65,6 +120,41 @@ operations:
     summary: Consume FeedbackDeletedIntegrationEvent
     messages:
       - $ref: "#/channels/feedbackDeleted/messages/feedbackDeleted"
+  receiveReserveStock:
+    action: receive
+    channel:
+      $ref: "#/channels/reserveStock"
+    summary: Consume ReserveStockCommand
+    messages:
+      - $ref: "#/channels/reserveStock/messages/reserveStock"
+  receiveReleaseStock:
+    action: receive
+    channel:
+      $ref: "#/channels/releaseStock"
+    summary: Consume ReleaseStockCommand
+    messages:
+      - $ref: "#/channels/releaseStock/messages/releaseStock"
+  sendStockReserved:
+    action: send
+    channel:
+      $ref: "#/channels/stockReserved"
+    summary: Publish StockReservedIntegrationEvent
+    messages:
+      - $ref: "#/channels/stockReserved/messages/stockReserved"
+  sendStockReservationFailed:
+    action: send
+    channel:
+      $ref: "#/channels/stockReservationFailed"
+    summary: Publish StockReservationFailedIntegrationEvent
+    messages:
+      - $ref: "#/channels/stockReservationFailed/messages/stockReservationFailed"
+  sendBookPriceChanged:
+    action: send
+    channel:
+      $ref: "#/channels/bookPriceChanged"
+    summary: Publish BookPriceChangedIntegrationEvent
+    messages:
+      - $ref: "#/channels/bookPriceChanged/messages/bookPriceChanged"
 components:
   messages:
     BookUpdatedRatingFailedIntegrationEvent:
@@ -163,6 +253,216 @@ components:
       summary: >-
         Wolverine message identity:
         BookWorm.Contracts.FeedbackDeletedIntegrationEvent.
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    ReserveStockCommand:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: ReserveStockCommand
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: orderId
+              type:
+                type: string
+                logicalType: uuid
+            - name: basketId
+              type:
+                type: string
+                logicalType: uuid
+            - name: email
+              type:
+                - "null"
+                - string
+              default: null
+            - name: totalMoney
+              type:
+                type: bytes
+                logicalType: decimal
+                precision: 18
+                scale: 2
+            - name: itemsJson
+              type:
+                - "null"
+                - string
+              default: null
+      contentType: application/avro
+      name: ReserveStockCommand
+      title: ReserveStockCommand
+      summary: "Wolverine message identity: BookWorm.Contracts.ReserveStockCommand."
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    ReleaseStockCommand:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: ReleaseStockCommand
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: orderId
+              type:
+                type: string
+                logicalType: uuid
+            - name: itemsJson
+              type:
+                - "null"
+                - string
+              default: null
+      contentType: application/avro
+      name: ReleaseStockCommand
+      title: ReleaseStockCommand
+      summary: "Wolverine message identity: BookWorm.Contracts.ReleaseStockCommand."
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    StockReservedIntegrationEvent:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: StockReservedIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: orderId
+              type:
+                type: string
+                logicalType: uuid
+            - name: basketId
+              type:
+                type: string
+                logicalType: uuid
+            - name: totalMoney
+              type:
+                type: bytes
+                logicalType: decimal
+                precision: 18
+                scale: 2
+      contentType: application/avro
+      name: StockReservedIntegrationEvent
+      title: StockReservedIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.StockReservedIntegrationEvent.
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    StockReservationFailedIntegrationEvent:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: StockReservationFailedIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: orderId
+              type:
+                type: string
+                logicalType: uuid
+            - name: basketId
+              type:
+                type: string
+                logicalType: uuid
+            - name: email
+              type:
+                - "null"
+                - string
+              default: null
+            - name: totalMoney
+              type:
+                type: bytes
+                logicalType: decimal
+                precision: 18
+                scale: 2
+            - name: reason
+              type:
+                - "null"
+                - string
+              default: null
+      contentType: application/avro
+      name: StockReservationFailedIntegrationEvent
+      title: StockReservationFailedIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.StockReservationFailedIntegrationEvent.
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    BookPriceChangedIntegrationEvent:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: BookPriceChangedIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: bookId
+              type:
+                type: string
+                logicalType: uuid
+            - name: bookName
+              type: string
+            - name: previousPrice
+              type:
+                type: bytes
+                logicalType: decimal
+                precision: 18
+                scale: 2
+            - name: newPrice
+              type:
+                type: bytes
+                logicalType: decimal
+                precision: 18
+                scale: 2
+      contentType: application/avro
+      name: BookPriceChangedIntegrationEvent
+      title: BookPriceChangedIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.BookPriceChangedIntegrationEvent.
       bindings:
         kafka:
           bindingVersion: 0.5.0

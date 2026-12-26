@@ -44,10 +44,14 @@ properties:
   - name: status
     type: string
     required: true
-    description: Catalog listing availability state.
+    description: Catalog listing availability state. Transitions to OutOfStock when stockQuantity reaches 0 and back to InStock when stock is released.
     enum:
       - InStock
       - OutOfStock
+  - name: stockQuantity
+    type: integer
+    required: true
+    description: Available sellable unit count (default 100, non-negative). Decremented on ReserveStockCommand and restored on ReleaseStockCommand.
   - name: averageRating
     type: double
     required: true
@@ -123,14 +127,15 @@ properties:
 | `name`                          | Required. Non-whitespace, max 50 characters, indexed for lookup.                                                                                   | Public                       |
 | `description`                   | Optional on create and update. Empty string allowed. API validator caps at `500` chars (DB column `1,000` NOT NULL).                               | Public                       |
 | `price`                         | Embedded value object (`originalPrice >= 0`, `discountPrice >= 0` and `<= originalPrice`).                                                         | Monetary precision `(18, 2)` |
-| `status`                        | Defaults to `InStock`. Transitions between `InStock` and `OutOfStock`.                                                                             | Availability indicator only  |
+| `status`                        | Defaults to `InStock`. Transitions between `InStock` and `OutOfStock` automatically as `stockQuantity` reaches or rises above `0`.                 | Availability state           |
+| `stockQuantity`                 | Defaults to `100` (database column `stock_quantity`). Non-negative count updated during stock reservation and release.                             | Concurrency-guarded          |
 | `averageRating`, `totalReviews` | Default to `0.0` and `0`. Updated only through asynchronous feedback events.                                                                       | Derived projection           |
 | `categoryId`, `publisherId`     | Nullable taxonomy references. Database sets null on delete, though API validators reject deleting categories/publishers still referenced by books. | Optional foreign keys        |
 
 ## Domain Invariants and Lifecycle
 
 - **Price integrity:** The original price cannot be negative. An optional discount price must be non-negative and can never be more than the original price.
-- **Availability semantics:** New books default to `InStock`. Catalog availability shows listing status for discovery and never acts as an inventory reservation or fulfillment guarantee.
+- **Availability and stock invariants:** New books default to `InStock` with `stockQuantity = 100`. Reserving stock decrements `stockQuantity` and switches `status` to `OutOfStock` when the count reaches `0`. Releasing stock increments `stockQuantity` and restores `status` to `InStock`. Insufficient stock for any line item fails the reservation without partial decrements.
 - **Derived rating summary:** [[service|catalog-api]] rebuilds `averageRating` and `totalReviews` from [[domain|reviews]] events. When [[service|catalog-api]] processes the removal of the last review, it resets both fields to `0`.
 - **Soft-delete isolation:** Book deletion sets `isDeleted = true` instead of a hard delete. This flag hides the book and its author links from standard catalog queries.
 - **Taxonomy replacement:** A book update replaces its credited [[entity|author]] links as a complete set.
@@ -141,10 +146,10 @@ Catalog price updates never retroactively change prices on existing [[entity|ord
 
 ## Relationships and Associated Operations
 
-| Category                     | Resource                                                                                                                                                                        | Role or Interaction                                       |
-| :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :-------------------------------------------------------- |
-| **Related Entities**         | [[entity\|author]], [[entity\|category]], [[entity\|publisher]]                                                                                                                 | Intra-context taxonomy and authorship relationships       |
-| **Cross-Context References** | [[entity\|feedback]], [[entity\|basket-item]], [[entity\|order-item]]                                                                                                           | Referenced strictly by `bookId` across service boundaries |
-| **Mutating Commands**        | [[command\|CreateBook]], [[command\|UpdateBook]], [[command\|DeleteBook]]                                                                                                       | Manage book lifecycle, metadata, and soft deletion        |
-| **Read Queries**             | [[query\|GetBook]], [[query\|ListBooks]], [[query\|GetBookGrpc]], [[query\|GetBooksGrpc]], [[query\|ListBooksGrpc]], [[query\|GetBookDetailsGrpc]], [[query\|GetDashboardGrpc]] | HTTP discovery, hybrid search, and internal gRPC lookups  |
-| **Events**                   | [[event\|FeedbackCreatedIntegrationEvent]], [[event\|FeedbackDeletedIntegrationEvent]], [[event\|BookUpdatedRatingFailedIntegrationEvent]]                                      | Consume rating deltas and tell Reviews to compensate      |
+| Category                     | Resource                                                                                                                                                                                                                                | Role or Interaction                                                        |
+| :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------- |
+| **Related Entities**         | [[entity\|author]], [[entity\|category]], [[entity\|publisher]]                                                                                                                                                                         | Intra-context taxonomy and authorship relationships                        |
+| **Cross-Context References** | [[entity\|feedback]], [[entity\|basket-item]], [[entity\|order-item]]                                                                                                                                                                   | Referenced strictly by `bookId` across service boundaries                  |
+| **Mutating Commands**        | [[command\|CreateBook]], [[command\|UpdateBook]], [[command\|DeleteBook]], [[command\|ReserveStockCommand]], [[command\|ReleaseStockCommand]]                                                                                           | Manage book lifecycle, metadata, soft deletion, and stock reservation      |
+| **Read Queries**             | [[query\|GetBook]], [[query\|ListBooks]], [[query\|GetBookGrpc]], [[query\|GetBooksGrpc]], [[query\|ListBooksGrpc]], [[query\|GetBookDetailsGrpc]], [[query\|GetDashboardGrpc]]                                                         | HTTP discovery, hybrid search, and internal gRPC lookups                   |
+| **Events**                   | [[event\|FeedbackCreatedIntegrationEvent]], [[event\|FeedbackDeletedIntegrationEvent]], [[event\|BookUpdatedRatingFailedIntegrationEvent]], [[event\|StockReservedIntegrationEvent]], [[event\|StockReservationFailedIntegrationEvent]] | Consume rating deltas, emit rating compensation, and report stock outcomes |

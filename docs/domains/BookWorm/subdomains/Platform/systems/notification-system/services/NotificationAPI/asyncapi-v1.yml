@@ -52,6 +52,17 @@ channels:
       env:
         IsReference: true
         $ref: "#/components/parameters/env"
+  wishlistBookPriceDropped:
+    address: "bookworm.{env}.basket.wishlist-price-dropped"
+    messages:
+      wishlistBookPriceDropped:
+        IsReference: true
+        $ref: "#/components/messages/WishlistBookPriceDroppedIntegrationEvent"
+    description: Kafka topic for WishlistBookPriceDroppedIntegrationEvent.
+    parameters:
+      env:
+        IsReference: true
+        $ref: "#/components/parameters/env"
 operations:
   receivePlaceOrder:
     action: receive
@@ -81,6 +92,13 @@ operations:
     summary: Consume BasketAbandonedIntegrationEvent
     messages:
       - $ref: "#/channels/basketAbandoned/messages/basketAbandoned"
+  receiveWishlistBookPriceDropped:
+    action: receive
+    channel:
+      $ref: "#/channels/wishlistBookPriceDropped"
+    summary: Consume WishlistBookPriceDroppedIntegrationEvent
+    messages:
+      - $ref: "#/channels/wishlistBookPriceDropped/messages/wishlistBookPriceDropped"
 components:
   messages:
     PlaceOrderCommand:
@@ -260,6 +278,59 @@ components:
       summary: >-
         Wolverine message identity:
         BookWorm.Contracts.BasketAbandonedIntegrationEvent.
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    WishlistBookPriceDroppedIntegrationEvent:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: WishlistBookPriceDroppedIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: bookId
+              type:
+                type: string
+                logicalType: uuid
+            - name: bookName
+              type: string
+            - name: previousPrice
+              type:
+                type: bytes
+                logicalType: decimal
+                precision: 18
+                scale: 2
+            - name: newPrice
+              type:
+                type: bytes
+                logicalType: decimal
+                precision: 18
+                scale: 2
+            - name: fullName
+              type:
+                - "null"
+                - string
+              default: null
+            - name: email
+              type:
+                - "null"
+                - string
+              default: null
+      contentType: application/avro
+      name: WishlistBookPriceDroppedIntegrationEvent
+      title: WishlistBookPriceDroppedIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.WishlistBookPriceDroppedIntegrationEvent.
       bindings:
         kafka:
           bindingVersion: 0.5.0
