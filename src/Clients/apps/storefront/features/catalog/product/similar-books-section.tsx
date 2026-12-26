@@ -42,8 +42,11 @@ export function SimilarBooksSection({
           aria-busy="true"
           aria-label="Loading similar books"
         >
-          {Array.from({ length: limit }).map((_, idx) => (
-            <div key={idx} className="space-y-3">
+          {Array.from(
+            { length: limit },
+            (_, index) => `similar-book-skeleton-${index}`,
+          ).map((skeletonKey) => (
+            <div key={skeletonKey} className="space-y-3">
               <Skeleton className="aspect-3/4 w-full rounded-lg" />
               <Skeleton className="h-4 w-2/3" />
               <Skeleton className="h-4 w-1/2" />
