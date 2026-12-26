@@ -6,10 +6,10 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import useBook from "@workspace/api-hooks/catalog/books/useBook";
+import { JsonLd } from "@workspace/seo/json-ld";
 import { RemoveItemDialog } from "@workspace/storefront-shell/components/remove-item-dialog";
 import { Separator } from "@workspace/ui/components/separator";
 
-import { JsonLd } from "@/components/json-ld";
 import { ProductLoadingSkeleton } from "@/components/loading-skeleton";
 import ProductSection from "@/features/catalog/product/product-section";
 import ReviewsContainer from "@/features/catalog/product/reviews/reviews-container";

@@ -56,7 +56,7 @@ vi.mock("@workspace/api-hooks/basket/useAddToWishlist", () => ({
 vi.mock("@workspace/api-hooks/basket/useRemoveFromWishlist", () => ({
   default: mockUseRemoveFromWishlist,
 }));
-vi.mock("@/lib/auth-client", () => ({
+vi.mock("@workspace/storefront-shell/auth-client", () => ({
   useSession: mockUseSession,
 }));
 vi.mock("@workspace/api-hooks/rating/useCreateFeedback", () => ({
@@ -85,7 +85,7 @@ vi.mock("@workspace/ui/hooks/useDebounceCallback", () => ({
 }));
 
 // Mock child components to isolate unit logic
-vi.mock("@/components/json-ld", () => ({
+vi.mock("@workspace/seo/json-ld", () => ({
   JsonLd: ({ data }: { data: unknown }) => (
     <script data-testid="json-ld" type="application/ld+json">
       {JSON.stringify(data)}

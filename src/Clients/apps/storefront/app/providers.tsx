@@ -13,13 +13,16 @@ import { useAccessToken } from "@workspace/auth/useAccessToken";
 import { useMocksReady } from "@workspace/mocks/useMocksReady";
 import { initializeBrowserTelemetry } from "@workspace/otel/browser";
 import { isAuthenticatedAtom } from "@workspace/storefront-shell/atoms/basket-atom";
+import {
+  authClient,
+  useSession,
+} from "@workspace/storefront-shell/auth-client";
 import { StorefrontProvidersShell } from "@workspace/storefront-shell/components/providers-shell";
 import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
 
 import { isCopilotEnabledAtom } from "@/atoms/feature-flags-atom";
 import { env } from "@/env.mjs";
 import { useWebMCPTools } from "@/features/chat/hooks/useWebMCPTools";
-import { authClient, useSession } from "@/lib/auth-client";
 
 const ReactQueryDevtools =
   process.env.NODE_ENV === "development"

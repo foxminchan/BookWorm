@@ -8,7 +8,7 @@ export const searchFormSchema = v.object({
 
 export type SearchFormValues = v.InferOutput<typeof searchFormSchema>;
 
-export function shouldUseHardNavigate(hardNavigate?: boolean): boolean {
+function shouldUseHardNavigate(hardNavigate?: boolean): boolean {
   if (hardNavigate !== undefined) {
     return hardNavigate;
   }

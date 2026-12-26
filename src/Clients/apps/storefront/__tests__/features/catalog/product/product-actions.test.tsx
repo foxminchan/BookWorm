@@ -21,7 +21,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 // Mock auth-client
-vi.mock("@/lib/auth-client", () => ({
+vi.mock("@workspace/storefront-shell/auth-client", () => ({
   useSession: mockUseSession,
 }));
 

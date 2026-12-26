@@ -1,9 +1,8 @@
 import useAddToWishlist from "@workspace/api-hooks/basket/useAddToWishlist";
 import useRemoveFromWishlist from "@workspace/api-hooks/basket/useRemoveFromWishlist";
 import useWishlist from "@workspace/api-hooks/basket/useWishlist";
+import { useSession } from "@workspace/storefront-shell/auth-client";
 import { toast } from "@workspace/ui/components/sonner";
-
-import { useSession } from "@/lib/auth-client";
 
 export function useBookWishlist(bookId: string) {
   const { data: session } = useSession();

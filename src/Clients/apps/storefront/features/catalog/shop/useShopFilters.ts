@@ -12,7 +12,7 @@ import {
 
 import { PRICE_RANGE } from "@workspace/utils/constants";
 
-export const shopFilterParsers = {
+const shopFilterParsers = {
   category: parseAsArrayOf(parseAsString).withDefault([]),
   publisher: parseAsArrayOf(parseAsString).withDefault([]),
   author: parseAsArrayOf(parseAsString).withDefault([]),

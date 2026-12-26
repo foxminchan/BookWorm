@@ -16,10 +16,7 @@ export function parsePageNumber(page: string | undefined): number {
   return Number.isNaN(parsed) || parsed < 1 ? 1 : parsed;
 }
 
-export function parsePrice(
-  value: string | undefined,
-  fallback: number,
-): number {
+function parsePrice(value: string | undefined, fallback: number): number {
   if (!value) return fallback;
   const parsed = Number.parseInt(value, 10);
   if (Number.isNaN(parsed)) return fallback;

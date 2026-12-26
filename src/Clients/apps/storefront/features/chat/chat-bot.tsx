@@ -8,11 +8,11 @@ import { useAtomValue } from "jotai";
 import { MessageCircle } from "lucide-react";
 import { match } from "ts-pattern";
 
+import { useSession } from "@workspace/storefront-shell/auth-client";
 import { Button } from "@workspace/ui/components/button";
 
 import { isCopilotEnabledAtom } from "@/atoms/feature-flags-atom";
 import { env } from "@/env.mjs";
-import { useSession } from "@/lib/auth-client";
 
 import {
   UnavailableChatDialog,

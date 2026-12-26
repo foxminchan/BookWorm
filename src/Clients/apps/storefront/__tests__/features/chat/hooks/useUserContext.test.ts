@@ -9,7 +9,7 @@ vi.mock("@copilotkit/react-core", () => ({
 }));
 
 const mockUseSession = vi.fn();
-vi.mock("@/lib/auth-client", () => ({
+vi.mock("@workspace/storefront-shell/auth-client", () => ({
   useSession: () => mockUseSession(),
 }));
 

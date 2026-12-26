@@ -6,11 +6,10 @@ import { useSearchParams } from "next/navigation";
 
 import { Loader2 } from "lucide-react";
 
+import { signIn } from "@workspace/storefront-shell/auth-client";
 import { Button } from "@workspace/ui/components/button";
 import { MicrosoftIcon } from "@workspace/ui/components/icons";
 import { AUTH } from "@workspace/utils/constants";
-
-import { signIn } from "@/lib/auth-client";
 
 type SocialAuthRedirectProps = Readonly<{
   title: string;

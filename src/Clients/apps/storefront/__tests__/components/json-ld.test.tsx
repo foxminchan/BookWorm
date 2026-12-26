@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { JsonLd } from "@/components/json-ld";
+import { JsonLd } from "@workspace/seo/json-ld";
 
 describe("JsonLd", () => {
   it("should render a script tag with type application/ld+json", () => {

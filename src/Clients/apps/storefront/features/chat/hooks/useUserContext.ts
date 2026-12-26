@@ -3,8 +3,7 @@
 import { useAgentContext } from "@copilotkit/react-core";
 
 import { useUserSession } from "@workspace/auth/hooks";
-
-import { useSession } from "@/lib/auth-client";
+import { useSession } from "@workspace/storefront-shell/auth-client";
 
 export function useUserContext() {
   const { isAuthenticated } = useUserSession(useSession);
