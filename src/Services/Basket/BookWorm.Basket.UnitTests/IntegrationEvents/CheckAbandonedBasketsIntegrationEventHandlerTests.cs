@@ -59,7 +59,7 @@ public sealed class CheckAbandonedBasketsIntegrationEventHandlerTests
         );
 
         // Act
-        await handler.Handle(new CheckAbandonedBasketsIntegrationEvent(), CancellationToken.None);
+        await handler.Handle(new(), CancellationToken.None);
 
         // Assert
         publishedEvent.ShouldNotBeNull();
@@ -107,7 +107,54 @@ public sealed class CheckAbandonedBasketsIntegrationEventHandlerTests
         );
 
         // Act
-        await handler.Handle(new CheckAbandonedBasketsIntegrationEvent(), CancellationToken.None);
+        await handler.Handle(new(), CancellationToken.None);
+
+        // Assert
+        _busMock.Verify(
+            x =>
+                x.PublishAsync(
+                    It.IsAny<BasketAbandonedIntegrationEvent>(),
+                    It.IsAny<DeliveryOptions>()
+                ),
+            Times.Never
+        );
+        _repositoryMock.Verify(
+            x =>
+                x.MarkReminderSentAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<DateTime>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GivenAbandonedBasketWithInvalidGuidId_WhenHandling_ThenShouldSkipWithoutPublishing()
+    {
+        // Arrange
+        var basket = CustomerBasket.Rehydrate(
+            "not-a-guid",
+            [new("book-1", 1)],
+            "Jane Doe",
+            "jane@example.com",
+            DateTime.UtcNow.AddHours(-30)
+        );
+
+        _repositoryMock
+            .Setup(x =>
+                x.GetAbandonedBasketsAsync(TimeSpan.FromHours(24), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync([basket]);
+
+        var handler = new CheckAbandonedBasketsIntegrationEventHandler(
+            _repositoryMock.Object,
+            _busMock.Object,
+            _loggerMock.Object
+        );
+
+        // Act
+        await handler.Handle(new(), CancellationToken.None);
 
         // Assert
         _busMock.Verify(
