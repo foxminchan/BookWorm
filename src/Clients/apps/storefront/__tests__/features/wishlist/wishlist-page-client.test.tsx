@@ -235,4 +235,45 @@ describe("WishlistPageClient", () => {
     successSpy.mockRestore();
     errorSpy.mockRestore();
   });
+
+  it("falls back cleanly when wishlist, basket, or item price are missing", async () => {
+    const user = userEvent.setup();
+
+    mockUseWishlist.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+    });
+    const { unmount } = renderWithProviders(<WishlistPageClient />);
+    expect(screen.getByText("Your wishlist is empty")).toBeInTheDocument();
+    unmount();
+
+    mockUseBasket.mockReturnValue({
+      data: undefined,
+      refetch: vi.fn(),
+    });
+    mockUseWishlist.mockReturnValue({
+      data: {
+        items: [
+          {
+            id: "book-missing-price",
+            addedAt: "2026-01-01T00:00:00Z",
+            name: "No Price Book",
+            price: null,
+            priceSale: null,
+          },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    });
+
+    renderWithProviders(<WishlistPageClient />);
+    await user.click(
+      screen.getByRole("button", { name: /add no price book to basket/i }),
+    );
+    expect(mockCreateBasket).toHaveBeenCalledWith({
+      items: [{ id: "book-missing-price", quantity: 1 }],
+    });
+  });
 });
