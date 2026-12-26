@@ -221,6 +221,9 @@ components:
         bookId:
           type: string
           format: uuid
+        isVerifiedPurchase:
+          type: boolean
+          default: false
     FeedbackId:
       type: string
       format: uuid

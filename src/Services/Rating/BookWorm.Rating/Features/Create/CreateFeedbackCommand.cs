@@ -15,6 +15,7 @@ internal sealed record CreateFeedbackCommand(
 
 internal sealed class CreateFeedbackHandler(
     IFeedbackRepository repository,
+    IVerifiedPurchaseRepository verifiedPurchaseRepository,
     ClaimsPrincipal claimsPrincipal
 ) : ICommandHandler<CreateFeedbackCommand, FeedbackId>
 {
@@ -24,15 +25,22 @@ internal sealed class CreateFeedbackHandler(
     )
     {
         var userId = claimsPrincipal.GetUserId().ToUserId();
+        var bookId = BookId.From(request.BookId);
+        var isVerifiedPurchase = await verifiedPurchaseRepository.ExistsAsync(
+            bookId,
+            userId,
+            cancellationToken
+        );
 
         var result = await repository.AddAsync(
             new(
-                BookId.From(request.BookId),
+                bookId,
                 request.FirstName,
                 request.LastName,
                 request.Comment,
                 request.Rating,
-                userId
+                userId,
+                isVerifiedPurchase
             ),
             cancellationToken
         );

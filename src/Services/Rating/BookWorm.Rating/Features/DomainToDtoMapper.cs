@@ -12,7 +12,8 @@ internal static class DomainToDtoMapper
                 feedback.LastName,
                 feedback.Comment,
                 feedback.Rating,
-                (Guid)feedback.BookId
+                (Guid)feedback.BookId,
+                feedback.IsVerifiedPurchase
             );
         }
     }

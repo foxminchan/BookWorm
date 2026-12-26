@@ -5,6 +5,7 @@ export type Feedback = {
   comment?: string | null;
   rating: number;
   bookId: string;
+  isVerifiedPurchase?: boolean;
 };
 
 export type CreateFeedbackRequest = {

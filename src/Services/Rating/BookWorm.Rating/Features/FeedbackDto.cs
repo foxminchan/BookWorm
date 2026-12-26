@@ -14,5 +14,6 @@ internal sealed record FeedbackDto(
     string? LastName,
     string? Comment,
     int Rating,
-    Guid BookId
+    Guid BookId,
+    bool IsVerifiedPurchase = false
 );

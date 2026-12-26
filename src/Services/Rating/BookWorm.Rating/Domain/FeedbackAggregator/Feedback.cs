@@ -11,7 +11,8 @@ public sealed class Feedback() : AuditableEntity<FeedbackId>, IAggregateRoot
         string? lastName,
         string? comment,
         int rating,
-        UserId? userId = null
+        UserId? userId = null,
+        bool isVerifiedPurchase = false
     )
         : this()
     {
@@ -24,6 +25,7 @@ public sealed class Feedback() : AuditableEntity<FeedbackId>, IAggregateRoot
         Rating = rating is < 0 or > 5
             ? throw new RatingDomainException("Rating must be between 0 and 5.")
             : rating;
+        IsVerifiedPurchase = isVerifiedPurchase;
         RegisterDomainEvent(new FeedbackCreatedEvent((Guid)BookId, Rating, (Guid)Id));
     }
 
@@ -33,6 +35,7 @@ public sealed class Feedback() : AuditableEntity<FeedbackId>, IAggregateRoot
     public string? LastName { get; private set; }
     public string? Comment { get; private set; }
     public int Rating { get; }
+    public bool IsVerifiedPurchase { get; private set; }
 
     /// <summary>
     ///     Marks the feedback for removal and raises a domain event to notify that the feedback has been deleted.

@@ -15,6 +15,7 @@ When **Ordering API** transitions an order from `New` to `Completed` via `Comple
 - `fullName`: Optional customer display name (`["null", "string"]`, defaults to `null`).
 - `email`: Optional customer email (`["null", "string"]`, defaults to `null`).
 - `totalMoney`: Order total encoded as Avro `bytes` (`decimal(18,2)`).
+- `itemsJson`: Optional serialized JSON array of completed order line items (`bookId`, `quantity`), used by **Rating API** to record verified purchases (`["null", "string"]`, defaults to `null`).
 
 ### Example payload
 
@@ -26,7 +27,8 @@ When **Ordering API** transitions an order from `New` to `Completed` via `Comple
 	"basketId": "01960a1b-2c3d-7e4f-8a9b-0c1d2e3f4a01",
 	"fullName": "Minh Nguyen",
 	"email": "minh.nguyen@bookworm.dev",
-	"totalMoney": 59.98
+	"totalMoney": 59.98,
+	"itemsJson": "[{\"bookId\":\"01960a1b-2c3d-7e4f-8a9b-0c1d2e3f4a10\",\"quantity\":1}]"
 }
 ```
 
@@ -67,7 +69,8 @@ public sealed partial record OrderStatusChangedToCompleteIntegrationEvent : IInt
         Guid basketId,
         string? fullName,
         string? email,
-        decimal totalMoney
+        decimal totalMoney,
+        string? itemsJson = null
     )
     {
         OrderId = orderId;
@@ -75,6 +78,7 @@ public sealed partial record OrderStatusChangedToCompleteIntegrationEvent : IInt
         FullName = fullName;
         Email = email;
         TotalMoney = totalMoney;
+        ItemsJson = itemsJson;
     }
 
     [AvroField(Order = 0, Name = "id")]
@@ -97,6 +101,9 @@ public sealed partial record OrderStatusChangedToCompleteIntegrationEvent : IInt
 
     [AvroField(Order = 6, Name = "totalMoney", Precision = 18, Scale = 2)]
     public decimal TotalMoney { get; init; }
+
+    [AvroField(Order = 7, Name = "itemsJson", DefaultJson = "null")]
+    public string? ItemsJson { get; init; }
 }
 
 // 1. Publishing from Ordering API via BookWorm.Chassis IEventDispatcher

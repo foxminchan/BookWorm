@@ -1,0 +1,60 @@
+using BookWorm.Contracts;
+using Wolverine.Attributes;
+
+namespace BookWorm.Rating.IntegrationEvents.EventHandlers;
+
+public sealed class OrderStatusChangedToCompleteIntegrationEventHandler(
+    IVerifiedPurchaseRepository repository,
+    ILogger<OrderStatusChangedToCompleteIntegrationEventHandler> logger
+)
+{
+    [WolverineHandler]
+    public async Task Handle(
+        OrderStatusChangedToCompleteIntegrationEvent @event,
+        CancellationToken cancellationToken
+    )
+    {
+        if (@event.BasketId == Guid.Empty || string.IsNullOrWhiteSpace(@event.ItemsJson))
+        {
+            return;
+        }
+
+        var items = OrderLineItemSerializer.Deserialize(@event.ItemsJson);
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        var userId = UserId.From(@event.BasketId);
+        var addedCount = 0;
+
+        foreach (var bookGuid in items.Select(item => item.BookId).Distinct())
+        {
+            var bookId = BookId.From(bookGuid);
+            if (await repository.ExistsAsync(bookId, userId, cancellationToken))
+            {
+                continue;
+            }
+
+            await repository.AddAsync(
+                new(bookId, userId, @event.OrderId, @event.CreationDate),
+                cancellationToken
+            );
+            addedCount++;
+        }
+
+        if (addedCount == 0)
+        {
+            return;
+        }
+
+        await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+
+        logger.LogInformation(
+            "Recorded {Count} verified purchase(s) for order {OrderId} and user {UserId}",
+            addedCount,
+            @event.OrderId,
+            @event.BasketId
+        );
+    }
+}

@@ -34,6 +34,11 @@
 				"type": "string",
 				"format": "uuid",
 				"description": "Identifier of the reviewed Catalog book."
+			},
+			"isVerifiedPurchase": {
+				"type": "boolean",
+				"default": false,
+				"description": "Whether the reviewer has a completed purchase record for the book."
 			}
 		}
 	}

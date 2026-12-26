@@ -60,14 +60,15 @@ This endpoint accepts no request body.
 
 The endpoint returns a JSON array of feedback objects (`additionalProperties: false`).
 
-| Name           | Type                | Required | Constraints | Description                                   |
-| :------------- | :------------------ | :------- | :---------- | :-------------------------------------------- |
-| `[].id`        | `string` (`uuid`)   | Yes      | Valid UUID  | Unique identifier of the feedback record      |
-| `[].firstName` | `string \| null`    | Yes      | Nullable    | First name of the reviewer                    |
-| `[].lastName`  | `string \| null`    | Yes      | Nullable    | Last name of the reviewer                     |
-| `[].comment`   | `string \| null`    | Yes      | Nullable    | Written review text left by the reviewer      |
-| `[].rating`    | `integer \| string` | Yes      | `0`-`5`     | Numeric star rating submitted by the reviewer |
-| `[].bookId`    | `string` (`uuid`)   | Yes      | Valid UUID  | Identifier of the reviewed Catalog book       |
+| Name                    | Type                | Required | Constraints     | Description                                                    |
+| :---------------------- | :------------------ | :------- | :-------------- | :------------------------------------------------------------- |
+| `[].id`                 | `string` (`uuid`)   | Yes      | Valid UUID      | Unique identifier of the feedback record                       |
+| `[].firstName`          | `string \| null`    | Yes      | Nullable        | First name of the reviewer                                     |
+| `[].lastName`           | `string \| null`    | Yes      | Nullable        | Last name of the reviewer                                      |
+| `[].comment`            | `string \| null`    | Yes      | Nullable        | Written review text left by the reviewer                       |
+| `[].rating`             | `integer \| string` | Yes      | `0`-`5`         | Numeric star rating submitted by the reviewer                  |
+| `[].bookId`             | `string` (`uuid`)   | Yes      | Valid UUID      | Identifier of the reviewed Catalog book                        |
+| `[].isVerifiedPurchase` | `boolean`           | No       | Default `false` | `true` when the reviewer has a completed purchase for the book |
 
 ## Behavior and Side Effects
 

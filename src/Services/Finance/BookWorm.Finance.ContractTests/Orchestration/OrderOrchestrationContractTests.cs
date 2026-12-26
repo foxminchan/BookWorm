@@ -207,7 +207,8 @@ public sealed class OrderOrchestrationContractTests
             _basketId,
             TestFullName,
             TestEmail,
-            TestTotalMoney
+            TestTotalMoney,
+            TestItemsJson
         )
         {
             Id = _messageId,
@@ -246,7 +247,8 @@ public sealed class OrderOrchestrationContractTests
             _basketId,
             null,
             null,
-            TestTotalMoney
+            TestTotalMoney,
+            TestItemsJson
         )
         {
             Id = _messageId,

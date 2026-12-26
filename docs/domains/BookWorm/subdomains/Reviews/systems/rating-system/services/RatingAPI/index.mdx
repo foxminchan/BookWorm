@@ -52,6 +52,15 @@ receives:
       - id: "bookworm.{env}.catalog.book-update-rating-failed"
         parameters:
           env: development
+  - id: OrderStatusChangedToCompleteIntegrationEvent
+    version: 1.0.0
+    edge:
+      label: records verified purchases
+      description: Projects completed order items per buyer and book into the verifiedPurchases container.
+    from:
+      - id: "bookworm.{env}.ordering.order-status-change-to-complete"
+        parameters:
+          env: development
 sends:
   - id: FeedbackCreatedIntegrationEvent
     version: 1.0.0

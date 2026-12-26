@@ -28,6 +28,8 @@ internal sealed class FeedbackConfiguration : IEntityTypeConfiguration<Feedback>
 
         builder.Property(e => e.Rating).ToJsonProperty("rating");
 
+        builder.Property(e => e.IsVerifiedPurchase).ToJsonProperty("isVerifiedPurchase");
+
         builder.Property(e => e.CreatedAt).ToJsonProperty("createdAt");
 
         builder.Property(e => e.LastModifiedAt).ToJsonProperty("lastModifiedAt");

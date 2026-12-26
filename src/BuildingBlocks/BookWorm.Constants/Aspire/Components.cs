@@ -25,6 +25,7 @@ public static class Components
     public static class Container
     {
         public const string Feedbacks = "feedbacks";
+        public const string VerifiedPurchases = "verifiedPurchases";
     }
 
     public static class Foundry

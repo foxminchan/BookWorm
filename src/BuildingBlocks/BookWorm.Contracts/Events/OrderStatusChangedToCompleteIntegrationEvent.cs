@@ -18,7 +18,8 @@ public sealed partial record OrderStatusChangedToCompleteIntegrationEvent() : II
         Guid basketId,
         string? fullName,
         string? email,
-        decimal totalMoney
+        decimal totalMoney,
+        string? itemsJson = null
     )
         : this()
     {
@@ -27,6 +28,7 @@ public sealed partial record OrderStatusChangedToCompleteIntegrationEvent() : II
         FullName = fullName;
         Email = email;
         TotalMoney = totalMoney;
+        ItemsJson = itemsJson;
     }
 
     [AvroField(Order = 2, Name = "orderId")]
@@ -43,6 +45,9 @@ public sealed partial record OrderStatusChangedToCompleteIntegrationEvent() : II
 
     [AvroField(Order = 6, Name = "totalMoney", Precision = 18, Scale = 2)]
     public decimal TotalMoney { get; init; }
+
+    [AvroField(Order = 7, Name = "itemsJson", DefaultJson = "null")]
+    public string? ItemsJson { get; init; }
 
     [AvroField(Order = 0, Name = "id")]
     public Guid Id { get; init; } = Guid.CreateVersion7();

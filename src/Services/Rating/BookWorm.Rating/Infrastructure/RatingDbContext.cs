@@ -9,6 +9,7 @@ internal sealed class RatingDbContext(DbContextOptions<RatingDbContext> options)
         IUnitOfWork
 {
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
+    public DbSet<VerifiedPurchase> VerifiedPurchases => Set<VerifiedPurchase>();
 
     public async Task<bool> SaveEntitiesAsync(CancellationToken cancellationToken = default)
     {
