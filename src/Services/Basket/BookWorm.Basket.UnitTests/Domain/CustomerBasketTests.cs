@@ -136,4 +136,42 @@ public sealed class CustomerBasketTests
         basket.Id.ShouldBe(CustomerId.From(id));
         basket.Items.ShouldBeEmpty();
     }
+
+    [Test]
+    public void GivenCustomerDetails_WhenUpdatingBasket_ThenShouldUpdateFullNameAndEmailAndResetRemindedAt()
+    {
+        // Arrange
+        var id = Guid.CreateVersion7().ToString();
+        var basket = CustomerBasket.Rehydrate(
+            id,
+            [new("book-1", 1)],
+            "Old Name",
+            "old@example.com",
+            DateTime.UtcNow.AddDays(-2),
+            DateTime.UtcNow.AddDays(-1)
+        );
+
+        // Act
+        basket.Update([new("book-2", 2)], "Jane Doe", "jane@example.com");
+
+        // Assert
+        basket.FullName.ShouldBe("Jane Doe");
+        basket.Email.ShouldBe("jane@example.com");
+        basket.RemindedAtUtc.ShouldBeNull();
+        basket.LastActivityAtUtc.ShouldNotBeNull();
+    }
+
+    [Test]
+    public void GivenTimestamp_WhenMarkingReminderSent_ThenShouldSetRemindedAtUtc()
+    {
+        // Arrange
+        var basket = new CustomerBasket(Guid.CreateVersion7().ToString(), [new("book-1", 1)]);
+        var remindedAt = DateTime.UtcNow;
+
+        // Act
+        basket.MarkReminderSent(remindedAt);
+
+        // Assert
+        basket.RemindedAtUtc.ShouldBe(remindedAt);
+    }
 }

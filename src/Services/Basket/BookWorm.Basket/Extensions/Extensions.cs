@@ -69,6 +69,10 @@ internal static class Extensions
             builder.AddCaching();
             services.AddIntegrationEventIdempotency();
 
+            services
+                .AddOptions<AbandonedBasketOptions>()
+                .BindConfiguration(AbandonedBasketOptions.SectionName);
+
             services.AddSingleton<IBasketRepository, BasketRepository>();
             services.AddSingleton<IWishlistRepository, WishlistRepository>();
 

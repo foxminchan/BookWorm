@@ -50,6 +50,15 @@ receives:
     from:
       - id: bookworm.{env}.finance.complete-order
         version: 1.0.0
+  - id: BasketAbandonedIntegrationEvent
+    version: 1.0.0
+    group: Basket Email Requests
+    edge:
+      label: sends abandoned-basket reminder
+      description: Deduplicates by message ID, renders reminder template, and submits over SMTP.
+    from:
+      - id: bookworm.{env}.basket.abandoned
+        version: 1.0.0
 specifications:
   - type: asyncapi
     path: asyncapi-v1.yml

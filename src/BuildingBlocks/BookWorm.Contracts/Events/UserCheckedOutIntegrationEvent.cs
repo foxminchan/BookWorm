@@ -5,10 +5,8 @@ namespace BookWorm.Contracts;
 
 [IntegrationMessageOwner(ServiceName = Services.Ordering, TopicName = "user-checked-out")]
 [AvroRecord(Name = nameof(UserCheckedOutIntegrationEvent), Namespace = "bookworm.contracts")]
-public sealed partial record UserCheckedOutIntegrationEvent : IIntegrationEvent
+public sealed partial record UserCheckedOutIntegrationEvent() : IIntegrationEvent
 {
-    public UserCheckedOutIntegrationEvent() { }
-
     public UserCheckedOutIntegrationEvent(
         Guid orderId,
         Guid basketId,
@@ -16,6 +14,7 @@ public sealed partial record UserCheckedOutIntegrationEvent : IIntegrationEvent
         string? email,
         decimal totalMoney
     )
+        : this()
     {
         OrderId = orderId;
         BasketId = basketId;

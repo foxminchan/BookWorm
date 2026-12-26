@@ -24,4 +24,27 @@ public interface IBasketRepository
     /// <param name="id">The customer identifier formatted as a GUID string.</param>
     /// <returns><see langword="true" /> if the basket was deleted; otherwise, <see langword="false" />.</returns>
     Task<bool> DeleteBasketAsync([StringSyntax(StringSyntaxAttribute.GuidFormat)] string id);
+
+    /// <summary>
+    ///     Retrieves baskets that have been inactive for at least <paramref name="threshold" /> and have not yet been reminded.
+    /// </summary>
+    /// <param name="threshold">The minimum inactivity duration before a basket is considered abandoned.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>A list of abandoned <see cref="CustomerBasket" /> instances.</returns>
+    Task<IReadOnlyList<CustomerBasket>> GetAbandonedBasketsAsync(
+        TimeSpan threshold,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    ///     Marks a basket as having had an abandonment reminder sent so it is not reminded again until modified.
+    /// </summary>
+    /// <param name="id">The customer identifier formatted as a GUID string.</param>
+    /// <param name="remindedAtUtc">The UTC timestamp when the reminder was sent.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    Task MarkReminderSentAsync(
+        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id,
+        DateTime remindedAtUtc,
+        CancellationToken cancellationToken = default
+    );
 }

@@ -29,10 +29,11 @@ badges:
 
 ### Active Scheduled Jobs
 
-| Job name                | Trigger name                | Group       | Cron expression (UTC)        | Misfire policy | Timeout | Success window | Durable or Recover | Concurrency    |
-| :---------------------- | :-------------------------- | :---------- | :--------------------------- | :------------- | :------ | :------------- | :----------------- | :------------- |
-| `ProcessVectorBatchJob` | `ProcessVectorBatchTrigger` | `Scheduler` | `0 0/5 * * * ?` (every 5m)   | Fire once now  | `2m`    | `15m`          | `true` or `false`  | Non-concurrent |
-| `HeartbeatJob`          | `HeartbeatTrigger`          | `Scheduler` | `0/30 * * * * ?` (every 30s) | Fire once now  | `15s`   | `2m`           | `true` or `false`  | Non-concurrent |
+| Job name                   | Trigger name                   | Group       | Cron expression (UTC)        | Misfire policy | Timeout | Success window | Durable or Recover | Concurrency    |
+| :------------------------- | :----------------------------- | :---------- | :--------------------------- | :------------- | :------ | :------------- | :----------------- | :------------- |
+| `ProcessVectorBatchJob`    | `ProcessVectorBatchTrigger`    | `Scheduler` | `0 0/5 * * * ?` (every 5m)   | Fire once now  | `2m`    | `15m`          | `true` or `false`  | Non-concurrent |
+| `HeartbeatJob`             | `HeartbeatTrigger`             | `Scheduler` | `0/30 * * * * ?` (every 30s) | Fire once now  | `15s`   | `2m`           | `true` or `false`  | Non-concurrent |
+| `CheckAbandonedBasketsJob` | `CheckAbandonedBasketsTrigger` | `Scheduler` | `0 0 * * * ?` (every 1h)     | Fire once now  | `2m`    | `2h`           | `true` or `false`  | Non-concurrent |
 
 `ProcessVectorBatchJob` publishes [[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]] through Wolverine's PostgreSQL outbox in [[container|scheduler-database]]. [[service|scheduler-service]] loads schedule configuration from `~/jobs.json` on startup and fails fast on missing or invalid schedules.
 

@@ -59,6 +59,10 @@ internal static class Extensions
                     new(nameof(HeartbeatJob), nameof(Scheduler)),
                     TimeSpan.FromMinutes(2)
                 );
+                options.RequireSuccessWithin(
+                    new(nameof(CheckAbandonedBasketsJob), nameof(Scheduler)),
+                    TimeSpan.FromHours(2)
+                );
             });
 
             builder.AddAzureNpgsqlDataSource(Components.Database.Scheduler);

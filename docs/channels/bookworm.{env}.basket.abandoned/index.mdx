@@ -1,0 +1,81 @@
+---
+id: bookworm.{env}.basket.abandoned
+name: Basket Abandoned
+version: 1.0.0
+type: topic
+summary: |
+  Kafka topic owned by the commerce fulfillment team carrying abandoned-basket
+  events from Basket API to Notification API for reminder emails.
+owners:
+  - commerce-fulfillment-team
+badges:
+  - content: Kafka
+    backgroundColor: blue
+    textColor: blue
+  - content: Topic
+    backgroundColor: teal
+    textColor: teal
+address: bookworm.{env}.basket.abandoned
+parameters:
+  env:
+    enum:
+      - development
+      - staging
+      - production
+    default: development
+    examples:
+      - development
+      - staging
+      - production
+    description: BookWorm deployment environment.
+deliveryGuarantee: at-least-once
+protocols:
+  - kafka
+deadLetterChannel:
+  id: bookworm.{env}.notification.dead-letter-queue
+  version: 1.0.0
+---
+
+## Purpose and Scope
+
+This topic transports abandoned-basket events published by [[service|basket-api]] when an inactive customer basket crosses the abandonment threshold (default 24 hours). [[service|notification-api]] consumes these events to render and send reminder emails over SMTP.
+
+## Channel Specification
+
+| Property                                 | Value                                                                          |
+| :--------------------------------------- | :----------------------------------------------------------------------------- |
+| **Bounded Context and Owner**            | [[domain\|shopping]] and [[team\|commerce-fulfillment-team]]                   |
+| **Channel Type**                         | Topic                                                                          |
+| **Address Pattern**                      | `bookworm.{env}.basket.abandoned`                                              |
+| **Parameters**                           | `env` (`development`, `staging`, `production`, default: `development`)         |
+| **Protocol and Envelope Format**         | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`) |
+| **Partition Key and Ordering Guarantee** | Keyed by `basketId` to keep per-basket event order within a partition          |
+| **Delivery Semantics**                   | At-least-once                                                                  |
+| **Dead-Letter Channel**                  | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]           |
+
+## Messages and Participants
+
+| Message                                    | Type  | Producer                | Consumers                     | Consumer Group             |
+| :----------------------------------------- | :---- | :---------------------- | :---------------------------- | :------------------------- |
+| [[event\|BasketAbandonedIntegrationEvent]] | Event | [[service\|basket-api]] | [[service\|notification-api]] | Notification service group |
+
+## Ordering, Retries, and Failure Handling
+
+- **Partition-key order:** Producers partition records by `basketId` so reminder events for a basket stay ordered within a partition.
+- **Transient retries:** [[service|notification-api]] applies bounded SMTP retries and Kafka listener cooldowns on transient delivery failures.
+- **Dead-letter routing:** Exhausted messages route to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
+- **Consumer idempotency:** [[service|notification-api]] deduplicates by message `id` using its 24-hour Redis idempotency guard and skips blank or `null` email addresses safely.
+
+## Channel Details and Visualization
+
+<ChannelInformation />
+
+<NodeGraph />
+
+## Related Documentation
+
+- [[service|basket-api]] — Abandoned-basket event producer
+- [[service|notification-api]] — Reminder email consumer
+- [[channel|scheduler.check-abandoned-baskets]] — Upstream scheduled scan trigger topic
+- [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]] — Notification consumer dead-letter queue
+- [[doc|arc42/08-crosscutting-concepts/002-contracts-and-messaging]] — Messaging standards and idempotency rules

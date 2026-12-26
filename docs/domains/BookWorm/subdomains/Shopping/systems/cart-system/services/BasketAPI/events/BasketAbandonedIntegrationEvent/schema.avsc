@@ -1,0 +1,53 @@
+{
+	"type": "record",
+	"name": "BasketAbandonedIntegrationEvent",
+	"namespace": "bookworm.contracts",
+	"fields": [
+		{
+			"name": "id",
+			"type": {
+				"type": "string",
+				"logicalType": "uuid"
+			}
+		},
+		{
+			"name": "creationDate",
+			"type": {
+				"type": "long",
+				"logicalType": "timestamp-micros"
+			}
+		},
+		{
+			"name": "basketId",
+			"type": {
+				"type": "string",
+				"logicalType": "uuid"
+			}
+		},
+		{
+			"name": "fullName",
+			"type": ["null", "string"],
+			"default": null
+		},
+		{
+			"name": "email",
+			"type": ["null", "string"],
+			"default": null
+		},
+		{
+			"name": "itemCount",
+			"type": "int"
+		},
+		{
+			"name": "totalQuantity",
+			"type": "int"
+		},
+		{
+			"name": "lastActivityAtUtc",
+			"type": {
+				"type": "long",
+				"logicalType": "timestamp-micros"
+			}
+		}
+	]
+}

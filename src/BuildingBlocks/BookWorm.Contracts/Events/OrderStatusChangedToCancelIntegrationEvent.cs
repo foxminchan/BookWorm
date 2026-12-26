@@ -11,10 +11,8 @@ namespace BookWorm.Contracts;
     Name = nameof(OrderStatusChangedToCancelIntegrationEvent),
     Namespace = "bookworm.contracts"
 )]
-public sealed partial record OrderStatusChangedToCancelIntegrationEvent : IIntegrationEvent
+public sealed partial record OrderStatusChangedToCancelIntegrationEvent() : IIntegrationEvent
 {
-    public OrderStatusChangedToCancelIntegrationEvent() { }
-
     public OrderStatusChangedToCancelIntegrationEvent(
         Guid orderId,
         Guid basketId,
@@ -22,6 +20,7 @@ public sealed partial record OrderStatusChangedToCancelIntegrationEvent : IInteg
         string? email,
         decimal totalMoney
     )
+        : this()
     {
         OrderId = orderId;
         BasketId = basketId;

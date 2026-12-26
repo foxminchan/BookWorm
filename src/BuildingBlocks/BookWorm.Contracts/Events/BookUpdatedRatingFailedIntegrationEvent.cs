@@ -8,11 +8,10 @@ namespace BookWorm.Contracts;
     Name = nameof(BookUpdatedRatingFailedIntegrationEvent),
     Namespace = "bookworm.contracts"
 )]
-public sealed partial record BookUpdatedRatingFailedIntegrationEvent : IIntegrationEvent
+public sealed partial record BookUpdatedRatingFailedIntegrationEvent() : IIntegrationEvent
 {
-    public BookUpdatedRatingFailedIntegrationEvent() { }
-
     public BookUpdatedRatingFailedIntegrationEvent(Guid feedbackId)
+        : this()
     {
         FeedbackId = feedbackId;
     }

@@ -8,6 +8,7 @@ internal sealed class BasketRepository(
     IConnectionMultiplexer redis
 ) : IBasketRepository
 {
+    private const string ActivityIndexKey = "basket:activity";
     private static readonly TimeSpan _basketTtl = TimeSpan.FromDays(30);
 
     public async Task<CustomerBasket?> GetBasketAsync(
@@ -31,16 +32,26 @@ internal sealed class BasketRepository(
             ? null
             : CustomerBasket.Rehydrate(
                 snapshot.Id,
-                [.. snapshot.Items.Select(i => new BasketItem(i.Id, i.Quantity))]
+                [.. snapshot.Items.Select(i => new BasketItem(i.Id, i.Quantity))],
+                snapshot.FullName,
+                snapshot.Email,
+                snapshot.LastActivityAtUtc,
+                snapshot.RemindedAtUtc
             );
     }
 
     public async Task<CustomerBasket?> CreateOrUpdateBasketAsync(CustomerBasket basket)
     {
         var database = redis.GetDatabase();
+        var lastActivityAtUtc = basket.LastActivityAtUtc ?? DateTime.UtcNow;
+        var basketId = (string)basket.Id;
         var snapshot = new CustomerBasketSnapshot(
-            (string)basket.Id,
-            [.. basket.Items.Select(i => new BasketItemSnapshot(i.Id!, i.Quantity))]
+            basketId,
+            [.. basket.Items.Select(i => new BasketItemSnapshot(i.Id!, i.Quantity))],
+            basket.FullName,
+            basket.Email,
+            lastActivityAtUtc,
+            basket.RemindedAtUtc
         );
 
         var json = JsonSerializer.Serialize(
@@ -48,14 +59,22 @@ internal sealed class BasketRepository(
             BasketSerializationContext.Default.CustomerBasketSnapshot
         );
 
-        var created = await database.StringSetAsync(
-            GetBasketKey((string)basket.Id),
-            json,
-            _basketTtl
-        );
+        var created = await database.StringSetAsync(GetBasketKey(basketId), json, _basketTtl);
 
         if (created)
         {
+            if (basket.RemindedAtUtc is null)
+            {
+                var score = new DateTimeOffset(
+                    DateTime.SpecifyKind(lastActivityAtUtc, DateTimeKind.Utc)
+                ).ToUnixTimeSeconds();
+                await database.SortedSetAddAsync(ActivityIndexKey, basketId, score);
+            }
+            else
+            {
+                await database.SortedSetRemoveAsync(ActivityIndexKey, basketId);
+            }
+
             return basket;
         }
 
@@ -68,7 +87,74 @@ internal sealed class BasketRepository(
     )
     {
         var database = redis.GetDatabase();
+        await database.SortedSetRemoveAsync(ActivityIndexKey, id);
         return await database.KeyDeleteAsync(GetBasketKey(id));
+    }
+
+    public async Task<IReadOnlyList<CustomerBasket>> GetAbandonedBasketsAsync(
+        TimeSpan threshold,
+        CancellationToken cancellationToken = default
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var database = redis.GetDatabase();
+        var cutoff = DateTimeOffset.UtcNow.Subtract(threshold).ToUnixTimeSeconds();
+
+        var candidateIds = await database.SortedSetRangeByScoreAsync(
+            ActivityIndexKey,
+            double.NegativeInfinity,
+            cutoff
+        );
+
+        if (candidateIds.Length == 0)
+        {
+            return [];
+        }
+
+        var abandoned = new List<CustomerBasket>();
+
+        foreach (var member in candidateIds)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var id = member.ToString();
+            if (string.IsNullOrEmpty(id))
+            {
+                continue;
+            }
+
+            var basket = await GetBasketAsync(id);
+            if (basket is null || basket.Items.Count == 0 || basket.RemindedAtUtc is not null)
+            {
+                await database.SortedSetRemoveAsync(ActivityIndexKey, id);
+                continue;
+            }
+
+            abandoned.Add(basket);
+        }
+
+        return abandoned;
+    }
+
+    public async Task MarkReminderSentAsync(
+        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id,
+        DateTime remindedAtUtc,
+        CancellationToken cancellationToken = default
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var basket = await GetBasketAsync(id);
+        if (basket is null)
+        {
+            var database = redis.GetDatabase();
+            await database.SortedSetRemoveAsync(ActivityIndexKey, id);
+            return;
+        }
+
+        basket.MarkReminderSent(remindedAtUtc);
+        await CreateOrUpdateBasketAsync(basket);
     }
 
     private static RedisKey GetBasketKey(string userId)
@@ -80,7 +166,11 @@ internal sealed class BasketRepository(
 
     internal sealed record CustomerBasketSnapshot(
         string Id,
-        IReadOnlyList<BasketItemSnapshot> Items
+        IReadOnlyList<BasketItemSnapshot> Items,
+        string? FullName = null,
+        string? Email = null,
+        DateTime? LastActivityAtUtc = null,
+        DateTime? RemindedAtUtc = null
     );
 }
 

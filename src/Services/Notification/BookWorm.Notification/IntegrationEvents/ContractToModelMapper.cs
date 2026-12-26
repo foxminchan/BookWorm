@@ -42,4 +42,17 @@ internal static class ContractToModelMapper
             );
         }
     }
+
+    extension(BasketAbandonedIntegrationEvent @event)
+    {
+        public AbandonedBasketReminder ToAbandonedBasketReminder()
+        {
+            return new(
+                @event.FullName ?? Customer,
+                @event.ItemCount,
+                @event.TotalQuantity,
+                DateTime.SpecifyKind(@event.LastActivityAtUtc, DateTimeKind.Utc)
+            );
+        }
+    }
 }

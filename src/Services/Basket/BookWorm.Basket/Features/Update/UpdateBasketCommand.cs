@@ -1,4 +1,5 @@
 ﻿using BookWorm.Chassis.Utilities.Guards;
+using Microsoft.Identity.Web;
 
 namespace BookWorm.Basket.Features.Update;
 
@@ -20,7 +21,10 @@ internal sealed class UpdateBasketHandler(
 
         Guard.Against.NotFound(basket, userId);
 
-        basket.Update(request.Items.ToBasketItem());
+        var fullName = claimsPrincipal[ClaimConstants.Name];
+        var email = claimsPrincipal[ClaimTypes.Email];
+
+        basket.Update(request.Items.ToBasketItem(), fullName, email);
 
         await repository.CreateOrUpdateBasketAsync(basket);
 
