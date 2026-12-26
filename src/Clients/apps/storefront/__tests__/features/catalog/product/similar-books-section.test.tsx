@@ -9,14 +9,14 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
 }));
 
-const useSimilarBooksMock = vi.fn();
+const mockUseSimilarBooks = vi.fn();
 vi.mock("@workspace/api-hooks/catalog/books/useSimilarBooks", () => ({
-  default: (...args: unknown[]) => useSimilarBooksMock(...args),
+  default: (...args: unknown[]) => mockUseSimilarBooks(...args),
 }));
 
 describe("SimilarBooksSection", () => {
   it("renders nothing when query errors", () => {
-    useSimilarBooksMock.mockReturnValue({
+    mockUseSimilarBooks.mockReturnValue({
       data: undefined,
       isLoading: false,
       isError: true,
@@ -27,7 +27,7 @@ describe("SimilarBooksSection", () => {
   });
 
   it("renders nothing when there are no similar books", () => {
-    useSimilarBooksMock.mockReturnValue({
+    mockUseSimilarBooks.mockReturnValue({
       data: [],
       isLoading: false,
       isError: false,
@@ -38,7 +38,7 @@ describe("SimilarBooksSection", () => {
   });
 
   it("renders loading skeletons while loading", () => {
-    useSimilarBooksMock.mockReturnValue({
+    mockUseSimilarBooks.mockReturnValue({
       data: undefined,
       isLoading: true,
       isError: false,
@@ -50,7 +50,7 @@ describe("SimilarBooksSection", () => {
 
   it("renders similar book cards and navigates on click", async () => {
     const user = userEvent.setup();
-    useSimilarBooksMock.mockReturnValue({
+    mockUseSimilarBooks.mockReturnValue({
       data: [
         {
           id: "book-2",
