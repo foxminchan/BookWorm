@@ -245,4 +245,59 @@ describe("SimpleDialog", () => {
     consoleErrorSpy.mockRestore();
     toastErrorSpy.mockRestore();
   });
+
+  it("should preserve input value when onOpenChange is called with true", async () => {
+    vi.resetModules();
+    let capturedOnOpenChange: ((open: boolean) => void) | undefined;
+    vi.doMock("@workspace/ui/components/dialog", () => ({
+      Dialog: ({
+        onOpenChange,
+        children,
+      }: {
+        onOpenChange?: (open: boolean) => void;
+        children: React.ReactNode;
+      }) => {
+        capturedOnOpenChange = onOpenChange;
+        return <div>{children}</div>;
+      },
+      DialogContent: ({ children }: { children: React.ReactNode }) => (
+        <div>{children}</div>
+      ),
+      DialogHeader: ({ children }: { children: React.ReactNode }) => (
+        <div>{children}</div>
+      ),
+      DialogTitle: ({ children }: { children: React.ReactNode }) => (
+        <h2>{children}</h2>
+      ),
+      DialogDescription: ({ children }: { children: React.ReactNode }) => (
+        <p>{children}</p>
+      ),
+    }));
+
+    const { SimpleDialog: IsolatedSimpleDialog } =
+      await import("@/components/simple-dialog");
+    const onOpenChange = vi.fn();
+    const user = userEvent.setup();
+
+    renderWithProviders(
+      <IsolatedSimpleDialog
+        open={true}
+        onOpenChange={onOpenChange}
+        title="Create Item"
+        description="Enter item name"
+        placeholder="Item name"
+        onSubmit={vi.fn()}
+      />,
+    );
+
+    const input = screen.getByPlaceholderText("Item name");
+    await user.type(input, "Keep me");
+    capturedOnOpenChange?.(true);
+
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(input).toHaveValue("Keep me");
+
+    vi.doUnmock("@workspace/ui/components/dialog");
+    vi.resetModules();
+  });
 });

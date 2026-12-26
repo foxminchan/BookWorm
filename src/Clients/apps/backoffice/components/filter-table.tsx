@@ -108,9 +108,7 @@ export function FilterTable<TData extends RowData>({
   }, [onPaginationChange, pageIndex, pageSize]);
 
   const handleNextPage = useCallback(() => {
-    if (pageIndex < totalPages - 1) {
-      onPaginationChange(pageIndex + 1, pageSize);
-    }
+    onPaginationChange(Math.min(totalPages - 1, pageIndex + 1), pageSize);
   }, [onPaginationChange, pageIndex, pageSize, totalPages]);
 
   const handlePageSizeChange = useCallback(

@@ -319,4 +319,26 @@ describe("SimpleTable", () => {
     const next = tableReducer(state, { type: "UNKNOWN" } as never);
     expect(next).toBe(state);
   });
+
+  it("should ignore confirm callback when no item is selected for deletion", async () => {
+    vi.resetModules();
+    let capturedOnConfirm: (() => Promise<void>) | undefined;
+    vi.doMock("@/components/confirm-dialog", () => ({
+      ConfirmDialog: ({ onConfirm }: { onConfirm: () => Promise<void> }) => {
+        capturedOnConfirm = onConfirm;
+        return null;
+      },
+    }));
+
+    const { SimpleTable: IsolatedSimpleTable } =
+      await import("@/components/simple-table");
+    render(<IsolatedSimpleTable {...defaultProps} />);
+
+    await capturedOnConfirm?.();
+
+    expect(mockOnDelete).not.toHaveBeenCalled();
+
+    vi.doUnmock("@/components/confirm-dialog");
+    vi.resetModules();
+  });
 });

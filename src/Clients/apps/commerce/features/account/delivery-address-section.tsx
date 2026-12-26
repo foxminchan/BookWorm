@@ -129,7 +129,7 @@ export default function DeliveryAddressSection({
                   <Input
                     {...field.props}
                     id="address-street"
-                    value={field.input ?? ""}
+                    value={field.input}
                     placeholder="Enter street address"
                     className="border-border/40"
                     aria-invalid={!!field.errors}
@@ -151,7 +151,7 @@ export default function DeliveryAddressSection({
                       <Input
                         {...field.props}
                         id={`address-${name}`}
-                        value={field.input ?? ""}
+                        value={field.input}
                         placeholder={placeholder}
                         className="border-border/40"
                         aria-invalid={!!field.errors}
