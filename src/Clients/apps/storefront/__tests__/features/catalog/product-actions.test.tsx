@@ -183,4 +183,40 @@ describe("ProductActions", () => {
     await user.click(button);
     expect(onToggleWishlist).toHaveBeenCalledTimes(1);
   });
+
+  it("should show saved state and prompt unauthenticated user on wishlist toggle", async () => {
+    const onToggleWishlist = vi.fn();
+    const user = userEvent.setup();
+
+    mockUseSession.mockReturnValue({
+      data: { user: { id: "1", name: "Test User" } },
+    });
+    const { unmount } = renderWithProviders(
+      <ProductActions
+        {...defaultProps}
+        isInWishlist={true}
+        onToggleWishlist={onToggleWishlist}
+      />,
+    );
+
+    const savedButton = screen.getByRole("button", {
+      name: /remove from wishlist/i,
+    });
+    expect(savedButton).toHaveAttribute("aria-pressed", "true");
+    expect(savedButton).toHaveTextContent("Saved");
+    unmount();
+
+    mockUseSession.mockReturnValue({ data: null });
+    renderWithProviders(
+      <ProductActions
+        {...defaultProps}
+        isInWishlist={false}
+        onToggleWishlist={onToggleWishlist}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /save to wishlist/i }));
+    expect(screen.getByText("Login Required")).toBeInTheDocument();
+    expect(onToggleWishlist).not.toHaveBeenCalled();
+  });
 });

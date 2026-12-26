@@ -2,6 +2,8 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { toast } from "@workspace/ui/components/sonner";
+
 import WishlistPageClient from "@/features/wishlist/wishlist-page-client";
 
 import { renderWithProviders } from "../../utils/test-utils";
@@ -118,5 +120,119 @@ describe("WishlistPageClient", () => {
       }),
     );
     expect(mockRemove).toHaveBeenCalledWith("book-1");
+  });
+
+  it("shows loading and error states", () => {
+    mockUseWishlist.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isError: false,
+    });
+    const { unmount } = renderWithProviders(<WishlistPageClient />);
+    expect(screen.getByLabelText("Loading wishlist")).toBeInTheDocument();
+    unmount();
+
+    mockUseWishlist.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+    });
+    renderWithProviders(<WishlistPageClient />);
+    expect(
+      screen.getByText("Unable to load your wishlist"),
+    ).toBeInTheDocument();
+  });
+
+  it("handles regular price, plural count, updating existing basket, and toast callbacks", async () => {
+    const successSpy = vi.spyOn(toast, "success").mockImplementation(() => "");
+    const errorSpy = vi.spyOn(toast, "error").mockImplementation(() => "");
+    const refetchBasket = vi.fn();
+    const user = userEvent.setup();
+
+    mockUseBasket.mockReturnValue({
+      data: {
+        items: [
+          { id: "book-1", quantity: 1 },
+          { id: "other-book", quantity: 2 },
+        ],
+      },
+      refetch: refetchBasket,
+    });
+    mockUseWishlist.mockReturnValue({
+      data: {
+        items: [
+          {
+            id: "book-1",
+            addedAt: "2026-01-01T00:00:00Z",
+            name: null,
+            price: 25,
+            priceSale: null,
+          },
+          {
+            id: "book-2",
+            addedAt: "2026-01-02T00:00:00Z",
+            name: "Refactoring",
+            price: 50,
+            priceSale: null,
+          },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    });
+
+    renderWithProviders(<WishlistPageClient />);
+
+    expect(screen.getByText("2 books saved")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Untitled book" }),
+    ).toBeInTheDocument();
+
+    // Existing item in basket -> increments quantity
+    await user.click(
+      screen.getByRole("button", { name: /add untitled book to basket/i }),
+    );
+    expect(mockUpdateBasket).toHaveBeenCalledWith({
+      request: {
+        items: [
+          { id: "book-1", quantity: 2 },
+          { id: "other-book", quantity: 2 },
+        ],
+      },
+    });
+
+    // Absent item in existing basket -> appends quantity 1
+    await user.click(
+      screen.getByRole("button", { name: /add refactoring to basket/i }),
+    );
+    expect(mockUpdateBasket).toHaveBeenCalledWith({
+      request: {
+        items: [
+          { id: "book-1", quantity: 1 },
+          { id: "other-book", quantity: 2 },
+          { id: "book-2", quantity: 1 },
+        ],
+      },
+    });
+
+    // Invoke mutation callbacks to cover toast & refetch paths
+    const removeOpts = mockUseRemoveFromWishlist.mock.calls[0]?.[0];
+    removeOpts.onSuccess();
+    removeOpts.onError();
+    const createOpts = mockUseCreateBasket.mock.calls[0]?.[0];
+    createOpts.onSuccess();
+    createOpts.onError();
+    const updateOpts = mockUseUpdateBasket.mock.calls[0]?.[0];
+    updateOpts.onSuccess();
+    updateOpts.onError();
+
+    expect(refetchBasket).toHaveBeenCalledTimes(2);
+    expect(successSpy).toHaveBeenCalledWith("Removed from wishlist");
+    expect(errorSpy).toHaveBeenCalledWith("Failed to remove from wishlist");
+    expect(successSpy).toHaveBeenCalledWith("Added to basket");
+    expect(errorSpy).toHaveBeenCalledWith("Failed to add to basket");
+
+    successSpy.mockRestore();
+    errorSpy.mockRestore();
   });
 });

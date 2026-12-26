@@ -121,6 +121,48 @@ public sealed class WishlistItemCommandTests
     }
 
     [Test]
+    public async Task GivenBookLookupReturnsNull_WhenAdding_ThenShouldThrowNotFound()
+    {
+        // Arrange
+        _repositoryMock
+            .Setup(x => x.GetWishlistAsync(_userId))
+            .ReturnsAsync((CustomerWishlist?)null);
+        _bookServiceMock
+            .Setup(x => x.GetBookByIdAsync(_bookId.ToString(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((GetBookResponse?)null);
+
+        // Act & Assert
+        var exception = await Should.ThrowAsync<NotFoundException>(async () =>
+            await CreateAddHandler().Handle(new(_bookId), CancellationToken.None)
+        );
+        exception.Message.ShouldBe($"Book with id {_bookId} not found.");
+        _repositoryMock.Verify(x => x.SaveWishlistAsync(It.IsAny<CustomerWishlist>()), Times.Never);
+    }
+
+    [Test]
+    public async Task GivenSaveFails_WhenRemoving_ThenShouldThrow()
+    {
+        // Arrange
+        _repositoryMock
+            .Setup(x => x.GetWishlistAsync(_userId))
+            .ReturnsAsync(
+                CustomerWishlist.Rehydrate(_userId, [new(_bookId.ToString(), _now.UtcDateTime)])
+            );
+        _repositoryMock
+            .Setup(x => x.SaveWishlistAsync(It.IsAny<CustomerWishlist>()))
+            .ReturnsAsync(false);
+        var handler = new RemoveWishlistItemHandler(
+            _repositoryMock.Object,
+            _claimsPrincipalMock.Object
+        );
+
+        // Act & Assert
+        await Should.ThrowAsync<BasketCreatedException>(async () =>
+            await handler.Handle(new(_bookId), CancellationToken.None)
+        );
+    }
+
+    [Test]
     public async Task GivenSaveFails_WhenAdding_ThenShouldThrow()
     {
         // Arrange

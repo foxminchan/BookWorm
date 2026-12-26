@@ -161,6 +161,14 @@ vi.mock("@/features/catalog/product/product-section", () => ({
         data-testid="qty-input"
         onChange={props.onQuantityChange as (e: unknown) => void}
       />
+      <button
+        type="button"
+        data-testid="toggle-wishlist"
+        data-saved={String(props.isInWishlist)}
+        onClick={props.onToggleWishlist as () => void}
+      >
+        Toggle Wishlist
+      </button>
     </div>
   ),
 }));
@@ -971,5 +979,60 @@ describe("BookDetailPageClient", () => {
         items: [{ id: "test-id", quantity: 1 }],
       },
     });
+  });
+
+  it("toggles wishlist add/remove and handles toast callbacks", () => {
+    const successSpy = vi.spyOn(toast, "success").mockImplementation(() => "");
+    const errorSpy = vi.spyOn(toast, "error").mockImplementation(() => "");
+    const addMutate = vi.fn();
+    const removeMutate = vi.fn();
+
+    mockUseAddToWishlist.mockReturnValue({
+      mutate: addMutate,
+      isPending: false,
+    });
+    mockUseRemoveFromWishlist.mockReturnValue({
+      mutate: removeMutate,
+      isPending: false,
+    });
+    mockUseWishlist.mockReturnValue({ data: { items: [] } });
+
+    const { unmount } = renderWithProviders(
+      <BookDetailPageClient id="test-id" />,
+    );
+
+    const toggleBtn = screen.getByTestId("toggle-wishlist");
+    expect(toggleBtn).toHaveAttribute("data-saved", "false");
+    fireEvent.click(toggleBtn);
+    expect(addMutate).toHaveBeenCalledWith("test-id");
+
+    const addOpts = mockUseAddToWishlist.mock.calls[0]?.[0];
+    addOpts.onSuccess();
+    addOpts.onError();
+    expect(successSpy).toHaveBeenCalledWith("Saved to wishlist");
+    expect(errorSpy).toHaveBeenCalledWith("Failed to save to wishlist");
+    unmount();
+
+    mockUseWishlist.mockReturnValue({
+      data: { items: [{ id: "TEST-ID", addedAt: "2026-01-01T00:00:00Z" }] },
+    });
+    renderWithProviders(<BookDetailPageClient id="test-id" />);
+
+    const savedBtn = screen.getByTestId("toggle-wishlist");
+    expect(savedBtn).toHaveAttribute("data-saved", "true");
+    fireEvent.click(savedBtn);
+    expect(removeMutate).toHaveBeenCalledWith("test-id");
+
+    const removeOpts =
+      mockUseRemoveFromWishlist.mock.calls[
+        mockUseRemoveFromWishlist.mock.calls.length - 1
+      ]?.[0];
+    removeOpts.onSuccess();
+    removeOpts.onError();
+    expect(successSpy).toHaveBeenCalledWith("Removed from wishlist");
+    expect(errorSpy).toHaveBeenCalledWith("Failed to remove from wishlist");
+
+    successSpy.mockRestore();
+    errorSpy.mockRestore();
   });
 });
