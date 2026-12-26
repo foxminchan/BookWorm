@@ -9,7 +9,7 @@ internal sealed class ListBooksEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapQuery(
-                "/books",
+                BookConstants.Route,
                 async (
                     [FromBody] ListBooksQuery? query,
                     ISender sender,
@@ -18,7 +18,7 @@ internal sealed class ListBooksEndpoint
             )
             .WithPaginationHeaders()
             .ProducesQuery<PagedResult<BookDto>>(true)
-            .WithTags(nameof(Book))
+            .WithTags(BookConstants.Tag)
             .WithName(nameof(ListBooksEndpoint))
             .WithSummary("List Books")
             .WithDescription("List all books with advanced filtering and pagination")

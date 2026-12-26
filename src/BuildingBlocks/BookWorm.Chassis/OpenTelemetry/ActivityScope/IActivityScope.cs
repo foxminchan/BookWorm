@@ -67,7 +67,8 @@ public interface IActivityScope
     }
 
     /// <summary>
-    ///     Executes an asynchronous delegate returning a result inside an <see cref="Activity" /> scope using the specified options.
+    ///     Executes an asynchronous delegate returning a result inside an <see cref="Activity" /> scope using the specified
+    ///     options.
     /// </summary>
     /// <typeparam name="TResult">The result type.</typeparam>
     /// <param name="name">The operation name for the activity.</param>

@@ -7,7 +7,7 @@ internal sealed class CancelOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderI
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPatch(
-                "/orders/{orderId}/cancel",
+                OrderConstants.CancelRoute,
                 async (
                     [FromHeader(Name = Http.RequestIdHeader)]
                     [Description("The idempotency key of the order to be cancelled")]
@@ -21,7 +21,7 @@ internal sealed class CancelOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderI
             .ProducesPatch<OrderDetailDto>()
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithIdempotency()
-            .WithTags(nameof(Order))
+            .WithTags(OrderConstants.Tag)
             .WithName(nameof(CancelOrderEndpoint))
             .WithSummary("Cancel Order")
             .WithDescription("Cancel an order")

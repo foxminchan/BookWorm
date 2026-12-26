@@ -6,7 +6,7 @@ internal sealed class CreateFeedbackEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost(
-                string.Empty,
+                FeedbackConstants.Route,
                 async (
                     CreateFeedbackCommand command,
                     ISender sender,
@@ -14,7 +14,7 @@ internal sealed class CreateFeedbackEndpoint
                 ) => await HandleAsync(command, sender, cancellationToken)
             )
             .ProducesPostWithoutLocation<FeedbackId>()
-            .WithTags(nameof(Feedback))
+            .WithTags(FeedbackConstants.Tag)
             .WithName(nameof(CreateFeedbackEndpoint))
             .WithSummary("Create Feedback")
             .WithDescription("Create a new feedback")

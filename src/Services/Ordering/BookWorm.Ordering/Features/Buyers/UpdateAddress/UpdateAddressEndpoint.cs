@@ -5,7 +5,7 @@ internal sealed class UpdateAddressEndpoint : IEndpoint<Ok<BuyerDto>, UpdateAddr
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPatch(
-                "/buyers/address",
+                BuyerConstants.AddressRoute,
                 async (
                     UpdateAddressCommand command,
                     ISender sender,
@@ -13,7 +13,7 @@ internal sealed class UpdateAddressEndpoint : IEndpoint<Ok<BuyerDto>, UpdateAddr
                 ) => await HandleAsync(command, sender, cancellationToken)
             )
             .ProducesPatch<BuyerDto>()
-            .WithTags(nameof(Buyer))
+            .WithTags(BuyerConstants.Tag)
             .WithName(nameof(UpdateAddressEndpoint))
             .WithSummary("Update Buyer Address")
             .WithDescription("Update the current buyer's address")

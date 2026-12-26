@@ -5,7 +5,7 @@ internal sealed class DeleteOrderEndpoint : IEndpoint<NoContent, OrderId, ISende
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapDelete(
-                "/orders/{id}",
+                OrderConstants.ItemRoute,
                 async (
                     [Description("The unique identifier of the order to be deleted")] OrderId id,
                     ISender sender,
@@ -13,7 +13,7 @@ internal sealed class DeleteOrderEndpoint : IEndpoint<NoContent, OrderId, ISende
                 ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesDelete()
-            .WithTags(nameof(Order))
+            .WithTags(OrderConstants.Tag)
             .WithName(nameof(DeleteOrderEndpoint))
             .WithSummary("Delete Order")
             .WithDescription("Delete an order if it exists")

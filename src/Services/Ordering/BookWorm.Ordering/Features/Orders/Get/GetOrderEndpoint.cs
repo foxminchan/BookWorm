@@ -5,7 +5,7 @@ internal sealed class GetOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderId, 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet(
-                "/orders/{id}",
+                OrderConstants.ItemRoute,
                 async (
                     [Description("The unique identifier of the order to be retrieved")] OrderId id,
                     ISender sender,
@@ -13,7 +13,7 @@ internal sealed class GetOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderId, 
                 ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesGet<OrderDetailDto>(hasNotFound: true)
-            .WithTags(nameof(Order))
+            .WithTags(OrderConstants.Tag)
             .WithName(nameof(GetOrderEndpoint))
             .WithSummary("Get Order")
             .WithDescription("Get an order if it exists")

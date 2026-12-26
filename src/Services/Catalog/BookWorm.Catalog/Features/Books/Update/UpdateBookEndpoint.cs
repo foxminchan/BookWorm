@@ -7,7 +7,7 @@ internal sealed class UpdateBookEndpoint : IEndpoint<NoContent, UpdateBookComman
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPut(
-                "/books",
+                BookConstants.Route,
                 async (
                     [FromForm] UpdateBookCommand command,
                     ISender sender,
@@ -17,7 +17,7 @@ internal sealed class UpdateBookEndpoint : IEndpoint<NoContent, UpdateBookComman
             .Accepts<UpdateBookCommand>(MediaTypeNames.Multipart.FormData)
             .ProducesPut()
             .WithETag()
-            .WithTags(nameof(Book))
+            .WithTags(BookConstants.Tag)
             .WithName(nameof(UpdateBookEndpoint))
             .WithSummary("Update Book")
             .WithDescription("Update a book if it exists")

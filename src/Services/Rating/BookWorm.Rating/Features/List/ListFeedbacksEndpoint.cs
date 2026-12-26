@@ -8,7 +8,7 @@ internal sealed class ListFeedbacksEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet(
-                string.Empty,
+                FeedbackConstants.Route,
                 async (
                     [AsParameters] ListFeedbacksQuery query,
                     ISender sender,
@@ -17,7 +17,7 @@ internal sealed class ListFeedbacksEndpoint
             )
             .ProducesGet<PagedResult<FeedbackDto>>(true)
             .WithPaginationHeaders()
-            .WithTags(nameof(Feedback))
+            .WithTags(FeedbackConstants.Tag)
             .WithName(nameof(ListFeedbacksEndpoint))
             .WithSummary("List Feedbacks")
             .WithDescription("List feedbacks for a book with pagination and filtering")

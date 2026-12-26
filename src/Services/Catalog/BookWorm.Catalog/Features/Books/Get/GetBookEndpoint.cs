@@ -5,7 +5,7 @@ internal sealed class GetBookEndpoint : IEndpoint<Ok<BookDto>, BookId, ISender>
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet(
-                "/books/{id}",
+                BookConstants.ItemRoute,
                 async (
                     [Description("The unique identifier of the book to be retrieved")] BookId id,
                     ISender sender,
@@ -14,7 +14,7 @@ internal sealed class GetBookEndpoint : IEndpoint<Ok<BookDto>, BookId, ISender>
             )
             .ProducesGet<BookDto>(hasNotFound: true)
             .WithETag()
-            .WithTags(nameof(Book))
+            .WithTags(BookConstants.Tag)
             .WithName(nameof(GetBookEndpoint))
             .WithSummary("Get Book")
             .WithDescription("Get a book by identifier")

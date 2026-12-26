@@ -18,7 +18,7 @@ internal sealed class CreateOrderEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost(
-                "/orders",
+                OrderConstants.Route,
                 async (
                     [FromHeader(Name = Http.RequestIdHeader)]
                     [Description("The idempotency key of the order to be created")]
@@ -28,12 +28,12 @@ internal sealed class CreateOrderEndpoint
                     CancellationToken cancellationToken
                 ) => await HandleAsync(sender, linker, cancellationToken)
             )
-            .ProducesPost<OrderId>(hasValidation: false)
+            .ProducesPost<OrderId>(false)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithIdempotency()
-            .WithTags(nameof(Order))
+            .WithTags(OrderConstants.Tag)
             .WithName(nameof(CreateOrderEndpoint))
             .WithSummary("Create Order")
             .WithDescription("Create a new order")

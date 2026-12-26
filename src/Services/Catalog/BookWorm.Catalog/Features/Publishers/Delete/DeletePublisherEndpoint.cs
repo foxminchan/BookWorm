@@ -5,7 +5,7 @@ internal sealed class DeletePublisherEndpoint : IEndpoint<NoContent, PublisherId
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapDelete(
-                "/publishers/{id}",
+                PublisherConstants.ItemRoute,
                 async (
                     [Description("The unique identifier of the publisher to be deleted")]
                         PublisherId id,
@@ -14,7 +14,7 @@ internal sealed class DeletePublisherEndpoint : IEndpoint<NoContent, PublisherId
                 ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesDelete()
-            .WithTags(nameof(Publisher))
+            .WithTags(PublisherConstants.Tag)
             .WithName(nameof(DeletePublisherEndpoint))
             .WithSummary("Delete Publisher")
             .WithDescription("Delete a publisher from the catalog system")

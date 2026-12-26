@@ -5,7 +5,7 @@ internal sealed class UpdateAuthorEndpoint : IEndpoint<NoContent, UpdateAuthorCo
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPut(
-                "/authors",
+                AuthorConstants.Route,
                 async (
                     UpdateAuthorCommand command,
                     ISender sender,
@@ -13,7 +13,7 @@ internal sealed class UpdateAuthorEndpoint : IEndpoint<NoContent, UpdateAuthorCo
                 ) => await HandleAsync(command, sender, cancellationToken)
             )
             .ProducesPut()
-            .WithTags(nameof(Author))
+            .WithTags(AuthorConstants.Tag)
             .WithName(nameof(UpdateAuthorEndpoint))
             .WithSummary("Update Author")
             .WithDescription("Update an author if it exists")

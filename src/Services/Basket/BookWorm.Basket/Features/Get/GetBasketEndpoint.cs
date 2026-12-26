@@ -4,11 +4,13 @@ internal sealed class GetBasketEndpoint : IEndpoint<Ok<CustomerBasketDto>, ISend
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet(string.Empty, async (ISender sender, CancellationToken cancellationToken) =>
-                await HandleAsync(sender, cancellationToken)
+        app.MapGet(
+                BasketConstants.Route,
+                async (ISender sender, CancellationToken cancellationToken) =>
+                    await HandleAsync(sender, cancellationToken)
             )
             .ProducesGet<CustomerBasketDto>(hasNotFound: true)
-            .WithTags(nameof(Basket))
+            .WithTags(BasketConstants.Tag)
             .WithName(nameof(GetBasketEndpoint))
             .WithSummary("Get Basket")
             .WithDescription("Get a basket by user")

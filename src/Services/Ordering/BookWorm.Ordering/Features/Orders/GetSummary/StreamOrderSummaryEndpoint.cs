@@ -9,13 +9,13 @@ internal sealed class StreamOrderSummaryEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet(
-                "/orders/{id}/summary/stream",
+                OrderConstants.SummaryStreamRoute,
                 async (
                     [Description("The unique identifier of the order")] OrderId id,
                     [FromServices] IQuerySession querySession
                 ) => await HandleAsync(id, querySession)
             )
-            .WithTags(nameof(Order))
+            .WithTags(OrderConstants.Tag)
             .WithName(nameof(StreamOrderSummaryEndpoint))
             .WithSummary("Stream Order Summary View")
             .WithDescription(

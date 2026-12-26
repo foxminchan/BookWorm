@@ -4,6 +4,13 @@ using BookWorm.Catalog.Features.Publishers;
 
 namespace BookWorm.Catalog.Features.Books;
 
+internal static class BookConstants
+{
+    public const string Tag = nameof(Book);
+    public const string Route = "/books";
+    public const string ItemRoute = "/books/{id}";
+}
+
 internal sealed record BookDto(
     BookId Id,
     string? Name,

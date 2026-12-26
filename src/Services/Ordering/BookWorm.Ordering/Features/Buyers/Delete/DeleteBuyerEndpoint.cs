@@ -5,7 +5,7 @@ internal sealed class DeleteBuyerEndpoint : IEndpoint<NoContent, BuyerId, ISende
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapDelete(
-                "/buyers/{id}",
+                BuyerConstants.ItemRoute,
                 async (
                     [Description("The unique identifier of the buyer to be deleted")] BuyerId id,
                     ISender sender,
@@ -13,7 +13,7 @@ internal sealed class DeleteBuyerEndpoint : IEndpoint<NoContent, BuyerId, ISende
                 ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesDelete()
-            .WithTags(nameof(Buyer))
+            .WithTags(BuyerConstants.Tag)
             .WithName(nameof(DeleteBuyerEndpoint))
             .WithSummary("Delete Buyer")
             .WithDescription("Delete a buyer by ID if it exists")

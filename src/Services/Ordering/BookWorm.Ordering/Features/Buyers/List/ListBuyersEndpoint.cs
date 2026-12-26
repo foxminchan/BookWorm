@@ -8,7 +8,7 @@ internal sealed class ListBuyersEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet(
-                "/buyers",
+                BuyerConstants.Route,
                 async (
                     [AsParameters] ListBuyersQuery query,
                     ISender sender,
@@ -17,7 +17,7 @@ internal sealed class ListBuyersEndpoint
             )
             .ProducesGet<PagedResult<BuyerDto>>()
             .WithPaginationHeaders()
-            .WithTags(nameof(Buyer))
+            .WithTags(BuyerConstants.Tag)
             .WithName(nameof(ListBuyersEndpoint))
             .WithSummary("List Buyers")
             .WithDescription("List all buyers with pagination options")

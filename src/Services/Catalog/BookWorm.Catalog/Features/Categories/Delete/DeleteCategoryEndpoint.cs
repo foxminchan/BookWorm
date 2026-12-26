@@ -5,7 +5,7 @@ internal sealed class DeleteCategoryEndpoint : IEndpoint<NoContent, CategoryId, 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapDelete(
-                "/categories/{id}",
+                CategoryConstants.ItemRoute,
                 async (
                     [Description("The unique identifier of the category to be deleted")]
                         CategoryId id,
@@ -14,7 +14,7 @@ internal sealed class DeleteCategoryEndpoint : IEndpoint<NoContent, CategoryId, 
                 ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesDelete()
-            .WithTags(nameof(Category))
+            .WithTags(CategoryConstants.Tag)
             .WithName(nameof(DeleteCategoryEndpoint))
             .WithSummary("Delete Category")
             .WithDescription("Delete a category from the catalog system")

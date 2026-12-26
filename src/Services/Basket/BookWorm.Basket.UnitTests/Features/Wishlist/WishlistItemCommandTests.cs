@@ -14,12 +14,12 @@ namespace BookWorm.Basket.UnitTests.Features.Wishlist;
 public sealed class WishlistItemCommandTests
 {
     private static readonly DateTimeOffset _now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    private Guid _bookId;
 
     private Mock<IBookService> _bookServiceMock = null!;
     private Mock<ClaimsPrincipal> _claimsPrincipalMock = null!;
     private Mock<IWishlistRepository> _repositoryMock = null!;
     private Mock<TimeProvider> _timeProviderMock = null!;
-    private Guid _bookId;
     private string _userId = null!;
 
     [Before(Test)]

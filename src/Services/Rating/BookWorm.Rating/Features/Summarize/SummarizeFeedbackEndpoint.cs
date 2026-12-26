@@ -5,7 +5,7 @@ internal sealed class SummarizeFeedbackEndpoint : IEndpoint<Ok<SummarizeResult>,
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet(
-                "/{id}/summarize",
+                FeedbackConstants.SummarizeRoute,
                 async (
                     [Description("The unique identifier of the book to be summarized")] BookId id,
                     ISender sender,
@@ -13,7 +13,7 @@ internal sealed class SummarizeFeedbackEndpoint : IEndpoint<Ok<SummarizeResult>,
                 ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesGet<SummarizeResult>(hasNotFound: true)
-            .WithTags(nameof(Feedback))
+            .WithTags(FeedbackConstants.Tag)
             .WithName(nameof(SummarizeFeedbackEndpoint))
             .WithSummary("Summarize Feedback")
             .WithDescription("Summarize the feedback for a book by its ID")

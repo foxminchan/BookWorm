@@ -6,7 +6,7 @@ internal sealed class CreateCategoryEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost(
-                "/categories",
+                CategoryConstants.Route,
                 async (
                     CreateCategoryCommand command,
                     ISender sender,
@@ -14,7 +14,7 @@ internal sealed class CreateCategoryEndpoint
                 ) => await HandleAsync(command, sender, cancellationToken)
             )
             .ProducesPostWithoutLocation<CategoryId>()
-            .WithTags(nameof(Category))
+            .WithTags(CategoryConstants.Tag)
             .WithName(nameof(CreateCategoryEndpoint))
             .WithSummary("Create Category")
             .WithDescription("Create a new category in the catalog system")

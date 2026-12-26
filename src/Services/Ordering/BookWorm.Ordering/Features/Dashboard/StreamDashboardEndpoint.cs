@@ -10,12 +10,12 @@ internal sealed class StreamDashboardEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet(
-                "/dashboard/stream",
+                DashboardConstants.StreamRoute,
                 async (ISender sender, ClaimsPrincipal user, CancellationToken ct) =>
                     await HandleAsync(sender, user, ct)
             )
             .Produces<DashboardDto>(contentType: MediaTypeNames.Text.EventStream)
-            .WithTags("Dashboard")
+            .WithTags(DashboardConstants.Tag)
             .WithName(nameof(StreamDashboardEndpoint))
             .WithSummary("Stream backoffice dashboard")
             .WithDescription(

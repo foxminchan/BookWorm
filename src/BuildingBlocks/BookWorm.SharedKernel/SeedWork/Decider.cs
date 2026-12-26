@@ -65,7 +65,8 @@ public sealed record Decider<TState, TEvent>(
         }
 
         /// <summary>
-        ///     Executes the bound decision function against <paramref name="currentState" /> and folds the resulting events into the next state.
+        ///     Executes the bound decision function against <paramref name="currentState" /> and folds the resulting events into
+        ///     the next state.
         /// </summary>
         /// <param name="command">The command to handle.</param>
         /// <param name="currentState">The current state to handle the command against.</param>

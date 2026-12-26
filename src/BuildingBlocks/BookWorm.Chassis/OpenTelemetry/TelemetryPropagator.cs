@@ -46,7 +46,8 @@ public static class TelemetryPropagator
         /// <param name="carrier">The carrier into which propagation headers are written.</param>
         /// <param name="setter">A delegate that sets header key-value pairs on the carrier.</param>
         /// <returns>
-        ///     The injected <see cref="PropagationContext" />, or <see langword="null" /> if <paramref name="activity" /> is <see langword="null" />.
+        ///     The injected <see cref="PropagationContext" />, or <see langword="null" /> if <paramref name="activity" /> is
+        ///     <see langword="null" />.
         /// </returns>
         public PropagationContext? Propagate<T>(T carrier, Action<T, string, string> setter)
         {

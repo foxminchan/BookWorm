@@ -9,7 +9,7 @@ internal sealed class CreateBookEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost(
-                "/books",
+                BookConstants.Route,
                 async (
                     [FromForm] CreateBookCommand command,
                     ISender sender,
@@ -19,7 +19,7 @@ internal sealed class CreateBookEndpoint
             )
             .Accepts<CreateBookCommand>(MediaTypeNames.Multipart.FormData)
             .ProducesPost<BookId>()
-            .WithTags(nameof(Book))
+            .WithTags(BookConstants.Tag)
             .WithName(nameof(CreateBookEndpoint))
             .WithSummary("Create Book")
             .WithDescription("Create a book")

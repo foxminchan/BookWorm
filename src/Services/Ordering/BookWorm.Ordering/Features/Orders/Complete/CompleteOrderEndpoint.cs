@@ -7,7 +7,7 @@ internal sealed class CompleteOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, Orde
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPatch(
-                "/orders/{orderId}/complete",
+                OrderConstants.CompleteRoute,
                 async (
                     [FromHeader(Name = Http.RequestIdHeader)]
                     [Description("The idempotency key of the order to be completed")]
@@ -21,7 +21,7 @@ internal sealed class CompleteOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, Orde
             .ProducesPatch<OrderDetailDto>()
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithIdempotency()
-            .WithTags(nameof(Order))
+            .WithTags(OrderConstants.Tag)
             .WithName(nameof(CompleteOrderEndpoint))
             .WithSummary("Complete Order")
             .WithDescription("Complete an order")

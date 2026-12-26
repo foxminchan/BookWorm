@@ -1,5 +1,12 @@
 namespace BookWorm.Ordering.Features.Dashboard;
 
+internal static class DashboardConstants
+{
+    public const string Tag = nameof(Dashboard);
+    public const string Route = "/dashboard";
+    public const string StreamRoute = "/dashboard/stream";
+}
+
 internal sealed record DashboardDto(
     long TotalOrders,
     decimal TotalRevenue,

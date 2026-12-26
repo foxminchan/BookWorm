@@ -6,7 +6,7 @@ internal sealed class CreatePublisherEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost(
-                "/publishers",
+                PublisherConstants.Route,
                 async (
                     CreatePublisherCommand command,
                     ISender sender,
@@ -14,7 +14,7 @@ internal sealed class CreatePublisherEndpoint
                 ) => await HandleAsync(command, sender, cancellationToken)
             )
             .ProducesPostWithoutLocation<PublisherId>()
-            .WithTags(nameof(Publisher))
+            .WithTags(PublisherConstants.Tag)
             .WithName(nameof(CreatePublisherEndpoint))
             .WithSummary("Create Publisher")
             .WithDescription("Creates a new publisher")

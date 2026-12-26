@@ -46,6 +46,6 @@ internal sealed class GetWishlistPostProcessor(IBookService bookService)
             );
         }
 
-        return new(Items: enrichedItems);
+        return new(enrichedItems);
     }
 }

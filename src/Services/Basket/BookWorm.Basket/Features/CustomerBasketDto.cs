@@ -1,5 +1,11 @@
 ﻿namespace BookWorm.Basket.Features;
 
+internal static class BasketConstants
+{
+    public const string Tag = nameof(Basket);
+    public const string Route = "";
+}
+
 internal sealed record CustomerBasketDto(CustomerId? Id, IReadOnlyList<BasketItemDto> Items);
 
 internal sealed record BasketItemDto(

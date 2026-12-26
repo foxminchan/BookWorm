@@ -9,7 +9,7 @@ internal sealed class CreateBuyerEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost(
-                "/buyers",
+                BuyerConstants.Route,
                 async (
                     [FromHeader(Name = Http.RequestIdHeader)]
                     [Description("The idempotency key of the buyer to be created")]
@@ -23,7 +23,7 @@ internal sealed class CreateBuyerEndpoint
             .ProducesPost<BuyerId>()
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithIdempotency()
-            .WithTags(nameof(Buyer))
+            .WithTags(BuyerConstants.Tag)
             .WithName(nameof(CreateBuyerEndpoint))
             .WithSummary("Create Buyer")
             .WithDescription("Create a new buyer in the system")

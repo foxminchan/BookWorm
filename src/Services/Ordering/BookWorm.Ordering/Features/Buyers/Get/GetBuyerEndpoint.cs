@@ -5,7 +5,7 @@ internal sealed class GetBuyerEndpoint : IEndpoint<Ok<BuyerDto>, GetBuyerQuery, 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet(
-                "/buyers/me",
+                BuyerConstants.MeRoute,
                 async (
                     [AsParameters] GetBuyerQuery query,
                     ISender sender,
@@ -13,7 +13,7 @@ internal sealed class GetBuyerEndpoint : IEndpoint<Ok<BuyerDto>, GetBuyerQuery, 
                 ) => await HandleAsync(query, sender, cancellationToken)
             )
             .ProducesGet<BuyerDto>(hasNotFound: true)
-            .WithTags(nameof(Buyer))
+            .WithTags(BuyerConstants.Tag)
             .WithName(nameof(GetBuyerEndpoint))
             .WithSummary("Get Buyer")
             .WithDescription("Get the current buyer's information")

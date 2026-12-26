@@ -4,11 +4,13 @@ internal sealed class ListPublishersEndpoint : IEndpoint<Ok<IReadOnlyList<Publis
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("/publishers", async (ISender sender, CancellationToken cancellationToken) =>
-                await HandleAsync(sender, cancellationToken)
+        app.MapGet(
+                PublisherConstants.Route,
+                async (ISender sender, CancellationToken cancellationToken) =>
+                    await HandleAsync(sender, cancellationToken)
             )
             .ProducesGet<IReadOnlyList<PublisherDto>>()
-            .WithTags(nameof(Publisher))
+            .WithTags(PublisherConstants.Tag)
             .WithName(nameof(ListPublishersEndpoint))
             .WithSummary("List Publishers")
             .WithDescription("Lists all publishers")

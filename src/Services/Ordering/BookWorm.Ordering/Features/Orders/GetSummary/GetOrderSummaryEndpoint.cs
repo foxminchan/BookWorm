@@ -8,7 +8,7 @@ internal sealed class GetOrderSummaryEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet(
-                "/orders/{id}/summary",
+                OrderConstants.SummaryRoute,
                 async (
                     [Description("The unique identifier of the order")] OrderId id,
                     [FromQuery]
@@ -23,7 +23,7 @@ internal sealed class GetOrderSummaryEndpoint
             )
             .ProducesGet<OrderSummaryDto>(hasNotFound: true)
             .WithETag()
-            .WithTags(nameof(Order))
+            .WithTags(OrderConstants.Tag)
             .WithName(nameof(GetOrderSummaryEndpoint))
             .WithSummary("Get Order Event-Sourced Summary")
             .WithDescription(

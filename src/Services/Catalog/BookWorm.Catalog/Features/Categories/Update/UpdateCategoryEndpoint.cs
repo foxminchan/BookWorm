@@ -5,7 +5,7 @@ internal sealed class UpdateCategoryEndpoint : IEndpoint<NoContent, UpdateCatego
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPut(
-                "/categories",
+                CategoryConstants.Route,
                 async (
                     UpdateCategoryCommand command,
                     ISender sender,
@@ -13,7 +13,7 @@ internal sealed class UpdateCategoryEndpoint : IEndpoint<NoContent, UpdateCatego
                 ) => await HandleAsync(command, sender, cancellationToken)
             )
             .ProducesPut()
-            .WithTags(nameof(Category))
+            .WithTags(CategoryConstants.Tag)
             .WithName(nameof(UpdateCategoryEndpoint))
             .WithSummary("Update Category")
             .WithDescription("Update a category if it exists")

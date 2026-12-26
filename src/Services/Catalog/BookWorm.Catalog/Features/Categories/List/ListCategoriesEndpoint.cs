@@ -4,11 +4,13 @@ internal sealed class ListCategoriesEndpoint : IEndpoint<Ok<IReadOnlyList<Catego
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("/categories", async (ISender sender, CancellationToken cancellationToken) =>
-                await HandleAsync(sender, cancellationToken)
+        app.MapGet(
+                CategoryConstants.Route,
+                async (ISender sender, CancellationToken cancellationToken) =>
+                    await HandleAsync(sender, cancellationToken)
             )
             .ProducesGet<IReadOnlyList<CategoryDto>>()
-            .WithTags(nameof(Category))
+            .WithTags(CategoryConstants.Tag)
             .WithName(nameof(ListCategoriesEndpoint))
             .WithSummary("List Categories")
             .WithDescription("List all categories")

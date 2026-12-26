@@ -8,7 +8,7 @@ internal sealed class CreateBasketEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost(
-                string.Empty,
+                BasketConstants.Route,
                 async (
                     CreateBasketCommand command,
                     ISender sender,
@@ -17,7 +17,7 @@ internal sealed class CreateBasketEndpoint
                 ) => await HandleAsync(command, sender, linker, cancellationToken)
             )
             .ProducesPost<CustomerId>()
-            .WithTags(nameof(Basket))
+            .WithTags(BasketConstants.Tag)
             .WithName(nameof(CreateBasketEndpoint))
             .WithSummary("Create Basket")
             .WithDescription("Create a new basket for a user")

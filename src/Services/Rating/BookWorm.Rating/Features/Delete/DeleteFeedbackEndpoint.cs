@@ -5,7 +5,7 @@ internal sealed class DeleteFeedbackEndpoint : IEndpoint<NoContent, FeedbackId, 
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapDelete(
-                "/{id}",
+                FeedbackConstants.ItemRoute,
                 async (
                     [Description("The unique identifier of the feedback to be deleted")]
                         FeedbackId id,
@@ -16,7 +16,7 @@ internal sealed class DeleteFeedbackEndpoint : IEndpoint<NoContent, FeedbackId, 
                 ) => await HandleAsync(id, bookId, sender, cancellationToken)
             )
             .ProducesDelete()
-            .WithTags(nameof(Feedback))
+            .WithTags(FeedbackConstants.Tag)
             .WithName(nameof(DeleteFeedbackEndpoint))
             .WithSummary("Delete Feedback")
             .WithDescription("Delete a feedback if it exists")

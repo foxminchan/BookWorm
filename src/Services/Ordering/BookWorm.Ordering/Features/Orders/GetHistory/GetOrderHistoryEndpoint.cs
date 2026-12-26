@@ -6,7 +6,7 @@ internal sealed class GetOrderHistoryEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet(
-                "/orders/{id}/history",
+                OrderConstants.HistoryRoute,
                 async (
                     [Description("The unique identifier of the order")] OrderId id,
                     ISender sender,
@@ -14,7 +14,7 @@ internal sealed class GetOrderHistoryEndpoint
                 ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesGet<IReadOnlyList<OrderEventHistoryDto>>(hasNotFound: true)
-            .WithTags(nameof(Order))
+            .WithTags(OrderConstants.Tag)
             .WithName(nameof(GetOrderHistoryEndpoint))
             .WithSummary("Get Order Event History")
             .WithDescription("Get the chronological event stream history for an order")

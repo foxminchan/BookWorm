@@ -6,11 +6,11 @@ internal sealed class GetDashboardEndpoint : IEndpoint<Ok<DashboardDto>, ISender
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapGet("/dashboard", async (ISender sender, CancellationToken ct) =>
+        app.MapGet(DashboardConstants.Route, async (ISender sender, CancellationToken ct) =>
                 await HandleAsync(sender, ct)
             )
             .ProducesGet<DashboardDto>(true)
-            .WithTags("Dashboard")
+            .WithTags(DashboardConstants.Tag)
             .WithName(nameof(GetDashboardEndpoint))
             .WithSummary("Get backoffice dashboard")
             .WithDescription(

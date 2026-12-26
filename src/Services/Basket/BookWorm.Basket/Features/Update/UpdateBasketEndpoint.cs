@@ -5,7 +5,7 @@ internal sealed class UpdateBasketEndpoint : IEndpoint<NoContent, UpdateBasketCo
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPut(
-                string.Empty,
+                BasketConstants.Route,
                 async (
                     UpdateBasketCommand command,
                     ISender sender,
@@ -13,7 +13,7 @@ internal sealed class UpdateBasketEndpoint : IEndpoint<NoContent, UpdateBasketCo
                 ) => await HandleAsync(command, sender, cancellationToken)
             )
             .ProducesPut()
-            .WithTags(nameof(Basket))
+            .WithTags(BasketConstants.Tag)
             .WithName(nameof(UpdateBasketEndpoint))
             .WithSummary("Update Basket")
             .WithDescription("Update a basket by its unique identifier")

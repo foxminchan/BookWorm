@@ -8,7 +8,7 @@ internal sealed class ListOrdersEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapGet(
-                "/orders",
+                OrderConstants.Route,
                 async (
                     [AsParameters] ListOrdersQuery query,
                     ISender sender,
@@ -17,7 +17,7 @@ internal sealed class ListOrdersEndpoint
             )
             .ProducesGet<PagedResult<OrderDto>>(true)
             .WithPaginationHeaders()
-            .WithTags(nameof(Order))
+            .WithTags(OrderConstants.Tag)
             .WithName(nameof(ListOrdersEndpoint))
             .WithSummary("List Orders")
             .WithDescription("List orders with pagination and filtering")

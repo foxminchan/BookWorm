@@ -18,7 +18,7 @@ public sealed class FeedbackCreatedIntegrationEventHandler(IBookRepository repos
 
         if (book is null)
         {
-            return new BookUpdatedRatingFailedIntegrationEvent(@event.FeedbackId);
+            return new(@event.FeedbackId);
         }
 
         book.AddRating(@event.Rating);

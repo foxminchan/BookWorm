@@ -277,7 +277,10 @@ public sealed class MessagingTests
 
     public sealed class ConventionIntegrationHandler
     {
-        public static Task Handle() => Task.CompletedTask;
+        public static Task Handle()
+        {
+            return Task.CompletedTask;
+        }
 
         public static Task HandleAsync(BasketDeletedCompleteIntegrationEvent @event)
         {

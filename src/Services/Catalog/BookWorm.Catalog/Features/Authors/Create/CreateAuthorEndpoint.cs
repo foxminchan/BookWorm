@@ -5,7 +5,7 @@ internal sealed class CreateAuthorEndpoint : IEndpoint<Ok<AuthorId>, CreateAutho
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
         app.MapPost(
-                "/authors",
+                AuthorConstants.Route,
                 async (
                     CreateAuthorCommand command,
                     ISender sender,
@@ -13,7 +13,7 @@ internal sealed class CreateAuthorEndpoint : IEndpoint<Ok<AuthorId>, CreateAutho
                 ) => await HandleAsync(command, sender, cancellationToken)
             )
             .ProducesPostWithoutLocation<AuthorId>()
-            .WithTags(nameof(Author))
+            .WithTags(AuthorConstants.Tag)
             .WithName(nameof(CreateAuthorEndpoint))
             .WithSummary("Create Author")
             .WithDescription("Create a new author in the catalog system")
