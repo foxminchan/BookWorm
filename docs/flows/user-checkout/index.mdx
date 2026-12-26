@@ -4,8 +4,9 @@ name: User Checkout
 version: 1.0.0
 summary: >-
   An authenticated customer checks out a saved basket through Ordering API.
-  Finance coordinates asynchronous basket cleanup and Notification sends the
-  order email over SMTP with independent outcomes and bounded retries.
+  Finance reserves book stock in Catalog, coordinates asynchronous basket
+  cleanup, and Notification sends the order email over SMTP with independent
+  outcomes, LIFO compensation, and bounded retries.
 owners:
   - commerce-fulfillment-team
 diagrams:
@@ -31,12 +32,18 @@ annotations:
       - catalog-pricing
       - persist-order
       - checkout-confirmation
-  - title: Finance Saga and Parallel Fan-Out
-    description: The Ordering outbox triggers the durable Finance orchestration, which sends PlaceOrderCommand to Basket and Notification.
+  - title: Finance Saga and Stock Reservation
+    description: The Ordering outbox triggers the durable Finance orchestration, which reserves book stock in Catalog before sending PlaceOrderCommand to Basket and Notification.
     color: purple
     steps:
       - checked-out
       - start-finance-saga
+      - reserve-stock
+      - catalog-reserve-stock
+      - stock-reserved
+      - stock-reservation-failed
+      - finance-stock-reserved
+      - finance-stock-failed
       - place-order
       - placement-channel
   - title: Basket Cleanup and Compensation
@@ -184,17 +191,74 @@ steps:
     title: Finance - start tracked orchestration
     summary: >-
       Finance starts a durable orchestration correlated by Order ID, publishes
-      the placement command, and schedules a 30-minute timeout. Finance
+      the stock reservation command, and schedules a 30-minute timeout. Finance
       coordinates messages and does not process card payments or own order
       status.
     service:
       id: order-orchestration
       version: 1.0.0
     next_steps:
-      - id: place-order
-        label: Request basket cleanup and order email
+      - id: reserve-stock
+        label: Reserve book stock before placement
       - id: saga-timeout
         label: Schedule 30-minute orchestration timeout
+  - id: reserve-stock
+    message:
+      id: ReserveStockCommand
+      version: 1.0.0
+    next_step:
+      id: catalog-reserve-stock
+      label: Deliver through finance.reserve-stock
+  - id: catalog-reserve-stock
+    title: Catalog API - reserve ordered book stock
+    summary: >-
+      Catalog API checks stock quantities for each line item using an Order ID
+      idempotency guard. It decrements stock atomically on success (flipping
+      status to OutOfStock at zero) or rejects without partial decrements.
+    service:
+      id: catalog-api
+      version: 1.0.0
+    next_steps:
+      - id: stock-reserved
+        label: Stock reserved
+      - id: stock-reservation-failed
+        label: Insufficient stock or missing book
+  - id: stock-reserved
+    message:
+      id: StockReservedIntegrationEvent
+      version: 1.0.0
+    next_step:
+      id: finance-stock-reserved
+      label: Deliver through catalog.stock-reserved
+  - id: finance-stock-reserved
+    title: Finance - record reservation and fan out placement
+    summary: >-
+      Finance marks stock as reserved, registers ReleaseStockCommand as a LIFO
+      compensation, and publishes PlaceOrderCommand to Basket and Notification.
+    service:
+      id: order-orchestration
+      version: 1.0.0
+    next_step:
+      id: place-order
+      label: Request basket cleanup and order email
+  - id: stock-reservation-failed
+    message:
+      id: StockReservationFailedIntegrationEvent
+      version: 1.0.0
+    next_step:
+      id: finance-stock-failed
+      label: Deliver through catalog.stock-reservation-failed
+  - id: finance-stock-failed
+    title: Finance - finalize failed stock reservation
+    summary: >-
+      Finance marks the orchestration as StockReservationFailed, skips placement
+      and stock release, and tells Ordering to soft-delete the order.
+    service:
+      id: order-orchestration
+      version: 1.0.0
+    next_step:
+      id: report-cleanup-failure
+      label: Notify Ordering to soft-delete order
   - id: place-order
     message:
       id: PlaceOrderCommand
@@ -268,13 +332,24 @@ steps:
   - id: finance-cleanup-failure
     title: Finance - finalize failed cleanup
     summary: >-
-      Finance marks the orchestration as failed, stops coordination, and tells
-      Ordering to soft-delete the order. It does not request a cancellation
-      email.
+      Finance marks the orchestration as BasketDeletionFailed, publishes
+      ReleaseStockCommand if stock was reserved, and tells Ordering to
+      soft-delete the order. It does not request a cancellation email.
     service:
       id: order-orchestration
       version: 1.0.0
-    next_step: report-cleanup-failure
+    next_steps:
+      - id: release-stock
+        label: Release reserved stock
+      - id: report-cleanup-failure
+        label: Notify Ordering to soft-delete order
+  - id: release-stock
+    message:
+      id: ReleaseStockCommand
+      version: 1.0.0
+    next_step:
+      id: catalog-reserve-stock
+      label: Restore stock through finance.release-stock
   - id: report-cleanup-failure
     message:
       id: DeleteBasketFailedCommand
@@ -430,11 +505,17 @@ An authenticated customer starts this flow in the Commerce storefront to convert
 		queues [[event|UserCheckedOutIntegrationEvent]] in the transactional outbox, and returns
 		acceptance immediately.
 	</Step>
-	<Step title="Start asynchronous Finance orchestration">
+	<Step title="Start asynchronous Finance orchestration and reserve stock">
 		[[service|order-orchestration]] consumes [[event|UserCheckedOutIntegrationEvent]] from{" "}
 		[[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]] and starts a tracked
-		orchestration correlated by Order ID. It then publishes [[command|PlaceOrderCommand]] to{" "}
-		[[channel|bookworm.&#123;env&#125;.finance.place-order]] and schedules a 30-minute timeout.
+		orchestration correlated by Order ID. It publishes [[command|ReserveStockCommand]] (with
+		serialized line items from `itemsJson`) to{" "}
+		[[channel|bookworm.&#123;env&#125;.finance.reserve-stock]] and schedules a 30-minute timeout.
+		[[service|catalog-api]] reserves stock atomically or publishes{" "}
+		[[event|StockReservationFailedIntegrationEvent]] without partial decrements. On{" "}
+		[[event|StockReservedIntegrationEvent]], [[service|order-orchestration]] registers{" "}
+		[[command|ReleaseStockCommand]] for LIFO compensation and publishes
+		[[command|PlaceOrderCommand]] to [[channel|bookworm.&#123;env&#125;.finance.place-order]].
 	</Step>
 	<Step title="Fan out independently to Basket and Notification">
 		[[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] in
@@ -445,23 +526,26 @@ An authenticated customer starts this flow in the Commerce storefront to convert
 		[[service|sendgrid-api]] (or Mailpit locally).
 	</Step>
 	<Step title="Enforce bounded timeout retries">
-		While orchestration stays active, each 30-minute timeout reissues [[command|PlaceOrderCommand]]
-		up to two times (three total tries). When retries hit the limit, [[service|order-orchestration]]
-		cancels its own orchestration. If contact details exist, [[service|order-orchestration]]
-		publishes [[command|CancelOrderCommand]] to [[service|notification-api]] and does not cancel the
-		[[entity|order]] in [[service|order-api]].
+		While orchestration stays active, each 30-minute timeout reissues the pending step
+		([[command|ReserveStockCommand]] before reservation, or [[command|PlaceOrderCommand]] before
+		basket deletion) up to two times (three total tries). When retries hit the limit,
+		[[service|order-orchestration]] cancels its own orchestration and runs registered LIFO
+		compensations (including [[command|ReleaseStockCommand]] when stock is reserved). If contact
+		details exist, [[service|order-orchestration]] publishes [[command|CancelOrderCommand]] to
+		[[service|notification-api]] and does not cancel the [[entity|order]] in [[service|order-api]].
 	</Step>
 </Steps>
 
 ## Failure, Retry, and Compensation Behavior
 
-| Failure Point                                               | System Behavior                                                                         | Compensation and Recovery                                                                                                                                                      |
-| :---------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Empty basket, missing/unavailable book, or gRPC timeout** | [[service\|order-api]] stops order creation before it commits (`422`/`404`/`409`/`500`) | The customer stays on checkout. Ordering creates no [[entity\|order]] or outbox event.                                                                                         |
-| **Basket deletion returns false**                           | [[service\|basket-api]] publishes [[event\|BasketDeletedFailedIntegrationEvent]]        | [[service\|order-orchestration]] finalizes as failed and sends [[command\|DeleteBasketFailedCommand]]. [[service\|order-api]] soft-deletes the order and keeps **New** status. |
-| **Basket repository exception**                             | The exception passes to message-broker retries                                          | The broker retries automatically. Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]].                                                  |
-| **SMTP delivery failure**                                   | MailKit resilience and worker retries run with backoff                                  | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Order status does not change.                                                |
-| **Orchestration timeout exhaustion**                        | [[service\|order-orchestration]] reaches its three-try cap                              | [[service\|order-orchestration]] cancels orchestration only. If contact details exist, it requests a cancellation email through [[command\|CancelOrderCommand]].               |
+| Failure Point                                               | System Behavior                                                                         | Compensation and Recovery                                                                                                                                                                                      |
+| :---------------------------------------------------------- | :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Empty basket, missing/unavailable book, or gRPC timeout** | [[service\|order-api]] stops order creation before it commits (`422`/`404`/`409`/`500`) | The customer stays on checkout. Ordering creates no [[entity\|order]] or outbox event.                                                                                                                         |
+| **Insufficient stock or missing book during reservation**   | [[service\|catalog-api]] publishes [[event\|StockReservationFailedIntegrationEvent]]    | [[service\|order-orchestration]] sets status `StockReservationFailed`, skips placement and stock release, and sends [[command\|DeleteBasketFailedCommand]]. [[service\|order-api]] soft-deletes the order.     |
+| **Basket deletion returns false**                           | [[service\|basket-api]] publishes [[event\|BasketDeletedFailedIntegrationEvent]]        | [[service\|order-orchestration]] marks `BasketDeletionFailed`, publishes [[command\|ReleaseStockCommand]] if stock was reserved, and sends [[command\|DeleteBasketFailedCommand]].                             |
+| **Basket repository exception**                             | The exception passes to message-broker retries                                          | The broker retries automatically. Exhausted messages route to [[channel\|bookworm.&#123;env&#125;.basket.dead-letter-queue]].                                                                                  |
+| **SMTP delivery failure**                                   | MailKit resilience and worker retries run with backoff                                  | Exhausted failures route to [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Order status does not change.                                                                                |
+| **Orchestration timeout exhaustion**                        | [[service\|order-orchestration]] reaches its three-try cap                              | [[service\|order-orchestration]] cancels orchestration only, executes LIFO compensations (including [[command\|ReleaseStockCommand]] if reserved), and requests a cancellation email if contact details exist. |
 
 :::warning
 **Confirmation means order acceptance—not basket deletion, payment settlement, or email delivery.**
@@ -475,6 +559,6 @@ An authenticated customer starts this flow in the Commerce storefront to convert
 
 - **Domains and Systems:** [[domain|shopping]], [[domain|ordering]], [[domain|catalog]], [[domain|platform]], [[system|identity-provider]], [[system|sendgrid]]
 - **Services:** [[service|oauth-api]], [[service|basket-api]], [[service|catalog-api]], [[service|order-api]], [[service|order-orchestration]], [[service|notification-api]], [[service|sendgrid-api]]
-- **Messages:** [[command|CreateOrder]], [[query|GetBasketGrpc]], [[query|GetBooksGrpc]], [[event|UserCheckedOutIntegrationEvent]], [[command|PlaceOrderCommand]], [[event|BasketDeletedCompleteIntegrationEvent]], [[command|DeleteBasketCompleteCommand]], [[event|BasketDeletedFailedIntegrationEvent]], [[command|DeleteBasketFailedCommand]], [[command|CancelOrderCommand]]
-- **Channels and Stores:** [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]], [[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], [[container|basket-database]], [[container|order-database]]
+- **Messages:** [[command|CreateOrder]], [[query|GetBasketGrpc]], [[query|GetBooksGrpc]], [[event|UserCheckedOutIntegrationEvent]], [[command|ReserveStockCommand]], [[event|StockReservedIntegrationEvent]], [[event|StockReservationFailedIntegrationEvent]], [[command|ReleaseStockCommand]], [[command|PlaceOrderCommand]], [[event|BasketDeletedCompleteIntegrationEvent]], [[command|DeleteBasketCompleteCommand]], [[event|BasketDeletedFailedIntegrationEvent]], [[command|DeleteBasketFailedCommand]], [[command|CancelOrderCommand]]
+- **Channels and Stores:** [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]], [[channel|bookworm.&#123;env&#125;.finance.reserve-stock]], [[channel|bookworm.&#123;env&#125;.catalog.stock-reserved]], [[channel|bookworm.&#123;env&#125;.catalog.stock-reservation-failed]], [[channel|bookworm.&#123;env&#125;.finance.release-stock]], [[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], [[container|basket-database]], [[container|order-database]], [[container|catalog-database]]
 - **Related Views:** [[diagram|checkout-interaction]], [[flow|order-lifecycle]], [[flow|notification-delivery]]

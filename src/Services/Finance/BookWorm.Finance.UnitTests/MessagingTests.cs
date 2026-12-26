@@ -118,6 +118,18 @@ public sealed class MessagingTests
         KafkaTopicRouter
             .CreateTopicName<PlaceOrderCommand>(env.Object)
             .ShouldBe("bookworm.development.finance.place-order");
+        KafkaTopicRouter
+            .CreateTopicName<ReserveStockCommand>(env.Object)
+            .ShouldBe("bookworm.development.finance.reserve-stock");
+        KafkaTopicRouter
+            .CreateTopicName<ReleaseStockCommand>(env.Object)
+            .ShouldBe("bookworm.development.finance.release-stock");
+        KafkaTopicRouter
+            .CreateTopicName<StockReservedIntegrationEvent>(env.Object)
+            .ShouldBe("bookworm.development.catalog.stock-reserved");
+        KafkaTopicRouter
+            .CreateTopicName<StockReservationFailedIntegrationEvent>(env.Object)
+            .ShouldBe("bookworm.development.catalog.stock-reservation-failed");
     }
 
     [Test]

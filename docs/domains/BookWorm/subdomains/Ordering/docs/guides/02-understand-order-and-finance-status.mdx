@@ -34,19 +34,20 @@ The visual below shows how [[service|order-api]], [[service|order-orchestration]
 
 ### Two independent state models
 
-| Dimension          | [[service\|order-api]] ([[container\|order-database]])           | [[service\|order-orchestration]] (Durable Task Scheduler)            |
-| :----------------- | :--------------------------------------------------------------- | :------------------------------------------------------------------- |
-| **Authority**      | Authoritative commercial order status and purchase snapshot      | Post-checkout workflow coordination and compensation only            |
-| **Status values**  | `New`, `Completed`, `Cancelled` (plus separate soft-delete flag) | `Placed`, `Completed`, `Cancelled`, `BasketDeletionFailed`, `Failed` |
-| **Saved store**    | PostgreSQL with EF Core and Marten event store                   | Azure Durable Task Scheduler (`finance-taskhub`)                     |
-| **How to inspect** | Orders REST endpoints (`GET /api/v1/orders/{id}`)                | Durable Task orchestration custom status                             |
+| Dimension          | [[service\|order-api]] ([[container\|order-database]])           | [[service\|order-orchestration]] (Durable Task Scheduler)                                      |
+| :----------------- | :--------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| **Authority**      | Authoritative commercial order status and purchase snapshot      | Post-checkout workflow coordination and compensation only                                      |
+| **Status values**  | `New`, `Completed`, `Cancelled` (plus separate soft-delete flag) | `Placed`, `Completed`, `Cancelled`, `StockReservationFailed`, `BasketDeletionFailed`, `Failed` |
+| **Saved store**    | PostgreSQL with EF Core and Marten event store                   | Azure Durable Task Scheduler (`finance-taskhub`)                                               |
+| **How to inspect** | Orders REST endpoints (`GET /api/v1/orders/{id}`)                | Durable Task orchestration custom status                                                       |
 
 ### Interpreting cross-service outcomes
 
+- **Stock reservation succeeds or fails:** Before basket cleanup, [[service|order-orchestration]] sends [[command|ReserveStockCommand]] to [[service|catalog-api]]. [[event|StockReservedIntegrationEvent]] advances the saga to [[command|PlaceOrderCommand]] and registers [[command|ReleaseStockCommand]] for LIFO compensation. [[event|StockReservationFailedIntegrationEvent]] marks the orchestration `StockReservationFailed` and sends [[command|DeleteBasketFailedCommand]] to [[service|order-api]] without reserving stock or deleting the basket.
 - **Basket deletion succeeds:** [[service|basket-api]] publishes [[event|BasketDeletedCompleteIntegrationEvent]]. [[service|order-orchestration]] records completion and sends [[command|DeleteBasketCompleteCommand]] to [[service|order-api]]. [[service|order-api]] logs the event and leaves the order status `New`.
-- **Basket deletion fails:** [[service|basket-api]] publishes [[event|BasketDeletedFailedIntegrationEvent]]. [[service|order-orchestration]] marks its orchestration `BasketDeletionFailed` and sends [[command|DeleteBasketFailedCommand]] to [[service|order-api]]. [[service|order-api]] soft-deletes the matching order and does not change `Status` to `Cancelled`.
-- **Finance retry timers expire:** An open orchestration can exhaust its retry window (`30m` timeout, `3` tries). When that happens, [[service|order-orchestration]] marks its own state `Cancelled` and publishes [[command|CancelOrderCommand]] to [[service|notification-api]]. It never cancels the commercial order in [[service|order-api]], so Ordering can still report `New`.
-- **Explicit order completion or cancellation:** When [[service|order-api]] accepts a completion or cancellation request, it publishes [[event|OrderStatusChangedToCompleteIntegrationEvent]] or [[event|OrderStatusChangedToCancelIntegrationEvent]]. [[service|order-orchestration]] updates its state and publishes [[command|CompleteOrderCommand]] or [[command|CancelOrderCommand]].
+- **Basket deletion fails:** [[service|basket-api]] publishes [[event|BasketDeletedFailedIntegrationEvent]]. [[service|order-orchestration]] marks its orchestration `BasketDeletionFailed`, sends [[command|ReleaseStockCommand]] to [[service|catalog-api]] if stock was reserved, and sends [[command|DeleteBasketFailedCommand]] to [[service|order-api]]. [[service|order-api]] soft-deletes the matching order and does not change `Status` to `Cancelled`.
+- **Finance retry timers expire:** An open orchestration can exhaust its retry window (`30m` timeout, `3` tries) while waiting on stock reservation or basket cleanup. When that happens, [[service|order-orchestration]] marks its own state `Cancelled`, runs registered LIFO compensations (including [[command|ReleaseStockCommand]] if stock was reserved), and publishes [[command|CancelOrderCommand]] to [[service|notification-api]]. It never cancels the commercial order in [[service|order-api]], so Ordering can still report `New`.
+- **Explicit order completion or cancellation:** When [[service|order-api]] accepts a completion or cancellation request, it publishes [[event|OrderStatusChangedToCompleteIntegrationEvent]] or [[event|OrderStatusChangedToCancelIntegrationEvent]]. [[service|order-orchestration]] updates its state, releases reserved stock on cancellation if `StockReserved` is true, and publishes [[command|CompleteOrderCommand]] or [[command|CancelOrderCommand]].
 - **Customer email sent or missing:** [[service|notification-api]] is a stateless delivery worker. If [[service|notification-api]] sends or skips an email, that outcome never proves or changes an order's business status.
 
 <AccordionGroup>

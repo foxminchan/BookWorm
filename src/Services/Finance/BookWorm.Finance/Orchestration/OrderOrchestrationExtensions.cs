@@ -6,6 +6,30 @@ internal static class OrderCommandMappings
 {
     extension(OrderSagaState state)
     {
+        internal ReserveStockCommand ToReserveStockCommand(TaskOrchestrationContext context)
+        {
+            return new(
+                state.OrderId,
+                state.BasketId,
+                state.Customer.Email,
+                state.TotalMoney,
+                state.ItemsJson
+            )
+            {
+                Id = context.NewGuid(),
+                CreationDate = context.CurrentUtcDateTime,
+            };
+        }
+
+        internal ReleaseStockCommand ToReleaseStockCommand(TaskOrchestrationContext context)
+        {
+            return new(state.OrderId, state.ItemsJson)
+            {
+                Id = context.NewGuid(),
+                CreationDate = context.CurrentUtcDateTime,
+            };
+        }
+
         internal PlaceOrderCommand ToPlaceOrderCommand(TaskOrchestrationContext context)
         {
             return new(
@@ -108,6 +132,7 @@ internal static class OrderOrchestrationContextExtensions
                 {
                     state.OrderId,
                     Status = state.Status.ToString(),
+                    state.StockReserved,
                     state.BasketDeleted,
                     state.TimeoutRetryCount,
                     state.FailureReason,

@@ -9,6 +9,32 @@ public sealed class OrderActivitiesTests
     private readonly Mock<IMessageBus> _busMock = new();
 
     [Test]
+    public async Task GivenReserveStockCommand_WhenExecutingActivity_ThenShouldPublishToBus()
+    {
+        var command = new ReserveStockCommand(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            "john@example.com",
+            99.99m,
+            "[]"
+        );
+
+        await new PublishReserveStockActivity(_busMock.Object).RunAsync(command);
+
+        _busMock.Verify(b => b.PublishAsync(command, null), Times.Once);
+    }
+
+    [Test]
+    public async Task GivenReleaseStockCommand_WhenExecutingActivity_ThenShouldPublishToBus()
+    {
+        var command = new ReleaseStockCommand(Guid.CreateVersion7(), "[]");
+
+        await new PublishReleaseStockActivity(_busMock.Object).RunAsync(command);
+
+        _busMock.Verify(b => b.PublishAsync(command, null), Times.Once);
+    }
+
+    [Test]
     public async Task GivenPlaceOrderCommand_WhenExecutingActivity_ThenShouldPublishToBus()
     {
         var command = new PlaceOrderCommand(

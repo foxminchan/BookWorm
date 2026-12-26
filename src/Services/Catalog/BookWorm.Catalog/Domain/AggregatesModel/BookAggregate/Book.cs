@@ -4,6 +4,8 @@ namespace BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 
 public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelete
 {
+    public const int DefaultStockQuantity = 100;
+
     private readonly List<BookAuthor> _bookAuthors = [];
 
     public Book(
@@ -25,6 +27,7 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
         Image = image;
         Price = new(price, priceSale);
         Status = Status.InStock;
+        StockQuantity = DefaultStockQuantity;
         CategoryId = categoryId;
         PublisherId = publisherId;
         _bookAuthors = [.. authorIds.Distinct().Select(authorId => new BookAuthor(authorId))];
@@ -38,6 +41,7 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
     public Price Price { get; private set; }
 
     public Status Status { get; private set; }
+    public int StockQuantity { get; private set; }
     public double AverageRating { get; private set; }
     public int TotalReviews { get; private set; }
     public CategoryId? CategoryId { get; private set; }
@@ -159,6 +163,60 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
             TotalReviews--;
         }
 
+        RegisterDomainEvent(new BookChangedEvent(Id));
+        return this;
+    }
+
+    /// <summary>
+    ///     Attempts to reserve the specified quantity from available stock.
+    ///     Updates <see cref="Status" /> to <see cref="Status.OutOfStock" /> when stock reaches zero
+    ///     and registers a <see cref="BookChangedEvent" /> on success.
+    /// </summary>
+    /// <param name="quantity">The number of units to reserve. Must be greater than zero.</param>
+    /// <returns>
+    ///     <see langword="true" /> if sufficient stock was available and reserved; otherwise,
+    ///     <see langword="false" />.
+    /// </returns>
+    /// <exception cref="CatalogDomainException">
+    ///     Thrown when <paramref name="quantity" /> is less than or equal to zero.
+    /// </exception>
+    public bool TryReserveStock(int quantity)
+    {
+        if (quantity <= 0)
+        {
+            throw new CatalogDomainException("Reserve quantity must be greater than zero.");
+        }
+
+        if (StockQuantity < quantity)
+        {
+            return false;
+        }
+
+        StockQuantity -= quantity;
+        Status = StockQuantity == 0 ? Status.OutOfStock : Status.InStock;
+        RegisterDomainEvent(new BookChangedEvent(Id));
+        return true;
+    }
+
+    /// <summary>
+    ///     Releases a previously reserved quantity back into available stock, sets
+    ///     <see cref="Status" /> to <see cref="Status.InStock" />, and registers a
+    ///     <see cref="BookChangedEvent" />.
+    /// </summary>
+    /// <param name="quantity">The number of units to release back into stock. Must be greater than zero.</param>
+    /// <returns>The current <see cref="Book" /> instance for method chaining.</returns>
+    /// <exception cref="CatalogDomainException">
+    ///     Thrown when <paramref name="quantity" /> is less than or equal to zero.
+    /// </exception>
+    public Book ReleaseStock(int quantity)
+    {
+        if (quantity <= 0)
+        {
+            throw new CatalogDomainException("Release quantity must be greater than zero.");
+        }
+
+        StockQuantity += quantity;
+        Status = Status.InStock;
         RegisterDomainEvent(new BookChangedEvent(Id));
         return this;
     }

@@ -42,6 +42,7 @@ badges:
 | `fullName`     | `string \| null`            | No       | Nullable Avro union (`null`)       | Customer full name when available on the buyer record                                |
 | `email`        | `string \| null`            | No       | Nullable Avro union (`null`)       | Customer email address when available. Used to decide whether to send notifications. |
 | `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)                 | Total purchase amount for the accepted order                                         |
+| `itemsJson`    | `string \| null`            | No       | Nullable Avro union (`null`)       | JSON-serialized list of `OrderLineItem` (`bookId`, `quantity`) for stock reservation |
 
 :::note
 The current producer populates `basketId` with the order's `BuyerId`. Downstream consumers must not treat `basketId` as an independently resolved [[service|basket-api]] record.

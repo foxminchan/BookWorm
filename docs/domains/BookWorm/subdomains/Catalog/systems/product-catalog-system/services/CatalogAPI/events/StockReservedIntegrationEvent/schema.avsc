@@ -1,0 +1,44 @@
+{
+	"type": "record",
+	"name": "StockReservedIntegrationEvent",
+	"namespace": "bookworm.contracts",
+	"fields": [
+		{
+			"name": "id",
+			"type": {
+				"type": "string",
+				"logicalType": "uuid"
+			}
+		},
+		{
+			"name": "creationDate",
+			"type": {
+				"type": "long",
+				"logicalType": "timestamp-micros"
+			}
+		},
+		{
+			"name": "orderId",
+			"type": {
+				"type": "string",
+				"logicalType": "uuid"
+			}
+		},
+		{
+			"name": "basketId",
+			"type": {
+				"type": "string",
+				"logicalType": "uuid"
+			}
+		},
+		{
+			"name": "totalMoney",
+			"type": {
+				"type": "bytes",
+				"logicalType": "decimal",
+				"precision": 18,
+				"scale": 2
+			}
+		}
+	]
+}

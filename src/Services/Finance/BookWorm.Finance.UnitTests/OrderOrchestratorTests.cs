@@ -21,10 +21,15 @@ public sealed class OrderOrchestratorTests
         var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
 
         harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.StockReserved,
+            new StockReservedIntegrationEvent(orderId, basketId, 75.25m)
+        );
+        await harness.WaitForActivityCountAsync(2);
+        harness.CompleteExternalEvent(
             OrderOrchestrationExternalEvents.BasketDeletedComplete,
             new BasketDeletedCompleteIntegrationEvent(orderId, basketId, 75.25m)
         );
-        await harness.WaitForActivityCountAsync(2);
+        await harness.WaitForActivityCountAsync(3);
         harness.CompleteExternalEvent(
             OrderOrchestrationExternalEvents.OrderCompleted,
             new OrderStatusChangedToCompleteIntegrationEvent(
@@ -50,9 +55,45 @@ public sealed class OrderOrchestratorTests
         harness
             .CalledActivities.Select(a => a.Name)
             .ShouldBe([
+                nameof(PublishReserveStockActivity),
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishDeleteBasketCompleteActivity),
                 nameof(PublishCompleteOrderActivity),
+            ]);
+    }
+
+    [Test]
+    public async Task GivenStockReservationFailed_WhenEventReceived_ThenShouldPublishDeleteBasketFailedAndFinalize()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var input = CreateInput(orderId, basketId);
+        var harness = new OrchestratorTestHarness(input);
+
+        var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
+
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.StockReservationFailed,
+            new StockReservationFailedIntegrationEvent(
+                orderId,
+                basketId,
+                "oos@example.com",
+                99.99m,
+                "Insufficient stock"
+            )
+        );
+
+        var result = await runTask;
+
+        result.FinalStatus.ShouldBe(OrderStatus.StockReservationFailed);
+        result.FailureReason.ShouldBe("Insufficient stock");
+        result.Email.ShouldBe("oos@example.com");
+
+        harness
+            .CalledActivities.Select(a => a.Name)
+            .ShouldBe([
+                nameof(PublishReserveStockActivity),
+                nameof(PublishDeleteBasketFailedActivity),
             ]);
     }
 
@@ -66,6 +107,11 @@ public sealed class OrderOrchestratorTests
 
         var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
 
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.StockReserved,
+            new StockReservedIntegrationEvent(orderId, basketId, 120.00m)
+        );
+        await harness.WaitForActivityCountAsync(2);
         harness.CompleteExternalEvent(
             OrderOrchestrationExternalEvents.BasketDeletedFailed,
             new BasketDeletedFailedIntegrationEvent(
@@ -85,12 +131,14 @@ public sealed class OrderOrchestratorTests
         harness
             .CalledActivities.Select(a => a.Name)
             .ShouldBe([
+                nameof(PublishReserveStockActivity),
                 nameof(PublishPlaceOrderActivity),
+                nameof(PublishReleaseStockActivity),
                 nameof(PublishDeleteBasketFailedActivity),
             ]);
 
         var failedCmd = harness
-            .CalledActivities[1]
+            .CalledActivities[3]
             .Input.ShouldBeOfType<DeleteBasketFailedCommand>();
         failedCmd.OrderId.ShouldBe(orderId);
         failedCmd.BasketId.ShouldBe(basketId);
@@ -128,7 +176,7 @@ public sealed class OrderOrchestratorTests
 
         harness
             .CalledActivities.Select(a => a.Name)
-            .ShouldBe([nameof(PublishPlaceOrderActivity), nameof(PublishCancelOrderActivity)]);
+            .ShouldBe([nameof(PublishReserveStockActivity), nameof(PublishCancelOrderActivity)]);
     }
 
     [Test]
@@ -155,9 +203,9 @@ public sealed class OrderOrchestratorTests
         harness
             .CalledActivities.Select(a => a.Name)
             .ShouldBe([
-                nameof(PublishPlaceOrderActivity),
-                nameof(PublishPlaceOrderActivity),
-                nameof(PublishPlaceOrderActivity),
+                nameof(PublishReserveStockActivity),
+                nameof(PublishReserveStockActivity),
+                nameof(PublishReserveStockActivity),
                 nameof(PublishCancelOrderActivity),
             ]);
     }
@@ -180,7 +228,9 @@ public sealed class OrderOrchestratorTests
         var result = await runTask;
 
         result.FinalStatus.ShouldBe(OrderStatus.Completed);
-        harness.CalledActivities.Select(a => a.Name).ShouldBe([nameof(PublishPlaceOrderActivity)]);
+        harness
+            .CalledActivities.Select(a => a.Name)
+            .ShouldBe([nameof(PublishReserveStockActivity)]);
     }
 
     [Test]
@@ -195,10 +245,15 @@ public sealed class OrderOrchestratorTests
             var harness = new OrchestratorTestHarness(input);
             var task = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
             harness.CompleteExternalEvent(
+                OrderOrchestrationExternalEvents.StockReserved,
+                new StockReservedIntegrationEvent(orderId, basketId, 99.99m)
+            );
+            await harness.WaitForActivityCountAsync(2);
+            harness.CompleteExternalEvent(
                 OrderOrchestrationExternalEvents.BasketDeletedComplete,
                 new BasketDeletedCompleteIntegrationEvent(orderId, basketId, 99.99m)
             );
-            await harness.WaitForActivityCountAsync(2);
+            await harness.WaitForActivityCountAsync(3);
             harness.CompleteExternalEvent(
                 OrderOrchestrationExternalEvents.OrderCompleted,
                 new OrderStatusChangedToCompleteIntegrationEvent(
@@ -240,6 +295,11 @@ public sealed class OrderOrchestratorTests
         var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
 
         harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.StockReserved,
+            new StockReservedIntegrationEvent(orderId, basketId, 99.99m)
+        );
+        await harness.WaitForActivityCountAsync(2);
+        harness.CompleteExternalEvent(
             OrderOrchestrationExternalEvents.BasketDeletedComplete,
             new BasketDeletedCompleteIntegrationEvent(orderId, basketId, 99.99m)
         );
@@ -251,9 +311,11 @@ public sealed class OrderOrchestratorTests
         harness
             .CalledActivities.Select(a => a.Name)
             .ShouldBe([
+                nameof(PublishReserveStockActivity),
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishDeleteBasketCompleteActivity),
                 nameof(PublishDeleteBasketFailedActivity),
+                nameof(PublishReleaseStockActivity),
                 nameof(PublishCancelOrderActivity),
             ]);
     }
@@ -282,6 +344,11 @@ public sealed class OrderOrchestratorTests
         var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
 
         harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.StockReserved,
+            new StockReservedIntegrationEvent(orderId, basketId, 99.99m)
+        );
+        await harness.WaitForActivityCountAsync(2);
+        harness.CompleteExternalEvent(
             OrderOrchestrationExternalEvents.BasketDeletedComplete,
             new BasketDeletedCompleteIntegrationEvent(orderId, basketId, 99.99m)
         );
@@ -292,9 +359,11 @@ public sealed class OrderOrchestratorTests
         harness
             .CalledActivities.Select(a => a.Name)
             .ShouldBe([
+                nameof(PublishReserveStockActivity),
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishDeleteBasketCompleteActivity),
                 nameof(PublishDeleteBasketFailedActivity),
+                nameof(PublishReleaseStockActivity),
                 nameof(PublishCancelOrderActivity),
             ]);
     }
@@ -310,10 +379,15 @@ public sealed class OrderOrchestratorTests
         var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
 
         harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.StockReserved,
+            new StockReservedIntegrationEvent(orderId, basketId, 99.99m)
+        );
+        await harness.WaitForActivityCountAsync(2);
+        harness.CompleteExternalEvent(
             OrderOrchestrationExternalEvents.BasketDeletedComplete,
             new BasketDeletedCompleteIntegrationEvent(orderId, basketId, 99.99m)
         );
-        await harness.WaitForActivityCountAsync(2);
+        await harness.WaitForActivityCountAsync(3);
 
         for (var i = 0; i < input.MaxAttempts; i++)
         {
@@ -328,9 +402,11 @@ public sealed class OrderOrchestratorTests
         harness
             .CalledActivities.Select(a => a.Name)
             .ShouldBe([
+                nameof(PublishReserveStockActivity),
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishDeleteBasketCompleteActivity),
                 nameof(PublishDeleteBasketFailedActivity),
+                nameof(PublishReleaseStockActivity),
                 nameof(PublishCancelOrderActivity),
             ]);
     }
@@ -344,9 +420,9 @@ public sealed class OrderOrchestratorTests
         var harness = new OrchestratorTestHarness(input);
 
         harness.FailActivity(
-            nameof(PublishPlaceOrderActivity),
+            nameof(PublishReserveStockActivity),
             new TaskFailedException(
-                nameof(PublishPlaceOrderActivity),
+                nameof(PublishReserveStockActivity),
                 1,
                 new InvalidOperationException("Kafka broker unavailable")
             )
@@ -355,7 +431,9 @@ public sealed class OrderOrchestratorTests
         var result = await new OrderOrchestrator().RunAsync(harness.Context.Object, input);
 
         result.FinalStatus.ShouldBe(OrderStatus.Failed);
-        harness.CalledActivities.Select(a => a.Name).ShouldBe([nameof(PublishPlaceOrderActivity)]);
+        harness
+            .CalledActivities.Select(a => a.Name)
+            .ShouldBe([nameof(PublishReserveStockActivity)]);
     }
 
     private static OrderOrchestrationInput CreateInput(
@@ -422,6 +500,12 @@ public sealed class OrderOrchestratorTests
                     }
                 );
 
+            SetupExternalEvent<StockReservedIntegrationEvent>(
+                OrderOrchestrationExternalEvents.StockReserved
+            );
+            SetupExternalEvent<StockReservationFailedIntegrationEvent>(
+                OrderOrchestrationExternalEvents.StockReservationFailed
+            );
             SetupExternalEvent<BasketDeletedCompleteIntegrationEvent>(
                 OrderOrchestrationExternalEvents.BasketDeletedComplete
             );

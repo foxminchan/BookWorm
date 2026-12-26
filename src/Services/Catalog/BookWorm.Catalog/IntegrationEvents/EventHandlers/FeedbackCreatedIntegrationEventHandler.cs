@@ -6,6 +6,7 @@ namespace BookWorm.Catalog.IntegrationEvents.EventHandlers;
 public sealed class FeedbackCreatedIntegrationEventHandler(IBookRepository repository)
 {
     [WolverineHandler]
+    [Deduplicated]
     public async Task<BookUpdatedRatingFailedIntegrationEvent?> Handle(
         FeedbackCreatedIntegrationEvent @event,
         CancellationToken cancellationToken

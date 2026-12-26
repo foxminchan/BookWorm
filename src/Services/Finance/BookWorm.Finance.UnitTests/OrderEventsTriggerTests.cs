@@ -122,6 +122,67 @@ public sealed class OrderEventsTriggerTests
     }
 
     [Test]
+    public async Task GivenStockReservedEvent_WhenTriggered_ThenShouldRaiseExternalEvent()
+    {
+        var orderId = Guid.CreateVersion7();
+        var @event = new StockReservedIntegrationEvent(orderId, Guid.CreateVersion7(), 75.25m);
+
+        await new StockReservedTrigger(_deserializer).RunAsync(
+            await CreateKafkaRecordAsync("bookworm.development.catalog.stock-reserved", @event),
+            _clientMock.Object,
+            CancellationToken.None
+        );
+
+        _clientMock.Verify(
+            c =>
+                c.RaiseEventAsync(
+                    orderId.ToString(),
+                    OrderOrchestrationExternalEvents.StockReserved,
+                    It.Is<StockReservedIntegrationEvent>(e =>
+                        e.OrderId == orderId && e.TotalMoney == 75.25m
+                    ),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenStockReservationFailedEvent_WhenTriggered_ThenShouldRaiseExternalEvent()
+    {
+        var orderId = Guid.CreateVersion7();
+        var @event = new StockReservationFailedIntegrationEvent(
+            orderId,
+            Guid.CreateVersion7(),
+            "user@example.com",
+            75.25m,
+            "Insufficient stock"
+        );
+
+        await new StockReservationFailedTrigger(_deserializer).RunAsync(
+            await CreateKafkaRecordAsync(
+                "bookworm.development.catalog.stock-reservation-failed",
+                @event
+            ),
+            _clientMock.Object,
+            CancellationToken.None
+        );
+
+        _clientMock.Verify(
+            c =>
+                c.RaiseEventAsync(
+                    orderId.ToString(),
+                    OrderOrchestrationExternalEvents.StockReservationFailed,
+                    It.Is<StockReservationFailedIntegrationEvent>(e =>
+                        e.OrderId == orderId && e.Reason == "Insufficient stock"
+                    ),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
     public async Task GivenBasketDeletedCompleteEvent_WhenTriggered_ThenShouldRaiseExternalEvent()
     {
         var orderId = Guid.CreateVersion7();

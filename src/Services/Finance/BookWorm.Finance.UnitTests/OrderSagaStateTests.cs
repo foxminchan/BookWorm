@@ -29,6 +29,7 @@ public sealed class OrderSagaStateTests
         state.Status.ShouldBe(OrderStatus.Placed);
         state.MaxAttempts.ShouldBe(3);
         state.TimeoutRetryCount.ShouldBe(0);
+        state.StockReserved.ShouldBeFalse();
         state.BasketDeleted.ShouldBeFalse();
         state.CanSendNotification.ShouldBeTrue();
     }
@@ -50,6 +51,34 @@ public sealed class OrderSagaStateTests
         Should.Throw<InvalidOperationException>(() =>
             OrderSagaState.Start(validId, validId, new("John", "j@e.com"), -1m, 3, _fixedUtcNow)
         );
+    }
+
+    [Test]
+    public void GivenPlacedState_WhenMarkingStockReserved_ThenShouldUpdateStateAndRejectDuplicate()
+    {
+        var state = CreatePlacedState();
+        var newBasketId = Guid.CreateVersion7();
+
+        state.MarkStockReserved(newBasketId, 55.50m);
+
+        state.StockReserved.ShouldBeTrue();
+        state.BasketId.ShouldBe(newBasketId);
+        state.TotalMoney.ShouldBe(55.50m);
+
+        Should.Throw<InvalidOperationException>(() => state.MarkStockReserved(newBasketId, 55.50m));
+    }
+
+    [Test]
+    public void GivenPlacedState_WhenFailingStockReservation_ThenShouldBecomeTerminalWithReason()
+    {
+        var state = CreatePlacedState();
+
+        state.FailStockReservation(state.BasketId, "failed@example.com", 40m, "Out of stock");
+
+        state.Status.ShouldBe(OrderStatus.StockReservationFailed);
+        state.IsTerminal.ShouldBeTrue();
+        state.FailureReason.ShouldBe("Out of stock");
+        state.Customer.Email.ShouldBe("failed@example.com");
     }
 
     [Test]

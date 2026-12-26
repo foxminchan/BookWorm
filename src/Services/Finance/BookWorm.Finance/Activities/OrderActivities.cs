@@ -3,6 +3,24 @@ using Microsoft.Azure.Functions.Worker;
 
 namespace BookWorm.Finance.Activities;
 
+public sealed class PublishReserveStockActivity(IMessageBus bus)
+{
+    [Function(nameof(PublishReserveStockActivity))]
+    public Task RunAsync([ActivityTrigger] ReserveStockCommand command)
+    {
+        return bus.PublishAsync(command).AsTask();
+    }
+}
+
+public sealed class PublishReleaseStockActivity(IMessageBus bus)
+{
+    [Function(nameof(PublishReleaseStockActivity))]
+    public Task RunAsync([ActivityTrigger] ReleaseStockCommand command)
+    {
+        return bus.PublishAsync(command).AsTask();
+    }
+}
+
 public sealed class PublishPlaceOrderActivity(IMessageBus bus)
 {
     [Function(nameof(PublishPlaceOrderActivity))]

@@ -20,7 +20,8 @@ public sealed class OrderOrchestrator
             new(input.FullName, input.Email),
             input.TotalMoney,
             input.MaxAttempts,
-            context.CurrentUtcDateTime
+            context.CurrentUtcDateTime,
+            input.ItemsJson
         );
 
         var compensations = new OrderSagaCompensations(context);
@@ -35,8 +36,8 @@ public sealed class OrderOrchestrator
         try
         {
             await context.PublishActivityAsync(
-                nameof(PublishPlaceOrderActivity),
-                state.ToPlaceOrderCommand(context)
+                nameof(PublishReserveStockActivity),
+                state.ToReserveStockCommand(context)
             );
 
             if (state.CanSendNotification)
@@ -111,6 +112,27 @@ public sealed class OrderOrchestrator
     {
         var winner = await WaitForNextEventAsync(context, events, state, retryTimeout);
 
+        if (winner == events.StockReserved)
+        {
+            await HandleStockReservedAsync(
+                context,
+                await events.StockReserved,
+                state,
+                compensations
+            );
+            return null;
+        }
+
+        if (winner == events.StockReservationFailed)
+        {
+            return await HandleStockReservationFailedAsync(
+                context,
+                await events.StockReservationFailed,
+                state,
+                logger
+            );
+        }
+
         if (winner == events.BasketDeletedComplete)
         {
             await HandleBasketDeletedCompleteAsync(
@@ -156,6 +178,52 @@ public sealed class OrderOrchestrator
         return null;
     }
 
+    private static async Task HandleStockReservedAsync(
+        TaskOrchestrationContext context,
+        StockReservedIntegrationEvent @event,
+        OrderSagaState state,
+        OrderSagaCompensations compensations
+    )
+    {
+        state.MarkStockReserved(@event.BasketId, @event.TotalMoney);
+        context.SetOrderStatus(state);
+
+        // Register stock release compensation before proceeding to basket deletion
+        compensations.AddCompensation(
+            nameof(PublishReleaseStockActivity),
+            state.ToReleaseStockCommand(context)
+        );
+
+        await context.PublishActivityAsync(
+            nameof(PublishPlaceOrderActivity),
+            state.ToPlaceOrderCommand(context)
+        );
+    }
+
+    private static async Task<OrderOrchestrationResult> HandleStockReservationFailedAsync(
+        TaskOrchestrationContext context,
+        StockReservationFailedIntegrationEvent @event,
+        OrderSagaState state,
+        ILogger logger
+    )
+    {
+        state.FailStockReservation(@event.BasketId, @event.Email, @event.TotalMoney, @event.Reason);
+        context.SetOrderStatus(state);
+
+        logger.LogError(
+            "[OrderOrchestrator] Stock reservation failed for {OrderId}: {Reason}",
+            state.OrderId,
+            state.FailureReason
+        );
+
+        await context.PublishActivityAsync(
+            nameof(PublishDeleteBasketFailedActivity),
+            state.ToDeleteBasketFailedCommand(context)
+        );
+
+        return state.ToOrchestrationResult();
+    }
+
     private static async Task HandleBasketDeletedCompleteAsync(
         TaskOrchestrationContext context,
         BasketDeletedCompleteIntegrationEvent @event,
@@ -189,6 +257,14 @@ public sealed class OrderOrchestrator
         context.SetOrderStatus(state);
 
         logger.LogError("[OrderOrchestrator] Basket deletion failed for {OrderId}", state.OrderId);
+
+        if (state.StockReserved)
+        {
+            await context.PublishActivityAsync(
+                nameof(PublishReleaseStockActivity),
+                state.ToReleaseStockCommand(context)
+            );
+        }
 
         await context.PublishActivityAsync(
             nameof(PublishDeleteBasketFailedActivity),
@@ -239,6 +315,14 @@ public sealed class OrderOrchestrator
             state.OrderId
         );
 
+        if (state.StockReserved)
+        {
+            await context.PublishActivityAsync(
+                nameof(PublishReleaseStockActivity),
+                state.ToReleaseStockCommand(context)
+            );
+        }
+
         if (state.CanSendNotification)
         {
             await context.PublishActivityAsync(
@@ -264,7 +348,10 @@ public sealed class OrderOrchestrator
             return;
         }
 
-        var pendingStep = state.BasketDeleted ? "Order completion" : "Order placement";
+        var pendingStep =
+            !state.StockReserved ? "Stock reservation"
+            : !state.BasketDeleted ? "Order placement"
+            : "Order completion";
 
         logger.LogWarning(
             "[OrderOrchestrator] {Step} timed out for {OrderId}; retry {Attempt}/{MaxAttempts}",
@@ -274,7 +361,14 @@ public sealed class OrderOrchestrator
             state.MaxAttempts
         );
 
-        if (!state.BasketDeleted)
+        if (!state.StockReserved)
+        {
+            await context.PublishActivityAsync(
+                nameof(PublishReserveStockActivity),
+                state.ToReserveStockCommand(context)
+            );
+        }
+        else if (!state.BasketDeleted)
         {
             await context.PublishActivityAsync(
                 nameof(PublishPlaceOrderActivity),
@@ -286,6 +380,12 @@ public sealed class OrderOrchestrator
     private static ExternalEventTasks CreateExternalEventTasks(TaskOrchestrationContext context)
     {
         return new(
+            context.WaitForExternalEvent<StockReservedIntegrationEvent>(
+                OrderOrchestrationExternalEvents.StockReserved
+            ),
+            context.WaitForExternalEvent<StockReservationFailedIntegrationEvent>(
+                OrderOrchestrationExternalEvents.StockReservationFailed
+            ),
             context.WaitForExternalEvent<BasketDeletedCompleteIntegrationEvent>(
                 OrderOrchestrationExternalEvents.BasketDeletedComplete
             ),
@@ -313,7 +413,12 @@ public sealed class OrderOrchestrator
 
         List<Task> pendingTasks = [events.OrderCompleted, events.OrderCancelled, timeoutTask];
 
-        if (!state.BasketDeleted)
+        if (!state.StockReserved)
+        {
+            pendingTasks.Add(events.StockReserved);
+            pendingTasks.Add(events.StockReservationFailed);
+        }
+        else if (!state.BasketDeleted)
         {
             pendingTasks.Add(events.BasketDeletedComplete);
             pendingTasks.Add(events.BasketDeletedFailed);

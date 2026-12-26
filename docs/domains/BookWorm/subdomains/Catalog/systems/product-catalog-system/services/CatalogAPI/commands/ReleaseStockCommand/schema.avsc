@@ -1,0 +1,33 @@
+{
+	"type": "record",
+	"name": "ReleaseStockCommand",
+	"namespace": "bookworm.contracts",
+	"fields": [
+		{
+			"name": "id",
+			"type": {
+				"type": "string",
+				"logicalType": "uuid"
+			}
+		},
+		{
+			"name": "creationDate",
+			"type": {
+				"type": "long",
+				"logicalType": "timestamp-micros"
+			}
+		},
+		{
+			"name": "orderId",
+			"type": {
+				"type": "string",
+				"logicalType": "uuid"
+			}
+		},
+		{
+			"name": "itemsJson",
+			"type": ["null", "string"],
+			"default": null
+		}
+	]
+}

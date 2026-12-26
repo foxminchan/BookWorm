@@ -6,7 +6,7 @@ flowchart LR
     catalog -->|"Read Cache"| redis["Catalog Cache\n(Redis)"]
     catalog -->|"Cover Images"| blob["Catalog Blob\n(Azure Blob Storage)"]
     catalog -->|"Hybrid Search"| qdrant["Catalog Vector\n(Qdrant)"]
-    catalog <-->|"Kafka: Feedback / Failure Events"| kafka["Kafka Broker\n(Wolverine)"]
+    catalog <-->|"Kafka: Feedback / Stock / Failure Events"| kafka["Kafka Broker\n(Wolverine)"]
 
 	classDef focal fill:#fdf2ee,stroke:#bf4520,stroke-width:2px,color:#2d3142
 	classDef service fill:#ffffff,stroke:#2d3142,stroke-width:1.2px,color:#2d3142

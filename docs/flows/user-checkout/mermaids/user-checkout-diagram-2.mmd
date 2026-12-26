@@ -1,6 +1,8 @@
 %%{init: {'theme': 'base', 'themeVariables': {'background': '#f5f5f5', 'primaryColor': '#ffffff', 'primaryTextColor': '#2d3142', 'primaryBorderColor': '#2d3142', 'secondaryColor': '#ececec', 'secondaryBorderColor': '#4f5d75', 'tertiaryColor': '#fdf2ee', 'tertiaryBorderColor': '#bf4520', 'lineColor': '#4f5d75', 'textColor': '#2d3142', 'clusterBkg': '#f8f9fa', 'clusterBorder': '#bfc0c0', 'fontFamily': 'Geist, system-ui, sans-serif'}}}%%
 flowchart LR
 	ordering["Ordering API\n(PostgreSQL Outbox)"] --> |"Kafka: ordering.user-checked-out"| finance["Finance\n(Durable Functions OrderOrchestrator)"]
+	finance --> |"Kafka: finance.reserve-stock / release-stock"| catalog["Catalog API\n(PostgreSQL Stock)"]
+	catalog --> |"Kafka: catalog.stock-reserved / failed"| finance
 	finance --> |"Kafka: finance.place-order"| basket["Basket API\n(Redis Delete)"]
 	finance --> |"Kafka: finance.place-order"| notify["Notification\n(Redis Guard + MailKit SMTP)"]
 	basket --> |"Kafka: basket.delete-complete / failed"| finance
@@ -14,7 +16,7 @@ flowchart LR
 	classDef input fill:#eef1f6,stroke:#5a6580,stroke-width:1.2px,color:#2d3142
 	classDef ext fill:#f5f5f5,stroke:#949eb2,stroke-width:1px,stroke-dasharray:4 3,color:#4f5d75
 	class finance focal
-	class ordering,basket store
+	class ordering,catalog,basket store
 	class notify,smtp ext
 	linkStyle 0 stroke:#bf4520,stroke-width:2px
 	linkStyle 1 stroke:#bf4520,stroke-width:2px

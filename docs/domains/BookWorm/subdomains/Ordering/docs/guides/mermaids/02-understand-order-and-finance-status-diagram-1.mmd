@@ -2,11 +2,14 @@
 flowchart LR
 	ordering["Ordering API\n(.NET 11 + orderingdb)"]
 	finance["Finance\n(Azure Functions + finance-taskhub)"]
+	catalog["Catalog API\n(.NET 11 + catalogdb)"]
 	basket["Basket API\n(.NET 11 + Redis)"]
 	notification["Notification\n(Stateless Kafka + MailKit Worker)"]
 
 	ordering --> |"Kafka: ordering.user-checked-out"| finance
 	ordering --> |"Kafka: ordering.order-status-change-to-*"| finance
+	finance --> |"Kafka: finance.reserve-stock / release-stock"| catalog
+	catalog --> |"Kafka: catalog.stock-reserved / reservation-failed"| finance
 	finance --> |"Kafka: finance.place-order"| basket
 	finance --> |"Kafka: finance.place-order / complete / cancel"| notification
 	basket --> |"Kafka: basket.delete-complete / delete-failed"| finance
@@ -18,7 +21,7 @@ flowchart LR
 	classDef input fill:#eef1f6,stroke:#5a6580,stroke-width:1.2px,color:#2d3142
 	classDef ext fill:#f5f5f5,stroke:#949eb2,stroke-width:1px,stroke-dasharray:4 3,color:#4f5d75
 	class finance focal
-	class ordering,notification service
+	class ordering,catalog,notification service
 	class basket store
 	linkStyle 0 stroke:#bf4520,stroke-width:2px
 	linkStyle 1 stroke:#bf4520,stroke-width:2px

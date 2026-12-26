@@ -57,7 +57,8 @@ public sealed class UserCheckedOutTrigger(
             @event.Email,
             @event.TotalMoney,
             currentSettings.MaxAttempts,
-            currentSettings.MaxRetryTimeout
+            currentSettings.MaxRetryTimeout,
+            @event.ItemsJson
         );
 
         await client.ScheduleNewOrchestrationInstanceAsync(

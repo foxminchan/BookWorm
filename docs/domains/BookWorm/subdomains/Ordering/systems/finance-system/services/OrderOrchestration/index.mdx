@@ -3,8 +3,9 @@ id: order-orchestration
 name: Order Orchestration
 version: 1.0.0
 summary: |
-  Message-driven Finance workflow service that coordinates post-checkout basket
-  cleanup and order notifications using Durable Task Scheduler and Kafka.
+  Message-driven Finance workflow service that coordinates post-checkout stock
+  reservation, basket cleanup, and order notifications using Durable Task
+  Scheduler and Kafka.
 owners:
   - commerce-fulfillment-team
 badges:
@@ -52,6 +53,18 @@ receives:
     from:
       - id: bookworm.{env}.basket.delete-failed
         version: 1.0.0
+  - id: StockReservedIntegrationEvent
+    version: 1.0.0
+    group: Stock Reservation Outcomes
+    from:
+      - id: bookworm.{env}.catalog.stock-reserved
+        version: 1.0.0
+  - id: StockReservationFailedIntegrationEvent
+    version: 1.0.0
+    group: Stock Reservation Outcomes
+    from:
+      - id: bookworm.{env}.catalog.stock-reservation-failed
+        version: 1.0.0
 sends:
   - id: PlaceOrderCommand
     version: 1.0.0
@@ -86,6 +99,18 @@ sends:
     to:
       - id: bookworm.{env}.finance.cancel-order
         version: 1.0.0
+  - id: ReserveStockCommand
+    version: 1.0.0
+    group: Stock Reservation
+    to:
+      - id: bookworm.{env}.finance.reserve-stock
+        version: 1.0.0
+  - id: ReleaseStockCommand
+    version: 1.0.0
+    group: Stock Reservation
+    to:
+      - id: bookworm.{env}.finance.release-stock
+        version: 1.0.0
 styles:
   icon: /icons/compute/function.svg
 readsFrom:
@@ -105,7 +130,7 @@ repository:
 
 ## Service Responsibility & Boundary
 
-Order Orchestration is an internal durable workflow worker in [[domain|ordering]] that coordinates post-checkout basket cleanup retries and order lifecycle email commands over Kafka. It tracks one orchestration instance per Order ID in Azure Durable Task Scheduler. It delegates authoritative Order state to [[service|order-api]], basket deletion to [[service|basket-api]], and email delivery to [[service|notification-api]]. It does not process payments or expose HTTP or gRPC endpoints.
+Order Orchestration is an internal durable workflow worker in [[domain|ordering]] that coordinates post-checkout stock reservation, basket cleanup retries, and order lifecycle email commands over Kafka. It tracks one orchestration instance per Order ID in Azure Durable Task Scheduler. It delegates authoritative Order state to [[service|order-api]], stock reservation and release to [[service|catalog-api]], basket deletion to [[service|basket-api]], and email delivery to [[service|notification-api]]. It does not process payments or expose HTTP or gRPC endpoints.
 
 ## Service Profile
 
@@ -121,7 +146,7 @@ Order Orchestration is an internal durable workflow worker in [[domain|ordering]
 
 ## Contracts & Data Ownership
 
-Order Orchestration owns only per-order coordination saga state (`Placed`, `BasketDeletionFailed`, `Completed`, `Cancelled`, `Failed`).
+Order Orchestration owns only per-order coordination saga state (`Placed`, `StockReservationFailed`, `BasketDeletionFailed`, `Completed`, `Cancelled`, `Failed`).
 
 :::note
 Despite the Finance system name, this service does **not** authorize or settle payments. [[service|order-api]] is the sole authority for Order aggregates and business status. Timeout exhaustion in Order Orchestration marks only the coordination workflow cancelled and does not cancel the Order itself.

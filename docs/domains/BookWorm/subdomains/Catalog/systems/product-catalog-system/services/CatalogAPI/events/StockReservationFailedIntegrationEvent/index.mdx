@@ -1,0 +1,75 @@
+---
+id: StockReservationFailedIntegrationEvent
+name: Stock reservation failed
+version: 1.0.0
+summary: |
+  Indicates that Catalog API could not reserve stock quantities for a placed
+  order.
+owners:
+  - catalog-experience-team
+schemaPath: schema.avsc
+badges:
+  - content: Order Lifecycle
+    backgroundColor: blue
+    textColor: blue
+---
+
+`StockReservationFailedIntegrationEvent` (v1.0.0) signals that [[service|catalog-api]] could not reserve stock for a placed order. [[service|order-orchestration]] consumes this event to start compensating failure handling.
+
+## Overview
+
+| Property                               | Value                                                                        |
+| :------------------------------------- | :--------------------------------------------------------------------------- |
+| **Bounded Context**                    | Catalog                                                                      |
+| **Producer**                           | [[service\|catalog-api]]                                                     |
+| **Consumer(s)**                        | [[service\|order-orchestration]]                                             |
+| **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`) |
+| **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.catalog.stock-reservation-failed]]       |
+| **Dead-Letter Channel**                | None on consumer (Durable Task Hub diagnostics)                              |
+| **Partition Key**                      | `OrderId`                                                                    |
+| **Delivery and Idempotency Guarantee** | Published through the transactional outbox (at-least-once).                  |
+
+## Payload Fields and Envelope
+
+### Event Payload
+
+| Name           | Type                        | Required | Constraints                     | Description                                         |
+| :------------- | :-------------------------- | :------- | :------------------------------ | :-------------------------------------------------- |
+| `id`           | `string` (`uuid`)           | Yes      | UUIDv7                          | Unique identifier for this integration event        |
+| `creationDate` | `long` (`timestamp-micros`) | Yes      | UTC timestamp                   | UTC timestamp when the producer created the event   |
+| `orderId`      | `string` (`uuid`)           | Yes      | Valid UUID, Kafka partition key | Identifier of the order whose reservation failed    |
+| `basketId`     | `string` (`uuid`)           | Yes      | Valid UUID                      | Basket identifier for the order                     |
+| `email`        | `string \| null`            | No       | Nullable Avro union (`null`)    | Customer email used for failure recovery if present |
+| `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)              | Total purchase amount for the order                 |
+| `reason`       | `string \| null`            | No       | Nullable Avro union (`null`)    | Optional description of why reservation failed      |
+
+### Native Kafka Envelope Headers
+
+| Header         | Value or Source                                             | Purpose                             |
+| :------------- | :---------------------------------------------------------- | :---------------------------------- |
+| `message-type` | `BookWorm.Contracts.StockReservationFailedIntegrationEvent` | Explicit message identity           |
+| `traceparent`  | Propagated W3C trace context                                | Distributed tracing across services |
+
+## Delivery Guarantees and Error Handling
+
+| Condition                          | System Behavior                                                                      | Recovery or Compensation                                               |
+| :--------------------------------- | :----------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| Insufficient stock or missing book | [[service\|catalog-api]] publishes this failure event without partial decrements     | [[service\|order-orchestration]] handles failure and notifies services |
+| Transient broker or consumer error | [[service\|order-orchestration]] uses retries from the Azure Functions Kafka trigger | Inspect Durable Task Hub diagnostics.                                  |
+
+## Related Documentation
+
+- [[service|catalog-api]] — Producer service.
+- [[service|order-orchestration]] — Consumer orchestration service.
+- [[channel|bookworm.&#123;env&#125;.catalog.stock-reservation-failed]] — Kafka channel specification.
+- [[command|ReserveStockCommand]] — Upstream command that triggers reservation.
+- [[event|StockReservedIntegrationEvent]] — Companion success event.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.avsc"
+	title="Stock reservation failed schema"
+	maxHeight="500"
+	search="true"
+/>
