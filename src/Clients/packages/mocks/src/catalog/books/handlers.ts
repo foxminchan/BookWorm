@@ -81,6 +81,31 @@ export const booksHandlers = [
     createPreflightResponse(request),
   ),
 
+  http.options(mockUrl(API_ENDPOINTS.catalog.books.similar()), ({ request }) =>
+    createPreflightResponse(request),
+  ),
+
+  http.get<{ id: string }>(
+    mockUrl(API_ENDPOINTS.catalog.books.similar()),
+    ({ params, request }) => {
+      const { id } = params;
+      const url = new URL(request.url);
+      const rawLimit = Number.parseInt(
+        url.searchParams.get("limit") ?? "4",
+        10,
+      );
+      const limit = Number.isNaN(rawLimit) || rawLimit <= 0 ? 4 : rawLimit;
+      const similar = booksStore.books
+        .filter((book) => book.id !== id)
+        .slice(0, limit);
+
+      return HttpResponse.json(similar, {
+        status: 200,
+        headers: createCorsHeaders(request),
+      });
+    },
+  ),
+
   http.get<{ id: string }>(
     mockUrl(API_ENDPOINTS.catalog.books.byId()),
     ({ params, request }) => {

@@ -1,7 +1,14 @@
-import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import booksApiClient from "@workspace/api-client/catalog/books";
+import type { Book } from "@workspace/types/catalog/books";
+
+import {
+  renderWithProviders,
+  screen,
+  waitForElementToBeRemoved,
+} from "@/__tests__/utils/test-utils";
 import { SimilarBooksSection } from "@/features/catalog/product/similar-books-section";
 
 const pushMock = vi.fn();
@@ -9,66 +16,72 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
 }));
 
-const mockUseSimilarBooks = vi.fn();
-vi.mock("@workspace/api-hooks/catalog/books/useSimilarBooks", () => ({
-  default: (...args: unknown[]) => mockUseSimilarBooks(...args),
-}));
-
 describe("SimilarBooksSection", () => {
-  it("renders nothing when query errors", () => {
-    mockUseSimilarBooks.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isError: true,
-    });
+  beforeEach(() => {
+    pushMock.mockReset();
+  });
 
-    const { container } = render(<SimilarBooksSection bookId="book-1" />);
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("renders nothing when query errors", async () => {
+    vi.spyOn(booksApiClient, "similar").mockRejectedValueOnce(
+      new Error("Server error"),
+    );
+
+    const { container } = renderWithProviders(
+      <SimilarBooksSection bookId="book-error" />,
+    );
+
+    await waitForElementToBeRemoved(() =>
+      screen.getByLabelText("Loading similar books"),
+    );
     expect(container.firstChild).toBeNull();
   });
 
-  it("renders nothing when there are no similar books", () => {
-    mockUseSimilarBooks.mockReturnValue({
-      data: [],
-      isLoading: false,
-      isError: false,
-    });
+  it("renders nothing when there are no similar books", async () => {
+    vi.spyOn(booksApiClient, "similar").mockResolvedValueOnce([]);
 
-    const { container } = render(<SimilarBooksSection bookId="book-1" />);
+    const { container } = renderWithProviders(
+      <SimilarBooksSection bookId="book-empty" />,
+    );
+
+    await waitForElementToBeRemoved(() =>
+      screen.getByLabelText("Loading similar books"),
+    );
     expect(container.firstChild).toBeNull();
   });
 
   it("renders loading skeletons while loading", () => {
-    mockUseSimilarBooks.mockReturnValue({
-      data: undefined,
-      isLoading: true,
-      isError: false,
-    });
+    vi.spyOn(booksApiClient, "similar").mockImplementationOnce(
+      () => new Promise(() => {}),
+    );
 
-    render(<SimilarBooksSection bookId="book-1" limit={4} />);
+    renderWithProviders(
+      <SimilarBooksSection bookId="book-loading" limit={4} />,
+    );
     expect(screen.getByLabelText("Loading similar books")).toBeInTheDocument();
   });
 
   it("renders similar book cards and navigates on click", async () => {
     const user = userEvent.setup();
-    mockUseSimilarBooks.mockReturnValue({
-      data: [
-        {
-          id: "book-2",
-          name: "Clean Code",
-          price: 39.99,
-          authors: [{ id: "a1", name: "Robert C. Martin" }],
-          averageRating: 4.8,
-          totalReviews: 120,
-          status: "InStock",
-        },
-      ],
-      isLoading: false,
-      isError: false,
-    });
+    vi.spyOn(booksApiClient, "similar").mockResolvedValueOnce([
+      {
+        id: "book-2",
+        name: "Clean Code",
+        price: 39.99,
+        authors: [{ id: "a1", name: "Robert C. Martin" }],
+        averageRating: 4.8,
+        totalReviews: 120,
+        status: "InStock",
+      } as Book,
+    ]);
 
-    render(<SimilarBooksSection bookId="book-1" />);
+    renderWithProviders(<SimilarBooksSection bookId="book-success" />);
+
+    expect(await screen.findByText("Clean Code")).toBeInTheDocument();
     expect(screen.getByText("You may also like")).toBeInTheDocument();
-    expect(screen.getByText("Clean Code")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Clean Code/i }));
     expect(pushMock).toHaveBeenCalledWith("/shop/book-2");
