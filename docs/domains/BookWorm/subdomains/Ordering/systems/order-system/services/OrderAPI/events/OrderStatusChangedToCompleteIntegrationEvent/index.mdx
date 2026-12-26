@@ -21,7 +21,7 @@ badges:
 | :------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Bounded Context**                    | Ordering                                                                                                                                                                                                                                                       |
 | **Producer**                           | [[service\|order-api]]                                                                                                                                                                                                                                         |
-| **Consumer(s)**                        | [[service\|order-orchestration]]                                                                                                                                                                                                                               |
+| **Consumer(s)**                        | [[service\|order-orchestration]], [[service\|rating-api]]                                                                                                                                                                                                      |
 | **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                                                                                                                                                   |
 | **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]]                                                                                                                                                                                 |
 | **Dead-Letter Channel**                | None on consumer. [[service\|order-orchestration]] uses retries from the Azure Functions Kafka trigger and Durable Task Hub diagnostics. [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] is only for [[service\|order-api]] inbound failures. |
@@ -41,6 +41,7 @@ badges:
 | `fullName`     | `string \| null`            | No       | Nullable Avro union (`null`)       | Customer full name when available on the buyer record                       |
 | `email`        | `string \| null`            | No       | Nullable Avro union (`null`)       | Customer email address when available. Email send does not occur if absent. |
 | `totalMoney`   | `bytes` (`decimal(18,2)`)   | Yes      | Avro decimal(18,2)                 | Total purchase amount for the completed order                               |
+| `itemsJson`    | `string \| null`            | No       | Nullable Avro union (`null`)       | Serialized JSON array of completed order line items (`bookId`, `quantity`)  |
 
 :::note
 The current producer populates `basketId` with the order's `BuyerId`. Downstream consumers must not assume `basketId` came from [[service|basket-api]].

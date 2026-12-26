@@ -12,18 +12,24 @@ public sealed class CreateFeedbackCommandTests
     private readonly CreateFeedbackCommandFaker _faker;
     private readonly CreateFeedbackHandler _handler;
     private readonly Mock<IFeedbackRepository> _repositoryMock;
+    private readonly Mock<IVerifiedPurchaseRepository> _verifiedPurchaseRepositoryMock;
     private readonly UserId _userId;
 
     public CreateFeedbackCommandTests()
     {
         _userId = UserId.From(Guid.CreateVersion7());
         _repositoryMock = new();
+        _verifiedPurchaseRepositoryMock = new();
         _claimsPrincipalMock = new();
         _claimsPrincipalMock
             .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
             .Returns(new Claim(ClaimTypes.NameIdentifier, _userId.ToString()));
 
-        _handler = new(_repositoryMock.Object, _claimsPrincipalMock.Object);
+        _handler = new(
+            _repositoryMock.Object,
+            _verifiedPurchaseRepositoryMock.Object,
+            _claimsPrincipalMock.Object
+        );
         _faker = new();
 
         _repositoryMock
@@ -181,5 +187,57 @@ public sealed class CreateFeedbackCommandTests
             r => r.AddAsync(It.IsAny<Feedback>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
+    }
+
+    [Test]
+    public async Task GivenVerifiedPurchase_WhenHandlingCreateFeedback_ThenShouldMarkFeedbackAsVerified()
+    {
+        // Arrange
+        var command = _faker.Generate();
+        Feedback? capturedFeedback = null;
+
+        _verifiedPurchaseRepositoryMock
+            .Setup(r =>
+                r.ExistsAsync(BookId.From(command.BookId), _userId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(true);
+
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<Feedback>(), It.IsAny<CancellationToken>()))
+            .Callback<Feedback, CancellationToken>((f, _) => capturedFeedback = f)
+            .ReturnsAsync(CreateFeedbackFromCommand(command));
+
+        // Act
+        await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        capturedFeedback.ShouldNotBeNull();
+        capturedFeedback.IsVerifiedPurchase.ShouldBeTrue();
+    }
+
+    [Test]
+    public async Task GivenNoVerifiedPurchase_WhenHandlingCreateFeedback_ThenShouldMarkFeedbackAsUnverified()
+    {
+        // Arrange
+        var command = _faker.Generate();
+        Feedback? capturedFeedback = null;
+
+        _verifiedPurchaseRepositoryMock
+            .Setup(r =>
+                r.ExistsAsync(BookId.From(command.BookId), _userId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(false);
+
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<Feedback>(), It.IsAny<CancellationToken>()))
+            .Callback<Feedback, CancellationToken>((f, _) => capturedFeedback = f)
+            .ReturnsAsync(CreateFeedbackFromCommand(command));
+
+        // Act
+        await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        capturedFeedback.ShouldNotBeNull();
+        capturedFeedback.IsVerifiedPurchase.ShouldBeFalse();
     }
 }

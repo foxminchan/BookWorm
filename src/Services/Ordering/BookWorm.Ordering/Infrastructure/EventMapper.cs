@@ -38,7 +38,13 @@ internal sealed class EventMapper(ClaimsPrincipal claimsPrincipal) : IEventMappe
                 (Guid)completedEvent.Order.BuyerId,
                 fullName,
                 email,
-                completedEvent.Order.TotalPrice
+                completedEvent.Order.TotalPrice,
+                OrderLineItemSerializer.Serialize(
+                    completedEvent.Order.OrderItems.Select(item => new OrderLineItem(
+                        item.BookId,
+                        item.Quantity
+                    ))
+                )
             ),
             _ => throw new ArgumentOutOfRangeException(nameof(@event), @event, null),
         };

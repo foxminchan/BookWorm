@@ -6,5 +6,6 @@ public sealed record FeedbackSummary(
     string? LastName,
     string? Comment,
     int Rating,
-    Guid BookId
+    Guid BookId,
+    bool IsVerifiedPurchase = false
 );

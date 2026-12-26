@@ -9,7 +9,7 @@ The storefront book detail page queries **Rating API** for paginated reviews of 
 ### Payload details
 
 - Query parameters: `bookId` (required book UUID), `pageIndex`, `pageSize`, `orderBy`, and `isDescending`.
-- Response array items: `id`, `firstName`, `lastName`, `comment`, `rating` (`0`–`5`), and `bookId`.
+- Response array items: `id`, `firstName`, `lastName`, `comment`, `rating` (`0`–`5`), `bookId`, and `isVerifiedPurchase` (optional, defaults to `false`).
 
 ### Example response
 
@@ -21,7 +21,8 @@ The storefront book detail page queries **Rating API** for paginated reviews of 
 		"lastName": "Nguyen",
 		"comment": "A landmark of anthropological science fiction with unforgettable world-building.",
 		"rating": 5,
-		"bookId": "01960a1b-2c3d-7e4f-8a9b-0c1d2e3f4a10"
+		"bookId": "01960a1b-2c3d-7e4f-8a9b-0c1d2e3f4a10",
+		"isVerifiedPurchase": true
 	}
 ]
 ```

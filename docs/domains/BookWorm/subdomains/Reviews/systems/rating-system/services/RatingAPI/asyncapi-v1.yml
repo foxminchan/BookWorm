@@ -41,6 +41,17 @@ channels:
       env:
         IsReference: true
         $ref: "#/components/parameters/env"
+  orderStatusChangedToComplete:
+    address: "bookworm.{env}.ordering.order-status-change-to-complete"
+    messages:
+      orderStatusChangedToComplete:
+        IsReference: true
+        $ref: "#/components/messages/OrderStatusChangedToCompleteIntegrationEvent"
+    description: Kafka topic for OrderStatusChangedToCompleteIntegrationEvent.
+    parameters:
+      env:
+        IsReference: true
+        $ref: "#/components/parameters/env"
 operations:
   sendFeedbackCreated:
     action: send
@@ -63,6 +74,13 @@ operations:
     summary: Consume BookUpdatedRatingFailedIntegrationEvent
     messages:
       - $ref: "#/channels/bookUpdatedRatingFailed/messages/bookUpdatedRatingFailed"
+  receiveOrderStatusChangedToComplete:
+    action: receive
+    channel:
+      $ref: "#/channels/orderStatusChangedToComplete"
+    summary: Consume OrderStatusChangedToCompleteIntegrationEvent
+    messages:
+      - $ref: "#/channels/orderStatusChangedToComplete/messages/orderStatusChangedToComplete"
 components:
   messages:
     FeedbackCreatedIntegrationEvent:
@@ -161,6 +179,60 @@ components:
       summary: >-
         Wolverine message identity:
         BookWorm.Contracts.BookUpdatedRatingFailedIntegrationEvent.
+      bindings:
+        kafka:
+          bindingVersion: 0.5.0
+    OrderStatusChangedToCompleteIntegrationEvent:
+      payload:
+        schemaFormat: application/vnd.apache.avro+json;version=1.9.0
+        schema:
+          type: record
+          name: OrderStatusChangedToCompleteIntegrationEvent
+          namespace: bookworm.contracts
+          fields:
+            - name: id
+              type:
+                type: string
+                logicalType: uuid
+            - name: creationDate
+              type:
+                type: long
+                logicalType: timestamp-micros
+            - name: orderId
+              type:
+                type: string
+                logicalType: uuid
+            - name: basketId
+              type:
+                type: string
+                logicalType: uuid
+            - name: fullName
+              type:
+                - "null"
+                - string
+              default: null
+            - name: email
+              type:
+                - "null"
+                - string
+              default: null
+            - name: totalMoney
+              type:
+                type: bytes
+                logicalType: decimal
+                precision: 18
+                scale: 2
+            - name: itemsJson
+              type:
+                - "null"
+                - string
+              default: null
+      contentType: application/avro
+      name: OrderStatusChangedToCompleteIntegrationEvent
+      title: OrderStatusChangedToCompleteIntegrationEvent
+      summary: >-
+        Wolverine message identity:
+        BookWorm.Contracts.OrderStatusChangedToCompleteIntegrationEvent.
       bindings:
         kafka:
           bindingVersion: 0.5.0

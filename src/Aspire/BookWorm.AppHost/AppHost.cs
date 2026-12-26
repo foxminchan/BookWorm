@@ -60,6 +60,7 @@ var cosmos = builder
 
 var ratingDb = cosmos.AddCosmosDatabase(Components.Database.Rating);
 var feedbacks = ratingDb.AddContainer(Components.Container.Feedbacks, "/bookId");
+var verifiedPurchases = ratingDb.AddContainer(Components.Container.VerifiedPurchases, "/bookId");
 
 // Add AI and Foundry components
 var foundry = builder.AddFoundry(Components.Foundry.Resource).InGroup(ResourceGroups.AI);
@@ -186,6 +187,8 @@ var ratingApi = builder
     .WithReference(project)
     .WithReference(feedbacks)
     .WaitFor(feedbacks)
+    .WithReference(verifiedPurchases)
+    .WaitFor(verifiedPurchases)
     .WithReference(redis)
     .WaitFor(redis)
     .WithReference(mcp)

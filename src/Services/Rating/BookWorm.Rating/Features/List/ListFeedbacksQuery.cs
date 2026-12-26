@@ -64,7 +64,8 @@ internal sealed class ListFeedbacksHandler(IFeedbackRepository repository, IFusi
                             f.LastName,
                             f.Comment,
                             f.Rating,
-                            f.BookId
+                            f.BookId,
+                            f.IsVerifiedPurchase
                         )),
                     ],
                     totalItems

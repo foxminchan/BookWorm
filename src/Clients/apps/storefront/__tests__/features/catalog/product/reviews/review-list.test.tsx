@@ -302,4 +302,22 @@ describe("ReviewList", () => {
     const comment = screen.getByText("Excellent book! Highly recommended.");
     expect(comment).toHaveClass("text-muted-foreground");
   });
+
+  it("should display verified purchase badge when isVerifiedPurchase is true", () => {
+    const reviews = [
+      { ...mockReviews[0]!, isVerifiedPurchase: true },
+      { ...mockReviews[1]!, isVerifiedPurchase: false },
+    ];
+
+    renderWithProviders(
+      <ReviewList
+        reviews={reviews}
+        currentPage={1}
+        totalPages={1}
+        onPageChange={mockOnPageChange}
+      />,
+    );
+
+    expect(screen.getAllByText("Verified purchase")).toHaveLength(1);
+  });
 });

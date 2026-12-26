@@ -1,9 +1,10 @@
 "use client";
 
-import { Star, User } from "lucide-react";
+import { BadgeCheck, Star, User } from "lucide-react";
 
 import { Pagination } from "@workspace/storefront-shell/components/pagination";
 import type { Feedback } from "@workspace/types/rating";
+import { Badge } from "@workspace/ui/components/badge";
 import { Separator } from "@workspace/ui/components/separator";
 import { cn } from "@workspace/ui/lib/utils";
 
@@ -30,9 +31,17 @@ export default function ReviewList({
                 <User className="size-5 text-muted-foreground" />
               </div>
               <div>
-                <p className="font-medium">
-                  {feedback.firstName ?? ""} {feedback.lastName ?? ""}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium">
+                    {feedback.firstName ?? ""} {feedback.lastName ?? ""}
+                  </p>
+                  {feedback.isVerifiedPurchase && (
+                    <Badge variant="secondary" className="gap-1 text-xs">
+                      <BadgeCheck className="size-3" aria-hidden="true" />
+                      Verified purchase
+                    </Badge>
+                  )}
+                </div>
                 <div className="flex gap-0.5">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Star

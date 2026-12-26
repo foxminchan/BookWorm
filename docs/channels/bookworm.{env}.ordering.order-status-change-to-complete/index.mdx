@@ -35,7 +35,7 @@ protocols:
 
 ## Purpose and Scope
 
-This topic transports order completion events published by [[service|order-api]] when an order transitions from `New` to `Completed`. [[service|order-orchestration]] consumes these events to advance the order saga and send a completion email command to [[channel|bookworm.&#123;env&#125;.finance.complete-order]]. This event notifies of order status only and does not guarantee email delivery.
+This topic transports order completion events published by [[service|order-api]] when an order transitions from `New` to `Completed`. [[service|order-orchestration]] consumes these events to advance the order saga and send a completion email command to [[channel|bookworm.&#123;env&#125;.finance.complete-order]]. [[service|rating-api]] consumes these events to record verified purchases. This event notifies of order status only and does not guarantee email delivery.
 
 :::note
 In current payloads, the `basketId` field carries the buyer identifier instead of an independent Basket service record identifier.
@@ -43,22 +43,22 @@ In current payloads, the `basketId` field carries the buyer identifier instead o
 
 ## Channel Specification
 
-| Property                                 | Value                                                                          |
-| :--------------------------------------- | :----------------------------------------------------------------------------- |
-| **Bounded Context and Owner**            | [[domain\|ordering]] and [[team\|commerce-fulfillment-team]]                   |
-| **Channel Type**                         | Topic                                                                          |
-| **Address Pattern**                      | `bookworm.{env}.ordering.order-status-change-to-complete`                      |
-| **Parameters**                           | `env` (`development`, `staging`, `production`, default: `development`)         |
-| **Protocol and Envelope Format**         | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`) |
-| **Partition Key and Ordering Guarantee** | Keyed by `orderId`. Keeps per-order event order within a partition             |
-| **Delivery Semantics**                   | At-least-once                                                                  |
-| **Dead-Letter Channel**                  | None (direct worker consumption by [[service\|order-orchestration]])           |
+| Property                                 | Value                                                                                                                                |
+| :--------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context and Owner**            | [[domain\|ordering]] and [[team\|commerce-fulfillment-team]]                                                                         |
+| **Channel Type**                         | Topic                                                                                                                                |
+| **Address Pattern**                      | `bookworm.{env}.ordering.order-status-change-to-complete`                                                                            |
+| **Parameters**                           | `env` (`development`, `staging`, `production`, default: `development`)                                                               |
+| **Protocol and Envelope Format**         | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                       |
+| **Partition Key and Ordering Guarantee** | Keyed by `orderId`. Keeps per-order event order within a partition                                                                   |
+| **Delivery Semantics**                   | At-least-once                                                                                                                        |
+| **Dead-Letter Channel**                  | None on [[service\|order-orchestration]]. [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] for [[service\|rating-api]] |
 
 ## Messages and Participants
 
-| Message                                                 | Type  | Producer               | Consumers                        | Consumer Group               |
-| :------------------------------------------------------ | :---- | :--------------------- | :------------------------------- | :--------------------------- |
-| [[event\|OrderStatusChangedToCompleteIntegrationEvent]] | Event | [[service\|order-api]] | [[service\|order-orchestration]] | Finance orchestration worker |
+| Message                                                 | Type  | Producer               | Consumers                                                 | Consumer Group                                        |
+| :------------------------------------------------------ | :---- | :--------------------- | :-------------------------------------------------------- | :---------------------------------------------------- |
+| [[event\|OrderStatusChangedToCompleteIntegrationEvent]] | Event | [[service\|order-api]] | [[service\|order-orchestration]], [[service\|rating-api]] | Finance orchestration worker, Rating service consumer |
 
 ## Ordering, Retries, and Failure Handling
 
@@ -80,5 +80,6 @@ In current payloads, the `basketId` field carries the buyer identifier instead o
 - [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]] — Paired cancellation event topic
 - [[service|order-api]] — Order status event producer
 - [[service|order-orchestration]] — Finance saga consumer
+- [[service|rating-api]] — Verified-purchase consumer
 - [[flow|order-lifecycle]] — End-to-end order lifecycle flow
 - [[doc|arc42/08-crosscutting-concepts/002-contracts-and-messaging]] — Messaging standards and idempotency rules
