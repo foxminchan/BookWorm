@@ -89,6 +89,22 @@ internal sealed class BookFilterSpec : Specification<Book>
             .ApplyPaging(pageIndex, pageSize);
     }
 
+    public BookFilterSpec(Guid[]? ids, bool includeDetails)
+        : this(null, null, null, null, null, ids)
+    {
+        if (!includeDetails)
+        {
+            return;
+        }
+
+        Query
+            .Include(x => x.Category)
+            .Include(x => x.Publisher)
+            .Include(x => x.BookAuthors)
+                .ThenInclude(x => x.Author)
+            .AsSplitQuery();
+    }
+
     public BookFilterSpec(Guid[]? ids)
         : this(null, null, null, null, null, ids) { }
 }

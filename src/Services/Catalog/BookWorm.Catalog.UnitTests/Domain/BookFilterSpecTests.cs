@@ -145,6 +145,36 @@ public sealed class BookFilterSpecTests
     }
 
     [Test]
+    public void GivenIdsAndIncludeDetailsFalse_WhenCreatingSpec_ThenShouldNotAddIncludes()
+    {
+        // Arrange
+        var ids = new[] { Guid.CreateVersion7() };
+
+        // Act
+        var spec = new BookFilterSpec(ids, false);
+
+        // Assert
+        spec.WhereExpressions.ShouldNotBeEmpty();
+        spec.IncludeExpressions.ShouldBeEmpty();
+        spec.AsSplitQuery.ShouldBeFalse();
+    }
+
+    [Test]
+    public void GivenIdsAndIncludeDetailsTrue_WhenCreatingSpec_ThenShouldAddDetailIncludes()
+    {
+        // Arrange
+        var ids = new[] { Guid.CreateVersion7() };
+
+        // Act
+        var spec = new BookFilterSpec(ids, true);
+
+        // Assert
+        spec.WhereExpressions.ShouldNotBeEmpty();
+        spec.IncludeExpressions.ShouldNotBeEmpty();
+        spec.AsSplitQuery.ShouldBeTrue();
+    }
+
+    [Test]
     public void GivenPagination_WhenCreatingPagedSpec_ThenShouldApplyPaging()
     {
         // Arrange

@@ -16,6 +16,8 @@ export const catalogKeys = {
       [...catalogBase, "books", "list", query] as const,
     details: () => [...catalogBase, "books", "detail"] as const,
     detail: (id: string) => [...catalogBase, "books", "detail", id] as const,
+    similar: (id: string, limit = 4) =>
+      [...catalogBase, "books", "similar", id, limit] as const,
   },
 
   authors: {

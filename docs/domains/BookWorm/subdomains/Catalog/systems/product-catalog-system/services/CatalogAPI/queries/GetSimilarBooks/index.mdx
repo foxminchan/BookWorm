@@ -1,0 +1,75 @@
+---
+id: GetSimilarBooks
+name: Get similar books
+version: 1.0.0
+badges:
+  - content: Catalog Management
+    backgroundColor: green
+    textColor: green
+summary: Returns books semantically similar to the specified book.
+owners:
+  - catalog-experience-team
+schemaPath: schema.json
+operation:
+  method: GET
+  path: /api/v1/books/{id}/similar
+  statusCodes:
+    - "200"
+    - "404"
+sidebar:
+  badge: "GET"
+---
+
+`GetSimilarBooks` queries [[service|catalog-api]] (`GET /catalog/api/v1/books/{id}/similar`) to return semantically similar books. It searches the hybrid vector index in [[container|catalog-vector]] and hydrates results from [[container|catalog-database]] in similarity rank order.
+
+## Overview
+
+| Property                             | Value                                                                                                                                                                            |
+| :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | Catalog                                                                                                                                                                          |
+| **Owner Service**                    | [[service\|catalog-api]]                                                                                                                                                         |
+| **Protocol and Format**              | HTTP `GET`, `application/json` response                                                                                                                                          |
+| **Gateway Endpoint**                 | `GET /catalog/api/v1/books/{id}/similar` (service path `/api/v1/books/{id}/similar`)                                                                                             |
+| **Authentication and Authorization** | None required (public read endpoint)                                                                                                                                             |
+| **Idempotency and Concurrency**      | Read-only and idempotent                                                                                                                                                         |
+| **Rate Limit and Cache**             | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`). Cached for 5 minutes in L1 cache and Redis L2 |
+| **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                                                                       |
+
+## Request and Response Contract
+
+### Path and Query Parameters
+
+| Name    | In    | Type              | Required | Constraints             | Description                               |
+| :------ | :---- | :---------------- | :------- | :---------------------- | :---------------------------------------- |
+| `id`    | path  | `string` (`uuid`) | Yes      | Valid UUID              | Unique identifier of the source book      |
+| `limit` | query | `integer`         | No       | `1`–`20` (default: `4`) | Maximum number of similar books to return |
+
+### Success Response (`200 OK`)
+
+Returns an array of `BookDto` objects ordered by similarity score. The response excludes the source book. Returns `[]` when [[container|catalog-vector]] contains no other similar books.
+
+## Behavior and Side Effects
+
+- **Source book validation:** Loads the source book from the shared `BookDetail` cache key or [[container|catalog-database]]. Returns `404 Not Found` if the book does not exist.
+- **Vector candidate lookup and authoritative hydration:** Queries [[container|catalog-vector]] with the source book's title, category, authors, and description. Excludes the source book. Hydrates live records from [[container|catalog-database]] and keeps the vector rank order.
+- **Read-through cache:** Caches results for 5 minutes under `BookTag` and `BookSearchTag`. Book mutations automatically invalidate stale similarity results.
+- **No state mutation:** This endpoint is a read-only query. It performs no database writes and publishes no integration events.
+
+## Error Responses
+
+| Status or Code          | Condition                                                 | Client Recovery Action                              |
+| :---------------------- | :-------------------------------------------------------- | :-------------------------------------------------- |
+| `400 Bad Request`       | `limit` is outside `1`–`20`                               | Clamp `limit` to `1`–`20` and retry.                |
+| `404 Not Found`         | No active book exists for the supplied UUID               | Render a not-found state or hide recommendations.   |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included) | Wait for the `Retry-After` duration before a retry. |
+
+## Related Documentation
+
+- [[service|catalog-api]] — Service overview, persistence, and endpoints.
+- [[query|GetBook]] — Retrieve full details for a single book.
+- [[query|ListBooks]] — Search, filter, and paginate books.
+- [[adr|adr-002-hybrid-vector-search-qdrant]] — Hybrid vector and keyword search decision.
+
+<NodeGraph />
+
+<SchemaViewer file="schema.json" title="Get similar books schema" maxHeight="500" search="true" />

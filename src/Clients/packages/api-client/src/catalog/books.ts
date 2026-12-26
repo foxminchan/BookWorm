@@ -39,6 +39,21 @@ class BooksApiClient {
     return response.data;
   }
 
+  public async similar(
+    id: string,
+    limit = 4,
+    signal?: AbortSignal,
+  ): Promise<Book[]> {
+    const response = await this.client.get<Book[]>(
+      API_ENDPOINTS.catalog.books.similar(id),
+      {
+        searchParams: { limit },
+        ...(signal ? { signal } : undefined),
+      },
+    );
+    return response.data;
+  }
+
   public async getConditional(
     id: string,
     options?: { ifNoneMatch?: string; signal?: AbortSignal },

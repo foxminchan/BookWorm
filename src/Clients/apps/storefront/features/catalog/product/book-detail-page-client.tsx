@@ -13,6 +13,7 @@ import { Separator } from "@workspace/ui/components/separator";
 import { ProductLoadingSkeleton } from "@/components/loading-skeleton";
 import ProductSection from "@/features/catalog/product/product-section";
 import ReviewsContainer from "@/features/catalog/product/reviews/reviews-container";
+import { SimilarBooksSection } from "@/features/catalog/product/similar-books-section";
 import { generateBreadcrumbJsonLd, generateProductJsonLd } from "@/lib/seo";
 
 import { useBookBasket } from "./hooks/use-book-basket";
@@ -90,6 +91,10 @@ export default function BookDetailPageClient({
           isTogglingWishlist={wishlist.isTogglingWishlist}
           onToggleWishlist={wishlist.handleToggleWishlist}
         />
+
+        <Separator className="my-16" aria-hidden="true" />
+
+        <SimilarBooksSection bookId={id} />
 
         <Separator className="my-16" aria-hidden="true" />
 
