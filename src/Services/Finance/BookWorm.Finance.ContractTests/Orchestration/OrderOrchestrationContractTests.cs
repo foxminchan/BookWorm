@@ -15,6 +15,8 @@ public sealed class OrderOrchestrationContractTests
     private const string TestFullName = "John Doe";
     private const string TestEmail = "john.doe@example.com";
     private const decimal TestTotalMoney = 99.99m;
+    private const string TestItemsJson =
+        """[{"bookId":"0194e8a0-0000-7000-8000-000000000013","quantity":1}]""";
     private static readonly Guid _messageId = Guid.Parse("0194e8a0-0000-7000-8000-000000000010");
     private static readonly Guid _orderId = Guid.Parse("0194e8a0-0000-7000-8000-000000000011");
     private static readonly Guid _basketId = Guid.Parse("0194e8a0-0000-7000-8000-000000000012");
@@ -58,7 +60,8 @@ public sealed class OrderOrchestrationContractTests
             _basketId,
             TestFullName,
             TestEmail,
-            TestTotalMoney
+            TestTotalMoney,
+            TestItemsJson
         )
         {
             Id = _messageId,
@@ -97,7 +100,8 @@ public sealed class OrderOrchestrationContractTests
             _basketId,
             null,
             null,
-            TestTotalMoney
+            TestTotalMoney,
+            TestItemsJson
         )
         {
             Id = _messageId,

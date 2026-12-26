@@ -337,6 +337,7 @@
           "email": "john.doe@example.com",
           "fullName": "John Doe",
           "id": "0194e8a0-0000-7000-8000-000000000010",
+          "itemsJson": "[{\"bookId\":\"0194e8a0-0000-7000-8000-000000000013\",\"quantity\":1}]",
           "orderId": "0194e8a0-0000-7000-8000-000000000011",
           "totalMoney": 99.99
         },
@@ -389,6 +390,14 @@
               }
             ]
           },
+          "$.itemsJson": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
           "$.orderId": {
             "combine": "AND",
             "matchers": [
@@ -424,6 +433,7 @@
           "email": null,
           "fullName": null,
           "id": "0194e8a0-0000-7000-8000-000000000010",
+          "itemsJson": "[{\"bookId\":\"0194e8a0-0000-7000-8000-000000000013\",\"quantity\":1}]",
           "orderId": "0194e8a0-0000-7000-8000-000000000011",
           "totalMoney": 99.99
         },
@@ -457,6 +467,14 @@
               {
                 "match": "regex",
                 "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.itemsJson": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
               }
             ]
           },
