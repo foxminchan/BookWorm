@@ -10,6 +10,8 @@ using Microsoft.Extensions.Logging;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
+using Wolverine;
+using Wolverine.ServiceDefaults;
 
 namespace BookWorm.ServiceDefaults;
 
@@ -146,10 +148,7 @@ public static class Extensions
 
         private void AddDefaultHealthChecks()
         {
-            builder
-                .Services.AddHealthChecks()
-                // Add a default liveness check to ensure app is responsive
-                .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
+            builder.AddCritterStackHealthChecks();
         }
 
         private void AddLogging()
@@ -186,7 +185,8 @@ public static class Extensions
                         .AddAspNetCoreInstrumentation()
                         .AddHttpClientInstrumentation()
                         .AddRuntimeInstrumentation()
-                        .AddMeter(ActivitySourceProvider.DefaultSourceName);
+                        .AddMeter(ActivitySourceProvider.DefaultSourceName)
+                        .AddMeter([.. CritterStackTelemetry.Meters]);
                 })
                 .WithTracing(tracing =>
                 {
@@ -214,7 +214,8 @@ public static class Extensions
                         .AddGrpcClientInstrumentation()
                         .AddHttpClientInstrumentation(options => options.RecordException = true)
                         .AddFixHttpRouteProcessor()
-                        .AddSource(ActivitySourceProvider.DefaultSourceName);
+                        .AddSource(ActivitySourceProvider.DefaultSourceName)
+                        .AddSource([.. CritterStackTelemetry.ActivitySources]);
                 });
         }
 

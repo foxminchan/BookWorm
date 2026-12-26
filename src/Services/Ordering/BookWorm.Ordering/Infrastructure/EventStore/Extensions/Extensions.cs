@@ -1,5 +1,4 @@
 ﻿using BookWorm.Ordering.Infrastructure.EventStore.Configs;
-using BookWorm.Ordering.Infrastructure.EventStore.Diagnostic;
 using BookWorm.Ordering.Infrastructure.EventStore.Exceptions;
 using BookWorm.Ordering.Infrastructure.EventStore.Subscriptions;
 using JasperFx.CodeGeneration;
@@ -47,11 +46,6 @@ internal static class Extensions
             });
 
             services.AddExceptionHandler<EventStoreConcurrencyExceptionHandler>();
-
-            services
-                .AddOpenTelemetry()
-                .WithMetrics(t => t.AddMeter(TelemetryTags.ActivityName))
-                .WithTracing(t => t.AddSource(TelemetryTags.ActivityName));
 
             services
                 .AddHealthChecks()

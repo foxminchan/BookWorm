@@ -23,12 +23,6 @@ public sealed partial record ReserveStockCommand() : IIntegrationEvent
         ItemsJson = itemsJson;
     }
 
-    [AvroField(Order = 0, Name = "id")]
-    public Guid Id { get; init; } = Guid.CreateVersion7();
-
-    [AvroField(Order = 1, Name = "creationDate")]
-    public DateTime CreationDate { get; init; } = DateTime.UtcNow;
-
     [AvroField(Order = 2, Name = "orderId")]
     public Guid OrderId { get; init; }
 
@@ -43,4 +37,10 @@ public sealed partial record ReserveStockCommand() : IIntegrationEvent
 
     [AvroField(Order = 6, Name = "itemsJson", DefaultJson = "null")]
     public string? ItemsJson { get; init; }
+
+    [AvroField(Order = 0, Name = "id")]
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    [AvroField(Order = 1, Name = "creationDate")]
+    public DateTime CreationDate { get; init; } = DateTime.UtcNow;
 }

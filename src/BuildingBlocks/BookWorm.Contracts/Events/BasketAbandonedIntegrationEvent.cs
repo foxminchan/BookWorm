@@ -25,12 +25,6 @@ public sealed partial record BasketAbandonedIntegrationEvent() : IIntegrationEve
         LastActivityAtUtc = lastActivityAtUtc;
     }
 
-    [AvroField(Order = 0, Name = "id")]
-    public Guid Id { get; init; } = Guid.CreateVersion7();
-
-    [AvroField(Order = 1, Name = "creationDate")]
-    public DateTime CreationDate { get; init; } = DateTime.UtcNow;
-
     [AvroField(Order = 2, Name = "basketId")]
     public Guid BasketId { get; init; }
 
@@ -48,4 +42,10 @@ public sealed partial record BasketAbandonedIntegrationEvent() : IIntegrationEve
 
     [AvroField(Order = 7, Name = "lastActivityAtUtc")]
     public DateTime LastActivityAtUtc { get; init; }
+
+    [AvroField(Order = 0, Name = "id")]
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    [AvroField(Order = 1, Name = "creationDate")]
+    public DateTime CreationDate { get; init; } = DateTime.UtcNow;
 }

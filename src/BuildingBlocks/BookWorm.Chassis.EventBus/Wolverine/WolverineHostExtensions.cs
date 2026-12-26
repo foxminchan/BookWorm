@@ -17,12 +17,10 @@ using Wolverine.Attributes;
 using Wolverine.Configuration;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.ErrorHandling;
-using Wolverine.HealthChecks;
 using Wolverine.Kafka;
 using Wolverine.Persistence;
 using Wolverine.Postgresql;
 using Wolverine.Runtime.Serialization;
-using Wolverine.ServiceDefaults;
 
 namespace BookWorm.Chassis.EventBus.Wolverine;
 
@@ -68,19 +66,6 @@ public static class WolverineHostExtensions
                 // ── Service-specific customisation ─────────────────────────────────
                 configure?.Invoke(opts);
             });
-
-            services
-                .AddOpenTelemetry()
-                .WithTracing(tracing =>
-                    tracing.AddSource([.. CritterStackTelemetry.ActivitySources])
-                )
-                .WithMetrics(metrics => metrics.AddMeter([.. CritterStackTelemetry.Meters]));
-
-            services
-                .AddHealthChecks()
-                .AddWolverine(tags: [CritterStackServiceDefaultsExtensions.ReadyTag])
-                .AddWolverineListeners(tags: [CritterStackServiceDefaultsExtensions.ReadyTag])
-                .AddWolverineTransports(tags: [CritterStackServiceDefaultsExtensions.ReadyTag]);
         }
     }
 
