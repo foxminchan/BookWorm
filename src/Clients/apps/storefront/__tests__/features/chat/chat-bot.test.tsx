@@ -11,6 +11,7 @@ const mockUseSession = vi.hoisted(() => vi.fn());
 const mockEnv = vi.hoisted(() => ({
   NEXT_PUBLIC_GATEWAY_HTTPS: "",
   NEXT_PUBLIC_GATEWAY_HTTP: "",
+  NEXT_PUBLIC_COPILOT_ENABLED: true,
 }));
 
 vi.mock("jotai", async (importOriginal) => {
