@@ -9,6 +9,7 @@ internal static class BookConstants
     public const string Tag = nameof(Book);
     public const string Route = "/books";
     public const string ItemRoute = "/books/{id}";
+    public const string SimilarRoute = "/books/{id}/similar";
 }
 
 internal sealed record BookDto(

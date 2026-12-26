@@ -347,6 +347,41 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+  "/api/v1/books/{id}/similar":
+    get:
+      tags:
+        - Book
+      summary: Get Similar Books
+      description: Get books semantically similar to the specified book
+      operationId: GetSimilarBooksEndpoint
+      parameters:
+        - name: id
+          in: path
+          description: The unique identifier of the book to find similar books for
+          required: true
+          schema: {}
+        - name: limit
+          in: query
+          description: Maximum number of similar books to return (1-20)
+          schema:
+            type: integer
+            format: int32
+            default: 4
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BookDto"
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
   /api/v1/authors:
     put:
       tags:

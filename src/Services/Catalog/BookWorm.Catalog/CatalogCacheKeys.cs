@@ -39,6 +39,11 @@ internal static class CatalogCacheKeys
         return $"catalog:books:search:v1:{Hash(normalizedSearch)}:{pageSize}";
     }
 
+    public static string BookSimilar(BookId id, int limit)
+    {
+        return $"catalog:books:similar:v1:{id}:{limit}";
+    }
+
     public static string BookList(string canonicalKey)
     {
         return $"catalog:books:list:v1:{Hash(canonicalKey)}";
