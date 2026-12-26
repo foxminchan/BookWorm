@@ -18,6 +18,10 @@ const mockUseBasket = vi.hoisted(() => vi.fn());
 const mockUseCreateBasket = vi.hoisted(() => vi.fn());
 const mockUseUpdateBasket = vi.hoisted(() => vi.fn());
 const mockUseDeleteBasket = vi.hoisted(() => vi.fn());
+const mockUseWishlist = vi.hoisted(() => vi.fn());
+const mockUseAddToWishlist = vi.hoisted(() => vi.fn());
+const mockUseRemoveFromWishlist = vi.hoisted(() => vi.fn());
+const mockUseSession = vi.hoisted(() => vi.fn());
 const mockUseCreateFeedback = vi.hoisted(() => vi.fn());
 const mockNotFound = vi.hoisted(() => vi.fn());
 const mockUseDebounceCallback = vi.hoisted(() => vi.fn());
@@ -42,6 +46,18 @@ vi.mock("@workspace/api-hooks/basket/useUpdateBasket", () => ({
 }));
 vi.mock("@workspace/api-hooks/basket/useDeleteBasket", () => ({
   default: mockUseDeleteBasket,
+}));
+vi.mock("@workspace/api-hooks/basket/useWishlist", () => ({
+  default: mockUseWishlist,
+}));
+vi.mock("@workspace/api-hooks/basket/useAddToWishlist", () => ({
+  default: mockUseAddToWishlist,
+}));
+vi.mock("@workspace/api-hooks/basket/useRemoveFromWishlist", () => ({
+  default: mockUseRemoveFromWishlist,
+}));
+vi.mock("@/lib/auth-client", () => ({
+  useSession: mockUseSession,
 }));
 vi.mock("@workspace/api-hooks/rating/useCreateFeedback", () => ({
   default: mockUseCreateFeedback,
@@ -286,6 +302,24 @@ function setupDefaultMocks() {
   mockUseDeleteBasket.mockReturnValue({
     mutate: vi.fn(),
     isPending: false,
+  });
+
+  mockUseWishlist.mockReturnValue({
+    data: { items: [] },
+  });
+
+  mockUseAddToWishlist.mockReturnValue({
+    mutate: vi.fn(),
+    isPending: false,
+  });
+
+  mockUseRemoveFromWishlist.mockReturnValue({
+    mutate: vi.fn(),
+    isPending: false,
+  });
+
+  mockUseSession.mockReturnValue({
+    data: { user: { id: "user-1", name: "Test User" } },
   });
 
   mockUseCreateFeedback.mockReturnValue({

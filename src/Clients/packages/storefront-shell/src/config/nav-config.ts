@@ -60,6 +60,7 @@ export const STOREFRONT_MOBILE_MORE_LINKS: readonly NavLink[] = [
 export const STOREFRONT_ACCOUNT_AUTH_NAV: readonly NavLink[] = [
   { href: "/account", label: "My Profile" },
   { href: "/account/orders", label: "Order History" },
+  { href: "/wishlist", label: "Wishlist" },
 ] as const;
 
 export const STOREFRONT_ACCOUNT_GUEST_NAV: readonly NavLink[] = [

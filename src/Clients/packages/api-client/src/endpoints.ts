@@ -6,6 +6,11 @@
 export const API_ENDPOINTS = {
   basket: {
     root: "/basket/api/v1/baskets",
+    wishlist: {
+      root: "/basket/api/v1/baskets/wishlist",
+      item: (bookId = ":bookId") =>
+        `/basket/api/v1/baskets/wishlist/items/${bookId}`,
+    },
   },
   catalog: {
     authors: {

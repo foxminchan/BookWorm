@@ -99,6 +99,73 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/HttpValidationProblemDetails"
+  /api/v1/baskets/wishlist:
+    get:
+      tags:
+        - Wishlist
+      summary: Get Wishlist
+      description: Get the books the current user saved to their wishlist
+      operationId: GetWishlistEndpoint
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WishlistDto"
+  /api/v1/baskets/wishlist/items/{bookId}:
+    put:
+      tags:
+        - Wishlist
+      summary: Add Wishlist Item
+      description: Save a book to the current user's wishlist. Saving a book that is already in the wishlist has no effect
+      operationId: AddWishlistItemEndpoint
+      parameters:
+        - name: bookId
+          in: path
+          description: The unique identifier of the book to save
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpValidationProblemDetails"
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    delete:
+      tags:
+        - Wishlist
+      summary: Remove Wishlist Item
+      description: Remove a book from the current user's wishlist
+      operationId: RemoveWishlistItemEndpoint
+      parameters:
+        - name: bookId
+          in: path
+          description: The unique identifier of the book to remove
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
 components:
   schemas:
     BasketItemDto:
@@ -245,5 +312,44 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/BasketItemRequest"
+    WishlistDto:
+      required:
+        - items
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/WishlistItemDto"
+    WishlistItemDto:
+      required:
+        - id
+        - addedAt
+      type: object
+      properties:
+        id:
+          type: string
+        addedAt:
+          type: string
+          format: date-time
+        name:
+          type:
+            - "null"
+            - string
+        price:
+          pattern: "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+          type:
+            - number
+            - string
+          format: double
+          default: 0
+        priceSale:
+          pattern: "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+          type:
+            - "null"
+            - number
+            - string
+          format: double
 tags:
   - name: Basket
+  - name: Wishlist

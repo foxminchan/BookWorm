@@ -7,10 +7,13 @@ import { notFound } from "next/navigation";
 
 import { ArrowLeft } from "lucide-react";
 
+import useAddToWishlist from "@workspace/api-hooks/basket/useAddToWishlist";
 import useBasket from "@workspace/api-hooks/basket/useBasket";
 import useCreateBasket from "@workspace/api-hooks/basket/useCreateBasket";
 import useDeleteBasket from "@workspace/api-hooks/basket/useDeleteBasket";
+import useRemoveFromWishlist from "@workspace/api-hooks/basket/useRemoveFromWishlist";
 import useUpdateBasket from "@workspace/api-hooks/basket/useUpdateBasket";
+import useWishlist from "@workspace/api-hooks/basket/useWishlist";
 import useBook from "@workspace/api-hooks/catalog/books/useBook";
 import useCreateFeedback from "@workspace/api-hooks/rating/useCreateFeedback";
 import useFeedbacks from "@workspace/api-hooks/rating/useFeedbacks";
@@ -24,6 +27,7 @@ import { JsonLd } from "@/components/json-ld";
 import { ProductLoadingSkeleton } from "@/components/loading-skeleton";
 import ProductSection from "@/features/catalog/product/product-section";
 import ReviewsContainer from "@/features/catalog/product/reviews-container";
+import { useSession } from "@/lib/auth-client";
 import { getReviewSortParams } from "@/lib/pattern";
 import { generateBreadcrumbJsonLd, generateProductJsonLd } from "@/lib/seo";
 
@@ -63,7 +67,25 @@ export default function BookDetailPageClient({
     isLoading: isSummarizing,
     refetch: refetchSummary,
   } = useSummaryFeedback(id, { enabled: false });
+  const { data: session } = useSession();
   const { data: basket, refetch: refetchBasket } = useBasket();
+  const { data: wishlist } = useWishlist({ enabled: Boolean(session?.user) });
+  const addToWishlistMutation = useAddToWishlist({
+    onSuccess: () => {
+      toast.success("Saved to wishlist");
+    },
+    onError: () => {
+      toast.error("Failed to save to wishlist");
+    },
+  });
+  const removeFromWishlistMutation = useRemoveFromWishlist({
+    onSuccess: () => {
+      toast.success("Removed from wishlist");
+    },
+    onError: () => {
+      toast.error("Failed to remove from wishlist");
+    },
+  });
   const createBasketMutation = useCreateBasket({
     onSuccess: () => {
       refetchBasket();
@@ -92,6 +114,9 @@ export default function BookDetailPageClient({
   const createFeedbackMutation = useCreateFeedback();
   const basketItem = basket?.items?.find((item) => item.id === id);
   const quantity = basketItem?.quantity ?? 0;
+  const isInWishlist = Boolean(
+    wishlist?.items?.some((item) => item.id.toLowerCase() === id.toLowerCase()),
+  );
   const feedbacks = feedbacksData?.items ?? [];
 
   const mergeBasketItems = (targetQuantity: number) => {
@@ -212,6 +237,14 @@ export default function BookDetailPageClient({
     }
   };
 
+  const handleToggleWishlist = () => {
+    if (isInWishlist) {
+      removeFromWishlistMutation.mutate(id);
+    } else {
+      addToWishlistMutation.mutate(id);
+    }
+  };
+
   const handleQuantityChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
 
@@ -301,6 +334,12 @@ export default function BookDetailPageClient({
           onQuantityChange={handleQuantityChange}
           onDecrease={handleQuantityDecreaseDebounced}
           onIncrease={handleQuantityIncreaseDebounced}
+          isInWishlist={isInWishlist}
+          isTogglingWishlist={
+            addToWishlistMutation.isPending ||
+            removeFromWishlistMutation.isPending
+          }
+          onToggleWishlist={handleToggleWishlist}
         />
 
         <Separator className="my-16" aria-hidden="true" />

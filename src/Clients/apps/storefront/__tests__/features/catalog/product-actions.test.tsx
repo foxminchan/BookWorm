@@ -161,4 +161,26 @@ describe("ProductActions", () => {
     await user.click(screen.getByRole("button", { name: /^login$/i }));
     expect(mockPush).toHaveBeenCalledWith("/login");
   });
+
+  it("should toggle wishlist button with accessible state when provided", async () => {
+    mockUseSession.mockReturnValue({
+      data: { user: { id: "1", name: "Test User" } },
+    });
+    const onToggleWishlist = vi.fn();
+    const user = userEvent.setup();
+
+    renderWithProviders(
+      <ProductActions
+        {...defaultProps}
+        isInWishlist={false}
+        onToggleWishlist={onToggleWishlist}
+      />,
+    );
+
+    const button = screen.getByRole("button", { name: /save to wishlist/i });
+    expect(button).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(button);
+    expect(onToggleWishlist).toHaveBeenCalledTimes(1);
+  });
 });
