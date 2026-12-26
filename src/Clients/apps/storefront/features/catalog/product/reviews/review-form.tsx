@@ -29,6 +29,7 @@ const reviewFormSchema = v.object({
   ...v.omit(createFeedbackSchema, ["bookId"]).entries,
   firstName: v.pipe(v.string(), v.minLength(1, "First name is required")),
   lastName: v.pipe(v.string(), v.minLength(1, "Last name is required")),
+  comment: createFeedbackSchema.entries.comment.wrapped,
   rating: v.pipe(
     v.number(),
     v.integer("Rating must be an integer"),
@@ -72,7 +73,7 @@ export default function ReviewForm({
     if (
       current.firstName !== firstName ||
       current.lastName !== lastName ||
-      (current.comment ?? "") !== normalizedComment ||
+      current.comment !== normalizedComment ||
       current.rating !== rating
     ) {
       reset(form, {
@@ -145,7 +146,7 @@ export default function ReviewForm({
                     id="review-first-name"
                     placeholder="First Name"
                     className="rounded-lg border-none bg-secondary/50"
-                    value={field.input ?? ""}
+                    value={field.input}
                     onChange={(e) => {
                       field.props.onChange(e);
                       onChange("firstName", e.target.value);
@@ -168,7 +169,7 @@ export default function ReviewForm({
                     id="review-last-name"
                     placeholder="Last Name"
                     className="rounded-lg border-none bg-secondary/50"
-                    value={field.input ?? ""}
+                    value={field.input}
                     onChange={(e) => {
                       field.props.onChange(e);
                       onChange("lastName", e.target.value);
@@ -193,7 +194,7 @@ export default function ReviewForm({
                   placeholder="Share your thoughts..."
                   rows={4}
                   className="resize-none rounded-lg border-none bg-secondary/50"
-                  value={field.input ?? ""}
+                  value={field.input}
                   onChange={(e) => {
                     field.props.onChange(e);
                     onChange("comment", e.target.value);

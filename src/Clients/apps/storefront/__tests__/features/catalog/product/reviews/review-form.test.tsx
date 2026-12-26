@@ -238,4 +238,22 @@ describe("ReviewForm", () => {
       await screen.findByText("Comment must be 1000 characters or less"),
     ).toBeInTheDocument();
   });
+
+  it("should handle undefined field props safely via fallbacks", () => {
+    renderWithProviders(
+      <ReviewForm
+        firstName={undefined as unknown as string}
+        lastName={undefined as unknown as string}
+        comment={undefined as unknown as string}
+        rating={undefined as unknown as number}
+        isSubmitting={false}
+        onChange={mockOnChange}
+        onSubmit={mockOnSubmit}
+      />,
+    );
+
+    expect(screen.getByLabelText("First Name")).toHaveValue("");
+    expect(screen.getByLabelText("Last Name")).toHaveValue("");
+    expect(screen.getByLabelText("Comment")).toHaveValue("");
+  });
 });
