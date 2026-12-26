@@ -25,6 +25,13 @@ const baseBookEntries = {
     v.gtValue(0, "Price must be greater than 0"),
   ),
   priceSale: v.nullish(v.number()),
+  stockQuantity: v.optional(
+    v.pipe(
+      v.number("Stock must be a number"),
+      v.integer("Stock must be a whole number"),
+      v.minValue(0, "Stock cannot be negative"),
+    ),
+  ),
   categoryId: v.pipe(v.string(), v.minLength(1, "Category is required")),
   publisherId: v.pipe(v.string(), v.minLength(1, "Publisher is required")),
 };

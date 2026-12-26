@@ -12,7 +12,7 @@ describe("Books Table Columns", () => {
   });
 
   it("has correct column count", () => {
-    expect(columns).toHaveLength(8); // name, authors, category, publisher, price, status, rating, actions
+    expect(columns).toHaveLength(9); // name, authors, category, publisher, price, stockQuantity, status, rating, actions
   });
 
   it("renders title column with font-medium", () => {
@@ -124,8 +124,18 @@ describe("Books Table Columns", () => {
     expect(priceElement).toBeInTheDocument();
   });
 
+  it("renders stock quantity", () => {
+    const stockColumn = columns[5]!;
+    const cell = stockColumn.cell as any;
+    render(
+      cell({ row: { original: { ...mockBook, stockQuantity: 42 } } } as any),
+    );
+
+    expect(screen.getByText("42")).toBeInTheDocument();
+  });
+
   it("renders InStock status with green styling", () => {
-    const statusColumn = columns[5]!;
+    const statusColumn = columns[6]!;
     const cell = statusColumn.cell as any;
     render(cell({ row: { original: mockBook } } as any));
 
@@ -137,7 +147,7 @@ describe("Books Table Columns", () => {
   });
 
   it("renders OutOfStock status with red styling", () => {
-    const statusColumn = columns[5]!;
+    const statusColumn = columns[6]!;
     const cell = statusColumn.cell as any;
     const bookOutOfStock = { ...mockBook, status: "OutOfStock" };
     render(cell({ row: { original: bookOutOfStock } } as any));
@@ -155,8 +165,9 @@ describe("Books Table Columns", () => {
     expect(columns[2]!.header).toBe("Category");
     expect(columns[3]!.header).toBe("Publisher");
     expect(columns[4]!.header).toBe("Price");
-    expect(columns[5]!.header).toBe("Status");
-    expect(columns[6]!.header).toBe("Rating");
+    expect(columns[5]!.header).toBe("Stock");
+    expect(columns[6]!.header).toBe("Status");
+    expect(columns[7]!.header).toBe("Rating");
   });
 
   it("has correct accessor keys", () => {
@@ -165,12 +176,13 @@ describe("Books Table Columns", () => {
     expect((columns[2] as any).accessorKey).toBe("category");
     expect((columns[3] as any).accessorKey).toBe("publisher");
     expect((columns[4] as any).accessorKey).toBe("price");
-    expect((columns[5] as any).accessorKey).toBe("status");
-    expect((columns[6] as any).accessorKey).toBe("averageRating");
+    expect((columns[5] as any).accessorKey).toBe("stockQuantity");
+    expect((columns[6] as any).accessorKey).toBe("status");
+    expect((columns[7] as any).accessorKey).toBe("averageRating");
   });
 
   it("renders rating with review count", () => {
-    const ratingColumn = columns[6]!;
+    const ratingColumn = columns[7]!;
     const cell = ratingColumn.cell as any;
     const ratingBook = createMockBook({
       averageRating: 4.5,
@@ -186,7 +198,7 @@ describe("Books Table Columns", () => {
   });
 
   it("renders rating with accessibility label", () => {
-    const ratingColumn = columns[6]!;
+    const ratingColumn = columns[7]!;
     const cell = ratingColumn.cell as any;
     const ratingBook = createMockBook({
       averageRating: 4.5,
@@ -203,7 +215,7 @@ describe("Books Table Columns", () => {
   });
 
   it("uses singular review in accessibility label when totalReviews is 1", () => {
-    const ratingColumn = columns[6]!;
+    const ratingColumn = columns[7]!;
     const cell = ratingColumn.cell as any;
     const singleReviewBook = createMockBook({
       averageRating: 5,

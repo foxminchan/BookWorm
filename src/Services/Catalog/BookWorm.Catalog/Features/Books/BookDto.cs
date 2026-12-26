@@ -24,5 +24,6 @@ internal sealed record BookDto(
     IReadOnlyList<AuthorDto> Authors,
     double AverageRating,
     int TotalReviews,
-    long Version = 0
+    long Version = 0,
+    int StockQuantity = Book.DefaultStockQuantity
 ) : IHasVersion;

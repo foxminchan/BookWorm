@@ -10,6 +10,7 @@ export type Book = {
   price: number;
   priceSale: number | null;
   status: "InStock" | "OutOfStock";
+  stockQuantity?: number;
   category: Category | null;
   publisher: Publisher | null;
   authors: Author[];
@@ -35,6 +36,7 @@ export type UpdateBookRequest = {
   description: string;
   price: number;
   priceSale?: number | null;
+  stockQuantity?: number;
   categoryId: string;
   publisherId: string;
   authorIds: string[];

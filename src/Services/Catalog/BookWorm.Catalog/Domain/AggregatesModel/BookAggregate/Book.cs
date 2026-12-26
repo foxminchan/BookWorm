@@ -220,4 +220,25 @@ public sealed class Book() : AuditableEntity<BookId>, IAggregateRoot, ISoftDelet
         RegisterDomainEvent(new BookChangedEvent(Id));
         return this;
     }
+
+    /// <summary>
+    ///     Sets the available stock quantity directly, updates <see cref="Status" /> to
+    ///     <see cref="Status.OutOfStock" /> when zero or <see cref="Status.InStock" /> otherwise, and
+    ///     registers a <see cref="BookChangedEvent" />.
+    /// </summary>
+    /// <param name="stockQuantity">The new stock quantity. Must be zero or greater.</param>
+    /// <returns>The current <see cref="Book" /> instance for method chaining.</returns>
+    /// <exception cref="CatalogDomainException">Thrown when <paramref name="stockQuantity" /> is negative.</exception>
+    public Book SetStockQuantity(int stockQuantity)
+    {
+        if (stockQuantity < 0)
+        {
+            throw new CatalogDomainException("Stock quantity cannot be negative.");
+        }
+
+        StockQuantity = stockQuantity;
+        Status = stockQuantity == 0 ? Status.OutOfStock : Status.InStock;
+        RegisterDomainEvent(new BookChangedEvent(Id));
+        return this;
+    }
 }

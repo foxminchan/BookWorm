@@ -15,21 +15,50 @@ public sealed class CustomerWishlist() : AuditableEntity<CustomerId>
     }
 
     public IReadOnlyCollection<WishlistItem> Items => _items.AsReadOnly();
+    public string? FullName { get; private set; }
+    public string? Email { get; private set; }
 
     /// <summary>
     ///     Rehydrates a <see cref="CustomerWishlist" /> from persisted state.
     /// </summary>
     /// <param name="id">The customer identifier formatted as a GUID string.</param>
     /// <param name="items">The persisted wishlist items to populate.</param>
+    /// <param name="fullName">The optional customer display name.</param>
+    /// <param name="email">The optional customer email address for price-drop alerts.</param>
     /// <returns>The rehydrated <see cref="CustomerWishlist" /> instance.</returns>
     public static CustomerWishlist Rehydrate(
         [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id,
-        IReadOnlyList<WishlistItem> items
+        IReadOnlyList<WishlistItem> items,
+        string? fullName = null,
+        string? email = null
     )
     {
-        var wishlist = new CustomerWishlist { Id = CustomerId.From(id) };
+        var wishlist = new CustomerWishlist
+        {
+            Id = CustomerId.From(id),
+            FullName = fullName,
+            Email = email,
+        };
         wishlist._items.AddRange(items);
         return wishlist;
+    }
+
+    /// <summary>
+    ///     Updates the contact details used when delivering wishlist price-drop notifications.
+    /// </summary>
+    /// <param name="fullName">The customer display name.</param>
+    /// <param name="email">The customer email address.</param>
+    public void UpdateContact(string? fullName, string? email)
+    {
+        if (!string.IsNullOrWhiteSpace(fullName))
+        {
+            FullName = fullName;
+        }
+
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            Email = email;
+        }
     }
 
     /// <summary>

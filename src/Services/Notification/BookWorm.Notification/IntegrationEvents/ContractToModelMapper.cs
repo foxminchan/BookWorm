@@ -55,4 +55,17 @@ internal static class ContractToModelMapper
             );
         }
     }
+
+    extension(WishlistBookPriceDroppedIntegrationEvent @event)
+    {
+        public PriceDropAlert ToPriceDropAlert()
+        {
+            return new(
+                @event.FullName ?? Customer,
+                @event.BookName,
+                @event.PreviousPrice,
+                @event.NewPrice
+            );
+        }
+    }
 }

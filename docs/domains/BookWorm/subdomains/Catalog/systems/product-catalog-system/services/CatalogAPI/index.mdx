@@ -175,6 +175,16 @@ sends:
       - id: "bookworm.{env}.catalog.stock-reservation-failed"
         parameters:
           env: development
+  - id: BookPriceChangedIntegrationEvent
+    version: 1.0.0
+    group: Price Alerts
+    edge:
+      label: reports book price drop
+      description: Notifies Basket API when a book's effective price decreases so wishlist alerts can be fanned out.
+    to:
+      - id: "bookworm.{env}.catalog.price-changed"
+        parameters:
+          env: development
 styles:
   icon: /icons/languages/dotnet.svg
 specifications:

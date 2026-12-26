@@ -1,0 +1,71 @@
+---
+id: bookworm.{env}.basket.wishlist-price-dropped
+name: Basket Wishlist Price Dropped
+version: 1.0.0
+type: topic
+summary: Kafka topic carrying per-customer wishlist price-drop notifications from Basket API to Notification API.
+owners:
+  - commerce-fulfillment-team
+badges:
+  - content: Kafka
+    backgroundColor: blue
+    textColor: blue
+  - content: Topic
+    backgroundColor: teal
+    textColor: teal
+address: bookworm.{env}.basket.wishlist-price-dropped
+parameters:
+  env:
+    enum:
+      - development
+      - staging
+      - production
+    default: development
+    examples:
+      - development
+      - staging
+      - production
+    description: BookWorm deployment environment.
+deliveryGuarantee: at-least-once
+protocols:
+  - kafka
+deadLetterChannel:
+  id: bookworm.{env}.notification.dead-letter-queue
+  version: 1.0.0
+---
+
+## Purpose and Scope
+
+This topic carries [[event|WishlistBookPriceDroppedIntegrationEvent]] messages published by [[service|basket-api]] for each customer whose wishlist contains a book with a lowered price. [[service|notification-api]] consumes these events to render and send alert emails over SMTP.
+
+## Channel Specification
+
+| Property                                 | Value                                                                          |
+| :--------------------------------------- | :----------------------------------------------------------------------------- |
+| **Bounded Context and Owner**            | [[domain\|shopping]] and [[team\|commerce-fulfillment-team]]                   |
+| **Channel Type**                         | Topic                                                                          |
+| **Address Pattern**                      | `bookworm.{env}.basket.wishlist-price-dropped`                                 |
+| **Parameters**                           | `env` (`development`, `staging`, `production`, default: `development`)         |
+| **Protocol and Envelope Format**         | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`) |
+| **Partition Key and Ordering Guarantee** | Keyed by `bookId` to keep per-book event order within a partition              |
+| **Delivery Semantics**                   | At-least-once                                                                  |
+| **Dead-Letter Channel**                  | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]           |
+
+## Messages and Participants
+
+| Message                                             | Type  | Producer                | Consumers                     | Consumer Group             |
+| :-------------------------------------------------- | :---- | :---------------------- | :---------------------------- | :------------------------- |
+| [[event\|WishlistBookPriceDroppedIntegrationEvent]] | Event | [[service\|basket-api]] | [[service\|notification-api]] | Notification service group |
+
+## Channel Details and Visualization
+
+<ChannelInformation />
+
+<NodeGraph />
+
+## Related Documentation
+
+- [[service|basket-api]] — Event producer
+- [[service|notification-api]] — Event consumer
+- [[channel|bookworm.&#123;env&#125;.catalog.price-changed]] — Upstream price-change topic
+- [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]] — Notification consumer dead-letter queue

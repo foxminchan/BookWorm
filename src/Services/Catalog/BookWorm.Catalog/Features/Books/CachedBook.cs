@@ -17,7 +17,8 @@ internal sealed record CachedBook(
     IReadOnlyList<AuthorDto> Authors,
     double AverageRating,
     int TotalReviews,
-    long Version
+    long Version,
+    int StockQuantity = Book.DefaultStockQuantity
 )
 {
     public static CachedBook FromBook(Book book)
@@ -35,7 +36,8 @@ internal sealed record CachedBook(
             book.BookAuthors.Select(x => x.Author).OfType<Author>().ToAuthorDtos(),
             book.AverageRating,
             book.TotalReviews,
-            book.RowVersion
+            book.RowVersion,
+            book.StockQuantity
         );
     }
 }

@@ -59,6 +59,16 @@ receives:
     from:
       - id: bookworm.{env}.basket.abandoned
         version: 1.0.0
+  - id: WishlistBookPriceDroppedIntegrationEvent
+    version: 1.0.0
+    group: Wishlist Email Requests
+    edge:
+      label: sends price-drop alert
+      description: Deduplicates by message ID, renders price-drop alert template, and submits over SMTP.
+    from:
+      - id: "bookworm.{env}.basket.wishlist-price-dropped"
+        parameters:
+          env: development
 specifications:
   - type: asyncapi
     path: asyncapi-v1.yml

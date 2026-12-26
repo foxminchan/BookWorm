@@ -17,4 +17,15 @@ public interface IWishlistRepository
     /// <param name="wishlist">The wishlist to persist.</param>
     /// <returns><see langword="true" /> if the wishlist was saved; otherwise, <see langword="false" />.</returns>
     Task<bool> SaveWishlistAsync(CustomerWishlist wishlist);
+
+    /// <summary>
+    ///     Retrieves all wishlists that currently contain the specified book.
+    /// </summary>
+    /// <param name="bookId">The book identifier formatted as a GUID string.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>A read-only list of wishlists containing the book.</returns>
+    Task<IReadOnlyList<CustomerWishlist>> GetWishlistsByBookIdAsync(
+        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string bookId,
+        CancellationToken cancellationToken = default
+    );
 }

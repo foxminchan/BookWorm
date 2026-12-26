@@ -51,6 +51,11 @@ function PriceCell({ row }: Readonly<BookCellContext>) {
   );
 }
 
+function StockCell({ row }: Readonly<BookCellContext>) {
+  const stock = row.original.stockQuantity ?? 0;
+  return <div className="text-sm tabular-nums">{stock}</div>;
+}
+
 function StatusCell({ row }: Readonly<BookCellContext>) {
   const isInStock = row.original.status === "InStock";
   return (
@@ -100,6 +105,7 @@ export const columns: ColumnDef<typeof backofficeTableFeatures, Book>[] = [
   { accessorKey: "category", header: "Category", cell: CategoryCell },
   { accessorKey: "publisher", header: "Publisher", cell: PublisherCell },
   { accessorKey: "price", header: "Price", cell: PriceCell },
+  { accessorKey: "stockQuantity", header: "Stock", cell: StockCell },
   { accessorKey: "status", header: "Status", cell: StatusCell },
   { accessorKey: "averageRating", header: "Rating", cell: RatingCell },
   { id: "actions", cell: ActionsCell },

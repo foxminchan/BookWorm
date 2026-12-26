@@ -19,9 +19,10 @@ import type { createBookSchema } from "@workspace/validations/catalog/books";
 
 type BookInfoCardProps = Readonly<{
   form: FormStore<typeof createBookSchema>;
+  isEdit?: boolean;
 }>;
 
-export function BookInfoCard({ form }: BookInfoCardProps) {
+export function BookInfoCard({ form, isEdit = false }: BookInfoCardProps) {
   return (
     <Card>
       <CardHeader>
@@ -68,7 +69,11 @@ export function BookInfoCard({ form }: BookInfoCardProps) {
             )}
           </FormischField>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div
+            className={
+              isEdit ? "grid grid-cols-3 gap-4" : "grid grid-cols-2 gap-4"
+            }
+          >
             <FormischField of={form} path={["price"]}>
               {(field) => (
                 <Field data-invalid={!!field.errors}>
@@ -126,6 +131,38 @@ export function BookInfoCard({ form }: BookInfoCardProps) {
                 </Field>
               )}
             </FormischField>
+
+            {isEdit && (
+              <FormischField of={form} path={["stockQuantity"]}>
+                {(field) => (
+                  <Field data-invalid={!!field.errors}>
+                    <FieldLabel htmlFor="book-stock-quantity">
+                      Stock Quantity
+                    </FieldLabel>
+                    <Input
+                      {...field.props}
+                      id="book-stock-quantity"
+                      type="number"
+                      step="1"
+                      min="0"
+                      placeholder="100"
+                      value={field.input ?? ""}
+                      onChange={(e) =>
+                        field.onChange(
+                          e.target.value
+                            ? Number.parseInt(e.target.value, 10)
+                            : 0,
+                        )
+                      }
+                      aria-invalid={!!field.errors}
+                    />
+                    <FieldError
+                      errors={field.errors?.map((message) => ({ message }))}
+                    />
+                  </Field>
+                )}
+              </FormischField>
+            )}
           </div>
         </FieldGroup>
       </CardContent>
