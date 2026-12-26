@@ -1,0 +1,15 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "RemoveWishlistItemRequest",
+	"description": "Path parameters for removing a book from the authenticated customer's wishlist. No request body is accepted.",
+	"type": "object",
+	"required": ["bookId"],
+	"properties": {
+		"bookId": {
+			"type": "string",
+			"format": "uuid",
+			"description": "The unique identifier of the book to remove."
+		}
+	},
+	"additionalProperties": false
+}

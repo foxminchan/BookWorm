@@ -1,0 +1,78 @@
+---
+id: GetWishlist
+name: Get wishlist
+version: 1.0.0
+badges:
+  - content: Wishlist
+    backgroundColor: blue
+    textColor: blue
+summary: Returns the authenticated customer's saved books enriched with live catalog details.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.json
+operation:
+  method: GET
+  path: /api/v1/baskets/wishlist
+  statusCodes:
+    - "200"
+sidebar:
+  badge: "GET"
+---
+
+`GetWishlist` retrieves the authenticated customer's wishlist from [[service|basket-api]] (`GET /basket/api/v1/baskets/wishlist`). Unlike `GetBasket`, a customer who has never saved a book receives `200 OK` with an empty `items` array rather than `404 Not Found`.
+
+## Overview
+
+| Property                           | Value                                                                                                                             |
+| :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Shopping                                                                                                                          |
+| **Owner Service**                  | [[service\|basket-api]]                                                                                                           |
+| **Protocol or Format**             | HTTP `GET`, `application/json` response                                                                                           |
+| **Gateway Endpoint**               | `GET /basket/api/v1/baskets/wishlist` (service path `/api/v1/baskets/wishlist`)                                                   |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus scopes `basket_read` and `basket_write`                                             |
+| **Idempotency and Concurrency**    | Read-only and naturally idempotent                                                                                                |
+| **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`) |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
+
+## Request & Response Contract
+
+### Request Parameters
+
+This endpoint accepts no path parameters, query parameters, or request body.
+
+### Success Response (`200 OK`)
+
+| Name                | Type                       | Required | Constraints           | Description                                                                                 |
+| :------------------ | :------------------------- | :------- | :-------------------- | :------------------------------------------------------------------------------------------ |
+| `items`             | `object[]`                 | Yes      | Array (can be empty)  | Saved books ordered newest-first by `addedAt`                                               |
+| `items[].id`        | `string`                   | Yes      | UUID                  | Catalog book identifier                                                                     |
+| `items[].addedAt`   | `string`                   | Yes      | `date-time` (UTC)     | When the book was saved to the wishlist                                                     |
+| `items[].name`      | `string \| null`           | No       | Nullable              | Book title enriched from [[service\|catalog-api]] (`null` when unavailable)                 |
+| `items[].price`     | `number \| string`         | No       | `double`, default `0` | Regular unit price enriched from [[service\|catalog-api]]                                   |
+| `items[].priceSale` | `number \| string \| null` | No       | `double` or `null`    | Promotional sale price enriched from [[service\|catalog-api]] (`null` when no sale applies) |
+
+## Behavior & Side Effects
+
+- **Empty default:** Returns `{ "items": [] }` with `200 OK` if no wishlist key exists in Redis.
+- **Newest-first ordering:** Items are sorted descending by `addedAt`.
+- **Read-time catalog enrichment:** When `items` is non-empty, batches distinct book IDs into one [[query|GetBooksGrpc]] call against [[service|catalog-api]].
+- **No state mutation:** Pure read query with no database writes or integration events.
+
+## Error Responses
+
+| Status or Code          | Condition                                                                               | Client Recovery Action                               |
+| :---------------------- | :-------------------------------------------------------------------------------------- | :--------------------------------------------------- |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token                                      | Re-authenticate the customer and retry               |
+| `403 Forbidden`         | Principal lacks the `customer` role or required `basket_read` and `basket_write` scopes | Request a token with the required customer scopes    |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)                               | Wait for the `Retry-After` duration before you retry |
+
+## Related Documentation
+
+- [[service|basket-api]] — Service overview, Redis persistence, and endpoints.
+- [[command|AddWishlistItem]] — Save a book to the wishlist.
+- [[command|RemoveWishlistItem]] — Remove a book from the wishlist.
+- [[query|GetBooksGrpc]] — Batch gRPC book lookup used to enrich saved items.
+
+<NodeGraph />
+
+<SchemaViewer file="schema.json" title="Get wishlist schema" maxHeight="500" search="true" />

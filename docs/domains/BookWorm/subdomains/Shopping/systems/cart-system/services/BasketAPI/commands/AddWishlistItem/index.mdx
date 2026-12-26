@@ -1,0 +1,78 @@
+---
+id: AddWishlistItem
+name: Add wishlist item
+version: 1.0.0
+badges:
+  - content: Wishlist
+    backgroundColor: blue
+    textColor: blue
+summary: Saves a book to the authenticated customer's wishlist.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.json
+operation:
+  method: PUT
+  path: /api/v1/baskets/wishlist/items/{bookId}
+  statusCodes:
+    - "204"
+    - "400"
+    - "404"
+sidebar:
+  badge: "PUT"
+---
+
+`AddWishlistItem` saves a book to the authenticated customer's wishlist in Redis (`wishlist:{userId}`) via [[service|basket-api]] (`PUT /basket/api/v1/baskets/wishlist/items/{bookId}`). The operation is idempotent: saving a book that is already in the wishlist returns `204 No Content` without calling [[service|catalog-api]] or writing to Redis.
+
+## Overview
+
+| Property                           | Value                                                                                                                               |
+| :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Shopping                                                                                                                            |
+| **Owner Service**                  | [[service\|basket-api]]                                                                                                             |
+| **Protocol or Format**             | HTTP `PUT`, empty request body and response (`204 No Content`)                                                                      |
+| **Gateway Endpoint**               | `PUT /basket/api/v1/baskets/wishlist/items/{bookId}` (service path `/api/v1/baskets/wishlist/items/{bookId}`)                       |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus `basket_write` scope                                                                  |
+| **Idempotency and Concurrency**    | Idempotent. Re-adding an already saved book is a no-op.                                                                             |
+| **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`) |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                          |
+
+## Request & Response Contract
+
+### Path Parameters
+
+| Name     | Type            | Required | Description                    |
+| :------- | :-------------- | :------- | :----------------------------- |
+| `bookId` | `string (uuid)` | Yes      | Identifier of the book to save |
+
+### Success Response (`204 No Content`)
+
+An empty response body indicates the book is saved in the customer's wishlist.
+
+## Behavior & Side Effects
+
+- **Short-circuit on duplicate:** If the book ID is already in the customer's wishlist (case-insensitive match), returns `204 No Content` immediately.
+- **Catalog validation:** Before adding a new book, checks book existence through [[query|GetBookGrpc]]. Returns `404 Not Found` if Catalog reports the book does not exist.
+- **Capacity limit:** Each wishlist stores up to 100 distinct books. Exceeding the limit raises a domain error.
+- **No TTL or events:** Wishlist entries are stored without expiration and do not publish integration events.
+
+## Error Responses
+
+| Status or Code              | Condition                                                       | Client Recovery Action                                               |
+| :-------------------------- | :-------------------------------------------------------------- | :------------------------------------------------------------------- |
+| `400 Bad Request`           | `bookId` is not a valid GUID or wishlist domain rule failed     | Fix the path parameter or remove items before retrying               |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token              | Re-authenticate the customer and retry                               |
+| `403 Forbidden`             | Valid token missing the `customer` role or `basket_write` scope | Request a token with the required role and scope                     |
+| `404 Not Found`             | Book does not exist in [[service\|catalog-api]]                 | Remove the invalid book reference or refresh the catalog             |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)       | Wait for the `Retry-After` interval before you retry                 |
+| `500 Internal Server Error` | Unexpected Redis, gRPC, or server failure (`traceId` included)  | Retry with exponential backoff. Inspect service logs with `traceId`. |
+
+## Related Documentation
+
+- [[service|basket-api]] — Service overview, Redis storage, and authorization policy.
+- [[query|GetWishlist]] — Retrieve the authenticated customer's saved books.
+- [[command|RemoveWishlistItem]] — Remove a book from the wishlist.
+- [[query|GetBookGrpc]] — Catalog gRPC lookup used to verify book existence.
+
+<NodeGraph />
+
+<SchemaViewer file="schema.json" title="Add wishlist item schema" maxHeight="500" search="true" />
