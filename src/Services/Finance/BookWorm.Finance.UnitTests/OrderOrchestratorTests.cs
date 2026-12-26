@@ -211,6 +211,43 @@ public sealed class OrderOrchestratorTests
     }
 
     [Test]
+    public async Task GivenStockReserved_WhenBasketDeletionTimesOut_ThenShouldRetryPlaceOrderAndCancel()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var input = CreateInput(orderId, basketId, maxAttempts: 2);
+        var harness = new OrchestratorTestHarness(input);
+
+        var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
+
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.StockReserved,
+            new StockReservedIntegrationEvent(orderId, basketId, 75.25m)
+        );
+        await harness.WaitForActivityCountAsync(2);
+
+        for (var i = 0; i < 2; i++)
+        {
+            await harness.FireNextTimerAsync(runTask);
+        }
+
+        var result = await runTask;
+
+        result.FinalStatus.ShouldBe(OrderStatus.Cancelled);
+        result.TimeoutRetryCount.ShouldBe(2);
+
+        harness
+            .CalledActivities.Select(a => a.Name)
+            .ShouldBe([
+                nameof(PublishReserveStockActivity),
+                nameof(PublishPlaceOrderActivity),
+                nameof(PublishPlaceOrderActivity),
+                nameof(PublishReleaseStockActivity),
+                nameof(PublishCancelOrderActivity),
+            ]);
+    }
+
+    [Test]
     public async Task GivenMissingNotificationDetails_WhenOrderCompleted_ThenShouldSkipNotificationCommand()
     {
         var orderId = Guid.CreateVersion7();

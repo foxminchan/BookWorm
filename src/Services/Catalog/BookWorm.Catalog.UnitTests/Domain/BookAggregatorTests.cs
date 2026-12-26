@@ -601,4 +601,25 @@ public sealed class BookAggregatorTests
             .Throw<CatalogDomainException>(() => book.ReleaseStock(quantity))
             .Message.ShouldBe("Release quantity must be greater than zero.");
     }
+
+    [Test]
+    public void GivenNegativeStockQuantity_WhenSettingStockQuantity_ThenShouldThrowCatalogDomainException()
+    {
+        // Arrange
+        var book = new Book(
+            "Test Book",
+            "Test Description",
+            "test.jpg",
+            19.99m,
+            15.99m,
+            CategoryId.From(Guid.CreateVersion7()),
+            PublisherId.From(Guid.CreateVersion7()),
+            [AuthorId.From(Guid.CreateVersion7())]
+        );
+
+        // Act & Assert
+        Should
+            .Throw<CatalogDomainException>(() => book.SetStockQuantity(-1))
+            .Message.ShouldBe("Stock quantity cannot be negative.");
+    }
 }
