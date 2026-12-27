@@ -23,6 +23,9 @@ const mockUseDeleteBasket = vi.hoisted(() => vi.fn());
 const mockUseWishlist = vi.hoisted(() => vi.fn());
 const mockUseAddToWishlist = vi.hoisted(() => vi.fn());
 const mockUseRemoveFromWishlist = vi.hoisted(() => vi.fn());
+const mockUseStockAlertStatus = vi.hoisted(() => vi.fn());
+const mockUseSubscribeStockAlert = vi.hoisted(() => vi.fn());
+const mockUseUnsubscribeStockAlert = vi.hoisted(() => vi.fn());
 const mockUseSession = vi.hoisted(() => vi.fn());
 const mockUseCreateFeedback = vi.hoisted(() => vi.fn());
 const mockNotFound = vi.hoisted(() => vi.fn());
@@ -57,6 +60,15 @@ vi.mock("@workspace/api-hooks/basket/useAddToWishlist", () => ({
 }));
 vi.mock("@workspace/api-hooks/basket/useRemoveFromWishlist", () => ({
   default: mockUseRemoveFromWishlist,
+}));
+vi.mock("@workspace/api-hooks/catalog/books/useStockAlertStatus", () => ({
+  default: mockUseStockAlertStatus,
+}));
+vi.mock("@workspace/api-hooks/catalog/books/useSubscribeStockAlert", () => ({
+  default: mockUseSubscribeStockAlert,
+}));
+vi.mock("@workspace/api-hooks/catalog/books/useUnsubscribeStockAlert", () => ({
+  default: mockUseUnsubscribeStockAlert,
 }));
 vi.mock("@workspace/storefront-shell/auth-client", () => ({
   useSession: mockUseSession,
@@ -153,6 +165,14 @@ vi.mock("@/features/catalog/product/product-section", () => ({
         onClick={props.onToggleWishlist as () => void}
       >
         Toggle Wishlist
+      </button>
+      <button
+        type="button"
+        data-testid="toggle-stock-alert"
+        data-subscribed={String(props.isStockAlertSubscribed)}
+        onClick={props.onToggleStockAlert as () => void}
+      >
+        Toggle Stock Alert
       </button>
     </div>
   ),
@@ -307,6 +327,20 @@ function setupDefaultMocks() {
   });
 
   mockUseRemoveFromWishlist.mockReturnValue({
+    mutate: vi.fn(),
+    isPending: false,
+  });
+
+  mockUseStockAlertStatus.mockReturnValue({
+    data: { isSubscribed: false },
+  });
+
+  mockUseSubscribeStockAlert.mockReturnValue({
+    mutate: vi.fn(),
+    isPending: false,
+  });
+
+  mockUseUnsubscribeStockAlert.mockReturnValue({
     mutate: vi.fn(),
     isPending: false,
   });
@@ -1030,6 +1064,82 @@ describe("BookDetailPageClient", () => {
     removeOpts.onError();
     expect(successSpy).toHaveBeenCalledWith("Removed from wishlist");
     expect(errorSpy).toHaveBeenCalledWith("Failed to remove from wishlist");
+
+    successSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+
+  it("toggles stock alert subscribe/unsubscribe and handles toast callbacks", () => {
+    const successSpy = vi.spyOn(toast, "success").mockImplementation(() => "");
+    const errorSpy = vi.spyOn(toast, "error").mockImplementation(() => "");
+    const subscribeMutate = vi.fn();
+    const unsubscribeMutate = vi.fn();
+
+    mockUseBook.mockReturnValue({
+      data: { ...mockBook, status: "OutOfStock" },
+      isLoading: false,
+      isError: false,
+    });
+    mockUseSubscribeStockAlert.mockReturnValue({
+      mutate: subscribeMutate,
+      isPending: false,
+    });
+    mockUseUnsubscribeStockAlert.mockReturnValue({
+      mutate: unsubscribeMutate,
+      isPending: false,
+    });
+    mockUseStockAlertStatus.mockReturnValue({
+      data: { isSubscribed: false },
+    });
+
+    const { unmount } = renderWithProviders(
+      <BookDetailPageClient id="test-id" />,
+    );
+
+    expect(mockUseStockAlertStatus).toHaveBeenCalledWith("test-id", {
+      enabled: true,
+    });
+    const toggleBtn = screen.getByTestId("toggle-stock-alert");
+    expect(toggleBtn).toHaveAttribute("data-subscribed", "false");
+    fireEvent.click(toggleBtn);
+    expect(subscribeMutate).toHaveBeenCalledWith("test-id");
+
+    const subscribeOpts = mockUseSubscribeStockAlert.mock.calls[0]?.[0];
+    subscribeOpts.onSuccess();
+    subscribeOpts.onError();
+    expect(successSpy).toHaveBeenCalledWith(
+      "We'll email you when this book is back in stock",
+    );
+    expect(errorSpy).toHaveBeenCalledWith("Failed to subscribe to stock alert");
+    unmount();
+
+    mockUseStockAlertStatus.mockReturnValue({
+      data: { isSubscribed: true },
+    });
+    const { unmount: unmount2 } = renderWithProviders(
+      <BookDetailPageClient id="test-id" />,
+    );
+
+    const subscribedBtn = screen.getByTestId("toggle-stock-alert");
+    expect(subscribedBtn).toHaveAttribute("data-subscribed", "true");
+    fireEvent.click(subscribedBtn);
+    expect(unsubscribeMutate).toHaveBeenCalledWith("test-id");
+
+    const unsubscribeOpts =
+      mockUseUnsubscribeStockAlert.mock.calls[
+        mockUseUnsubscribeStockAlert.mock.calls.length - 1
+      ]?.[0];
+    unsubscribeOpts.onSuccess();
+    unsubscribeOpts.onError();
+    expect(successSpy).toHaveBeenCalledWith("Stock alert removed");
+    expect(errorSpy).toHaveBeenCalledWith("Failed to remove stock alert");
+    unmount2();
+
+    mockUseSession.mockReturnValue({ data: null });
+    renderWithProviders(<BookDetailPageClient id="test-id" />);
+    expect(mockUseStockAlertStatus).toHaveBeenLastCalledWith("test-id", {
+      enabled: false,
+    });
 
     successSpy.mockRestore();
     errorSpy.mockRestore();

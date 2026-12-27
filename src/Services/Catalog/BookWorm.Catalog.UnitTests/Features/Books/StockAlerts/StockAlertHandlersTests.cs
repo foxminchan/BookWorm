@@ -16,11 +16,11 @@ namespace BookWorm.Catalog.UnitTests.Features.Books.StockAlerts;
 
 public sealed class StockAlertHandlersTests
 {
-    private readonly Mock<IBookRepository> _bookRepository = new();
     private readonly Mock<IStockAlertRepository> _alertRepository = new();
-    private readonly Mock<IUnitOfWork> _unitOfWork = new();
-    private readonly TimeProvider _timeProvider = TimeProvider.System;
     private readonly BookId _bookId = BookId.From(Guid.CreateVersion7());
+    private readonly Mock<IBookRepository> _bookRepository = new();
+    private readonly TimeProvider _timeProvider = TimeProvider.System;
+    private readonly Mock<IUnitOfWork> _unitOfWork = new();
 
     public StockAlertHandlersTests()
     {
@@ -74,7 +74,7 @@ public sealed class StockAlertHandlersTests
             _timeProvider
         );
 
-        await handler.Handle(new SubscribeStockAlertCommand(_bookId), CancellationToken.None);
+        await handler.Handle(new(_bookId), CancellationToken.None);
 
         _alertRepository.Verify(
             x =>
@@ -109,7 +109,7 @@ public sealed class StockAlertHandlersTests
         );
 
         await Should.ThrowAsync<CatalogDomainException>(async () =>
-            await handler.Handle(new SubscribeStockAlertCommand(_bookId), CancellationToken.None)
+            await handler.Handle(new(_bookId), CancellationToken.None)
         );
     }
 
@@ -128,7 +128,7 @@ public sealed class StockAlertHandlersTests
         );
 
         await Should.ThrowAsync<NotFoundException>(async () =>
-            await handler.Handle(new SubscribeStockAlertCommand(_bookId), CancellationToken.None)
+            await handler.Handle(new(_bookId), CancellationToken.None)
         );
     }
 
@@ -164,7 +164,7 @@ public sealed class StockAlertHandlersTests
             _timeProvider
         );
 
-        await handler.Handle(new SubscribeStockAlertCommand(_bookId), CancellationToken.None);
+        await handler.Handle(new(_bookId), CancellationToken.None);
 
         _alertRepository.Verify(
             x => x.AddAsync(It.IsAny<StockAlert>(), It.IsAny<CancellationToken>()),
@@ -206,7 +206,7 @@ public sealed class StockAlertHandlersTests
             _timeProvider
         );
 
-        await handler.Handle(new SubscribeStockAlertCommand(_bookId), CancellationToken.None);
+        await handler.Handle(new(_bookId), CancellationToken.None);
 
         existing.IsPending.ShouldBeTrue();
         existing.Email.ShouldBe("alice@example.com");
@@ -236,7 +236,7 @@ public sealed class StockAlertHandlersTests
 
         var handler = new UnsubscribeStockAlertHandler(_alertRepository.Object, CreatePrincipal());
 
-        await handler.Handle(new UnsubscribeStockAlertCommand(_bookId), CancellationToken.None);
+        await handler.Handle(new(_bookId), CancellationToken.None);
 
         _alertRepository.Verify(x => x.Remove(existing), Times.Once);
         _unitOfWork.Verify(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()), Times.Once);
@@ -256,7 +256,7 @@ public sealed class StockAlertHandlersTests
 
         var handler = new UnsubscribeStockAlertHandler(_alertRepository.Object, CreatePrincipal());
 
-        await handler.Handle(new UnsubscribeStockAlertCommand(_bookId), CancellationToken.None);
+        await handler.Handle(new(_bookId), CancellationToken.None);
 
         _alertRepository.Verify(x => x.Remove(It.IsAny<StockAlert>()), Times.Never);
         _unitOfWork.Verify(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -284,10 +284,7 @@ public sealed class StockAlertHandlersTests
 
         var handler = new GetStockAlertStatusHandler(_alertRepository.Object, CreatePrincipal());
 
-        var result = await handler.Handle(
-            new GetStockAlertStatusQuery(_bookId),
-            CancellationToken.None
-        );
+        var result = await handler.Handle(new(_bookId), CancellationToken.None);
 
         result.IsSubscribed.ShouldBeTrue();
     }
@@ -315,10 +312,7 @@ public sealed class StockAlertHandlersTests
 
         var handler = new GetStockAlertStatusHandler(_alertRepository.Object, CreatePrincipal());
 
-        var result = await handler.Handle(
-            new GetStockAlertStatusQuery(_bookId),
-            CancellationToken.None
-        );
+        var result = await handler.Handle(new(_bookId), CancellationToken.None);
 
         result.IsSubscribed.ShouldBeFalse();
     }
@@ -339,7 +333,7 @@ public sealed class StockAlertHandlersTests
         );
 
         await Should.ThrowAsync<CatalogDomainException>(async () =>
-            await handler.Handle(new SubscribeStockAlertCommand(_bookId), CancellationToken.None)
+            await handler.Handle(new(_bookId), CancellationToken.None)
         );
     }
 

@@ -12,8 +12,8 @@ public sealed class CreateFeedbackCommandTests
     private readonly CreateFeedbackCommandFaker _faker;
     private readonly CreateFeedbackHandler _handler;
     private readonly Mock<IFeedbackRepository> _repositoryMock;
-    private readonly Mock<IVerifiedPurchaseRepository> _verifiedPurchaseRepositoryMock;
     private readonly UserId _userId;
+    private readonly Mock<IVerifiedPurchaseRepository> _verifiedPurchaseRepositoryMock;
 
     public CreateFeedbackCommandTests()
     {

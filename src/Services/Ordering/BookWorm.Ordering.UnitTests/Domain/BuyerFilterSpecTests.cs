@@ -74,7 +74,7 @@ public sealed class BuyerFilterSpecTests
         var buyerId = BuyerId.From(Guid.CreateVersion7());
 
         // Act
-        var spec = new BuyerFilterSpec(buyerId, asTracking: true);
+        var spec = new BuyerFilterSpec(buyerId, true);
 
         // Assert
         spec.AsTracking.ShouldBeTrue();

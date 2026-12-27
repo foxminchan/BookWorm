@@ -28,10 +28,7 @@ internal sealed class BuyerRepository(OrderingDbContext context) : IBuyerReposit
     )
     {
         return await EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
-            Specification.GetQuery(
-                _context.Buyers,
-                new BuyerFilterSpec(BuyerId.From(id), asTracking: true)
-            ),
+            Specification.GetQuery(_context.Buyers, new BuyerFilterSpec(BuyerId.From(id), true)),
             cancellationToken
         );
     }

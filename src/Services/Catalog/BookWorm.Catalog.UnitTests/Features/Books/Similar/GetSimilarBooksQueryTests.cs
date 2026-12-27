@@ -15,9 +15,9 @@ public sealed class GetSimilarBooksQueryTests
     private List<Book> _books = null!;
     private FusionCache _cache = null!;
     private GetSimilarBooksHandler _handler = null!;
-    private Mock<ISearch> _mockSearch = null!;
     private Mock<IAsyncMapper<CachedBook, BookDto>> _mockMapper = null!;
     private Mock<IBookRepository> _mockRepository = null!;
+    private Mock<ISearch> _mockSearch = null!;
 
     [Before(Test)]
     public void Setup()
@@ -37,8 +37,9 @@ public sealed class GetSimilarBooksQueryTests
         _cache.Dispose();
     }
 
-    private static BookDto ToDto(Book b) =>
-        new(
+    private static BookDto ToDto(Book b)
+    {
+        return new(
             b.Id,
             b.Name,
             b.Description,
@@ -52,6 +53,7 @@ public sealed class GetSimilarBooksQueryTests
             b.AverageRating,
             b.TotalReviews
         );
+    }
 
     [Test]
     public async Task GivenNonExistentBookId_WhenHandlingGetSimilarBooksQuery_ThenShouldThrowNotFoundException()
@@ -63,8 +65,7 @@ public sealed class GetSimilarBooksQueryTests
             .ReturnsAsync((Book?)null);
 
         // Act
-        var act = async () =>
-            await _handler.Handle(new GetSimilarBooksQuery(bookId), CancellationToken.None);
+        var act = async () => await _handler.Handle(new(bookId), CancellationToken.None);
 
         // Assert
         await act.ShouldThrowAsync<NotFoundException>();
@@ -103,9 +104,9 @@ public sealed class GetSimilarBooksQueryTests
                 )
             )
             .ReturnsAsync([
-                new TextSnippet { Id = (Guid)source.Id, Content = "self" },
-                new TextSnippet { Id = (Guid)similarA.Id, Content = "a" },
-                new TextSnippet { Id = (Guid)similarB.Id, Content = "b" },
+                new() { Id = (Guid)source.Id, Content = "self" },
+                new() { Id = (Guid)similarA.Id, Content = "a" },
+                new() { Id = (Guid)similarB.Id, Content = "b" },
             ]);
 
         // Return in reversed order from DB to verify rank ordering is preserved.
@@ -123,10 +124,7 @@ public sealed class GetSimilarBooksQueryTests
             );
 
         // Act
-        var result = await _handler.Handle(
-            new GetSimilarBooksQuery(source.Id, limit),
-            CancellationToken.None
-        );
+        var result = await _handler.Handle(new(source.Id, limit), CancellationToken.None);
 
         // Assert
         result.Count.ShouldBe(2);
@@ -152,13 +150,10 @@ public sealed class GetSimilarBooksQueryTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync([new TextSnippet { Id = (Guid)source.Id, Content = "self" }]);
+            .ReturnsAsync([new() { Id = (Guid)source.Id, Content = "self" }]);
 
         // Act
-        var result = await _handler.Handle(
-            new GetSimilarBooksQuery(source.Id),
-            CancellationToken.None
-        );
+        var result = await _handler.Handle(new(source.Id), CancellationToken.None);
 
         // Assert
         result.ShouldBeEmpty();
@@ -189,7 +184,7 @@ public sealed class GetSimilarBooksQueryTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync([new TextSnippet { Id = (Guid)similar.Id, Content = "similar" }]);
+            .ReturnsAsync([new() { Id = (Guid)similar.Id, Content = "similar" }]);
 
         _mockRepository
             .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))

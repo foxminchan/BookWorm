@@ -135,7 +135,7 @@ public sealed class FeedbackFilterSpecTests
         var feedbackId = FeedbackId.From(Guid.CreateVersion7());
 
         // Act
-        var spec = new FeedbackFilterSpec(feedbackId, asTracking: false);
+        var spec = new FeedbackFilterSpec(feedbackId, false);
 
         // Assert
         spec.AsNoTracking.ShouldBeTrue();

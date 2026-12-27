@@ -73,10 +73,7 @@ internal sealed class GetSimilarBooksHandler(
                     .Select((id, index) => (id, index))
                     .ToDictionary(x => x.id, x => x.index);
 
-                var books = await repository.ListAsync(
-                    new BookFilterSpec(similarIds, includeDetails: true),
-                    ct
-                );
+                var books = await repository.ListAsync(new BookFilterSpec(similarIds, true), ct);
 
                 return
                 [
