@@ -1,0 +1,71 @@
+---
+title: Domain Business Rules and Edge Cases
+summary: Concise reference of verified BookWorm business rules, pricing precedence, role permissions, review compensation, and AI assistant boundaries for Product Owners and Business Analysts.
+owners:
+  - architecture-enabling-team
+badges:
+  - content: Reference
+    backgroundColor: blue
+    textColor: blue
+  - content: Product
+    backgroundColor: purple
+    textColor: purple
+---
+
+Product Owners and Business Analysts use this reference to check how BookWorm behaves across checkout, reviews, roles, and AI assistance. Every rule below reflects the current catalog contracts.
+
+## Order Acceptance and Pricing
+
+:::warning
+Order confirmation means [[service|order-api]] accepted the order and saved it in `New` status. It does **not** mean payment settled, the basket cleared, or an email arrived.
+:::
+
+| Rule Area                        | Current System Behavior                                                                                                                                                               | Contract or Flow         |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------- |
+| **Price precedence**             | [[service\|order-api]] reads basket items from [[service\|basket-api]] and resolves catalog prices from [[service\|catalog-api]]. It uses `priceSale` when active, otherwise `price`. | [[command\|CreateOrder]] |
+| **Empty basket**                 | [[service\|order-api]] rejects checkout with `422 Unprocessable Entity` before it saves an order.                                                                                     | [[command\|CreateOrder]] |
+| **Missing or out-of-stock book** | A missing book returns `404 Not Found`. A book not in `InStock` status returns `409 Conflict`.                                                                                        | [[command\|CreateOrder]] |
+| **Duplicate checkout request**   | Reusing a `Request-Id` within 3,600 seconds returns `409 Conflict`. Concurrent buyer checkouts also return `409 Conflict`.                                                            | [[command\|CreateOrder]] |
+| **Post-checkout work**           | Basket deletion and confirmation email run asynchronously after order acceptance.                                                                                                     | [[flow\|user-checkout]]  |
+
+## Reviews and Moderation
+
+| Rule Area                     | Current System Behavior                                                                                                                                             | Contract or Flow                                   |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------- |
+| **Review submission**         | [[service\|rating-api]] accepts ratings from `0` to `5` from authenticated callers with the `rating_write` scope. It enforces no verified-purchase submission gate. | [[command\|CreateFeedback]]                        |
+| **Missing book compensation** | If [[service\|catalog-api]] cannot find the target book, it emits a failure event. [[service\|rating-api]] then deletes the orphaned review.                        | [[event\|BookUpdatedRatingFailedIntegrationEvent]] |
+| **Admin moderation**          | Only callers with the `admin` role and `rating_write` scope can delete an active review.                                                                            | [[command\|DeleteFeedback]]                        |
+| **Rating summary projection** | [[service\|catalog-api]] recalculates average rating and review count asynchronously from Kafka events.                                                             | [[flow\|feedback-and-rating-projection]]           |
+
+## Role Permissions Matrix
+
+BookWorm enforces Microsoft Entra ID roles and OAuth2 scopes at service boundaries. See [[doc|platform/004-identity-and-rbac-matrix]] for full scope and RBAC details.
+
+| Role              | Entra ID Value  | Permitted Capabilities                                                                    | Restricted Capabilities                                                |
+| :---------------- | :-------------- | :---------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| **Customer**      | `customer`      | Browse catalog, manage personal basket and orders, submit reviews, and use chat discovery | Cannot edit catalog items, delete other reviews, or access Backoffice  |
+| **Business User** | `business_user` | Manage books, authors, categories, and publishers in Backoffice                           | Cannot perform administrator-only deletions or access Quartz Dashboard |
+| **Admin**         | `admin`         | Full catalog, order, review moderation, and Quartz Dashboard administration               | Cannot bypass service audit or authorization boundaries                |
+
+## AI Assistant Boundaries
+
+:::note
+The AI assistant is strictly advisory. It cannot reserve items, change prices, change baskets, or place orders.
+:::
+
+| Guardrail Area             | Current System Behavior                                                                                                                                | Contract or Flow                        |
+| :------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------- |
+| **Privacy screening**      | [[service\|chat-api]] redacts personal data through [[service\|presidio-api]] in fail-closed mode. If [[service\|presidio-api]] fails, the turn stops. | [[flow\|conversational-book-discovery]] |
+| **Catalog grounding**      | Specialists read live catalog data through [[service\|mcp-server]] and [[service\|catalog-api]] rather than direct database queries.                   | [[service\|mcp-server]]                 |
+| **Scope and safety gates** | Single-pass routing blocks unsafe, non-English, or out-of-scope prompts before generative model calls.                                                 | [[flow\|conversational-book-discovery]] |
+
+## Known Contract Edge Cases
+
+BookWorm tracks active contract quirks, HTTP error mismatches, and technical debt in [[doc|arc42/11-risks-and-technical-debt]]. Review `TD-09` through `TD-14` before specifying error-handling acceptance criteria.
+
+## Related Documentation
+
+- [[doc|development/017-feature-placement-and-acceptance-checklist]] — Place new features in the right surface and bounded context.
+- [[doc|arc42/12-glossary]] — Canonical business and architecture vocabulary.
+- [[doc|arc42/01-introduction-and-goals/002-requirements-overview]] — Core platform capabilities (`BW-R1` to `BW-R8`).
+- [[doc|arc42/03-context-and-scope/002-business-context]] — Actors and external business boundaries.

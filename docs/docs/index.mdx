@@ -13,12 +13,13 @@ BookWorm is a reference and demonstration application. It is not hardened for pr
 
 ## Start by role
 
-| Role                   | Primary goal                                                                  | Start here                                                                      |
-| :--------------------- | :---------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
-| **Local developer**    | Run BookWorm locally and check the full stack in less than 15 minutes         | [[doc\|development/000-local-quickstart]]                                       |
-| **Contributor**        | Set up a fork, follow coding standards, run tests, and open a pull request    | [[doc\|development/002-getting-started]]                                        |
-| **Architect**          | Understand bounded contexts, architecture views, event flows, and ADRs        | [[doc\|development/001-developer-onboarding]] and [[doc\|arc42/00-c4-overview]] |
-| **Operator or DevOps** | Deploy to Azure Container Apps, observe telemetry, and run incident playbooks | [[doc\|operational/001-azure-deployment-guide]]                                 |
+| Role                    | Primary goal                                                                  | Start here                                                                                                                                                                                                                                                                                                                |
+| :---------------------- | :---------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Local developer**     | Run BookWorm locally and check the full stack in less than 15 minutes         | [[doc\|development/000-local-quickstart]]                                                                                                                                                                                                                                                                                 |
+| **Contributor**         | Set up a fork, follow coding standards, run tests, and open a pull request    | [[doc\|development/002-getting-started]]                                                                                                                                                                                                                                                                                  |
+| **Architect**           | Understand bounded contexts, architecture views, event flows, and ADRs        | [[doc\|development/001-developer-onboarding]] and [[doc\|arc42/00-c4-overview]]                                                                                                                                                                                                                                           |
+| **Product Owner or BA** | Review business rules, domain vocabulary, feature placement, and journeys     | [[doc\|development/016-domain-business-rules-and-edge-cases]], [[doc\|development/017-feature-placement-and-acceptance-checklist]], [[doc\|arc42/12-glossary]], [[doc\|arc42/03-context-and-scope/002-business-context]], [[doc\|arc42/01-introduction-and-goals/002-requirements-overview]], and [[flow\|user-checkout]] |
+| **Operator or DevOps**  | Deploy to Azure Container Apps, observe telemetry, and run incident playbooks | [[doc\|operational/001-azure-deployment-guide]]                                                                                                                                                                                                                                                                           |
 
 ## Documentation map
 
@@ -41,6 +42,7 @@ BookWorm organizes its documentation into four Diátaxis quadrants so every page
   - [[doc|development/007-troubleshoot-local-dev]] — Fix common Docker, Aspire, Entra ID, Kafka, Qdrant, Redis, and Bun errors.
   - [[doc|development/010-centralized-avro-contracts-workflow]] — Author canonical Avro contracts, sync `.avsc` schemas, and test across layers.
   - [[doc|development/015-ai-agent-evaluation-and-safety-testing]] — Check AI agents, Presidio PII redaction, authorization boundaries, and deterministic fallbacks (`R-03`, `TD-04`, `TD-05`).
+  - [[doc|development/017-feature-placement-and-acceptance-checklist]] — Place new features across surfaces and bounded contexts and prepare acceptance inputs.
 - **Frontend:**
   - [[doc|frontend/009-add-customer-page]] — Add routes across Storefront and Commerce microfrontends.
   - [[doc|frontend/004-testing-and-quality-gates]] — Run Turborepo boundary, type, lint, Vitest, and Playwright BDD suites.
@@ -64,6 +66,7 @@ BookWorm organizes its documentation into four Diátaxis quadrants so every page
   - [[doc|development/008-testing-matrix]] — Complete backend, frontend, and documentation test inventory and frameworks.
   - [[doc|development/009-custom-agents]] — Purpose, invocation workflow, and guardrails for dev-time coding subagents.
   - [[doc|development/011-documentation-guide]] — Content patterns, editing passes, code samples, visuals, and maintenance rules.
+  - [[doc|development/016-domain-business-rules-and-edge-cases]] — Verified domain rules, pricing precedence, role permissions, and AI boundaries.
   - [[team|architecture-enabling-team]] — Logical ownership roles, repository mappings, and maintainer channels.
   - [[doc|arc42/12-glossary]] — Canonical BookWorm business and architecture vocabulary.
 - **Platform and cloud:**

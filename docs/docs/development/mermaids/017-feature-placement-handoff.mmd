@@ -1,0 +1,33 @@
+---
+title: Feature Intake and Team Handoff Workflow
+---
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#f5f5f5', 'primaryColor': '#ffffff', 'primaryTextColor': '#2d3142', 'primaryBorderColor': '#2d3142', 'secondaryColor': '#ececec', 'secondaryBorderColor': '#4f5d75', 'tertiaryColor': '#fdf2ee', 'tertiaryBorderColor': '#bf4520', 'lineColor': '#4f5d75', 'textColor': '#2d3142', 'clusterBkg': '#f8f9fa', 'clusterBorder': '#bfc0c0', 'fontFamily': 'Geist, system-ui, sans-serif'}}}%%
+flowchart LR
+	accTitle: Feature Intake and Team Handoff Workflow
+	accDescr: Cross-team handoff across Product Owner or BA, Stream-Aligned Team, and Platform, AI, or Enabling Team for feature placement and acceptance sign-off.
+
+	subgraph po_ba["Product Owner or BA"]
+		intake["Define business outcome and acceptance rules"]
+		cross_cut{"Needs new contract, auth, or AI?"}
+		signoff["Review demo and sign off acceptance"]
+	end
+
+	subgraph stream_team["Stream-Aligned Team"]
+		place["Select surface and owning domain"]
+		build["Implement vertical slice and unit tests"]
+		catalog_sync["Update EventCatalog contracts"]
+	end
+
+	subgraph platform_ai_enabling["Platform, AI, or Enabling Team"]
+		review_boundary["Review gateway, Entra ID, Avro, or AI privacy"]
+		arch_gate["Check architecture rules and docs checks"]
+	end
+
+	intake -->|"Submit request"| place
+	place -->|"Confirm scope"| cross_cut
+	cross_cut -->|"Yes"| review_boundary
+	cross_cut -->|"No"| build
+	review_boundary -->|"Approve boundaries"| build
+	build --> catalog_sync
+	catalog_sync -->|"Request quality gate"| arch_gate
+	arch_gate -->|"Pass checks"| signoff

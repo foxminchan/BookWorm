@@ -1,0 +1,70 @@
+---
+title: Feature Placement and Acceptance Checklist
+summary: Plain-English guide for Product Owners and Business Analysts to place new features across surfaces and bounded contexts and prepare acceptance inputs.
+owners:
+  - architecture-enabling-team
+badges:
+  - content: How-to Guide
+    backgroundColor: green
+    textColor: green
+  - content: Product
+    backgroundColor: purple
+    textColor: purple
+---
+
+Use this checklist before engineering starts on a new capability. It maps each request to the right user surface, owning bounded context, and pre-implementation acceptance inputs.
+
+## Choose the Customer or Staff Surface
+
+Select one surface based on who uses the feature and whether pages require authentication or caching. Read [[doc|frontend/009-add-customer-page]] for frontend routing boundaries.
+
+| Surface                | Audience               | Access and Caching           | Typical Features                                         |
+| :--------------------- | :--------------------- | :--------------------------- | :------------------------------------------------------- |
+| **Storefront**         | Public shoppers        | Public and cacheable         | Catalog browse, book details, reviews, AI chat assistant |
+| **Commerce**           | Signed-in buyers       | Authenticated and uncached   | Basket edits, checkout, order history, buyer account     |
+| **Backoffice**         | Store staff and admins | Role-restricted staff portal | Book, author, category, and publisher management         |
+| **API or Worker Only** | Internal services      | No direct browser UI         | Scheduled jobs, Kafka event projections, email templates |
+
+## Choose the Owning Bounded Context
+
+Assign one primary domain owner for each capability so teams avoid shared database tables.
+
+| Business Capability                                | Owning Domain              | Owning Team                         |
+| :------------------------------------------------- | :------------------------- | :---------------------------------- |
+| **Books, authors, categories, publishers, search** | [[domain\|catalog]]        | [[team\|catalog-experience-team]]   |
+| **Shopping basket and wishlist**                   | [[domain\|shopping]]       | [[team\|commerce-fulfillment-team]] |
+| **Buyer profile, orders, checkout saga**           | [[domain\|ordering]]       | [[team\|commerce-fulfillment-team]] |
+| **Ratings, comments, review summaries**            | [[domain\|reviews]]        | [[team\|catalog-experience-team]]   |
+| **AI chat, agents, MCP tools**                     | [[domain\|conversational]] | [[team\|ai-capabilities-team]]      |
+| **Email delivery and scheduled jobs**              | [[domain\|platform]]       | [[team\|platform-engineering-team]] |
+
+## Pre-Engineering Acceptance Checklist
+
+Confirm these five items in the work item before a stream-aligned team starts implementation.
+
+| Acceptance Input     | Question to Answer                                                           | Reference                                                       |
+| :------------------- | :--------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| **Owning domain**    | Which single domain owns the new state and rules?                            | [[doc\|arc42/02-architecture-constraints]]                      |
+| **Target roles**     | Which roles (`Customer`, `BusinessUser`, `Admin`) can read or write?         | [[doc\|platform/004-identity-and-rbac-matrix]]                  |
+| **Failure behavior** | What happens when a downstream call fails or times out?                      | [[doc\|development/016-domain-business-rules-and-edge-cases]]   |
+| **AI privacy scope** | If AI runs, what data reaches [[service\|presidio-api]] and external models? | [[doc\|development/015-ai-agent-evaluation-and-safety-testing]] |
+| **Contract impact**  | Does the change add or change an API, gRPC, or Kafka contract?               | [[doc\|development/010-centralized-avro-contracts-workflow]]    |
+
+## Feature Intake and Team Handoff
+
+_Feature Intake and Team Handoff Workflow_
+
+<MermaidFileLoader file="mermaids/017-feature-placement-handoff.mmd" />
+
+<Accordion title="When to write an architecture proposal first">
+	Write a proposal under `proposals/` when a change updates bounded-context ownership, adds a new
+	infrastructure store, or changes checkout or AI safety guarantees. Normal feature additions inside
+	one service follow [[doc|development/012-add-vertical-slice]] directly.
+</Accordion>
+
+## Related Documentation
+
+- [[doc|development/016-domain-business-rules-and-edge-cases]] — Verified domain rules, pricing precedence, and AI guardrails.
+- [[doc|arc42/01-introduction-and-goals/002-requirements-overview]] — Core platform requirements (`BW-R1` to `BW-R8`).
+- [[doc|arc42/12-glossary]] — Canonical business and architecture terms.
+- [[doc|frontend/009-add-customer-page]] — Customer surface placement rules.
