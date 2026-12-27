@@ -50,7 +50,7 @@ internal sealed class StructuredRatingResponseRunner(
                 if (attempt != 0)
                 {
                     logger?.LogError(
-                        jsonFailure,
+                        exception,
                         "Rating agent returned invalid structured output for {ResponseType} on retry attempt",
                         typeof(T).Name
                     );
@@ -64,7 +64,7 @@ internal sealed class StructuredRatingResponseRunner(
                 }
 
                 logger?.LogWarning(
-                    jsonFailure,
+                    exception,
                     "Rating agent returned invalid structured output for {ResponseType} on attempt 1; retrying",
                     typeof(T).Name
                 );

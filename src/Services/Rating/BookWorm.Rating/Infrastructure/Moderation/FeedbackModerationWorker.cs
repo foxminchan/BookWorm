@@ -96,9 +96,10 @@ internal sealed class FeedbackModerationWorker(
                 );
             }
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException ex) when (cancellationToken.IsCancellationRequested)
         {
             logger.LogWarning(
+                ex,
                 "Pending review recovery canceled on page {PageIndex} after enqueuing {RecoveredCount} reviews",
                 pageIndex,
                 recoveredCount

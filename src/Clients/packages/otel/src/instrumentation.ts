@@ -14,7 +14,7 @@ export interface NextRequestErrorContext {
     | "react-server-components"
     | "react-server-components-payload"
     | "server-rendering";
-  revalidateReason?: "on-demand" | "stale" | undefined;
+  revalidateReason?: "on-demand" | "stale";
   renderType?: "dynamic" | "dynamic-resume";
 }
 

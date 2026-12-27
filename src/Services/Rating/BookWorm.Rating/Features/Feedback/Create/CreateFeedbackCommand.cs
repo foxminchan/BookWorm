@@ -32,23 +32,27 @@ internal sealed class CreateFeedbackHandler(
             cancellationToken
         );
 
-        var moderationStatus = string.IsNullOrWhiteSpace(request.Comment)
-            ? ModerationStatus.Approved
-            : ModerationStatus.Pending;
-
-        var result = await repository.AddAsync(
-            new(
+        var feedback = string.IsNullOrWhiteSpace(request.Comment)
+            ? new Domain.FeedbackAggregator.Feedback(
                 bookId,
                 request.FirstName,
                 request.LastName,
                 request.Comment,
                 request.Rating,
                 userId,
-                isVerifiedPurchase,
-                moderationStatus
-            ),
-            cancellationToken
-        );
+                isVerifiedPurchase
+            )
+            : Domain.FeedbackAggregator.Feedback.CreatePending(
+                bookId,
+                request.FirstName,
+                request.LastName,
+                request.Comment,
+                request.Rating,
+                userId,
+                isVerifiedPurchase
+            );
+
+        var result = await repository.AddAsync(feedback, cancellationToken);
 
         await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
 

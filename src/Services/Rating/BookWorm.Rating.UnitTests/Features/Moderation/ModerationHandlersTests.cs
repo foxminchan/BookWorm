@@ -24,13 +24,12 @@ public sealed class ModerationHandlersTests
     public async Task GivenFlaggedFeedback_WhenApproving_ThenShouldSetApprovedAndSave()
     {
         // Arrange
-        var feedback = new FeedbackEntity(
+        var feedback = FeedbackEntity.CreatePending(
             BookId.From(Guid.CreateVersion7()),
             "Jane",
             "Doe",
             "Fairly critical but valid.",
-            2,
-            moderationStatus: ModerationStatus.Pending
+            2
         );
         feedback.FlagModeration("False positive");
         feedback.ClearDomainEvents();
@@ -74,13 +73,12 @@ public sealed class ModerationHandlersTests
     public async Task GivenFlaggedFeedback_WhenRejecting_ThenShouldSetRejectedWithReason()
     {
         // Arrange
-        var feedback = new FeedbackEntity(
+        var feedback = FeedbackEntity.CreatePending(
             BookId.From(Guid.CreateVersion7()),
             "Bad",
             "Actor",
             "Spam link",
-            1,
-            moderationStatus: ModerationStatus.Pending
+            1
         );
         feedback.FlagModeration("AI flagged as spam");
         feedback.ClearDomainEvents();

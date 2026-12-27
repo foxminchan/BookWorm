@@ -12,8 +12,7 @@ public sealed class Feedback() : AuditableEntity<FeedbackId>, IAggregateRoot
         string? comment,
         int rating,
         UserId? userId = null,
-        bool isVerifiedPurchase = false,
-        ModerationStatus moderationStatus = ModerationStatus.Approved
+        bool isVerifiedPurchase = false
     )
         : this()
     {
@@ -27,16 +26,40 @@ public sealed class Feedback() : AuditableEntity<FeedbackId>, IAggregateRoot
             ? throw new RatingDomainException("Rating must be between 0 and 5.")
             : rating;
         IsVerifiedPurchase = isVerifiedPurchase;
-        ModerationStatus = moderationStatus;
+        ModerationStatus = ModerationStatus.Approved;
 
-        if (moderationStatus == ModerationStatus.Pending)
-        {
-            RegisterDomainEvent(new FeedbackModerationRequestedEvent((Guid)BookId, (Guid)Id));
-        }
-        else if (moderationStatus == ModerationStatus.Approved)
-        {
-            RegisterDomainEvent(new FeedbackCreatedEvent((Guid)BookId, Rating, (Guid)Id));
-        }
+        RegisterDomainEvent(new FeedbackCreatedEvent((Guid)BookId, Rating, (Guid)Id));
+    }
+
+    /// <summary>
+    ///     Creates a feedback entry awaiting automated moderation and registers
+    ///     <see cref="FeedbackModerationRequestedEvent" /> instead of publishing it immediately.
+    /// </summary>
+    public static Feedback CreatePending(
+        BookId bookId,
+        string? firstName,
+        string? lastName,
+        string? comment,
+        int rating,
+        UserId? userId = null,
+        bool isVerifiedPurchase = false
+    )
+    {
+        var feedback = new Feedback(
+            bookId,
+            firstName,
+            lastName,
+            comment,
+            rating,
+            userId,
+            isVerifiedPurchase
+        );
+        feedback.ClearDomainEvents();
+        feedback.ModerationStatus = ModerationStatus.Pending;
+        feedback.RegisterDomainEvent(
+            new FeedbackModerationRequestedEvent((Guid)feedback.BookId, (Guid)feedback.Id)
+        );
+        return feedback;
     }
 
     public BookId BookId { get; }

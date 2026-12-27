@@ -2,6 +2,7 @@ using System.Reflection;
 using BookWorm.Chassis.CQRS;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.Data.CQRS;
@@ -66,31 +67,38 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
                 }
                 catch (Exception ex)
                 {
-                    try
-                    {
-                        await transaction.RollbackAsync(CancellationToken.None);
-
-                        logger.LogWarning(
-                            ex,
-                            "Rolled back transaction {TransactionId} for {Request}",
-                            transaction.TransactionId,
-                            _messageName
-                        );
-                    }
-                    catch (Exception rollbackEx)
-                    {
-                        logger.LogError(
-                            rollbackEx,
-                            "Failed to roll back transaction {TransactionId} for {Request}",
-                            transaction.TransactionId,
-                            _messageName
-                        );
-                    }
-
+                    await TryRollbackAsync(transaction, ex);
                     throw;
                 }
             },
             cancellationToken
         );
+    }
+
+    private async Task TryRollbackAsync(
+        IDbContextTransaction transaction,
+        Exception originalException
+    )
+    {
+        try
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+
+            logger.LogWarning(
+                originalException,
+                "Rolled back transaction {TransactionId} for {Request}",
+                transaction.TransactionId,
+                _messageName
+            );
+        }
+        catch (Exception rollbackEx)
+        {
+            logger.LogError(
+                rollbackEx,
+                "Failed to roll back transaction {TransactionId} for {Request}",
+                transaction.TransactionId,
+                _messageName
+            );
+        }
     }
 }

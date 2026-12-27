@@ -229,14 +229,7 @@ public sealed class FeedbackAggregatorTests
         var bookId = BookId.From(Guid.CreateVersion7());
 
         // Act
-        var feedback = new Feedback(
-            bookId,
-            "John",
-            "Doe",
-            "Needs review",
-            4,
-            moderationStatus: ModerationStatus.Pending
-        );
+        var feedback = Feedback.CreatePending(bookId, "John", "Doe", "Needs review", 4);
 
         // Assert
         feedback.ModerationStatus.ShouldBe(ModerationStatus.Pending);
@@ -289,14 +282,7 @@ public sealed class FeedbackAggregatorTests
     {
         // Arrange
         var bookId = BookId.From(Guid.CreateVersion7());
-        var feedback = new Feedback(
-            bookId,
-            "John",
-            "Doe",
-            "Test feedback",
-            4,
-            moderationStatus: ModerationStatus.Pending
-        );
+        var feedback = Feedback.CreatePending(bookId, "John", "Doe", "Test feedback", 4);
         feedback.FlagModeration("Initial reason");
         feedback.ClearDomainEvents();
 
@@ -331,14 +317,7 @@ public sealed class FeedbackAggregatorTests
     {
         // Arrange
         var bookId = BookId.From(Guid.CreateVersion7());
-        var feedback = new Feedback(
-            bookId,
-            "John",
-            "Doe",
-            "Test feedback",
-            4,
-            moderationStatus: ModerationStatus.Pending
-        );
+        var feedback = Feedback.CreatePending(bookId, "John", "Doe", "Test feedback", 4);
         feedback.RejectModeration("Initial reason");
         feedback.ClearDomainEvents();
 
