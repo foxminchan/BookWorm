@@ -8,6 +8,7 @@ using BookWorm.Chassis.Data.Specification;
 using BookWorm.Chassis.Exceptions;
 using BookWorm.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Wolverine;
 
 namespace BookWorm.Catalog.UnitTests.Features.Books.Update;
@@ -551,5 +552,58 @@ public sealed class UpdateBookCommandTests
         publishedEvent.StockQuantity.ShouldBe(12);
         publishedEvent.Email.ShouldBe("alice@example.com");
         alert.IsPending.ShouldBeFalse();
+    }
+
+    [Test]
+    public async Task GivenNewImage_WhenHandlingAndCleanupFail_ThenShouldLogErrorAndRethrowOriginal()
+    {
+        // Arrange
+        var repository = new Mock<IBookRepository>();
+        repository
+            .Setup(x =>
+                x.GetByIdForUpdateAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync((Book?)null);
+
+        var blobService = new Mock<IBlobService>();
+        blobService
+            .Setup(x => x.DeleteFileAsync("orphaned-new-image.jpg", CancellationToken.None))
+            .ThrowsAsync(new IOException("Blob cleanup error"));
+
+        var logger = new Mock<ILogger<UpdateBookHandler>>();
+        var command = new UpdateBookCommand
+        {
+            Id = Guid.CreateVersion7(),
+            Name = "Test Book",
+            Description = "Description",
+            Price = 10.99m,
+            CategoryId = Guid.CreateVersion7(),
+            PublisherId = Guid.CreateVersion7(),
+            AuthorIds = [Guid.CreateVersion7()],
+            ImageUrn = "orphaned-new-image.jpg",
+        };
+
+        var handler = new UpdateBookHandler(
+            repository.Object,
+            blobService.Object,
+            logger: logger.Object
+        );
+
+        // Act & Assert
+        await Should.ThrowAsync<NotFoundException>(async () =>
+            await handler.Handle(command, CancellationToken.None)
+        );
+
+        logger.Verify(
+            x =>
+                x.Log(
+                    LogLevel.Error,
+                    It.IsAny<EventId>(),
+                    It.IsAny<It.IsAnyType>(),
+                    It.IsAny<IOException>(),
+                    It.IsAny<Func<It.IsAnyType, Exception?, string>>()
+                ),
+            Times.Once
+        );
     }
 }

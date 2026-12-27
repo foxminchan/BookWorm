@@ -123,8 +123,12 @@ export function useAccessToken(
         }
 
         return token;
-      } catch {
+      } catch (error) {
         tokenCacheRef.current = null;
+        console.warn("Failed to retrieve access token:", {
+          errorName: error instanceof Error ? error.name : "UnknownError",
+          errorMessage: error instanceof Error ? error.message : String(error),
+        });
         return null;
       } finally {
         inFlightRef.current = null;

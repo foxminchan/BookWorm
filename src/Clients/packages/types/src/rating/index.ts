@@ -1,3 +1,5 @@
+export type ModerationStatus = "Approved" | "Pending" | "Flagged" | "Rejected";
+
 export type Feedback = {
   id: string;
   firstName?: string | null;
@@ -6,6 +8,8 @@ export type Feedback = {
   rating: number;
   bookId: string;
   isVerifiedPurchase?: boolean;
+  moderationStatus?: ModerationStatus;
+  moderationReason?: string | null;
 };
 
 export type CreateFeedbackRequest = {
@@ -22,6 +26,23 @@ export type ListFeedbacksQuery = {
   pageSize?: number;
   orderBy?: string;
   isDescending?: boolean;
+};
+
+export type ListModerationQueueQuery = {
+  status?: ModerationStatus;
+  pageIndex?: number;
+  pageSize?: number;
+};
+
+export type RejectFeedbackRequest = {
+  id: string;
+  bookId?: string;
+  reason?: string;
+};
+
+export type ApproveFeedbackRequest = {
+  id: string;
+  bookId?: string;
 };
 
 export type FeedbackSummary = {

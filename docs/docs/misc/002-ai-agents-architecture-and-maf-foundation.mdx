@@ -67,21 +67,23 @@ A custom loop evaluator wraps [[agent|book-agent]] with a default ceiling of fiv
 
 <AccordionGroup>
 	<Accordion title="Full and Light context compaction profiles">
-		BookWorm configures two compaction tiers in MAF. Both [[agent|book-agent]] and
-		[[agent|rating-agent]] use the Full four-stage pipeline: tool-result compaction, model
-		summarization, slide-window prune, and token truncation. Inside [[service|chat-api]], the Full
-		profile triggers tool compaction at 30 messages, summarization at 4,000 tokens, slide window at
-		20 turns, and truncation at 32,000 tokens. Inside [[service|rating-api]], tighter limits trigger
-		at 20 tool messages, 3,000 summarization tokens, 12 turns, and 24,000 tokens. By contrast,
-		[[agent|qa-agent]] uses the Light two-stage profile (15 turns and 16,000 tokens) with no extra
-		summarization call.
-	</Accordion>
-	<Accordion title="Harness tool protection during dynamic filters">
-		As described in [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]], dynamic tool
-		filters prune irrelevant catalog tools on each turn. However, the filter marks skill loaders,
-		mode controls, todo tools, file-memory tools, and specialist transfer tools as mandatory. Those
-		core harness capabilities always stay available to the model regardless of optional tool scores.
-	</Accordion>
+		BookWorm configures two compaction tiers in MAF:
+
+    	- **Full four-stage pipeline** (`tool-result compaction` → `model summarization` → `slide-window prune` → `token truncation`):
+    		- [[service|chat-api]] ([[agent|book-agent]]): 30 tool messages, 4,000 summarization tokens, 20 turns, 32,000 token limit.
+    		- [[service|rating-api]] ([[agent|rating-agent]]): 20 tool messages, 3,000 summarization tokens, 12 turns, 24,000 token limit.
+    	- **Light two-stage pipeline** (no extra summarization call):
+    		- [[agent|qa-agent]]: 15-turn slide window and 16,000 token limit.
+    </Accordion>
+    <Accordion title="Harness tool protection during dynamic filters">
+    	As described in [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]], dynamic tool
+    	filters prune irrelevant catalog tools on each turn.
+
+    	Core harness capabilities—skill loaders, mode controls, todo tools, file-memory tools, and
+    	specialist transfer tools—are marked mandatory so they remain available regardless of optional
+    	tool scores.
+    </Accordion>
+
 </AccordionGroup>
 
 ## Lessons Learned
@@ -94,7 +96,7 @@ A custom loop evaluator wraps [[agent|book-agent]] with a default ceiling of fiv
 
 - **Early loop exit kept frontend tools responsive:** Checks for unanswered client tool calls inside the loop evaluator stopped the harness cleanly. The backend avoided stalls while waiting for browser actions.
 - **File memory protected multi-step research from compaction:** Session files stored plans and checked catalog findings so research context survived. Long discovery conversations compacted safely without loss of gathered book details.
-- **Scoped MCP skills kept prompts focused:** Explicit skill opt-in prevented policy or review instructions from leaks into unrelated agents.
+- **Scoped MCP skills kept prompts focused:** Explicit skill opt-in prevented policy or review instructions from leaking into unrelated agents.
 
 ### Friction and Trade-offs
 

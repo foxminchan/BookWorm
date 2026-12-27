@@ -3,8 +3,8 @@ id: rating-api
 name: Rating API
 version: 1.0.0
 summary: |
-  Internal HTTP and A2A gRPC service that collects, lists, deletes, and
-  summarizes customer feedback for Catalog books.
+  Internal HTTP and A2A gRPC service that collects, moderates, lists, deletes,
+  and summarizes customer feedback for Catalog books.
 readsFrom:
   - id: rating-database
     version: 1.0.0
@@ -37,9 +37,18 @@ receives:
   - id: DeleteFeedback
     version: 1.0.0
     group: Feedback Commands
+  - id: ApproveFeedback
+    version: 1.0.0
+    group: Moderation Commands
+  - id: RejectFeedback
+    version: 1.0.0
+    group: Moderation Commands
   - id: ListFeedbacks
     version: 1.0.0
     group: Feedback Queries
+  - id: ListModerationQueue
+    version: 1.0.0
+    group: Moderation Queries
   - id: SummarizeFeedback
     version: 1.0.0
     group: Feedback Queries
@@ -121,15 +130,15 @@ Rating API is the system of record within the [[domain|reviews]] domain for indi
 
 ## Service Profile
 
-| Property                             | Value                                                                                                                                                                           |
-| :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Bounded Context**                  | [[domain\|reviews]]                                                                                                                                                             |
-| **Owner Team**                       | [[team\|catalog-experience-team]]                                                                                                                                               |
-| **Runtime Style**                    | REST API, A2A gRPC Server, and Async Kafka Producer and Consumer                                                                                                                |
-| **Public or Gateway Exposure**       | Yes through API Gateway (HTTP) and Internal Only (A2A gRPC)                                                                                                                     |
-| **Authentication and Authorization** | Microsoft Entra ID JWT and Entra Agent Identity through [[system\|identity-provider]]. Uses `admin` policy for deletion and `rating_read` scope for A2A gRPC                    |
-| **Owned Data Stores**                | [[container\|rating-database]] (Azure Cosmos DB partitioned by book ID, with Wolverine eager inbox leases), [[container\|rating-cache]] (Redis read cache)                      |
-| **Resilience and Idempotency**       | Compensating delete on Catalog rejection, fail-closed PII checks, per-user rate limits, and dead-letter route on [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] |
+| Property                             | Value                                                                                                                                                                                  |
+| :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | [[domain\|reviews]]                                                                                                                                                                    |
+| **Owner Team**                       | [[team\|catalog-experience-team]]                                                                                                                                                      |
+| **Runtime Style**                    | REST API, A2A gRPC Server, and Async Kafka Producer and Consumer                                                                                                                       |
+| **Public or Gateway Exposure**       | Yes through API Gateway (HTTP) and Internal Only (A2A gRPC)                                                                                                                            |
+| **Authentication and Authorization** | Microsoft Entra ID JWT and Entra Agent Identity through [[system\|identity-provider]]. Uses `admin` policy for deletion and moderation endpoints, and `rating_read` scope for A2A gRPC |
+| **Owned Data Stores**                | [[container\|rating-database]] (Azure Cosmos DB partitioned by book ID, with Wolverine eager inbox leases), [[container\|rating-cache]] (Redis read cache)                             |
+| **Resilience and Idempotency**       | Compensating delete on Catalog rejection, fail-closed PII checks, per-user rate limits, and dead-letter route on [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]]        |
 
 ## Contracts and Data Ownership
 

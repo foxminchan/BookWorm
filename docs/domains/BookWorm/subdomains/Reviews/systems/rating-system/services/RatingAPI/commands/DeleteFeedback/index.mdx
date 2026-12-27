@@ -21,7 +21,7 @@ sidebar:
   badge: "DELETE"
 ---
 
-`DeleteFeedback` is an administrator-only command in [[service|rating-api]] (`DELETE /rating/api/v1/feedbacks/{id}`). It deletes a [[entity|feedback]] record from Azure Cosmos DB, publishes [[event|FeedbackDeletedIntegrationEvent]] to Kafka, clears cached feedback lists and summaries, and returns `204 No Content`.
+`DeleteFeedback` is an administrator-only command in [[service|rating-api]] (`DELETE /rating/api/v1/feedbacks/{id}`). It deletes a [[entity|feedback]] record from Azure Cosmos DB, clears related caches, and returns `204 No Content`. It publishes [[event|FeedbackDeletedIntegrationEvent]] to Kafka only when the deleted record was `Approved`.
 
 ## Overview
 
@@ -54,7 +54,7 @@ An empty response body confirms that [[service|rating-api]] deleted the feedback
 ## Behavior and Side Effects
 
 - **Azure Cosmos DB deletion:** [[service|rating-api]] queries Cosmos DB (`ratingdb` and `feedbacks`, partition key `/bookId`), deletes the record with ETag concurrency protection, and returns `404 Not Found` if absent.
-- **Kafka integration event:** [[service|rating-api]] publishes [[event|FeedbackDeletedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]] so [[service|catalog-api]] recalculates the book's derived rating summary.
+- **Kafka integration event:** When [[service|rating-api]] deletes an `Approved` review, it publishes [[event|FeedbackDeletedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]]. [[service|catalog-api]] then recalculates the book's derived rating summary. Deleting a `Pending`, `Flagged`, or `Rejected` review does not publish this event.
 - **Cache invalidation:** [[service|rating-api]] clears cached feedback list entries tagged for `bookId` and the cached AI rating summary for that book.
 
 :::note

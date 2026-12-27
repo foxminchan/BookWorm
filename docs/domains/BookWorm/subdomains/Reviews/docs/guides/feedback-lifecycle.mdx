@@ -32,23 +32,19 @@ The visual below traces the normal creation and deletion projection path from [[
 ### Four lifecycle stages
 
 <Steps>
-<Step title="Create feedback">
+<Step title="Create feedback and run automated moderation">
 
-A caller submits a `bookId`, reviewer name, integer rating (`0`–`5`), and optional comment to `POST /api/v1/feedbacks`. [[service|rating-api]] saves the [[entity|feedback]] document in [[container|rating-database]], returns `200 OK`, and publishes [[event|FeedbackCreatedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.rating.feedback-create]].
-
-:::note
-A `200 OK` response confirms review persistence in [[container|rating-database]]. It does not confirm that [[service|catalog-api]] finished its summary update.
-:::
+A caller submits a `bookId`, reviewer name, integer rating (`0`–`5`), and optional comment to `POST /api/v1/feedbacks`. For **star-only reviews** (empty `comment`), [[service|rating-api]] stores the review as `Approved` immediately and publishes [[event|FeedbackCreatedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.rating.feedback-create]]. For **written reviews** (non-empty `comment`), [[service|rating-api]] stores the review as `Pending` and enqueues it into the in-process bounded `ModerationChannel`. `FeedbackModerationWorker` classifies each review with `IDecisionClient` (`toxic`, `spam`, `off_topic`). Clean reviews become `Approved` and publish [[event|FeedbackCreatedIntegrationEvent]]. Flagged or failed reviews become `Flagged` with a reason for staff review.
 
 </Step>
 <Step title="Read feedback and generate AI summaries">
 
-[[container|rating-cache]] caches paged reviews for a book for 10 minutes. Authenticated callers can request an AI summary, which runs [[agent|rating-agent]] with [[service|presidio-api]] PII protection. The agent reads live book context through [[service|mcp-server]] and raw reviews, and returns a read-only derived summary that never changes [[container|rating-database]] or Catalog.
+[[container|rating-cache]] caches paged reviews for a book for 10 minutes (`ListFeedbacks` returns `Approved` reviews only). Authenticated callers can request an AI summary, which runs [[agent|rating-agent]] with [[service|presidio-api]] PII protection over `Approved` reviews only. The agent reads live book context through [[service|mcp-server]] and returns a read-only derived summary that never changes [[container|rating-database]] or Catalog.
 
 </Step>
-<Step title="Delete feedback (moderation)">
+<Step title="Moderate or delete feedback">
 
-Authorized administrators delete a review through `DELETE /api/v1/feedbacks/{id}` (absent IDs return `404 Not Found`). The delete operation deletes the document from [[container|rating-database]] and publishes [[event|FeedbackDeletedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]] so Catalog decrements its projection asynchronously.
+Authorized administrators review flagged items via `GET /api/v1/feedbacks/moderation` in the Backoffice queue. Calling `POST /api/v1/feedbacks/{id}/approve` marks the review `Approved`, clears `moderationReason`, invalidates caches, and publishes [[event|FeedbackCreatedIntegrationEvent]]. Calling `POST /api/v1/feedbacks/{id}/reject` marks the review `Rejected` (with an optional reason), invalidates caches, and publishes [[event|FeedbackDeletedIntegrationEvent]] only if the review was previously `Approved`. Calling `DELETE /api/v1/feedbacks/{id}` deletes the document from [[container|rating-database]] (absent IDs return `404 Not Found`) and publishes [[event|FeedbackDeletedIntegrationEvent]] when removing an `Approved` review.
 
 </Step>
 <Step title="Asynchronous projection and compensation">
@@ -57,6 +53,10 @@ Authorized administrators delete a review through `DELETE /api/v1/feedbacks/{id}
 
 </Step>
 </Steps>
+
+:::note
+A `200 OK` response from `POST /api/v1/feedbacks` confirms review persistence in [[container|rating-database]]. It does not confirm that moderation completed or that [[service|catalog-api]] finished its summary update.
+:::
 
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives">

@@ -17,13 +17,16 @@ internal sealed class JobTelemetryListener(ILogger<JobTelemetryListener> logger)
     {
         _jobStartTimestamps[context.FireInstanceId] = Stopwatch.GetTimestamp();
 
-        logger.LogInformation(
-            "Job {JobName} in group {JobGroup} starting. Fire instance: {FireInstanceId}, Scheduled fire time: {ScheduledFireTime:O}",
-            context.JobDetail.Key.Name,
-            context.JobDetail.Key.Group,
-            context.FireInstanceId,
-            context.ScheduledFireTimeUtc
-        );
+        if (logger.IsEnabled(LogLevel.Debug))
+        {
+            logger.LogDebug(
+                "Job {JobName} in group {JobGroup} starting. Fire instance: {FireInstanceId}, Scheduled fire time: {ScheduledFireTime:O}",
+                context.JobDetail.Key.Name,
+                context.JobDetail.Key.Group,
+                context.FireInstanceId,
+                context.ScheduledFireTimeUtc
+            );
+        }
 
         return ValueTask.CompletedTask;
     }
@@ -66,9 +69,9 @@ internal sealed class JobTelemetryListener(ILogger<JobTelemetryListener> logger)
                 context.FireInstanceId
             );
         }
-        else
+        else if (logger.IsEnabled(LogLevel.Debug))
         {
-            logger.LogInformation(
+            logger.LogDebug(
                 "Job {JobName} in group {JobGroup} completed in {ElapsedMs:F1}ms. Fire instance: {FireInstanceId}, Next fire time: {NextFireTime:O}",
                 context.JobDetail.Key.Name,
                 context.JobDetail.Key.Group,

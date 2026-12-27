@@ -1,0 +1,41 @@
+---
+id: ApproveFeedback
+name: Approve feedback
+version: 1.0.0
+badges:
+  - content: Reviews
+    backgroundColor: purple
+    textColor: purple
+summary: Approves a pending or flagged feedback record so it becomes visible and updates catalog ratings.
+owners:
+  - catalog-experience-team
+schemaPath: schema.json
+operation:
+  method: POST
+  path: /api/v1/feedbacks/{id}/approve
+  statusCodes:
+    - "204"
+    - "404"
+sidebar:
+  badge: "POST"
+---
+
+`ApproveFeedback` is an administrator-only command in [[service|rating-api]] (`POST /rating/api/v1/feedbacks/{id}/approve`). It marks a pending or flagged [[entity|feedback]] record as `Approved`, clears `moderationReason`, invalidates caches, and publishes [[event|FeedbackCreatedIntegrationEvent]] to Kafka.
+
+## Request and Response Contract
+
+| Name     | In    | Type              | Required | Description                                                                |
+| :------- | :---- | :---------------- | :------- | :------------------------------------------------------------------------- |
+| `id`     | path  | `string` (`uuid`) | Yes      | Unique identifier of the feedback record to approve                        |
+| `bookId` | query | `string` (`uuid`) | No       | Optional book identifier partition key to scope the Cosmos DB point lookup |
+
+Returns `204 No Content` on success or `404 Not Found` when the feedback record does not exist.
+
+## Related Documentation
+
+- [[service|rating-api]] — Service overview and authorization policies.
+- [[entity|feedback]] — Feedback aggregate and moderation states.
+- [[query|ListModerationQueue]] — Locate flagged reviews awaiting moderation.
+- [[command|RejectFeedback]] — Reject a flagged review.
+
+<SchemaViewer file="schema.json" title="Approve feedback schema" maxHeight="500" search="true" />

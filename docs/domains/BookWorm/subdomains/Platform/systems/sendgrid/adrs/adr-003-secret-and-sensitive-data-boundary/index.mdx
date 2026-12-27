@@ -45,7 +45,7 @@ BookWorm enforces a strict boundary around both authentication secrets and custo
 
 ## 4. Trade-offs and Lessons Learned
 
-- **Extra step for detailed triage**: Omitted addresses and bodies in logs make telemetry safer to share. However, operators must look up protected notification records by stable ID for deep checks.
+- **Extra step for detailed triage**: Omitted addresses and bodies in logs make telemetry safer to share. However, operators must query protected notification records by stable ID for deep checks.
 - **Internal storage remains in scope**: Protection on the external connection is not enough. BookWorm's outbox records, databases, and logs hold rendered messages and need least-privilege access and secret scans.
 - **Retention and log remediation needed**: A documented security policy does not automatically make existing code compliant. Current cleanup lacks a formal retention period. Existing resend and failure logs also still record sensitive details that teams must fix.
 - **Alternatives rejected**:

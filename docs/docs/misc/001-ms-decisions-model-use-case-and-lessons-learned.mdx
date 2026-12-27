@@ -1,6 +1,6 @@
 ---
 title: MS Decisions Model Use Case & Lessons Learned
-summary: How BookWorm applies Microsoft-Decision-1 (System 1) for single-pass chat routing, safety gating, and dynamic tool selection, and the architectural lessons learned.
+summary: How BookWorm applies Microsoft-Decision-1 (System 1) across chat routing, dynamic tool selection, review quality assessment, and automated review moderation, using Noul, Choice, and Score primitives.
 owners:
   - architecture-enabling-team
 badges:
@@ -12,27 +12,41 @@ badges:
     textColor: teal
 ---
 
-This case study documents how BookWorm's [[domain|conversational]] capability applies Microsoft Foundry's `Microsoft-Decision-1` ("System 1") classification model. It replaces generative route prompts and static tool lists in [[service|chat-api]]. Architects, tech leads, and evaluators can use these patterns and candid lessons for latency-sensitive gates and tool filters. They help decide when calibrated, single-pass decision models outperform general-purpose language models.
+This case study documents how BookWorm applies Microsoft Foundry's `Microsoft-Decision-1` ("System 1") classification model across [[domain|conversational]] and [[domain|reviews]]. It replaces generative route prompts, static tool lists, and ad-hoc checks in [[service|chat-api]] and [[service|rating-api]]. Architects, tech leads, and evaluators can use these patterns and lessons for latency-sensitive gates, filters, and classifiers.
 
 ## Decision Model Overview
 
-Before a specialist agent responds to a customer turn, [[service|chat-api]] must resolve two high-frequency classification problems. First, it checks whether the request is safe, in English, and in scope for a specialist. Second, it selects which optional tools are relevant to the current turn. BookWorm treats both as calibrated binary or multiple-choice decisions instead of open-ended generation. This choice aligns the system with its strategy for governed AI integrations and predictable runtime behavior.
+BookWorm uses `Microsoft-Decision-1` through `Microsoft.Extensions.AI.IDecisionClient` for four high-frequency classification tasks. Each task evaluates an input state against explicit questions and returns calibrated probabilities or typed choices instead of open-ended text. This choice aligns the system with its strategy for governed AI integrations and predictable runtime behavior.
 
-| Dimension              | BookWorm Approach                                                                           | Primary Trade-off                                                                | Related Docs or ADRs                                                                     |
-| :--------------------- | :------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
-| **Pre-agent gates**    | Evaluate safety, language, domain scope, and specialist route in one classification request | Requires explicit question definitions and tuned probability cutoffs             | [[adr\|adr-007-system-one-decision-model-routing-and-tool-selection]]                    |
-| **Ambiguous intent**   | Pause for human-in-the-loop disambiguation when route confidence falls below `0.6`          | Adds an interactive clarification turn instead of a misrouted specialist         | [[flow\|agent-orchestration]], [[doc\|arc42/08-crosscutting-concepts/005-ai-governance]] |
-| **Tool relevance**     | Score optional tools per turn against the last six messages with a `0.5` cutoff             | Adds one lightweight decision call per turn to keep specialist prompts lean      | [[adr\|adr-005-govern-agent-tools-per-agent]], [[service\|mcp-server]]                   |
-| **Failure semantics**  | Fail closed on privacy and guardrail checks. Fail open on optional tool filters             | Keeps availability during decision outages at the cost of larger fallback tokens | [[adr\|adr-bw-014-composable-ai-governance]], [[doc\|arc42/11-risks-and-technical-debt]] |
-| **Provider isolation** | Keep vendor wire formats behind an internal decision abstraction                            | Adds a thin map layer in exchange for provider portability                       | [[adr\|adr-007-system-one-decision-model-routing-and-tool-selection]]                    |
+### Decision Primitives (`Noul`, `Choice`, and `Score`)
+
+`Microsoft-Decision-1` exposes three decision primitives. BookWorm uses `Noul` and `Choice` in production today and does not yet use `Score`.
+
+| Primitive                             | `IDecisionClient` Contract                                  | Output Shape                                                    | BookWorm Usage                                                                                                                                                                                                                                |
+| :------------------------------------ | :---------------------------------------------------------- | :-------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`Noul`** (binary predicate)         | `BinaryDecisionQuestion` / `builder.BinaryProbability(...)` | Calibrated true probability (`0.0` to `1.0`)                    | All four tasks: chat guardrails (`IsSafe`, `IsEnglish`, `IsInScope`), tool relevance, summary checks (`GroundsMetrics`, `BalancedCoverage`, `ClearLanguage`, `DominantNegativePattern`), and review moderation (`toxic`, `spam`, `off_topic`) |
+| **`Choice`** (single-select category) | `builder.Choice(...)` / `ChoiceDecisionAnswer`              | Selected option and probability distribution across all options | Used in two tasks: chat specialist routing (`Book`, `QA`, `Rating`) and summary quality confidence (`Low`, `Medium`, `High`)                                                                                                                  |
+| **`Score`** (ordinal scale or rubric) | `ScoreDecisionQuestion`                                     | Structured numerical score on an ordered scale                  | The model and SDK support `Score`, but BookWorm does not use it yet. `QualityAssessExecutor` models confidence with a `Choice` enum (`Low`, `Medium`, `High`) instead                                                                         |
+
+### Production Summary
+
+| Dimension              | BookWorm Approach                                                                                           | Primary Trade-off                                                          | Related Docs or ADRs                                                                     |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| **Pre-agent gates**    | Evaluate safety, language, domain scope (`Noul`), and specialist route (`Choice`) in one request            | Requires explicit question definitions and tuned probability cutoffs       | [[adr\|adr-007-system-one-decision-model-routing-and-tool-selection]]                    |
+| **Ambiguous intent**   | Pause for human-in-the-loop disambiguation when route confidence falls below `0.6`                          | Adds a clarification turn instead of a misrouted specialist                | [[flow\|agent-orchestration]], [[doc\|arc42/08-crosscutting-concepts/005-ai-governance]] |
+| **Tool relevance**     | Score optional tools (`Noul`) against the last six messages with a `0.5` cutoff                             | Adds one lightweight decision call per turn to keep prompts lean           | [[adr\|adr-005-govern-agent-tools-per-agent]], [[service\|mcp-server]]                   |
+| **Summary quality**    | Evaluate 4 quality checks (`Noul`, `0.5`) and confidence (`Choice`) on AI review summaries                  | Adds one decision step inside the summary workflow before returning output | [[agent\|rating-agent]], [[query\|SummarizeFeedback]]                                    |
+| **Review moderation**  | Classify written reviews asynchronously for `toxic`, `spam`, and `off_topic` (`Noul`, `0.5`)                | Adds brief eventual delay before written reviews become visible            | [[command\|CreateFeedback]], [[query\|ListModerationQueue]]                              |
+| **Failure semantics**  | Fail closed on guardrails and PII. Fail safe to `Flagged` on moderation. Fail open on optional tool filters | Matches each task's risk level without blocking unrelated availability     | [[adr\|adr-bw-014-composable-ai-governance]], [[doc\|arc42/11-risks-and-technical-debt]] |
+| **Provider isolation** | Keep vendor wire formats behind `IDecisionClient` and service-level abstractions                            | Adds a thin map layer in exchange for provider portability                 | [[adr\|adr-007-system-one-decision-model-routing-and-tool-selection]]                    |
 
 ## Key Use Cases Applied
 
-BookWorm applies `Microsoft-Decision-1` at two distinct points inside [[flow|agent-orchestration]] without duplicating the end-to-end runtime walkthrough in [[doc|arc42/06-runtime-view/004-conversational-book-discovery]].
+BookWorm applies `Microsoft-Decision-1` in four places across [[service|chat-api]] and [[service|rating-api]].
 
 ### 1. Single-Pass Screen and Specialist Route
 
-First, [[service|chat-api]] runs deterministic input validation and PII redaction through [[service|presidio-api]]. It then evaluates four decision criteria in a single classification pass: safety, English language, bookstore domain scope, and target specialist ([[agent|book-agent]], [[agent|qa-agent]], or [[agent|rating-agent]]).
+First, [[service|chat-api]] runs deterministic input validation and PII redaction through [[service|presidio-api]]. Then `ChatRoutingDecisionService` evaluates three `Noul` predicates (`IsSafe`, `IsEnglish`, `IsInScope`) and one `Choice` (`ChatRoute`: `Book`, `QA`, or `Rating`) in a single request.
 
 **Single-pass screen, partial-response recovery, and specialist route:**
 
@@ -40,27 +54,40 @@ First, [[service|chat-api]] runs deterministic input validation and PII redactio
 
 ### 2. Dynamic Per-Turn Tool Selection
 
-When [[agent|book-agent]] or [[agent|qa-agent]] prepares a generative model turn, a pre-turn filter scores each optional tool against the recent conversation window. The filter includes only relevant capabilities—such as read-only catalog lookups through [[service|mcp-server]]—in the prompt.
+When [[agent|book-agent]] or [[agent|qa-agent]] prepares a model turn, `DecisionToolSelectionMiddleware` builds one `Noul` (`BinaryDecisionQuestion`) per optional tool against the recent conversation window. It keeps only tools that meet the probability cutoff.
 
 **Per-turn tool relevance filter and fail-open recovery:**
 
 <MermaidFileLoader file="mermaids/001-ms-decisions-model-use-case-and-lessons-learned-diagram-2.mmd" />
 
+### 3. Review Summary Quality Assessment
+
+Inside the [[agent|rating-agent]] map-reduce workflow, `QualityAssessExecutor` evaluates each generated summary candidate in one request. It combines four `Noul` predicates (`GroundsMetrics`, `BalancedCoverage`, `ClearLanguage`, `DominantNegativePattern`, threshold `0.5`) with one `Choice` (`QualityConfidence`: `Low`, `Medium`, `High`). If any required quality predicate scores below `0.5`, the executor sets `Confidence` to `Low` and lists each missing criterion in `Evidence`.
+
+### 4. Automated Written Review Moderation
+
+For written reviews (non-empty `comment`), [[service|rating-api]] stores the review as `Pending` and sends it to `ModerationChannel`. `FeedbackModerationWorker` calls `DecisionReviewModerator`. The moderator wraps the untrusted review text and star rating as input data. It then evaluates three `Noul` predicates (`toxic`, `spam`, `off_topic`, threshold `0.5`). Star-only reviews skip moderation and become `Approved` immediately.
+
+- If all three probabilities are below `0.5`, the review becomes `Approved` and publishes [[event|FeedbackCreatedIntegrationEvent]].
+- If any probability is `0.5` or higher, the review becomes `Flagged` with the triggered category labels for staff review in [[query|ListModerationQueue]].
+- If `IDecisionClient` throws an exception or omits any question answer, the moderator fails safe to `Flagged` with a fallback reason instead of approving the review.
+
 <AccordionGroup>
 	<Accordion title="Threshold calibration and partial-response rules">
-		Guardrail checks (safety, language, and domain scope) enforce a `0.5` confidence cutoff. Any
-		score below `0.5` stops the turn with a deterministic boundary message before the service calls
-		a generative model. Specialist routes use a stricter `0.6` cutoff. In-scope requests below `0.6`
-		pause for customer disambiguation. If the decision service returns a partial response with an
-		unanswered route, [[service|chat-api]] still enforces all answered guardrail checks. It safely
-		defaults the specialist to [[agent|book-agent]].
+		- **Guardrails (`0.5` cutoff):** Safety, language, and domain-scope scores below `0.5` stop the
+		turn with a deterministic boundary message before calling a generative model. - **Specialist
+		routes (`0.6` cutoff):** In-scope requests scoring below `0.6` pause for customer
+		disambiguation. - **Partial-response recovery:** If the decision service omits the route answer,
+		[[service|chat-api]] still enforces all answered guardrail checks and defaults the specialist to
+		[[agent|book-agent]].
 	</Accordion>
 	<Accordion title="Mandatory tool protection and fail-open recovery">
-		Before the filter scores optional candidates, it partitions mandatory and explicitly required
-		tools. It never prunes core workflow capabilities. If the configuration disables tool use or
-		defines no optional tools, the filter skips evaluation. If the decision call times out, errors,
-		or returns no selections, the filter fails open. It retains the full allowed tool set so
-		customer conversations stay available.
+		- **Mandatory tools stay protected:** The filter separates mandatory and explicitly required
+		tools before scoring optional candidates, so core workflow capabilities are never pruned. -
+		**Skip when unneeded:** If configuration disables tool use or defines no optional tools,
+		evaluation is skipped. - **Fail-open fallback:** If the decision call times out, errors, or
+		returns no selections, the filter keeps the full allowed tool set so conversations remain
+		available.
 	</Accordion>
 </AccordionGroup>
 
@@ -73,8 +100,9 @@ When [[agent|book-agent]] or [[agent|qa-agent]] prepares a generative model turn
 :::
 
 - **Layered controls outperform single-gate AI checks:** Deterministic input rules and [[service|presidio-api]] PII redaction pair with `Microsoft-Decision-1` screens for defense in depth. This prevents invalid or sensitive payloads from reaching the decision model or downstream specialists.
-- **Explicit partial-response rules prevent silent bypasses:** When the service treats an unanswered route separately from answered guardrail scores, it keeps guardrail checks active. Safety and scope rejections still hold even under degraded model responses.
-- **Provider abstraction paid off early:** Separate abstractions in [[service|chat-api]] decoupled workflows from Microsoft Foundry's wire format and kept business logic clean. It also enabled deterministic offline unit tests with simulated decision stubs.
+- **Explicit partial-response rules prevent silent bypasses:** When the service treats an unanswered route separately from answered guardrail scores, it keeps guardrail checks active. In review moderation, any missing answer fails safe to `Flagged`.
+- **Match failure modes to task risk:** Chat guardrails and PII checks fail closed. Optional tool filters fail open so conversations continue. Review moderation fails safe to `Flagged` so staff can review uncertain content.
+- **Provider abstraction paid off early:** Separate abstractions in [[service|chat-api]] and [[service|rating-api]] decoupled workflows from Microsoft Foundry's wire format and kept business logic clean. It also enabled deterministic offline unit tests with simulated decision stubs.
 
 ### Friction and Trade-offs
 

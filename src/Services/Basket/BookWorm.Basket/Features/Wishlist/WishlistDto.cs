@@ -16,20 +16,3 @@ internal sealed record WishlistItemDto(
     decimal Price = 0,
     decimal? PriceSale = null
 );
-
-internal static class WishlistDomainToDtoMapper
-{
-    extension(CustomerWishlist? model)
-    {
-        public WishlistDto ToWishlistDto()
-        {
-            return model is null
-                ? new([])
-                : new([
-                    .. model
-                        .Items.OrderByDescending(i => i.AddedAt)
-                        .Select(i => new WishlistItemDto(i.BookId, i.AddedAt)),
-                ]);
-        }
-    }
-}

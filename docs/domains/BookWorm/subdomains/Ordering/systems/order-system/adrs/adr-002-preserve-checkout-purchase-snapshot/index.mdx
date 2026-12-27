@@ -46,7 +46,7 @@ For every item in the checkout, Ordering captures a permanent purchase snapshot 
 - The quantity ordered
 - The unit price active at checkout (the sale price when available, otherwise the regular price)
 
-[[service|order-api]] calculates the order total from these recorded values and stores it with the order. Later catalog price changes apply only to new checkouts, and later basket edits never rewrite accepted order items. When [[service|order-api]] displays an order, it can look up current book titles from Catalog for display. That presentation enrichment never overwrites the stored checkout price or quantity.
+[[service|order-api]] calculates the order total from these recorded values and stores it with the order. Later catalog price changes apply only to new checkouts, and later basket edits never rewrite accepted order items. When [[service|order-api]] displays an order, it can read current book titles from Catalog for display. That presentation enrichment never overwrites the stored checkout price or quantity.
 
 ## 4. Trade-offs & Lessons Learned
 

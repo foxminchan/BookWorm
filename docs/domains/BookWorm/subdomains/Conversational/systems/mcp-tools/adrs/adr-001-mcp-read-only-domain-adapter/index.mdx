@@ -45,7 +45,7 @@ BookWorm needed a shared, predictable integration layer that makes clear which c
 
 The [[system|mcp-tools]] system acts as a dedicated read-only adapter in front of Catalog and Reviews:
 
-- **Read-only lookups**: AI clients use the adapter to look up book and review information or get reusable analysis instructions. None of these capabilities creates, updates, or deletes business records.
+- **Read-only lookups**: AI clients use the adapter to read book and review information or get reusable analysis instructions. None of these capabilities creates, updates, or deletes business records.
 - **Selective capability access**: Each AI client requests only its permitted capabilities. Authentication, authorization, and client-level policies govern access.
 - **Authoritative source ownership**: Whenever a client requests data, the owner domains remain responsible for their business rules, access controls, and stored records. Any action that changes business state must go through the owner domain's standard operations outside this adapter.
 

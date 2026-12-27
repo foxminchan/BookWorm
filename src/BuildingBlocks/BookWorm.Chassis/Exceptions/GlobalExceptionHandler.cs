@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using BookWorm.Chassis.Logging;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,17 +16,35 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
         CancellationToken cancellationToken
     )
     {
-        var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
-
-        logger.LogError(
-            exception,
-            "[{Handler}] Could not process a request on machine {MachineName}. TraceId: {TraceId}",
-            nameof(GlobalExceptionHandler),
-            Environment.MachineName,
-            traceId
-        );
+        var traceId =
+            Activity.Current is { TraceId: var currentTraceId } && currentTraceId != default
+                ? currentTraceId.ToString()
+                : httpContext.TraceIdentifier;
 
         var (statusCode, title) = MapException(exception);
+        var method = LogSanitizer.Sanitize(httpContext.Request.Method);
+        var path = LogSanitizer.Sanitize(httpContext.Request.Path.Value);
+
+        if (statusCode >= StatusCodes.Status500InternalServerError)
+        {
+            logger.LogError(
+                exception,
+                "Unhandled exception for {Method} {Path} responded {StatusCode}",
+                method,
+                path,
+                statusCode
+            );
+        }
+        else
+        {
+            logger.LogWarning(
+                exception,
+                "Request {Method} {Path} failed with {StatusCode}",
+                method,
+                path,
+                statusCode
+            );
+        }
 
         await TypedResults
             .Problem(

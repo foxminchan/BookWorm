@@ -64,7 +64,13 @@ const handleRequest = async (req: NextRequest) => {
 
     return await handler(req);
   } catch (error) {
-    console.error("CopilotKit runtime error:", error);
+    console.error("CopilotKit runtime error:", {
+      method: req.method,
+      pathname: req.nextUrl.pathname,
+      agentName: env.NEXT_PUBLIC_COPILOT_AGENT_NAME,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      errorMessage: error instanceof Error ? error.message : String(error),
+    });
     return jsonResponse(500, {
       error: "Failed to process request",
       message: "An unexpected error occurred while processing your request.",

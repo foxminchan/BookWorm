@@ -12,16 +12,23 @@ internal sealed class ProcessVectorBatchJob(IMessageBus bus, ILogger<ProcessVect
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
+            if (logger.IsEnabled(LogLevel.Debug))
+            {
+                logger.LogDebug(
+                    "Publishing {EventName} (FireInstanceId: {FireInstanceId})",
+                    nameof(ProcessVectorBatchIntegrationEvent),
+                    context.FireInstanceId
+                );
+            }
+
             await bus.PublishAsync(new ProcessVectorBatchIntegrationEvent());
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(
-                ex,
-                "Failed to publish {EventName}",
-                nameof(ProcessVectorBatchIntegrationEvent)
+            throw new JobExecutionException(
+                $"Failed to publish {nameof(ProcessVectorBatchIntegrationEvent)}.",
+                ex
             );
-            throw new JobExecutionException(ex);
         }
     }
 }

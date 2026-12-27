@@ -29,8 +29,8 @@ public sealed class GrpcExceptionInterceptor(ILogger<GrpcExceptionInterceptor> l
         {
             logger.LogError(
                 exception,
-                "[{Interceptor}] Unhandled exception processing gRPC request",
-                nameof(GrpcExceptionInterceptor)
+                "Unhandled exception processing gRPC method {Method}",
+                context.Method
             );
             throw new RpcException(new(StatusCode.Internal, "An internal error occurred."));
         }

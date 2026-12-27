@@ -1,9 +1,10 @@
 using System.Text.Json;
+using BookWorm.Chassis.Logging;
 using StackExchange.Redis;
 
 namespace BookWorm.Basket.Infrastructure.Repositories;
 
-internal sealed class WishlistRepository(
+internal sealed partial class WishlistRepository(
     ILogger<WishlistRepository> logger,
     IConnectionMultiplexer redis
 ) : IWishlistRepository
@@ -57,7 +58,7 @@ internal sealed class WishlistRepository(
 
         if (!saved)
         {
-            logger.LogError("[{Repository}] Failed to save wishlist", nameof(WishlistRepository));
+            LogSaveWishlistFailed(logger, userId, wishlist.Items.Count);
             return false;
         }
 
@@ -137,6 +138,16 @@ internal sealed class WishlistRepository(
     {
         return $"wishlist:book:{normalizedBookId}";
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "Failed to save wishlist for user {UserId} with {ItemCount} item(s)"
+    )]
+    private static partial void LogSaveWishlistFailed(
+        ILogger logger,
+        [PIIData] string userId,
+        int itemCount
+    );
 
     internal sealed record WishlistItemSnapshot(string BookId, DateTime AddedAt);
 

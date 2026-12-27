@@ -1,6 +1,6 @@
 using BookWorm.Basket.Configurations;
-using BookWorm.Basket.Features;
-using BookWorm.Basket.Features.Get;
+using BookWorm.Basket.Features.Baskets;
+using BookWorm.Basket.Features.Baskets.Get;
 using BookWorm.Basket.Features.Wishlist;
 using BookWorm.Basket.Features.Wishlist.Get;
 using BookWorm.Chassis.Caching;

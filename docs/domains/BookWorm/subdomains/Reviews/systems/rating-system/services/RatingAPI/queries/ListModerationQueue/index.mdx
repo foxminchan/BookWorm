@@ -1,0 +1,47 @@
+---
+id: ListModerationQueue
+name: List moderation queue
+version: 1.0.0
+badges:
+  - content: Reviews
+    backgroundColor: purple
+    textColor: purple
+summary: Lists customer reviews awaiting moderation across all books.
+owners:
+  - catalog-experience-team
+schemaPath: schema.json
+operation:
+  method: GET
+  path: /api/v1/feedbacks/moderation
+  statusCodes:
+    - "200"
+    - "400"
+sidebar:
+  badge: "GET"
+---
+
+`ListModerationQueue` is an administrator-only query in [[service|rating-api]] (`GET /rating/api/v1/feedbacks/moderation`). It returns a paged list of [[entity|feedback]] records across all books filtered by `ModerationStatus` (default `Flagged`) for the Backoffice AI moderation queue.
+
+## Request and Response Contract
+
+| Name        | In    | Type      | Required | Description                                                              |
+| :---------- | :---- | :-------- | :------- | :----------------------------------------------------------------------- |
+| `Status`    | query | `string`  | No       | Default `Flagged`. Supports `Approved`, `Pending`, `Flagged`, `Rejected` |
+| `PageIndex` | query | `integer` | No       | 1-based page number (default `1`)                                        |
+| `PageSize`  | query | `integer` | No       | Number of items per page (default `20`)                                  |
+
+Returns `200 OK` with a JSON array of `FeedbackDto` objects plus `Pagination-Count` and `Link` headers.
+
+## Related Documentation
+
+- [[service|rating-api]] — Service overview and authorization policies.
+- [[entity|feedback]] — Feedback aggregate and moderation states.
+- [[command|ApproveFeedback]] — Approve a flagged review.
+- [[command|RejectFeedback]] — Reject a flagged review.
+
+<SchemaViewer
+	file="schema.json"
+	title="List moderation queue schema"
+	maxHeight="500"
+	search="true"
+/>

@@ -1,7 +1,10 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import ratingApiClient from "@workspace/api-client/rating/feedbacks";
-import type { ListFeedbacksQuery } from "@workspace/types/rating";
+import type {
+  ListFeedbacksQuery,
+  ListModerationQueueQuery,
+} from "@workspace/types/rating";
 
 import { ratingKeys } from "../keys";
 
@@ -16,5 +19,11 @@ export const feedbackQueries = {
     queryOptions({
       queryKey: ratingKeys.feedbacks.summary(bookId),
       queryFn: ({ signal }) => ratingApiClient.summary(bookId, signal),
+    }),
+  moderation: (query?: ListModerationQueueQuery) =>
+    queryOptions({
+      queryKey: ratingKeys.feedbacks.moderation(query),
+      queryFn: ({ signal }) =>
+        ratingApiClient.listModerationQueue(query, signal),
     }),
 };

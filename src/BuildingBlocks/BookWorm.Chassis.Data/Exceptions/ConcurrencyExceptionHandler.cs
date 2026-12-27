@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using BookWorm.Chassis.Logging;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -16,19 +17,27 @@ internal sealed class ConcurrencyExceptionHandler(ILogger<ConcurrencyExceptionHa
         CancellationToken cancellationToken
     )
     {
-        if (exception is not DbUpdateConcurrencyException)
+        if (exception is not DbUpdateConcurrencyException concurrencyException)
         {
             return false;
         }
 
-        var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
+        var traceId =
+            Activity.Current is { TraceId: var currentTraceId } && currentTraceId != default
+                ? currentTraceId.ToString()
+                : httpContext.TraceIdentifier;
+
+        var entityTypes = string.Join(
+            ", ",
+            concurrencyException.Entries.Select(static e => e.Metadata.ClrType.Name).Distinct()
+        );
 
         logger.LogWarning(
-            exception,
-            "[{Handler}] Concurrency conflict detected on machine {MachineName}. TraceId: {TraceId}",
-            nameof(ConcurrencyExceptionHandler),
-            Environment.MachineName,
-            traceId
+            concurrencyException,
+            "Concurrency conflict for {Method} {Path} on entities [{EntityTypes}]",
+            LogSanitizer.Sanitize(httpContext.Request.Method),
+            LogSanitizer.Sanitize(httpContext.Request.Path.Value),
+            entityTypes
         );
 
         await TypedResults

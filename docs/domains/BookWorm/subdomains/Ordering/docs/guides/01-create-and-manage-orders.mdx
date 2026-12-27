@@ -49,12 +49,12 @@ When a customer submits `POST /api/v1/orders` with a unique `Request-Id` header,
 
 A 1-minute distributed lock in [[container|order-cache]] serializes concurrent writes for the same buyer. [[service|order-api]] then saves the [[entity|order]] in [[container|order-database]] with status `New` and publishes [[event|UserCheckedOutIntegrationEvent]] through the transactional outbox.
 
+</Step>
+</Steps>
+
 :::note
 A `201 Created` response confirms only that [[service|order-api]] accepted and saved the order snapshot. Basket deletion and email notifications run asynchronously under [[service|order-orchestration]].
 :::
-
-</Step>
-</Steps>
 
 ### Order status lifecycle and event history
 

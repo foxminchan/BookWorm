@@ -2,6 +2,7 @@ using System.Reflection;
 using BookWorm.Chassis.CQRS;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Chassis.Data.CQRS;
@@ -12,7 +13,6 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
 ) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
 {
-    private const string Behavior = nameof(TransactionBehavior<,>);
     private static readonly string _messageName = typeof(TMessage).Name;
 
     private static readonly TransactionalAttribute? _transactionalAttr =
@@ -39,12 +39,14 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
                     ct
                 );
 
-                logger.LogInformation(
-                    "[{Behavior}] Begin transaction {TransactionId} for {Request}",
-                    Behavior,
-                    transaction.TransactionId,
-                    _messageName
-                );
+                if (logger.IsEnabled(LogLevel.Debug))
+                {
+                    logger.LogDebug(
+                        "Begin transaction {TransactionId} for {Request}",
+                        transaction.TransactionId,
+                        _messageName
+                    );
+                }
 
                 try
                 {
@@ -52,43 +54,51 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
 
                     await transaction.CommitAsync(ct);
 
-                    logger.LogInformation(
-                        "[{Behavior}] Committed transaction {TransactionId} for {Request}",
-                        Behavior,
-                        transaction.TransactionId,
-                        _messageName
-                    );
+                    if (logger.IsEnabled(LogLevel.Debug))
+                    {
+                        logger.LogDebug(
+                            "Committed transaction {TransactionId} for {Request}",
+                            transaction.TransactionId,
+                            _messageName
+                        );
+                    }
 
                     return response;
                 }
-                catch
+                catch (Exception ex)
                 {
-                    try
-                    {
-                        await transaction.RollbackAsync(CancellationToken.None);
-
-                        logger.LogWarning(
-                            "[{Behavior}] Rolled back transaction {TransactionId} for {Request}",
-                            Behavior,
-                            transaction.TransactionId,
-                            _messageName
-                        );
-                    }
-                    catch (Exception rollbackEx)
-                    {
-                        logger.LogWarning(
-                            rollbackEx,
-                            "[{Behavior}] Failed to roll back transaction {TransactionId} for {Request}",
-                            Behavior,
-                            transaction.TransactionId,
-                            _messageName
-                        );
-                    }
-
+                    await TryRollbackAsync(transaction, ex);
                     throw;
                 }
             },
             cancellationToken
         );
+    }
+
+    private async Task TryRollbackAsync(
+        IDbContextTransaction transaction,
+        Exception originalException
+    )
+    {
+        try
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+
+            logger.LogWarning(
+                originalException,
+                "Rolled back transaction {TransactionId} for {Request}",
+                transaction.TransactionId,
+                _messageName
+            );
+        }
+        catch (Exception rollbackEx)
+        {
+            logger.LogError(
+                rollbackEx,
+                "Failed to roll back transaction {TransactionId} for {Request}",
+                transaction.TransactionId,
+                _messageName
+            );
+        }
     }
 }

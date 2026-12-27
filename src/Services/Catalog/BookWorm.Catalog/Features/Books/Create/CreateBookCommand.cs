@@ -20,7 +20,8 @@ internal sealed class CreateBookCommand : ICommand<BookId>, IBookInput
 
 internal sealed class CreateBookHandler(
     IBookRepository repository,
-    IBlobService? blobService = null
+    IBlobService? blobService = null,
+    ILogger<CreateBookHandler>? logger = null
 ) : ICommandHandler<CreateBookCommand, BookId>
 {
     public async ValueTask<BookId> Handle(
@@ -51,7 +52,18 @@ internal sealed class CreateBookHandler(
         {
             if (request.ImageName is not null && blobService is not null)
             {
-                await blobService.DeleteFileAsync(request.ImageName, CancellationToken.None);
+                try
+                {
+                    await blobService.DeleteFileAsync(request.ImageName, CancellationToken.None);
+                }
+                catch (Exception cleanupEx)
+                {
+                    logger?.LogError(
+                        cleanupEx,
+                        "Failed to delete orphaned book image {ImageName} after create failure",
+                        request.ImageName
+                    );
+                }
             }
 
             throw;

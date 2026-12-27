@@ -4,7 +4,10 @@ using Microsoft.Agents.AI;
 
 namespace BookWorm.Rating.Infrastructure.Summarizer.Workflows.Runners;
 
-internal sealed class StructuredRatingResponseRunner(AIAgent ratingAgent)
+internal sealed class StructuredRatingResponseRunner(
+    AIAgent ratingAgent,
+    ILogger<StructuredRatingResponseRunner>? logger = null
+)
 {
     public async Task<T> RunAsync<T>(
         JsonTypeInfo<T> jsonTypeInfo,
@@ -46,11 +49,25 @@ internal sealed class StructuredRatingResponseRunner(AIAgent ratingAgent)
 
                 if (attempt != 0)
                 {
+                    logger?.LogError(
+                        exception,
+                        "Rating agent returned invalid structured output for {ResponseType} on retry attempt",
+                        typeof(T).Name
+                    );
+
                     throw new InvalidOperationException(
                         "The rating agent returned invalid structured output after one retry.",
-                        firstFailure
+                        firstFailure is not null
+                            ? new AggregateException(firstFailure, jsonFailure)
+                            : jsonFailure
                     );
                 }
+
+                logger?.LogWarning(
+                    exception,
+                    "Rating agent returned invalid structured output for {ResponseType} on attempt 1; retrying",
+                    typeof(T).Name
+                );
 
                 firstFailure = jsonFailure;
             }

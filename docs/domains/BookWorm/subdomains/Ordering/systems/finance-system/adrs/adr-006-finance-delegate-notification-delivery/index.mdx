@@ -40,7 +40,7 @@ This retrospective ADR documents the delegation boundary with [[system|notificat
 
 ## 3. How It Works
 
-1. **Shared placement handoff:** When checkout coordination starts—and whenever a scheduled retry reissues it—Finance publishes a placement request immediately. It does not wait for basket cleanup first. Basket uses that request to clean up the submitted basket, and Notification independently uses it to prepare a new-order email.
+1. **Shared placement handoff:** When checkout coordination starts—and whenever a scheduled retry reissues it—Finance publishes a placement request immediately. It does not wait for basket cleanup first. Basket uses that request to delete the submitted basket, and Notification independently uses it to prepare a new-order email.
 2. **Recipient check on final status emails:** Finance checks recipient details when an Order reaches completed or cancelled, or when placement retries run out. Both customer name and email must be non-blank before Finance sends the email request. The initial placement request skips this check because Basket needs it regardless of contact fields.
 3. **Delegated email lifecycle:** [[system|notification-system]] owns the MJML email template, Redis idempotency, and mail-provider submission with bounded Polly retries.
 4. **No delivery acknowledgment back to Finance:** Finance treats email requests as fire-and-forget handoffs. Workflow completion depends strictly on Basket and Order lifecycle outcomes, not on email acceptance or inbox delivery.

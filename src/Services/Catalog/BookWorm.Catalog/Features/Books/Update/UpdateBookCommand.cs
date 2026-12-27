@@ -38,7 +38,8 @@ internal sealed class UpdateBookHandler(
     IBlobService? blobService = null,
     IMessageBus? messageBus = null,
     IStockAlertRepository? stockAlertRepository = null,
-    TimeProvider? timeProvider = null
+    TimeProvider? timeProvider = null,
+    ILogger<UpdateBookHandler>? logger = null
 ) : ICommandHandler<UpdateBookCommand>
 {
     public async ValueTask<Unit> Handle(
@@ -118,7 +119,19 @@ internal sealed class UpdateBookHandler(
         {
             if (request.ImageUrn is not null && blobService is not null)
             {
-                await blobService.DeleteFileAsync(request.ImageUrn, CancellationToken.None);
+                try
+                {
+                    await blobService.DeleteFileAsync(request.ImageUrn, CancellationToken.None);
+                }
+                catch (Exception cleanupEx)
+                {
+                    logger?.LogError(
+                        cleanupEx,
+                        "Failed to delete orphaned book image {ImageUrn} for book {BookId} after update failure",
+                        request.ImageUrn,
+                        request.Id
+                    );
+                }
             }
 
             throw;

@@ -114,4 +114,29 @@ public sealed class FeedbackCacheInvalidationHandlerTests : IDisposable
         (await _cache.TryGetAsync<string>(listKey)).HasValue.ShouldBeFalse();
         (await _cache.TryGetAsync<SummarizeResult>(summaryKey)).HasValue.ShouldBeFalse();
     }
+
+    [Test]
+    public async Task GivenFeedbackModeratedEvent_WhenHandling_ThenShouldEvictListAndSummary()
+    {
+        // Arrange
+        var bookId = Guid.CreateVersion7();
+        var listKey = RatingCacheKeys.FeedbackList(bookId, 1, 10, null, false);
+        var summaryKey = RatingCacheKeys.Summary(bookId);
+
+        await _cache.SetAsync(listKey, "cached-page", tags: [RatingCacheKeys.FeedbackTag(bookId)]);
+        await _cache.SetAsync(
+            summaryKey,
+            new SummarizeResult("Summary", RatingClassification.Good, 4.5, 2)
+        );
+
+        // Act
+        await _handler.Handle(
+            new FeedbackModeratedEvent(bookId, Guid.CreateVersion7()),
+            CancellationToken.None
+        );
+
+        // Assert
+        (await _cache.TryGetAsync<string>(listKey)).HasValue.ShouldBeFalse();
+        (await _cache.TryGetAsync<SummarizeResult>(summaryKey)).HasValue.ShouldBeFalse();
+    }
 }

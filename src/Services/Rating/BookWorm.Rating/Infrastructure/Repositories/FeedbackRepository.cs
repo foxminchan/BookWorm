@@ -58,7 +58,9 @@ internal sealed class FeedbackRepository(RatingDbContext context) : IFeedbackRep
                 f.Comment,
                 f.Rating,
                 (Guid)f.BookId,
-                f.IsVerifiedPurchase
+                f.IsVerifiedPurchase,
+                f.ModerationStatus,
+                f.ModerationReason
             ))
             .ToListAsync(cancellationToken);
     }

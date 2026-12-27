@@ -36,10 +36,6 @@ Wire the agent in a self-contained registration extension inside its host servic
 
 Restrict skill loading with an explicit `SkillNames` allowlist (for example `book-catalog`, `store-policies`, or `review-analysis`). Configure parallel subagents via `InitSubAgent(...)` and expose them as `AsAIFunction(...)` tools only for multi-step decomposition.
 
-:::warning
-Always keep Presidio PII redaction in **fail-closed** mode. Never bypass `PIIMiddleware` or `GuardrailMiddleware` when calling a Microsoft Foundry model.
-:::
-
 </Step>
 <Step title="Enforce Entra Agent Identity and governance policies">
 
@@ -57,6 +53,10 @@ In the owning service's `.UnitTests` project (using TUnit), verify `AgentDefinit
 
 </Step>
 </Steps>
+
+:::warning
+Always keep Presidio PII redaction in **fail-closed** mode. Never bypass `PIIMiddleware` or `GuardrailMiddleware` when calling a Microsoft Foundry model.
+:::
 
 ## Part B: Add a Read-Only MCP Tool
 

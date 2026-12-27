@@ -142,4 +142,29 @@ public sealed class FeedbackFilterSpecTests
         spec.AsTracking.ShouldBeFalse();
         spec.WhereExpressions.ShouldNotBeEmpty();
     }
+
+    [Test]
+    public void GivenBookIdAndPendingModerationStatus_WhenCreatingFilterSpec_ThenShouldFilterNoTracking()
+    {
+        // Arrange
+        var bookId = Guid.CreateVersion7();
+
+        // Act
+        var spec = new FeedbackFilterSpec(bookId, ModerationStatus.Pending);
+
+        // Assert
+        spec.AsNoTracking.ShouldBeTrue();
+        spec.WhereExpressions.ShouldNotBeEmpty();
+    }
+
+    [Test]
+    public void GivenApprovedModerationStatusOnly_WhenCreatingFilterSpec_ThenShouldFilterNoTracking()
+    {
+        // Act
+        var spec = new FeedbackFilterSpec(ModerationStatus.Approved);
+
+        // Assert
+        spec.AsNoTracking.ShouldBeTrue();
+        spec.WhereExpressions.ShouldNotBeEmpty();
+    }
 }

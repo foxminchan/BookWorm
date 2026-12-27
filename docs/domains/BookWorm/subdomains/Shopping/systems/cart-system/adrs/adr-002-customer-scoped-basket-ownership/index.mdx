@@ -45,7 +45,7 @@ This rule applies to every operation (read, create, update, and delete). It appl
 ## 4. Trade-offs & Lessons Learned
 
 - **No shared baskets**: This design rules out shared family carts, collaborative shopping lists, or baskets used as historical order records.
-- **End-to-end identity propagation**: Internal services cannot treat internal access as a free pass to look up arbitrary customers' baskets. They must always pass the intended customer's verified identity context.
+- **End-to-end identity propagation**: Internal services cannot treat internal access as a free pass to read arbitrary customers' baskets. They must always pass the intended customer's verified identity context.
 - **Fail-closed enforcement**: Cross-customer access tries must fail explicitly instead of an empty basket response.
 - **Rate limiting is not authorization**: Per-user traffic limits help protect public entry points from abuse. However, they do not replace strict customer-level authorization and identity enforcement.
 

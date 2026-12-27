@@ -96,5 +96,8 @@ export const ratingKeys = {
       [...ratingBase, "feedbacks", "book", bookId, params] as const,
     summary: (bookId: string) =>
       [...ratingBase, "feedbacks", "summary", bookId] as const,
+    moderation: (query?: unknown) =>
+      [...ratingBase, "feedbacks", "moderation", query] as const,
+    moderationAll: () => [...ratingBase, "feedbacks", "moderation"] as const,
   },
 };

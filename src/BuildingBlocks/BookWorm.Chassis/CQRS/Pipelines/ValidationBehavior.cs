@@ -15,9 +15,7 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
 ) : MessagePreProcessor<TMessage, TResponse>
     where TMessage : IMessage
 {
-    private const string Behavior = nameof(ValidationBehavior<,>);
     private static readonly string _messageType = typeof(TMessage).Name;
-    private static readonly string _responseType = typeof(TResponse).Name;
 
     protected override async ValueTask Handle(TMessage message, CancellationToken cancellationToken)
     {
@@ -28,13 +26,12 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
             return;
         }
 
-        if (logger.IsEnabled(LogLevel.Information))
+        if (logger.IsEnabled(LogLevel.Debug))
         {
-            logger.LogInformation(
-                "[{Behavior}] Handle request={RequestData} and response={ResponseData}",
-                Behavior,
+            logger.LogDebug(
+                "Validating {Request} with {ValidatorCount} validator(s)",
                 _messageType,
-                _responseType
+                resolvedValidators.Length
             );
         }
 

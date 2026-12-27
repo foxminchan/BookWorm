@@ -14,16 +14,23 @@ internal sealed class CheckAbandonedBasketsJob(
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
+            if (logger.IsEnabled(LogLevel.Debug))
+            {
+                logger.LogDebug(
+                    "Publishing {EventName} (FireInstanceId: {FireInstanceId})",
+                    nameof(CheckAbandonedBasketsIntegrationEvent),
+                    context.FireInstanceId
+                );
+            }
+
             await bus.PublishAsync(new CheckAbandonedBasketsIntegrationEvent());
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(
-                ex,
-                "Failed to publish {EventName}",
-                nameof(CheckAbandonedBasketsIntegrationEvent)
+            throw new JobExecutionException(
+                $"Failed to publish {nameof(CheckAbandonedBasketsIntegrationEvent)}.",
+                ex
             );
-            throw new JobExecutionException(ex);
         }
     }
 }

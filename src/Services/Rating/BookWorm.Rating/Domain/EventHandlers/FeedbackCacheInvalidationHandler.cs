@@ -6,7 +6,8 @@ namespace BookWorm.Rating.Domain.EventHandlers;
 internal sealed class FeedbackCacheInvalidationHandler(IFusionCache cache)
     : INotificationHandler<FeedbackCreatedEvent>,
         INotificationHandler<FeedbackDeletedEvent>,
-        INotificationHandler<FeedbackRevertedEvent>
+        INotificationHandler<FeedbackRevertedEvent>,
+        INotificationHandler<FeedbackModeratedEvent>
 {
     public async ValueTask Handle(
         FeedbackCreatedEvent notification,
@@ -31,6 +32,14 @@ internal sealed class FeedbackCacheInvalidationHandler(IFusionCache cache)
 
     public async ValueTask Handle(
         FeedbackDeletedEvent notification,
+        CancellationToken cancellationToken
+    )
+    {
+        await InvalidateAllAsync(notification.BookId, cancellationToken);
+    }
+
+    public async ValueTask Handle(
+        FeedbackModeratedEvent notification,
         CancellationToken cancellationToken
     )
     {

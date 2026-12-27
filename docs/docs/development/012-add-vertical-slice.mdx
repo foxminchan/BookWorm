@@ -126,10 +126,6 @@ When the slice introduces or modifies persisted state, keep the owning `DbContex
 
 For EF Core services publishing integration events, raise domain events on the aggregate root or publish through Wolverine's transactional outbox (`UseEntityFrameworkCoreOutbox`). When a new integration event or command crosses service boundaries, follow [[doc|development/010-centralized-avro-contracts-workflow]] before publishing.
 
-:::warning
-Never update another service's database or import another service's project directly. Cross-service state changes must flow over versioned Kafka contracts or explicit gRPC queries.
-:::
-
 </Step>
 <Step title="Verify with TUnit and architecture tests">
 
@@ -163,6 +159,10 @@ Verify that OpenAPI metadata and error responses (such as `404` and `409` proble
 
 </Step>
 </Steps>
+
+:::warning
+Never update another service's database or import another service's project directly. Cross-service state changes must flow over versioned Kafka contracts or explicit gRPC queries.
+:::
 
 ## Slice Checklist
 

@@ -1,4 +1,4 @@
-﻿namespace BookWorm.Rating.Features;
+namespace BookWorm.Rating.Features;
 
 internal static class FeedbackConstants
 {
@@ -6,6 +6,9 @@ internal static class FeedbackConstants
     public const string Route = "";
     public const string ItemRoute = "/{id}";
     public const string SummarizeRoute = "/{id}/summarize";
+    public const string ModerationRoute = "/moderation";
+    public const string ApproveRoute = "/{id}/approve";
+    public const string RejectRoute = "/{id}/reject";
 }
 
 internal sealed record FeedbackDto(
@@ -15,5 +18,7 @@ internal sealed record FeedbackDto(
     string? Comment,
     int Rating,
     Guid BookId,
-    bool IsVerifiedPurchase = false
+    bool IsVerifiedPurchase = false,
+    ModerationStatus ModerationStatus = ModerationStatus.Approved,
+    string? ModerationReason = null
 );

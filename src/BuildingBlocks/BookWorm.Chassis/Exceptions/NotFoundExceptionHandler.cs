@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Diagnostics;
+﻿using BookWorm.Chassis.Logging;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -33,10 +34,10 @@ internal sealed class NotFoundExceptionHandler(ILogger<NotFoundExceptionHandler>
         }
 
         logger.LogWarning(
-            exception,
-            "[{Handler}] Not found: {Message}",
-            nameof(NotFoundExceptionHandler),
-            notFoundException.Message
+            "Resource not found for {Method} {Path}: {Message}",
+            LogSanitizer.Sanitize(httpContext.Request.Method),
+            LogSanitizer.Sanitize(httpContext.Request.Path.Value),
+            LogSanitizer.Sanitize(notFoundException.Message)
         );
 
         await TypedResults

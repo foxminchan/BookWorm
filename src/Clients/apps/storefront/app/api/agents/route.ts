@@ -49,6 +49,11 @@ export const GET = async () => {
     );
 
     if (!response.ok) {
+      console.error("Agent discovery upstream error:", {
+        route: "/api/agents",
+        status: response.status,
+        statusText: response.statusText,
+      });
       return jsonResponse(response.status, {
         error: "DiscoveryFailed",
         message: "Failed to retrieve agents from the chat service.",
@@ -58,7 +63,11 @@ export const GET = async () => {
     const agents = (await response.json()) as AgentDiscoveryCard[];
     return jsonResponse(200, agents);
   } catch (error) {
-    console.error("Agent discovery error:", error);
+    console.error("Agent discovery error:", {
+      route: "/api/agents",
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      errorMessage: error instanceof Error ? error.message : String(error),
+    });
     return jsonResponse(502, {
       error: "DiscoveryFailed",
       message: "Unable to reach the chat service for agent discovery.",

@@ -81,12 +81,18 @@ func HealthGET(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func probeEndpoint(ctx context.Context, targetURL string) checkResult {
+func probeEndpoint(ctx context.Context, targetURL, traceparent, tracestate string) checkResult {
 	start := time.Now()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
 	if err != nil {
 		logger.WarnContext(ctx, "failed to build readiness probe request", "error", err)
 		return checkResult{Status: "unhealthy", Reason: "invalid gateway url"}
+	}
+	if traceparent != "" {
+		req.Header.Set("traceparent", traceparent)
+	}
+	if tracestate != "" {
+		req.Header.Set("tracestate", tracestate)
 	}
 
 	resp, err := probeClient.Do(req)
@@ -125,7 +131,12 @@ func ReadyGET(w http.ResponseWriter, r *http.Request) {
 			Reason: "gateway URL not configured",
 		}
 	} else {
-		checks["gateway"] = probeEndpoint(ctx, gatewayURL+"/health")
+		checks["gateway"] = probeEndpoint(
+			ctx,
+			gatewayURL+"/health",
+			r.Header.Get("traceparent"),
+			r.Header.Get("tracestate"),
+		)
 	}
 
 	overall := "ok"

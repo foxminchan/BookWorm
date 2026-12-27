@@ -7,11 +7,17 @@ internal static class OrderNotificationHelper
         IRenderer renderer,
         Order order,
         string? email,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        ILogger? logger = null
     )
     {
         if (string.IsNullOrWhiteSpace(email))
         {
+            logger?.LogWarning(
+                "Skipping order {OrderId} ({Status}) notification because recipient email is missing",
+                order.Id,
+                order.Status
+            );
             return;
         }
 

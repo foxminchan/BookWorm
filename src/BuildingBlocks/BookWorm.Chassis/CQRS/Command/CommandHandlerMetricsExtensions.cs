@@ -10,7 +10,7 @@ internal static partial class CommandHandlerMetricsExtensions
         TelemetryTags.Commands.CommandType,
         Name = TelemetryTags.Commands.TotalCommandsNumber,
         Unit = "{command}",
-        Description = "Total number of commands send to command handlers"
+        Description = "Total number of commands sent to command handlers"
     )]
     internal static partial TotalCommandsNumber CreateTotalCommandsNumber(Meter meter);
 
