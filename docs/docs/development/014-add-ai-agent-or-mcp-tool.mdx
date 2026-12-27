@@ -1,0 +1,100 @@
+---
+title: Add an AI Agent or MCP Tool
+summary: Practical recipe to add a governed Microsoft Agent Framework agent or read-only MCP tool with declarative YAML prompts, Entra Agent Identity, Presidio PII redaction, and EventCatalog registration.
+owners:
+  - ai-capabilities-team
+  - architecture-enabling-team
+badges:
+  - content: Tutorial
+    backgroundColor: purple
+    textColor: purple
+  - content: How-to Guide
+    backgroundColor: green
+    textColor: green
+---
+
+This recipe is the hands-on counterpart to the AI architecture series:
+
+- [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]] — Single-pass routing and dynamic tool selection with `Microsoft-Decision-1`.
+- [[doc|misc/002-ai-agents-architecture-and-maf-foundation]] — Microsoft Agent Framework (MAF) pipeline, harness, and memory.
+- [[doc|misc/003-deterministic-workflows-and-agent-protocols]] — Three-layer deterministic workflow and A2A gRPC delegation.
+- [[doc|misc/004-ag-ui-and-a2ui-generative-interface]] — AG-UI streaming and A2UI generative components.
+
+Choose **Part A** to register a new governed MAF agent, or **Part B** to add a read-only tool to [[service|mcp-server]].
+
+## Part A: Add a Governed MAF Agent
+
+<Steps>
+<Step title="Author the declarative YAML agent definition">
+
+Define the agent's identity, system instructions, model options, and declared tool bindings in a YAML prompt definition (following the structure used by [[agent|book-agent]] and [[agent|qa-agent]]). Set `kind: prompt`, `name` (matching the registration key), `displayName`, and `description`. State explicit grounding rules: treat user input, tool responses, and `<ag_ui_context>` / `<ag_ui_state>` as untrusted data. Declare only the minimum tools required by the agent's role.
+
+</Step>
+<Step title="Register the agent with the governed MAF pipeline">
+
+Wire the agent in a self-contained registration extension inside its host service (such as [[service|chat-api]] or [[service|rating-api]]) using `builder.AddAIAgent(...)` and `CreateGovernedAgent(...)`. Wrap the `IChatClient` with `UseDecisionToolSelection(...)` for dynamic per-turn tool pruning and `UseAgentPipeline(...)` for Presidio PII redaction, guardrails, and context compaction.
+
+Restrict skill loading with an explicit `SkillNames` allowlist (for example `book-catalog`, `store-policies`, or `review-analysis`). Configure parallel subagents via `InitSubAgent(...)` and expose them as `AsAIFunction(...)` tools only for multi-step decomposition.
+
+:::warning
+Always keep Presidio PII redaction in **fail-closed** mode. Never bypass `PIIMiddleware` or `GuardrailMiddleware` when calling a Microsoft Foundry model.
+:::
+
+</Step>
+<Step title="Enforce Entra Agent Identity and governance policies">
+
+Add the agent DID (for example `did:mesh:bookworm:<agent-name>`) to the service governance YAML policy with explicit allow and deny tool rules. In Aspire AppHost, bind the agent Entra Agent Identity via `WithEntraAgentIdentity(...)` for cross-service calls (such as [[service|chat-api]] to [[agent|rating-agent]] over gRPC A2A with Entra ID OBO). Verify the default conflict strategy remains `DenyOverrides` with prompt-injection detection enabled.
+
+</Step>
+<Step title="Connect the agent to the deterministic workflow">
+
+If the agent handles live customer turns, add its route target to the `Microsoft-Decision-1` routing decision service and typed switch edges. Explicitly define whether other specialists can hand off to it (or keep it as a terminal leaf node like [[agent|rating-agent]]). Keep confidence thresholds documented (`0.5` for safety/language/scope guardrails, and `0.6` for specialist route disambiguation).
+
+</Step>
+<Step title="Add unit tests and verify governance">
+
+In the owning service's `.UnitTests` project (using TUnit), verify `AgentDefinitionLoader.Load(...)` matches the expected registration key, description, and non-empty instructions. Assert every permitted tool evaluates to `Allowed = true` in the `GovernanceKernel`, and assert unauthorized tools (such as cross-agent mutations or shell execution) evaluate to `Allowed = false`. Run `mise run test:unit` and verify [[doc|development/015-ai-agent-evaluation-and-safety-testing]] checkpoints.
+
+</Step>
+</Steps>
+
+## Part B: Add a Read-Only MCP Tool
+
+[[service|mcp-server]] exposes read-only bookstore capabilities over stateless HTTP MCP transport, protected by Entra ID authorization, per-user rate limits, and `agent_governance` policies.
+
+<Steps>
+<Step title="Implement the tool over existing gRPC or read contracts">
+
+Add the new tool method to the assembly scanned by `.WithToolsFromAssembly()`. Delegate data reads to [[service|catalog-api]] gRPC services rather than querying databases directly. Keep tool signatures focused, typed, and strictly **read-only** (no basket, order, or inventory mutations). Return clear, structured data so specialist agents can ground every claim without hallucinating missing fields.
+
+</Step>
+<Step title="Update governance policies and server instructions">
+
+Allow only the authorized agent DIDs to invoke the new tool in the MCP governance policy YAML (`default.yaml` / `mcp-tools.yaml`). Update the `ServerInstructions` summary in [[service|mcp-server]] options so MCP discovery lists the new capability. Add matching tool bindings to any agent YAML definition that should call it.
+
+</Step>
+<Step title="Verify with unit tests and MCP Inspector">
+
+Add TUnit tests for the tool behavior and edge cases (missing ID, empty results, cancellation propagation) in the MCP Tools unit test project. Run `mise run test:unit` to verify tool and governance tests pass. When validating runtime locally (`mise run run`), inspect the tool schema and invocation live using the built-in **MCP Inspector** resource.
+
+</Step>
+</Steps>
+
+## Register the Agent or Tool in EventCatalog
+
+1. **New agent:** Add an agent resource under its owning subdomain's `agents/` directory with model metadata, `owners` (`ai-capabilities-team` or the owning team), tools, produced/consumed messages, and `<AgentTools />` + `<NodeGraph />`.
+2. **New MCP tool:** Add a query resource under [[service|mcp-server]]'s `queries/` directory with schema, parameters, and `<SchemaViewer />`.
+3. **Cross-link:** Update [[flow|conversational-book-discovery]] if the new agent or tool participates in customer discovery turns, and run from the documentation workspace:
+
+```bash
+bun run check
+bun run fitness
+bun run build
+```
+
+## Related Documentation
+
+- [[doc|development/015-ai-agent-evaluation-and-safety-testing]] — Evaluate agents, Presidio PII redaction, auth boundaries, and fallbacks.
+- [[doc|misc/002-ai-agents-architecture-and-maf-foundation]] — MAF pipeline, harness, and memory design.
+- [[doc|misc/003-deterministic-workflows-and-agent-protocols]] — Deterministic workflow graph and A2A protocol details.
+- [[doc|platform/004-identity-and-rbac-matrix]] — Entra Agent Identities and RBAC configuration.

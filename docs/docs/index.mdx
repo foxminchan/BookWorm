@@ -27,6 +27,9 @@ BookWorm organizes its documentation into four Diátaxis quadrants so every page
 ### Tutorials
 
 - [[doc|development/000-local-quickstart]] — Guided walkthrough to clone the repository, start Aspire AppHost, open the Storefront, and check APIs.
+- [[doc|development/012-add-vertical-slice]] — End-to-end backend recipe for `ApiVersions.V1` endpoints, `Mediator.SourceGenerator`, validation, EF Core persistence, TUnit, and architecture tests.
+- [[doc|development/013-add-microservice]] — Step-by-step recipe to compose `BookWorm.Chassis` modules, wire Aspire AppHost and Entra ID auth, add contracts, and register in EventCatalog.
+- [[doc|development/014-add-ai-agent-or-mcp-tool]] — Practical recipe to add a governed Microsoft Agent Framework agent or read-only MCP tool with Entra Agent Identity and Presidio PII redaction.
 
 ### How-to guides
 
@@ -37,6 +40,7 @@ BookWorm organizes its documentation into four Diátaxis quadrants so every page
   - [[doc|development/006-pull-request-process]] — Conventional Commit titles, PR checklist, CI workflows, and maintainer review.
   - [[doc|development/007-troubleshoot-local-dev]] — Fix common Docker, Aspire, Entra ID, Kafka, Qdrant, Redis, and Bun errors.
   - [[doc|development/010-centralized-avro-contracts-workflow]] — Author canonical Avro contracts, sync `.avsc` schemas, and test across layers.
+  - [[doc|development/015-ai-agent-evaluation-and-safety-testing]] — Check AI agents, Presidio PII redaction, authorization boundaries, and deterministic fallbacks (`R-03`, `TD-04`, `TD-05`).
 - **Frontend:**
   - [[doc|frontend/009-add-customer-page]] — Add routes across Storefront and Commerce microfrontends.
   - [[doc|frontend/004-testing-and-quality-gates]] — Run Turborepo boundary, type, lint, Vitest, and Playwright BDD suites.
@@ -90,6 +94,43 @@ BookWorm organizes its documentation into four Diátaxis quadrants so every page
 - [[doc|misc/003-deterministic-workflows-and-agent-protocols]] — Deterministic agent workflows and MCP/A2A protocols.
 - [[doc|misc/004-ag-ui-and-a2ui-generative-interface]] — Real-time AG-UI streaming and A2UI generative interfaces.
 - [[doc|arc42/09-architecture-decisions]] — Whole-system and system-level architectural decisions.
+
+## Interactive cross-service flows
+
+Explore end-to-end runtime journeys directly in the catalog graph:
+
+<Tiles columns={2}>
+	<Tile
+		icon="ArrowsRightLeftIcon"
+		href="/docs/flows/user-checkout/1.0.0"
+		title="User Checkout"
+		description="Synchronous order acceptance, Finance stock reservation, basket cleanup, and email delivery."
+	/>
+	<Tile
+		icon="MagnifyingGlassIcon"
+		href="/docs/flows/catalog-search-index-maintenance/1.0.0"
+		title="Catalog Search Index Maintenance"
+		description="Revision-safe pending vector queue, advisory locks, Foundry embeddings, and Qdrant updates."
+	/>
+	<Tile
+		icon="ChatBubbleLeftRightIcon"
+		href="/docs/flows/feedback-and-rating-projection/1.0.0"
+		title="Feedback & Rating Projection"
+		description="Asynchronous Kafka rating projections with missing-book compensating deletion."
+	/>
+	<Tile
+		icon="SparklesIcon"
+		href="/docs/flows/conversational-book-discovery/1.0.0"
+		title="Conversational Book Discovery"
+		description="AG-UI chat, Microsoft-Decision-1 routing, Presidio PII redaction, MAF specialists, and MCP tools."
+	/>
+	<Tile
+		icon="EnvelopeIcon"
+		href="/docs/flows/order-notification-delivery/1.0.0"
+		title="Order Notification Delivery"
+		description="24-hour Redis idempotency guard, MJML templates, SMTP retries, and dead-letter handling."
+	/>
+</Tiles>
 
 ## Feedback and contributions
 

@@ -1,0 +1,199 @@
+---
+id: order-notification-delivery
+name: Order Notification Delivery
+version: 1.0.0
+summary: >-
+  Finance orchestration publishes order email commands (place, complete, or
+  cancel) over Kafka. Notification API applies a 24-hour Redis idempotency
+  guard, renders MJML templates, and delivers MIME messages over SMTP via
+  SendGrid (or Mailpit locally) with MailKit resilience and dead-lettering.
+owners:
+  - platform-engineering-team
+badges:
+  - content: Cross-Service Flow
+    backgroundColor: purple
+    textColor: purple
+annotations:
+  - title: Command Publication from Finance
+    description: Finance emits PlaceOrderCommand, CompleteOrderCommand, or CancelOrderCommand over Kafka correlated by Order ID.
+    color: blue
+    steps:
+      - finance-orchestration
+      - place-order-cmd
+      - place-order-channel
+      - cancel-order-cmd
+      - complete-order-cmd
+  - title: Idempotency Guard & Template Rendering
+    description: Notification checks its 24-hour Redis idempotency guard keyed by Order ID and skips blank recipients before rendering MJML.
+    color: purple
+    steps:
+      - notification-handler
+      - notification-cache-guard
+      - skipped-email
+  - title: SMTP Delivery & Dead-Lettering
+    description: MailKit delivers MIME email to the SMTP provider with bounded retries; exhausted failures release idempotency and route to DLQ.
+    color: green
+    steps:
+      - sendgrid-smtp
+      - email-accepted
+      - notification-dlq
+steps:
+  - id: finance-orchestration
+    title: Finance - emit order notification command
+    summary: >-
+      OrderOrchestration publishes email commands asynchronously during
+      checkout, completion, cancellation, or timeout exhaustion.
+    service:
+      id: order-orchestration
+      version: 1.0.0
+    next_steps:
+      - id: place-order-cmd
+        label: Order placed
+      - id: complete-order-cmd
+        label: Order completed
+      - id: cancel-order-cmd
+        label: Order cancelled or timed out
+  - id: place-order-cmd
+    message:
+      id: PlaceOrderCommand
+      version: 1.0.0
+    next_step: place-order-channel
+  - id: place-order-channel
+    title: Finance place-order topic
+    channel:
+      id: bookworm.{env}.finance.place-order
+      version: 1.0.0
+    next_step: notification-handler
+  - id: complete-order-cmd
+    message:
+      id: CompleteOrderCommand
+      version: 1.0.0
+    next_step: complete-order-channel
+  - id: complete-order-channel
+    title: Finance complete-order topic
+    channel:
+      id: bookworm.{env}.finance.complete-order
+      version: 1.0.0
+    next_step: notification-handler
+  - id: cancel-order-cmd
+    message:
+      id: CancelOrderCommand
+      version: 1.0.0
+    next_step: cancel-order-channel
+  - id: cancel-order-channel
+    title: Finance cancel-order topic
+    channel:
+      id: bookworm.{env}.finance.cancel-order
+      version: 1.0.0
+    next_step: notification-handler
+  - id: notification-handler
+    title: Notification API - guard, validate, and render
+    summary: >-
+      Runs Wolverine handler wrapped by the 24-hour Redis idempotency guard
+      keyed by Order ID and handler name, skips missing recipient emails, and
+      renders the MJML template.
+    service:
+      id: notification-api
+      version: 1.0.0
+    next_steps:
+      - id: notification-cache-guard
+        label: Claim or verify idempotency key
+      - id: skipped-email
+        label: Blank recipient or duplicate key
+  - id: notification-cache-guard
+    title: Notification Cache - 24-hour idempotency key
+    summary: >-
+      Redis stores processed OrderId + handler keys for 24 hours. Keys are
+      released if delivery throws so retries can execute safely.
+    container:
+      id: notification-cache
+      version: 1.0.0
+    next_step: sendgrid-smtp
+  - id: skipped-email
+    title: Skip email cleanly
+    summary: >-
+      Duplicate redelivery or blank recipient address returns cleanly without
+      rendering or invoking SMTP. Does not alter order status.
+    custom:
+      title: Email skipped
+      type: Outcome
+      icon: CheckCircleIcon
+      color: gray
+  - id: sendgrid-smtp
+    title: SendGrid API - SMTP handoff (Mailpit locally)
+    summary: >-
+      MailKit sends the rendered MIME message with bounded resilience retries.
+      SMTP acceptance confirms provider handoff, not inbox delivery.
+    service:
+      id: sendgrid-api
+      version: 1.0.0
+    next_steps:
+      - id: email-accepted
+        label: SMTP accepted
+      - id: notification-dlq
+        label: Retries exhausted
+  - id: email-accepted
+    title: Message accepted by SMTP relay
+    summary: >-
+      No callback event is emitted back to Ordering or Finance.
+    custom:
+      title: Email handed off
+      type: Outcome
+      icon: CheckCircleIcon
+      color: green
+  - id: notification-dlq
+    title: Notification dead-letter queue
+    channel:
+      id: bookworm.{env}.notification.dead-letter-queue
+      version: 1.0.0
+---
+
+## Trigger and Business Outcome
+
+This flow starts when [[service|order-orchestration]] publishes an order email command ([[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], or [[command|CancelOrderCommand]]). It succeeds when [[service|notification-api]] renders the MJML template and hands the MIME message to [[service|sendgrid-api]] (or Mailpit locally) without affecting order business state.
+
+## Interactive Flow Visualization
+
+<NodeGraph />
+
+## Step-by-Step Walkthrough
+
+<Steps title="Idempotent Transactional Email Delivery">
+	<Step title="Finance publishes order email command">
+		[[service|order-orchestration]] emits [[command|PlaceOrderCommand]],
+		[[command|CompleteOrderCommand]], or [[command|CancelOrderCommand]] on the corresponding Finance
+		Kafka topic.
+	</Step>
+	<Step title="Claim 24-hour Redis idempotency guard">
+		[[service|notification-api]] checks [[container|notification-cache]] using a key derived from
+		`OrderId` and the handler name. Duplicate deliveries within 24 hours exit cleanly without
+		re-rendering or sending.
+	</Step>
+	<Step title="Check recipient and render MJML template">
+		Blank recipient addresses skip delivery silently. Valid messages render the order MJML template
+		into a MIME message.
+	</Step>
+	<Step title="Deliver over SMTP with bounded resilience">
+		MailKit sends the message to [[service|sendgrid-api]] (or Mailpit in local dev) with retry and
+		resilience policies. Exhausted failures release the idempotency key and route the command to
+		[[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]].
+	</Step>
+</Steps>
+
+## Failure, Retry, and Compensation Behavior
+
+| Failure Point                             | System Behavior                                                          | Recovery and Operator Action                                                                                                    |
+| :---------------------------------------- | :----------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| **Duplicate delivery within 24 hours**    | [[container\|notification-cache]] already contains `OrderId` handler key | Skips render and SMTP send cleanly as an idempotent no-op.                                                                      |
+| **Blank or missing recipient email**      | Handler returns without invoking renderer or SMTP                        | Leaves order and Finance state unchanged. No DLQ entry created.                                                                 |
+| **Transient SMTP failure**                | MailKit resilience retries with backoff                                  | If still failing, exception releases idempotency guard so broker retry can reattempt safely.                                    |
+| **Exhausted delivery retries**            | Wolverine moves command to DLQ                                           | Inspect payload in [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] before replaying. Check recipient data. |
+| **Reissued command after 24-hour window** | Redis idempotency key expired                                            | At-least-once semantics can send a duplicate email. Check order timeline before manual replay.                                  |
+
+## Participating Resources
+
+- **Domains and Systems:** [[domain|ordering]], [[domain|platform]], [[system|finance-system]], [[system|notification-system]], [[system|sendgrid]]
+- **Services:** [[service|order-orchestration]], [[service|notification-api]], [[service|sendgrid-api]]
+- **Messages:** [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], [[command|CancelOrderCommand]]
+- **Channels and Stores:** [[channel|bookworm.&#123;env&#125;.finance.place-order]], [[channel|bookworm.&#123;env&#125;.finance.complete-order]], [[channel|bookworm.&#123;env&#125;.finance.cancel-order]], [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]], [[container|notification-cache]]
+- **Related Views:** [[doc|arc42/06-runtime-view/005-notification-delivery-and-maintenance]], [[flow|notification-delivery]], [[flow|user-checkout]]

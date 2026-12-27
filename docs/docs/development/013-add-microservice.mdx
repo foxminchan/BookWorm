@@ -1,0 +1,141 @@
+---
+title: Add a New Microservice
+summary: Step-by-step recipe to scaffold a BookWorm microservice, compose BookWorm.Chassis capability modules, wire Aspire AppHost and Entra ID auth, expose OpenAPI/gRPC contracts, and register it in EventCatalog.
+owners:
+  - platform-engineering-team
+  - architecture-enabling-team
+badges:
+  - content: Tutorial
+    backgroundColor: purple
+    textColor: purple
+  - content: How-to Guide
+    backgroundColor: green
+    textColor: green
+---
+
+Use this recipe when a new bounded context or capability requires an independently deployable backend service. Before creating a new service, confirm the capability cannot live as a vertical slice ([[doc|development/012-add-vertical-slice]]) inside an existing service.
+
+## Architecture Decisions Before You Start
+
+| Decision              | Options in BookWorm                                                                                                         | Guidance                                                                          |
+| :-------------------- | :-------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| **Domain style**      | DDD (`Catalog`, `Ordering`, `Basket`, `Rating`) vs. non-DDD (`Chat`, `Finance`, `Scheduler`, `McpTools`)                    | Non-DDD services must not inherit DDD entities, value objects, or aggregate roots |
+| **Compute model**     | ASP.NET Core Web API / worker vs. Azure Functions (like [[service\|order-orchestration]] or [[service\|catalog-ingestion]]) | Use Functions for durable sagas or event-triggered batch workers                  |
+| **Data ownership**    | Dedicated PostgreSQL DB, Cosmos DB container, Redis prefix, or Blob container                                               | Never share authoritative write tables across two services                        |
+| **External exposure** | Through **API Gateway** vs. internal-only (gRPC, Kafka, MCP)                                                                | Expose public HTTP endpoints only via the gateway. Keep workers internal.         |
+
+## Step-by-Step Recipe
+
+<Steps>
+<Step title="Create the service and unit test projects">
+
+Add the new service project and matching `.UnitTests` project (plus `.ContractTests` if it produces or consumes Kafka messages) to the solution.
+
+Follow **Central Package Management**: never pin package versions in individual `.csproj` files. Declare shared versions centrally. Add a public marker type (for example `MyServiceApiMarker`) for assembly scanning by Mediator, FluentValidation, endpoints, and Wolverine. Mirror the minimal host startup pipeline:
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddServiceDefaults();
+builder.AddApplicationServices();
+
+var app = builder.Build();
+
+app.UseDefaultMiddleware();
+app.MapEndpoints();
+app.MapDefaultEndpoints();
+app.UseDefaultOpenApi();
+
+await app.RunAsync();
+```
+
+</Step>
+<Step title="Opt into BookWorm.Chassis capability modules">
+
+Reference only the `BookWorm.Chassis.*` building blocks your service actually needs. Architecture tests enforce strict opt-in boundaries.
+
+| Capability                      | Module Role                                                                 |
+| :------------------------------ | :-------------------------------------------------------------------------- |
+| **Authentication & RBAC**       | `BookWorm.Chassis.Security` — Entra ID JWT validation, scope policies, OBO  |
+| **Endpoints & OpenAPI**         | `BookWorm.Chassis.Endpoints` — endpoint discovery, versioning, OpenAPI docs |
+| **HTTP & error handling**       | `BookWorm.Chassis.Http` — RFC 9457 exception handlers and resilience        |
+| **Persistence & CQRS**          | `BookWorm.Chassis.Data` — EF Core helpers, repositories, specs, mappers     |
+| **Messaging (Kafka/Wolverine)** | `BookWorm.Chassis.EventBus` — Wolverine, outbox/inbox, partitioning, dedup  |
+| **AI & safety**                 | `BookWorm.Chassis.AI` — MAF pipeline, Presidio PII middleware, guardrails   |
+
+Keep `AddApplicationServices()` organized using the repository's C# `extension(IHostApplicationBuilder builder)` pattern.
+
+</Step>
+<Step title="Configure Microsoft Entra ID authentication and scope policies">
+
+Call `builder.AddDefaultAuthentication()` and declare least-privilege policies with `AddScopePolicy(...)` plus a default scope policy.
+
+```csharp
+builder.AddDefaultAuthentication();
+
+services
+    .AddAuthorizationBuilder()
+    .AddScopePolicy(
+        Authorization.Policies.Admin,
+        Services.MyService,
+        Authorization.Actions.Write,
+        Authorization.Roles.Admin
+    )
+    .SetDefaultScopePolicy(Services.MyService, Authorization.Actions.Read);
+```
+
+Register the new service constant in `BookWorm.Constants` and align Entra ID app roles and scopes with [[doc|platform/004-identity-and-rbac-matrix]]. Never hardcode secrets, client secrets, or API keys in configuration files. Use user secrets locally and Managed Identity in Azure.
+
+</Step>
+<Step title="Add OpenAPI, gRPC, or messaging contracts">
+
+Choose the contract surface required by consumers:
+
+**HTTP / OpenAPI:** Register `services.AddVersioning()` and `services.AddDefaultOpenApi(...)` with explicit `ApiVersions.V1` endpoints.
+
+**gRPC:** Register `services.AddGrpc(...)` with `GrpcExceptionInterceptor`, map health probes (`app.MapGrpcHealthChecksService().DisableRateLimiting()`), and version the gRPC service alongside `ApiVersions.V1`.
+
+**Kafka / Wolverine:** Register `builder.AddEventBus<TMarker>(...)`, configure `UseEntityFrameworkCoreOutbox` (when backed by EF Core), set `MessagePartitioning.ByPropertyNamed(...)` for ordering keys, and configure `MessageDeduplication.ByMessage<T>(...)` for `[Deduplicated]` handlers. Author canonical Avro schemas via [[doc|development/010-centralized-avro-contracts-workflow]].
+
+</Step>
+<Step title="Wire the service into Aspire AppHost">
+
+Register the service in the Aspire AppHost using `builder.AddDotnetProject(...)` (or `builder.AddAzureFunctionsProject(...)` for Functions workers). Attach only required infrastructure references (`WithReference` and `WaitFor`) for databases, Redis, Kafka, Schema Registry, Qdrant, Blob Storage, or Foundry.
+
+Attach `.WithEntraId(entraId)` and `.WithApplicationInsights(appInsights)`. Assign least-privilege Azure RBAC roles (`WithRoleAssignments(...)`) for Blob Storage or Foundry when needed. Call `.WithDisplayUrls()` and place the resource in `ResourceGroups.Services` or `ResourceGroups.Functions`. For externally reachable HTTP endpoints, register `.WithService(myApi)` on the API Gateway builder and add `.WithOpenAPI(...)` to Scalar in run mode.
+
+</Step>
+<Step title="Add unit, contract, and architecture test coverage">
+
+Add a `.UnitTests` project using TUnit and include it in `mise.toml` (`test:unit` and `test:coverage`). Add a `.ContractTests` project if the service exchanges async Kafka messages, following the Pact v3 pattern in [[doc|development/008-testing-matrix]]. Then run the build, unit tests, and architecture suite:
+
+```bash
+mise run build
+mise run test:unit
+```
+
+**Expected verification checkpoint:** The solution builds with zero warnings. Architecture tests confirm no cross-service references, no cyclic dependencies, and proper `Chassis.*` capability opt-in.
+
+</Step>
+<Step title="Register the service in EventCatalog">
+
+Before opening your pull request, add the service resource (`id`, `name`, `version`, `summary`, `owners`, `sends`, `receives`, `readsFrom`, `writesTo`, and attached OpenAPI/gRPC specs) under its owning subdomain and system in EventCatalog. Attach any new data stores, channels, DLQs, commands, queries, or events. Update [[doc|platform/002-compute-and-container-apps]] and [[doc|platform/006-api-and-contracts]].
+
+Run validation from the documentation workspace:
+
+```bash
+bun run check
+bun run fitness
+bun run build
+```
+
+</Step>
+</Steps>
+
+## Related Documentation
+
+- [[doc|development/012-add-vertical-slice]] — Add an endpoint/handler slice inside an existing service.
+- [[doc|development/004-engineering-standards]] — C# 15, DDD, messaging, and Protobuf conventions.
+- [[doc|development/008-testing-matrix]] — Test layers, Pact pairs, and architecture rules.
+- [[doc|platform/004-identity-and-rbac-matrix]] — Entra ID app registrations, scopes, and RBAC roles.
+- [[doc|development/011-documentation-guide]] — EventCatalog authoring and governance checklist.

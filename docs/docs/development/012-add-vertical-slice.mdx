@@ -1,0 +1,184 @@
+---
+title: Add a Vertical Slice (End-to-End)
+summary: Step-by-step recipe to implement, validate, persist, secure, and verify a new backend vertical slice using ApiVersions.V1, Mediator.SourceGenerator, EF Core, TUnit, and architecture tests.
+owners:
+  - architecture-enabling-team
+badges:
+  - content: Tutorial
+    backgroundColor: purple
+    textColor: purple
+  - content: How-to Guide
+    backgroundColor: green
+    textColor: green
+---
+
+Use this recipe to add a new HTTP command or query to an existing BookWorm service such as [[service|catalog-api]], [[service|order-api]], or [[service|rating-api]]. Every feature lives as a self-contained vertical slice inside its owning service so endpoint routing, validation, CQRS handling, and persistence change together.
+
+:::note
+This guide covers the **backend** slice recipe. For customer-facing routes across **Storefront** and **Commerce**, see [[doc|frontend/009-add-customer-page]]. For shared coding standards, see [[doc|development/004-engineering-standards]].
+:::
+
+## Prerequisites
+
+- Local workspace restored (`mise run restore`).
+- Clear bounded context owner and contract definition (HTTP method, route, request/response shape, and authorization policy).
+- Existing aggregate root or entity owned by the target service.
+
+## End-to-End Recipe
+
+<Steps>
+<Step title="Define the command or query and its handler">
+
+Create an `internal sealed record` implementing `ICommand<TResponse>` or `IQuery<TResponse>` from `Mediator` (`Mediator.SourceGenerator`, **not** `MediatR`). Co-locate the `internal sealed class` handler in the same file or slice folder.
+
+```csharp
+namespace BookWorm.Catalog.Features.Authors.Create;
+
+internal sealed record CreateAuthorCommand(string Name) : ICommand<AuthorId>;
+
+internal sealed class CreateAuthorHandler(IAuthorRepository repository)
+    : ICommandHandler<CreateAuthorCommand, AuthorId>
+{
+    public async ValueTask<AuthorId> Handle(
+        CreateAuthorCommand request,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = await repository.AddAsync(new(request.Name), cancellationToken);
+
+        await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+
+        return result.Id;
+    }
+}
+```
+
+Always use `ValueTask<T>` and propagate `CancellationToken` through repository and `UnitOfWork` calls. Keep handlers `sealed` and free of handler-to-handler calls. For transactional commands on EF Core services, the registered `ApplyTransactionBehavior<TDbContext>()` pipeline behavior wraps the handler automatically.
+
+</Step>
+<Step title="Add a FluentValidation validator">
+
+Co-locate an `internal sealed class` validator inheriting `AbstractValidator<TCommand>`. The service host registers internal validators automatically with `AddValidatorsFromAssemblyContaining<TMarker>(includeInternalTypes: true)`.
+
+```csharp
+namespace BookWorm.Catalog.Features.Authors.Create;
+
+internal sealed class CreateAuthorValidator : AbstractValidator<CreateAuthorCommand>
+{
+    public CreateAuthorValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(DataSchemaLength.Large);
+    }
+}
+```
+
+Reuse shared `DataSchemaLength` constants so validation limits match database column lengths. Invalid requests return RFC 9457 problem details (`application/problem+json`) through the shared validation behavior.
+
+</Step>
+<Step title="Map the versioned minimal API endpoint">
+
+Implement `IEndpoint<TResult, TRequest, ISender>` as an `internal sealed class`. Apply explicit API versioning (`ApiVersions.V1`), authorization policies, per-user rate limits, and OpenAPI metadata.
+
+```csharp
+namespace BookWorm.Catalog.Features.Authors.Create;
+
+internal sealed class CreateAuthorEndpoint : IEndpoint<Ok<AuthorId>, CreateAuthorCommand, ISender>
+{
+    public void MapEndpoint(IEndpointRouteBuilder app)
+    {
+        app.MapPost(
+                AuthorConstants.Route,
+                async (
+                    CreateAuthorCommand command,
+                    ISender sender,
+                    CancellationToken cancellationToken
+                ) => await HandleAsync(command, sender, cancellationToken)
+            )
+            .ProducesPostWithoutLocation<AuthorId>()
+            .WithTags(AuthorConstants.Tag)
+            .WithName(nameof(CreateAuthorEndpoint))
+            .WithSummary("Create Author")
+            .WithDescription("Create a new author in the catalog")
+            .MapToApiVersion(ApiVersions.V1)
+            .RequireAuthorization(Authorization.Policies.BusinessUser)
+            .RequirePerUserRateLimit();
+    }
+
+    public async Task<Ok<AuthorId>> HandleAsync(
+        CreateAuthorCommand command,
+        ISender sender,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var result = await sender.Send(command, cancellationToken);
+
+        return TypedResults.Ok(result);
+    }
+}
+```
+
+Never omit `MapToApiVersion(ApiVersions.V1)`. Always apply the narrowest Entra ID policy (`Admin`, `BusinessUser`, `Customer`, or `Read`). The service host discovers endpoints automatically via `services.AddEndpoints(typeof(TMarker))`.
+
+</Step>
+<Step title="Wire persistence and outbox events (when state changes)">
+
+When the slice introduces or modifies persisted state, keep the owning `DbContext` `sealed` and entity type configurations `internal sealed`. Use `snake_case` for all PostgreSQL table, column, index, and constraint identifiers.
+
+For EF Core services publishing integration events, raise domain events on the aggregate root or publish through Wolverine's transactional outbox (`UseEntityFrameworkCoreOutbox`). When a new integration event or command crosses service boundaries, follow [[doc|development/010-centralized-avro-contracts-workflow]] before publishing.
+
+:::warning
+Never update another service's database or import another service's project directly. Cross-service state changes must flow over versioned Kafka contracts or explicit gRPC queries.
+:::
+
+</Step>
+<Step title="Verify with TUnit and architecture tests">
+
+Add co-located unit tests in the service's `.UnitTests` project using **TUnit** (endpoint mapping, validator rules, and handler behavior). Then run:
+
+```bash
+mise run format:cs
+dotnet test <service-unit-test-project>
+dotnet test <arch-test-project>
+```
+
+Or run the full backend unit and architecture suite together:
+
+```bash
+mise run test:unit
+```
+
+**Expected verification checkpoint:** The solution compiles with zero warnings (the solution treats warnings as errors). All TUnit tests for the new endpoint, validator, and handler pass. All architecture rules pass (`sealed` endpoints/handlers/validators, no cross-service dependencies, no handler-to-handler coupling, `internal sealed` EF configurations).
+
+</Step>
+<Step title="Update EventCatalog contracts">
+
+Register or update the corresponding command or query doc under the owning service in EventCatalog, then run from the documentation workspace:
+
+```bash
+bun run check
+bun run fitness
+```
+
+Verify that OpenAPI metadata and error responses (such as `404` and `409` problem details) match the runtime behavior.
+
+</Step>
+</Steps>
+
+## Slice Checklist
+
+| Concern         | Required Convention                                                  | Enforced By                   |
+| :-------------- | :------------------------------------------------------------------- | :---------------------------- |
+| **CQRS**        | `Mediator.SourceGenerator` (`ICommand` / `IQuery` + `ValueTask`)     | Compiler & architecture suite |
+| **Type design** | `sealed` endpoints, handlers, validators, and `DbContext`            | Architecture suite            |
+| **Versioning**  | Explicit `MapToApiVersion(ApiVersions.V1)` on every HTTP endpoint    | Code review & OpenAPI         |
+| **Security**    | Explicit authorization policy and `RequirePerUserRateLimit()`        | Architecture & endpoint tests |
+| **Persistence** | `snake_case` PostgreSQL identifiers and `internal sealed` EF configs | Architecture suite            |
+| **Errors**      | RFC 9457 `application/problem+json` via shared exception handlers    | OpenAPI & endpoint tests      |
+| **Tests**       | TUnit unit tests + architecture tests (no Docker required)           | `mise run test:unit`          |
+
+## Related Documentation
+
+- [[doc|development/004-engineering-standards]] — Repository-wide C# 15, DDD, VSA, and contract standards.
+- [[doc|development/005-testing]] — Running TUnit, Pact, and Microsoft.Testing.Platform filters.
+- [[doc|development/008-testing-matrix]] — Full test layer inventory and architecture governance rules.
+- [[doc|development/010-centralized-avro-contracts-workflow]] — Adding or evolving cross-service Avro contracts.

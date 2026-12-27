@@ -1,0 +1,223 @@
+---
+id: catalog-search-index-maintenance
+name: Catalog Search Index Maintenance
+version: 1.0.0
+summary: >-
+  Catalog API records pending revision entries in PostgreSQL on every book
+  write. Scheduler triggers Catalog Ingestion over Kafka to process bounded
+  batches under a PostgreSQL advisory lock, generate embeddings via Microsoft
+  Foundry, and update Qdrant with revision-safe acknowledgements.
+owners:
+  - catalog-experience-team
+badges:
+  - content: Cross-Service Flow
+    backgroundColor: purple
+    textColor: purple
+annotations:
+  - title: Synchronous Catalog Write & Revision Queue
+    description: Authoritative book creates, updates, and deletes commit in PostgreSQL alongside a pending vector revision entry.
+    color: blue
+    steps:
+      - operator
+      - catalog-write
+      - catalog-api-write
+      - catalog-db-pending
+  - title: Scheduled Trigger & Exclusive Batch Lock
+    description: Scheduler publishes a periodic batch trigger over Kafka. Catalog Ingestion acquires a PostgreSQL advisory lock to prevent overlapping runs.
+    color: purple
+    steps:
+      - scheduler-trigger
+      - batch-event
+      - batch-channel
+      - ingestion-lock
+      - lock-skipped
+  - title: Embedding & Revision-Safe Vector Upsert
+    description: Active books are embedded via Microsoft Foundry in batches up to 200 and upserted into Qdrant; removed books are deleted; acknowledgements match exact revisions.
+    color: green
+    steps:
+      - read-pending-batch
+      - generate-embeddings
+      - upsert-qdrant
+      - acknowledge-revisions
+      - batch-failed
+steps:
+  - id: operator
+    title: Backoffice user updates catalog
+    actor:
+      name: Business User
+    next_step:
+      id: catalog-write
+      label: Submit book change
+  - id: catalog-write
+    title: Create or update book
+    message:
+      id: UpdateBook
+      version: 1.0.0
+    next_step: catalog-api-write
+  - id: catalog-api-write
+    title: Catalog API - commit authoritative change
+    summary: >-
+      Catalog API validates and persists the authoritative book change and
+      records a new pending vector revision in the same PostgreSQL database.
+    service:
+      id: catalog-api
+      version: 1.0.0
+    next_step: catalog-db-pending
+  - id: catalog-db-pending
+    title: Catalog Database - store pending revision
+    summary: >-
+      PostgreSQL stores the book ID and latest revision UUID in
+      pending_vector_updates so later edits replace older pending revisions.
+    container:
+      id: catalog-database
+      version: 1.0.0
+    next_step:
+      id: scheduler-trigger
+      label: Wait for next scheduled batch trigger
+  - id: scheduler-trigger
+    title: Scheduler - fire periodic vector batch job
+    summary: >-
+      Quartz.NET scheduler runs on its configured cron interval and publishes a
+      batch processing trigger to Kafka independently of catalog writes.
+    service:
+      id: scheduler-service
+      version: 1.0.0
+    next_step: batch-event
+  - id: batch-event
+    message:
+      id: ProcessVectorBatchIntegrationEvent
+      version: 1.0.0
+    next_step: batch-channel
+  - id: batch-channel
+    title: Vector batch trigger channel
+    channel:
+      id: scheduler.process-vector-batch
+      version: 1.0.0
+    next_step:
+      id: ingestion-lock
+      label: Trigger Catalog Ingestion function
+  - id: ingestion-lock
+    title: Catalog Ingestion - acquire advisory lock
+    summary: >-
+      Catalog Ingestion attempts pg_try_advisory_lock to guarantee only one
+      batch worker processes pending revisions at a time.
+    service:
+      id: catalog-ingestion
+      version: 1.0.0
+    next_steps:
+      - id: read-pending-batch
+        label: Lock acquired and work pending
+      - id: lock-skipped
+        label: Lock held or queue empty
+  - id: lock-skipped
+    title: No-op exit
+    summary: >-
+      Lock contention or an empty pending_vector_updates queue exits cleanly
+      with zero changes.
+    custom:
+      title: Clean no-op exit
+      type: Outcome
+      icon: CheckCircleIcon
+      color: gray
+  - id: read-pending-batch
+    title: Catalog Database - read up to 200 revisions
+    summary: >-
+      Reads up to 200 pending revisions per iteration (up to 10 iterations per
+      run) ordered for bounded processing.
+    container:
+      id: catalog-database
+      version: 1.0.0
+    next_step: generate-embeddings
+  - id: generate-embeddings
+    title: Catalog Ingestion - generate embeddings
+    summary: >-
+      Calls Microsoft Foundry embedding deployment for active books. Incomplete
+      embedding batches throw and abort the run without acknowledging revisions.
+    service:
+      id: catalog-ingestion
+      version: 1.0.0
+    next_steps:
+      - id: upsert-qdrant
+        label: Complete embedding batch returned
+      - id: batch-failed
+        label: Embedding or vector error
+  - id: upsert-qdrant
+    title: Catalog Vector Store - upsert or delete vectors
+    summary: >-
+      Upserts embeddings for active books and deletes vectors for removed or
+      missing books in Qdrant.
+    container:
+      id: catalog-vector
+      version: 1.0.0
+    next_step: acknowledge-revisions
+  - id: acknowledge-revisions
+    title: Catalog Database - revision-safe delete
+    summary: >-
+      Deletes acknowledged rows from pending_vector_updates only where both
+      book_id and revision match, preserving concurrent edits for the next run.
+    container:
+      id: catalog-database
+      version: 1.0.0
+  - id: batch-failed
+    title: Retain pending revisions and release lock
+    summary: >-
+      Any exception leaves pending_vector_updates intact and releases the
+      PostgreSQL advisory lock in the finally block so the next trigger retries
+      safely.
+    container:
+      id: catalog-database
+      version: 1.0.0
+---
+
+## Trigger and Business Outcome
+
+This flow starts when a user creates, updates, or deletes a book in [[service|catalog-api]], or when [[service|scheduler-service]] fires its periodic batch job. It succeeds when Qdrant ([[container|catalog-vector]]) reflects the latest committed book content and embeddings without losing concurrent edits. [[container|catalog-database]] remains authoritative for purchase decisions even while search lags.
+
+## Interactive Flow Visualization
+
+<NodeGraph />
+
+## Step-by-Step Walkthrough
+
+<Steps title="Revision-Safe Semantic Search Maintenance">
+	<Step title="Commit book change and queue pending revision">
+		[[service|catalog-api]] processes [[command|UpdateBook]] (or `CreateBook` / `DeleteBook`). It
+		commits both the book record and a pending revision UUID in [[container|catalog-database]].
+	</Step>
+	<Step title="Publish periodic batch trigger">
+		[[service|scheduler-service]] fires its scheduled job and publishes
+		[[event|ProcessVectorBatchIntegrationEvent]] to [[channel|scheduler.process-vector-batch]].
+	</Step>
+	<Step title="Acquire exclusive advisory lock">
+		[[service|catalog-ingestion]] consumes the trigger and attempts a PostgreSQL advisory lock. If
+		another worker already holds the lock or the queue is empty, the run exits cleanly as a no-op.
+	</Step>
+	<Step title="Embed bounded batches and update Qdrant">
+		[[service|catalog-ingestion]] reads up to 200 pending revisions per batch (up to 10 batches per
+		run). It requests embeddings from Microsoft Foundry for active books. Then it upserts active
+		vectors and deletes vectors for missing books in [[container|catalog-vector]].
+	</Step>
+	<Step title="Acknowledge exact revisions only">
+		After Qdrant succeeds, [[service|catalog-ingestion]] deletes rows from `pending_vector_updates`
+		only where both `book_id` and `revision` match. Concurrent catalog edits receive a new revision
+		UUID and survive for the next scheduled run.
+	</Step>
+</Steps>
+
+## Failure, Retry, and Compensation Behavior
+
+| Failure Point                               | System Behavior                                                               | Recovery and Safety Mechanism                                                                                                          |
+| :------------------------------------------ | :---------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
+| **Advisory lock already held**              | [[service\|catalog-ingestion]] returns `0` immediately                        | Prevents overlapping batch runs. Pending rows remain safe for the active run or next trigger.                                          |
+| **Incomplete or failed embedding response** | [[service\|catalog-ingestion]] throws before Qdrant upsert or acknowledgement | Pending revisions stay intact in [[container\|catalog-database]]. The worker releases the advisory lock for retry on the next trigger. |
+| **Qdrant upsert or delete failure**         | Exception exits before revision deletion                                      | At-least-once retry reprocesses the same rows idempotently using book ID as the vector key.                                            |
+| **Concurrent book edit during batch run**   | Book row receives a newer revision UUID                                       | Revision-matched `DELETE` leaves the newer row queued so stale embeddings never overwrite newer catalog content.                       |
+| **Duplicate Kafka batch trigger**           | Second trigger executes against the same advisory lock                        | Mutual exclusion ensures clean no-op exit without duplicate embedding costs.                                                           |
+
+## Participating Resources
+
+- **Domains and Systems:** [[domain|catalog]], [[domain|platform]], [[system|product-catalog-system]], [[system|scheduler-system]]
+- **Services:** [[service|catalog-api]], [[service|scheduler-service]], [[service|catalog-ingestion]]
+- **Messages:** [[command|UpdateBook]], [[command|CreateBook]], [[command|DeleteBook]], [[event|ProcessVectorBatchIntegrationEvent]]
+- **Channels and Stores:** [[channel|scheduler.process-vector-batch]], [[container|catalog-database]], [[container|catalog-vector]]
+- **Related Views:** [[doc|arc42/06-runtime-view/002-catalog-search-index-maintenance]], [[flow|product-ingestion]]

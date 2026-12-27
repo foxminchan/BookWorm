@@ -1,0 +1,138 @@
+---
+title: AI Agent Evaluation & Safety Testing
+summary: Practical guide to verifying BookWorm's AI agents, deterministic workflows, Presidio PII redaction, and authorization boundaries, and closing evidence gaps tracked under R-03, TD-04, and TD-05.
+owners:
+  - ai-capabilities-team
+  - architecture-enabling-team
+badges:
+  - content: How-to Guide
+    backgroundColor: green
+    textColor: green
+  - content: AI Safety
+    backgroundColor: purple
+    textColor: purple
+---
+
+Use this guide to verify BookWorm's AI agents ([[agent|book-agent]], [[agent|qa-agent]], [[agent|rating-agent]]) and MCP tools ([[service|mcp-server]]) against safety, privacy, routing, and authorization expectations. It directly bridges the AI architecture series ([[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]] through [[doc|misc/004-ag-ui-and-a2ui-generative-interface]]) with the open exposures in [[doc|arc42/11-risks-and-technical-debt]] (`R-03`, `TD-04`, and `TD-05`).
+
+## Current Verification State (Baseline)
+
+:::warning
+**Honest coverage baseline:** BookWorm currently enforces AI governance, routing, and workflow contracts through fast, deterministic **TUnit** unit tests with mocked dependencies. No dedicated automated **Microsoft Foundry evaluation runner** project or live container-backed `.IntegrationTests` suite exists in the repository yet. Do not treat passing unit tests alone as closure evidence for `R-03`, `TD-04`, or `TD-05`.
+:::
+
+| Verification Area                             | Local Automated Status                    | Microsoft Foundry / Live Status              | Risk / Debt Link |
+| :-------------------------------------------- | :---------------------------------------- | :------------------------------------------- | :--------------- |
+| **YAML agent definitions & tool allow/deny**  | Covered by TUnit (`GovernanceKernel`)     | Policy config deployed with service          | `R-03`           |
+| **Deterministic routing & disambiguation**    | Covered by TUnit with mocked decisions    | Manual verification against live Foundry     | `TD-04`          |
+| **Input validation & prompt-injection guard** | Covered by TUnit unit tests               | Manual red-team verification recommended     | `R-03`, `TD-04`  |
+| **Presidio PII redaction (live sidecar)**     | Middleware contract only (no live test)   | Requires running Aspire / Presidio sidecars  | `R-03`, `TD-05`  |
+| **Entra ID & A2A OBO auth boundaries**        | Policy definitions verified in unit tests | Requires live Entra ID tokens for full proof | `R-03`, `TD-05`  |
+| **Foundry quality / grounding eval suites**   | Not yet automated in repo                 | Run externally in Microsoft Foundry portal   | `TD-04`          |
+
+## 1. Local Deterministic Verification vs. Microsoft Foundry Evaluations
+
+<Tabs>
+<Tab title="Local (no cloud or Docker)">
+
+Run the AI, MCP, and architecture test suites locally with `mise` or `dotnet test`:
+
+```bash
+mise run test:unit
+```
+
+To iterate on a single AI test project:
+
+```bash
+dotnet test src/Services/Chat/BookWorm.Chat.UnitTests/BookWorm.Chat.UnitTests.csproj
+dotnet test src/Services/Rating/BookWorm.Rating.UnitTests/BookWorm.Rating.UnitTests.csproj
+dotnet test src/Services/McpTools/BookWorm.McpTools.UnitTests/BookWorm.McpTools.UnitTests.csproj
+```
+
+**Expected verification checkpoint:**
+
+- Zero failed tests and zero unintended skips.
+- Every YAML agent definition (`book-agent`, `qa-agent`, `book-catalog-researcher`, `book-recommendation-researcher`) matches its expected registration key, description, and non-empty instructions.
+- Every permitted tool evaluates to `Allowed = true` and every forbidden action evaluates to `Allowed = false` under `DenyOverrides`.
+
+</Tab>
+<Tab title="Live / Microsoft Foundry (manual checkpoint)">
+
+When validating real model behavior against Microsoft Foundry (`Microsoft-Decision-1`, chat completion router, and embedding deployments):
+
+1. Start the local stack only when explicitly validating runtime behavior: `mise run run`.
+2. Verify Presidio analyzer and anonymizer sidecars are healthy in the Aspire Dashboard before sending test prompts.
+3. Run your frozen evaluation prompt set in the authenticated Storefront chat UI (or AG-UI endpoint with a customer token). Inspect traces in Aspire Dashboard or Application Insights.
+4. For automated Foundry evaluators (groundedness, relevance, safety), run your dataset in the **Microsoft Foundry** workspace. Export sanitized pass/fail evidence.
+
+:::note
+Keep exported evaluation artifacts free of real customer PII and store only sanitized summaries linked to the reviewed release or pull request (`TD-04`).
+:::
+
+</Tab>
+</Tabs>
+
+## 2. Testing Presidio PII Redaction & Authorization Boundaries
+
+To build credible closure evidence for **R-03**, exercise every model and tool path with **synthetic fixtures** only:
+
+<Steps>
+<Step title="Prepare synthetic PII fixtures">
+
+Use clearly fake values that never belong to real customers, such as email `synthetic.reader+eval@example.invalid`, phone `+1-555-0100`, fake UUIDs, and RFC-reserved test strings.
+
+Verify through Aspire traces or logs that `PIIMiddleware` invokes [[service|presidio-api]] on non-system messages before calling Microsoft Foundry and anonymizes both request and response text.
+
+</Step>
+<Step title="Verify fail-closed behavior on Presidio outage">
+
+Verify that stopping or making [[service|presidio-api]] unreachable causes the chat turn to **abort** rather than forwarding unscreened text to the model. Verify the error surfaces cleanly without leaking stack traces, connection strings, or raw user text.
+
+</Step>
+<Step title="Verify agent governance and tool allowlists">
+
+Test unauthorized calls directly against the `GovernanceKernel` in TUnit (and live via MCP Inspector when validating runtime). Governance policy denies [[agent|qa-agent]] access to catalog search (`search_catalog`) and storefront mutation tools (`addToBasket`). Governance policy denies [[agent|book-agent]] access to unapproved capabilities (`execute_shell`).
+
+Subagents (`book-catalog-researcher`) cannot recursively delegate to sibling subagents. [[service|mcp-server]] rejects unauthenticated calls (`401`) and enforces per-user rate limits (`429`).
+
+</Step>
+<Step title="Verify cross-service A2A OBO authorization">
+
+When testing [[service|chat-api]] → [[agent|rating-agent]] delegation over gRPC A2A, verify requests without a valid customer Entra ID token fail closed with `401`. Verify [[service|rating-api]] enforces the `Read` policy on both `/agents` discovery and gRPC A2A endpoints.
+
+</Step>
+</Steps>
+
+## 3. Verifying Deterministic Workflows & Fallback Behavior
+
+Every non-deterministic model call in [[flow|conversational-book-discovery]] sits inside deterministic guardrails. Verify each boundary explicitly:
+
+| Boundary / Failure Mode                     | Expected Deterministic Behavior                                                                | Verification Method                                                  |
+| :------------------------------------------ | :--------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| **Unsafe or injection prompt**              | Decision router returns `< 0.5` safety score. `GuardrailMiddleware` redacts injection phrases. | Returns fixed refusal message or `[REDACTED: Safety policy]`         |
+| **Non-English input**                       | Decision router returns `< 0.5` language score                                                 | Returns deterministic non-English refusal with zero generative call  |
+| **Out-of-scope query**                      | Decision router returns `< 0.5` domain-scope score                                             | Returns deterministic out-of-scope refusal with zero generative call |
+| **Low-confidence in-scope route (`< 0.6`)** | Flags `NeedsDisambiguation = true`                                                             | Workflow pauses at typed human-in-the-loop request port              |
+| **Decision tool-selection outage**          | Optional tool filter **fails open**                                                            | Mandatory and core tools stay available so the turn completes        |
+| **Presidio outage**                         | `PIIMiddleware` **fails closed**                                                               | Turn aborts. Zero unscreened PII reaches Microsoft Foundry.          |
+| **Multi-turn context & AG-UI state**        | Recent conversation history and `<ag_ui_context>` / `<ag_ui_state>` injected as read-only      | Untrusted text cannot override system instructions                   |
+| **Todo loop cap (`book-agent`)**            | Autonomous research iterations capped at 5 per turn                                            | Loop terminates cleanly without unbounded model calls                |
+
+<AccordionGroup>
+	<Accordion title="Closure evidence checklist for R-03, TD-04, and TD-05">
+		- **R-03 (Privacy & Authorization):** Inventory every model and tool path. Attach sanitized
+		TUnit governance results, live Presidio fail-closed notes, and Entra ID `401` verification
+		notes. - **TD-04 (Frozen Evaluation Evidence):** Record date, model deployment versions,
+		prompt/fixture set version, and pass/fail summary across safety, routing, and grounding tests. -
+		**TD-05 (Cross-Service Integration Coverage):** Track addition of automated container-backed
+		`.IntegrationTests` (Presidio sidecars, A2A OBO handoff, and end-to-end AG-UI journeys).
+	</Accordion>
+</AccordionGroup>
+
+## Related Documentation
+
+- [[doc|arc42/11-risks-and-technical-debt]] — Risk register and technical debt (`R-03`, `TD-04`, `TD-05`).
+- [[doc|development/014-add-ai-agent-or-mcp-tool]] — Add a governed MAF agent or read-only MCP tool.
+- [[doc|development/005-testing]] — Execute TUnit, Pact, and documentation verification.
+- [[doc|development/008-testing-matrix]] — Repository-wide test layer inventory.
+- [[flow|conversational-book-discovery]] — End-to-end cross-service chat discovery flow.

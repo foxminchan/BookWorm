@@ -1,0 +1,236 @@
+---
+id: conversational-book-discovery
+name: Conversational Book Discovery
+version: 1.0.0
+summary: >-
+  An authenticated customer submits a chat turn from Storefront over AG-UI.
+  Chat API validates input, screens and routes via Microsoft-Decision-1,
+  redacts PII with Presidio, delegates to governed MAF specialists (Book, QA,
+  or remote Rating over A2A gRPC), queries read-only MCP tools, and streams
+  the grounded response back.
+owners:
+  - ai-capabilities-team
+badges:
+  - content: Cross-Service Flow
+    backgroundColor: purple
+    textColor: purple
+annotations:
+  - title: Input Validation & Single-Pass Decision Routing
+    description: Storefront streams an authenticated turn to Chat API, which validates length and safety before Microsoft-Decision-1 routes the turn.
+    color: blue
+    steps:
+      - customer
+      - storefront-app
+      - chat-turn-cmd
+      - chat-api-validate
+      - rejected-turn
+      - disambiguation
+  - title: Privacy Screening & Specialist Execution
+    description: Presidio anonymizes outbound and inbound text in fail-closed mode before MAF specialist agents execute.
+    color: purple
+    steps:
+      - presidio-redact
+      - book-agent-step
+      - qa-agent-step
+      - rating-agent-step
+  - title: Read-Only Grounding & Session Persistence
+    description: Specialists call read-only MCP tools backed by Catalog gRPC and persist session state to Blob Storage.
+    color: green
+    steps:
+      - mcp-server-step
+      - catalog-grpc-step
+      - streamed-response
+steps:
+  - id: customer
+    title: Customer sends chat message
+    actor:
+      name: Customer
+    next_step:
+      id: storefront-app
+      label: Submit turn in assistant UI
+  - id: storefront-app
+    title: Storefront - attach Entra token via AG-UI proxy
+    summary: >-
+      Next.js runtime proxy refreshes the Entra ID bearer token and forwards the
+      AG-UI stream through API Gateway. Unauthenticated requests stop with 401.
+    service:
+      id: storefront-app
+      version: 1.0.0
+    next_step: chat-turn-cmd
+  - id: chat-turn-cmd
+    title: Run agent chat turn
+    message:
+      id: RunAgentChatTurn
+      version: 1.0.0
+    next_step: chat-api-validate
+  - id: chat-api-validate
+    title: Chat API - validate input and run decision router
+    summary: >-
+      Enforces customer authorization, per-user rate limits, input length/safety
+      checks, and Microsoft-Decision-1 single-pass screening (safety, language,
+      domain scope, specialist target).
+    service:
+      id: chat-api
+      version: 1.0.0
+    next_steps:
+      - id: rejected-turn
+        label: Unsafe, non-English, or out-of-scope (< 0.5)
+      - id: disambiguation
+        label: Ambiguous specialist route (< 0.6)
+      - id: presidio-redact
+        label: Approved route (>= 0.6)
+  - id: rejected-turn
+    title: Deterministic boundary response
+    summary: >-
+      Stops immediately with a fixed message and zero generative model cost.
+    custom:
+      title: Boundary refusal
+      type: Outcome
+      icon: ExclamationTriangleIcon
+      color: red
+  - id: disambiguation
+    title: Human-in-the-loop route clarification
+    summary: >-
+      Pauses the deterministic workflow at a typed request port so the customer
+      chooses the intended specialist before resuming.
+    actor:
+      name: Customer
+    next_step:
+      id: presidio-redact
+      label: Customer clarifies intent
+  - id: presidio-redact
+    title: Presidio API - fail-closed PII redaction
+    summary: >-
+      PIIMiddleware anonymizes user, tool, and assistant text via Presidio
+      before and after model calls. Failures abort the turn rather than sending
+      unscreened PII to the model.
+    service:
+      id: presidio-api
+      version: 1.0.0
+    next_steps:
+      - id: book-agent-step
+        label: Route to Book Agent
+      - id: qa-agent-step
+        label: Route to QA Agent
+      - id: rating-agent-step
+        label: Route to Rating Agent (A2A gRPC)
+  - id: book-agent-step
+    title: Book Agent - catalog discovery and recommendations
+    summary: >-
+      Runs with governed MAF pipeline, dynamic tool selection, session file
+      memory, optional subagents, and read-only MCP catalog tools.
+    agent:
+      id: book-agent
+      version: 1.0.0
+    next_steps:
+      - id: mcp-server-step
+        label: Query catalog facts
+      - id: streamed-response
+        label: Stream grounded reply / A2UI cards
+  - id: qa-agent-step
+    title: QA Agent - store policies and guidance
+    summary: >-
+      Answers store policy questions using the store-policies skill allowlist;
+      denied from catalog mutation or basket tools by governance policy.
+    agent:
+      id: qa-agent
+      version: 1.0.0
+    next_steps:
+      - id: mcp-server-step
+        label: Load store-policy skill
+      - id: streamed-response
+        label: Stream grounded policy reply
+  - id: rating-agent-step
+    title: Rating Agent - remote review summarization (A2A)
+    summary: >-
+      Invoked inside Rating API over gRPC A2A with Entra ID OBO delegation and
+      a 2-minute timeout. Terminal leaf agent; cannot mutate state or hand back.
+    agent:
+      id: rating-agent
+      version: 1.0.0
+    next_steps:
+      - id: mcp-server-step
+        label: Load review-analysis prompt/skill
+      - id: streamed-response
+        label: Stream review summary
+  - id: mcp-server-step
+    title: MCP Server - read-only tool and skill execution
+    summary: >-
+      Stateless HTTP MCP endpoint protected by Entra ID auth, rate limits, and
+      agent_governance policies.
+    service:
+      id: mcp-server
+      version: 1.0.0
+    next_step: catalog-grpc-step
+  - id: catalog-grpc-step
+    title: Catalog API - authoritative read-only gRPC lookup
+    service:
+      id: catalog-api
+      version: 1.0.0
+    next_step: streamed-response
+  - id: streamed-response
+    title: Stream AG-UI response and persist session
+    summary: >-
+      GuardrailMiddleware checks output for prompt leakage; Chat API formats
+      the reply and saves session state in Blob Storage.
+    container:
+      id: chat-session-blob
+      version: 1.0.0
+---
+
+## Trigger and Business Outcome
+
+This flow starts when an authenticated customer submits a message in the [[service|storefront-app]] chat assistant. It succeeds when [[service|chat-api]] streams a grounded, PII-screened answer (and optional A2UI domain cards) back over AG-UI and persists the session to [[container|chat-session-blob]]. The flow is strictly **advisory**—it never mutates inventory, prices, or orders.
+
+## Interactive Flow Visualization
+
+<NodeGraph />
+
+## Step-by-Step Walkthrough
+
+<Steps title="Safe, Grounded Conversational Turn">
+	<Step title="Authenticate and proxy AG-UI stream">
+		[[service|storefront-app]] refreshes the customer Entra ID token on the server. It forwards
+		[[command|RunAgentChatTurn]] to [[service|chat-api]] through the API Gateway.
+	</Step>
+	<Step title="Validate input and screen with Microsoft-Decision-1">
+		[[service|chat-api]] validates authorization, per-user rate limits, input length, and prompt
+		injection patterns. A single classification pass evaluates safety, English language, domain
+		scope (`0.5` cutoff), and target specialist (`0.6` cutoff). Unsafe or out-of-scope turns stop
+		immediately. Ambiguous turns pause for customer clarification.
+	</Step>
+	<Step title="Redact PII in fail-closed mode">
+		[[service|presidio-api]] screens and anonymizes text messages inside the MAF middleware
+		pipeline. It runs before any prompt reaches a Microsoft Foundry model.
+	</Step>
+	<Step title="Execute governed specialist and read-only tools">
+		[[agent|book-agent]] or [[agent|qa-agent]] runs inside [[service|chat-api]].
+		[[agent|rating-agent]] runs inside [[service|rating-api]] over gRPC A2A with Entra ID OBO.
+		Specialists call read-only tools through [[service|mcp-server]]. [[service|mcp-server]] reads
+		live catalog data from [[service|catalog-api]] via gRPC.
+	</Step>
+	<Step title="Apply output guardrails and save session">
+		Output guardrails validate responses for prompt leakage. The formatter normalizes the text.
+		[[service|chat-api]] saves the session in [[container|chat-session-blob]] and streams the reply
+		to [[service|storefront-app]].
+	</Step>
+</Steps>
+
+## Failure, Retry, and Compensation Behavior
+
+| Failure Point                                  | System Behavior                                                      | Fallback and Recovery                                                                                 |
+| :--------------------------------------------- | :------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| **Unauthenticated or rate-limited request**    | Gateway/proxy returns `401` or `429` before workflow starts          | Customer signs in or retries after the rate-limit window. Zero model cost incurred.                   |
+| **Unsafe, non-English, or out-of-scope turn**  | Decision router returns `< 0.5` on guardrail criteria                | Returns deterministic refusal message immediately without calling a generative model.                 |
+| **Ambiguous specialist intent**                | Decision router returns `< 0.6` route confidence                     | Workflow pauses at typed human-in-the-loop request port until the customer selects a specialist.      |
+| **Presidio PII service unavailable**           | `PIIMiddleware` fails closed                                         | Aborts the turn rather than sending unscreened PII to Microsoft Foundry.                              |
+| **Decision tool-selection filter unavailable** | Optional tool filter fails open                                      | Keeps mandatory/core tools available so the specialist can still answer (higher token cost fallback). |
+| **MCP Tools or Rating A2A timeout/error**      | Returns bounded workflow error (A2A client timeout: 2 minutes)       | Never performs fallback mutations or writes. Customer can retry or ask a narrower question.           |
+| **Prompt injection or leakage detected**       | `GuardrailMiddleware` redacts content as `[REDACTED: Safety policy]` | Prevents system prompt exposure and isolates untrusted tool/user payloads.                            |
+
+## Participating Resources
+
+- **Domains and Systems:** [[domain|conversational]], [[domain|catalog]], [[domain|reviews]], [[system|chat-system]], [[system|mcp-tools]], [[system|data-privacy]]
+- **Services and Agents:** [[service|storefront-app]], [[service|chat-api]], [[service|presidio-api]], [[service|mcp-server]], [[service|catalog-api]], [[service|rating-api]], [[agent|book-agent]], [[agent|qa-agent]], [[agent|rating-agent]]
+- **Messages and Stores:** [[command|RunAgentChatTurn]], [[query|SearchCatalogMcp]], [[query|GetBookMcp]], [[query|GetBookGrpc]], [[container|chat-session-blob]]
+- **Related Views:** [[doc|arc42/06-runtime-view/004-conversational-book-discovery]], [[flow|agent-orchestration]], [[doc|development/015-ai-agent-evaluation-and-safety-testing]]

@@ -1,0 +1,227 @@
+---
+id: feedback-and-rating-projection
+name: Feedback and Rating Projection
+version: 1.0.0
+summary: >-
+  Rating API owns individual customer reviews in Cosmos DB and publishes
+  feedback integration events over Kafka. Catalog API projects derived rating
+  aggregates onto the authoritative Book record with idempotency and explicit
+  compensating deletion when a referenced book is missing.
+owners:
+  - catalog-experience-team
+badges:
+  - content: Cross-Service Flow
+    backgroundColor: purple
+    textColor: purple
+annotations:
+  - title: Synchronous Review Write
+    description: Customer creates or deletes a review in Rating API, which persists directly to Cosmos DB.
+    color: blue
+    steps:
+      - customer
+      - create-feedback
+      - rating-api-write
+      - rating-db-write
+  - title: Asynchronous Rating Projection
+    description: Rating API publishes feedback events over Kafka; Catalog API applies deduplicated aggregate updates to PostgreSQL.
+    color: green
+    steps:
+      - feedback-created-event
+      - feedback-created-channel
+      - catalog-project-rating
+      - catalog-db-update
+      - feedback-deleted-event
+      - feedback-deleted-channel
+  - title: Missing-Book Compensation & DLQ
+    description: If the target book is missing or deleted, Catalog API emits a failure event and Rating API deletes the orphaned feedback record.
+    color: amber
+    steps:
+      - rating-failed-event
+      - rating-failed-channel
+      - rating-compensate
+      - rating-db-compensate
+      - catalog-dlq
+      - rating-dlq
+steps:
+  - id: customer
+    title: Customer submits or deletes a review
+    actor:
+      name: Customer
+    next_steps:
+      - id: create-feedback
+        label: Create feedback
+      - id: delete-feedback
+        label: Delete feedback
+  - id: create-feedback
+    title: Create feedback
+    message:
+      id: CreateFeedback
+      version: 1.0.0
+    next_step: rating-api-write
+  - id: delete-feedback
+    title: Delete feedback
+    message:
+      id: DeleteFeedback
+      version: 1.0.0
+    next_step: rating-api-write
+  - id: rating-api-write
+    title: Rating API - validate and persist review
+    summary: >-
+      Rating API enforces authorization and validation, persists the review in
+      Cosmos DB, and emits the corresponding feedback integration event.
+    service:
+      id: rating-api
+      version: 1.0.0
+    next_step: rating-db-write
+  - id: rating-db-write
+    title: Rating Database - store review document
+    summary: >-
+      Cosmos DB stores individual feedback documents partitioned by /bookId,
+      making reviews immediately visible to review queries.
+    container:
+      id: rating-database
+      version: 1.0.0
+    next_steps:
+      - id: feedback-created-event
+        label: Emit created fact
+      - id: feedback-deleted-event
+        label: Emit deleted fact
+  - id: feedback-created-event
+    message:
+      id: FeedbackCreatedIntegrationEvent
+      version: 1.0.0
+    next_step: feedback-created-channel
+  - id: feedback-created-channel
+    title: Rating feedback-create topic
+    channel:
+      id: bookworm.{env}.rating.feedback-create
+      version: 1.0.0
+    next_step: catalog-project-rating
+  - id: feedback-deleted-event
+    message:
+      id: FeedbackDeletedIntegrationEvent
+      version: 1.0.0
+    next_step: feedback-deleted-channel
+  - id: feedback-deleted-channel
+    title: Rating feedback-delete topic
+    channel:
+      id: bookworm.{env}.rating.feedback-delete
+      version: 1.0.0
+    next_step: catalog-project-rating
+  - id: catalog-project-rating
+    title: Catalog API - deduplicate and project rating
+    summary: >-
+      Catalog API handles events with Wolverine [Deduplicated] keyed by
+      FeedbackId and loads the target Book for update.
+    service:
+      id: catalog-api
+      version: 1.0.0
+    next_steps:
+      - id: catalog-db-update
+        label: Book exists — recalculate aggregate
+      - id: rating-failed-event
+        label: Book missing or deleted
+      - id: catalog-dlq
+        label: Exhausted transient retries
+  - id: catalog-db-update
+    title: Catalog Database - persist derived rating
+    summary: >-
+      Updates the Book average rating and review count atomically inside
+      PostgreSQL.
+    container:
+      id: catalog-database
+      version: 1.0.0
+  - id: rating-failed-event
+    message:
+      id: BookUpdatedRatingFailedIntegrationEvent
+      version: 1.0.0
+    next_step: rating-failed-channel
+  - id: rating-failed-channel
+    title: Catalog update-rating-failed topic
+    channel:
+      id: bookworm.{env}.catalog.book-update-rating-failed
+      version: 1.0.0
+    next_step: rating-compensate
+  - id: rating-compensate
+    title: Rating API - revert and delete orphaned review
+    summary: >-
+      Loads the feedback by FeedbackId (no-op if already gone), calls Revert(),
+      and deletes the invalid record from Cosmos DB.
+    service:
+      id: rating-api
+      version: 1.0.0
+    next_steps:
+      - id: rating-db-compensate
+        label: Persist compensating deletion
+      - id: rating-dlq
+        label: Exhausted transient retries
+  - id: rating-db-compensate
+    title: Rating Database - remove orphaned review
+    container:
+      id: rating-database
+      version: 1.0.0
+  - id: catalog-dlq
+    title: Catalog dead-letter queue
+    channel:
+      id: bookworm.{env}.catalog.dead-letter-queue
+      version: 1.0.0
+  - id: rating-dlq
+    title: Rating dead-letter queue
+    channel:
+      id: bookworm.{env}.rating.dead-letter-queue
+      version: 1.0.0
+---
+
+## Trigger and Business Outcome
+
+This flow starts when a customer or administrator creates or deletes a book review in [[service|rating-api]]. It succeeds when [[container|rating-database]] holds the authoritative review document and [[container|catalog-database]] reflects the recalculated average rating and review count without synchronous cross-service queries.
+
+## Interactive Flow Visualization
+
+<NodeGraph />
+
+## Step-by-Step Walkthrough
+
+<Steps title="Eventual Rating Projection and Compensation">
+	<Step title="Persist review in Rating API">
+		[[service|rating-api]] handles [[command|CreateFeedback]] or [[command|DeleteFeedback]] and
+		commits the review document in [[container|rating-database]].
+	</Step>
+	<Step title="Publish feedback fact to Kafka">
+		[[service|rating-api]] emits [[event|FeedbackCreatedIntegrationEvent]] to
+		[[channel|bookworm.&#123;env&#125;.rating.feedback-create]] or
+		[[event|FeedbackDeletedIntegrationEvent]] to
+		[[channel|bookworm.&#123;env&#125;.rating.feedback-delete]]. Kafka partitions messages by
+		`FeedbackId` for ordering.
+	</Step>
+	<Step title="Deduplicate and project rating in Catalog API">
+		[[service|catalog-api]] consumes the event through Wolverine's `[Deduplicated]` inbox keyed by
+		`FeedbackId` and loads the [[entity|book]] record for update. When the book exists, it updates
+		the derived average rating and review count in [[container|catalog-database]].
+	</Step>
+	<Step title="Compensate missing book references">
+		When the referenced [[entity|book]] is missing or deleted, [[service|catalog-api]] publishes
+		[[event|BookUpdatedRatingFailedIntegrationEvent]] to
+		[[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]. [[service|rating-api]]
+		reverts and deletes the orphaned [[entity|feedback]] record from [[container|rating-database]].
+	</Step>
+</Steps>
+
+## Failure, Retry, and Compensation Behavior
+
+| Failure Point                                    | System Behavior                                                                                               | Compensation and Recovery                                                                                              |
+| :----------------------------------------------- | :------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------- |
+| **Duplicate feedback event delivery**            | Wolverine `[Deduplicated]` guard matches `feedback-created\|<FeedbackId>` or `feedback-deleted\|<FeedbackId>` | Skips duplicate aggregate recalculation safely.                                                                        |
+| **Referenced book missing or deleted**           | [[service\|catalog-api]] returns [[event\|BookUpdatedRatingFailedIntegrationEvent]]                           | [[service\|rating-api]] executes compensating revert and deletes the orphaned [[entity\|feedback]] record.             |
+| **Feedback already deleted during compensation** | [[service\|rating-api]] finds `null` for `FeedbackId`                                                         | Exits cleanly as an idempotent no-op.                                                                                  |
+| **Transient DB/broker failure in Catalog API**   | Broker retries exhaust                                                                                        | Routes message to [[channel\|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] for operator triage and safe replay. |
+| **Transient DB/broker failure in Rating API**    | Broker retries exhaust during compensation                                                                    | Routes message to [[channel\|bookworm.&#123;env&#125;.rating.dead-letter-queue]] for operator triage.                  |
+
+## Participating Resources
+
+- **Domains and Systems:** [[domain|reviews]], [[domain|catalog]], [[system|rating-system]], [[system|product-catalog-system]]
+- **Services:** [[service|rating-api]], [[service|catalog-api]]
+- **Entities:** [[entity|feedback]], [[entity|book]]
+- **Messages:** [[command|CreateFeedback]], [[command|DeleteFeedback]], [[event|FeedbackCreatedIntegrationEvent]], [[event|FeedbackDeletedIntegrationEvent]], [[event|BookUpdatedRatingFailedIntegrationEvent]]
+- **Channels and Stores:** [[channel|bookworm.&#123;env&#125;.rating.feedback-create]], [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]], [[channel|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]], [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]], [[channel|bookworm.&#123;env&#125;.rating.dead-letter-queue]], [[container|rating-database]], [[container|catalog-database]]
+- **Related Views:** [[doc|arc42/06-runtime-view/003-feedback-and-rating-projection]], [[flow|feedback-publication]]
