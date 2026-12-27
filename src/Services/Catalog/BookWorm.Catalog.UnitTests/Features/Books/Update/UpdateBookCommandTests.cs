@@ -4,6 +4,7 @@ using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
 using BookWorm.Catalog.Features.Books.Update;
 using BookWorm.Catalog.Infrastructure.Blob;
 using BookWorm.Catalog.UnitTests.Fakers;
+using BookWorm.Chassis.Data.Specification;
 using BookWorm.Chassis.Exceptions;
 using BookWorm.Contracts;
 using Microsoft.EntityFrameworkCore;
@@ -474,5 +475,81 @@ public sealed class UpdateBookCommandTests
                 ),
             Times.Never
         );
+    }
+
+    [Test]
+    public async Task GivenOutOfStockBookRestocked_WhenHandling_ThenShouldPublishRestockedEventsAndMarkAlertsNotified()
+    {
+        // Arrange
+        var book = new BookFaker().Generate(1)[0];
+        book.SetStockQuantity(0);
+
+        var alert = new StockAlert(
+            book.Id,
+            "user-1",
+            "Alice Smith",
+            "alice@example.com",
+            DateTime.UtcNow.AddDays(-1)
+        );
+
+        var repository = new Mock<IBookRepository>();
+        repository
+            .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(book);
+        repository
+            .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var alertRepository = new Mock<IStockAlertRepository>();
+        alertRepository
+            .Setup(x =>
+                x.ListAsync(It.IsAny<ISpecification<StockAlert>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync([alert]);
+
+        BookRestockedIntegrationEvent? publishedEvent = null;
+        var messageBus = new Mock<IMessageBus>();
+        messageBus
+            .Setup(x =>
+                x.PublishAsync(
+                    It.IsAny<BookRestockedIntegrationEvent>(),
+                    It.IsAny<DeliveryOptions>()
+                )
+            )
+            .Callback<BookRestockedIntegrationEvent, DeliveryOptions?>(
+                (evt, _) => publishedEvent = evt
+            )
+            .Returns(ValueTask.CompletedTask);
+
+        var command = new UpdateBookCommand
+        {
+            Id = (Guid)book.Id,
+            Name = book.Name!,
+            Description = book.Description!,
+            Price = book.Price.OriginalPrice,
+            StockQuantity = 12,
+            CategoryId = (Guid)(CategoryId)book.CategoryId!,
+            PublisherId = (Guid)(PublisherId)book.PublisherId!,
+            AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
+        };
+
+        var handler = new UpdateBookHandler(
+            repository.Object,
+            null,
+            messageBus.Object,
+            alertRepository.Object
+        );
+
+        // Act
+        await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        book.Status.ShouldBe(Status.InStock);
+        book.StockQuantity.ShouldBe(12);
+        publishedEvent.ShouldNotBeNull();
+        publishedEvent.BookId.ShouldBe((Guid)book.Id);
+        publishedEvent.StockQuantity.ShouldBe(12);
+        publishedEvent.Email.ShouldBe("alice@example.com");
+        alert.IsPending.ShouldBeFalse();
     }
 }

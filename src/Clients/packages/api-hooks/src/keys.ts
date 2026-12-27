@@ -18,6 +18,8 @@ export const catalogKeys = {
     detail: (id: string) => [...catalogBase, "books", "detail", id] as const,
     similar: (id: string, limit = 4) =>
       [...catalogBase, "books", "similar", id, limit] as const,
+    stockAlert: (id: string) =>
+      [...catalogBase, "books", "stock-alert", id] as const,
   },
 
   authors: {

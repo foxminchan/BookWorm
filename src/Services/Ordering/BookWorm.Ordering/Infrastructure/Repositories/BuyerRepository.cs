@@ -1,6 +1,7 @@
 ﻿using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Data.Specification;
 using BookWorm.Chassis.Data.Specification.Evaluators;
+using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate.Specifications;
 
 namespace BookWorm.Ordering.Infrastructure.Repositories;
 
@@ -15,9 +16,8 @@ internal sealed class BuyerRepository(OrderingDbContext context) : IBuyerReposit
 
     public async Task<Buyer?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var buyerId = BuyerId.From(id);
         return await EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
-            _context.Buyers.AsNoTracking().Where(b => b.Id == buyerId),
+            Specification.GetQuery(_context.Buyers, new BuyerFilterSpec(BuyerId.From(id))),
             cancellationToken
         );
     }
@@ -27,9 +27,11 @@ internal sealed class BuyerRepository(OrderingDbContext context) : IBuyerReposit
         CancellationToken cancellationToken = default
     )
     {
-        var buyerId = BuyerId.From(id);
         return await EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
-            _context.Buyers.AsTracking().Where(b => b.Id == buyerId),
+            Specification.GetQuery(
+                _context.Buyers,
+                new BuyerFilterSpec(BuyerId.From(id), asTracking: true)
+            ),
             cancellationToken
         );
     }

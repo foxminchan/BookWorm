@@ -69,6 +69,16 @@ receives:
       - id: "bookworm.{env}.basket.wishlist-price-dropped"
         parameters:
           env: development
+  - id: BookRestockedIntegrationEvent
+    version: 1.0.0
+    group: Catalog Email Requests
+    edge:
+      label: sends back-in-stock alert
+      description: Deduplicates by message ID, renders back-in-stock alert template, and submits over SMTP.
+    from:
+      - id: "bookworm.{env}.catalog.book-restocked"
+        parameters:
+          env: development
 specifications:
   - type: asyncapi
     path: asyncapi-v1.yml
@@ -96,7 +106,7 @@ Notification API is an internal background worker in the [[domain|platform]] dom
 
 ## Contracts and Data Ownership
 
-Notification API consumes [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], and [[command|CancelOrderCommand]] partitioned by Order ID. It skips blank recipient email addresses safely without error or retry.
+Notification API consumes [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], and [[command|CancelOrderCommand]] partitioned by Order ID, plus [[event|BasketAbandonedIntegrationEvent]], [[event|WishlistBookPriceDroppedIntegrationEvent]], and [[event|BookRestockedIntegrationEvent]] for customer reminder and alert emails. It skips blank recipient email addresses safely without error or retry.
 
 :::warning
 SMTP acceptance from the mail provider confirms only submission—not inbox arrival—and Notification does not ingest bounce or delivery webhooks. [[service|notification-api]] keys its 24-hour [[command|PlaceOrderCommand]] guard by `OrderId` to prevent duplicates on timeout reissues. [[command|CompleteOrderCommand]] and [[command|CancelOrderCommand]] deduplicate by message ID.

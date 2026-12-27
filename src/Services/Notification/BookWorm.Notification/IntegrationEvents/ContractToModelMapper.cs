@@ -68,4 +68,12 @@ internal static class ContractToModelMapper
             );
         }
     }
+
+    extension(BookRestockedIntegrationEvent @event)
+    {
+        public BackInStockAlert ToBackInStockAlert()
+        {
+            return new(@event.FullName ?? Customer, @event.BookName, @event.StockQuantity);
+        }
+    }
 }

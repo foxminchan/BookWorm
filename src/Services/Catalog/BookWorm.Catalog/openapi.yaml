@@ -382,6 +382,74 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+  "/api/v1/books/{id}/stock-alert":
+    put:
+      tags:
+        - Book
+      summary: Subscribe to Stock Alert
+      description: Subscribe the current user to receive an email when an out-of-stock book is restocked
+      operationId: SubscribeStockAlertEndpoint
+      parameters:
+        - name: id
+          in: path
+          description: The unique identifier of the out-of-stock book
+          required: true
+          schema: { }
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpValidationProblemDetails"
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    delete:
+      tags:
+        - Book
+      summary: Unsubscribe from Stock Alert
+      description: Remove the current user's back-in-stock alert for the given book
+      operationId: UnsubscribeStockAlertEndpoint
+      parameters:
+        - name: id
+          in: path
+          description: The unique identifier of the book
+          required: true
+          schema: { }
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    get:
+      tags:
+        - Book
+      summary: Get Stock Alert Status
+      description: Check whether the current user has an active back-in-stock alert for the given book
+      operationId: GetStockAlertStatusEndpoint
+      parameters:
+        - name: id
+          in: path
+          description: The unique identifier of the book
+          required: true
+          schema: { }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockAlertStatusDto"
   /api/v1/authors:
     put:
       tags:
@@ -782,6 +850,13 @@ components:
             type: string
             format: uuid
           description: Author IDs to filter results by
+    StockAlertStatusDto:
+      required:
+        - isSubscribed
+      type: object
+      properties:
+        isSubscribed:
+          type: boolean
 tags:
   - name: Author
   - name: Book

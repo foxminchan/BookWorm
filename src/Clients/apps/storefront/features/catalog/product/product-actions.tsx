@@ -4,7 +4,7 @@ import { type ChangeEvent, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { Heart, Loader2, ShoppingBasket } from "lucide-react";
+import { Bell, BellRing, Heart, Loader2, ShoppingBasket } from "lucide-react";
 
 import { useSession } from "@workspace/storefront-shell/auth-client";
 import { QuantityControl } from "@workspace/storefront-shell/components/quantity-control";
@@ -29,6 +29,9 @@ type ProductActionsProps = {
   isInWishlist?: boolean;
   isTogglingWishlist?: boolean;
   onToggleWishlist?: () => void;
+  isStockAlertSubscribed?: boolean;
+  isTogglingStockAlert?: boolean;
+  onToggleStockAlert?: () => void;
 };
 
 export default function ProductActions({
@@ -42,6 +45,9 @@ export default function ProductActions({
   isInWishlist = false,
   isTogglingWishlist = false,
   onToggleWishlist,
+  isStockAlertSubscribed = false,
+  isTogglingStockAlert = false,
+  onToggleStockAlert,
 }: Readonly<ProductActionsProps>) {
   const { data: session } = useSession();
   const router = useRouter();
@@ -61,6 +67,14 @@ export default function ProductActions({
       return;
     }
     onToggleWishlist?.();
+  };
+
+  const handleToggleStockAlert = () => {
+    if (!session?.user) {
+      setShowLoginDialog(true);
+      return;
+    }
+    onToggleStockAlert?.();
   };
 
   return (
@@ -93,6 +107,30 @@ export default function ProductActions({
             variant="input"
             size="lg"
           />
+        )}
+
+        {status === "OutOfStock" && onToggleStockAlert && (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="h-14 gap-2 rounded-full px-6"
+            onClick={handleToggleStockAlert}
+            disabled={isTogglingStockAlert}
+            aria-pressed={isStockAlertSubscribed}
+            aria-label={
+              isStockAlertSubscribed
+                ? "Remove back-in-stock alert"
+                : "Notify me when back in stock"
+            }
+          >
+            {isStockAlertSubscribed ? (
+              <BellRing className="size-5 text-primary" aria-hidden="true" />
+            ) : (
+              <Bell className="size-5" aria-hidden="true" />
+            )}
+            <span>{isStockAlertSubscribed ? "Alert Set" : "Notify Me"}</span>
+          </Button>
         )}
 
         {onToggleWishlist && (

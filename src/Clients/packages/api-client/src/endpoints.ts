@@ -21,6 +21,7 @@ export const API_ENDPOINTS = {
       root: "/catalog/api/v1/books",
       byId: (id = ":id") => `/catalog/api/v1/books/${id}`,
       similar: (id = ":id") => `/catalog/api/v1/books/${id}/similar`,
+      stockAlert: (id = ":id") => `/catalog/api/v1/books/${id}/stock-alert`,
     },
     categories: {
       root: "/catalog/api/v1/categories",

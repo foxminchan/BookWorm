@@ -9,4 +9,16 @@ public sealed class BuyerFilterSpec : Specification<Buyer>
     {
         Query.AsNoTracking().OrderBy(x => x.Id).Skip((pageIndex - 1) * pageSize).Take(pageSize);
     }
+
+    public BuyerFilterSpec(BuyerId id, bool asTracking = false)
+    {
+        if (asTracking)
+        {
+            Query.AsTracking().Where(x => x.Id == id);
+        }
+        else
+        {
+            Query.AsNoTracking().Where(x => x.Id == id);
+        }
+    }
 }

@@ -237,6 +237,59 @@ namespace BookWorm.Catalog.Infrastructure.Migrations
                     b.ToTable("publishers", (string)null);
                 });
 
+            modelBuilder.Entity("BookWorm.Catalog.Domain.AggregatesModel.BookAggregate.StockAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("uuidv7()");
+
+                    b.Property<Guid>("BookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("book_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("NOW() AT TIME ZONE 'UTC'");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("FullName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("full_name");
+
+                    b.Property<DateTime?>("NotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("notified_at");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stock_alerts");
+
+                    b.HasIndex("BookId")
+                        .HasDatabaseName("ix_stock_alerts_book_id")
+                        .HasFilter("notified_at IS NULL");
+
+                    b.HasIndex("BookId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stock_alerts_book_id_user_id");
+
+                    b.ToTable("stock_alerts", (string)null);
+                });
+
             modelBuilder.Entity("Wolverine.EntityFrameworkCore.Internals.IncomingMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -369,6 +422,16 @@ namespace BookWorm.Catalog.Infrastructure.Migrations
                     b.Navigation("Author");
 
                     b.Navigation("Book");
+                });
+
+            modelBuilder.Entity("BookWorm.Catalog.Domain.AggregatesModel.BookAggregate.StockAlert", b =>
+                {
+                    b.HasOne("BookWorm.Catalog.Domain.AggregatesModel.BookAggregate.Book", null)
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_alerts_books_book_id");
                 });
 
             modelBuilder.Entity("BookWorm.Catalog.Domain.AggregatesModel.AuthorAggregate.Author", b =>

@@ -1,0 +1,70 @@
+---
+id: bookworm.{env}.catalog.book-restocked
+name: Catalog Book Restocked
+version: 1.0.0
+type: topic
+summary: Kafka topic carrying back-in-stock alert events from Catalog API to Notification API when an out-of-stock book returns to stock.
+owners:
+  - catalog-experience-team
+badges:
+  - content: Kafka
+    backgroundColor: blue
+    textColor: blue
+  - content: Topic
+    backgroundColor: teal
+    textColor: teal
+address: bookworm.{env}.catalog.book-restocked
+parameters:
+  env:
+    enum:
+      - development
+      - staging
+      - production
+    default: development
+    examples:
+      - development
+      - staging
+      - production
+    description: BookWorm deployment environment.
+deliveryGuarantee: at-least-once
+protocols:
+  - kafka
+deadLetterChannel:
+  id: bookworm.{env}.notification.dead-letter-queue
+  version: 1.0.0
+---
+
+## Purpose and Scope
+
+This topic carries [[event|BookRestockedIntegrationEvent]] messages published by [[service|catalog-api]] whenever an out-of-stock book transitions back to `InStock` (via a catalog update or released order stock). [[service|notification-api]] consumes these events to send back-in-stock email alerts to subscribed customers.
+
+## Channel Specification
+
+| Property                                 | Value                                                                          |
+| :--------------------------------------- | :----------------------------------------------------------------------------- |
+| **Bounded Context and Owner**            | [[domain\|catalog]] and [[team\|catalog-experience-team]]                      |
+| **Channel Type**                         | Topic                                                                          |
+| **Address Pattern**                      | `bookworm.{env}.catalog.book-restocked`                                        |
+| **Parameters**                           | `env` (`development`, `staging`, `production`, default: `development`)         |
+| **Protocol and Envelope Format**         | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`) |
+| **Partition Key and Ordering Guarantee** | Keyed by `bookId` to keep per-book event order within a partition              |
+| **Delivery Semantics**                   | At-least-once                                                                  |
+| **Dead-Letter Channel**                  | [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]           |
+
+## Messages and Participants
+
+| Message                                  | Type  | Producer                 | Consumers                     | Consumer Group             |
+| :--------------------------------------- | :---- | :----------------------- | :---------------------------- | :------------------------- |
+| [[event\|BookRestockedIntegrationEvent]] | Event | [[service\|catalog-api]] | [[service\|notification-api]] | Notification service group |
+
+## Channel Details and Visualization
+
+<ChannelInformation />
+
+<NodeGraph />
+
+## Related Documentation
+
+- [[service|catalog-api]] — Event producer
+- [[service|notification-api]] — Alert email consumer
+- [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]] — Notification consumer dead-letter queue
