@@ -97,13 +97,13 @@ properties:
 | `rating`                | Required integer from `0` through `5`, inclusive.                                                       | Domain invariant                      |
 | `isVerifiedPurchase`    | Set at creation from the local `verifiedPurchases` projection.                                          | Read-only indicator                   |
 | `moderationStatus`      | `Approved` (`0`), `Pending` (`1`), `Flagged` (`2`), or `Rejected` (`3`).                                | Controls storefront visibility        |
-| `moderationReason`      | Optional text describing why a review was flagged or rejected.                                          | Shown in Backoffice moderation queue  |
+| `moderationReason`      | Optional text explaining why moderation flagged or rejected a review.                                   | Shown in Backoffice moderation queue  |
 
 ## Domain Invariants and Lifecycle
 
 - **Bounded rating score:** The domain model rejects ratings outside `0`–`5` (inclusive).
 - **Moderation gate before publication:** Star-only reviews (`comment` empty) are `Approved` immediately. Written reviews start as `Pending`, run through the async `ModerationChannel` worker and `IDecisionClient` (`toxic`, `spam`, `off_topic`), and transition to `Approved` or `Flagged`.
-- **Asynchronous rating projection:** `FeedbackCreatedIntegrationEvent` is published when a review is approved (immediately for star-only reviews, or after AI/staff approval). Rejecting or deleting an approved review publishes `FeedbackDeletedIntegrationEvent` so [[service|catalog-api]] updates [[entity|book]] `averageRating` and `totalReviews` eventually.
+- **Asynchronous rating projection:** [[service|rating-api]] publishes `FeedbackCreatedIntegrationEvent` when a review becomes `Approved` (immediately for star-only reviews, or after AI or staff approval). Rejecting or deleting an approved review publishes `FeedbackDeletedIntegrationEvent` so [[service|catalog-api]] updates [[entity|book]] `averageRating` and `totalReviews` eventually.
 - **Compensating deletion:** [[service|catalog-api]] can reject a rating delta because the target book does not exist or was soft-deleted. When this happens, [[service|rating-api]] runs an idempotent compensating delete on the orphaned feedback.
 - **Read-only AI summary:** [[agent|rating-agent]] reads `Approved` feedback for a book and screens inputs and outputs fail-closed through [[service|presidio-api]] without changes to saved records.
 

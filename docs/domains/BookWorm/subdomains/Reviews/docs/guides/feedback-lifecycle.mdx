@@ -34,7 +34,7 @@ The visual below traces the normal creation and deletion projection path from [[
 <Steps>
 <Step title="Create feedback and run automated moderation">
 
-A caller submits a `bookId`, reviewer name, integer rating (`0`–`5`), and optional comment to `POST /api/v1/feedbacks`. **Star-only reviews** (empty `comment`) are stored as `Approved` immediately and publish [[event|FeedbackCreatedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.rating.feedback-create]]. **Written reviews** (non-empty `comment`) are stored as `Pending` and enqueued into the in-process bounded `ModerationChannel`. `FeedbackModerationWorker` classifies each review with `IDecisionClient` (`toxic`, `spam`, `off_topic`). Clean reviews become `Approved` and publish [[event|FeedbackCreatedIntegrationEvent]]; flagged or failed reviews become `Flagged` with a reason for staff review.
+A caller submits a `bookId`, reviewer name, integer rating (`0`–`5`), and optional comment to `POST /api/v1/feedbacks`. For **star-only reviews** (empty `comment`), [[service|rating-api]] stores the review as `Approved` immediately and publishes [[event|FeedbackCreatedIntegrationEvent]] to [[channel|bookworm.&#123;env&#125;.rating.feedback-create]]. For **written reviews** (non-empty `comment`), [[service|rating-api]] stores the review as `Pending` and enqueues it into the in-process bounded `ModerationChannel`. `FeedbackModerationWorker` classifies each review with `IDecisionClient` (`toxic`, `spam`, `off_topic`). Clean reviews become `Approved` and publish [[event|FeedbackCreatedIntegrationEvent]]. Flagged or failed reviews become `Flagged` with a reason for staff review.
 
 </Step>
 <Step title="Read feedback and generate AI summaries">
@@ -44,7 +44,7 @@ A caller submits a `bookId`, reviewer name, integer rating (`0`–`5`), and opti
 </Step>
 <Step title="Moderate or delete feedback">
 
-Authorized administrators review flagged items via `GET /api/v1/feedbacks/moderation` in the Backoffice queue. Calling `POST /api/v1/feedbacks/{id}/approve` marks the review `Approved`, clears `moderationReason`, invalidates caches, and publishes [[event|FeedbackCreatedIntegrationEvent]]. Calling `POST /api/v1/feedbacks/{id}/reject` marks the review `Rejected` (with an optional reason), invalidates caches, and publishes [[event|FeedbackDeletedIntegrationEvent]] only if the review had previously been `Approved`. Calling `DELETE /api/v1/feedbacks/{id}` deletes the document from [[container|rating-database]] (absent IDs return `404 Not Found`) and publishes [[event|FeedbackDeletedIntegrationEvent]] when removing an `Approved` review.
+Authorized administrators review flagged items via `GET /api/v1/feedbacks/moderation` in the Backoffice queue. Calling `POST /api/v1/feedbacks/{id}/approve` marks the review `Approved`, clears `moderationReason`, invalidates caches, and publishes [[event|FeedbackCreatedIntegrationEvent]]. Calling `POST /api/v1/feedbacks/{id}/reject` marks the review `Rejected` (with an optional reason), invalidates caches, and publishes [[event|FeedbackDeletedIntegrationEvent]] only if the review was previously `Approved`. Calling `DELETE /api/v1/feedbacks/{id}` deletes the document from [[container|rating-database]] (absent IDs return `404 Not Found`) and publishes [[event|FeedbackDeletedIntegrationEvent]] when removing an `Approved` review.
 
 </Step>
 <Step title="Asynchronous projection and compensation">

@@ -10,11 +10,11 @@ An administrator rejects a flagged review so it remains hidden from the storefro
 
 - `id`: Required feedback UUID passed as the route parameter (`/api/v1/feedbacks/{id}/reject`).
 - `bookId`: Optional query parameter used as the Cosmos DB partition key to scope the lookup.
-- `reason`: Optional string describing why the review was rejected.
+- `reason`: Optional string explaining why the administrator rejected the review.
 
 ### Using this example
 
-Returns `204 No Content`, transitions the review to `Rejected`, invalidates caches, and publishes `FeedbackDeletedIntegrationEvent` only if the review had previously been `Approved`.
+Returns `204 No Content`, transitions the review to `Rejected`, invalidates caches, and publishes `FeedbackDeletedIntegrationEvent` only if the review was previously `Approved`.
 
 </Column>
 

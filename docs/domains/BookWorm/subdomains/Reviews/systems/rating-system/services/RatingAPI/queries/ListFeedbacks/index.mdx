@@ -70,7 +70,7 @@ The endpoint returns a JSON array of feedback objects (`additionalProperties: fa
 | `[].bookId`             | `string` (`uuid`)   | Yes      | Valid UUID                                      | Identifier of the reviewed Catalog book                        |
 | `[].isVerifiedPurchase` | `boolean`           | No       | Default `false`                                 | `true` when the reviewer has a completed purchase for the book |
 | `[].moderationStatus`   | `string`            | No       | `Approved`, `Pending`, `Flagged`, or `Rejected` | Moderation state of the review (defaults to `Approved`)        |
-| `[].moderationReason`   | `string \| null`    | No       | Nullable                                        | Optional reason when a review was flagged or rejected          |
+| `[].moderationReason`   | `string \| null`    | No       | Nullable                                        | Optional reason when moderation flags or rejects a review      |
 
 ## Behavior and Side Effects
 
