@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using BookWorm.Chassis.Logging;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -34,8 +35,8 @@ internal sealed class ConcurrencyExceptionHandler(ILogger<ConcurrencyExceptionHa
         logger.LogWarning(
             concurrencyException,
             "Concurrency conflict for {Method} {Path} on entities [{EntityTypes}]",
-            httpContext.Request.Method,
-            httpContext.Request.Path.Value,
+            LogSanitizer.Sanitize(httpContext.Request.Method),
+            LogSanitizer.Sanitize(httpContext.Request.Path.Value),
             entityTypes
         );
 

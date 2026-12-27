@@ -51,9 +51,9 @@ internal sealed class IdempotencyEndpointFilter : IEndpointFilter
         {
             logger?.LogWarning(
                 "Duplicate idempotent request rejected for {Method} {Path} with RequestId {RequestId}",
-                requestMethod,
-                requestPath.Value,
-                requestId
+                LogSanitizer.Sanitize(requestMethod),
+                LogSanitizer.Sanitize(requestPath.Value),
+                LogSanitizer.Sanitize(requestId)
             );
 
             return TypedResults.Conflict(
@@ -91,9 +91,9 @@ internal sealed class IdempotencyEndpointFilter : IEndpointFilter
                 logger?.LogError(
                     cleanupEx,
                     "Failed to release idempotency key for {Method} {Path} (RequestId: {RequestId}) after handler failure",
-                    requestMethod,
-                    requestPath.Value,
-                    requestId
+                    LogSanitizer.Sanitize(requestMethod),
+                    LogSanitizer.Sanitize(requestPath.Value),
+                    LogSanitizer.Sanitize(requestId)
                 );
             }
 

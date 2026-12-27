@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using BookWorm.Chassis.Logging;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,14 +22,16 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
                 : httpContext.TraceIdentifier;
 
         var (statusCode, title) = MapException(exception);
+        var method = LogSanitizer.Sanitize(httpContext.Request.Method);
+        var path = LogSanitizer.Sanitize(httpContext.Request.Path.Value);
 
         if (statusCode >= StatusCodes.Status500InternalServerError)
         {
             logger.LogError(
                 exception,
                 "Unhandled exception for {Method} {Path} responded {StatusCode}",
-                httpContext.Request.Method,
-                httpContext.Request.Path.Value,
+                method,
+                path,
                 statusCode
             );
         }
@@ -37,8 +40,8 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
             logger.LogWarning(
                 exception,
                 "Request {Method} {Path} failed with {StatusCode}",
-                httpContext.Request.Method,
-                httpContext.Request.Path.Value,
+                method,
+                path,
                 statusCode
             );
         }
