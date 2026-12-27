@@ -54,7 +54,7 @@ model:
 
 QA Agent is the read-only customer support and store-policy specialist hosted in [[service|chat-api]]. The intent router inside [[flow|agent-orchestration]] calls it for operational, policy, shipment, return, account, or invoice inquiries. [[agent|book-agent]] also hands off non-book support questions to it.
 
-QA Agent has **no database access, no Catalog MCP tools, and no account or order mutation capabilities**. It loads curated `store-policies` guidance from [[service|mcp-server]] through the MCP Skills extension and gives policy guidance only. It cannot look up or modify live orders, and it must never invent policy terms or prices.
+QA Agent has **no database access, no Catalog MCP tools, and no account or order mutation capabilities**. It loads curated `store-policies` guidance from [[service|mcp-server]] through the MCP Skills extension and gives policy guidance only. It cannot read or modify live orders, and it must never invent policy terms or prices.
 
 ## Agent Profile and Model Governance
 

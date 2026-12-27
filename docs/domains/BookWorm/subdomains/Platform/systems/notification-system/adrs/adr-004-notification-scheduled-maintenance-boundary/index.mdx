@@ -41,7 +41,7 @@ Two routine maintenance tasks keep BookWorm's notification system healthy. One r
 
 ## 3. How It Works
 
-1. **Hourly maintenance triggers:** Every hour, the scheduler publishes two lightweight maintenance requests: one to retry unsent emails and one to clean up sent records. These requests carry only time and identity metadata, with no recipient data, batch sizes, or retention rules.
+1. **Hourly maintenance triggers:** Every hour, the scheduler publishes two lightweight maintenance requests: one to retry unsent emails and one to delete sent records. These requests carry only time and identity metadata, with no recipient data, batch sizes, or retention rules.
 2. **Bounded retry batch:** When Notification receives a resend request, it picks up to 100 unsent records in oldest-first order.
    - Eligibility checks only whether the record is unsent (it does not require a prior recorded error).
    - Notification tries delivery for each item, logs individual send failures while it continues through the batch, and marks successful original records as sent.

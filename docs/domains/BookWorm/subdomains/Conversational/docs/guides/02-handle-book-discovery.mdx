@@ -16,7 +16,7 @@ BookWorm handles catalog search, title lookups, and tailored recommendations thr
 
 ## Context and motivation
 
-Customer book discovery spans a wide complexity spectrum—from single-step factual questions (_"Do you have books by Frank Herbert?"_) to open-ended, multi-constraint recommendations (_"Find two short science-fiction novels under \$20 similar to Dune and check which authors are in stock"_).
+Customer book discovery spans a wide complexity range. Requests vary from single-step factual questions (_"Do you have books by Frank Herbert?"_) to open-ended, multi-constraint recommendations (_"Find two short science-fiction novels under \$20 similar to Dune and check which authors are in stock"_).
 
 Multi-agent research on simple queries adds unnecessary latency and token cost. A single shallow lookup on complex queries produces incomplete or invented recommendations. BookWorm resolves this tension when it combines direct MCP tool calls, optional Plan Mode approval, concurrent sub-agent delegation, and catalog-only grounding.
 

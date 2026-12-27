@@ -58,20 +58,20 @@ When [[service|chat-api]] resolves [[agent|rating-agent]], an A2A client connect
 
 <AccordionGroup>
 	<Accordion title="Directional handoff topology and book ID precondition">
-		Inside the Layer 2 sub-workflows, [[agent|book-agent]] can transfer to [[agent|qa-agent]] or
-		[[agent|rating-agent]]. Inside the QA sub-workflow, [[agent|qa-agent]] can transfer to
-		[[agent|book-agent]], and the sub-workflow permits transfers to [[agent|rating-agent]] and
-		[[agent|qa-agent]]. However, [[agent|rating-agent]] cannot search the book catalog or transfer
-		back to [[agent|book-agent]]. So [[agent|book-agent]] must resolve the catalog book ID before it
-		transfers to [[agent|rating-agent]], or tell the customer when no matching book exists.
+		- [[agent|book-agent]] can transfer to [[agent|qa-agent]] or [[agent|rating-agent]].
+		- [[agent|qa-agent]] can transfer to [[agent|book-agent]]. Its sub-workflow also permits transfers to [[agent|rating-agent]] and [[agent|qa-agent]].
+		- [[agent|rating-agent]] is terminal: it cannot search the catalog or transfer back to [[agent|book-agent]].
+		- **Precondition:** [[agent|book-agent]] must resolve the catalog book ID before transferring to [[agent|rating-agent]], or tell the customer when no matching book exists.
 	</Accordion>
 	<Accordion title="Identity propagation through Entra ID OBO token exchange">
 		BookWorm never trusts unauthenticated internal calls between agents. As documented in
 		[[doc|platform/004-identity-and-rbac-matrix]], the A2A HTTP client inside [[service|chat-api]]
-		attaches an OBO token scoped to [[service|rating-api]]. The gRPC A2A endpoint checks the token
-		under the `Read` policy before it calls [[agent|rating-agent]], which keeps customer-level
-		auditability end to end.
-	</Accordion>
+		attaches an OBO token scoped to [[service|rating-api]].
+
+    	The gRPC A2A endpoint validates the token under the `Read` policy before invoking
+    	[[agent|rating-agent]], preserving customer-level auditability end to end.
+    </Accordion>
+
 </AccordionGroup>
 
 ## Lessons Learned

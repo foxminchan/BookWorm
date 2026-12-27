@@ -74,7 +74,8 @@ The endpoint returns a JSON array of feedback objects (`additionalProperties: fa
 
 ## Behavior and Side Effects
 
-- **Read-through cache:** [[service|rating-api]] queries Azure Cosmos DB (`ratingdb` and `feedbacks`, partition key `/bookId`) and caches paged results for 10 minutes. Feedback creation or deletion invalidates the cache.
+- **Approved-only visibility:** The query returns only `Approved` reviews. It uses `EF.Functions.CoalesceUndefined` so legacy Cosmos DB documents without `moderationStatus` stay visible as `Approved`. The query excludes `Pending`, `Flagged`, and `Rejected` reviews. Those reviews appear only in [[query|ListModerationQueue]].
+- **Read-through cache:** [[service|rating-api]] queries Azure Cosmos DB (`ratingdb` and `feedbacks`, partition key `/bookId`) and caches paged results for 10 minutes. Feedback creation, moderation, or deletion invalidates the cache.
 - **No state mutation:** Pure read query with no database writes or integration events.
 
 ## Error Responses

@@ -68,7 +68,7 @@ Before the team accepts this proposal or enables live payments, they must:
 - Assign the payment integration's service owner and database boundary (and not turn the existing Finance workflow into a payment processor).
 - Define payment outcome contracts, currency rules, authorization validation, refund and cancellation handling, reconciliation jobs, operational alerts, and race-condition fixes between payment and basket-cleanup soft deletion.
 - Test happy paths, declines, authentication challenges, abandoned sessions, and duplicate requests or notifications. Also test invalid signatures, delayed or out-of-order events, timeouts, amount mismatches, and cancellation races. Check that card data never enters BookWorm storage or telemetry.
-- Obtain formal sign-off on compliance scope and roll out behind a disabled-by-default feature toggle next to a reconciliation and incident-response runbook.
+- Obtain formal sign-off on compliance scope and deploy behind a disabled-by-default feature toggle next to a reconciliation and incident-response runbook.
 
 ## 4. Trade-offs & Lessons Learned
 
