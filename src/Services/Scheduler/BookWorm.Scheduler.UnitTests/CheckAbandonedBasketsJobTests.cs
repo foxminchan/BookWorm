@@ -73,4 +73,31 @@ public sealed class CheckAbandonedBasketsJobTests
         );
         busMock.VerifyNoOtherCalls();
     }
+
+    [Test]
+    public async Task GivenDebugLoggingEnabled_WhenExecutingJob_ThenShouldLogDebugMessage()
+    {
+        var busMock = new Mock<IMessageBus>();
+        var loggerMock = new Mock<ILogger<CheckAbandonedBasketsJob>>();
+        loggerMock.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(true);
+
+        var job = new CheckAbandonedBasketsJob(busMock.Object, loggerMock.Object);
+        var context = Mock.Of<IJobExecutionContext>(c =>
+            c.CancellationToken == CancellationToken.None && c.FireInstanceId == "fire-123"
+        );
+
+        await job.Execute(context);
+
+        loggerMock.Verify(
+            x =>
+                x.Log(
+                    LogLevel.Debug,
+                    It.IsAny<EventId>(),
+                    It.IsAny<It.IsAnyType>(),
+                    It.IsAny<Exception?>(),
+                    It.IsAny<Func<It.IsAnyType, Exception?, string>>()
+                ),
+            Times.Once
+        );
+    }
 }

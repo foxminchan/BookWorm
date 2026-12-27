@@ -2,6 +2,7 @@ using BookWorm.Basket.Domain;
 using BookWorm.Basket.IntegrationEvents.EventHandlers;
 using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
+using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Basket.UnitTests.IntegrationEvents;
 
@@ -211,6 +212,119 @@ public sealed class PlaceOrderCommandHandlerTests
         publishedEvent.OrderId.ShouldBe(orderId);
         guardMock.Verify(
             x => x.ReleaseAsync(orderId, nameof(PlaceOrderCommandHandler), CancellationToken.None),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenDuplicatePlaceOrderCommandWithDebugLogging_WhenConsuming_ThenShouldLogDebugMessage()
+    {
+        // Arrange
+        var basketId = Guid.CreateVersion7();
+        var orderId = Guid.CreateVersion7();
+        var command = new PlaceOrderCommand(
+            basketId,
+            "John Doe",
+            "john@example.com",
+            orderId,
+            99.99m
+        );
+
+        var guardMock = new Mock<IIntegrationEventIdempotencyGuard>();
+        guardMock
+            .Setup(x =>
+                x.TryAcquireAsync(
+                    orderId,
+                    nameof(PlaceOrderCommandHandler),
+                    null,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(false);
+
+        var loggerMock = new Mock<ILogger<PlaceOrderCommandHandler>>();
+        loggerMock.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(true);
+
+        var handler = new PlaceOrderCommandHandler(
+            _repositoryMock.Object,
+            guardMock.Object,
+            loggerMock.Object
+        );
+
+        // Act
+        await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        loggerMock.Verify(
+            x =>
+                x.Log(
+                    LogLevel.Debug,
+                    It.IsAny<EventId>(),
+                    It.IsAny<It.IsAnyType>(),
+                    It.IsAny<Exception?>(),
+                    It.IsAny<Func<It.IsAnyType, Exception?, string>>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenRepositoryAndReleaseThrow_WhenConsuming_ThenShouldLogErrorAndRethrowOriginal()
+    {
+        // Arrange
+        var basketId = Guid.CreateVersion7();
+        var orderId = Guid.CreateVersion7();
+        var command = new PlaceOrderCommand(
+            basketId,
+            "John Doe",
+            "john@example.com",
+            orderId,
+            99.99m
+        );
+
+        var guardMock = new Mock<IIntegrationEventIdempotencyGuard>();
+        guardMock
+            .Setup(x =>
+                x.TryAcquireAsync(
+                    orderId,
+                    nameof(PlaceOrderCommandHandler),
+                    null,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(true);
+        guardMock
+            .Setup(x =>
+                x.ReleaseAsync(orderId, nameof(PlaceOrderCommandHandler), CancellationToken.None)
+            )
+            .ThrowsAsync(new TimeoutException("Lock release failed"));
+
+        _repositoryMock
+            .Setup(x => x.DeleteBasketAsync(basketId.ToString()))
+            .ThrowsAsync(new InvalidOperationException("Redis failure"));
+
+        var loggerMock = new Mock<ILogger<PlaceOrderCommandHandler>>();
+        var handler = new PlaceOrderCommandHandler(
+            _repositoryMock.Object,
+            guardMock.Object,
+            loggerMock.Object
+        );
+
+        // Act
+        var act = () => handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        var ex = await act.ShouldThrowAsync<InvalidOperationException>();
+        ex.Message.ShouldBe("Redis failure");
+        loggerMock.Verify(
+            x =>
+                x.Log(
+                    LogLevel.Error,
+                    It.IsAny<EventId>(),
+                    It.IsAny<It.IsAnyType>(),
+                    It.IsAny<TimeoutException>(),
+                    It.IsAny<Func<It.IsAnyType, Exception?, string>>()
+                ),
             Times.Once
         );
     }

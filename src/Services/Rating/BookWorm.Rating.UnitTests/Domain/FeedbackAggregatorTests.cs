@@ -308,4 +308,47 @@ public sealed class FeedbackAggregatorTests
         feedback.ModerationReason.ShouldBe("Initial reason");
         feedback.DomainEvents.ShouldBeEmpty();
     }
+
+    [Test]
+    public void GivenAlreadyApprovedFeedback_WhenApprovingAgain_ThenShouldReturnSameInstanceWithoutEvents()
+    {
+        // Arrange
+        var bookId = BookId.From(Guid.CreateVersion7());
+        var feedback = new Feedback(bookId, "John", "Doe", "Test feedback", 4);
+        feedback.ClearDomainEvents();
+
+        // Act
+        var result = feedback.ApproveModeration();
+
+        // Assert
+        result.ShouldBeSameAs(feedback);
+        feedback.ModerationStatus.ShouldBe(ModerationStatus.Approved);
+        feedback.DomainEvents.ShouldBeEmpty();
+    }
+
+    [Test]
+    public void GivenAlreadyRejectedFeedback_WhenRejectingAgain_ThenShouldReturnSameInstanceWithoutEvents()
+    {
+        // Arrange
+        var bookId = BookId.From(Guid.CreateVersion7());
+        var feedback = new Feedback(
+            bookId,
+            "John",
+            "Doe",
+            "Test feedback",
+            4,
+            moderationStatus: ModerationStatus.Pending
+        );
+        feedback.RejectModeration("Initial reason");
+        feedback.ClearDomainEvents();
+
+        // Act
+        var result = feedback.RejectModeration("Second reason");
+
+        // Assert
+        result.ShouldBeSameAs(feedback);
+        feedback.ModerationStatus.ShouldBe(ModerationStatus.Rejected);
+        feedback.ModerationReason.ShouldBe("Initial reason");
+        feedback.DomainEvents.ShouldBeEmpty();
+    }
 }

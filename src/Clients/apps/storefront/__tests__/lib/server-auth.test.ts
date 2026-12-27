@@ -115,4 +115,23 @@ describe("getAccessToken", () => {
 
     consoleErrorSpy.mockRestore();
   });
+
+  it("should log UnknownError and stringified value when auth api throws a non-Error", async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    getSessionMock.mockRejectedValueOnce("unexpected failure");
+
+    await expect(getAccessToken(headers)).resolves.toBeNull();
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      "Failed to resolve access token for chat:",
+      {
+        stage: "getSession",
+        errorName: "UnknownError",
+        errorMessage: "unexpected failure",
+      },
+    );
+
+    consoleErrorSpy.mockRestore();
+  });
 });

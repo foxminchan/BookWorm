@@ -7,6 +7,7 @@ using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Data.Specification;
 using BookWorm.Contracts;
+using Microsoft.Extensions.Logging;
 using Wolverine;
 
 namespace BookWorm.Catalog.UnitTests.IntegrationEvents;
@@ -284,5 +285,84 @@ public sealed class StockCommandHandlersTests
         publishedEvent.StockQuantity.ShouldBe(4);
         publishedEvent.Email.ShouldBe("alice@example.com");
         alert.IsPending.ShouldBeFalse();
+    }
+
+    [Test]
+    [Arguments(0)]
+    [Arguments(-3)]
+    public async Task GivenNonPositiveQuantity_WhenReleasingStock_ThenShouldLogWarningAndSkip(
+        int quantity
+    )
+    {
+        var bookId = Guid.CreateVersion7();
+        var orderId = Guid.CreateVersion7();
+        var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, quantity)]);
+        var loggerMock = new Mock<ILogger<ReleaseStockCommandHandler>>();
+
+        var handler = new ReleaseStockCommandHandler(
+            _repositoryMock.Object,
+            logger: loggerMock.Object
+        );
+        await handler.Handle(new(orderId, itemsJson), CancellationToken.None);
+
+        _repositoryMock.Verify(
+            r =>
+                r.GetByIdForUpdateAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<bool>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            u => u.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        loggerMock.Verify(
+            x =>
+                x.Log(
+                    LogLevel.Warning,
+                    It.IsAny<EventId>(),
+                    It.IsAny<It.IsAnyType>(),
+                    It.IsAny<Exception?>(),
+                    It.IsAny<Func<It.IsAnyType, Exception?, string>>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenMissingBook_WhenReleasingStock_ThenShouldLogWarningAndSkip()
+    {
+        var bookId = Guid.CreateVersion7();
+        var orderId = Guid.CreateVersion7();
+        var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 2)]);
+        var loggerMock = new Mock<ILogger<ReleaseStockCommandHandler>>();
+
+        _repositoryMock
+            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Book?)null);
+
+        var handler = new ReleaseStockCommandHandler(
+            _repositoryMock.Object,
+            logger: loggerMock.Object
+        );
+        await handler.Handle(new(orderId, itemsJson), CancellationToken.None);
+
+        _unitOfWorkMock.Verify(
+            u => u.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        loggerMock.Verify(
+            x =>
+                x.Log(
+                    LogLevel.Warning,
+                    It.IsAny<EventId>(),
+                    It.IsAny<It.IsAnyType>(),
+                    It.IsAny<Exception?>(),
+                    It.IsAny<Func<It.IsAnyType, Exception?, string>>()
+                ),
+            Times.Once
+        );
     }
 }
