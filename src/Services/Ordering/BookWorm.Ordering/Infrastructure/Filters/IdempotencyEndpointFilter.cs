@@ -17,6 +17,9 @@ internal sealed class IdempotencyEndpointFilter : IEndpointFilter
         var requestId = request.Headers[HeaderNames.RequestId].FirstOrDefault();
         var requestManager =
             context.HttpContext.RequestServices.GetRequiredService<IRequestManager>();
+        var logger = context.HttpContext.RequestServices.GetService<
+            ILogger<IdempotencyEndpointFilter>
+        >();
 
         if (IsIdempotentMethod(requestMethod))
         {
@@ -46,6 +49,13 @@ internal sealed class IdempotencyEndpointFilter : IEndpointFilter
 
         if (!await requestManager.TryCreateAsync(clientRequest, cancellationToken))
         {
+            logger?.LogWarning(
+                "Duplicate idempotent request rejected for {Method} {Path} with RequestId {RequestId}",
+                requestMethod,
+                requestPath.Value,
+                requestId
+            );
+
             return TypedResults.Conflict(
                 new ProblemDetails { Detail = "You have already requested this operation." }
             );
@@ -72,7 +82,21 @@ internal sealed class IdempotencyEndpointFilter : IEndpointFilter
         }
         catch
         {
-            await requestManager.DeleteAsync(idempotencyKey, CancellationToken.None);
+            try
+            {
+                await requestManager.DeleteAsync(idempotencyKey, CancellationToken.None);
+            }
+            catch (Exception cleanupEx)
+            {
+                logger?.LogError(
+                    cleanupEx,
+                    "Failed to release idempotency key for {Method} {Path} (RequestId: {RequestId}) after handler failure",
+                    requestMethod,
+                    requestPath.Value,
+                    requestId
+                );
+            }
+
             throw;
         }
     }

@@ -1,8 +1,10 @@
-﻿namespace BookWorm.Rating.Features;
+using FeedbackEntity = BookWorm.Rating.Domain.FeedbackAggregator.Feedback;
+
+namespace BookWorm.Rating.Features;
 
 internal static class DomainToDtoMapper
 {
-    extension(Feedback feedback)
+    extension(FeedbackEntity feedback)
     {
         private FeedbackDto ToFeedbackDto()
         {
@@ -13,16 +15,44 @@ internal static class DomainToDtoMapper
                 feedback.Comment,
                 feedback.Rating,
                 (Guid)feedback.BookId,
-                feedback.IsVerifiedPurchase
+                feedback.IsVerifiedPurchase,
+                feedback.ModerationStatus,
+                feedback.ModerationReason
             );
         }
     }
 
-    extension(IEnumerable<Feedback> feedbacks)
+    extension(IEnumerable<FeedbackEntity> feedbacks)
     {
         public IReadOnlyList<FeedbackDto> ToFeedbackDtos()
         {
             return [.. feedbacks.Select(ToFeedbackDto)];
+        }
+    }
+
+    extension(FeedbackSummary summary)
+    {
+        private FeedbackDto ToFeedbackDto()
+        {
+            return new(
+                summary.Id,
+                summary.FirstName,
+                summary.LastName,
+                summary.Comment,
+                summary.Rating,
+                summary.BookId,
+                summary.IsVerifiedPurchase,
+                summary.ModerationStatus,
+                summary.ModerationReason
+            );
+        }
+    }
+
+    extension(IEnumerable<FeedbackSummary> summaries)
+    {
+        public IReadOnlyList<FeedbackDto> ToFeedbackDtos()
+        {
+            return [.. summaries.Select(ToFeedbackDto)];
         }
     }
 }

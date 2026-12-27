@@ -1,7 +1,7 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
 using BookWorm.Rating.Features;
-using BookWorm.Rating.Features.List;
+using BookWorm.Rating.Features.Feedback.List;
 
 namespace BookWorm.Rating.Tools;
 

@@ -221,4 +221,91 @@ public sealed class FeedbackAggregatorTests
         revertedEvent.ShouldNotBeNull();
         revertedEvent.BookId.ShouldBe((Guid)bookId);
     }
+
+    [Test]
+    public void GivenPendingFeedback_WhenCreating_ThenShouldRegisterModerationRequestedEvent()
+    {
+        // Arrange
+        var bookId = BookId.From(Guid.CreateVersion7());
+
+        // Act
+        var feedback = new Feedback(
+            bookId,
+            "John",
+            "Doe",
+            "Needs review",
+            4,
+            moderationStatus: ModerationStatus.Pending
+        );
+
+        // Assert
+        feedback.ModerationStatus.ShouldBe(ModerationStatus.Pending);
+        feedback.DomainEvents.OfType<FeedbackCreatedEvent>().ShouldBeEmpty();
+        var moderationEvent = feedback
+            .DomainEvents.OfType<FeedbackModerationRequestedEvent>()
+            .Single();
+        moderationEvent.BookId.ShouldBe((Guid)bookId);
+        moderationEvent.FeedbackId.ShouldBe((Guid)feedback.Id);
+    }
+
+    [Test]
+    public void GivenApprovedFeedback_WhenRejecting_ThenShouldRegisterDeletedAndModeratedEvents()
+    {
+        // Arrange
+        var bookId = BookId.From(Guid.CreateVersion7());
+        var feedback = new Feedback(bookId, "John", "Doe", "Test feedback", 4);
+        feedback.ClearDomainEvents();
+
+        // Act
+        feedback.RejectModeration("Policy violation");
+
+        // Assert
+        feedback.ModerationStatus.ShouldBe(ModerationStatus.Rejected);
+        feedback.ModerationReason.ShouldBe("Policy violation");
+        feedback.DomainEvents.OfType<FeedbackDeletedEvent>().ShouldHaveSingleItem();
+        feedback.DomainEvents.OfType<FeedbackModeratedEvent>().ShouldHaveSingleItem();
+    }
+
+    [Test]
+    public void GivenApprovedFeedback_WhenFlagging_ThenShouldRegisterDeletedAndModeratedEvents()
+    {
+        // Arrange
+        var bookId = BookId.From(Guid.CreateVersion7());
+        var feedback = new Feedback(bookId, "John", "Doe", "Test feedback", 4);
+        feedback.ClearDomainEvents();
+
+        // Act
+        feedback.FlagModeration("Reported by user");
+
+        // Assert
+        feedback.ModerationStatus.ShouldBe(ModerationStatus.Flagged);
+        feedback.ModerationReason.ShouldBe("Reported by user");
+        feedback.DomainEvents.OfType<FeedbackDeletedEvent>().ShouldHaveSingleItem();
+        feedback.DomainEvents.OfType<FeedbackModeratedEvent>().ShouldHaveSingleItem();
+    }
+
+    [Test]
+    public void GivenAlreadyFlaggedFeedback_WhenFlaggingAgain_ThenShouldBeIdempotent()
+    {
+        // Arrange
+        var bookId = BookId.From(Guid.CreateVersion7());
+        var feedback = new Feedback(
+            bookId,
+            "John",
+            "Doe",
+            "Test feedback",
+            4,
+            moderationStatus: ModerationStatus.Pending
+        );
+        feedback.FlagModeration("Initial reason");
+        feedback.ClearDomainEvents();
+
+        // Act
+        feedback.FlagModeration("Second reason");
+
+        // Assert
+        feedback.ModerationStatus.ShouldBe(ModerationStatus.Flagged);
+        feedback.ModerationReason.ShouldBe("Initial reason");
+        feedback.DomainEvents.ShouldBeEmpty();
+    }
 }

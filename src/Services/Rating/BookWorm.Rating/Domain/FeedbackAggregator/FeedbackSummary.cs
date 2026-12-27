@@ -7,5 +7,7 @@ public sealed record FeedbackSummary(
     string? Comment,
     int Rating,
     Guid BookId,
-    bool IsVerifiedPurchase = false
+    bool IsVerifiedPurchase = false,
+    ModerationStatus ModerationStatus = ModerationStatus.Approved,
+    string? ModerationReason = null
 );

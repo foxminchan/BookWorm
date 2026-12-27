@@ -1,0 +1,43 @@
+---
+id: RejectFeedback
+name: Reject feedback
+version: 1.0.0
+badges:
+  - content: Reviews
+    backgroundColor: purple
+    textColor: purple
+summary: Rejects a feedback record so it remains hidden from customers.
+owners:
+  - catalog-experience-team
+schemaPath: schema.json
+operation:
+  method: POST
+  path: /api/v1/feedbacks/{id}/reject
+  statusCodes:
+    - "204"
+    - "400"
+    - "404"
+sidebar:
+  badge: "POST"
+---
+
+`RejectFeedback` is an administrator-only command in [[service|rating-api]] (`POST /rating/api/v1/feedbacks/{id}/reject`). It marks a [[entity|feedback]] record as `Rejected` (recording an optional reason), invalidates caches, and publishes [[event|FeedbackDeletedIntegrationEvent]] only if the review had previously been `Approved`.
+
+## Request and Response Contract
+
+| Name          | In    | Type              | Required | Description                                                                |
+| :------------ | :---- | :---------------- | :------- | :------------------------------------------------------------------------- |
+| `id`          | path  | `string` (`uuid`) | Yes      | Unique identifier of the feedback record to reject                         |
+| `bookId`      | query | `string` (`uuid`) | No       | Optional book identifier partition key to scope the Cosmos DB point lookup |
+| `body.reason` | body  | `string \| null`  | No       | Optional reason for rejecting the review                                   |
+
+Returns `204 No Content` on success or `404 Not Found` when the feedback record does not exist.
+
+## Related Documentation
+
+- [[service|rating-api]] — Service overview and authorization policies.
+- [[entity|feedback]] — Feedback aggregate and moderation states.
+- [[query|ListModerationQueue]] — Locate flagged reviews awaiting moderation.
+- [[command|ApproveFeedback]] — Approve a flagged review.
+
+<SchemaViewer file="schema.json" title="Reject feedback schema" maxHeight="500" search="true" />

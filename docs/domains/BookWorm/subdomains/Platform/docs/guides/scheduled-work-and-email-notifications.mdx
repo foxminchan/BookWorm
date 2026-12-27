@@ -59,12 +59,12 @@ The worker renders the MJML order email template into HTML and delivers it over 
 
 If transient SMTP failures exhaust both resilience and broker retries, failed messages route to [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]] for operator triage and replay.
 
+</Step>
+</Steps>
+
 :::note
 SMTP acceptance proves only that the relay server accepted the message. It never proves inbox delivery or commercial order status.
 :::
-
-</Step>
-</Steps>
 
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives">

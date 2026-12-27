@@ -17,7 +17,15 @@ export function StorefrontErrorBoundary({
   logPrefix?: string;
 }>) {
   useEffect(() => {
-    console.error(logPrefix, error);
+    console.error(logPrefix, {
+      name: error.name,
+      message: error.message,
+      digest: error.digest,
+      pathname:
+        globalThis.window === undefined
+          ? undefined
+          : globalThis.window.location.pathname,
+    });
   }, [error, logPrefix]);
 
   return (
@@ -31,6 +39,11 @@ export function StorefrontErrorBoundary({
             An unexpected error occurred while loading this page. Please try
             again or return home.
           </p>
+          {error.digest && (
+            <p className="font-mono text-xs text-muted-foreground">
+              Reference ID: {error.digest}
+            </p>
+          )}
         </div>
         <div className="flex flex-col items-center justify-center gap-4 pt-6 sm:flex-row">
           <Button

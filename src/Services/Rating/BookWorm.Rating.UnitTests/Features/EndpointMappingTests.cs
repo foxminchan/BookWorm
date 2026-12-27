@@ -1,4 +1,4 @@
-using BookWorm.Rating.Features.Create;
+using BookWorm.Rating.Features.Feedback.Create;
 using BookWorm.Testing.Endpoints;
 
 namespace BookWorm.Rating.UnitTests.Features;

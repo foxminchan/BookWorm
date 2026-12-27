@@ -49,20 +49,38 @@ export async function readDashboardStream(
   }
 }
 
+class DashboardStreamError extends Error {
+  readonly status?: number;
+  readonly contentType?: string | null;
+
+  constructor(
+    message: string,
+    options?: { status?: number; contentType?: string | null },
+  ) {
+    super(message);
+    this.name = "DashboardStreamError";
+    this.status = options?.status;
+    this.contentType = options?.contentType;
+  }
+}
+
 async function getDashboardStreamBody(
   response: Response,
 ): Promise<ReadableStream<Uint8Array>> {
+  const contentType = response.headers.get(HttpHeaders.ContentType);
   if (!response.ok || !response.body) {
     await response.body?.cancel();
-    throw new Error("Dashboard stream unavailable");
+    throw new DashboardStreamError(
+      `Dashboard stream unavailable (status ${response.status})`,
+      { status: response.status, contentType },
+    );
   }
-  if (
-    !response.headers
-      .get(HttpHeaders.ContentType)
-      ?.includes("text/event-stream")
-  ) {
+  if (!contentType?.includes("text/event-stream")) {
     await response.body.cancel();
-    throw new Error("Invalid dashboard stream response");
+    throw new DashboardStreamError(
+      `Invalid dashboard stream response (content-type: ${contentType ?? "none"})`,
+      { status: response.status, contentType },
+    );
   }
   return response.body;
 }
@@ -124,8 +142,19 @@ const dashboardApiClient = {
           },
           signal,
         );
-      } catch {
+      } catch (error) {
         if (signal.aborted) return;
+        const status =
+          error instanceof DashboardStreamError ? error.status : undefined;
+        console.warn("Dashboard SSE stream error:", {
+          status,
+          retryDelayMs: delay,
+          errorMessage: error instanceof Error ? error.message : String(error),
+        });
+        if (status === 401 || status === 403) {
+          onDisconnect();
+          return;
+        }
       }
       if (signal.aborted) return;
       onDisconnect();

@@ -106,7 +106,11 @@ describe("getAccessToken", () => {
     await expect(getAccessToken(headers)).resolves.toBeNull();
     expect(consoleErrorSpy).toHaveBeenCalledWith(
       "Failed to resolve access token for chat:",
-      error,
+      {
+        stage: "getSession",
+        errorName: "Error",
+        errorMessage: "session expired",
+      },
     );
 
     consoleErrorSpy.mockRestore();

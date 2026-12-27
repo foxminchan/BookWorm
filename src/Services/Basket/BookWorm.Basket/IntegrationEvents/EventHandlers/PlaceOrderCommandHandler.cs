@@ -6,7 +6,8 @@ namespace BookWorm.Basket.IntegrationEvents.EventHandlers;
 
 public sealed class PlaceOrderCommandHandler(
     IBasketRepository repository,
-    IIntegrationEventIdempotencyGuard? idempotencyGuard = null
+    IIntegrationEventIdempotencyGuard? idempotencyGuard = null,
+    ILogger<PlaceOrderCommandHandler>? logger = null
 )
 {
     [WolverineHandler]
@@ -24,6 +25,14 @@ public sealed class PlaceOrderCommandHandler(
             )
         )
         {
+            if (logger?.IsEnabled(LogLevel.Debug) == true)
+            {
+                logger.LogDebug(
+                    "Skipping duplicate PlaceOrderCommand for order {OrderId}; returning completed event",
+                    command.OrderId
+                );
+            }
+
             return new BasketDeletedCompleteIntegrationEvent(
                 command.OrderId,
                 command.BasketId,
@@ -43,6 +52,11 @@ public sealed class PlaceOrderCommandHandler(
                     command.TotalMoney
                 );
             }
+
+            logger?.LogWarning(
+                "Failed to delete basket for order {OrderId}; emitting BasketDeletedFailedIntegrationEvent",
+                command.OrderId
+            );
 
             if (idempotencyGuard is not null)
             {
@@ -64,11 +78,22 @@ public sealed class PlaceOrderCommandHandler(
         {
             if (idempotencyGuard is not null)
             {
-                await idempotencyGuard.ReleaseAsync(
-                    command.OrderId,
-                    nameof(PlaceOrderCommandHandler),
-                    CancellationToken.None
-                );
+                try
+                {
+                    await idempotencyGuard.ReleaseAsync(
+                        command.OrderId,
+                        nameof(PlaceOrderCommandHandler),
+                        CancellationToken.None
+                    );
+                }
+                catch (Exception releaseEx)
+                {
+                    logger?.LogError(
+                        releaseEx,
+                        "Failed to release idempotency lock for order {OrderId} after PlaceOrderCommand failure",
+                        command.OrderId
+                    );
+                }
             }
 
             throw;

@@ -9,6 +9,7 @@ using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.Rating.Configurations;
 using BookWorm.Rating.Infrastructure.AI;
+using BookWorm.Rating.Infrastructure.Moderation;
 using BookWorm.Rating.Infrastructure.Summarizer;
 using BookWorm.ServiceDefaults.Cors;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -144,6 +145,7 @@ internal static class Extensions
             );
 
             builder.AddAIInfrastructure();
+            builder.AddReviewModeration();
             builder.AddSummarizer();
 
             // Configure ClaimsPrincipal

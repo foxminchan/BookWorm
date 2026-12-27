@@ -48,10 +48,6 @@ The decision router evaluates four structured questions in order through `Micros
 | **`route` (`Book`, `QA`, `Rating`)** | Confidence `< 0.6`     | Pauses for user disambiguation between Book, QA, and Rating |
 | **`route` (`Book`, `QA`, `Rating`)** | Confidence `>= 0.6`    | Forwards directly to the selected specialist                |
 
-:::note
-If `Microsoft-Decision-1` returns a partial response, omitted binary guardrails default to `1.0` and an unanswered route choice defaults to [[agent|book-agent]]. This makes transient partial responses degrade predictably.
-:::
-
 </Step>
 <Step title="Layer 3: Response format">
 
@@ -59,6 +55,10 @@ If the assistant turn carries a client-side UI tool call with empty text, the fo
 
 </Step>
 </Steps>
+
+:::note
+If `Microsoft-Decision-1` returns a partial response, omitted binary guardrails default to `1.0` and an unanswered route choice defaults to [[agent|book-agent]]. This makes transient partial responses degrade predictably.
+:::
 
 ### Specialist selection and handoffs
 

@@ -17,8 +17,6 @@ internal sealed class ActivityBehavior<TMessage, TResponse>(
 ) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
 {
-    private const string Behavior = nameof(ActivityBehavior<,>);
-
     public async ValueTask<TResponse> Handle(
         TMessage message,
         MessageHandlerDelegate<TMessage, TResponse> next,
@@ -27,13 +25,13 @@ internal sealed class ActivityBehavior<TMessage, TResponse>(
     {
         var metadata = ActivityBehaviorMetadata.GetOrAdd(typeof(TMessage));
 
-        if (logger.IsEnabled(LogLevel.Information))
+        if (logger.IsEnabled(LogLevel.Trace))
         {
-            logger.LogInformation(
-                "[{Behavior}] Handling request={RequestData} and response={ResponseData}",
-                Behavior,
+            logger.LogTrace(
+                "Tracing {Request} -> {Response} (IgnoreOTel={IgnoreOTel})",
                 metadata.MessageType,
-                typeof(TResponse).Name
+                typeof(TResponse).Name,
+                metadata.IgnoreOTel
             );
         }
 

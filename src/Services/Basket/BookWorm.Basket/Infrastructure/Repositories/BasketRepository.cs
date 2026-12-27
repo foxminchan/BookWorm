@@ -1,9 +1,10 @@
 using System.Text.Json;
+using BookWorm.Chassis.Logging;
 using StackExchange.Redis;
 
 namespace BookWorm.Basket.Infrastructure.Repositories;
 
-internal sealed class BasketRepository(
+internal sealed partial class BasketRepository(
     ILogger<BasketRepository> logger,
     IConnectionMultiplexer redis
 ) : IBasketRepository
@@ -78,9 +79,19 @@ internal sealed class BasketRepository(
             return basket;
         }
 
-        logger.LogError("[{Repository}] Failed to update basket", nameof(BasketRepository));
+        LogUpdateBasketFailed(logger, basketId, basket.Items.Count);
         return null;
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "Failed to update basket for user {UserId} with {ItemCount} item(s)"
+    )]
+    private static partial void LogUpdateBasketFailed(
+        ILogger logger,
+        [PIIData] string userId,
+        int itemCount
+    );
 
     public async Task<bool> DeleteBasketAsync(
         [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id

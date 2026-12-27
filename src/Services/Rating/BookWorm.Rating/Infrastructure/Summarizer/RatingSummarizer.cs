@@ -19,7 +19,8 @@ internal sealed class RatingSummarizer(
                 nameof(Feedback.CreatedAt),
                 true,
                 Pagination.DefaultPageIndex,
-                Pagination.DefaultQueryLimit
+                Pagination.DefaultQueryLimit,
+                ModerationStatus.Approved
             ),
             cancellationToken
         );

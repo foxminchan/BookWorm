@@ -5,7 +5,8 @@ namespace BookWorm.Notification.IntegrationEvents.EventHandlers;
 public sealed class CompleteOrderCommandHandler(
     ISender sender,
     IRenderer renderer,
-    IIntegrationEventIdempotencyGuard? idempotencyGuard = null
+    IIntegrationEventIdempotencyGuard? idempotencyGuard = null,
+    ILogger<CompleteOrderCommandHandler>? logger = null
 )
 {
     [WolverineHandler]
@@ -20,8 +21,10 @@ public sealed class CompleteOrderCommandHandler(
                     renderer,
                     message.ToOrder(),
                     message.Email,
-                    ct
+                    ct,
+                    logger
                 ),
+            logger: logger,
             cancellationToken: cancellationToken
         );
     }

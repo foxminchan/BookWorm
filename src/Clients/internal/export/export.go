@@ -108,7 +108,7 @@ func buildTargetURL(gatewayURL, upstreamPath string, allowedKeys []string, srcQu
 
 func fetchRecords[T any](
 	ctx context.Context,
-	resourceName, targetURL, authHeader, cookieHeader string,
+	resourceName, targetURL, authHeader, cookieHeader, traceparent, tracestate string,
 ) ([]T, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
 	if err != nil {
@@ -123,6 +123,12 @@ func fetchRecords[T any](
 	}
 	if cookieHeader != "" {
 		req.Header.Set("Cookie", cookieHeader)
+	}
+	if traceparent != "" {
+		req.Header.Set("traceparent", traceparent)
+	}
+	if tracestate != "" {
+		req.Header.Set("tracestate", tracestate)
 	}
 	req.Header.Set("Accept", "application/json")
 
@@ -240,7 +246,15 @@ func StreamCSV[T any](w http.ResponseWriter, r *http.Request, cfg Config[T]) {
 		return
 	}
 
-	records, err := fetchRecords[T](ctx, cfg.ResourceName, targetURL, authHeader, cookieHeader)
+	records, err := fetchRecords[T](
+		ctx,
+		cfg.ResourceName,
+		targetURL,
+		authHeader,
+		cookieHeader,
+		r.Header.Get("traceparent"),
+		r.Header.Get("tracestate"),
+	)
 	if err != nil {
 		logger.ErrorContext(ctx, "export failed", "resource", cfg.ResourceName, "error", err)
 		var upErr *upstreamError

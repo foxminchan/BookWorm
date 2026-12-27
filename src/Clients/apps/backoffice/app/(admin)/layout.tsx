@@ -33,7 +33,10 @@ function extractRolesFromJwt(token: string): string[] | null {
     return payload.roles.filter(
       (role): role is string => typeof role === "string",
     );
-  } catch {
+  } catch (error) {
+    console.warn("Failed to decode JWT roles claim:", {
+      errorName: error instanceof Error ? error.name : "UnknownError",
+    });
     return null;
   }
 }
@@ -64,7 +67,11 @@ async function resolveBackofficeSession(reqHeaders: Headers): Promise<{
       isAuthenticated: true,
       roles: token?.accessToken ? extractRolesFromJwt(token.accessToken) : null,
     };
-  } catch {
+  } catch (error) {
+    console.error("Failed to resolve backoffice session:", {
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      errorMessage: error instanceof Error ? error.message : String(error),
+    });
     return { isAuthenticated: false, roles: null };
   }
 }

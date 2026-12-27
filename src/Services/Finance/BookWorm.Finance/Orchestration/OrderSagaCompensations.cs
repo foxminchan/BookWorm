@@ -77,8 +77,9 @@ internal sealed class OrderSagaCompensations(TaskOrchestrationContext context)
         try
         {
             logger.LogInformation(
-                "[OrderOrchestrator] Executing Saga compensation activity {ActivityName}",
-                activityName
+                "Executing Saga compensation activity {ActivityName} for order {OrderId}",
+                activityName,
+                context.InstanceId
             );
             await context.PublishActivityAsync(activityName, command);
         }
@@ -86,8 +87,9 @@ internal sealed class OrderSagaCompensations(TaskOrchestrationContext context)
         {
             logger.LogError(
                 ex,
-                "[OrderOrchestrator] Saga compensation activity {ActivityName} failed; continuing remaining compensations",
-                activityName
+                "Saga compensation activity {ActivityName} failed for order {OrderId}; continuing remaining compensations",
+                activityName,
+                context.InstanceId
             );
         }
     }

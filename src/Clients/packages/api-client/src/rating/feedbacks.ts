@@ -1,16 +1,22 @@
 import type {
+  ApproveFeedbackRequest,
   CreateFeedbackRequest,
   Feedback,
   FeedbackSummary,
   ListFeedbacksQuery,
+  ListModerationQueueQuery,
+  RejectFeedbackRequest,
 } from "@workspace/types/rating";
 import type { PagedResult } from "@workspace/types/shared";
 
 import { getHeaderValue, HttpHeaders } from "../client";
 import {
+  approveFeedbackEndpoint,
   createFeedbackEndpoint,
   deleteFeedbackEndpoint,
   listFeedbacksEndpoint,
+  listModerationQueueEndpoint,
+  rejectFeedbackEndpoint,
   summarizeFeedbackEndpoint,
 } from "../generated/rating/sdk.gen";
 
@@ -61,6 +67,42 @@ const feedbacksApiClient = {
       throwOnError: true,
     });
     return data as FeedbackSummary;
+  },
+
+  async listModerationQueue(
+    query?: ListModerationQueueQuery,
+    signal?: AbortSignal,
+  ): Promise<PagedResult<Feedback>> {
+    const { data, response } = await listModerationQueueEndpoint({
+      query: query as never,
+      signal,
+      throwOnError: true,
+    });
+
+    return {
+      items: data as Feedback[],
+      totalCount: Number(
+        getHeaderValue(response.headers, HttpHeaders.PaginationCount) || 0,
+      ),
+      link: getHeaderValue(response.headers, HttpHeaders.Link),
+    };
+  },
+
+  async approve(request: ApproveFeedbackRequest): Promise<void> {
+    await approveFeedbackEndpoint({
+      path: { id: request.id },
+      query: request.bookId ? { bookId: request.bookId } : undefined,
+      throwOnError: true,
+    });
+  },
+
+  async reject(request: RejectFeedbackRequest): Promise<void> {
+    await rejectFeedbackEndpoint({
+      path: { id: request.id },
+      query: request.bookId ? { bookId: request.bookId } : undefined,
+      body: request.reason ? { reason: request.reason } : undefined,
+      throwOnError: true,
+    });
   },
 };
 

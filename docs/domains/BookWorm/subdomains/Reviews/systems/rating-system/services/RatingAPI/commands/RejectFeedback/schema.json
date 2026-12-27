@@ -1,0 +1,13 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "RejectFeedbackRequest",
+	"description": "Optional request body when rejecting a customer review.",
+	"type": "object",
+	"additionalProperties": false,
+	"properties": {
+		"reason": {
+			"type": ["string", "null"],
+			"description": "Optional reason for rejecting the review."
+		}
+	}
+}

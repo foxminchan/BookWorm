@@ -3,7 +3,10 @@ using Wolverine.Attributes;
 
 namespace BookWorm.Catalog.IntegrationEvents.EventHandlers;
 
-public sealed class ReserveStockCommandHandler(IBookRepository repository)
+public sealed class ReserveStockCommandHandler(
+    IBookRepository repository,
+    ILogger<ReserveStockCommandHandler>? logger = null
+)
 {
     [WolverineHandler]
     [Deduplicated]
@@ -72,11 +75,14 @@ public sealed class ReserveStockCommandHandler(IBookRepository repository)
         );
     }
 
-    private static StockReservationFailedIntegrationEvent Fail(
-        ReserveStockCommand command,
-        string reason
-    )
+    private StockReservationFailedIntegrationEvent Fail(ReserveStockCommand command, string reason)
     {
+        logger?.LogWarning(
+            "Stock reservation failed for order {OrderId}: {Reason}",
+            command.OrderId,
+            reason
+        );
+
         return new(command.OrderId, command.BasketId, command.Email, command.TotalMoney, reason);
     }
 }

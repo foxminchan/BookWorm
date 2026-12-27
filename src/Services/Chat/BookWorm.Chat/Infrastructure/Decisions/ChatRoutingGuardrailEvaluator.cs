@@ -15,7 +15,7 @@ internal static class ChatRoutingGuardrailEvaluator
     {
         if (isSafeProbability < ProbabilityThreshold)
         {
-            logger?.LogInformation(
+            logger?.LogWarning(
                 "Decision router rejected unsafe message (P(is_safe)={Probability:F3})",
                 isSafeProbability
             );

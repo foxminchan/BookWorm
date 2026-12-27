@@ -12,7 +12,6 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
 ) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
 {
-    private const string Behavior = nameof(TransactionBehavior<,>);
     private static readonly string _messageName = typeof(TMessage).Name;
 
     private static readonly TransactionalAttribute? _transactionalAttr =
@@ -39,12 +38,14 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
                     ct
                 );
 
-                logger.LogInformation(
-                    "[{Behavior}] Begin transaction {TransactionId} for {Request}",
-                    Behavior,
-                    transaction.TransactionId,
-                    _messageName
-                );
+                if (logger.IsEnabled(LogLevel.Debug))
+                {
+                    logger.LogDebug(
+                        "Begin transaction {TransactionId} for {Request}",
+                        transaction.TransactionId,
+                        _messageName
+                    );
+                }
 
                 try
                 {
@@ -52,34 +53,35 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
 
                     await transaction.CommitAsync(ct);
 
-                    logger.LogInformation(
-                        "[{Behavior}] Committed transaction {TransactionId} for {Request}",
-                        Behavior,
-                        transaction.TransactionId,
-                        _messageName
-                    );
+                    if (logger.IsEnabled(LogLevel.Debug))
+                    {
+                        logger.LogDebug(
+                            "Committed transaction {TransactionId} for {Request}",
+                            transaction.TransactionId,
+                            _messageName
+                        );
+                    }
 
                     return response;
                 }
-                catch
+                catch (Exception ex)
                 {
                     try
                     {
                         await transaction.RollbackAsync(CancellationToken.None);
 
                         logger.LogWarning(
-                            "[{Behavior}] Rolled back transaction {TransactionId} for {Request}",
-                            Behavior,
+                            ex,
+                            "Rolled back transaction {TransactionId} for {Request}",
                             transaction.TransactionId,
                             _messageName
                         );
                     }
                     catch (Exception rollbackEx)
                     {
-                        logger.LogWarning(
+                        logger.LogError(
                             rollbackEx,
-                            "[{Behavior}] Failed to roll back transaction {TransactionId} for {Request}",
-                            Behavior,
+                            "Failed to roll back transaction {TransactionId} for {Request}",
                             transaction.TransactionId,
                             _messageName
                         );

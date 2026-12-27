@@ -33,9 +33,9 @@ internal sealed class NotFoundExceptionHandler(ILogger<NotFoundExceptionHandler>
         }
 
         logger.LogWarning(
-            exception,
-            "[{Handler}] Not found: {Message}",
-            nameof(NotFoundExceptionHandler),
+            "Resource not found for {Method} {Path}: {Message}",
+            httpContext.Request.Method,
+            httpContext.Request.Path.Value,
             notFoundException.Message
         );
 

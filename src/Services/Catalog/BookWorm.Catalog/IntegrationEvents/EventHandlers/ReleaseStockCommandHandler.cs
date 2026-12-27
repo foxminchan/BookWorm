@@ -9,7 +9,8 @@ public sealed class ReleaseStockCommandHandler(
     IBookRepository repository,
     IStockAlertRepository? stockAlertRepository = null,
     IMessageBus? messageBus = null,
-    TimeProvider? timeProvider = null
+    TimeProvider? timeProvider = null,
+    ILogger<ReleaseStockCommandHandler>? logger = null
 )
 {
     [WolverineHandler]
@@ -28,12 +29,18 @@ public sealed class ReleaseStockCommandHandler(
             return;
         }
 
-        var updated = false;
+        var releasedCount = 0;
 
         foreach (var (bookId, quantity) in items)
         {
             if (quantity <= 0)
             {
+                logger?.LogWarning(
+                    "Skipping stock release for order {OrderId} book {BookId} due to non-positive quantity {Quantity}",
+                    command.OrderId,
+                    bookId,
+                    quantity
+                );
                 continue;
             }
 
@@ -44,12 +51,17 @@ public sealed class ReleaseStockCommandHandler(
 
             if (book is null)
             {
+                logger?.LogWarning(
+                    "Skipping stock release for order {OrderId}: book {BookId} was not found",
+                    command.OrderId,
+                    bookId
+                );
                 continue;
             }
 
             var previousStatus = book.Status;
             book.ReleaseStock(quantity);
-            updated = true;
+            releasedCount++;
 
             if (previousStatus == Status.OutOfStock && book.Status == Status.InStock)
             {
@@ -63,9 +75,15 @@ public sealed class ReleaseStockCommandHandler(
             }
         }
 
-        if (updated)
+        if (releasedCount > 0)
         {
             await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+
+            logger?.LogInformation(
+                "Released reserved stock for {BookCount} book(s) for order {OrderId}",
+                releasedCount,
+                command.OrderId
+            );
         }
     }
 }

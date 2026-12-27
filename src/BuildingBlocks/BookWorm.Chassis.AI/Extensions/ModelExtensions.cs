@@ -85,7 +85,7 @@ public static class ModelExtensions
         ///     including Microsoft Extensions AI and Microsoft Agents AI sources.
         /// </summary>
         /// <remarks>
-        ///     Enables the OpenAI experimental OpenTelemetry switch in development environments.
+        ///     Enables the OpenAI experimental OpenTelemetry switch for tracing and metrics.
         ///     Registers tracing sources for agent workflows, runtime, and in-process actors,
         ///     as well as meters for agent governance and AI metrics.
         /// </remarks>
@@ -98,10 +98,7 @@ public static class ModelExtensions
         {
             var services = builder.Services;
 
-            AppContext.SetSwitch(
-                "OpenAI.Experimental.EnableOpenTelemetry",
-                builder.Environment.IsDevelopment()
-            );
+            AppContext.SetSwitch("OpenAI.Experimental.EnableOpenTelemetry", true);
 
             services
                 .AddOpenTelemetry()

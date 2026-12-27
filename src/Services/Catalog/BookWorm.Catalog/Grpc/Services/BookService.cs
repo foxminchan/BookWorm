@@ -52,11 +52,7 @@ internal sealed class BookService(
     {
         if (logger.IsEnabled(LogLevel.Debug))
         {
-            logger.LogDebug(
-                "[{Service}] - Getting book status with id: {Id}",
-                nameof(BookService),
-                request.BookId
-            );
+            logger.LogDebug("Getting book summary for {BookId}", request.BookId);
         }
 
         var bookId = ParseBookId(request.BookId);
@@ -83,9 +79,8 @@ internal sealed class BookService(
         if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug(
-                "[{Service}] - Getting book status with id: {Id}",
-                nameof(BookService),
-                request.BookIds
+                "Getting book summaries for {BookCount} book(s)",
+                request.BookIds.Count
             );
         }
 

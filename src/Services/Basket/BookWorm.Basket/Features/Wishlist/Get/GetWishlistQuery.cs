@@ -16,7 +16,6 @@ internal sealed class GetWishlistHandler(
 
         var wishlist = await repository.GetWishlistAsync(userId);
 
-        // A customer who has never saved a book has an empty wishlist, not a missing one.
         return wishlist.ToWishlistDto();
     }
 }

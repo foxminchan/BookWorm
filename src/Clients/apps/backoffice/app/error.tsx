@@ -14,7 +14,15 @@ export default function ErrorBoundary({
   reset: () => void;
 }>) {
   useEffect(() => {
-    console.error("Backoffice error boundary caught:", error);
+    console.error("Backoffice error boundary caught:", {
+      name: error.name,
+      message: error.message,
+      digest: error.digest,
+      pathname:
+        globalThis.window === undefined
+          ? undefined
+          : globalThis.window.location.pathname,
+    });
   }, [error]);
 
   return (
@@ -28,6 +36,11 @@ export default function ErrorBoundary({
             An unexpected error occurred. Please try again or return to the
             dashboard.
           </p>
+          {error.digest && (
+            <p className="font-mono text-xs text-muted-foreground">
+              Reference ID: {error.digest}
+            </p>
+          )}
         </div>
 
         <div className="flex justify-center gap-3">

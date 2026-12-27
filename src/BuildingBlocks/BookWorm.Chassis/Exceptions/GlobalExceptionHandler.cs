@@ -15,17 +15,33 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
         CancellationToken cancellationToken
     )
     {
-        var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
-
-        logger.LogError(
-            exception,
-            "[{Handler}] Could not process a request on machine {MachineName}. TraceId: {TraceId}",
-            nameof(GlobalExceptionHandler),
-            Environment.MachineName,
-            traceId
-        );
+        var traceId =
+            Activity.Current is { TraceId: var currentTraceId } && currentTraceId != default
+                ? currentTraceId.ToString()
+                : httpContext.TraceIdentifier;
 
         var (statusCode, title) = MapException(exception);
+
+        if (statusCode >= StatusCodes.Status500InternalServerError)
+        {
+            logger.LogError(
+                exception,
+                "Unhandled exception for {Method} {Path} responded {StatusCode}",
+                httpContext.Request.Method,
+                httpContext.Request.Path.Value,
+                statusCode
+            );
+        }
+        else
+        {
+            logger.LogWarning(
+                exception,
+                "Request {Method} {Path} failed with {StatusCode}",
+                httpContext.Request.Method,
+                httpContext.Request.Path.Value,
+                statusCode
+            );
+        }
 
         await TypedResults
             .Problem(

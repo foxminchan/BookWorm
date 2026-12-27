@@ -9,12 +9,15 @@ import { auth } from "@/lib/auth";
 export const getAccessToken = async (
   requestHeaders: Headers,
 ): Promise<string | null> => {
+  let stage: "getSession" | "listUserAccounts" | "getAccessToken" =
+    "getSession";
   try {
     const session = await auth.api.getSession({ headers: requestHeaders });
     if (!session?.user) {
       return null;
     }
 
+    stage = "listUserAccounts";
     const accounts = await auth.api.listUserAccounts({
       headers: requestHeaders,
     });
@@ -25,6 +28,7 @@ export const getAccessToken = async (
       return null;
     }
 
+    stage = "getAccessToken";
     const token = await auth.api.getAccessToken({
       body: { accountId: account.id },
       headers: requestHeaders,
@@ -32,7 +36,11 @@ export const getAccessToken = async (
 
     return token?.accessToken ?? null;
   } catch (error) {
-    console.error("Failed to resolve access token for chat:", error);
+    console.error("Failed to resolve access token for chat:", {
+      stage,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      errorMessage: error instanceof Error ? error.message : String(error),
+    });
     return null;
   }
 };

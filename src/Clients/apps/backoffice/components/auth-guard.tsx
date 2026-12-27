@@ -85,12 +85,19 @@ export function AuthGuard({
           "error" in result &&
           result.error
         ) {
+          console.error("Microsoft Entra ID sign-in returned an error:", {
+            error: result.error,
+          });
           setAuthError(
             "Unable to start Microsoft Entra ID sign-in. Please try again.",
           );
         }
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        console.error("Microsoft Entra ID sign-in failed:", {
+          errorName: error instanceof Error ? error.name : "UnknownError",
+          errorMessage: error instanceof Error ? error.message : String(error),
+        });
         setAuthError(
           "Unable to start Microsoft Entra ID sign-in. Please try again.",
         );

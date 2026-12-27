@@ -155,6 +155,124 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+  /api/v1/feedbacks/moderation:
+    get:
+      tags:
+        - Feedback
+      summary: List Moderation Queue
+      description: List customer reviews awaiting moderation across all books
+      operationId: ListModerationQueueEndpoint
+      parameters:
+        - name: Status
+          in: query
+          description: Moderation status to filter by
+          schema:
+            $ref: "#/components/schemas/ModerationStatus"
+            default: Flagged
+        - name: PageIndex
+          in: query
+          description: Page number to retrieve
+          schema:
+            pattern: "^-?(?:0|[1-9]\\d*)$"
+            type:
+              - integer
+              - string
+            format: int32
+            default: 1
+        - name: PageSize
+          in: query
+          description: Number of items to return in a single page of results
+          schema:
+            pattern: "^-?(?:0|[1-9]\\d*)$"
+            type:
+              - integer
+              - string
+            format: int32
+            default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FeedbackDto"
+        "400":
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpValidationProblemDetails"
+  "/api/v1/feedbacks/{id}/approve":
+    post:
+      tags:
+        - Feedback
+      summary: Approve Feedback
+      description: Approve a flagged or pending review so it is published
+      operationId: ApproveFeedbackEndpoint
+      parameters:
+        - name: id
+          in: path
+          description: The unique identifier of the feedback to approve
+          required: true
+          schema:
+            type: string
+        - name: bookId
+          in: query
+          description: Optional book identifier partition key to scope the lookup
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  "/api/v1/feedbacks/{id}/reject":
+    post:
+      tags:
+        - Feedback
+      summary: Reject Feedback
+      description: Reject a review so it remains hidden from customers
+      operationId: RejectFeedbackEndpoint
+      parameters:
+        - name: id
+          in: path
+          description: The unique identifier of the feedback to reject
+          required: true
+          schema:
+            type: string
+        - name: bookId
+          in: query
+          description: Optional book identifier partition key to scope the lookup
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectFeedbackRequest"
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpValidationProblemDetails"
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
 components:
   schemas:
     CreateFeedbackCommand:
@@ -224,6 +342,12 @@ components:
         isVerifiedPurchase:
           type: boolean
           default: false
+        moderationStatus:
+          $ref: "#/components/schemas/ModerationStatus"
+        moderationReason:
+          type:
+            - "null"
+            - string
     FeedbackId:
       type: string
       format: uuid
@@ -259,6 +383,13 @@ components:
             type: array
             items:
               type: string
+    ModerationStatus:
+      enum:
+        - Approved
+        - Pending
+        - Flagged
+        - Rejected
+      default: Approved
     ProblemDetails:
       type: object
       properties:
@@ -292,6 +423,13 @@ components:
         - Good
         - TopRated
       default: NoData
+    RejectFeedbackRequest:
+      type: object
+      properties:
+        reason:
+          type:
+            - "null"
+            - string
     SummarizeResult:
       required:
         - summary

@@ -1,4 +1,9 @@
-import { register as registerOtel } from "@workspace/otel/instrumentation";
+import {
+  onRequestError,
+  register as registerOtel,
+} from "@workspace/otel/instrumentation";
+
+export { onRequestError };
 
 export async function register() {
   await registerOtel({ serviceName: "backoffice" });

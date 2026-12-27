@@ -75,6 +75,15 @@ public static class IntegrationEventIdempotencyExtensions
                 )
             )
             {
+                if (logger?.IsEnabled(LogLevel.Debug) == true)
+                {
+                    logger.LogDebug(
+                        "Skipping duplicate event {EventId} in consumer {ConsumerName}",
+                        eventId,
+                        consumerName
+                    );
+                }
+
                 return default;
             }
 
@@ -108,9 +117,9 @@ public static class IntegrationEventIdempotencyExtensions
                         );
                     }
 
-                    logger.LogWarning(
+                    logger.LogError(
                         releaseEx,
-                        "Failed to release idempotency lock for event {EventId} in consumer {ConsumerName}",
+                        "Failed to release idempotency lock for event {EventId} in consumer {ConsumerName}; retries may be blocked until TTL expires",
                         eventId,
                         consumerName
                     );

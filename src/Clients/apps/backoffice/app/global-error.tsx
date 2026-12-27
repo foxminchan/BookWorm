@@ -1,11 +1,26 @@
 "use client";
 
+import { useEffect } from "react";
+
 export default function GlobalError({
+  error,
   reset,
 }: Readonly<{
   error: Error & { digest?: string };
   reset: () => void;
 }>) {
+  useEffect(() => {
+    console.error("Backoffice global error boundary caught:", {
+      name: error.name,
+      message: error.message,
+      digest: error.digest,
+      pathname:
+        globalThis.window === undefined
+          ? undefined
+          : globalThis.window.location.pathname,
+    });
+  }, [error]);
+
   return (
     <html lang="en">
       <body className="flex min-h-dvh items-center justify-center bg-background px-4 font-sans text-foreground antialiased">
@@ -14,6 +29,11 @@ export default function GlobalError({
           <p className="text-sm text-muted-foreground">
             A critical error occurred. Please reload or try again.
           </p>
+          {error.digest && (
+            <p className="font-mono text-xs text-muted-foreground">
+              Reference ID: {error.digest}
+            </p>
+          )}
           <button
             type="button"
             onClick={reset}

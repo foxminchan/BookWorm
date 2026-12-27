@@ -85,6 +85,14 @@ internal sealed class VectorBatchProcessor(
         var lockAcquired = await acquireLock.ExecuteScalarAsync(cancellationToken) is true;
         if (!lockAcquired)
         {
+            if (logger.IsEnabled(LogLevel.Debug))
+            {
+                logger.LogDebug(
+                    "Skipping vector batch run; advisory lock {LockId} is held by another worker",
+                    LockId
+                );
+            }
+
             return 0;
         }
 

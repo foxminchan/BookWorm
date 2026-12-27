@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { PageContainer } from "@/components/page-container";
 import { BookSelector } from "@/features/reviews/book-selector";
+import { ModerationQueue } from "@/features/reviews/moderation/moderation-queue";
 import { ReviewsTable } from "@/features/reviews/table/table";
 
 const breadcrumbs = [
@@ -20,6 +21,8 @@ export function ReviewsListing() {
       description="Moderate customer reviews for your books"
       breadcrumbs={breadcrumbs}
     >
+      <ModerationQueue />
+
       <div className="rounded-lg border border-border bg-card p-6">
         <BookSelector
           onBookSelect={setSelectedBookId}

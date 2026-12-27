@@ -1,4 +1,4 @@
-using BookWorm.Basket.Features.Create;
+using BookWorm.Basket.Features.Baskets.Create;
 using BookWorm.Testing.Endpoints;
 
 namespace BookWorm.Basket.UnitTests.Features;
