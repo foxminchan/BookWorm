@@ -1,65 +1,73 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as useStockAlertStatusModule from "@workspace/api-hooks/catalog/books/useStockAlertStatus";
+import * as useSubscribeStockAlertModule from "@workspace/api-hooks/catalog/books/useSubscribeStockAlert";
+import * as useUnsubscribeStockAlertModule from "@workspace/api-hooks/catalog/books/useUnsubscribeStockAlert";
+import * as authClient from "@workspace/storefront-shell/auth-client";
 import { toast } from "@workspace/ui/components/sonner";
 
 import { useBookStockAlert } from "@/features/catalog/product/hooks/use-book-stock-alert";
-
-const mockUseSession = vi.hoisted(() => vi.fn());
-const mockUseStockAlertStatus = vi.hoisted(() => vi.fn());
-const mockUseSubscribeStockAlert = vi.hoisted(() => vi.fn());
-const mockUseUnsubscribeStockAlert = vi.hoisted(() => vi.fn());
-
-vi.mock("@workspace/storefront-shell/auth-client", () => ({
-  useSession: mockUseSession,
-}));
-vi.mock("@workspace/api-hooks/catalog/books/useStockAlertStatus", () => ({
-  default: mockUseStockAlertStatus,
-}));
-vi.mock("@workspace/api-hooks/catalog/books/useSubscribeStockAlert", () => ({
-  default: mockUseSubscribeStockAlert,
-}));
-vi.mock("@workspace/api-hooks/catalog/books/useUnsubscribeStockAlert", () => ({
-  default: mockUseUnsubscribeStockAlert,
-}));
-vi.mock("@workspace/ui/components/sonner", () => ({
-  toast: {
-    success: vi.fn(),
-    error: vi.fn(),
-  },
-}));
 
 describe("useBookStockAlert", () => {
   const subscribeMutate = vi.fn();
   const unsubscribeMutate = vi.fn();
 
+  let useSessionSpy: ReturnType<typeof vi.spyOn>;
+  let useStockAlertStatusSpy: ReturnType<typeof vi.spyOn>;
+  let useSubscribeStockAlertSpy: ReturnType<typeof vi.spyOn>;
+  let useUnsubscribeStockAlertSpy: ReturnType<typeof vi.spyOn>;
+  let toastSuccessSpy: ReturnType<typeof vi.spyOn>;
+  let toastErrorSpy: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseSession.mockReturnValue({
+    useSessionSpy = vi.spyOn(authClient, "useSession").mockReturnValue({
       data: { user: { id: "user-1", name: "Test User" } },
-    });
-    mockUseStockAlertStatus.mockReturnValue({
-      data: { isSubscribed: false },
-    });
-    mockUseSubscribeStockAlert.mockReturnValue({
-      mutate: subscribeMutate,
-      isPending: false,
-    });
-    mockUseUnsubscribeStockAlert.mockReturnValue({
-      mutate: unsubscribeMutate,
-      isPending: false,
-    });
+    } as ReturnType<typeof authClient.useSession>);
+    useStockAlertStatusSpy = vi
+      .spyOn(useStockAlertStatusModule, "default")
+      .mockReturnValue({
+        data: { isSubscribed: false },
+      } as ReturnType<typeof useStockAlertStatusModule.default>);
+    useSubscribeStockAlertSpy = vi
+      .spyOn(useSubscribeStockAlertModule, "default")
+      .mockReturnValue({
+        mutate: subscribeMutate,
+        isPending: false,
+      } as unknown as ReturnType<typeof useSubscribeStockAlertModule.default>);
+    useUnsubscribeStockAlertSpy = vi
+      .spyOn(useUnsubscribeStockAlertModule, "default")
+      .mockReturnValue({
+        mutate: unsubscribeMutate,
+        isPending: false,
+      } as unknown as ReturnType<
+        typeof useUnsubscribeStockAlertModule.default
+      >);
+    toastSuccessSpy = vi.spyOn(toast, "success").mockImplementation(() => "");
+    toastErrorSpy = vi.spyOn(toast, "error").mockImplementation(() => "");
+  });
+
+  afterEach(() => {
+    useSessionSpy.mockRestore();
+    useStockAlertStatusSpy.mockRestore();
+    useSubscribeStockAlertSpy.mockRestore();
+    useUnsubscribeStockAlertSpy.mockRestore();
+    toastSuccessSpy.mockRestore();
+    toastErrorSpy.mockRestore();
   });
 
   it("enables status query only when authenticated and out of stock", () => {
     renderHook(() => useBookStockAlert("book-1", true));
-    expect(mockUseStockAlertStatus).toHaveBeenCalledWith("book-1", {
+    expect(useStockAlertStatusSpy).toHaveBeenCalledWith("book-1", {
       enabled: true,
     });
 
-    mockUseSession.mockReturnValue({ data: null });
+    useSessionSpy.mockReturnValue({ data: null } as ReturnType<
+      typeof authClient.useSession
+    >);
     renderHook(() => useBookStockAlert("book-1", true));
-    expect(mockUseStockAlertStatus).toHaveBeenLastCalledWith("book-1", {
+    expect(useStockAlertStatusSpy).toHaveBeenLastCalledWith("book-1", {
       enabled: false,
     });
   });
@@ -73,9 +81,9 @@ describe("useBookStockAlert", () => {
     });
     expect(subscribeMutate).toHaveBeenCalledWith("book-1");
 
-    mockUseStockAlertStatus.mockReturnValue({
+    useStockAlertStatusSpy.mockReturnValue({
       data: { isSubscribed: true },
-    });
+    } as ReturnType<typeof useStockAlertStatusModule.default>);
     const subscribedHook = renderHook(() => useBookStockAlert("book-1", true));
     expect(subscribedHook.result.current.isStockAlertSubscribed).toBe(true);
 
@@ -88,31 +96,38 @@ describe("useBookStockAlert", () => {
   it("shows toast notifications for subscribe and unsubscribe callbacks", () => {
     renderHook(() => useBookStockAlert("book-1", true));
 
-    const subscribeOptions = mockUseSubscribeStockAlert.mock.calls[0]?.[0];
-    const unsubscribeOptions = mockUseUnsubscribeStockAlert.mock.calls[0]?.[0];
+    const subscribeOptions = useSubscribeStockAlertSpy.mock.calls[0]?.[0] as {
+      onSuccess: () => void;
+      onError: () => void;
+    };
+    const unsubscribeOptions = useUnsubscribeStockAlertSpy.mock
+      .calls[0]?.[0] as {
+      onSuccess: () => void;
+      onError: () => void;
+    };
 
     subscribeOptions.onSuccess();
-    expect(toast.success).toHaveBeenCalledWith(
+    expect(toastSuccessSpy).toHaveBeenCalledWith(
       "We'll email you when this book is back in stock",
     );
 
     subscribeOptions.onError();
-    expect(toast.error).toHaveBeenCalledWith(
+    expect(toastErrorSpy).toHaveBeenCalledWith(
       "Failed to subscribe to stock alert",
     );
 
     unsubscribeOptions.onSuccess();
-    expect(toast.success).toHaveBeenCalledWith("Stock alert removed");
+    expect(toastSuccessSpy).toHaveBeenCalledWith("Stock alert removed");
 
     unsubscribeOptions.onError();
-    expect(toast.error).toHaveBeenCalledWith("Failed to remove stock alert");
+    expect(toastErrorSpy).toHaveBeenCalledWith("Failed to remove stock alert");
   });
 
   it("reports toggling state while either mutation is pending", () => {
-    mockUseSubscribeStockAlert.mockReturnValue({
+    useSubscribeStockAlertSpy.mockReturnValue({
       mutate: subscribeMutate,
       isPending: true,
-    });
+    } as unknown as ReturnType<typeof useSubscribeStockAlertModule.default>);
     const { result } = renderHook(() => useBookStockAlert("book-1", true));
     expect(result.current.isTogglingStockAlert).toBe(true);
   });
