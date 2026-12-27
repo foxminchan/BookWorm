@@ -20,7 +20,9 @@ internal sealed class UpdateBookEndpoint : IEndpoint<NoContent, UpdateBookComman
             .WithTags(BookConstants.Tag)
             .WithName(nameof(UpdateBookEndpoint))
             .WithSummary("Update Book")
-            .WithDescription("Update a book if it exists")
+            .WithDescription(
+                "Update an existing book in the catalog using multipart form data with ETag concurrency control"
+            )
             .WithFormOptions(true)
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.BusinessUser)

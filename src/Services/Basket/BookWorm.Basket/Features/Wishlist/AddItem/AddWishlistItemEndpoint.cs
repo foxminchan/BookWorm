@@ -19,7 +19,7 @@ internal sealed class AddWishlistItemEndpoint : IEndpoint<NoContent, Guid, ISend
             .WithName(nameof(AddWishlistItemEndpoint))
             .WithSummary("Add Wishlist Item")
             .WithDescription(
-                "Save a book to the current user's wishlist. Saving a book that is already in the wishlist has no effect"
+                "Save a book to the current user's wishlist; saving an already saved book has no effect"
             )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Write)

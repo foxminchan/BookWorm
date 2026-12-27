@@ -16,7 +16,7 @@ internal sealed class DeleteAuthorEndpoint : IEndpoint<NoContent, AuthorId, ISen
             .WithTags(AuthorConstants.Tag)
             .WithName(nameof(DeleteAuthorEndpoint))
             .WithSummary("Delete Author")
-            .WithDescription("Delete an author from the catalog system")
+            .WithDescription("Delete an author from the catalog")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.BusinessUser)
             .RequirePerUserRateLimit();

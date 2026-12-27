@@ -13,7 +13,7 @@ internal sealed class DeleteBasketEndpoint : IEndpoint<NoContent, ISender>
             .WithTags(BasketConstants.Tag)
             .WithName(nameof(DeleteBasketEndpoint))
             .WithSummary("Delete Basket")
-            .WithDescription("Delete a basket by its unique identifier")
+            .WithDescription("Delete the current user's basket")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Write)
             .RequirePerUserRateLimit();

@@ -17,7 +17,7 @@ internal sealed class CreateCategoryEndpoint
             .WithTags(CategoryConstants.Tag)
             .WithName(nameof(CreateCategoryEndpoint))
             .WithSummary("Create Category")
-            .WithDescription("Create a new category in the catalog system")
+            .WithDescription("Create a new category in the catalog")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.BusinessUser)
             .RequirePerUserRateLimit();

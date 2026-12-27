@@ -20,7 +20,7 @@ internal sealed class CreateBasketEndpoint
             .WithTags(BasketConstants.Tag)
             .WithName(nameof(CreateBasketEndpoint))
             .WithSummary("Create Basket")
-            .WithDescription("Create a new basket for a user")
+            .WithDescription("Create a new basket for the current user")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Write)
             .RequirePerUserRateLimit();

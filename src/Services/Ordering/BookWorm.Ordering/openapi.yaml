@@ -70,7 +70,7 @@ paths:
       tags:
         - Order
       summary: Create Order
-      description: Create a new order
+      description: "Create a new order from the current user's basket with idempotency support"
       operationId: CreateOrderEndpoint
       parameters:
         - name: Request-Id
@@ -109,7 +109,7 @@ paths:
       tags:
         - Order
       summary: Get Order
-      description: Get an order if it exists
+      description: Get an order by its unique identifier
       operationId: GetOrderEndpoint
       parameters:
         - name: id
@@ -135,7 +135,7 @@ paths:
       tags:
         - Order
       summary: Delete Order
-      description: Delete an order if it exists
+      description: Delete an order by its unique identifier
       operationId: DeleteOrderEndpoint
       parameters:
         - name: id
@@ -158,7 +158,7 @@ paths:
       tags:
         - Order
       summary: Get Order Event-Sourced Summary
-      description: Reconstructs the order summary from its event stream (optionally at a specific version) and returns its stream version as an ETag
+      description: Reconstruct the order summary from its event stream (optionally at a specific version or timestamp) and return its stream version as an ETag
       operationId: GetOrderSummaryEndpoint
       parameters:
         - name: id
@@ -217,7 +217,7 @@ paths:
       tags:
         - Order
       summary: Stream Order Summary View
-      description: Streams the raw JSON of the async-projected OrderSummaryView aggregate directly from PostgreSQL by strong-typed OrderId with ETag and If-None-Match support
+      description: Stream the raw JSON of the async-projected OrderSummaryView aggregate directly from PostgreSQL by OrderId with ETag and If-None-Match support
       operationId: StreamOrderSummaryEndpoint
       parameters:
         - name: id
@@ -271,7 +271,7 @@ paths:
       tags:
         - Order
       summary: Complete Order
-      description: Complete an order
+      description: Complete an order with idempotency support; returns 409 Conflict if the order cannot be completed
       operationId: CompleteOrderEndpoint
       parameters:
         - name: Request-Id
@@ -304,7 +304,7 @@ paths:
       tags:
         - Order
       summary: Cancel Order
-      description: Cancel an order
+      description: Cancel an order with idempotency support; returns 409 Conflict if the order cannot be cancelled
       operationId: CancelOrderEndpoint
       parameters:
         - name: Request-Id
@@ -336,7 +336,7 @@ paths:
     get:
       tags:
         - Dashboard
-      summary: Get backoffice dashboard
+      summary: Get Backoffice Dashboard
       description: "Get store-wide totals, seven UTC daily buckets, categories, and the five newest orders"
       operationId: GetDashboardEndpoint
       responses:
@@ -356,7 +356,7 @@ paths:
     get:
       tags:
         - Dashboard
-      summary: Stream backoffice dashboard
+      summary: Stream Backoffice Dashboard
       description: Send cached dashboard snapshots every 15 seconds; reconnect to resynchronize
       operationId: StreamDashboardEndpoint
       responses:
@@ -412,7 +412,7 @@ paths:
       tags:
         - Buyer
       summary: List Buyers
-      description: List all buyers with pagination options
+      description: List all buyers with pagination
       operationId: ListBuyersEndpoint
       parameters:
         - name: PageIndex
@@ -448,7 +448,7 @@ paths:
       tags:
         - Buyer
       summary: Create Buyer
-      description: Create a new buyer in the system
+      description: Create a new buyer with idempotency support
       operationId: CreateBuyerEndpoint
       parameters:
         - name: Request-Id
@@ -509,7 +509,7 @@ paths:
       tags:
         - Buyer
       summary: Delete Buyer
-      description: Delete a buyer by ID if it exists
+      description: Delete a buyer by its unique identifier
       operationId: DeleteBuyerEndpoint
       parameters:
         - name: id

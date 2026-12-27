@@ -13,7 +13,7 @@ internal sealed class ListCategoriesEndpoint : IEndpoint<Ok<IReadOnlyList<Catego
             .WithTags(CategoryConstants.Tag)
             .WithName(nameof(ListCategoriesEndpoint))
             .WithSummary("List Categories")
-            .WithDescription("List all categories")
+            .WithDescription("List all categories in the catalog")
             .MapToApiVersion(ApiVersions.V1)
             .RequirePerUserRateLimit();
     }

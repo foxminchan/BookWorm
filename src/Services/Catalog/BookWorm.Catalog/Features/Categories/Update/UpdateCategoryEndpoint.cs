@@ -16,7 +16,7 @@ internal sealed class UpdateCategoryEndpoint : IEndpoint<NoContent, UpdateCatego
             .WithTags(CategoryConstants.Tag)
             .WithName(nameof(UpdateCategoryEndpoint))
             .WithSummary("Update Category")
-            .WithDescription("Update a category if it exists")
+            .WithDescription("Update an existing category in the catalog")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.BusinessUser)
             .RequirePerUserRateLimit();

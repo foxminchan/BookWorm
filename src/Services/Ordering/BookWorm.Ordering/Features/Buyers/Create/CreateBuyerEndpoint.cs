@@ -26,7 +26,7 @@ internal sealed class CreateBuyerEndpoint
             .WithTags(BuyerConstants.Tag)
             .WithName(nameof(CreateBuyerEndpoint))
             .WithSummary("Create Buyer")
-            .WithDescription("Create a new buyer in the system")
+            .WithDescription("Create a new buyer with idempotency support")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization()
             .RequireAuthorization(Authorization.Policies.Write)

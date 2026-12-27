@@ -21,7 +21,7 @@ internal sealed class ListBooksEndpoint
             .WithTags(BookConstants.Tag)
             .WithName(nameof(ListBooksEndpoint))
             .WithSummary("List Books")
-            .WithDescription("List all books with advanced filtering and pagination")
+            .WithDescription("List books in the catalog with filtering and pagination")
             .MapToApiVersion(ApiVersions.V1)
             .RequirePerUserRateLimit();
     }

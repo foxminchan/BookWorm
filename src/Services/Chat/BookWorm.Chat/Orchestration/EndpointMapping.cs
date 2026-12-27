@@ -10,6 +10,8 @@ internal static class EndpointMapping
         public void MapAgentsDiscovery()
         {
             app.MapAgentDiscovery("/agents")
+                .WithSummary("Discover AI Agents")
+                .WithDescription("List available AI agents and their discovery metadata")
                 .RequireAuthorization(Authorization.Policies.Read)
                 .RequirePerUserRateLimit();
 
@@ -21,6 +23,9 @@ internal static class EndpointMapping
                     return new AGUIWorkflowAgent(innerAgent);
                 })
                 .WithSummary("Interactive AI Agent")
+                .WithDescription(
+                    "Stream interactive chat responses from the BookWorm AI workflow using AG-UI"
+                )
                 .WithTags(nameof(Chat))
                 .RequireAuthorization(Authorization.Policies.Customer)
                 .RequirePerUserRateLimit();

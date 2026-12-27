@@ -17,7 +17,7 @@ paths:
       tags:
         - Basket
       summary: Update Basket
-      description: Update a basket by its unique identifier
+      description: "Update the current user's basket"
       operationId: UpdateBasketEndpoint
       requestBody:
         content:
@@ -44,7 +44,7 @@ paths:
       tags:
         - Basket
       summary: Get Basket
-      description: Get a basket by user
+      description: "Get the current user's basket"
       operationId: GetBasketEndpoint
       responses:
         "200":
@@ -63,7 +63,7 @@ paths:
       tags:
         - Basket
       summary: Delete Basket
-      description: Delete a basket by its unique identifier
+      description: "Delete the current user's basket"
       operationId: DeleteBasketEndpoint
       responses:
         "204":
@@ -78,7 +78,7 @@ paths:
       tags:
         - Basket
       summary: Create Basket
-      description: Create a new basket for a user
+      description: Create a new basket for the current user
       operationId: CreateBasketEndpoint
       requestBody:
         content:
@@ -118,7 +118,7 @@ paths:
       tags:
         - Wishlist
       summary: Add Wishlist Item
-      description: Save a book to the current user's wishlist. Saving a book that is already in the wishlist has no effect
+      description: Save a book to the current user's wishlist; saving an already saved book has no effect
       operationId: AddWishlistItemEndpoint
       parameters:
         - name: bookId

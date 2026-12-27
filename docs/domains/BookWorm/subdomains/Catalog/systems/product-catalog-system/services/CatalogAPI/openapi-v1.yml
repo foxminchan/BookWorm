@@ -17,7 +17,7 @@ paths:
       tags:
         - Publisher
       summary: Update Publisher
-      description: Updates publisher if it exists
+      description: Update an existing publisher in the catalog
       operationId: UpdatePublisherEndpoint
       requestBody:
         content:
@@ -44,7 +44,7 @@ paths:
       tags:
         - Publisher
       summary: List Publishers
-      description: Lists all publishers
+      description: List all publishers in the catalog
       operationId: ListPublishersEndpoint
       responses:
         "200":
@@ -59,7 +59,7 @@ paths:
       tags:
         - Publisher
       summary: Create Publisher
-      description: Creates a new publisher
+      description: Create a new publisher in the catalog
       operationId: CreatePublisherEndpoint
       requestBody:
         content:
@@ -85,7 +85,7 @@ paths:
       tags:
         - Publisher
       summary: Delete Publisher
-      description: Delete a publisher from the catalog system
+      description: Delete a publisher from the catalog
       operationId: DeletePublisherEndpoint
       parameters:
         - name: id
@@ -107,7 +107,7 @@ paths:
       tags:
         - Category
       summary: Update Category
-      description: Update a category if it exists
+      description: Update an existing category in the catalog
       operationId: UpdateCategoryEndpoint
       requestBody:
         content:
@@ -134,7 +134,7 @@ paths:
       tags:
         - Category
       summary: List Categories
-      description: List all categories
+      description: List all categories in the catalog
       operationId: ListCategoriesEndpoint
       responses:
         "200":
@@ -149,7 +149,7 @@ paths:
       tags:
         - Category
       summary: Create Category
-      description: Create a new category in the catalog system
+      description: Create a new category in the catalog
       operationId: CreateCategoryEndpoint
       requestBody:
         content:
@@ -175,7 +175,7 @@ paths:
       tags:
         - Category
       summary: Delete Category
-      description: Delete a category from the catalog system
+      description: Delete a category from the catalog
       operationId: DeleteCategoryEndpoint
       parameters:
         - name: id
@@ -197,7 +197,7 @@ paths:
       tags:
         - Book
       summary: Update Book
-      description: Update a book if it exists
+      description: Update an existing book in the catalog using multipart form data with ETag concurrency control
       operationId: UpdateBookEndpoint
       parameters:
         - name: If-Match
@@ -236,7 +236,7 @@ paths:
       tags:
         - Book
       summary: List Books
-      description: List all books with advanced filtering and pagination
+      description: List books in the catalog with filtering and pagination
       operationId: ListBooksEndpoint
       requestBody:
         content:
@@ -262,7 +262,7 @@ paths:
       tags:
         - Book
       summary: Create Book
-      description: Create a book
+      description: Create a new book in the catalog using multipart form data
       operationId: CreateBookEndpoint
       requestBody:
         content:
@@ -288,7 +288,7 @@ paths:
       tags:
         - Book
       summary: Get Book
-      description: Get a book by identifier
+      description: Get a book by its unique identifier with ETag support
       operationId: GetBookEndpoint
       parameters:
         - name: id
@@ -330,7 +330,7 @@ paths:
       tags:
         - Book
       summary: Delete Book
-      description: Delete a book if it exists
+      description: Delete a book from the catalog
       operationId: DeleteBookEndpoint
       parameters:
         - name: id
@@ -455,7 +455,7 @@ paths:
       tags:
         - Author
       summary: Update Author
-      description: Update an author if it exists
+      description: Update an existing author in the catalog
       operationId: UpdateAuthorEndpoint
       requestBody:
         content:
@@ -482,7 +482,7 @@ paths:
       tags:
         - Author
       summary: List Authors
-      description: List all authors
+      description: List all authors in the catalog
       operationId: ListAuthorsEndpoint
       responses:
         "200":
@@ -497,7 +497,7 @@ paths:
       tags:
         - Author
       summary: Create Author
-      description: Create a new author in the catalog system
+      description: Create a new author in the catalog
       operationId: CreateAuthorEndpoint
       requestBody:
         content:
@@ -523,7 +523,7 @@ paths:
       tags:
         - Author
       summary: Delete Author
-      description: Delete an author from the catalog system
+      description: Delete an author from the catalog
       operationId: DeleteAuthorEndpoint
       parameters:
         - name: id

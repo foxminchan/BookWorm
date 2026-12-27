@@ -17,7 +17,7 @@ internal sealed class GetBookEndpoint : IEndpoint<Ok<BookDto>, BookId, ISender>
             .WithTags(BookConstants.Tag)
             .WithName(nameof(GetBookEndpoint))
             .WithSummary("Get Book")
-            .WithDescription("Get a book by identifier")
+            .WithDescription("Get a book by its unique identifier with ETag support")
             .MapToApiVersion(ApiVersions.V1)
             .RequirePerUserRateLimit();
     }

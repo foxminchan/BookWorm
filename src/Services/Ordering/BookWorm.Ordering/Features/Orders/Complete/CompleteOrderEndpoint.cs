@@ -24,7 +24,9 @@ internal sealed class CompleteOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, Orde
             .WithTags(OrderConstants.Tag)
             .WithName(nameof(CompleteOrderEndpoint))
             .WithSummary("Complete Order")
-            .WithDescription("Complete an order")
+            .WithDescription(
+                "Complete an order with idempotency support; returns 409 Conflict if the order cannot be completed"
+            )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
             .RequireAuthorization(Authorization.Policies.Write)

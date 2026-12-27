@@ -19,11 +19,7 @@ internal sealed class StreamOrderSummaryEndpoint
             .WithName(nameof(StreamOrderSummaryEndpoint))
             .WithSummary("Stream Order Summary View")
             .WithDescription(
-                """
-                Streams the raw JSON of the async-projected OrderSummaryView 
-                aggregate directly from PostgreSQL by strong-typed OrderId 
-                with ETag and If-None-Match support
-                """
+                "Stream the raw JSON of the async-projected OrderSummaryView aggregate directly from PostgreSQL by OrderId with ETag and If-None-Match support"
             )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)

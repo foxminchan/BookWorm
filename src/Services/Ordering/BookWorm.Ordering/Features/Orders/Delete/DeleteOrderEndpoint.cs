@@ -16,7 +16,7 @@ internal sealed class DeleteOrderEndpoint : IEndpoint<NoContent, OrderId, ISende
             .WithTags(OrderConstants.Tag)
             .WithName(nameof(DeleteOrderEndpoint))
             .WithSummary("Delete Order")
-            .WithDescription("Delete an order if it exists")
+            .WithDescription("Delete an order by its unique identifier")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
             .RequireAuthorization(Authorization.Policies.Write)

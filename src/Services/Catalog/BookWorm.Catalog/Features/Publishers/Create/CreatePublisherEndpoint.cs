@@ -17,7 +17,7 @@ internal sealed class CreatePublisherEndpoint
             .WithTags(PublisherConstants.Tag)
             .WithName(nameof(CreatePublisherEndpoint))
             .WithSummary("Create Publisher")
-            .WithDescription("Creates a new publisher")
+            .WithDescription("Create a new publisher in the catalog")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.BusinessUser)
             .RequirePerUserRateLimit();

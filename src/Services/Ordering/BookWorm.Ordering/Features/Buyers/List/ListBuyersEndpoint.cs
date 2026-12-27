@@ -20,7 +20,7 @@ internal sealed class ListBuyersEndpoint
             .WithTags(BuyerConstants.Tag)
             .WithName(nameof(ListBuyersEndpoint))
             .WithSummary("List Buyers")
-            .WithDescription("List all buyers with pagination options")
+            .WithDescription("List all buyers with pagination")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
             .RequirePerUserRateLimit();

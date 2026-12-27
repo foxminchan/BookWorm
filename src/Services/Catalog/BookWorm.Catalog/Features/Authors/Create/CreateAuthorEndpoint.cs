@@ -16,7 +16,7 @@ internal sealed class CreateAuthorEndpoint : IEndpoint<Ok<AuthorId>, CreateAutho
             .WithTags(AuthorConstants.Tag)
             .WithName(nameof(CreateAuthorEndpoint))
             .WithSummary("Create Author")
-            .WithDescription("Create a new author in the catalog system")
+            .WithDescription("Create a new author in the catalog")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.BusinessUser)
             .RequirePerUserRateLimit();

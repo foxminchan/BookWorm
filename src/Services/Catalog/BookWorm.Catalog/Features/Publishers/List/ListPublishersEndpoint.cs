@@ -13,7 +13,7 @@ internal sealed class ListPublishersEndpoint : IEndpoint<Ok<IReadOnlyList<Publis
             .WithTags(PublisherConstants.Tag)
             .WithName(nameof(ListPublishersEndpoint))
             .WithSummary("List Publishers")
-            .WithDescription("Lists all publishers")
+            .WithDescription("List all publishers in the catalog")
             .MapToApiVersion(ApiVersions.V1)
             .RequirePerUserRateLimit();
     }

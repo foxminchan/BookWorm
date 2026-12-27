@@ -13,7 +13,7 @@ internal sealed class ListAuthorsEndpoint : IEndpoint<Ok<IReadOnlyList<AuthorDto
             .WithTags(AuthorConstants.Tag)
             .WithName(nameof(ListAuthorsEndpoint))
             .WithSummary("List Authors")
-            .WithDescription("List all authors")
+            .WithDescription("List all authors in the catalog")
             .MapToApiVersion(ApiVersions.V1)
             .RequirePerUserRateLimit();
     }

@@ -12,7 +12,7 @@ internal sealed class GetDashboardEndpoint : IEndpoint<Ok<DashboardDto>, ISender
             .ProducesGet<DashboardDto>(true)
             .WithTags(DashboardConstants.Tag)
             .WithName(nameof(GetDashboardEndpoint))
-            .WithSummary("Get backoffice dashboard")
+            .WithSummary("Get Backoffice Dashboard")
             .WithDescription(
                 "Get store-wide totals, seven UTC daily buckets, categories, and the five newest orders"
             )

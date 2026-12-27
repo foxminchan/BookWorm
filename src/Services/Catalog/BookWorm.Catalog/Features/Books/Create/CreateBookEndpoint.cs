@@ -22,7 +22,7 @@ internal sealed class CreateBookEndpoint
             .WithTags(BookConstants.Tag)
             .WithName(nameof(CreateBookEndpoint))
             .WithSummary("Create Book")
-            .WithDescription("Create a book")
+            .WithDescription("Create a new book in the catalog using multipart form data")
             .WithFormOptions(true)
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.BusinessUser)

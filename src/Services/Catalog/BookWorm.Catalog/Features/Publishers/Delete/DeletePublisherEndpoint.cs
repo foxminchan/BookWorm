@@ -17,7 +17,7 @@ internal sealed class DeletePublisherEndpoint : IEndpoint<NoContent, PublisherId
             .WithTags(PublisherConstants.Tag)
             .WithName(nameof(DeletePublisherEndpoint))
             .WithSummary("Delete Publisher")
-            .WithDescription("Delete a publisher from the catalog system")
+            .WithDescription("Delete a publisher from the catalog")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.BusinessUser)
             .RequirePerUserRateLimit();

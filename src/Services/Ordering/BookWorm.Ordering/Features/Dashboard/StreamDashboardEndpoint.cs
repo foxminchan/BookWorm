@@ -17,7 +17,7 @@ internal sealed class StreamDashboardEndpoint
             .Produces<DashboardDto>(contentType: MediaTypeNames.Text.EventStream)
             .WithTags(DashboardConstants.Tag)
             .WithName(nameof(StreamDashboardEndpoint))
-            .WithSummary("Stream backoffice dashboard")
+            .WithSummary("Stream Backoffice Dashboard")
             .WithDescription(
                 "Send cached dashboard snapshots every 15 seconds; reconnect to resynchronize"
             )

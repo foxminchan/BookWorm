@@ -17,7 +17,7 @@ internal sealed class DeleteCategoryEndpoint : IEndpoint<NoContent, CategoryId, 
             .WithTags(CategoryConstants.Tag)
             .WithName(nameof(DeleteCategoryEndpoint))
             .WithSummary("Delete Category")
-            .WithDescription("Delete a category from the catalog system")
+            .WithDescription("Delete a category from the catalog")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.BusinessUser)
             .RequirePerUserRateLimit();

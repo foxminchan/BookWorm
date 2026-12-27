@@ -17,7 +17,7 @@ internal sealed class UpdatePublisherEndpoint
             .WithTags(PublisherConstants.Tag)
             .WithName(nameof(UpdatePublisherEndpoint))
             .WithSummary("Update Publisher")
-            .WithDescription("Updates publisher if it exists")
+            .WithDescription("Update an existing publisher in the catalog")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.BusinessUser)
             .RequirePerUserRateLimit();

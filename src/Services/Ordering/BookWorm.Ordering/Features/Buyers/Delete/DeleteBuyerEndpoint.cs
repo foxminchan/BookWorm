@@ -16,7 +16,7 @@ internal sealed class DeleteBuyerEndpoint : IEndpoint<NoContent, BuyerId, ISende
             .WithTags(BuyerConstants.Tag)
             .WithName(nameof(DeleteBuyerEndpoint))
             .WithSummary("Delete Buyer")
-            .WithDescription("Delete a buyer by ID if it exists")
+            .WithDescription("Delete a buyer by its unique identifier")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
             .RequireAuthorization(Authorization.Policies.Write)

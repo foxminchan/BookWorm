@@ -36,7 +36,9 @@ internal sealed class CreateOrderEndpoint
             .WithTags(OrderConstants.Tag)
             .WithName(nameof(CreateOrderEndpoint))
             .WithSummary("Create Order")
-            .WithDescription("Create a new order")
+            .WithDescription(
+                "Create a new order from the current user's basket with idempotency support"
+            )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization()
             .RequireAuthorization(Authorization.Policies.Write)

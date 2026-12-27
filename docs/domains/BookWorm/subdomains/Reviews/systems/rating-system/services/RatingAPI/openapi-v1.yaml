@@ -17,7 +17,7 @@ paths:
       tags:
         - Feedback
       summary: Summarize Feedback
-      description: Summarize the feedback for a book by its ID
+      description: Summarize feedback for a book by its unique identifier
       operationId: SummarizeFeedbackEndpoint
       parameters:
         - name: id
@@ -105,7 +105,7 @@ paths:
       tags:
         - Feedback
       summary: Create Feedback
-      description: Create a new feedback
+      description: Create a new feedback entry for a book
       operationId: CreateFeedbackEndpoint
       requestBody:
         content:
@@ -131,7 +131,7 @@ paths:
       tags:
         - Feedback
       summary: Delete Feedback
-      description: Delete a feedback if it exists
+      description: Delete a feedback entry by its unique identifier
       operationId: DeleteFeedbackEndpoint
       parameters:
         - name: id

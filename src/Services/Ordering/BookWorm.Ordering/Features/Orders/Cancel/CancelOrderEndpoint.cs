@@ -24,7 +24,9 @@ internal sealed class CancelOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderI
             .WithTags(OrderConstants.Tag)
             .WithName(nameof(CancelOrderEndpoint))
             .WithSummary("Cancel Order")
-            .WithDescription("Cancel an order")
+            .WithDescription(
+                "Cancel an order with idempotency support; returns 409 Conflict if the order cannot be cancelled"
+            )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization()
             .RequireAuthorization(Authorization.Policies.Write)

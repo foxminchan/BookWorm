@@ -19,7 +19,7 @@ internal sealed class DeleteFeedbackEndpoint : IEndpoint<NoContent, FeedbackId, 
             .WithTags(FeedbackConstants.Tag)
             .WithName(nameof(DeleteFeedbackEndpoint))
             .WithSummary("Delete Feedback")
-            .WithDescription("Delete a feedback if it exists")
+            .WithDescription("Delete a feedback entry by its unique identifier")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
             .RequirePerUserRateLimit();

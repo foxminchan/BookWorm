@@ -27,7 +27,7 @@ internal sealed class GetOrderSummaryEndpoint
             .WithName(nameof(GetOrderSummaryEndpoint))
             .WithSummary("Get Order Event-Sourced Summary")
             .WithDescription(
-                "Reconstructs the order summary from its event stream (optionally at a specific version) and returns its stream version as an ETag"
+                "Reconstruct the order summary from its event stream (optionally at a specific version or timestamp) and return its stream version as an ETag"
             )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)

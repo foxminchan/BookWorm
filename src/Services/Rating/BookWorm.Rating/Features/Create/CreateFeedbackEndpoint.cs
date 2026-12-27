@@ -17,7 +17,7 @@ internal sealed class CreateFeedbackEndpoint
             .WithTags(FeedbackConstants.Tag)
             .WithName(nameof(CreateFeedbackEndpoint))
             .WithSummary("Create Feedback")
-            .WithDescription("Create a new feedback")
+            .WithDescription("Create a new feedback entry for a book")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Write)
             .RequirePerUserRateLimit();
