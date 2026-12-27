@@ -110,19 +110,7 @@ internal sealed class UpdateBookHandler(
 
             await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
 
-            if (
-                previousImage is not null
-                && (
-                    request.IsRemoveImage
-                    || (
-                        request.ImageUrn is not null
-                        && !string.Equals(previousImage, request.ImageUrn, StringComparison.Ordinal)
-                    )
-                )
-            )
-            {
-                request.OldImageUrn = previousImage;
-            }
+            SetOldImageUrnIfReplaced(request, previousImage);
 
             return Unit.Value;
         }
@@ -134,6 +122,23 @@ internal sealed class UpdateBookHandler(
             }
 
             throw;
+        }
+    }
+
+    private static void SetOldImageUrnIfReplaced(UpdateBookCommand request, string? previousImage)
+    {
+        if (previousImage is null)
+        {
+            return;
+        }
+
+        var isReplaced =
+            request.ImageUrn is not null
+            && !string.Equals(previousImage, request.ImageUrn, StringComparison.Ordinal);
+
+        if (request.IsRemoveImage || isReplaced)
+        {
+            request.OldImageUrn = previousImage;
         }
     }
 }
