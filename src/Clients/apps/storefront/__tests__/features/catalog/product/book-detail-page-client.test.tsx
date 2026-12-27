@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as nextNavigation from "next/navigation";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "@workspace/ui/components/sonner";
 
@@ -62,23 +64,6 @@ vi.mock("@workspace/storefront-shell/auth-client", () => ({
 vi.mock("@workspace/api-hooks/rating/useCreateFeedback", () => ({
   default: mockUseCreateFeedback,
 }));
-
-vi.mock("next/navigation", async () => {
-  const actual =
-    await vi.importActual<typeof import("next/navigation")>("next/navigation");
-  return {
-    ...actual,
-    notFound: mockNotFound,
-    useRouter: () => ({
-      push: vi.fn(),
-      replace: vi.fn(),
-      prefetch: vi.fn(),
-      back: vi.fn(),
-    }),
-    useSearchParams: () => new URLSearchParams(),
-    usePathname: () => "/shop/test-id",
-  };
-});
 
 vi.mock("@workspace/ui/hooks/useDebounceCallback", () => ({
   useDebounceCallback: mockUseDebounceCallback,
@@ -340,9 +325,23 @@ function setupDefaultMocks() {
 }
 
 describe("BookDetailPageClient", () => {
+  let notFoundSpy: ReturnType<typeof vi.spyOn>;
+  let usePathnameSpy: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    notFoundSpy = vi
+      .spyOn(nextNavigation, "notFound")
+      .mockImplementation(mockNotFound as unknown as () => never);
+    usePathnameSpy = vi
+      .spyOn(nextNavigation, "usePathname")
+      .mockReturnValue("/shop/test-id");
     setupDefaultMocks();
+  });
+
+  afterEach(() => {
+    notFoundSpy.mockRestore();
+    usePathnameSpy.mockRestore();
   });
 
   it("renders loading skeleton when data is loading", () => {

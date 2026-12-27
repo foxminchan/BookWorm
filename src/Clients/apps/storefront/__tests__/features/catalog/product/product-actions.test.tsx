@@ -1,24 +1,19 @@
+import * as nextNavigation from "next/navigation";
+
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ProductActions from "@/features/catalog/product/product-actions";
 
 import { renderWithProviders } from "../../../utils/test-utils";
 
-// Mock next/navigation
 const mockPush = vi.hoisted(() => vi.fn());
 const mockUseSession = vi.hoisted(() =>
   vi.fn<() => { data: { user: { id: string; name: string } } | null }>(() => ({
     data: { user: { id: "1", name: "Test User" } },
   })),
 );
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: mockPush,
-  }),
-}));
 
 // Mock auth-client
 vi.mock("@workspace/storefront-shell/auth-client", () => ({
@@ -41,8 +36,17 @@ describe("ProductActions", () => {
     onIncrease: mockOnIncrease,
   };
 
+  let useRouterSpy: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    useRouterSpy = vi.spyOn(nextNavigation, "useRouter").mockReturnValue({
+      push: mockPush,
+    } as unknown as ReturnType<typeof nextNavigation.useRouter>);
+  });
+
+  afterEach(() => {
+    useRouterSpy.mockRestore();
   });
 
   it("should display add to basket button when quantity is 0", () => {

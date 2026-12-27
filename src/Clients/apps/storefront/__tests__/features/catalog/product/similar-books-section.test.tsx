@@ -1,3 +1,5 @@
+import * as nextNavigation from "next/navigation";
+
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,13 +14,13 @@ import {
 import { SimilarBooksSection } from "@/features/catalog/product/similar-books-section";
 
 const pushMock = vi.fn();
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: pushMock }),
-}));
 
 describe("SimilarBooksSection", () => {
   beforeEach(() => {
     pushMock.mockReset();
+    vi.spyOn(nextNavigation, "useRouter").mockReturnValue({
+      push: pushMock,
+    } as unknown as ReturnType<typeof nextNavigation.useRouter>);
   });
 
   afterEach(() => {
