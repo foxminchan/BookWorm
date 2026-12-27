@@ -1,0 +1,15 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "SubscribeStockAlertRequest",
+	"description": "Path parameter identifying the out-of-stock book to watch.",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["id"],
+	"properties": {
+		"id": {
+			"type": "string",
+			"format": "uuid",
+			"description": "The unique identifier of the out-of-stock book."
+		}
+	}
+}

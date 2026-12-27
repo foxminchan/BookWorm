@@ -29,6 +29,9 @@ type ProductSectionProps = {
   isInWishlist?: boolean;
   isTogglingWishlist?: boolean;
   onToggleWishlist?: () => void;
+  isStockAlertSubscribed?: boolean;
+  isTogglingStockAlert?: boolean;
+  onToggleStockAlert?: () => void;
 };
 
 export default function ProductSection({
@@ -42,6 +45,9 @@ export default function ProductSection({
   isInWishlist,
   isTogglingWishlist,
   onToggleWishlist,
+  isStockAlertSubscribed,
+  isTogglingStockAlert,
+  onToggleStockAlert,
 }: Readonly<ProductSectionProps>) {
   return (
     <article
@@ -80,6 +86,9 @@ export default function ProductSection({
           isInWishlist={isInWishlist}
           isTogglingWishlist={isTogglingWishlist}
           onToggleWishlist={onToggleWishlist}
+          isStockAlertSubscribed={isStockAlertSubscribed}
+          isTogglingStockAlert={isTogglingStockAlert}
+          onToggleStockAlert={onToggleStockAlert}
         />
       </div>
     </article>

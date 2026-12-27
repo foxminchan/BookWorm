@@ -2,6 +2,7 @@ import type {
   Book,
   CreateBookRequest,
   ListBooksQuery,
+  StockAlertStatus,
   UpdateBookRequest,
 } from "@workspace/types/catalog/books";
 import type { PagedResult } from "@workspace/types/shared";
@@ -9,7 +10,12 @@ import type { PagedResult } from "@workspace/types/shared";
 import { apiClient, type ConditionalResponse, HttpHeaders } from "../client";
 import type ApiClient from "../client";
 import { API_ENDPOINTS } from "../endpoints";
-import { deleteBookEndpoint } from "../generated/catalog/sdk.gen";
+import {
+  deleteBookEndpoint,
+  getStockAlertStatusEndpoint,
+  subscribeStockAlertEndpoint,
+  unsubscribeStockAlertEndpoint,
+} from "../generated/catalog/sdk.gen";
 
 class BooksApiClient {
   private readonly client: ApiClient;
@@ -132,6 +138,26 @@ class BooksApiClient {
 
   public async delete(id: string): Promise<void> {
     await deleteBookEndpoint({ path: { id }, throwOnError: true });
+  }
+
+  public async getStockAlertStatus(
+    id: string,
+    signal?: AbortSignal,
+  ): Promise<StockAlertStatus> {
+    const { data } = await getStockAlertStatusEndpoint({
+      path: { id },
+      signal,
+      throwOnError: true,
+    });
+    return data as StockAlertStatus;
+  }
+
+  public async subscribeStockAlert(id: string): Promise<void> {
+    await subscribeStockAlertEndpoint({ path: { id }, throwOnError: true });
+  }
+
+  public async unsubscribeStockAlert(id: string): Promise<void> {
+    await unsubscribeStockAlertEndpoint({ path: { id }, throwOnError: true });
   }
 }
 

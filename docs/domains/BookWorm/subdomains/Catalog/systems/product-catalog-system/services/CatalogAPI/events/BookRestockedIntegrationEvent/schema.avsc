@@ -1,0 +1,46 @@
+{
+	"type": "record",
+	"name": "BookRestockedIntegrationEvent",
+	"namespace": "bookworm.contracts",
+	"fields": [
+		{
+			"name": "id",
+			"type": {
+				"type": "string",
+				"logicalType": "uuid"
+			}
+		},
+		{
+			"name": "creationDate",
+			"type": {
+				"type": "long",
+				"logicalType": "timestamp-micros"
+			}
+		},
+		{
+			"name": "bookId",
+			"type": {
+				"type": "string",
+				"logicalType": "uuid"
+			}
+		},
+		{
+			"name": "bookName",
+			"type": "string"
+		},
+		{
+			"name": "stockQuantity",
+			"type": "int"
+		},
+		{
+			"name": "fullName",
+			"type": ["null", "string"],
+			"default": null
+		},
+		{
+			"name": "email",
+			"type": ["null", "string"],
+			"default": null
+		}
+	]
+}

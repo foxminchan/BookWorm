@@ -112,4 +112,34 @@ public sealed class FeedbackFilterSpecTests
         spec.Take.ShouldBe(pageSize);
         spec.AsNoTracking.ShouldBeTrue();
     }
+
+    [Test]
+    public void GivenFeedbackIdWithDefaultTracking_WhenCreatingFilterSpec_ThenShouldSetAsTrackingAndFilterById()
+    {
+        // Arrange
+        var feedbackId = FeedbackId.From(Guid.CreateVersion7());
+
+        // Act
+        var spec = new FeedbackFilterSpec(feedbackId);
+
+        // Assert
+        spec.AsTracking.ShouldBeTrue();
+        spec.AsNoTracking.ShouldBeFalse();
+        spec.WhereExpressions.ShouldNotBeEmpty();
+    }
+
+    [Test]
+    public void GivenFeedbackIdWithNoTracking_WhenCreatingFilterSpec_ThenShouldSetAsNoTrackingAndFilterById()
+    {
+        // Arrange
+        var feedbackId = FeedbackId.From(Guid.CreateVersion7());
+
+        // Act
+        var spec = new FeedbackFilterSpec(feedbackId, false);
+
+        // Assert
+        spec.AsNoTracking.ShouldBeTrue();
+        spec.AsTracking.ShouldBeFalse();
+        spec.WhereExpressions.ShouldNotBeEmpty();
+    }
 }

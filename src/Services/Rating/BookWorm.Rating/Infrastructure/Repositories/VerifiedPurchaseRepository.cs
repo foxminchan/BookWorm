@@ -1,10 +1,14 @@
 using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.Data.Specification.Evaluators;
+using BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
 
 namespace BookWorm.Rating.Infrastructure.Repositories;
 
 internal sealed class VerifiedPurchaseRepository(RatingDbContext context)
     : IVerifiedPurchaseRepository
 {
+    private static SpecificationEvaluator Specification => SpecificationEvaluator.Instance;
+
     public IUnitOfWork UnitOfWork => context;
 
     public async Task<bool> ExistsAsync(
@@ -13,12 +17,12 @@ internal sealed class VerifiedPurchaseRepository(RatingDbContext context)
         CancellationToken cancellationToken = default
     )
     {
-        var id = VerifiedPurchase.CreateId(userId, bookId);
-
-        return await context
-            .VerifiedPurchases.AsNoTracking()
-            .WithPartitionKey(bookId)
-            .AnyAsync(p => p.Id == id, cancellationToken);
+        return await Specification
+            .GetQuery(
+                context.VerifiedPurchases.WithPartitionKey(bookId),
+                new VerifiedPurchaseFilterSpec(userId, bookId)
+            )
+            .AnyAsync(cancellationToken);
     }
 
     public async Task<VerifiedPurchase> AddAsync(

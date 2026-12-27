@@ -1,3 +1,4 @@
+using BookWorm.Catalog.Features.Books.StockAlerts;
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Utilities.Guards;
 using BookWorm.Contracts;
@@ -35,7 +36,9 @@ internal sealed class UpdateBookCommand : ICommand, IHasExpectedVersion, IBookIn
 internal sealed class UpdateBookHandler(
     IBookRepository repository,
     IBlobService? blobService = null,
-    IMessageBus? messageBus = null
+    IMessageBus? messageBus = null,
+    IStockAlertRepository? stockAlertRepository = null,
+    TimeProvider? timeProvider = null
 ) : ICommandHandler<UpdateBookCommand>
 {
     public async ValueTask<Unit> Handle(
@@ -62,6 +65,7 @@ internal sealed class UpdateBookHandler(
             var previousImage = book.Image;
             var imageName = request.IsRemoveImage ? null : request.ImageUrn ?? previousImage;
             var previousEffectivePrice = book.Price.DiscountPrice ?? book.Price.OriginalPrice;
+            var previousStatus = book.Status;
 
             book.Update(
                 request.Name,
@@ -93,21 +97,20 @@ internal sealed class UpdateBookHandler(
                 );
             }
 
+            if (previousStatus == Status.OutOfStock && book.Status == Status.InStock)
+            {
+                await StockAlertPublisher.PublishRestockedAsync(
+                    book,
+                    stockAlertRepository,
+                    messageBus,
+                    timeProvider,
+                    cancellationToken
+                );
+            }
+
             await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
 
-            if (
-                previousImage is not null
-                && (
-                    request.IsRemoveImage
-                    || (
-                        request.ImageUrn is not null
-                        && !string.Equals(previousImage, request.ImageUrn, StringComparison.Ordinal)
-                    )
-                )
-            )
-            {
-                request.OldImageUrn = previousImage;
-            }
+            SetOldImageUrnIfReplaced(request, previousImage);
 
             return Unit.Value;
         }
@@ -119,6 +122,23 @@ internal sealed class UpdateBookHandler(
             }
 
             throw;
+        }
+    }
+
+    private static void SetOldImageUrnIfReplaced(UpdateBookCommand request, string? previousImage)
+    {
+        if (previousImage is null)
+        {
+            return;
+        }
+
+        var isReplaced =
+            request.ImageUrn is not null
+            && !string.Equals(previousImage, request.ImageUrn, StringComparison.Ordinal);
+
+        if (request.IsRemoveImage || isReplaced)
+        {
+            request.OldImageUrn = previousImage;
         }
     }
 }

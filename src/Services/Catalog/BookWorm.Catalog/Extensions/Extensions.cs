@@ -99,6 +99,9 @@ internal static class Extensions
             // Configure Mapper
             services.AddMapper(typeof(CatalogApiMarker));
 
+            // Configure ClaimsPrincipal
+            services.AddClaimsPrincipal();
+
             // Configure EventBus
             builder.AddEventBus<CatalogApiMarker>(opts =>
             {

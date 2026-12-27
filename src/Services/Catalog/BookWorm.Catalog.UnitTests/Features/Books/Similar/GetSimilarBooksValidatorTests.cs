@@ -6,8 +6,8 @@ namespace BookWorm.Catalog.UnitTests.Features.Books.Similar;
 
 public sealed class GetSimilarBooksValidatorTests
 {
-    private readonly GetSimilarBooksValidator _validator = new();
     private readonly BookId _bookId = BookId.From(Guid.CreateVersion7());
+    private readonly GetSimilarBooksValidator _validator = new();
 
     [Test]
     [Arguments(1)]

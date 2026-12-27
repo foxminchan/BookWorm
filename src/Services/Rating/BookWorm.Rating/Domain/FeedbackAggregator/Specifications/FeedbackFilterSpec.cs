@@ -5,6 +5,18 @@ namespace BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
 
 internal sealed class FeedbackFilterSpec : Specification<Feedback>
 {
+    public FeedbackFilterSpec(FeedbackId id, bool asTracking = true)
+    {
+        if (asTracking)
+        {
+            Query.AsTracking().Where(f => f.Id == id);
+        }
+        else
+        {
+            Query.AsNoTracking().Where(f => f.Id == id);
+        }
+    }
+
     public FeedbackFilterSpec(Guid bookId)
     {
         var typedBookId = BookId.From(bookId);

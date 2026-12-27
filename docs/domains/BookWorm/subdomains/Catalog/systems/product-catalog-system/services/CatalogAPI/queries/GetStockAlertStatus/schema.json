@@ -1,0 +1,14 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "StockAlertStatusDto",
+	"description": "Indicates whether the current user has an active back-in-stock alert for a book.",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["isSubscribed"],
+	"properties": {
+		"isSubscribed": {
+			"type": "boolean",
+			"description": "True when the user has a pending (unnotified) alert for the book."
+		}
+	}
+}

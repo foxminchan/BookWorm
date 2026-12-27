@@ -1,9 +1,16 @@
+using BookWorm.Catalog.Features.Books.StockAlerts;
 using BookWorm.Contracts;
+using Wolverine;
 using Wolverine.Attributes;
 
 namespace BookWorm.Catalog.IntegrationEvents.EventHandlers;
 
-public sealed class ReleaseStockCommandHandler(IBookRepository repository)
+public sealed class ReleaseStockCommandHandler(
+    IBookRepository repository,
+    IStockAlertRepository? stockAlertRepository = null,
+    IMessageBus? messageBus = null,
+    TimeProvider? timeProvider = null
+)
 {
     [WolverineHandler]
     [Deduplicated]
@@ -40,8 +47,20 @@ public sealed class ReleaseStockCommandHandler(IBookRepository repository)
                 continue;
             }
 
+            var previousStatus = book.Status;
             book.ReleaseStock(quantity);
             updated = true;
+
+            if (previousStatus == Status.OutOfStock && book.Status == Status.InStock)
+            {
+                await StockAlertPublisher.PublishRestockedAsync(
+                    book,
+                    stockAlertRepository,
+                    messageBus,
+                    timeProvider,
+                    cancellationToken
+                );
+            }
         }
 
         if (updated)

@@ -1,6 +1,6 @@
 namespace BookWorm.Rating.Domain.FeedbackAggregator;
 
-public sealed class VerifiedPurchase() : IAggregateRoot
+public sealed class VerifiedPurchase() : Entity<VerifiedPurchaseId>, IAggregateRoot
 {
     public VerifiedPurchase(BookId bookId, UserId userId, Guid orderId, DateTime purchasedAt)
         : this()
@@ -12,14 +12,19 @@ public sealed class VerifiedPurchase() : IAggregateRoot
         PurchasedAt = purchasedAt;
     }
 
-    public string Id { get; private set; } = string.Empty;
     public BookId BookId { get; private set; }
     public UserId UserId { get; private set; }
     public Guid OrderId { get; private set; }
     public DateTime PurchasedAt { get; private set; }
 
-    public static string CreateId(UserId userId, BookId bookId)
+    /// <summary>
+    ///     Creates a deterministic identifier for a user's verified purchase of a book.
+    /// </summary>
+    /// <param name="userId">The buyer's user identifier.</param>
+    /// <param name="bookId">The purchased book identifier.</param>
+    /// <returns>A <see cref="VerifiedPurchaseId" /> in the format <c>{userId}:{bookId}</c>.</returns>
+    public static VerifiedPurchaseId CreateId(UserId userId, BookId bookId)
     {
-        return $"{(Guid)userId}:{(Guid)bookId}";
+        return VerifiedPurchaseId.From($"{(Guid)userId}:{(Guid)bookId}");
     }
 }

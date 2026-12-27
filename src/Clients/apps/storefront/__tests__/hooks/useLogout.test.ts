@@ -1,16 +1,12 @@
+import * as nextNavigation from "next/navigation";
+
 import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { authClient } from "@workspace/storefront-shell/auth-client";
 import { useLogout } from "@workspace/storefront-shell/hooks/useLogout";
 
-// Mock next/navigation
 const mockPush = vi.fn();
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({
-    push: mockPush,
-  }),
-}));
 
 // Mock auth-client
 vi.mock("@workspace/storefront-shell/auth-client", () => ({
@@ -23,13 +19,19 @@ const mockSignOut = authClient.signOut as ReturnType<typeof vi.fn>;
 const mockAssign = vi.fn();
 
 describe("useLogout", () => {
+  let useRouterSpy: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    useRouterSpy = vi.spyOn(nextNavigation, "useRouter").mockReturnValue({
+      push: mockPush,
+    } as unknown as ReturnType<typeof nextNavigation.useRouter>);
     mockSignOut.mockResolvedValue({});
     vi.stubGlobal("location", { ...globalThis.location, assign: mockAssign });
   });
 
   afterEach(() => {
+    useRouterSpy.mockRestore();
     vi.unstubAllGlobals();
   });
 

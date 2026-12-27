@@ -3,8 +3,11 @@ using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
 using BookWorm.Catalog.IntegrationEvents.EventHandlers;
+using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.Data.Specification;
 using BookWorm.Contracts;
+using Wolverine;
 
 namespace BookWorm.Catalog.UnitTests.IntegrationEvents;
 
@@ -222,5 +225,64 @@ public sealed class StockCommandHandlersTests
             PublisherId.From(Guid.CreateVersion7()),
             [AuthorId.From(Guid.CreateVersion7())]
         );
+    }
+
+    [Test]
+    public async Task GivenOutOfStockBookWithPendingAlert_WhenReleasingStock_ThenShouldPublishRestockedEvent()
+    {
+        var book = new BookFaker().Generate(1)[0];
+        book.SetStockQuantity(0);
+
+        var alert = new StockAlert(
+            book.Id,
+            "user-1",
+            "Alice Smith",
+            "alice@example.com",
+            DateTime.UtcNow.AddDays(-1)
+        );
+
+        var bookId = (Guid)book.Id;
+        var orderId = Guid.CreateVersion7();
+        var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 4)]);
+
+        _repositoryMock
+            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(book);
+
+        var alertRepository = new Mock<IStockAlertRepository>();
+        alertRepository
+            .Setup(x =>
+                x.ListAsync(It.IsAny<ISpecification<StockAlert>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync([alert]);
+
+        BookRestockedIntegrationEvent? publishedEvent = null;
+        var messageBus = new Mock<IMessageBus>();
+        messageBus
+            .Setup(x =>
+                x.PublishAsync(
+                    It.IsAny<BookRestockedIntegrationEvent>(),
+                    It.IsAny<DeliveryOptions>()
+                )
+            )
+            .Callback<BookRestockedIntegrationEvent, DeliveryOptions?>(
+                (evt, _) => publishedEvent = evt
+            )
+            .Returns(ValueTask.CompletedTask);
+
+        var handler = new ReleaseStockCommandHandler(
+            _repositoryMock.Object,
+            alertRepository.Object,
+            messageBus.Object
+        );
+        await handler.Handle(new(orderId, itemsJson), CancellationToken.None);
+
+        book.StockQuantity.ShouldBe(4);
+        book.Status.ShouldBe(Status.InStock);
+        publishedEvent.ShouldNotBeNull();
+        publishedEvent.BookId.ShouldBe((Guid)book.Id);
+        publishedEvent.StockQuantity.ShouldBe(4);
+        publishedEvent.Email.ShouldBe("alice@example.com");
+        alert.IsPending.ShouldBeFalse();
     }
 }

@@ -13,6 +13,7 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
     public DbSet<Publisher> Publishers => Set<Publisher>();
     public DbSet<Book> Books => Set<Book>();
     public DbSet<BookAuthor> BookAuthors => Set<BookAuthor>();
+    public DbSet<StockAlert> StockAlerts => Set<StockAlert>();
 
     /// <inheritdoc />
     public async Task<bool> SaveEntitiesAsync(CancellationToken cancellationToken = default)

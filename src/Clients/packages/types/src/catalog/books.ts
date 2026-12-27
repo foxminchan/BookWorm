@@ -56,3 +56,7 @@ export type ListBooksQuery = {
   publisherId?: string;
   authorId?: string;
 };
+
+export type StockAlertStatus = {
+  isSubscribed: boolean;
+};

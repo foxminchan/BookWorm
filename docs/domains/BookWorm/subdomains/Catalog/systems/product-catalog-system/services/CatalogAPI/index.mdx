@@ -69,6 +69,15 @@ receives:
   - id: DeleteBook
     version: 1.0.0
     group: Book Management
+  - id: SubscribeStockAlert
+    version: 1.0.0
+    group: Stock Alerts
+  - id: UnsubscribeStockAlert
+    version: 1.0.0
+    group: Stock Alerts
+  - id: GetStockAlertStatus
+    version: 1.0.0
+    group: Stock Alerts
   - id: ListPublishers
     version: 1.0.0
     group: Catalog Queries
@@ -188,6 +197,16 @@ sends:
       - id: "bookworm.{env}.catalog.price-changed"
         parameters:
           env: development
+  - id: BookRestockedIntegrationEvent
+    version: 1.0.0
+    group: Stock Alerts
+    edge:
+      label: reports book restocked
+      description: Notifies Notification API when an out-of-stock book returns to stock for subscribed customers.
+    to:
+      - id: "bookworm.{env}.catalog.book-restocked"
+        parameters:
+          env: development
 styles:
   icon: /icons/languages/dotnet.svg
 specifications:
@@ -237,6 +256,7 @@ When [[service|catalog-api]] consumes [[event|FeedbackCreatedIntegrationEvent]] 
 - **Internal gRPC consumers:** [[service|basket-api]], [[service|order-api]], and [[service|mcp-server]] query book prices, details, categories, authors, and dashboard counts over gRPC.
 - **Kafka feedback projections:** [[service|catalog-api]] consumes [[event|FeedbackCreatedIntegrationEvent]] and [[event|FeedbackDeletedIntegrationEvent]] from [[service|rating-api]] to maintain derived average rating and review count projections.
 - **Kafka stock reservation:** [[service|catalog-api]] consumes [[command|ReserveStockCommand]] and [[command|ReleaseStockCommand]] from [[service|order-orchestration]] with Redis idempotency guards and `OrderId` partitioning. It publishes [[event|StockReservedIntegrationEvent]] on success or [[event|StockReservationFailedIntegrationEvent]] on insufficient stock or missing books.
+- **Kafka price and stock alerts:** [[service|catalog-api]] publishes [[event|BookPriceChangedIntegrationEvent]] when a book's effective price drops for wishlist fan-out in [[service|basket-api]]. It publishes [[event|BookRestockedIntegrationEvent]] when an out-of-stock book returns to stock for email alerts in [[service|notification-api]].
 
 </Accordion>
 

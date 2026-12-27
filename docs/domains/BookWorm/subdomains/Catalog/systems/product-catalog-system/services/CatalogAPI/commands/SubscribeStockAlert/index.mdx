@@ -1,0 +1,76 @@
+---
+id: SubscribeStockAlert
+name: Subscribe to stock alert
+version: 1.0.0
+badges:
+  - content: Stock Alerts
+    backgroundColor: green
+    textColor: green
+summary: Subscribes the current user to receive an email when an out-of-stock book returns to stock.
+owners:
+  - catalog-experience-team
+schemaPath: schema.json
+operation:
+  method: PUT
+  path: /api/v1/books/{id}/stock-alert
+  statusCodes:
+    - "204"
+    - "400"
+    - "404"
+sidebar:
+  badge: "PUT"
+---
+
+`SubscribeStockAlert` registers a back-in-stock alert for the authenticated user on an out-of-stock book in [[service|catalog-api]] (`PUT /catalog/api/v1/books/{id}/stock-alert`) and returns `204 No Content`.
+
+## Overview
+
+| Property                             | Value                                                                                                           |
+| :----------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | Catalog                                                                                                         |
+| **Owner Service**                    | [[service\|catalog-api]]                                                                                        |
+| **Protocol and Format**              | HTTP `PUT`, path parameter only, empty response (`204 No Content`)                                              |
+| **Gateway Endpoint**                 | `PUT /catalog/api/v1/books/{id}/stock-alert` (service path `/api/v1/books/{id}/stock-alert`)                    |
+| **Authentication and Authorization** | Microsoft Entra ID JWT — default Catalog read scope policy (`catalog_read`)                                     |
+| **Idempotency and Concurrency**      | Idempotent per `(book_id, user_id)`. Repeating while pending is a no-op. Previously notified alerts reactivate. |
+| **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket.                 |
+| **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                      |
+
+## Request and Response Contract
+
+### Path Parameters
+
+| Name | Type              | Required | Constraints | Description                                |
+| :--- | :---------------- | :------- | :---------- | :----------------------------------------- |
+| `id` | `string` (`uuid`) | Yes      | Valid UUID  | Unique identifier of the out-of-stock book |
+
+## Behavior and Side Effects
+
+- **Validation:** Requires an email claim on the caller's Entra ID token, verifies the book exists (`404 Not Found`), and rejects books that are already `InStock` (`400 Bad Request`).
+- **Persistence:** Inserts or reactivates a `stock_alerts` record in [[container|catalog-database]] keyed uniquely by `(book_id, user_id)`.
+- **Notification trigger:** When the book later transitions from `OutOfStock` to `InStock`, [[service|catalog-api]] publishes [[event|BookRestockedIntegrationEvent]] and marks the alert notified.
+
+## Error Responses
+
+| Status or Code          | Condition                                                 | Client Recovery Action                               |
+| :---------------------- | :-------------------------------------------------------- | :--------------------------------------------------- |
+| `400 Bad Request`       | Book is already in stock or caller token lacks email      | Only offer alerts on out-of-stock books.             |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID JWT                 | Obtain a valid Entra ID access token and retry.      |
+| `404 Not Found`         | No active book exists for the supplied `{id}`             | Refresh the catalog page or hide the alert control.  |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included) | Wait for the `Retry-After` duration before retrying. |
+
+## Related Documentation
+
+- [[service|catalog-api]] — Service overview, persistence, and endpoints.
+- [[command|UnsubscribeStockAlert]] — Remove the current user's alert.
+- [[query|GetStockAlertStatus]] — Check whether the current user has an active alert.
+- [[event|BookRestockedIntegrationEvent]] — Published when the book returns to stock.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.json"
+	title="Subscribe to stock alert schema"
+	maxHeight="500"
+	search="true"
+/>

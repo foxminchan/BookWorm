@@ -1,5 +1,7 @@
+import * as nextNavigation from "next/navigation";
+
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   HeaderSearch,
@@ -11,35 +13,30 @@ import { renderWithProviders, screen } from "@/__tests__/utils/test-utils";
 const mockPush = vi.hoisted(() => vi.fn());
 const mockUseBooks = vi.hoisted(() => vi.fn());
 
-vi.mock("next/navigation", async () => {
-  const actual =
-    await vi.importActual<typeof import("next/navigation")>("next/navigation");
-  return {
-    ...actual,
-    useRouter: () => ({
-      push: mockPush,
-      replace: vi.fn(),
-      prefetch: vi.fn(),
-      back: vi.fn(),
-    }),
-    useSearchParams: () => new URLSearchParams(),
-    usePathname: () => "/",
-  };
-});
-
 vi.mock("@workspace/api-hooks/catalog/books/useBooks", () => ({
   default: mockUseBooks,
 }));
 
 describe("HeaderSearch", () => {
   const user = userEvent.setup();
+  let useRouterSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    useRouterSpy = vi.spyOn(nextNavigation, "useRouter").mockReturnValue({
+      push: mockPush,
+      replace: vi.fn(),
+      prefetch: vi.fn(),
+      back: vi.fn(),
+    } as unknown as ReturnType<typeof nextNavigation.useRouter>);
     mockUseBooks.mockReturnValue({
       data: { items: [], totalCount: 0 },
       isLoading: false,
     });
+  });
+
+  afterEach(() => {
+    useRouterSpy.mockRestore();
   });
 
   it("renders search trigger button with closed aria state", () => {
@@ -120,9 +117,20 @@ describe("HeaderSearch", () => {
 
 describe("MobileSearch", () => {
   const user = userEvent.setup();
+  let useRouterSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    useRouterSpy = vi.spyOn(nextNavigation, "useRouter").mockReturnValue({
+      push: mockPush,
+      replace: vi.fn(),
+      prefetch: vi.fn(),
+      back: vi.fn(),
+    } as unknown as ReturnType<typeof nextNavigation.useRouter>);
+  });
+
+  afterEach(() => {
+    useRouterSpy.mockRestore();
   });
 
   it("renders mobile search form with search role", () => {

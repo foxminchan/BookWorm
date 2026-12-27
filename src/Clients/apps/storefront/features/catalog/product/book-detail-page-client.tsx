@@ -18,6 +18,7 @@ import { generateBreadcrumbJsonLd, generateProductJsonLd } from "@/lib/seo";
 
 import { useBookBasket } from "./hooks/use-book-basket";
 import { useBookReviews } from "./hooks/use-book-reviews";
+import { useBookStockAlert } from "./hooks/use-book-stock-alert";
 import { useBookWishlist } from "./hooks/use-book-wishlist";
 
 type BookDetailPageClientProps = {
@@ -31,6 +32,7 @@ export default function BookDetailPageClient({
   const { data: book, isLoading: isLoadingBook, isError } = useBook(id);
   const basket = useBookBasket(id);
   const wishlist = useBookWishlist(id);
+  const stockAlert = useBookStockAlert(id, book?.status === "OutOfStock");
   const reviews = useBookReviews(id);
 
   if (isLoadingBook) {
@@ -90,6 +92,9 @@ export default function BookDetailPageClient({
           isInWishlist={wishlist.isInWishlist}
           isTogglingWishlist={wishlist.isTogglingWishlist}
           onToggleWishlist={wishlist.handleToggleWishlist}
+          isStockAlertSubscribed={stockAlert.isStockAlertSubscribed}
+          isTogglingStockAlert={stockAlert.isTogglingStockAlert}
+          onToggleStockAlert={stockAlert.handleToggleStockAlert}
         />
 
         <Separator className="my-16" aria-hidden="true" />
