@@ -28,7 +28,8 @@ internal static class EndpointMapping
                 )
                 .WithTags(nameof(Chat))
                 .RequireAuthorization(Authorization.Policies.Customer)
-                .RequirePerUserRateLimit();
+                .RequirePerUserRateLimit()
+                .DisableRequestTimeout();
         }
     }
 }

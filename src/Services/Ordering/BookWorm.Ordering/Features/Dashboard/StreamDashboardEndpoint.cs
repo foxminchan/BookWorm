@@ -24,7 +24,8 @@ internal sealed class StreamDashboardEndpoint
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
             .RequireAuthorization(AuthorizationExtensions.CatalogReadPolicy)
-            .RequirePerUserRateLimit();
+            .RequirePerUserRateLimit()
+            .DisableRequestTimeout();
     }
 
     public async Task<ServerSentEventsResult<DashboardDto>> HandleAsync(

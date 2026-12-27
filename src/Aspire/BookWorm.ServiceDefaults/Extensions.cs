@@ -1,9 +1,11 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using BookWorm.Chassis.Logging;
 using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Chassis.OpenTelemetry.ActivityScope;
 using BookWorm.ServiceDefaults.Cors;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
@@ -37,7 +39,8 @@ public static class Extensions
             // All health checks must pass for app to be considered ready to accept traffic after starting.
             app.MapHealthChecks(Http.Endpoints.HealthEndpointPath)
                 .ShortCircuit()
-                .DisableRateLimiting();
+                .DisableRateLimiting()
+                .DisableRequestTimeout();
 
             // Only health checks tagged with the "live" tag must pass for app to be considered alive.
             app.MapHealthChecks(
@@ -45,7 +48,8 @@ public static class Extensions
                     new() { Predicate = r => r.Tags.Contains("live") }
                 )
                 .ShortCircuit()
-                .DisableRateLimiting();
+                .DisableRateLimiting()
+                .DisableRequestTimeout();
 
             return app;
         }
@@ -61,7 +65,8 @@ public static class Extensions
 
         /// <summary>
         ///     Configures the default HTTP middleware pipeline (forwarded headers, HSTS in non-development,
-        ///     request diagnostics, exception handling, status code pages, CORS, and rate limiting).
+        ///     request diagnostics, response compression, exception handling, status code pages, CORS,
+        ///     rate limiting, and request timeouts).
         /// </summary>
         /// <param name="configureCors">
         ///     Optional custom CORS middleware registration. When <see langword="null" />,
@@ -81,6 +86,8 @@ public static class Extensions
 
             app.UseDefaultDiagnostics();
 
+            app.UseResponseCompression();
+
             app.UseExceptionHandler();
 
             app.UseStatusCodePages();
@@ -95,6 +102,8 @@ public static class Extensions
             }
 
             app.UseRateLimiter();
+
+            app.UseRequestTimeouts();
 
             return app;
         }
@@ -118,6 +127,10 @@ public static class Extensions
             builder.ConfigureOpenTelemetry();
 
             builder.AddDefaultHealthChecks();
+
+            builder.AddDefaultRequestTimeouts();
+
+            builder.AddDefaultResponseCompression();
 
             builder.Services.AddServiceDiscovery();
 
@@ -149,6 +162,35 @@ public static class Extensions
         private void AddDefaultHealthChecks()
         {
             builder.AddCritterStackHealthChecks();
+        }
+
+        private void AddDefaultRequestTimeouts()
+        {
+            builder.Services.AddRequestTimeouts(options =>
+            {
+                options.DefaultPolicy = new()
+                {
+                    Timeout = TimeSpan.FromSeconds(30),
+                    TimeoutStatusCode = StatusCodes.Status504GatewayTimeout,
+                };
+            });
+        }
+
+        private void AddDefaultResponseCompression()
+        {
+            builder.Services.AddResponseCompression(options =>
+            {
+                options.Providers.Add<BrotliCompressionProvider>();
+                options.Providers.Add<GzipCompressionProvider>();
+            });
+
+            builder.Services.Configure<BrotliCompressionProviderOptions>(options =>
+                options.Level = CompressionLevel.Fastest
+            );
+
+            builder.Services.Configure<GzipCompressionProviderOptions>(options =>
+                options.Level = CompressionLevel.Fastest
+            );
         }
 
         private void AddLogging()

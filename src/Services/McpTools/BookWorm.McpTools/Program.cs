@@ -10,6 +10,6 @@ app.UseDefaultMiddleware(static a => a.UseMcpCors());
 
 app.MapDefaultEndpoints();
 
-app.MapMcp("/mcp").RequireAuthorization().RequirePerUserRateLimit();
+app.MapMcp("/mcp").RequireAuthorization().RequirePerUserRateLimit().DisableRequestTimeout();
 
 await app.RunAsync();
