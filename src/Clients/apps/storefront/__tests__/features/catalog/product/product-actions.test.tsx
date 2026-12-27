@@ -223,4 +223,70 @@ describe("ProductActions", () => {
     expect(screen.getByText("Login Required")).toBeInTheDocument();
     expect(onToggleWishlist).not.toHaveBeenCalled();
   });
+
+  it("should toggle stock alert button when out of stock and authenticated", async () => {
+    mockUseSession.mockReturnValue({
+      data: { user: { id: "1", name: "Test User" } },
+    });
+    const onToggleStockAlert = vi.fn();
+    const user = userEvent.setup();
+
+    renderWithProviders(
+      <ProductActions
+        {...defaultProps}
+        status="OutOfStock"
+        isStockAlertSubscribed={false}
+        onToggleStockAlert={onToggleStockAlert}
+      />,
+    );
+
+    const button = screen.getByRole("button", {
+      name: /notify me when back in stock/i,
+    });
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(button).toHaveTextContent("Notify Me");
+
+    await user.click(button);
+    expect(onToggleStockAlert).toHaveBeenCalledTimes(1);
+  });
+
+  it("should show alert set state and prompt unauthenticated user on stock alert toggle", async () => {
+    const onToggleStockAlert = vi.fn();
+    const user = userEvent.setup();
+
+    mockUseSession.mockReturnValue({
+      data: { user: { id: "1", name: "Test User" } },
+    });
+    const { unmount } = renderWithProviders(
+      <ProductActions
+        {...defaultProps}
+        status="OutOfStock"
+        isStockAlertSubscribed={true}
+        onToggleStockAlert={onToggleStockAlert}
+      />,
+    );
+
+    const alertSetButton = screen.getByRole("button", {
+      name: /remove back-in-stock alert/i,
+    });
+    expect(alertSetButton).toHaveAttribute("aria-pressed", "true");
+    expect(alertSetButton).toHaveTextContent("Alert Set");
+    unmount();
+
+    mockUseSession.mockReturnValue({ data: null });
+    renderWithProviders(
+      <ProductActions
+        {...defaultProps}
+        status="OutOfStock"
+        isStockAlertSubscribed={false}
+        onToggleStockAlert={onToggleStockAlert}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: /notify me when back in stock/i }),
+    );
+    expect(screen.getByText("Login Required")).toBeInTheDocument();
+    expect(onToggleStockAlert).not.toHaveBeenCalled();
+  });
 });

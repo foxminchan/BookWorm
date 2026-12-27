@@ -69,4 +69,17 @@ public sealed class StockAlertTests
         alert.NotifiedAt.ShouldBeNull();
         alert.IsPending.ShouldBeTrue();
     }
+
+    [Test]
+    [Arguments("")]
+    [Arguments("   ")]
+    public void GivenEmptyEmail_WhenReactivating_ThenShouldThrow(string email)
+    {
+        var alert = new StockAlert(_bookId, "user-1", "Alice Smith", "alice@example.com", _now);
+        alert.MarkNotified(_now.AddHours(2));
+
+        Should.Throw<CatalogDomainException>(() =>
+            alert.Reactivate("Alice Jones", email, _now.AddDays(1))
+        );
+    }
 }

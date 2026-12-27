@@ -1,13 +1,16 @@
 using System.Security.Claims;
 using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.Domain.Exceptions;
+using BookWorm.Catalog.Features.Books.StockAlerts;
 using BookWorm.Catalog.Features.Books.StockAlerts.GetStatus;
 using BookWorm.Catalog.Features.Books.StockAlerts.Subscribe;
 using BookWorm.Catalog.Features.Books.StockAlerts.Unsubscribe;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Data.Specification;
 using BookWorm.Chassis.Exceptions;
+using BookWorm.Contracts;
 using Microsoft.Identity.Web;
+using Wolverine;
 
 namespace BookWorm.Catalog.UnitTests.Features.Books.StockAlerts;
 
@@ -318,5 +321,55 @@ public sealed class StockAlertHandlersTests
         );
 
         result.IsSubscribed.ShouldBeFalse();
+    }
+
+    [Test]
+    [Arguments(null)]
+    [Arguments("")]
+    [Arguments("   ")]
+    public async Task GivenMissingEmailClaim_WhenSubscribing_ThenShouldThrowDomainException(
+        string? email
+    )
+    {
+        var handler = new SubscribeStockAlertHandler(
+            _bookRepository.Object,
+            _alertRepository.Object,
+            CreatePrincipal(email: email),
+            _timeProvider
+        );
+
+        await Should.ThrowAsync<CatalogDomainException>(async () =>
+            await handler.Handle(new SubscribeStockAlertCommand(_bookId), CancellationToken.None)
+        );
+    }
+
+    [Test]
+    public async Task GivenNoPendingAlerts_WhenPublishingRestocked_ThenShouldNotPublish()
+    {
+        var book = new Book();
+        var messageBus = new Mock<IMessageBus>();
+
+        _alertRepository
+            .Setup(x =>
+                x.ListAsync(It.IsAny<ISpecification<StockAlert>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync([]);
+
+        await StockAlertPublisher.PublishRestockedAsync(
+            book,
+            _alertRepository.Object,
+            messageBus.Object,
+            _timeProvider,
+            CancellationToken.None
+        );
+
+        messageBus.Verify(
+            x =>
+                x.PublishAsync(
+                    It.IsAny<BookRestockedIntegrationEvent>(),
+                    It.IsAny<DeliveryOptions?>()
+                ),
+            Times.Never
+        );
     }
 }
