@@ -33,7 +33,7 @@ Use this guide to verify BookWorm's AI agents ([[agent|book-agent]], [[agent|qa-
 ## 1. Local Deterministic Verification vs. Microsoft Foundry Evaluations
 
 <Tabs>
-<Tab title="Local (no cloud or Docker)">
+<TabItem title="Local (no cloud or Docker)">
 
 Run the AI, MCP, and architecture test suites locally with `mise` or `dotnet test`:
 
@@ -49,27 +49,22 @@ dotnet test src/Services/Rating/BookWorm.Rating.UnitTests/BookWorm.Rating.UnitTe
 dotnet test src/Services/McpTools/BookWorm.McpTools.UnitTests/BookWorm.McpTools.UnitTests.csproj
 ```
 
-**Expected verification checkpoint:**
+**Expected verification checkpoint:** Zero failed tests and zero unintended skips. Every YAML agent definition (`book-agent`, `qa-agent`, `book-catalog-researcher`, `book-recommendation-researcher`) matches its expected registration key, description, and non-empty instructions. Every permitted tool evaluates to `Allowed = true` and every forbidden action evaluates to `Allowed = false` under `DenyOverrides`.
 
-- Zero failed tests and zero unintended skips.
-- Every YAML agent definition (`book-agent`, `qa-agent`, `book-catalog-researcher`, `book-recommendation-researcher`) matches its expected registration key, description, and non-empty instructions.
-- Every permitted tool evaluates to `Allowed = true` and every forbidden action evaluates to `Allowed = false` under `DenyOverrides`.
+</TabItem>
+<TabItem title="Live / Microsoft Foundry (manual checkpoint)">
 
-</Tab>
-<Tab title="Live / Microsoft Foundry (manual checkpoint)">
+When validating real model behavior against Microsoft Foundry (`Microsoft-Decision-1`, chat completion router, and embedding deployments), start the local stack only when explicitly validating runtime behavior (`mise run run`).
 
-When validating real model behavior against Microsoft Foundry (`Microsoft-Decision-1`, chat completion router, and embedding deployments):
+Verify Presidio analyzer and anonymizer sidecars are healthy in the Aspire Dashboard before sending test prompts. Run your frozen evaluation prompt set in the authenticated Storefront chat UI (or AG-UI endpoint with a customer token). Inspect traces in Aspire Dashboard or Application Insights.
 
-1. Start the local stack only when explicitly validating runtime behavior: `mise run run`.
-2. Verify Presidio analyzer and anonymizer sidecars are healthy in the Aspire Dashboard before sending test prompts.
-3. Run your frozen evaluation prompt set in the authenticated Storefront chat UI (or AG-UI endpoint with a customer token). Inspect traces in Aspire Dashboard or Application Insights.
-4. For automated Foundry evaluators (groundedness, relevance, safety), run your dataset in the **Microsoft Foundry** workspace. Export sanitized pass/fail evidence.
+For automated Foundry evaluators (groundedness, relevance, safety), run your dataset in the **Microsoft Foundry** workspace and export sanitized pass/fail evidence.
 
 :::note
 Keep exported evaluation artifacts free of real customer PII and store only sanitized summaries linked to the reviewed release or pull request (`TD-04`).
 :::
 
-</Tab>
+</TabItem>
 </Tabs>
 
 ## 2. Testing Presidio PII Redaction & Authorization Boundaries
