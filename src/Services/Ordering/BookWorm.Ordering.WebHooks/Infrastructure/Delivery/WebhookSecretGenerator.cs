@@ -1,0 +1,14 @@
+using System.Security.Cryptography;
+
+namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
+
+internal sealed class WebhookSecretGenerator : IWebhookSecretGenerator
+{
+    public const string Prefix = "whsec_";
+
+    public string Generate()
+    {
+        var bytes = RandomNumberGenerator.GetBytes(32);
+        return $"{Prefix}{Convert.ToBase64String(bytes)}";
+    }
+}

@@ -49,6 +49,7 @@ var postgres = builder
 
 var catalogDb = postgres.AddDatabase(Components.Database.Catalog).WithPostgresMcp();
 var orderingDb = postgres.AddDatabase(Components.Database.Ordering).WithPostgresMcp();
+var webhooksDb = postgres.AddDatabase(Components.Database.WebHooks).WithPostgresMcp();
 var schedulerDb = postgres.AddDatabase(Components.Database.Scheduler).WithPostgresMcp();
 
 // Add Azure Cosmos DB
@@ -156,6 +157,23 @@ var orderingApi = builder
     .WithReference(catalogApi)
     .WaitFor(catalogApi)
     .WithReference(basketApi)
+    .WithEnvironment("HMAC__Key", hmacKey)
+    .WithDisplayUrls()
+    .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
+
+var orderingWebHooksApi = builder
+    .AddDotnetProject(
+        Services.OrderingWebHooks,
+        RepositoryPaths.ServiceProjectPath(nameof(Services.Ordering), "BookWorm.Ordering.WebHooks")
+    )
+    .WithReference(webhooksDb)
+    .WaitFor(webhooksDb)
+    .WithReference(broker)
+    .WaitFor(broker)
+    .WithReference(schemaRegistry)
+    .WaitFor(schemaRegistry)
+    .WithEntraId(entraId)
+    .WithApplicationInsights(appInsights)
     .WithEnvironment("HMAC__Key", hmacKey)
     .WithDisplayUrls()
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
@@ -302,6 +320,7 @@ var gatewayBuilder = builder
     .WithService(chatApi)
     .WithService(ratingApi)
     .WithService(orderingApi)
+    .WithService(orderingWebHooksApi)
     .WithService(basketApi)
     .WithService(catalogApi)
     .WithEntraProxy(entraId);
@@ -331,7 +350,7 @@ if (builder.ExecutionContext.IsRunMode)
     builder
         .AddScalar(entraId)
         .InGroup(ResourceGroups.Tooling, ResourceDisplayOrder.Tooling)
-        .WithOpenAPI(chatApi, basketApi, ratingApi, catalogApi, orderingApi);
+        .WithOpenAPI(chatApi, basketApi, ratingApi, catalogApi, orderingApi, orderingWebHooksApi);
 
     builder
         .AddMcpInspector(Components.Inspector)

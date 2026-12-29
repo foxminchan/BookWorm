@@ -46,4 +46,5 @@ This view describes only the interfaces exposed across the BookWorm system bound
 
 ### Other channels
 
-- The current business context defines no file drops, webhooks, hardware interfaces, or external message-broker integrations.
+- **Outbound webhooks:** `BookWorm.Ordering.WebHooks` delivers order lifecycle events (`order.placed`, `order.completed`, `order.cancelled`) signed with Standard Webhooks HMAC-SHA256 to registered partner HTTPS endpoints with SSRF protection, Wolverine backoff retries, and dead-lettering.
+- The current business context defines no file drops, hardware interfaces, or external message-broker integrations.

@@ -19,6 +19,7 @@ public static class Components
         public const string Rating = "ratingdb";
         public const string Catalog = "catalogdb";
         public const string Ordering = "orderingdb";
+        public const string WebHooks = "webhooksdb";
         public const string Scheduler = "schedulerdb";
     }
 
