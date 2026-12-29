@@ -1,5 +1,6 @@
 using BookWorm.Ordering.WebHooks.Domain.AggregatesModel.DeliveryAggregate;
 using BookWorm.Ordering.WebHooks.Domain.AggregatesModel.SubscriptionAggregate;
+using BookWorm.Ordering.WebHooks.Domain.Exceptions;
 
 namespace BookWorm.Ordering.WebHooks.UnitTests.Domain;
 
@@ -49,5 +50,40 @@ public sealed class WebhookDeliveryTests
         delivery.ResetForReplay();
         delivery.Status.ShouldBe(WebhookDeliveryStatus.Pending);
         delivery.LastError.ShouldBeNull();
+    }
+
+    [Test]
+    public void GivenEmptyOrLongErrors_WhenMarkingFailed_ThenShouldNormalizeAndTruncate()
+    {
+        var delivery = new WebhookDelivery(
+            WebhookSubscriptionId.From(Guid.CreateVersion7()),
+            "evt-123",
+            WebhookEventTypes.OrderPlaced,
+            "{}"
+        );
+
+        delivery.MarkAttemptFailed(500, "   ");
+        delivery.LastError.ShouldBeNull();
+
+        var longError = new string('x', 1200);
+        delivery.MarkAttemptFailed(500, longError);
+        delivery.LastError.ShouldNotBeNull();
+        delivery.LastError.Length.ShouldBe(1000);
+    }
+
+    [Test]
+    public void GivenInvalidRequiredArguments_WhenCreatingDelivery_ThenShouldThrowDomainException()
+    {
+        var subscriptionId = WebhookSubscriptionId.From(Guid.CreateVersion7());
+
+        Should.Throw<WebHooksDomainException>(() =>
+            new WebhookDelivery(subscriptionId, " ", WebhookEventTypes.OrderPlaced, "{}")
+        );
+        Should.Throw<WebHooksDomainException>(() =>
+            new WebhookDelivery(subscriptionId, "evt-1", " ", "{}")
+        );
+        Should.Throw<WebHooksDomainException>(() =>
+            new WebhookDelivery(subscriptionId, "evt-1", WebhookEventTypes.OrderPlaced, " ")
+        );
     }
 }

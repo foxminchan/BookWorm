@@ -94,4 +94,31 @@ public sealed class WebhookSubscriptionTests
         subscription.PreviousSecretExpiresAt.ShouldBeNull();
         subscription.GetActiveSigningSecrets(utcNow).ShouldBe(["whsec_new"]);
     }
+
+    [Test]
+    public void GivenBlankEventType_WhenCheckingSubscribesTo_ThenShouldReturnFalse()
+    {
+        var subscription = new WebhookSubscription(
+            "Partner ERP",
+            "https://partner.example.com/webhooks",
+            "whsec_abc123",
+            [WebhookEventTypes.OrderPlaced]
+        );
+
+        subscription.SubscribesTo("").ShouldBeFalse();
+        subscription.SubscribesTo("   ").ShouldBeFalse();
+    }
+
+    [Test]
+    public void GivenBlankRequiredField_WhenCreatingSubscription_ThenShouldThrowDomainException()
+    {
+        Should.Throw<WebHooksDomainException>(() =>
+            new WebhookSubscription(
+                " ",
+                "https://partner.example.com/webhooks",
+                "whsec_abc123",
+                [WebhookEventTypes.OrderPlaced]
+            )
+        );
+    }
 }
