@@ -17,6 +17,8 @@ flows:
     version: 1.0.0
   - id: user-checkout
     version: 1.0.0
+  - id: outbound-webhook-delivery
+    version: 1.0.0
 diagrams:
   - id: order-lifecycle
     version: 1.0.0
@@ -28,6 +30,10 @@ entities:
   - id: buyer
     version: 1.0.0
   - id: order-item
+    version: 1.0.0
+  - id: webhook-subscription
+    version: 1.0.0
+  - id: webhook-delivery
     version: 1.0.0
 proposals:
   - id: atomic-checkout-idempotency-and-command-isolation
@@ -55,12 +61,13 @@ Only explicit Ordering commands transition the business status of an [[entity|or
 
 ## Core Responsibilities & Capabilities
 
-| Capability                                   | Owning Service or Agent          | Primary Entities                          |
-| :------------------------------------------- | :------------------------------- | :---------------------------------------- |
-| **Order Creation and Lifecycle Transitions** | [[service\|order-api]]           | [[entity\|order]], [[entity\|order-item]] |
-| **Buyer and Delivery Address Management**    | [[service\|order-api]]           | [[entity\|buyer]]                         |
-| **Order Summary Projections**                | [[service\|order-api]]           | [[entity\|order]]                         |
-| **Post-Checkout Saga Orchestration**         | [[service\|order-orchestration]] | [[entity\|order]]                         |
+| Capability                                   | Owning Service or Agent          | Primary Entities                                               |
+| :------------------------------------------- | :------------------------------- | :------------------------------------------------------------- |
+| **Order Creation and Lifecycle Transitions** | [[service\|order-api]]           | [[entity\|order]], [[entity\|order-item]]                      |
+| **Buyer and Delivery Address Management**    | [[service\|order-api]]           | [[entity\|buyer]]                                              |
+| **Order Summary Projections**                | [[service\|order-api]]           | [[entity\|order]]                                              |
+| **Post-Checkout Saga Orchestration**         | [[service\|order-orchestration]] | [[entity\|order]]                                              |
+| **Outbound Order Webhooks**                  | [[service\|order-webhooks]]      | [[entity\|webhook-subscription]], [[entity\|webhook-delivery]] |
 
 ## Cross-Domain Interactions (Context Map)
 
@@ -98,10 +105,11 @@ Only explicit Ordering commands transition the business status of an [[entity|or
 
 ## Related Governance & Documentation
 
-- [[system|order-system]] — Authoritative order persistence and [[service|order-api]].
+- [[system|order-system]] — Authoritative order persistence, [[service|order-api]], and [[service|order-webhooks]].
 - [[system|finance-system]] — Durable post-checkout workflow and [[service|order-orchestration]].
 - [[flow|order-lifecycle]] — Order state transitions and downstream triggers.
 - [[flow|user-checkout]] — End-to-end checkout, cleanup, and notification workflow.
+- [[flow|outbound-webhook-delivery]] — Signed outbound delivery of order lifecycle events to partner endpoints.
 - [[diagram|order-lifecycle]] — Order status transition model.
 - [[adr|adr-bw-006-service-owned-business-state]] — Service-owned persistence isolation.
 - [[adr|adr-bw-008-durable-message-handoffs]] — Durable inbox/outbox message handoffs.

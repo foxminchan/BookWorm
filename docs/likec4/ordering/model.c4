@@ -21,6 +21,10 @@ model {
     description 'Authenticates customers and administrators for protected Ordering APIs.'
   }
 
+  partnerWebhook = system 'Partner Webhook Endpoints' {
+    description 'External HTTPS endpoints registered to receive signed order lifecycle events.'
+  }
+
   shopping = system 'Shopping context' {
     description 'Owns customer baskets before checkout.'
   }
@@ -71,5 +75,9 @@ model {
   ordering.financeSystem -> platform.notification 'publishes order email commands' {
     technology 'Kafka'
     description 'Requests placement, completion, or cancellation emails; does not confirm delivery.'
+  }
+  ordering.orderSystem -> partnerWebhook 'delivers signed order lifecycle webhooks' {
+    technology 'HTTPS (Standard Webhooks HMAC-SHA256)'
+    description 'Order WebHooks API fans out order.placed, order.completed, and order.cancelled events with bounded retries and replay.'
   }
 }

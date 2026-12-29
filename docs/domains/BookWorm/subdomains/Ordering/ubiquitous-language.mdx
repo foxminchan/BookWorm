@@ -44,6 +44,21 @@ dictionary:
     summary: A terminal status for an Order that will not complete.
     description: Cancelled is reached from New when the Order is cancelled.
     icon: CircleX
+  - id: Webhook Subscription
+    name: Webhook Subscription
+    summary: A partner HTTPS endpoint registered to receive order lifecycle events.
+    description: Stores the target URL, subscribed event types, active state, and HMAC-SHA256 signing secrets.
+    icon: Webhook
+  - id: Webhook Delivery
+    name: Webhook Delivery
+    summary: A persistent record of one outbound webhook event sent to a subscription.
+    description: Tracks the JSON payload, delivery status, attempt count, HTTP status code, and error details.
+    icon: Send
+  - id: Signing Secret Rotation
+    name: Signing Secret Rotation
+    summary: Replacing a webhook signing secret with an optional overlap grace period.
+    description: Signs deliveries with both the new and previous secrets until the grace period expires.
+    icon: KeyRound
 ---
 
 ## 1. Context & Problem
@@ -65,6 +80,7 @@ This document organizes the Ordering vocabulary around customer identity, purcha
 - **Buyer & Address**: A **Buyer** is the named person linked to one or more orders. A **Buyer** holds a delivery **Address** that contains street, city, and province details.
 - **Order, Order Item & Order Total**: An **Order** is a purchase record that belongs to a buyer and contains one or more **Order Items**. Each **Order Item** records a book reference, a positive quantity, and a non-negative price. Its line total equals price multiplied by quantity. The **Order Total** is the sum of all order item line totals on that order.
 - **Lifecycle States (New, Completed, Cancelled)**: Every order starts in **New** and moves from **New** to either **Completed** or **Cancelled**. Both **Completed** and **Cancelled** are terminal states.
+- **Webhooks (Webhook Subscription, Webhook Delivery, Signing Secret Rotation)**: A **Webhook Subscription** registers a partner HTTPS endpoint for order lifecycle events. Each **Webhook Delivery** tracks one idempotent outbound dispatch and its retries. **Signing Secret Rotation** replaces a subscription's HMAC-SHA256 secret while keeping the previous secret valid during an optional grace period.
 
 ## 4. Trade-offs & Lessons Learned
 
@@ -73,13 +89,16 @@ This document organizes the Ordering vocabulary around customer identity, purcha
 
 ## 5. Technical Reference
 
-| Dictionary ID | Summary                                                | Domain & Invariant Notes                                                        |
-| ------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `Buyer`       | The named person associated with Orders.               | Has a name, an `Address`, and a collection of `Order` records.                  |
-| `Address`     | A Buyer's street, city, and province information.      | Delivery location held by a `Buyer`.                                            |
-| `Order`       | A purchase record containing one or more Order items.  | Belongs to a `Buyer`. Transitions from `New` to `Completed` or `Cancelled`.     |
-| `Order Item`  | A book identifier, quantity, and price on an Order.    | Positive quantity and non-negative price. Line total equals `price * quantity`. |
-| `Order Total` | The sum of all Order item line totals.                 | Derived from the `Order Item` records on the `Order`.                           |
-| `New`         | The initial status of an Order.                        | Starting state. Can transition to `Completed` or `Cancelled`.                   |
-| `Completed`   | A terminal status for a successfully completed Order.  | Terminal state reached from `New` upon order completion.                        |
-| `Cancelled`   | A terminal status for an Order that will not complete. | Terminal state reached from `New` upon order cancellation.                      |
+| Dictionary ID             | Summary                                                                   | Domain & Invariant Notes                                                                              |
+| ------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `Buyer`                   | The named person associated with Orders.                                  | Has a name, an `Address`, and a collection of `Order` records.                                        |
+| `Address`                 | A Buyer's street, city, and province information.                         | Delivery location held by a `Buyer`.                                                                  |
+| `Order`                   | A purchase record containing one or more Order items.                     | Belongs to a `Buyer`. Transitions from `New` to `Completed` or `Cancelled`.                           |
+| `Order Item`              | A book identifier, quantity, and price on an Order.                       | Positive quantity and non-negative price. Line total equals `price * quantity`.                       |
+| `Order Total`             | The sum of all Order item line totals.                                    | Derived from the `Order Item` records on the `Order`.                                                 |
+| `New`                     | The initial status of an Order.                                           | Starting state. Can transition to `Completed` or `Cancelled`.                                         |
+| `Completed`               | A terminal status for a successfully completed Order.                     | Terminal state reached from `New` upon order completion.                                              |
+| `Cancelled`               | A terminal status for an Order that will not complete.                    | Terminal state reached from `New` upon order cancellation.                                            |
+| `Webhook Subscription`    | A partner HTTPS endpoint registered to receive order lifecycle events.    | Stores target URL, subscribed event types, active flag, and HMAC-SHA256 signing secrets.              |
+| `Webhook Delivery`        | A persistent record of one outbound webhook event sent to a subscription. | Unique per (`subscription_id`, `event_id`). Status: `Pending`, `Succeeded`, `Failed`, `DeadLettered`. |
+| `Signing Secret Rotation` | Replacing a webhook signing secret with an optional overlap grace period. | Signs outbound payloads with both secrets until `previousSecretExpiresAt`.                            |

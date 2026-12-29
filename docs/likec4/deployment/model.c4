@@ -99,6 +99,13 @@ model {
         icon tech:dotnet
       }
     }
+    orderingWebhooks = container 'Order WebHooks' {
+      technology '.NET'
+      description 'Manages partner webhook subscriptions and delivers signed order lifecycle events over HTTPS.'
+      style {
+        icon tech:dotnet
+      }
+    }
     finance = container 'Finance' {
       technology 'Azure Functions, Durable Task Scheduler'
       description 'Coordinates checkout outcomes through Durable Task Scheduler orchestrations.'
@@ -200,6 +207,13 @@ model {
         icon tech:postgresql
       }
     }
+    webhooksDb = database 'webhooksdb' {
+      technology 'PostgreSQL 16'
+      description 'Stores webhook subscriptions, delivery logs, and Wolverine durable outbox/inbox tables.'
+      style {
+        icon tech:postgresql
+      }
+    }
     ratingDb = database 'ratingdb' {
       technology 'Azure Cosmos DB'
       description 'Serverless in Development/Staging, provisioned throughput in Production (local auth disabled); feedbacks container partitioned by /bookId.'
@@ -254,6 +268,12 @@ model {
     description 'Configured through AppHost parameters; the endpoint defaults to SendGrid.'
     style {
       icon tech:sendgrid-icon
+    }
+  }
+  partnerWebhooks = system 'Partner webhook endpoints' {
+    description 'External HTTPS endpoints receiving Standard Webhooks HMAC-SHA256 signed order lifecycle events.'
+    style {
+      icon bootstrap:globe
     }
   }
   qdrant = database 'Vector search index' {
@@ -329,6 +349,7 @@ model {
   bookworm.gateway -> bookworm.chat 'routes /chatting'
   bookworm.gateway -> bookworm.rating 'routes /rating'
   bookworm.gateway -> bookworm.ordering 'routes /ordering'
+  bookworm.gateway -> bookworm.orderingWebhooks 'routes /ordering-webhooks'
   bookworm.gateway -> bookworm.shopping 'routes /basket'
   bookworm.gateway -> bookworm.catalog 'routes /catalog'
 
@@ -340,6 +361,10 @@ model {
   bookworm.shopping -> bookworm.redis 'reads and writes'
   bookworm.shopping -> bookworm.catalog 'looks up books'
   bookworm.ordering -> bookworm.orderingDb 'reads and writes'
+  bookworm.orderingWebhooks -> bookworm.webhooksDb 'reads and writes'
+  bookworm.orderingWebhooks -> partnerWebhooks 'delivers signed order webhooks' {
+    technology 'HTTPS'
+  }
   bookworm.ordering -> bookworm.redis 'caches'
   bookworm.ordering -> bookworm.catalog 'looks up books'
   bookworm.ordering -> bookworm.shopping 'reads basket'
@@ -367,6 +392,7 @@ model {
   bookworm.catalog -> kafka 'publishes and consumes integration events'
   bookworm.shopping -> kafka 'consumes commands and publishes outcomes'
   bookworm.ordering -> kafka 'publishes Order events and consumes outcomes'
+  bookworm.orderingWebhooks -> kafka 'consumes order lifecycle events'
   bookworm.finance -> kafka 'consumes triggers and publishes commands'
   bookworm.rating -> kafka 'publishes feedback events'
   bookworm.scheduler -> kafka 'publishes vector batch events'
@@ -376,6 +402,7 @@ model {
   bookworm.catalog -> schemaRegistry 'resolves Avro schemas'
   bookworm.shopping -> schemaRegistry 'resolves Avro schemas'
   bookworm.ordering -> schemaRegistry 'resolves Avro schemas'
+  bookworm.orderingWebhooks -> schemaRegistry 'resolves Avro schemas'
   bookworm.finance -> schemaRegistry 'resolves Avro schemas'
   bookworm.rating -> schemaRegistry 'resolves Avro schemas'
   bookworm.scheduler -> schemaRegistry 'registers Avro schemas'
@@ -385,6 +412,7 @@ model {
   bookworm.catalog -> identity 'verifies caller identity'
   bookworm.shopping -> identity 'verifies caller identity'
   bookworm.ordering -> identity 'verifies caller identity'
+  bookworm.orderingWebhooks -> identity 'verifies admin identity'
   bookworm.rating -> identity 'verifies caller identity'
   bookworm.chat -> identity 'verifies caller identity'
   bookworm.mcp -> identity 'verifies caller identity'
@@ -415,6 +443,7 @@ deployment {
         instanceOf bookworm.catalog
         instanceOf bookworm.shopping
         instanceOf bookworm.ordering
+        instanceOf bookworm.orderingWebhooks
         instanceOf bookworm.rating
         instanceOf bookworm.chat
         instanceOf bookworm.mcp
@@ -442,6 +471,7 @@ deployment {
 
         instanceOf bookworm.catalogDb
         instanceOf bookworm.orderingDb
+        instanceOf bookworm.webhooksDb
         instanceOf bookworm.schedulerDb
       }
 
@@ -506,6 +536,7 @@ deployment {
     instanceOf qdrant
     instanceOf identity
     instanceOf smtp
+    instanceOf partnerWebhooks
   }
 
 }
