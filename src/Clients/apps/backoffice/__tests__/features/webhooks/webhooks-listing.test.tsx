@@ -11,6 +11,7 @@ const {
   mockCreateMutateAsync,
   mockUpdateMutateAsync,
   mockDeleteMutateAsync,
+  mockDeletePending,
   mockRotateMutateAsync,
   mockRefetch,
   mockToastSuccess,
@@ -20,6 +21,7 @@ const {
   mockCreateMutateAsync: vi.fn(),
   mockUpdateMutateAsync: vi.fn(),
   mockDeleteMutateAsync: vi.fn(),
+  mockDeletePending: { value: false },
   mockRotateMutateAsync: vi.fn(),
   mockRefetch: vi.fn(),
   mockToastSuccess: vi.fn(),
@@ -50,7 +52,10 @@ vi.mock(
 vi.mock(
   "@workspace/api-hooks/ordering/webhooks/useDeleteWebhookSubscription",
   () => ({
-    default: () => ({ mutateAsync: mockDeleteMutateAsync, isPending: false }),
+    default: () => ({
+      mutateAsync: mockDeleteMutateAsync,
+      isPending: mockDeletePending.value,
+    }),
   }),
 );
 
@@ -94,6 +99,7 @@ const sampleSubscriptions: WebhookSubscription[] = [
 describe("WebhooksListing", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockDeletePending.value = false;
   });
 
   it("renders loading skeletons when loading", () => {
@@ -358,5 +364,20 @@ describe("WebhooksListing", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
     expect(screen.getByText("Page 1 of 3 (45 total)")).toBeInTheDocument();
+  });
+
+  it("shows pending state while deleting a subscription", () => {
+    mockDeletePending.value = true;
+    mockUseWebhookSubscriptions.mockReturnValue({
+      data: { items: sampleSubscriptions, totalCount: 2 },
+      isLoading: false,
+      isError: false,
+      refetch: mockRefetch,
+    });
+
+    renderWithProviders(<WebhooksListing />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete Partner ERP" }));
+    expect(screen.getByRole("button", { name: "Deleting..." })).toBeDisabled();
   });
 });

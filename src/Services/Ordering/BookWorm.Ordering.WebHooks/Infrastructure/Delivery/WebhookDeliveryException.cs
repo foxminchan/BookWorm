@@ -1,6 +1,6 @@
 namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
 
-internal sealed class WebhookDeliveryException : Exception
+public sealed class WebhookDeliveryException : Exception
 {
     public WebhookDeliveryException(string message, int? statusCode = null)
         : base(message)
