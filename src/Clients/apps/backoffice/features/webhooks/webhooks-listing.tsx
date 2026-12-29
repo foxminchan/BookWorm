@@ -311,11 +311,7 @@ export function WebhooksListing() {
 
       <SecretRevealDialog
         open={Boolean(revealedSecret)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setRevealedSecret(null);
-          }
-        }}
+        onOpenChange={() => setRevealedSecret(null)}
         title={revealedSecret?.title ?? ""}
         signingSecret={revealedSecret?.signingSecret ?? ""}
         previousSecretExpiresAt={revealedSecret?.previousSecretExpiresAt}
@@ -323,33 +319,29 @@ export function WebhooksListing() {
 
       <AlertDialog
         open={Boolean(deleteTarget)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDeleteTarget(null);
-          }
-        }}
+        onOpenChange={() => setDeleteTarget(null)}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete webhook subscription?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This permanently removes{" "}
-              <span className="font-medium">{deleteTarget?.name}</span> and all
-              of its delivery logs.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() =>
-                deleteTarget ? handleConfirmDelete(deleteTarget) : undefined
-              }
-              disabled={deleteMutation.isPending}
-            >
-              {deleteMutation.isPending ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        {deleteTarget ? (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete webhook subscription?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This permanently removes{" "}
+                <span className="font-medium">{deleteTarget.name}</span> and all
+                of its delivery logs.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => handleConfirmDelete(deleteTarget)}
+                disabled={deleteMutation.isPending}
+              >
+                {deleteMutation.isPending ? "Deleting..." : "Delete"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        ) : null}
       </AlertDialog>
     </PageContainer>
   );
