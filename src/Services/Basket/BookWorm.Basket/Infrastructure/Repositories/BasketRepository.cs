@@ -83,16 +83,6 @@ internal sealed partial class BasketRepository(
         return null;
     }
 
-    [LoggerMessage(
-        Level = LogLevel.Error,
-        Message = "Failed to update basket for user {UserId} with {ItemCount} item(s)"
-    )]
-    private static partial void LogUpdateBasketFailed(
-        ILogger logger,
-        [PIIData] string userId,
-        int itemCount
-    );
-
     public async Task<bool> DeleteBasketAsync(
         [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id
     )
@@ -167,6 +157,16 @@ internal sealed partial class BasketRepository(
         basket.MarkReminderSent(remindedAtUtc);
         await CreateOrUpdateBasketAsync(basket);
     }
+
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "Failed to update basket for user {UserId} with {ItemCount} item(s)"
+    )]
+    private static partial void LogUpdateBasketFailed(
+        ILogger logger,
+        [PIIData] string userId,
+        int itemCount
+    );
 
     private static RedisKey GetBasketKey(string userId)
     {

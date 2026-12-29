@@ -1,0 +1,89 @@
+---
+id: UpdateSubscription
+name: Update webhook subscription
+version: 1.0.0
+badges:
+  - content: Webhooks
+    backgroundColor: blue
+    textColor: blue
+summary: Updates a partner webhook subscription's name, target URL, subscribed event types, or active state.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.json
+operation:
+  method: PUT
+  path: /api/v1/webhooks/subscriptions/{id}
+  statusCodes:
+    - "200"
+    - "400"
+    - "404"
+sidebar:
+  badge: "PUT"
+---
+
+`UpdateSubscription` replaces the mutable settings of an existing webhook subscription in [[service|order-webhooks]] (`PUT /ordering-webhooks/api/v1/webhooks/subscriptions/{id}`), including its display name, destination URL, subscribed event types, and active flag. This operation does not change signing secrets. Use [[command|RotateSecret]] to rotate credentials.
+
+## Overview
+
+| Property                           | Value                                                                                                                             |
+| :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Ordering                                                                                                                          |
+| **Owner Service**                  | [[service\|order-webhooks]]                                                                                                       |
+| **Protocol or Format**             | HTTP `PUT`, `application/json` request and response                                                                               |
+| **Gateway Endpoint**               | `PUT /ordering-webhooks/api/v1/webhooks/subscriptions/{id}` (service path `/api/v1/webhooks/subscriptions/{id}`)                  |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role with `ordering-webhooks_read` and `ordering-webhooks_write` scopes                          |
+| **Idempotency and Concurrency**    | Idempotent full replacement of mutable fields.                                                                                    |
+| **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
+
+## Request & Response Contract
+
+### Path Parameters
+
+| Name | Type              | Required | Constraints | Description                                     |
+| :--- | :---------------- | :------- | :---------- | :---------------------------------------------- |
+| `id` | `string` (`uuid`) | Yes      | Valid UUID  | Unique identifier of the subscription to update |
+
+### Request Body
+
+| Name         | Type       | Required | Constraints                                                  | Description                                                    |
+| :----------- | :--------- | :------- | :----------------------------------------------------------- | :------------------------------------------------------------- |
+| `name`       | `string`   | Yes      | Max length `100`                                             | Updated human-readable partner or integration name             |
+| `targetUrl`  | `string`   | Yes      | Valid URI, max length `500`, passes SSRF URL validation      | Updated destination HTTPS URL                                  |
+| `eventTypes` | `string[]` | Yes      | Values: `order.placed`, `order.completed`, `order.cancelled` | Complete replacement set of subscribed order lifecycle events  |
+| `isActive`   | `boolean`  | Yes      | Boolean                                                      | Set `false` to pause outbound fan-out without deleting history |
+
+### Success Response (`200 OK`)
+
+Returns `WebhookSubscriptionDto` with `maskedSigningSecret`, rotation metadata, and updated `lastModifiedAt` timestamp.
+
+## Behavior & Side Effects
+
+- **SSRF re-validation:** Re-validates `targetUrl` on every update.
+- **Pausing deliveries:** When you set `isActive` to `false`, new events no longer fan out to this subscription, and any in-flight [[command|DeliverWebhookCommand]] marks the delivery `DeadLettered`.
+
+## Error Responses
+
+| Status or Code          | Condition                                                                         | Client Recovery Action                                          |
+| :---------------------- | :-------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| `400 Bad Request`       | Invalid UUID, invalid body, unsupported event type, or failed URL validation      | Fix the request (`HttpValidationProblemDetails`) and retry      |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token                                | Get a fresh Entra ID access token and retry                     |
+| `403 Forbidden`         | Caller lacks `admin` role or `ordering-webhooks_read` / `ordering-webhooks_write` | Authenticate with an `admin` token carrying the required scopes |
+| `404 Not Found`         | Subscription does not exist                                                       | Look up the subscription ID with [[query\|ListSubscriptions]]   |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)                         | Wait for the `Retry-After` interval before retrying             |
+
+## Related Documentation
+
+- [[service|order-webhooks]] — Owning service and delivery lifecycle.
+- [[query|GetSubscription]] — Inspect current subscription configuration.
+- [[command|RotateSecret]] — Rotate the signing secret without changing URL or events.
+- [[command|DeleteSubscription]] — Permanently remove a subscription and its deliveries.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.json"
+	title="Update webhook subscription schema"
+	maxHeight="500"
+	search="true"
+/>

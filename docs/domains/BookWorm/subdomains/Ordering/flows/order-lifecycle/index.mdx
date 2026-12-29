@@ -217,4 +217,4 @@ Neither [[service|order-orchestration]] nor [[service|notification-api]] can tra
 - **Services:** [[service|order-api]], [[service|order-orchestration]], [[service|notification-api]]
 - **Messages:** [[command|CreateOrder]], [[command|CompleteOrder]], [[command|CancelOrder]], [[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], [[event|OrderStatusChangedToCancelIntegrationEvent]], [[command|CompleteOrderCommand]], [[command|CancelOrderCommand]]
 - **Channels & Stores:** [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]], [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]], [[channel|bookworm.&#123;env&#125;.finance.complete-order]], [[channel|bookworm.&#123;env&#125;.finance.cancel-order]], [[container|order-database]]
-- **Related Views:** [[diagram|order-lifecycle]], [[flow|user-checkout]], [[flow|notification-delivery]]
+- **Related Views:** [[diagram|order-lifecycle]], [[flow|user-checkout]], [[flow|notification-delivery]], [[flow|outbound-webhook-delivery]]

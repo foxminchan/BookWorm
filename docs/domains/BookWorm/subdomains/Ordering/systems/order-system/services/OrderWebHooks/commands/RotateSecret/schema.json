@@ -1,0 +1,13 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "RotateSecretRequest",
+	"description": "Optional request body controlling the overlap grace period when rotating a webhook signing secret.",
+	"type": "object",
+	"properties": {
+		"gracePeriodHours": {
+			"type": ["integer", "null"],
+			"minimum": 0,
+			"maximum": 168
+		}
+	}
+}

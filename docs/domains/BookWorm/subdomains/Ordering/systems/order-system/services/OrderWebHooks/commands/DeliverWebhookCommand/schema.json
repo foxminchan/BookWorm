@@ -1,0 +1,13 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "DeliverWebhookCommand",
+	"description": "Internal Wolverine durable command that dispatches a signed outbound webhook delivery.",
+	"type": "object",
+	"required": ["deliveryId"],
+	"properties": {
+		"deliveryId": {
+			"type": "string",
+			"format": "uuid"
+		}
+	}
+}

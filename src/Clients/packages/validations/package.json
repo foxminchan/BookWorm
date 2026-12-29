@@ -53,6 +53,10 @@
       "import": "./src/ordering/buyers.ts",
       "types": "./src/ordering/buyers.ts"
     },
+    "./ordering/webhooks": {
+      "import": "./src/ordering/webhooks.ts",
+      "types": "./src/ordering/webhooks.ts"
+    },
     "./rating": {
       "import": "./src/rating/index.ts",
       "types": "./src/rating/index.ts"

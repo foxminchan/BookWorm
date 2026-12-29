@@ -61,6 +61,10 @@
       "import": "./src/ordering/orders.ts",
       "types": "./src/ordering/orders.ts"
     },
+    "./ordering/webhooks": {
+      "import": "./src/ordering/webhooks.ts",
+      "types": "./src/ordering/webhooks.ts"
+    },
     "./rating": {
       "import": "./src/rating/index.ts",
       "types": "./src/rating/index.ts"

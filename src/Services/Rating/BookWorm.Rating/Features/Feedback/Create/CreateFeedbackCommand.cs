@@ -33,7 +33,7 @@ internal sealed class CreateFeedbackHandler(
         );
 
         var feedback = string.IsNullOrWhiteSpace(request.Comment)
-            ? new Domain.FeedbackAggregator.Feedback(
+            ? new(
                 bookId,
                 request.FirstName,
                 request.LastName,

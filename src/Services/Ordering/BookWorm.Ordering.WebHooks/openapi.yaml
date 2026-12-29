@@ -1,0 +1,544 @@
+openapi: 3.2.0
+info:
+  title: Ordering WebHooks Service API
+  description: "Manages outbound order webhook subscriptions, Standard Webhooks HMAC-SHA256 signing, delivery logs, and replay operations for the BookWorm platform"
+  contact:
+    name: BookWorm Engineering
+    url: https://github.com/foxminchan
+    email: engineering@bookworm.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  version: "1.0"
+  summary: A service responsible for managing partner webhook subscriptions and delivering order lifecycle events
+paths:
+  /api/v1/webhooks/subscriptions:
+    get:
+      tags:
+        - Webhook Subscriptions
+      summary: List Webhook Subscriptions
+      description: List all registered partner webhook subscriptions with pagination
+      operationId: ListSubscriptionsEndpoint
+      parameters:
+        - name: PageIndex
+          in: query
+          description: Number of items to return in a single page of results
+          schema:
+            type: integer
+            format: int32
+            default: 1
+        - name: PageSize
+          in: query
+          description: Number of items to return in a single page of results
+          schema:
+            type: integer
+            format: int32
+            default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WebhookSubscriptionDto"
+        "400":
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpValidationProblemDetails"
+    post:
+      tags:
+        - Webhook Subscriptions
+      summary: Create Webhook Subscription
+      description: Register a partner webhook endpoint for order lifecycle events. Returns the generated signing secret once.
+      operationId: CreateSubscriptionEndpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubscriptionCommand"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateWebhookSubscriptionResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpValidationProblemDetails"
+  "/api/v1/webhooks/subscriptions/{id}":
+    get:
+      tags:
+        - Webhook Subscriptions
+      summary: Get Webhook Subscription
+      description: Get a webhook subscription by its unique identifier
+      operationId: GetSubscriptionEndpoint
+      parameters:
+        - name: id
+          in: path
+          description: The unique identifier of the webhook subscription
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSubscriptionDto"
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    put:
+      tags:
+        - Webhook Subscriptions
+      summary: Update Webhook Subscription
+      description: Update a partner webhook subscription's URL, events, or status
+      operationId: UpdateSubscriptionEndpoint
+      parameters:
+        - name: id
+          in: path
+          description: The unique identifier of the webhook subscription
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSubscriptionRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSubscriptionDto"
+        "400":
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpValidationProblemDetails"
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    delete:
+      tags:
+        - Webhook Subscriptions
+      summary: Delete Webhook Subscription
+      description: Delete a partner webhook subscription and its delivery logs
+      operationId: DeleteSubscriptionEndpoint
+      parameters:
+        - name: id
+          in: path
+          description: The unique identifier of the webhook subscription to delete
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  "/api/v1/webhooks/subscriptions/{id}/rotate-secret":
+    post:
+      tags:
+        - Webhook Subscriptions
+      summary: Rotate Webhook Signing Secret
+      description: Generate a new signing secret while keeping the previous secret active during the grace period
+      operationId: RotateSecretEndpoint
+      parameters:
+        - name: id
+          in: path
+          description: The unique identifier of the webhook subscription
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RotateSecretRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RotateWebhookSecretResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpValidationProblemDetails"
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  "/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries":
+    get:
+      tags:
+        - Webhook Deliveries
+      summary: List Webhook Deliveries
+      description: List delivery attempts for a webhook subscription
+      operationId: ListDeliveriesEndpoint
+      parameters:
+        - name: subscriptionId
+          in: path
+          description: The unique identifier of the webhook subscription
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Status
+          in: query
+          description: Optional delivery status filter
+          schema:
+            $ref: "#/components/schemas/WebhookDeliveryStatus"
+        - name: PageIndex
+          in: query
+          description: Page index (1-based)
+          schema:
+            type: integer
+            format: int32
+            default: 1
+        - name: PageSize
+          in: query
+          description: Page size
+          schema:
+            type: integer
+            format: int32
+            default: 20
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WebhookDeliveryDto"
+        "400":
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpValidationProblemDetails"
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  "/api/v1/webhooks/deliveries/{id}/replay":
+    post:
+      tags:
+        - Webhook Deliveries
+      summary: Replay Webhook Delivery
+      description: Re-enqueue a failed or dead-lettered webhook delivery
+      operationId: ReplayDeliveryEndpoint
+      parameters:
+        - name: id
+          in: path
+          description: The unique identifier of the webhook delivery to replay
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "202":
+          description: Accepted
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+components:
+  schemas:
+    WebhookSubscriptionId:
+      type: string
+      format: uuid
+    WebhookDeliveryId:
+      type: string
+      format: uuid
+    WebhookDeliveryStatus:
+      type: string
+      enum:
+        - Pending
+        - Succeeded
+        - Failed
+        - DeadLettered
+    CreateSubscriptionCommand:
+      type: object
+      required:
+        - name
+        - targetUrl
+        - eventTypes
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        targetUrl:
+          type: string
+          format: uri
+          maxLength: 500
+        eventTypes:
+          type: array
+          items:
+            type: string
+            enum:
+              - order.placed
+              - order.completed
+              - order.cancelled
+        isActive:
+          type: boolean
+          default: true
+    UpdateSubscriptionRequest:
+      type: object
+      required:
+        - name
+        - targetUrl
+        - eventTypes
+        - isActive
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        targetUrl:
+          type: string
+          format: uri
+          maxLength: 500
+        eventTypes:
+          type: array
+          items:
+            type: string
+            enum:
+              - order.placed
+              - order.completed
+              - order.cancelled
+        isActive:
+          type: boolean
+    RotateSecretRequest:
+      type: object
+      properties:
+        gracePeriodHours:
+          type:
+            - integer
+            - "null"
+          format: int32
+          minimum: 0
+          maximum: 168
+    WebhookSubscriptionDto:
+      type: object
+      required:
+        - id
+        - name
+        - targetUrl
+        - maskedSigningSecret
+        - hasPreviousSecret
+        - isActive
+        - eventTypes
+        - createdAt
+      properties:
+        id:
+          $ref: "#/components/schemas/WebhookSubscriptionId"
+        name:
+          type: string
+        targetUrl:
+          type: string
+          format: uri
+        maskedSigningSecret:
+          type: string
+        hasPreviousSecret:
+          type: boolean
+        previousSecretExpiresAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        isActive:
+          type: boolean
+        eventTypes:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastModifiedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+    CreateWebhookSubscriptionResponse:
+      type: object
+      required:
+        - id
+        - name
+        - targetUrl
+        - signingSecret
+        - isActive
+        - eventTypes
+        - createdAt
+      properties:
+        id:
+          $ref: "#/components/schemas/WebhookSubscriptionId"
+        name:
+          type: string
+        targetUrl:
+          type: string
+          format: uri
+        signingSecret:
+          type: string
+        isActive:
+          type: boolean
+        eventTypes:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+    RotateWebhookSecretResponse:
+      type: object
+      required:
+        - id
+        - signingSecret
+      properties:
+        id:
+          $ref: "#/components/schemas/WebhookSubscriptionId"
+        signingSecret:
+          type: string
+        previousSecretExpiresAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+    WebhookDeliveryDto:
+      type: object
+      required:
+        - id
+        - subscriptionId
+        - eventId
+        - eventType
+        - status
+        - attemptCount
+        - createdAt
+      properties:
+        id:
+          $ref: "#/components/schemas/WebhookDeliveryId"
+        subscriptionId:
+          $ref: "#/components/schemas/WebhookSubscriptionId"
+        eventId:
+          type: string
+        eventType:
+          type: string
+        status:
+          $ref: "#/components/schemas/WebhookDeliveryStatus"
+        attemptCount:
+          type: integer
+          format: int32
+        lastResponseStatusCode:
+          type:
+            - integer
+            - "null"
+          format: int32
+        lastError:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+        deliveredAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+    ProblemDetails:
+      type: object
+      properties:
+        type:
+          type:
+            - string
+            - "null"
+        title:
+          type:
+            - string
+            - "null"
+        status:
+          type:
+            - integer
+            - "null"
+          format: int32
+        detail:
+          type:
+            - string
+            - "null"
+        instance:
+          type:
+            - string
+            - "null"
+    HttpValidationProblemDetails:
+      type: object
+      properties:
+        type:
+          type:
+            - string
+            - "null"
+        title:
+          type:
+            - string
+            - "null"
+        status:
+          type:
+            - integer
+            - "null"
+          format: int32
+        detail:
+          type:
+            - string
+            - "null"
+        instance:
+          type:
+            - string
+            - "null"
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+tags:
+  - name: Webhook Subscriptions
+  - name: Webhook Deliveries

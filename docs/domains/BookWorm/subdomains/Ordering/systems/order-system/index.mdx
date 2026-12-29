@@ -11,6 +11,8 @@ owners:
 services:
   - id: order-api
     version: 1.0.0
+  - id: order-webhooks
+    version: 1.0.0
 flows:
   - id: user-checkout
     version: 1.0.0
@@ -22,6 +24,8 @@ containers:
   - id: order-database
     version: 1.0.0
   - id: order-cache
+    version: 1.0.0
+  - id: webhooks-database
     version: 1.0.0
 relationships:
   - id: cart-system
@@ -53,6 +57,10 @@ entities:
     version: 1.0.0
   - id: order-item
     version: 1.0.0
+  - id: webhook-subscription
+    version: 1.0.0
+  - id: webhook-delivery
+    version: 1.0.0
 diagrams:
   - id: order-lifecycle
     version: 1.0.0
@@ -73,9 +81,10 @@ At checkout, the Order System snapshots book quantities and active prices onto [
 
 ## Contained Capabilities
 
-| Service or Agent       | Role in System                                                                                                    | Primary Data Store                                        | Interaction Style (Sync or Async) |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------- | :-------------------------------- |
-| [[service\|order-api]] | Exposes authenticated HTTP endpoints and SSE dashboards, snapshots checkout items, and publishes lifecycle events | [[container\|order-database]], [[container\|order-cache]] | Sync (HTTP, gRPC) & Async (Kafka) |
+| Service or Agent            | Role in System                                                                                                    | Primary Data Store                                        | Interaction Style (Sync or Async) |
+| :-------------------------- | :---------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------- | :-------------------------------- |
+| [[service\|order-api]]      | Exposes authenticated HTTP endpoints and SSE dashboards, snapshots checkout items, and publishes lifecycle events | [[container\|order-database]], [[container\|order-cache]] | Sync (HTTP, gRPC) & Async (Kafka) |
+| [[service\|order-webhooks]] | Manages partner webhook subscriptions and delivers signed order lifecycle events with retries and dead-lettering  | [[container\|webhooks-database]]                          | Sync (HTTP) & Async (Kafka, HTTP) |
 
 ## External Interactions & Trust Boundaries
 

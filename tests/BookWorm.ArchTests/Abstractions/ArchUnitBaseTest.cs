@@ -14,6 +14,7 @@ public closed class ArchUnitBaseTest : BaseTest
             FinanceAssembly,
             NotificationAssembly,
             OrderingAssembly,
+            OrderingWebHooksAssembly,
             RatingAssembly,
             SchedulerAssembly,
             McpToolsAssembly,
@@ -77,6 +78,15 @@ public closed class ArchUnitBaseTest : BaseTest
         .And()
         .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
         .As(nameof(Ordering));
+
+    private static readonly IObjectProvider<IType> _orderingWebHooksServiceTypes =
+        ArchRuleDefinition
+            .Types()
+            .That()
+            .ResideInAssembly(OrderingWebHooksAssembly)
+            .And()
+            .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
+            .As("Ordering.WebHooks");
 
     private static readonly IObjectProvider<IType> _ratingServiceTypes = ArchRuleDefinition
         .Types()
@@ -195,6 +205,7 @@ public closed class ArchUnitBaseTest : BaseTest
             nameof(Finance) => _financeServiceTypes,
             nameof(Notification) => _notificationServiceTypes,
             nameof(Ordering) => _orderingServiceTypes,
+            "Ordering.WebHooks" => _orderingWebHooksServiceTypes,
             nameof(Rating) => _ratingServiceTypes,
             nameof(Scheduler) => _schedulerServiceTypes,
             nameof(McpTools) => _mcpToolsServiceTypes,

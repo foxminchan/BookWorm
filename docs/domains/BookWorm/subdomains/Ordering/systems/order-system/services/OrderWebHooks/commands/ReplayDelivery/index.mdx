@@ -1,0 +1,80 @@
+---
+id: ReplayDelivery
+name: Replay webhook delivery
+version: 1.0.0
+badges:
+  - content: Webhooks
+    backgroundColor: blue
+    textColor: blue
+summary: Re-enqueues a failed or dead-lettered webhook delivery attempt for asynchronous dispatch.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.json
+operation:
+  method: POST
+  path: /api/v1/webhooks/deliveries/{id}/replay
+  statusCodes:
+    - "202"
+    - "404"
+sidebar:
+  badge: "POST"
+---
+
+`ReplayDelivery` resets a `Failed` or `DeadLettered` webhook delivery record and re-enqueues [[command|DeliverWebhookCommand]] through the Wolverine transactional outbox in [[service|order-webhooks]] (`POST /ordering-webhooks/api/v1/webhooks/deliveries/{id}/replay`).
+
+## Overview
+
+| Property                           | Value                                                                                                                             |
+| :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Ordering                                                                                                                          |
+| **Owner Service**                  | [[service\|order-webhooks]]                                                                                                       |
+| **Protocol or Format**             | HTTP `POST`, path parameter only, empty response (`202 Accepted`)                                                                 |
+| **Gateway Endpoint**               | `POST /ordering-webhooks/api/v1/webhooks/deliveries/{id}/replay` (service path `/api/v1/webhooks/deliveries/{id}/replay`)         |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role with `ordering-webhooks_read` and `ordering-webhooks_write` scopes                          |
+| **Idempotency and Concurrency**    | Enqueues an asynchronous dispatch. The dispatcher skips already-succeeded deliveries.                                             |
+| **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
+
+## Request & Response Contract
+
+### Path Parameters
+
+This endpoint accepts no request body.
+
+| Name | Type              | Required | Constraints | Description                                 |
+| :--- | :---------------- | :------- | :---------- | :------------------------------------------ |
+| `id` | `string` (`uuid`) | Yes      | Valid UUID  | Unique identifier of the delivery to replay |
+
+### Success Response (`202 Accepted`)
+
+Empty body indicating the service accepted the delivery for asynchronous re-dispatch.
+
+## Behavior & Side Effects
+
+- **Outbox enqueue:** Publishes [[command|DeliverWebhookCommand]] atomically with the database update so the retry survives process restarts.
+- **Retry policy:** Uses the same exponential backoff (`1s`, `5s`, `15s` + full jitter, up to 4 total attempts) as initial delivery.
+- **Missing or inactive subscription:** If an operator deleted or paused (`isActive: false`) the owning subscription, the dispatcher marks the delivery `DeadLettered`.
+
+## Error Responses
+
+| Status or Code          | Condition                                                                         | Client Recovery Action                                          |
+| :---------------------- | :-------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token                                | Obtain a fresh Entra ID access token and retry                  |
+| `403 Forbidden`         | Caller lacks `admin` role or `ordering-webhooks_read` / `ordering-webhooks_write` | Authenticate with an `admin` token carrying the required scopes |
+| `404 Not Found`         | Delivery record does not exist                                                    | Verify the delivery ID with [[query\|ListDeliveries]]           |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)                         | Wait for the `Retry-After` interval before retrying             |
+
+## Related Documentation
+
+- [[service|order-webhooks]] — Owning service, signing headers, and retry behavior.
+- [[command|DeliverWebhookCommand]] — Internal command executed asynchronously after replay.
+- [[query|ListDeliveries]] — Inspect delivery attempts and filter by status.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.json"
+	title="Replay webhook delivery schema"
+	maxHeight="500"
+	search="true"
+/>

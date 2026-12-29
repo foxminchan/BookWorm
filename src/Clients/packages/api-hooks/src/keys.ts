@@ -79,6 +79,41 @@ export const orderingKeys = {
     detail: (id: string) => [...orderingBase, "buyers", "detail", id] as const,
     current: () => [...orderingBase, "buyers", "current"] as const,
   },
+
+  webhooks: {
+    all: [...orderingBase, "webhooks"] as const,
+    subscriptions: {
+      all: [...orderingBase, "webhooks", "subscriptions"] as const,
+      lists: () =>
+        [...orderingBase, "webhooks", "subscriptions", "list"] as const,
+      list: (query?: unknown) =>
+        [...orderingBase, "webhooks", "subscriptions", "list", query] as const,
+      details: () =>
+        [...orderingBase, "webhooks", "subscriptions", "detail"] as const,
+      detail: (id: string) =>
+        [...orderingBase, "webhooks", "subscriptions", "detail", id] as const,
+    },
+    deliveries: {
+      all: [...orderingBase, "webhooks", "deliveries"] as const,
+      lists: (subscriptionId: string) =>
+        [
+          ...orderingBase,
+          "webhooks",
+          "deliveries",
+          subscriptionId,
+          "list",
+        ] as const,
+      list: (subscriptionId: string, query?: unknown) =>
+        [
+          ...orderingBase,
+          "webhooks",
+          "deliveries",
+          subscriptionId,
+          "list",
+          query,
+        ] as const,
+    },
+  },
 };
 
 const ratingBase = ["rating"] as const;

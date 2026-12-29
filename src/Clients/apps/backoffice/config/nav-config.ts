@@ -8,6 +8,7 @@ import {
   Star,
   Tag,
   Users,
+  Webhook,
 } from "lucide-react";
 
 type BackofficeNavItem = {
@@ -43,6 +44,7 @@ export const BACKOFFICE_NAV_GROUPS: readonly BackofficeNavGroup[] = [
     items: [
       { href: "/customers", icon: Users, label: "Customers" },
       { href: "/orders", icon: ShoppingCart, label: "Orders" },
+      { href: "/webhooks", icon: Webhook, label: "Webhooks" },
     ],
   },
   {

@@ -1,0 +1,178 @@
+---
+id: outbound-webhook-delivery
+name: Outbound Order Webhook Delivery
+version: 1.0.0
+summary: >-
+  Order WebHooks API consumes order lifecycle events from Kafka, fans out
+  idempotent delivery records into WebHooks Database, and dispatches signed
+  HTTPS POST payloads to external partner endpoints with bounded retries and
+  operator replay.
+owners:
+  - commerce-fulfillment-team
+badges:
+  - content: Business Process
+    backgroundColor: purple
+    textColor: purple
+annotations:
+  - title: Event Ingestion & Fan-Out
+    description: Order WebHooks API consumes order lifecycle events and creates idempotent delivery records in WebHooks Database.
+    color: blue
+    steps:
+      - order-placed
+      - order-completed
+      - order-cancelled
+      - order-webhooks-fanout
+      - webhooks-db
+  - title: Outbound Signed Dispatch
+    description: DeliverWebhookCommand dispatches Standard Webhooks HMAC-SHA256 signed HTTPS POST payloads to external partner endpoints.
+    color: purple
+    steps:
+      - deliver-webhook-command
+      - order-webhooks-dispatch
+      - partner-endpoint
+  - title: Replay After Recovery
+    description: Administrators inspect dead-lettered deliveries and trigger ReplayDelivery to re-enqueue dispatch.
+    color: green
+    steps:
+      - admin
+      - replay-delivery
+steps:
+  - id: order-placed
+    title: UserCheckedOutIntegrationEvent
+    message:
+      id: UserCheckedOutIntegrationEvent
+      version: 1.0.0
+    next_step:
+      id: order-webhooks-fanout
+      label: Deliver via ordering.user-checked-out
+  - id: order-completed
+    title: OrderStatusChangedToCompleteIntegrationEvent
+    message:
+      id: OrderStatusChangedToCompleteIntegrationEvent
+      version: 1.0.0
+    next_step:
+      id: order-webhooks-fanout
+      label: Deliver via ordering.order-status-change-to-complete
+  - id: order-cancelled
+    title: OrderStatusChangedToCancelIntegrationEvent
+    message:
+      id: OrderStatusChangedToCancelIntegrationEvent
+      version: 1.0.0
+    next_step:
+      id: order-webhooks-fanout
+      label: Deliver via ordering.order-status-change-to-cancel
+  - id: order-webhooks-fanout
+    title: Order WebHooks fans out deliveries
+    summary: >-
+      Queries active subscriptions matching the event type and writes unique
+      WebhookDelivery rows atomically with outbox messages.
+    service:
+      id: order-webhooks
+      version: 1.0.0
+    next_step:
+      id: webhooks-db
+      label: Persist deliveries and outbox envelope
+  - id: webhooks-db
+    title: WebHooks Database stores delivery state
+    summary: >-
+      Enforces unique (subscription_id, event_id) deduplication and stores
+      Wolverine durable outbox messages.
+    container:
+      id: webhooks-database
+      version: 1.0.0
+    next_step:
+      id: deliver-webhook-command
+      label: Enqueue async dispatch
+  - id: deliver-webhook-command
+    title: DeliverWebhookCommand
+    message:
+      id: DeliverWebhookCommand
+      version: 1.0.0
+    next_step:
+      id: order-webhooks-dispatch
+      label: Dispatch from local durable queue
+  - id: order-webhooks-dispatch
+    title: Dispatcher signs and sends webhook
+    summary: >-
+      Signs the JSON payload with Standard Webhooks HMAC-SHA256 headers and
+      sends an HTTPS POST without following redirects.
+    service:
+      id: order-webhooks
+      version: 1.0.0
+    next_step:
+      id: partner-endpoint
+      label: HTTPS POST with webhook-signature
+  - id: partner-endpoint
+    title: External partner receives webhook
+    actor:
+      name: Partner HTTPS Endpoint
+  - id: admin
+    title: Admin triggers manual replay
+    actor:
+      name: Administrator
+    next_step:
+      id: replay-delivery
+      label: POST /api/v1/webhooks/deliveries/{id}/replay
+  - id: replay-delivery
+    title: ReplayDelivery command
+    message:
+      id: ReplayDelivery
+      version: 1.0.0
+    next_step:
+      id: deliver-webhook-command
+      label: Re-enqueue via outbox
+---
+
+## Trigger & Business Outcome
+
+This flow starts when [[service|order-api]] publishes [[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], or [[event|OrderStatusChangedToCancelIntegrationEvent]] to Kafka. It succeeds when [[service|order-webhooks]] signs and delivers the JSON payload over HTTPS to every matching active [[entity|webhook-subscription]] and marks each [[entity|webhook-delivery]] as `Succeeded`.
+
+## Interactive Flow Visualization
+
+<NodeGraph />
+
+## Step-by-Step Walkthrough
+
+<Steps title="Outbound Webhook Fan-Out and Delivery">
+	<Step title="Consume order lifecycle event">
+		[[service|order-webhooks]] consumes the Kafka event and maps it to `order.placed`,
+		`order.completed`, or `order.cancelled`.
+	</Step>
+	<Step title="Fan out idempotent delivery records">
+		The handler queries active [[entity|webhook-subscription]] records in
+		[[container|webhooks-database]] and inserts one [[entity|webhook-delivery]] row per
+		(`subscription_id`, `event_id`).
+	</Step>
+	<Step title="Enqueue durable dispatch command">
+		In the same transaction, the Wolverine EF Core outbox persists [[command|DeliverWebhookCommand]]
+		to isolate outbound HTTP calls from Kafka consumers.
+	</Step>
+	<Step title="Sign and dispatch over HTTPS">
+		The dispatcher validates the target URL and signs the payload with Standard Webhooks HMAC-SHA256
+		headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`, `x-bookworm-event`). It then
+		sends an HTTPS `POST` without following redirects.
+	</Step>
+	<Step title="Record outcome or replay">
+		HTTP `2xx` marks the delivery `Succeeded`. Exhausted retries move the message to the local error
+		queue and mark the delivery `DeadLettered` until an administrator invokes
+		[[command|ReplayDelivery]].
+	</Step>
+</Steps>
+
+## Failure, Retry & Recovery Behavior
+
+| Failure Point                        | System Behavior                                                                                       | Recovery or Compensation                                                    |
+| :----------------------------------- | :---------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------- |
+| **Duplicate Kafka event**            | Unique (`subscription_id`, `event_id`) index skips creating a duplicate delivery record               | No action required                                                          |
+| **Transient HTTP or timeout error**  | Retries with cooldown `1s`, `5s`, `15s` plus full jitter (`4` attempts total)                         | Automatic retry until attempt `4`                                           |
+| **Attempt 4 fails**                  | Marks delivery `DeadLettered` and moves [[command\|DeliverWebhookCommand]] to Wolverine's error queue | Inspect with [[query\|ListDeliveries]] and call [[command\|ReplayDelivery]] |
+| **Missing or inactive subscription** | Dispatcher marks delivery `DeadLettered` without sending an outbound HTTP request                     | Re-activate subscription before calling [[command\|ReplayDelivery]]         |
+
+## Resources in This Flow
+
+- **Domains & Systems:** [[domain|ordering]], [[system|order-system]], [[system|identity-provider]] (admin JWT auth)
+- **Services & Stores:** [[service|order-webhooks]], [[container|webhooks-database]]
+- **Entities:** [[entity|webhook-subscription]], [[entity|webhook-delivery]]
+- **Messages:** [[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], [[event|OrderStatusChangedToCancelIntegrationEvent]], [[command|DeliverWebhookCommand]], [[command|ReplayDelivery]]
+- **Channels:** [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]], [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]], [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]]
+- **Related Views:** [[flow|order-lifecycle]]

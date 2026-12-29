@@ -1,10 +1,14 @@
 ---
-createdAt: 2026-12-12
+createdAt: 2026-12-29
 badges:
   - content: Architecture change
     backgroundColor: blue
     textColor: blue
 ---
+
+### 2026-12-29 — Outbound Order WebHooks Service
+
+- Added [[service|order-webhooks]], [[container|webhooks-database]], [[entity|webhook-subscription]], [[entity|webhook-delivery]], and [[flow|outbound-webhook-delivery]] to deliver signed order lifecycle events (`order.placed`, `order.completed`, `order.cancelled`) to external partner HTTPS endpoints with Wolverine transactional outbox, SSRF URL validation, secret rotation, and delivery replay.
 
 ### 2026-12-12 — Confluent Avro and Schema Registry Migration
 

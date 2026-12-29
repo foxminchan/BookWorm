@@ -1,0 +1,29 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "CreateSubscriptionCommand",
+	"description": "Request payload to register a partner webhook subscription for order lifecycle events.",
+	"type": "object",
+	"required": ["name", "targetUrl", "eventTypes"],
+	"properties": {
+		"name": {
+			"type": "string",
+			"maxLength": 100
+		},
+		"targetUrl": {
+			"type": "string",
+			"format": "uri",
+			"maxLength": 500
+		},
+		"eventTypes": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"enum": ["order.placed", "order.completed", "order.cancelled"]
+			}
+		},
+		"isActive": {
+			"type": "boolean",
+			"default": true
+		}
+	}
+}

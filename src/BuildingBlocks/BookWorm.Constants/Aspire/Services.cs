@@ -9,6 +9,7 @@ public static class Services
     public const string Catalog = "catalog";
     public const string CatalogIngestion = "catalog-ingestion";
     public const string Ordering = "ordering";
+    public const string OrderingWebHooks = "ordering-webhooks";
     public const string Chat = "chat";
     public const string McpTools = "mcptools";
     public const string Scheduler = "scheduler";

@@ -1,0 +1,89 @@
+---
+id: GetSubscription
+name: Get webhook subscription
+version: 1.0.0
+badges:
+  - content: Webhooks
+    backgroundColor: blue
+    textColor: blue
+summary: Returns a single partner webhook subscription by its identifier with a masked signing secret.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.json
+operation:
+  method: GET
+  path: /api/v1/webhooks/subscriptions/{id}
+  statusCodes:
+    - "200"
+    - "404"
+sidebar:
+  badge: "GET"
+---
+
+`GetSubscription` gets a single webhook subscription record from [[service|order-webhooks]] (`GET /ordering-webhooks/api/v1/webhooks/subscriptions/{id}`). All read responses mask signing secrets.
+
+## Overview
+
+| Property                           | Value                                                                                                                             |
+| :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Ordering                                                                                                                          |
+| **Owner Service**                  | [[service\|order-webhooks]]                                                                                                       |
+| **Protocol or Format**             | HTTP `GET`, `application/json` response                                                                                           |
+| **Gateway Endpoint**               | `GET /ordering-webhooks/api/v1/webhooks/subscriptions/{id}` (service path `/api/v1/webhooks/subscriptions/{id}`)                  |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role with `ordering-webhooks_read` scope                                                         |
+| **Idempotency and Concurrency**    | Read-only and naturally idempotent                                                                                                |
+| **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
+
+## Request & Response Contract
+
+### Path Parameters
+
+| Name | Type              | Required | Constraints | Description                                  |
+| :--- | :---------------- | :------- | :---------- | :------------------------------------------- |
+| `id` | `string` (`uuid`) | Yes      | Valid UUID  | Unique identifier of the subscription to get |
+
+### Success Response (`200 OK`)
+
+| Name                      | Type                   | Required | Constraints | Description                                                       |
+| :------------------------ | :--------------------- | :------- | :---------- | :---------------------------------------------------------------- |
+| `id`                      | `string` (`uuid`)      | Yes      | Valid UUID  | Unique identifier of the subscription                             |
+| `name`                    | `string`               | Yes      | Non-empty   | Partner or integration name                                       |
+| `targetUrl`               | `string` (`uri`)       | Yes      | Valid URI   | Registered destination HTTPS URL                                  |
+| `maskedSigningSecret`     | `string`               | Yes      | Masked      | Masked representation of the current signing secret               |
+| `hasPreviousSecret`       | `boolean`              | Yes      | Boolean     | Whether a previous secret is still valid during a rotation window |
+| `previousSecretExpiresAt` | `string \| null`       | No       | ISO 8601    | Expiration timestamp of the previous secret, if present           |
+| `isActive`                | `boolean`              | Yes      | Boolean     | Whether the subscription receives matching order events           |
+| `eventTypes`              | `string[]`             | Yes      | Array       | Subscribed order lifecycle event types                            |
+| `createdAt`               | `string` (`date-time`) | Yes      | ISO 8601    | UTC creation timestamp                                            |
+| `lastModifiedAt`          | `string \| null`       | No       | ISO 8601    | UTC timestamp of last update, if modified                         |
+
+## Behavior & Side Effects
+
+- **No secret leakage:** Returns `maskedSigningSecret` only. Only [[command|CreateSubscription]] and [[command|RotateSecret]] return plaintext secrets.
+- **No state mutation:** Pure read query.
+
+## Error Responses
+
+| Status or Code          | Condition                                             | Client Recovery Action                              |
+| :---------------------- | :---------------------------------------------------- | :-------------------------------------------------- |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token    | Get a fresh Entra ID access token and retry         |
+| `403 Forbidden`         | Caller lacks `admin` role or `ordering-webhooks_read` | Authenticate with an `admin` token with read scope  |
+| `404 Not Found`         | Subscription does not exist                           | Verify the subscription ID                          |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` included)    | Wait for the `Retry-After` interval before retrying |
+
+## Related Documentation
+
+- [[service|order-webhooks]] — Owning service and API boundary.
+- [[query|ListSubscriptions]] — List all subscriptions.
+- [[command|UpdateSubscription]] — Modify subscription URL, events, or active state.
+- [[command|RotateSecret]] — Rotate the signing secret with a grace period.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.json"
+	title="Get webhook subscription schema"
+	maxHeight="500"
+	search="true"
+/>

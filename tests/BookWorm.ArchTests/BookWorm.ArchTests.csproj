@@ -15,6 +15,7 @@
     <ProjectReference Include="..\..\src\Services\Catalog\BookWorm.Catalog\BookWorm.Catalog.csproj" />
     <ProjectReference Include="..\..\src\Services\Finance\BookWorm.Finance\BookWorm.Finance.csproj" />
     <ProjectReference Include="..\..\src\Services\Ordering\BookWorm.Ordering\BookWorm.Ordering.csproj" />
+    <ProjectReference Include="..\..\src\Services\Ordering\BookWorm.Ordering.WebHooks\BookWorm.Ordering.WebHooks.csproj" />
     <ProjectReference Include="..\..\src\Services\Scheduler\BookWorm.Scheduler\BookWorm.Scheduler.csproj" />
     <ProjectReference Include="..\..\src\Services\Notification\BookWorm.Notification\BookWorm.Notification.csproj" />
     <ProjectReference Include="..\..\src\Services\McpTools\BookWorm.McpTools\BookWorm.McpTools.csproj" />

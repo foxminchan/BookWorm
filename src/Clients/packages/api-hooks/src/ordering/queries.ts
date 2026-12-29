@@ -2,8 +2,13 @@ import { queryOptions } from "@tanstack/react-query";
 
 import buyersApiClient from "@workspace/api-client/ordering/buyers";
 import ordersApiClient from "@workspace/api-client/ordering/orders";
+import webhooksApiClient from "@workspace/api-client/ordering/webhooks";
 import type { ListBuyersQuery } from "@workspace/types/ordering/buyers";
 import type { ListOrdersQuery } from "@workspace/types/ordering/orders";
+import type {
+  ListWebhookDeliveriesQuery,
+  ListWebhookSubscriptionsQuery,
+} from "@workspace/types/ordering/webhooks";
 
 import { orderingKeys } from "../keys";
 
@@ -37,5 +42,26 @@ export const buyerQueries = {
     queryOptions({
       queryKey: orderingKeys.buyers.list(query),
       queryFn: ({ signal }) => buyersApiClient.list(query, signal),
+    }),
+};
+
+export const webhookQueries = {
+  all: () => orderingKeys.webhooks.all,
+  subscriptions: (query?: ListWebhookSubscriptionsQuery) =>
+    queryOptions({
+      queryKey: orderingKeys.webhooks.subscriptions.list(query),
+      queryFn: ({ signal }) =>
+        webhooksApiClient.listSubscriptions(query, signal),
+    }),
+  subscription: (id: string) =>
+    queryOptions({
+      queryKey: orderingKeys.webhooks.subscriptions.detail(id),
+      queryFn: ({ signal }) => webhooksApiClient.getSubscription(id, signal),
+    }),
+  deliveries: (subscriptionId: string, query?: ListWebhookDeliveriesQuery) =>
+    queryOptions({
+      queryKey: orderingKeys.webhooks.deliveries.list(subscriptionId, query),
+      queryFn: ({ signal }) =>
+        webhooksApiClient.listDeliveries(subscriptionId, query, signal),
     }),
 };

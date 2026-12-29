@@ -1,0 +1,80 @@
+---
+id: DeleteSubscription
+name: Delete webhook subscription
+version: 1.0.0
+badges:
+  - content: Webhooks
+    backgroundColor: blue
+    textColor: blue
+summary: Deletes a partner webhook subscription and its associated delivery logs.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.json
+operation:
+  method: DELETE
+  path: /api/v1/webhooks/subscriptions/{id}
+  statusCodes:
+    - "204"
+    - "404"
+sidebar:
+  badge: "DELETE"
+---
+
+`DeleteSubscription` permanently deletes a partner webhook subscription and its delivery logs in [[service|order-webhooks]] (`DELETE /ordering-webhooks/api/v1/webhooks/subscriptions/{id}`).
+
+## Overview
+
+| Property                           | Value                                                                                                                             |
+| :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Ordering                                                                                                                          |
+| **Owner Service**                  | [[service\|order-webhooks]]                                                                                                       |
+| **Protocol or Format**             | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                                                             |
+| **Gateway Endpoint**               | `DELETE /ordering-webhooks/api/v1/webhooks/subscriptions/{id}` (service path `/api/v1/webhooks/subscriptions/{id}`)               |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role with `ordering-webhooks_read` and `ordering-webhooks_write` scopes                          |
+| **Idempotency and Concurrency**    | Not idempotent across retries. Repeat calls return `404 Not Found`.                                                               |
+| **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
+
+## Request & Response Contract
+
+### Path Parameters
+
+This endpoint accepts no request body.
+
+| Name | Type              | Required | Constraints | Description                                     |
+| :--- | :---------------- | :------- | :---------- | :---------------------------------------------- |
+| `id` | `string` (`uuid`) | Yes      | Valid UUID  | Unique identifier of the subscription to delete |
+
+### Success Response (`204 No Content`)
+
+Empty body confirming deletion of the subscription and cascaded delivery logs.
+
+## Behavior & Side Effects
+
+- **Cascading delete:** Deletes the subscription record and all associated delivery attempts in `webhooksdb`.
+- **In-flight deliveries:** Any queued [[command|DeliverWebhookCommand]] for a deleted subscription marks itself terminal without sending an outbound HTTP request.
+- **Alternative to deletion:** To temporarily stop traffic while keeping delivery logs, call [[command|UpdateSubscription]] with `isActive: false`.
+
+## Error Responses
+
+| Status or Code          | Condition                                                                         | Client Recovery Action                                          |
+| :---------------------- | :-------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token                                | Obtain a fresh Entra ID access token and retry                  |
+| `403 Forbidden`         | Caller lacks `admin` role or `ordering-webhooks_read` / `ordering-webhooks_write` | Authenticate with an `admin` token carrying the required scopes |
+| `404 Not Found`         | Subscription does not exist                                                       | Treat as already deleted when retrying                          |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)                         | Wait for the `Retry-After` interval before retrying             |
+
+## Related Documentation
+
+- [[service|order-webhooks]] — Owning service and persistence boundary.
+- [[command|UpdateSubscription]] — Pause a subscription without deleting delivery history.
+- [[query|ListSubscriptions]] — List remaining subscriptions.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.json"
+	title="Delete webhook subscription schema"
+	maxHeight="500"
+	search="true"
+/>

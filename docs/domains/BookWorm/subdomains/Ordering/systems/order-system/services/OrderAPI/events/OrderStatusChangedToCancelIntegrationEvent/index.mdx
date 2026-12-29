@@ -21,7 +21,7 @@ badges:
 | :------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Bounded Context**                    | Ordering                                                                                                                                                                                                                                                       |
 | **Producer**                           | [[service\|order-api]]                                                                                                                                                                                                                                         |
-| **Consumer(s)**                        | [[service\|order-orchestration]]                                                                                                                                                                                                                               |
+| **Consumer(s)**                        | [[service\|order-orchestration]], [[service\|order-webhooks]]                                                                                                                                                                                                  |
 | **Protocol or Format**                 | Kafka + Confluent Avro (`application/avro`, Schema Registry `{topic}-value`)                                                                                                                                                                                   |
 | **Channel or Topic**                   | [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]]                                                                                                                                                                                   |
 | **Dead-Letter Channel**                | None on consumer. [[service\|order-orchestration]] uses retries from the Azure Functions Kafka trigger and Durable Task Hub diagnostics. [[channel\|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] is only for [[service\|order-api]] inbound failures. |
@@ -65,6 +65,7 @@ The current producer populates `basketId` with the order's `BuyerId`. Downstream
 
 - [[service|order-api]] — Producer service.
 - [[service|order-orchestration]] — Consumer orchestration service.
+- [[service|order-webhooks]] — Consumer webhook service that fans out `order.cancelled` deliveries.
 - [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]] — Kafka channel specification.
 - [[channel|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] — Dead-letter queue for failed Ordering consumers.
 - [[event|OrderStatusChangedToCompleteIntegrationEvent]] — Companion event for `New` to `Completed` transitions.

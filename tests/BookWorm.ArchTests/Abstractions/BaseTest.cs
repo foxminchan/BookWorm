@@ -14,6 +14,7 @@ using BookWorm.Finance;
 using BookWorm.McpTools;
 using BookWorm.Notification;
 using BookWorm.Ordering;
+using BookWorm.Ordering.WebHooks;
 using BookWorm.Rating;
 using BookWorm.Scheduler;
 using BookWorm.SharedKernel;
@@ -32,6 +33,10 @@ public closed class BaseTest
         typeof(INotificationApiMarker).Assembly;
 
     protected static readonly Assembly OrderingAssembly = typeof(OrderingApiMarker).Assembly;
+
+    protected static readonly Assembly OrderingWebHooksAssembly =
+        typeof(WebHooksApiMarker).Assembly;
+
     protected static readonly Assembly RatingAssembly = typeof(RatingApiMarker).Assembly;
     protected static readonly Assembly SchedulerAssembly = typeof(ISchedulerApiMarker).Assembly;
     protected static readonly Assembly McpToolsAssembly = typeof(IMcpToolsApiMarker).Assembly;

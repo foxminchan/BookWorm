@@ -56,9 +56,9 @@ In current payloads, the `basketId` field carries the buyer identifier instead o
 
 ## Messages and Participants
 
-| Message                                               | Type  | Producer               | Consumers                        | Consumer Group               |
-| :---------------------------------------------------- | :---- | :--------------------- | :------------------------------- | :--------------------------- |
-| [[event\|OrderStatusChangedToCancelIntegrationEvent]] | Event | [[service\|order-api]] | [[service\|order-orchestration]] | Finance orchestration worker |
+| Message                                               | Type  | Producer               | Consumers                                                     | Consumer Group                                        |
+| :---------------------------------------------------- | :---- | :--------------------- | :------------------------------------------------------------ | :---------------------------------------------------- |
+| [[event\|OrderStatusChangedToCancelIntegrationEvent]] | Event | [[service\|order-api]] | [[service\|order-orchestration]], [[service\|order-webhooks]] | Finance orchestration worker, Order WebHooks consumer |
 
 ## Ordering, Retries, and Failure Handling
 
@@ -80,5 +80,7 @@ In current payloads, the `basketId` field carries the buyer identifier instead o
 - [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]] — Paired completion event topic
 - [[service|order-api]] — Order status event producer
 - [[service|order-orchestration]] — Finance saga consumer
+- [[service|order-webhooks]] — Outbound webhook fan-out consumer (`order.cancelled`)
 - [[flow|order-lifecycle]] — End-to-end order lifecycle flow
+- [[flow|outbound-webhook-delivery]] — Outbound webhook fan-out and delivery flow
 - [[doc|arc42/08-crosscutting-concepts/002-contracts-and-messaging]] — Messaging standards and idempotency rules

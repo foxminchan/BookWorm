@@ -78,6 +78,7 @@ run = [
   "dotnet test src/Services/McpTools/BookWorm.McpTools.UnitTests/BookWorm.McpTools.UnitTests.csproj",
   "dotnet test src/Services/Notification/BookWorm.Notification.UnitTests/BookWorm.Notification.UnitTests.csproj",
   "dotnet test src/Services/Ordering/BookWorm.Ordering.UnitTests/BookWorm.Ordering.UnitTests.csproj",
+  "dotnet test src/Services/Ordering/BookWorm.Ordering.WebHooks.UnitTests/BookWorm.Ordering.WebHooks.UnitTests.csproj",
   "dotnet test src/Services/Rating/BookWorm.Rating.UnitTests/BookWorm.Rating.UnitTests.csproj",
   "dotnet test src/Services/Scheduler/BookWorm.Scheduler.UnitTests/BookWorm.Scheduler.UnitTests.csproj",
   "dotnet test tests/BookWorm.ArchTests/BookWorm.ArchTests.csproj",
@@ -99,6 +100,7 @@ run = [
   "dotnet test --project src/Services/McpTools/BookWorm.McpTools.UnitTests/BookWorm.McpTools.UnitTests.csproj {{ vars.coverage_args }}",
   "dotnet test --project src/Services/Notification/BookWorm.Notification.UnitTests/BookWorm.Notification.UnitTests.csproj {{ vars.coverage_args }}",
   "dotnet test --project src/Services/Ordering/BookWorm.Ordering.UnitTests/BookWorm.Ordering.UnitTests.csproj {{ vars.coverage_args }}",
+  "dotnet test --project src/Services/Ordering/BookWorm.Ordering.WebHooks.UnitTests/BookWorm.Ordering.WebHooks.UnitTests.csproj {{ vars.coverage_args }}",
   "dotnet test --project src/Services/Rating/BookWorm.Rating.UnitTests/BookWorm.Rating.UnitTests.csproj {{ vars.coverage_args }}",
   "dotnet test --project src/Services/Scheduler/BookWorm.Scheduler.UnitTests/BookWorm.Scheduler.UnitTests.csproj {{ vars.coverage_args }}",
 ]
