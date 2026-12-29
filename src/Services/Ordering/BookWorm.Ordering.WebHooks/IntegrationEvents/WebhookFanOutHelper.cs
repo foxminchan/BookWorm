@@ -30,15 +30,15 @@ internal static class WebhookFanOutHelper
         var serializedPayload = JsonSerializer.Serialize(payload, _jsonOptions);
         var createdDeliveries = new List<WebhookDelivery>(subscriptions.Count);
 
-        foreach (var subscription in subscriptions)
+        foreach (var subscriptionId in subscriptions.Select(subscription => subscription.Id))
         {
-            if (await deliveryRepository.ExistsAsync(subscription.Id, eventId, cancellationToken))
+            if (await deliveryRepository.ExistsAsync(subscriptionId, eventId, cancellationToken))
             {
                 continue;
             }
 
             var delivery = new WebhookDelivery(
-                subscription.Id,
+                subscriptionId,
                 eventId,
                 payload.EventType,
                 serializedPayload

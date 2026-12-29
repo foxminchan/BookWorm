@@ -31,4 +31,20 @@ public sealed class UpdateSubscriptionCommandTests
             await _handler.Handle(command, CancellationToken.None)
         );
     }
+
+    [Test]
+    public void GivenUpdateSubscriptionRequest_WhenCreated_ThenShouldExposeProperties()
+    {
+        var request = new UpdateSubscriptionRequest(
+            "Updated ERP",
+            "https://partner.example.com/v2/hook",
+            [WebhookEventTypes.OrderPlaced],
+            true
+        );
+
+        request.Name.ShouldBe("Updated ERP");
+        request.TargetUrl.ShouldBe("https://partner.example.com/v2/hook");
+        request.EventTypes.ShouldBe([WebhookEventTypes.OrderPlaced]);
+        request.IsActive.ShouldBeTrue();
+    }
 }

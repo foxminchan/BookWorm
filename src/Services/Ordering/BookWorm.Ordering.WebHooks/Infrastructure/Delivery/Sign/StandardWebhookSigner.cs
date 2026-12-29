@@ -1,7 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
+using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Secret;
 
-namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
+namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Sign;
 
 internal sealed class StandardWebhookSigner : IWebhookSigner
 {

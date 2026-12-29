@@ -1,10 +1,4 @@
-namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
-
-public sealed record WebhookDispatchResult(
-    bool Succeeded,
-    int? StatusCode = null,
-    string? Error = null
-);
+namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Dispatcher;
 
 public interface IWebhookDispatcher
 {

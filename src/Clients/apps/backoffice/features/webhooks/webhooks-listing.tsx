@@ -132,18 +132,104 @@ export function WebhooksListing() {
     }
   }
 
-  async function handleConfirmDelete() {
-    if (!deleteTarget) {
-      return;
-    }
-
+  async function handleConfirmDelete(target: WebhookSubscription) {
     try {
-      await deleteMutation.mutateAsync(deleteTarget.id);
+      await deleteMutation.mutateAsync(target.id);
       toast.success("Webhook subscription deleted");
       setDeleteTarget(null);
     } catch {
       toast.error("Failed to delete webhook subscription");
     }
+  }
+
+  let tableBodyContent: React.ReactNode;
+  if (isLoading) {
+    tableBodyContent = Array.from({ length: 4 }).map((_, index) => (
+      <TableRow key={index}>
+        <TableCell colSpan={6}>
+          <Skeleton className="h-6 w-full" />
+        </TableCell>
+      </TableRow>
+    ));
+  } else if (subscriptions.length === 0) {
+    tableBodyContent = (
+      <TableRow>
+        <TableCell
+          colSpan={6}
+          className="h-24 text-center text-muted-foreground"
+        >
+          No webhook subscriptions registered yet.
+        </TableCell>
+      </TableRow>
+    );
+  } else {
+    tableBodyContent = subscriptions.map((subscription) => (
+      <TableRow key={subscription.id}>
+        <TableCell className="font-medium">{subscription.name}</TableCell>
+        <TableCell className="max-w-xs truncate font-mono text-xs">
+          {subscription.targetUrl}
+        </TableCell>
+        <TableCell>
+          <div className="flex flex-wrap gap-1">
+            {subscription.eventTypes.map((eventType) => (
+              <Badge
+                key={eventType}
+                variant="secondary"
+                className="font-mono text-[10px]"
+              >
+                {eventType}
+              </Badge>
+            ))}
+          </div>
+        </TableCell>
+        <TableCell className="font-mono text-xs">
+          {subscription.maskedSigningSecret}
+        </TableCell>
+        <TableCell>
+          <Badge variant={subscription.isActive ? "default" : "outline"}>
+            {subscription.isActive ? "Active" : "Inactive"}
+          </Badge>
+        </TableCell>
+        <TableCell className="text-right">
+          <div className="flex justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              nativeButton={false}
+              render={<Link href={`/webhooks/${subscription.id}`} />}
+              aria-label={`View deliveries for ${subscription.name}`}
+            >
+              <Activity className="size-4" aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => openEditDialog(subscription)}
+              aria-label={`Edit ${subscription.name}`}
+            >
+              <Pencil className="size-4" aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => handleRotateSecret(subscription)}
+              disabled={rotateMutation.isPending}
+              aria-label={`Rotate secret for ${subscription.name}`}
+            >
+              <KeyRound className="size-4" aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setDeleteTarget(subscription)}
+              aria-label={`Delete ${subscription.name}`}
+            >
+              <Trash2 className="size-4 text-destructive" aria-hidden="true" />
+            </Button>
+          </div>
+        </TableCell>
+      </TableRow>
+    ));
   }
 
   return (
@@ -181,105 +267,7 @@ export function WebhooksListing() {
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  Array.from({ length: 4 }).map((_, index) => (
-                    <TableRow key={index}>
-                      <TableCell colSpan={6}>
-                        <Skeleton className="h-6 w-full" />
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : subscriptions.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={6}
-                      className="h-24 text-center text-muted-foreground"
-                    >
-                      No webhook subscriptions registered yet.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  subscriptions.map((subscription) => (
-                    <TableRow key={subscription.id}>
-                      <TableCell className="font-medium">
-                        {subscription.name}
-                      </TableCell>
-                      <TableCell className="max-w-xs truncate font-mono text-xs">
-                        {subscription.targetUrl}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {subscription.eventTypes.map((eventType) => (
-                            <Badge
-                              key={eventType}
-                              variant="secondary"
-                              className="font-mono text-[10px]"
-                            >
-                              {eventType}
-                            </Badge>
-                          ))}
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-mono text-xs">
-                        {subscription.maskedSigningSecret}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            subscription.isActive ? "default" : "outline"
-                          }
-                        >
-                          {subscription.isActive ? "Active" : "Inactive"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            nativeButton={false}
-                            render={
-                              <Link href={`/webhooks/${subscription.id}`} />
-                            }
-                            aria-label={`View deliveries for ${subscription.name}`}
-                          >
-                            <Activity className="size-4" aria-hidden="true" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => openEditDialog(subscription)}
-                            aria-label={`Edit ${subscription.name}`}
-                          >
-                            <Pencil className="size-4" aria-hidden="true" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleRotateSecret(subscription)}
-                            disabled={rotateMutation.isPending}
-                            aria-label={`Rotate secret for ${subscription.name}`}
-                          >
-                            <KeyRound className="size-4" aria-hidden="true" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setDeleteTarget(subscription)}
-                            aria-label={`Delete ${subscription.name}`}
-                          >
-                            <Trash2
-                              className="size-4 text-destructive"
-                              aria-hidden="true"
-                            />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
+              <TableBody>{tableBodyContent}</TableBody>
             </Table>
           </div>
 
@@ -353,7 +341,9 @@ export function WebhooksListing() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleConfirmDelete}
+              onClick={() =>
+                deleteTarget ? handleConfirmDelete(deleteTarget) : undefined
+              }
               disabled={deleteMutation.isPending}
             >
               {deleteMutation.isPending ? "Deleting..." : "Delete"}

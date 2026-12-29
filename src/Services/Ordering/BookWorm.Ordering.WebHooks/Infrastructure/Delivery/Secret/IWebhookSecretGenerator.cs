@@ -1,4 +1,4 @@
-namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
+namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Secret;
 
 internal interface IWebhookSecretGenerator
 {

@@ -1,4 +1,5 @@
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
+using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Validation;
 
 namespace BookWorm.Ordering.WebHooks.Features.Subscriptions.Update;
 

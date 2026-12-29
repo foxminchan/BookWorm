@@ -145,12 +145,9 @@ public sealed class WebhookSubscription() : AuditableEntity<WebhookSubscriptionI
             throw new WebHooksDomainException("At least one webhook event type is required.");
         }
 
-        foreach (var eventType in normalized)
+        foreach (var eventType in normalized.Where(e => !WebhookEventTypes.IsSupported(e)))
         {
-            if (!WebhookEventTypes.IsSupported(eventType))
-            {
-                throw new WebHooksDomainException($"Unsupported webhook event type '{eventType}'.");
-            }
+            throw new WebHooksDomainException($"Unsupported webhook event type '{eventType}'.");
         }
 
         _eventTypes.Clear();

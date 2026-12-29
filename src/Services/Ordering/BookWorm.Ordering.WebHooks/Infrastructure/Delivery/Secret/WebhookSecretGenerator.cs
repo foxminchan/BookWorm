@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
+namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Secret;
 
 internal sealed class WebhookSecretGenerator : IWebhookSecretGenerator
 {

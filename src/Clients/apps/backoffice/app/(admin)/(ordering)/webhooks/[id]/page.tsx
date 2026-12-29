@@ -13,9 +13,9 @@ export const metadata: Metadata = createMetadata({
 
 export default async function WebhookDeliveriesPage({
   params,
-}: {
+}: Readonly<{
   params: Promise<{ id: string }>;
-}) {
+}>) {
   const { id } = await params;
   return <WebhookDeliveriesView subscriptionId={id} />;
 }

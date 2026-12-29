@@ -57,9 +57,9 @@ function statusBadgeVariant(status: WebhookDeliveryStatus) {
 
 export function WebhookDeliveriesView({
   subscriptionId,
-}: {
+}: Readonly<{
   subscriptionId: string;
-}) {
+}>) {
   const [statusFilter, setStatusFilter] = useState<
     WebhookDeliveryStatus | undefined
   >();
@@ -93,6 +93,74 @@ export function WebhookDeliveriesView({
     } catch {
       toast.error("Failed to replay webhook delivery");
     }
+  }
+
+  let tableBodyContent: React.ReactNode;
+  if (isLoading) {
+    tableBodyContent = Array.from({ length: 4 }).map((_, index) => (
+      <TableRow key={index}>
+        <TableCell colSpan={7}>
+          <Skeleton className="h-6 w-full" />
+        </TableCell>
+      </TableRow>
+    ));
+  } else if (deliveries.length === 0) {
+    tableBodyContent = (
+      <TableRow>
+        <TableCell
+          colSpan={7}
+          className="h-24 text-center text-muted-foreground"
+        >
+          No deliveries recorded yet.
+        </TableCell>
+      </TableRow>
+    );
+  } else {
+    tableBodyContent = deliveries.map((delivery) => {
+      const canReplay =
+        delivery.status === "Failed" || delivery.status === "DeadLettered";
+      return (
+        <TableRow key={delivery.id}>
+          <TableCell>
+            <div className="flex flex-col">
+              <span className="font-mono text-xs font-medium">
+                {delivery.eventType}
+              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">
+                {delivery.eventId}
+              </span>
+            </div>
+          </TableCell>
+          <TableCell>
+            <Badge variant={statusBadgeVariant(delivery.status)}>
+              {delivery.status}
+            </Badge>
+          </TableCell>
+          <TableCell>{delivery.attemptCount}</TableCell>
+          <TableCell className="font-mono text-xs">
+            {delivery.lastResponseStatusCode ?? "—"}
+          </TableCell>
+          <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
+            {delivery.lastError ?? "—"}
+          </TableCell>
+          <TableCell className="text-xs whitespace-nowrap">
+            {new Date(delivery.createdAt).toLocaleString()}
+          </TableCell>
+          <TableCell className="text-right">
+            {canReplay ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleReplay(delivery)}
+                disabled={replayMutation.isPending}
+              >
+                Replay
+              </Button>
+            ) : null}
+          </TableCell>
+        </TableRow>
+      );
+    });
   }
 
   return (
@@ -168,73 +236,7 @@ export function WebhookDeliveriesView({
                   <TableHead className="text-right">Action</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  Array.from({ length: 4 }).map((_, index) => (
-                    <TableRow key={index}>
-                      <TableCell colSpan={7}>
-                        <Skeleton className="h-6 w-full" />
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : deliveries.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={7}
-                      className="h-24 text-center text-muted-foreground"
-                    >
-                      No deliveries recorded yet.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  deliveries.map((delivery) => {
-                    const canReplay =
-                      delivery.status === "Failed" ||
-                      delivery.status === "DeadLettered";
-                    return (
-                      <TableRow key={delivery.id}>
-                        <TableCell>
-                          <div className="flex flex-col">
-                            <span className="font-mono text-xs font-medium">
-                              {delivery.eventType}
-                            </span>
-                            <span className="font-mono text-[10px] text-muted-foreground">
-                              {delivery.eventId}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={statusBadgeVariant(delivery.status)}>
-                            {delivery.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>{delivery.attemptCount}</TableCell>
-                        <TableCell className="font-mono text-xs">
-                          {delivery.lastResponseStatusCode ?? "—"}
-                        </TableCell>
-                        <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
-                          {delivery.lastError ?? "—"}
-                        </TableCell>
-                        <TableCell className="text-xs whitespace-nowrap">
-                          {new Date(delivery.createdAt).toLocaleString()}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {canReplay ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleReplay(delivery)}
-                              disabled={replayMutation.isPending}
-                            >
-                              Replay
-                            </Button>
-                          ) : null}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
+              <TableBody>{tableBodyContent}</TableBody>
             </Table>
           </div>
         )}

@@ -38,7 +38,7 @@ export function SubscriptionFormDialog({
   subscription,
   isSubmitting,
   onSubmit,
-}: SubscriptionFormDialogProps) {
+}: Readonly<SubscriptionFormDialogProps>) {
   const isEditing = Boolean(subscription);
 
   const [name, setName] = useState("");
@@ -90,6 +90,11 @@ export function SubscriptionFormDialog({
 
     setErrors({});
     await onSubmit(parsed.data);
+  }
+
+  let submitLabel = isEditing ? "Save Changes" : "Create Subscription";
+  if (isSubmitting) {
+    submitLabel = "Saving...";
   }
 
   return (
@@ -193,11 +198,7 @@ export function SubscriptionFormDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting
-                ? "Saving..."
-                : isEditing
-                  ? "Save Changes"
-                  : "Create Subscription"}
+              {submitLabel}
             </Button>
           </DialogFooter>
         </form>

@@ -1,4 +1,5 @@
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
+using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Dispatcher;
 using Wolverine;
 using Wolverine.Attributes;
 

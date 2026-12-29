@@ -3,6 +3,7 @@ using BookWorm.Chassis.Data.Specification;
 using BookWorm.Ordering.WebHooks.Domain.AggregatesModel.DeliveryAggregate;
 using BookWorm.Ordering.WebHooks.Domain.AggregatesModel.SubscriptionAggregate;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
+using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Dispatcher;
 using BookWorm.Ordering.WebHooks.IntegrationEvents;
 using BookWorm.Ordering.WebHooks.IntegrationEvents.EventHandlers;
 using Wolverine;

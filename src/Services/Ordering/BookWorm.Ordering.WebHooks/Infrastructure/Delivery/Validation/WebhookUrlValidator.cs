@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using BookWorm.Ordering.WebHooks.Configurations;
 
-namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
+namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Validation;
 
 internal sealed class WebhookUrlValidator(
     IOptionsMonitor<WebHooksOptions> optionsMonitor,
@@ -36,13 +36,7 @@ internal sealed class WebhookUrlValidator(
 
         var options = optionsMonitor.CurrentValue;
 
-        if (
-            !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
-            && !(
-                options.AllowInsecureHttp
-                && string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
-            )
-        )
+        if (!IsAllowedScheme(uri, options))
         {
             return WebhookUrlValidationResult.Failure("Target URL must use the HTTPS scheme.");
         }
@@ -52,18 +46,37 @@ internal sealed class WebhookUrlValidator(
             return WebhookUrlValidationResult.Success();
         }
 
-        var host = uri.DnsSafeHost;
+        return await ValidateHostAsync(uri.DnsSafeHost, cancellationToken);
+    }
+
+    private static bool IsAllowedScheme(Uri uri, WebHooksOptions options)
+    {
+        if (string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return options.AllowInsecureHttp
+            && string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsDisallowedHost(string host) =>
+        string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".local", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith(".internal", StringComparison.OrdinalIgnoreCase);
+
+    private async Task<WebhookUrlValidationResult> ValidateHostAsync(
+        string host,
+        CancellationToken cancellationToken
+    )
+    {
         if (string.IsNullOrWhiteSpace(host))
         {
             return WebhookUrlValidationResult.Failure("Target URL must include a valid host.");
         }
 
-        if (
-            string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
-            || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)
-            || host.EndsWith(".local", StringComparison.OrdinalIgnoreCase)
-            || host.EndsWith(".internal", StringComparison.OrdinalIgnoreCase)
-        )
+        if (IsDisallowedHost(host))
         {
             return WebhookUrlValidationResult.Failure(
                 "Target URL cannot target localhost or internal hostnames."

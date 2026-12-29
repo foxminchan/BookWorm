@@ -4,6 +4,7 @@ using BookWorm.Ordering.WebHooks.Configurations;
 using BookWorm.Ordering.WebHooks.Domain.AggregatesModel.SubscriptionAggregate;
 using BookWorm.Ordering.WebHooks.Features.Subscriptions.RotateSecret;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
+using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Secret;
 using Microsoft.Extensions.Options;
 
 namespace BookWorm.Ordering.WebHooks.UnitTests.Features.Subscriptions.RotateSecret;
@@ -69,5 +70,15 @@ public sealed class RotateSecretCommandTests
         // Assert
         response.SigningSecret.ShouldBe("whsec_newsecret5678");
         response.PreviousSecretExpiresAt.ShouldNotBeNull();
+    }
+
+    [Test]
+    public void GivenRotateSecretRequest_WhenCreated_ThenShouldExposeGracePeriodHours()
+    {
+        var defaultRequest = new RotateSecretRequest();
+        var customRequest = new RotateSecretRequest(48);
+
+        defaultRequest.GracePeriodHours.ShouldBeNull();
+        customRequest.GracePeriodHours.ShouldBe(48);
     }
 }

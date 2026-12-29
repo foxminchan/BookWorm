@@ -1,7 +1,9 @@
 using System.Net.Mime;
 using System.Text;
+using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Sign;
+using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Validation;
 
-namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
+namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Dispatcher;
 
 internal sealed class WebhookDispatcher(
     IHttpClientFactory httpClientFactory,

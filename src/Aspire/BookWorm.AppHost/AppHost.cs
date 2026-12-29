@@ -122,6 +122,8 @@ var mcp = builder
     .WithDisplayUrls()
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
+const string hmacKeyEnvVar = "HMAC__Key";
+
 var hmacKey = builder.AddSecret(Components.Secret.HmacKey);
 
 var basketApi = builder
@@ -135,7 +137,7 @@ var basketApi = builder
     .WithReference(catalogApi)
     .WithEntraId(entraId)
     .WithApplicationInsights(appInsights)
-    .WithEnvironment("HMAC__Key", hmacKey)
+    .WithEnvironment(hmacKeyEnvVar, hmacKey)
     .WithDisplayUrls()
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
@@ -157,7 +159,7 @@ var orderingApi = builder
     .WithReference(catalogApi)
     .WaitFor(catalogApi)
     .WithReference(basketApi)
-    .WithEnvironment("HMAC__Key", hmacKey)
+    .WithEnvironment(hmacKeyEnvVar, hmacKey)
     .WithDisplayUrls()
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
@@ -174,7 +176,7 @@ var orderingWebHooksApi = builder
     .WaitFor(schemaRegistry)
     .WithEntraId(entraId)
     .WithApplicationInsights(appInsights)
-    .WithEnvironment("HMAC__Key", hmacKey)
+    .WithEnvironment(hmacKeyEnvVar, hmacKey)
     .WithDisplayUrls()
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 
@@ -240,7 +242,7 @@ builder
     .WithReference(redis)
     .WaitFor(redis)
     .WithApplicationInsights(appInsights)
-    .WithEnvironment("HMAC__Key", hmacKey)
+    .WithEnvironment(hmacKeyEnvVar, hmacKey)
     .WithDisplayUrls(path: Http.Endpoints.AlivenessEndpointPath)
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 

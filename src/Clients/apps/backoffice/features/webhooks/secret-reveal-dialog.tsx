@@ -36,7 +36,7 @@ export function SecretRevealDialog({
   title,
   signingSecret,
   previousSecretExpiresAt,
-}: SecretRevealDialogProps) {
+}: Readonly<SecretRevealDialogProps>) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
@@ -67,9 +67,15 @@ export function SecretRevealDialog({
         <Alert>
           <AlertTitle>One-time reveal</AlertTitle>
           <AlertDescription>
-            Use this secret with Standard Webhooks HMAC-SHA256 verification (
-            <code>webhook-id</code>, <code>webhook-timestamp</code>,{" "}
-            <code>webhook-signature</code>).
+            {
+              "Use this secret with Standard Webhooks HMAC-SHA256 verification ("
+            }
+            <code>webhook-id</code>
+            {", "}
+            <code>webhook-timestamp</code>
+            {", "}
+            <code>webhook-signature</code>
+            {")."}
             {previousSecretExpiresAt
               ? ` Your previous secret remains valid until ${new Date(previousSecretExpiresAt).toLocaleString()}.`
               : null}

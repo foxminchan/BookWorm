@@ -1,5 +1,6 @@
 using BookWorm.Chassis.CQRS;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
+using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Secret;
 
 namespace BookWorm.Ordering.WebHooks.Features.Subscriptions.Create;
 
