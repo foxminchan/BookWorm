@@ -1,6 +1,6 @@
 namespace BookWorm.Ordering.WebHooks.Domain.Exceptions;
 
-public sealed class WebHooksDomainException : Exception
+internal sealed class WebHooksDomainException : Exception
 {
     public WebHooksDomainException(string message)
         : base(message) { }

@@ -3,6 +3,9 @@ using BookWorm.Chassis.Data.Specification;
 
 namespace BookWorm.Ordering.WebHooks.Domain.AggregatesModel.DeliveryAggregate;
 
+/// <summary>
+///     Repository for persisting and querying <see cref="WebhookDelivery" /> aggregates.
+/// </summary>
 public interface IWebhookDeliveryRepository : IRepository<WebhookDelivery>
 {
     /// <summary>

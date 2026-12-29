@@ -1,6 +1,6 @@
 namespace BookWorm.Ordering.WebHooks.Domain.AggregatesModel.SubscriptionAggregate;
 
-public static class WebhookEventTypes
+internal static class WebhookEventTypes
 {
     public const string OrderPlaced = "order.placed";
     public const string OrderCompleted = "order.completed";
