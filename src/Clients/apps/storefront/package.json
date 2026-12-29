@@ -49,7 +49,7 @@
     "allure:serve": "allure serve --config ./allurerc.mjs allure-results"
   },
   "dependencies": {
-    "@ag-ui/client": "1.0.5",
+    "@ag-ui/client": "1.0.8",
     "@copilotkit/react-core": "2.0.0-rc.76",
     "@copilotkit/runtime": "2.0.0-rc.80",
     "@formisch/react": "^1.2.0",
