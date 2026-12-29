@@ -57,4 +57,4 @@ The service also needs a clear boundary between three data types. It separates t
 
 - **Target scope:** [[service|chat-api]] within [[system|chat-system]].
 - **Session store behavior:** The composed Chat workflow uses an in-memory session store scoped to the active service instance lifetime. It uses no durable transcript store or shared distributed session database.
-- **Related decision:** User-scoped episodic and semantic memory is documented in [[adr|adr-006-user-scoped-episodic-and-semantic-memory]] (`accepted`) separately from transient workflow sessions.
+- **Related decision:** [[adr|adr-006-user-scoped-episodic-and-semantic-memory]] (`accepted`) documents user-scoped episodic and semantic memory separately from transient workflow sessions.
