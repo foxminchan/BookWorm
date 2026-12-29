@@ -17,6 +17,49 @@ import {
 } from "../../helpers/index";
 import { webhooksStoreManager } from "./data";
 
+const createNotFoundProblemResponse = () =>
+  createProblemDetailsResponse(
+    404,
+    "Resource not found.",
+    "The requested resource was not found.",
+  );
+
+const createPagedResponse = <T>(request: Request, all: readonly T[]) => {
+  const url = new URL(request.url);
+  const pageIndex = Number.parseInt(
+    url.searchParams.get("PageIndex") ||
+      url.searchParams.get("pageIndex") ||
+      "1",
+  );
+  const pageSize = Number.parseInt(
+    url.searchParams.get("PageSize") ||
+      url.searchParams.get("pageSize") ||
+      "20",
+  );
+
+  const totalCount = all.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const start = (pageIndex - 1) * pageSize;
+  const items = all.slice(start, start + pageSize);
+
+  const links = buildPaginationLinks(
+    request.url,
+    pageIndex,
+    pageSize,
+    totalPages,
+    pageIndex > 1,
+    pageIndex < totalPages,
+  );
+
+  return HttpResponse.json(items, {
+    status: 200,
+    headers: createCorsHeaders(request, {
+      [HttpHeaders.Link]: links.join(","),
+      [HttpHeaders.PaginationCount]: totalCount.toString(),
+    }),
+  });
+};
+
 export const webhooksHandlers = [
   http.options(
     mockUrl(API_ENDPOINTS.orderingWebhooks.subscriptions.root),
@@ -41,42 +84,8 @@ export const webhooksHandlers = [
 
   http.get(
     mockUrl(API_ENDPOINTS.orderingWebhooks.subscriptions.root),
-    ({ request }) => {
-      const url = new URL(request.url);
-      const pageIndex = Number.parseInt(
-        url.searchParams.get("PageIndex") ||
-          url.searchParams.get("pageIndex") ||
-          "1",
-      );
-      const pageSize = Number.parseInt(
-        url.searchParams.get("PageSize") ||
-          url.searchParams.get("pageSize") ||
-          "20",
-      );
-
-      const all = webhooksStoreManager.listSubscriptions();
-      const totalCount = all.length;
-      const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-      const start = (pageIndex - 1) * pageSize;
-      const items = all.slice(start, start + pageSize);
-
-      const links = buildPaginationLinks(
-        request.url,
-        pageIndex,
-        pageSize,
-        totalPages,
-        pageIndex > 1,
-        pageIndex < totalPages,
-      );
-
-      return HttpResponse.json(items, {
-        status: 200,
-        headers: createCorsHeaders(request, {
-          [HttpHeaders.Link]: links.join(","),
-          [HttpHeaders.PaginationCount]: totalCount.toString(),
-        }),
-      });
-    },
+    ({ request }) =>
+      createPagedResponse(request, webhooksStoreManager.listSubscriptions()),
   ),
 
   http.get(
@@ -86,11 +95,7 @@ export const webhooksHandlers = [
       const subscription = webhooksStoreManager.getSubscription(id);
 
       if (!subscription) {
-        return createProblemDetailsResponse(
-          404,
-          "Resource not found.",
-          "The requested resource was not found.",
-        );
+        return createNotFoundProblemResponse();
       }
 
       return HttpResponse.json(subscription, {
@@ -121,11 +126,7 @@ export const webhooksHandlers = [
       const updated = webhooksStoreManager.updateSubscription(id, body);
 
       if (!updated) {
-        return createProblemDetailsResponse(
-          404,
-          "Resource not found.",
-          "The requested resource was not found.",
-        );
+        return createNotFoundProblemResponse();
       }
 
       return HttpResponse.json(updated, {
@@ -142,11 +143,7 @@ export const webhooksHandlers = [
       const deleted = webhooksStoreManager.deleteSubscription(id);
 
       if (!deleted) {
-        return createProblemDetailsResponse(
-          404,
-          "Resource not found.",
-          "The requested resource was not found.",
-        );
+        return createNotFoundProblemResponse();
       }
 
       return new HttpResponse(null, {
@@ -163,11 +160,7 @@ export const webhooksHandlers = [
       const rotated = webhooksStoreManager.rotateSecret(id);
 
       if (!rotated) {
-        return createProblemDetailsResponse(
-          404,
-          "Resource not found.",
-          "The requested resource was not found.",
-        );
+        return createNotFoundProblemResponse();
       }
 
       return HttpResponse.json(rotated, {
@@ -185,39 +178,11 @@ export const webhooksHandlers = [
       const status = (url.searchParams.get("Status") ||
         url.searchParams.get("status") ||
         undefined) as WebhookDeliveryStatus | undefined;
-      const pageIndex = Number.parseInt(
-        url.searchParams.get("PageIndex") ||
-          url.searchParams.get("pageIndex") ||
-          "1",
-      );
-      const pageSize = Number.parseInt(
-        url.searchParams.get("PageSize") ||
-          url.searchParams.get("pageSize") ||
-          "20",
-      );
 
-      const all = webhooksStoreManager.listDeliveries(subscriptionId, status);
-      const totalCount = all.length;
-      const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-      const start = (pageIndex - 1) * pageSize;
-      const items = all.slice(start, start + pageSize);
-
-      const links = buildPaginationLinks(
-        request.url,
-        pageIndex,
-        pageSize,
-        totalPages,
-        pageIndex > 1,
-        pageIndex < totalPages,
+      return createPagedResponse(
+        request,
+        webhooksStoreManager.listDeliveries(subscriptionId, status),
       );
-
-      return HttpResponse.json(items, {
-        status: 200,
-        headers: createCorsHeaders(request, {
-          [HttpHeaders.Link]: links.join(","),
-          [HttpHeaders.PaginationCount]: totalCount.toString(),
-        }),
-      });
     },
   ),
 
@@ -228,11 +193,7 @@ export const webhooksHandlers = [
       const replayed = webhooksStoreManager.replayDelivery(id);
 
       if (!replayed) {
-        return createProblemDetailsResponse(
-          404,
-          "Resource not found.",
-          "The requested resource was not found.",
-        );
+        return createNotFoundProblemResponse();
       }
 
       return new HttpResponse(null, {
