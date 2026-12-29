@@ -1,7 +1,8 @@
 import { apiClient } from "./client";
 import apiConfig from "./config";
 
-export type ServicePrefix = "basket" | "catalog" | "ordering" | "rating";
+export type ServicePrefix =
+  "basket" | "catalog" | "ordering" | "ordering-webhooks" | "rating";
 
 export const createServiceClientConfig =
   (service: ServicePrefix) =>

@@ -1,0 +1,94 @@
+---
+id: order-webhooks
+name: Order WebHooks API
+version: 1.0.0
+summary: |
+  Admin-authenticated outbound webhook service that manages partner
+  subscriptions and delivers signed order lifecycle events over HTTPS.
+owners:
+  - commerce-fulfillment-team
+badges:
+  - content: Internal
+    backgroundColor: gray
+    textColor: gray
+  - content: HTTP API
+    backgroundColor: teal
+    textColor: teal
+  - content: Webhooks
+    backgroundColor: blue
+    textColor: blue
+receives:
+  - id: UserCheckedOutIntegrationEvent
+    version: 1.0.0
+    group: Order Lifecycle Events
+    edge:
+      label: fans out order.placed
+      description: Creates idempotent delivery records for active subscriptions subscribed to order.placed.
+    from:
+      - id: bookworm.{env}.ordering.user-checked-out
+        version: 1.0.0
+  - id: OrderStatusChangedToCompleteIntegrationEvent
+    version: 1.0.0
+    group: Order Lifecycle Events
+    edge:
+      label: fans out order.completed
+      description: Creates idempotent delivery records for active subscriptions subscribed to order.completed.
+    from:
+      - id: bookworm.{env}.ordering.order-status-change-to-complete
+        version: 1.0.0
+  - id: OrderStatusChangedToCancelIntegrationEvent
+    version: 1.0.0
+    group: Order Lifecycle Events
+    edge:
+      label: fans out order.cancelled
+      description: Creates idempotent delivery records for active subscriptions subscribed to order.cancelled.
+    from:
+      - id: bookworm.{env}.ordering.order-status-change-to-cancel
+        version: 1.0.0
+styles:
+  icon: /icons/languages/dotnet.svg
+specifications:
+  - type: openapi
+    path: openapi-v1.yaml
+    name: OpenAPI v1
+  - type: asyncapi
+    path: asyncapi-v1.yml
+    name: AsyncAPI v1
+repository:
+  language: C#
+  url: "https://github.com/foxminchan/BookWorm"
+---
+
+## Service Responsibility & Boundary
+
+Order WebHooks API (`BookWorm.Ordering.WebHooks`) is a companion service inside [[domain|ordering]] that delivers outbound order lifecycle notifications (`order.placed`, `order.completed`, `order.cancelled`) to registered partner HTTPS endpoints. It isolates outbound HTTP retries, dead-lettering, and partner signing secrets from [[service|order-api]] using its own PostgreSQL database (`webhooksdb`) and Wolverine durable outbox/inbox.
+
+## Service Profile
+
+| Property                                  | Value                                                                                                                                                                     |
+| :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Bounded Context or Domain**             | [[domain\|ordering]]                                                                                                                                                      |
+| **Owner Team**                            | [[team\|commerce-fulfillment-team]]                                                                                                                                       |
+| **Runtime Style**                         | REST API, Async Kafka Consumer, and Outbound HTTP Webhook Dispatcher                                                                                                      |
+| **Public or Gateway Exposure**            | Yes through API Gateway (`/ordering-webhooks/api/v1/...`)                                                                                                                 |
+| **Authentication & Authorization Policy** | Microsoft Entra ID JWT from [[system\|identity-provider]]. Requires `admin` role with `ordering-webhooks_read` / `ordering-webhooks_write` scopes.                        |
+| **Owned Data Store(s)**                   | `webhooksdb` (PostgreSQL: webhook subscriptions, delivery logs, and Wolverine durable outbox/inbox)                                                                       |
+| **Key Resilience & Security Patterns**    | Standard Webhooks HMAC-SHA256 signing (`whsec_` keys with rotation grace period), SSRF URL validation, exponential backoff retries (`1s`, `5s`, `15s` + full jitter), DLQ |
+
+## Outbound Delivery Headers
+
+Every outbound webhook POST includes the following headers:
+
+| Header              | Description                                                                   |
+| :------------------ | :---------------------------------------------------------------------------- |
+| `webhook-id`        | Unique event identifier used by partners for idempotency                      |
+| `webhook-timestamp` | Unix timestamp (seconds) when the payload was signed                          |
+| `webhook-signature` | Space-separated `v1,<base64-hmac-sha256>` signatures (multiple during rotate) |
+| `x-bookworm-event`  | Event type (`order.placed`, `order.completed`, or `order.cancelled`)          |
+
+<MessageTable format="all" limit={20} showChannels={true} />
+
+## Related Documentation
+
+- [[service|order-api]] — Source service publishing the order lifecycle Kafka events.
+- [[diagram|order-lifecycle]] — Order status transitions.

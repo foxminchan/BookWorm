@@ -46,4 +46,7 @@ check_service "Catalog"  "docs/domains/BookWorm/subdomains/Catalog/systems/produ
 check_service "Ordering" "docs/domains/BookWorm/subdomains/Ordering/systems/order-system/services/OrderAPI/openapi-v1.yaml"
 check_service "Rating"   "docs/domains/BookWorm/subdomains/Reviews/systems/rating-system/services/RatingAPI/openapi-v1.yaml"
 
+check_pair "Ordering.WebHooks (service vs docs)" "src/Services/Ordering/BookWorm.Ordering.WebHooks/openapi.yaml" "docs/domains/BookWorm/subdomains/Ordering/systems/order-system/services/OrderWebHooks/openapi-v1.yaml" || failed=1
+check_pair "Ordering.WebHooks (service vs client)" "src/Services/Ordering/BookWorm.Ordering.WebHooks/openapi.yaml" "src/Clients/packages/api-client/specs/ordering-webhooks.openapi.yaml" || failed=1
+
 exit "$failed"

@@ -1,6 +1,12 @@
 import { defineConfig } from "@hey-api/openapi-ts";
 
-const services = ["basket", "catalog", "ordering", "rating"] as const;
+const services = [
+  "basket",
+  "catalog",
+  "ordering",
+  "ordering-webhooks",
+  "rating",
+] as const;
 
 export default defineConfig(
   services.map((service) => ({
