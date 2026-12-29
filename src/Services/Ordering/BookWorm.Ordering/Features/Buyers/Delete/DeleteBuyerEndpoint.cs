@@ -13,10 +13,13 @@ internal sealed class DeleteBuyerEndpoint : IEndpoint<NoContent, BuyerId, ISende
                 ) => await HandleAsync(id, sender, cancellationToken)
             )
             .ProducesDelete()
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithTags(BuyerConstants.Tag)
             .WithName(nameof(DeleteBuyerEndpoint))
             .WithSummary("Delete Buyer")
-            .WithDescription("Delete a buyer by its unique identifier")
+            .WithDescription(
+                "Delete a buyer by its unique identifier; returns 409 Conflict if the buyer has existing orders"
+            )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
             .RequireAuthorization(Authorization.Policies.Write)

@@ -41,7 +41,11 @@ internal sealed class NotFoundExceptionHandler(ILogger<NotFoundExceptionHandler>
         );
 
         await TypedResults
-            .NotFound(new { Detail = "The requested resource was not found." })
+            .Problem(
+                title: "Resource not found.",
+                detail: "The requested resource was not found.",
+                statusCode: StatusCodes.Status404NotFound
+            )
             .ExecuteAsync(httpContext);
 
         return true;

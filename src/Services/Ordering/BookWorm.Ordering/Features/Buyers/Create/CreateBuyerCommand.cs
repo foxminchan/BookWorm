@@ -23,6 +23,12 @@ internal sealed class CreateBuyerHandler(
     {
         var userId = claimsPrincipal.GetUserId().ToBuyerId();
 
+        var existingBuyer = await repository.GetByIdAsync((Guid)userId, cancellationToken);
+        if (existingBuyer is not null)
+        {
+            throw new InvalidOperationException($"Buyer with id {(Guid)userId} already exists.");
+        }
+
         var name = claimsPrincipal[ClaimConstants.Name] ?? "anonymous";
 
         var buyer = new Buyer(userId, name, request.Street, request.City, request.Province);

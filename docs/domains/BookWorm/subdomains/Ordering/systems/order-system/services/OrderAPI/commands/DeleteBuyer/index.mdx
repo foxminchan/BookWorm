@@ -16,6 +16,7 @@ operation:
   statusCodes:
     - "204"
     - "404"
+    - "409"
 sidebar:
   badge: "DELETE"
 ---
@@ -54,20 +55,21 @@ An empty response body shows that [[service|order-api]] permanently deleted the 
 - **Permanent hard delete:** Permanently deletes the [[entity|buyer]] row from PostgreSQL (unlike orders, buyers are not soft-deleted).
 - **No events published:** Raises no domain events and publishes no Kafka integration events.
 
-:::warning
-The `orders.buyer_id` foreign key column is non-nullable and uses `ON DELETE RESTRICT`. If an admin tries to delete a buyer who has existing orders, the database rejects the delete and returns `500 Internal Server Error`.
+:::note
+The `orders.buyer_id` foreign key column is non-nullable and uses `ON DELETE RESTRICT`. `DeleteBuyer` checks for existing orders before deletion and returns `409 Conflict` (`ProblemDetails`) if any exist.
 :::
 
 ## Error Responses
 
-| Status or Code              | Condition                                                                                  | Client Recovery Action                                                             |
-| :-------------------------- | :----------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
-| `400 Bad Request`           | Path parameter `{id}` is not a valid UUID                                                  | Send a valid UUID. Do not retry unchanged                                          |
-| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                         | Get a fresh Entra ID access token and retry                                        |
-| `403 Forbidden`             | Caller lacks the `admin` role or `ordering_read` and `ordering_write` scopes               | Authenticate with an `admin` token that includes the required scopes               |
-| `404 Not Found`             | No buyer profile exists with the specified `{id}`                                          | Check the buyer identifier. Treat as already absent if you retry an earlier delete |
-| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                                  | Wait for the `Retry-After` interval before you retry                               |
-| `500 Internal Server Error` | Database foreign-key constraint error (for example, buyer has orders) or unhandled failure | Inspect service logs and check whether dependent orders reference the buyer        |
+| Status or Code              | Condition                                                                    | Client Recovery Action                                                             |
+| :-------------------------- | :--------------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| `400 Bad Request`           | Path parameter `{id}` is not a valid UUID                                    | Send a valid UUID. Do not retry unchanged                                          |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                           | Get a fresh Entra ID access token and retry                                        |
+| `403 Forbidden`             | Caller lacks the `admin` role or `ordering_read` and `ordering_write` scopes | Authenticate with an `admin` token that includes the required scopes               |
+| `404 Not Found`             | No buyer profile exists with the specified `{id}`                            | Check the buyer identifier. Treat as already absent if you retry an earlier delete |
+| `409 Conflict`              | Buyer has existing orders (`ProblemDetails`)                                 | Resolve or archive dependent orders before deleting the buyer                      |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                    | Wait for the `Retry-After` interval before you retry                               |
+| `500 Internal Server Error` | Unhandled persistence or server failure (`traceId` included)                 | Retry with exponential backoff. Inspect service logs with `traceId`                |
 
 ## Related Documentation
 

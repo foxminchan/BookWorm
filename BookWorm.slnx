@@ -64,6 +64,7 @@
   <Folder Name="/src/Services/Ordering/">
     <Project Path="src/Services/Ordering/BookWorm.Ordering.ContractTests/BookWorm.Ordering.ContractTests.csproj" />
     <Project Path="src/Services/Ordering/BookWorm.Ordering.UnitTests/BookWorm.Ordering.UnitTests.csproj" />
+    <Project Path="src/Services/Ordering/BookWorm.Ordering.WebHooks.ContractTests/BookWorm.Ordering.WebHooks.ContractTests.csproj" />
     <Project Path="src/Services/Ordering/BookWorm.Ordering.WebHooks.UnitTests/BookWorm.Ordering.WebHooks.UnitTests.csproj" />
     <Project Path="src/Services/Ordering/BookWorm.Ordering.WebHooks/BookWorm.Ordering.WebHooks.csproj" />
     <Project Path="src/Services/Ordering/BookWorm.Ordering/BookWorm.Ordering.csproj" />

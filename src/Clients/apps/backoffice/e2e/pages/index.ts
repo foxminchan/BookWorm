@@ -6,3 +6,4 @@ export { OrdersPage } from "./OrdersPage";
 export { CustomersPage } from "./CustomersPage";
 export { ReviewsPage } from "./ReviewsPage";
 export { SimpleCatalogPage } from "./SimpleCatalogPage";
+export { WebhooksPage } from "./WebhooksPage";

@@ -1,5 +1,7 @@
-﻿using BookWorm.Chassis.Exceptions;
+﻿using BookWorm.Chassis.Data.Specification;
+using BookWorm.Chassis.Exceptions;
 using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
+using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Features.Buyers.Delete;
 using BookWorm.Ordering.UnitTests.Fakers;
 using Mediator;
@@ -10,6 +12,7 @@ public sealed class DeleteBuyerCommandTests
 {
     private readonly BuyerId _buyerId;
     private readonly DeleteBuyerHandler _handler;
+    private readonly Mock<IOrderRepository> _orderRepositoryMock;
     private readonly Mock<IBuyerRepository> _repositoryMock;
 
     public DeleteBuyerCommandTests()
@@ -22,7 +25,14 @@ public sealed class DeleteBuyerCommandTests
             .Setup(r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
-        _handler = new(_repositoryMock.Object);
+        _orderRepositoryMock = new();
+        _orderRepositoryMock
+            .Setup(x =>
+                x.AnyAsync(It.IsAny<ISpecification<Order>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(false);
+
+        _handler = new(_repositoryMock.Object, _orderRepositoryMock.Object);
     }
 
     [Test]
@@ -59,5 +69,29 @@ public sealed class DeleteBuyerCommandTests
         // Assert
         var exception = await act.ShouldThrowAsync<NotFoundException>();
         exception.Message.ShouldBe($"Buyer with id {(Guid)nonExistingId} not found.");
+    }
+
+    [Test]
+    public async Task GivenBuyerWithExistingOrders_WhenHandlingDeleteCommand_ThenShouldThrowInvalidOperationException()
+    {
+        // Arrange
+        _orderRepositoryMock
+            .Setup(x =>
+                x.AnyAsync(It.IsAny<ISpecification<Order>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(true);
+
+        // Act
+        var act = async () => await _handler.Handle(new(_buyerId), CancellationToken.None);
+
+        // Assert
+        var exception = await act.ShouldThrowAsync<InvalidOperationException>();
+        exception.Message.ShouldBe(
+            $"Buyer with id {(Guid)_buyerId} cannot be deleted because they have existing orders."
+        );
+        _repositoryMock.Verify(
+            x => x.DeleteByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
     }
 }

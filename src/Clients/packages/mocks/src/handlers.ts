@@ -9,6 +9,7 @@ import { publishersHandlers } from "./catalog/publishers/index";
 import { buyersHandlers } from "./ordering/buyers/index";
 import { dashboardHandlers } from "./ordering/dashboard";
 import { ordersHandlers } from "./ordering/orders/index";
+import { webhooksHandlers } from "./ordering/webhooks/index";
 import { feedbacksHandlers } from "./rating/index";
 
 /** All MSW request handlers aggregated from every service domain. */
@@ -22,5 +23,6 @@ export const allHandlers: RequestHandler[] = [
   ...buyersHandlers,
   ...dashboardHandlers,
   ...ordersHandlers,
+  ...webhooksHandlers,
   ...feedbacksHandlers,
 ];

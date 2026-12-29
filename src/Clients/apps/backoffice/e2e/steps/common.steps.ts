@@ -166,6 +166,10 @@ Given("I am on the reviews page", async ({ reviewsPage }) => {
   await reviewsPage.navigate();
 });
 
+Given("I am on the webhooks page", async ({ webhooksPage }) => {
+  await webhooksPage.navigate();
+});
+
 When("I navigate to the dashboard", async ({ dashboardPage }) => {
   await dashboardPage.navigate();
 });

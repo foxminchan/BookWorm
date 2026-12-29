@@ -111,6 +111,7 @@ jobs:
           Parameters__email_sender_address: ${{ vars.EMAIL_SENDER_ADDRESS }}
           Parameters__email_sender_name: ${{ vars.EMAIL_SENDER_NAME }}
           ConnectionStrings__broker: ${{ secrets.KAFKA_BROKER }}
+          ConnectionStrings__schema-registry: ${{ secrets.SCHEMA_REGISTRY_CONNECTION }}
           ConnectionStrings__vectordb: ${{ secrets.QDRANT_CLOUD_CONNECTION }}
 
       - name: ⬆️ Upload Aspire CLI logs

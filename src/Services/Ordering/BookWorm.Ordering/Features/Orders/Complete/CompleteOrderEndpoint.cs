@@ -19,13 +19,13 @@ internal sealed class CompleteOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, Orde
                 ) => await HandleAsync(orderId, sender, cancellationToken)
             )
             .ProducesPatch<OrderDetailDto>()
-            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithIdempotency()
             .WithTags(OrderConstants.Tag)
             .WithName(nameof(CompleteOrderEndpoint))
             .WithSummary("Complete Order")
             .WithDescription(
-                "Complete an order with idempotency support; returns 409 Conflict if the order cannot be completed"
+                "Complete an order with idempotency support; returns 422 Unprocessable Entity if the order cannot be completed"
             )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
