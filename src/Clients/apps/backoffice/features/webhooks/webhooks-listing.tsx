@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Activity, KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { getProblemDetailsMessage } from "@workspace/api-client/client";
 import useCreateWebhookSubscription from "@workspace/api-hooks/ordering/webhooks/useCreateWebhookSubscription";
 import useDeleteWebhookSubscription from "@workspace/api-hooks/ordering/webhooks/useDeleteWebhookSubscription";
 import useRotateWebhookSecret from "@workspace/api-hooks/ordering/webhooks/useRotateWebhookSecret";
@@ -107,12 +108,11 @@ export function WebhooksListing() {
         title: "Subscription Created — Save Your Secret",
         signingSecret: created.signingSecret,
       });
-    } catch {
-      toast.error(
-        editingSubscription
-          ? "Failed to update webhook subscription"
-          : "Failed to create webhook subscription",
-      );
+    } catch (error) {
+      const fallback = editingSubscription
+        ? "Failed to update webhook subscription"
+        : "Failed to create webhook subscription";
+      toast.error(await getProblemDetailsMessage(error, fallback));
     }
   }
 
@@ -127,8 +127,13 @@ export function WebhooksListing() {
         signingSecret: rotated.signingSecret,
         previousSecretExpiresAt: rotated.previousSecretExpiresAt,
       });
-    } catch {
-      toast.error("Failed to rotate signing secret");
+    } catch (error) {
+      toast.error(
+        await getProblemDetailsMessage(
+          error,
+          "Failed to rotate signing secret",
+        ),
+      );
     }
   }
 
@@ -137,8 +142,13 @@ export function WebhooksListing() {
       await deleteMutation.mutateAsync(target.id);
       toast.success("Webhook subscription deleted");
       setDeleteTarget(null);
-    } catch {
-      toast.error("Failed to delete webhook subscription");
+    } catch (error) {
+      toast.error(
+        await getProblemDetailsMessage(
+          error,
+          "Failed to delete webhook subscription",
+        ),
+      );
     }
   }
 

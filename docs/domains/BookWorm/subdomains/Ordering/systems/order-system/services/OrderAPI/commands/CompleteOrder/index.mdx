@@ -16,6 +16,7 @@ operation:
   statusCodes:
     - "200"
     - "404"
+    - "422"
 sidebar:
   badge: "PATCH"
 ---
@@ -63,7 +64,7 @@ This endpoint accepts no request body.
 ## Behavior & Side Effects
 
 - **Access scoping:** Restricted to administrators (`Admin` policy). Targets `New` orders only.
-- **State transition:** Transitions `New` to `Completed`. Orders in `Completed` or `Cancelled` status cannot transition again and return `404 Not Found`.
+- **State transition:** Transitions `New` to `Completed`. Orders in `Completed` or `Cancelled` status cannot transition again and return `422 Unprocessable Entity` (`ProblemDetails`).
 - **Event publishing:** Appends the completion event to the event store and publishes [[event|OrderStatusChangedToCompleteIntegrationEvent]] through the transactional outbox to [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]] (partitioned by `OrderId`).
 - **Idempotency key lifecycle:** Claims the `Request-Id` key in Redis for 3600 seconds (`409 Conflict` on replay). Deletes the key if the operation fails with `5xx` so clients can retry.
 
@@ -74,9 +75,10 @@ This endpoint accepts no request body.
 | `400 Bad Request`           | Missing or whitespace `Request-Id` header, or invalid user identifier claim      | Send a non-empty `Request-Id` header and valid token claims. Do not retry unchanged |
 | `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                               | Get a fresh Entra ID access token and retry                                         |
 | `403 Forbidden`             | Caller lacks the `admin` role or the `ordering_read` and `ordering_write` scopes | Request the required Entra ID role and scopes before you retry                      |
-| `404 Not Found`             | Order does not exist, is soft-deleted, or is not in `New` status                 | Check the `orderId` and current order status. Do not retry unchanged                |
+| `404 Not Found`             | Order does not exist or is soft-deleted                                          | Check the `orderId` and current order status. Do not retry unchanged                |
 | `409 Conflict`              | Duplicate `Request-Id` for this path within the 3600-second TTL                  | Treat as a duplicate submission. Query order status before further action           |
 | `412 Precondition Failed`   | Concurrent update conflict on the order or event stream                          | Refresh order state and retry with a new `Request-Id` if still `New`                |
+| `422 Unprocessable Entity`  | Order is already in `Completed` or `Cancelled` status (`ProblemDetails`)         | Inspect the order's current status. Do not retry non-`New` transitions              |
 | `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                        | Wait for the `Retry-After` interval before you retry                                |
 | `500 Internal Server Error` | An unhandled server error occurred                                               | Inspect the order status and service logs before you retry                          |
 

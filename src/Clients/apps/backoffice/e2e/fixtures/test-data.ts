@@ -53,6 +53,14 @@ export const testData = {
     reviewerName: () => faker.person.fullName(),
     date: () => faker.date.recent({ days: 60 }),
   },
+
+  /**
+   * Generate test webhook subscription data
+   */
+  webhook: {
+    name: () => `${faker.company.name()} Webhook`,
+    targetUrl: () => `https://${faker.internet.domainName()}/webhooks/orders`,
+  },
 };
 
 /**
@@ -69,4 +77,5 @@ export const urls = {
   customers: `${BASE_PATH}/customers`,
   orders: `${BASE_PATH}/orders`,
   reviews: `${BASE_PATH}/reviews`,
+  webhooks: `${BASE_PATH}/webhooks`,
 };

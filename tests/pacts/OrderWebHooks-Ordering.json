@@ -1,0 +1,544 @@
+{
+  "consumer": {
+    "name": "OrderWebHooks"
+  },
+  "interactions": [
+    {
+      "contents": {
+        "content": {
+          "basketId": "0194e8a0-0000-7000-8000-000000000026",
+          "creationDate": "2026-01-01T00:00:00Z",
+          "email": "john.doe@example.com",
+          "fullName": "John Doe",
+          "id": "0194e8a0-0000-7000-8000-000000000025",
+          "orderId": "0194e8a0-0000-7000-8000-000000000028",
+          "totalMoney": 149.99
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "BookWorm.Contracts.OrderStatusChangedToCancelIntegrationEvent message",
+      "matchingRules": {
+        "body": {
+          "$.basketId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.creationDate": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
+              }
+            ]
+          },
+          "$.email": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.fullName": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.totalMoney": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "source": "urn:bookworm:book-worm.ordering",
+        "type": "BookWorm.Contracts.OrderStatusChangedToCancelIntegrationEvent"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "basketId": "0194e8a0-0000-7000-8000-000000000026",
+          "creationDate": "2026-01-01T00:00:00Z",
+          "email": null,
+          "fullName": null,
+          "id": "0194e8a0-0000-7000-8000-000000000025",
+          "orderId": "0194e8a0-0000-7000-8000-000000000028",
+          "totalMoney": 149.99
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "BookWorm.Contracts.OrderStatusChangedToCancelIntegrationEvent message (nullable contact)",
+      "matchingRules": {
+        "body": {
+          "$.basketId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.creationDate": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
+              }
+            ]
+          },
+          "$.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.totalMoney": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "source": "urn:bookworm:book-worm.ordering",
+        "type": "BookWorm.Contracts.OrderStatusChangedToCancelIntegrationEvent"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "customer contact is null"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "basketId": "0194e8a0-0000-7000-8000-000000000026",
+          "creationDate": "2026-01-01T00:00:00Z",
+          "email": "john.doe@example.com",
+          "fullName": "John Doe",
+          "id": "0194e8a0-0000-7000-8000-000000000025",
+          "itemsJson": "[{\"bookId\":\"0194e8a0-0000-7000-8000-000000000027\",\"quantity\":1}]",
+          "orderId": "0194e8a0-0000-7000-8000-000000000028",
+          "totalMoney": 149.99
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "BookWorm.Contracts.OrderStatusChangedToCompleteIntegrationEvent message",
+      "matchingRules": {
+        "body": {
+          "$.basketId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.creationDate": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
+              }
+            ]
+          },
+          "$.email": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.fullName": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.itemsJson": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.totalMoney": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "source": "urn:bookworm:book-worm.ordering",
+        "type": "BookWorm.Contracts.OrderStatusChangedToCompleteIntegrationEvent"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "basketId": "0194e8a0-0000-7000-8000-000000000026",
+          "creationDate": "2026-01-01T00:00:00Z",
+          "email": null,
+          "fullName": null,
+          "id": "0194e8a0-0000-7000-8000-000000000025",
+          "itemsJson": "[{\"bookId\":\"0194e8a0-0000-7000-8000-000000000027\",\"quantity\":1}]",
+          "orderId": "0194e8a0-0000-7000-8000-000000000028",
+          "totalMoney": 149.99
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "BookWorm.Contracts.OrderStatusChangedToCompleteIntegrationEvent message (nullable contact)",
+      "matchingRules": {
+        "body": {
+          "$.basketId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.creationDate": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
+              }
+            ]
+          },
+          "$.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.itemsJson": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.totalMoney": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "source": "urn:bookworm:book-worm.ordering",
+        "type": "BookWorm.Contracts.OrderStatusChangedToCompleteIntegrationEvent"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "customer contact is null"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "basketId": "0194e8a0-0000-7000-8000-000000000026",
+          "creationDate": "2026-01-01T00:00:00Z",
+          "email": "john.doe@example.com",
+          "fullName": "John Doe",
+          "id": "0194e8a0-0000-7000-8000-000000000025",
+          "itemsJson": "[{\"bookId\":\"0194e8a0-0000-7000-8000-000000000027\",\"quantity\":1}]",
+          "orderId": "0194e8a0-0000-7000-8000-000000000028",
+          "totalMoney": 149.99
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "BookWorm.Contracts.UserCheckedOutIntegrationEvent message",
+      "matchingRules": {
+        "body": {
+          "$.basketId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.creationDate": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
+              }
+            ]
+          },
+          "$.email": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.fullName": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.itemsJson": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.totalMoney": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "source": "urn:bookworm:book-worm.ordering",
+        "type": "BookWorm.Contracts.UserCheckedOutIntegrationEvent"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "basketId": "0194e8a0-0000-7000-8000-000000000026",
+          "creationDate": "2026-01-01T00:00:00Z",
+          "email": null,
+          "fullName": null,
+          "id": "0194e8a0-0000-7000-8000-000000000025",
+          "itemsJson": "[{\"bookId\":\"0194e8a0-0000-7000-8000-000000000027\",\"quantity\":1}]",
+          "orderId": "0194e8a0-0000-7000-8000-000000000028",
+          "totalMoney": 149.99
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "BookWorm.Contracts.UserCheckedOutIntegrationEvent message (nullable contact)",
+      "matchingRules": {
+        "body": {
+          "$.basketId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.creationDate": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})?$"
+              }
+            ]
+          },
+          "$.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.itemsJson": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            ]
+          },
+          "$.totalMoney": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "decimal"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "source": "urn:bookworm:book-worm.ordering",
+        "type": "BookWorm.Contracts.UserCheckedOutIntegrationEvent"
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "customer contact is null"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pactRust": {
+      "ffi": "0.5.13",
+      "models": "1.3.18"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "Ordering"
+  }
+}

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ArrowLeft, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 
+import { getProblemDetailsMessage } from "@workspace/api-client/client";
 import useReplayWebhookDelivery from "@workspace/api-hooks/ordering/webhooks/useReplayWebhookDelivery";
 import useWebhookDeliveries from "@workspace/api-hooks/ordering/webhooks/useWebhookDeliveries";
 import useWebhookSubscription from "@workspace/api-hooks/ordering/webhooks/useWebhookSubscription";
@@ -90,8 +91,13 @@ export function WebhookDeliveriesView({
         subscriptionId,
       });
       toast.success("Delivery re-enqueued for replay");
-    } catch {
-      toast.error("Failed to replay webhook delivery");
+    } catch (error) {
+      toast.error(
+        await getProblemDetailsMessage(
+          error,
+          "Failed to replay webhook delivery",
+        ),
+      );
     }
   }
 

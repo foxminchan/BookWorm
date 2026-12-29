@@ -134,8 +134,32 @@ export type ProblemDetails = {
   title?: string;
   status?: number;
   detail?: string;
+  traceId?: string;
   errors?: Record<string, string[]>;
 };
+
+function getStatusFallbackMessage(status: number): string | null {
+  switch (status) {
+    case 401:
+      return "Your session has expired. Please sign in again.";
+    case 403:
+      return "You do not have permission to perform this action.";
+    case 404:
+      return "The requested resource was not found.";
+    case 409:
+      return "This request conflicts with the current state of the resource.";
+    case 412:
+      return "This resource was modified by someone else. Please refresh and try again.";
+    case 422:
+      return "The request could not be processed due to a validation or business rule error.";
+    case 429:
+      return "Too many requests. Please wait a moment and try again.";
+    default:
+      return status >= 500
+        ? "A server error occurred. Please try again later."
+        : null;
+  }
+}
 
 /**
  * Parses an RFC 7807 ProblemDetails JSON body from a cloned `HTTPError` response.
@@ -175,6 +199,13 @@ export async function getProblemDetailsMessage(
 
   if (problem?.title) {
     return problem.title;
+  }
+
+  if (isHTTPError(error)) {
+    const statusMessage = getStatusFallbackMessage(error.response.status);
+    if (statusMessage) {
+      return statusMessage;
+    }
   }
 
   return fallback;

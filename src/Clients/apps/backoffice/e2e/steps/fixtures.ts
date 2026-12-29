@@ -10,6 +10,7 @@ import {
   OrdersPage,
   ReviewsPage,
   SimpleCatalogPage,
+  WebhooksPage,
 } from "../pages";
 
 /**
@@ -23,6 +24,7 @@ type BddFixtures = {
   customersPage: CustomersPage;
   reviewsPage: ReviewsPage;
   simpleCatalogPage: SimpleCatalogPage;
+  webhooksPage: WebhooksPage;
   testData: typeof testData;
   urls: typeof urls;
   scenarioData: Record<string, unknown>;
@@ -53,6 +55,9 @@ export const test = base.extend<BddFixtures>({
   },
   simpleCatalogPage: async ({ page }, use) => {
     await use(new SimpleCatalogPage(page));
+  },
+  webhooksPage: async ({ page }, use) => {
+    await use(new WebhooksPage(page));
   },
   testData: async ({}, use) => {
     await use(testData);

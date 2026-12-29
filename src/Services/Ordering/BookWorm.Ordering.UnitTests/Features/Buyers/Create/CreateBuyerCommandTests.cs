@@ -144,4 +144,40 @@ public sealed class CreateBuyerCommandTests
         buyerEntity.ShouldNotBeNull();
         buyerEntity.Name.ShouldBe("anonymous");
     }
+
+    [Test]
+    public async Task GivenExistingBuyer_WhenHandlingCreateBuyer_ThenShouldThrowInvalidOperationException()
+    {
+        // Arrange
+        var command = _faker.Generate();
+        var userId = Guid.Parse(
+            _claimsPrincipalMock.Object.FindFirst(ClaimTypes.NameIdentifier)!.Value
+        );
+        var existingBuyer = new Buyer(
+            BuyerId.From(userId),
+            _userName,
+            command.Street,
+            command.City,
+            command.Province
+        );
+
+        _buyerRepositoryMock
+            .Setup(x => x.GetByIdAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingBuyer);
+
+        // Act
+        var act = async () => await _handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        var exception = await act.ShouldThrowAsync<InvalidOperationException>();
+        exception.Message.ShouldBe($"Buyer with id {userId} already exists.");
+        _buyerRepositoryMock.Verify(
+            x => x.AddAsync(It.IsAny<Buyer>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
 }

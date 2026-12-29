@@ -271,7 +271,7 @@ paths:
       tags:
         - Order
       summary: Complete Order
-      description: Complete an order with idempotency support; returns 409 Conflict if the order cannot be completed
+      description: Complete an order with idempotency support; returns 422 Unprocessable Entity if the order cannot be completed
       operationId: CompleteOrderEndpoint
       parameters:
         - name: Request-Id
@@ -299,12 +299,18 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
   "/api/v1/orders/{orderId}/cancel":
     patch:
       tags:
         - Order
       summary: Cancel Order
-      description: Cancel an order with idempotency support; returns 409 Conflict if the order cannot be cancelled
+      description: Cancel an order with idempotency support; returns 422 Unprocessable Entity if the order cannot be cancelled
       operationId: CancelOrderEndpoint
       parameters:
         - name: Request-Id
@@ -328,6 +334,12 @@ paths:
                 $ref: "#/components/schemas/OrderDetailDto"
         "404":
           description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "422":
+          description: Unprocessable Entity
           content:
             application/problem+json:
               schema:
@@ -509,7 +521,7 @@ paths:
       tags:
         - Buyer
       summary: Delete Buyer
-      description: Delete a buyer by its unique identifier
+      description: Delete a buyer by its unique identifier; returns 409 Conflict if the buyer has existing orders
       operationId: DeleteBuyerEndpoint
       parameters:
         - name: id
@@ -523,6 +535,12 @@ paths:
           description: No Content
         "404":
           description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: Conflict
           content:
             application/problem+json:
               schema:
