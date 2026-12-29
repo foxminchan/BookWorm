@@ -108,6 +108,10 @@ properties:
 - **Retry progression:** Failed attempts increment `attemptCount`, set `status` to `Failed`, and schedule retries (`1s`, `5s`, `15s` + full jitter). On attempt 4 or when the subscription is inactive, the handler marks `status` as `DeadLettered`.
 - **Safe replay:** Calling [[command|ReplayDelivery]] resets `status` to `Pending`, clears `lastError`, and enqueues [[command|DeliverWebhookCommand]]. Already-`Succeeded` deliveries exit immediately without resending.
 
+### Webhook Delivery Lifecycle
+
+<MermaidFileLoader file="mermaids/webhook-delivery-lifecycle.mmd" />
+
 ## Relationships & Associated Operations
 
 | Category              | Resource                                                                                                                                                  | Role or Interaction                                      |
