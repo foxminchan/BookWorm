@@ -58,6 +58,21 @@ export const API_ENDPOINTS = {
       complete: (id = ":id") => `/ordering/api/v1/orders/${id}/complete`,
     },
   },
+  orderingWebhooks: {
+    subscriptions: {
+      root: "/ordering-webhooks/api/v1/webhooks/subscriptions",
+      byId: (id = ":id") =>
+        `/ordering-webhooks/api/v1/webhooks/subscriptions/${id}`,
+      rotateSecret: (id = ":id") =>
+        `/ordering-webhooks/api/v1/webhooks/subscriptions/${id}/rotate-secret`,
+      deliveries: (subscriptionId = ":subscriptionId") =>
+        `/ordering-webhooks/api/v1/webhooks/subscriptions/${subscriptionId}/deliveries`,
+    },
+    deliveries: {
+      replay: (id = ":id") =>
+        `/ordering-webhooks/api/v1/webhooks/deliveries/${id}/replay`,
+    },
+  },
   rating: {
     feedbacks: {
       root: "/rating/api/v1/feedbacks",

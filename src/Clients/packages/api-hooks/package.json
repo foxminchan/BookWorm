@@ -62,6 +62,7 @@
     "./ordering/queries": "./src/ordering/queries.ts",
     "./ordering/buyers/*": "./src/ordering/buyers/*.ts",
     "./ordering/orders/*": "./src/ordering/orders/*.ts",
+    "./ordering/webhooks/*": "./src/ordering/webhooks/*.ts",
     "./rating/queries": "./src/rating/queries.ts",
     "./rating/*": "./src/rating/*.ts"
   }

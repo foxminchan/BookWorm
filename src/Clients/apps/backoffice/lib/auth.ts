@@ -11,6 +11,8 @@ export const auth = createEntraAuth({
     "catalog_write",
     "ordering_read",
     "ordering_write",
+    "ordering-webhooks_read",
+    "ordering-webhooks_write",
     "rating_read",
     "rating_write",
   ],
