@@ -7,7 +7,6 @@ using BookWorm.Ordering.WebHooks.Features.Subscriptions.Delete;
 using BookWorm.Ordering.WebHooks.Features.Subscriptions.Get;
 using BookWorm.Ordering.WebHooks.Features.Subscriptions.RotateSecret;
 using BookWorm.Ordering.WebHooks.Features.Subscriptions.Update;
-using BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Secret;
 using Microsoft.Extensions.Options;
 

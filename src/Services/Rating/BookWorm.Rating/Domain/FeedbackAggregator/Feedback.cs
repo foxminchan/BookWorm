@@ -31,6 +31,16 @@ public sealed class Feedback() : AuditableEntity<FeedbackId>, IAggregateRoot
         RegisterDomainEvent(new FeedbackCreatedEvent((Guid)BookId, Rating, (Guid)Id));
     }
 
+    public BookId BookId { get; }
+    public UserId? UserId { get; private set; }
+    public string? FirstName { get; private set; }
+    public string? LastName { get; private set; }
+    public string? Comment { get; private set; }
+    public int Rating { get; }
+    public bool IsVerifiedPurchase { get; private set; }
+    public ModerationStatus ModerationStatus { get; private set; }
+    public string? ModerationReason { get; private set; }
+
     /// <summary>
     ///     Creates a feedback entry awaiting automated moderation and registers
     ///     <see cref="FeedbackModerationRequestedEvent" /> instead of publishing it immediately.
@@ -61,16 +71,6 @@ public sealed class Feedback() : AuditableEntity<FeedbackId>, IAggregateRoot
         );
         return feedback;
     }
-
-    public BookId BookId { get; }
-    public UserId? UserId { get; private set; }
-    public string? FirstName { get; private set; }
-    public string? LastName { get; private set; }
-    public string? Comment { get; private set; }
-    public int Rating { get; }
-    public bool IsVerifiedPurchase { get; private set; }
-    public ModerationStatus ModerationStatus { get; private set; }
-    public string? ModerationReason { get; private set; }
 
     /// <summary>
     ///     Approves the feedback so it becomes visible on the storefront and contributes to book ratings.

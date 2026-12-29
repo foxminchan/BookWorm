@@ -95,7 +95,7 @@ public sealed class DeliverWebhookCommandHandlerTests
             "https://partner.example.com/hook",
             "whsec_secret1234",
             [WebhookEventTypes.OrderPlaced],
-            isActive: false
+            false
         );
         var delivery = new WebhookDelivery(
             subscription.Id,

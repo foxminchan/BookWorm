@@ -1,6 +1,5 @@
 using BookWorm.Ordering.WebHooks.Domain.AggregatesModel.SubscriptionAggregate;
 using BookWorm.Ordering.WebHooks.Features.Subscriptions.Create;
-using BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Validation;
 using FluentValidation.TestHelper;
 
@@ -46,7 +45,11 @@ public sealed class CreateSubscriptionValidatorTests
     public async Task GivenInvalidCommand_WhenValidating_ThenShouldHaveErrorsForEachField()
     {
         // Arrange
-        var command = new CreateSubscriptionCommand("", "http://localhost/hook", ["order.unknown"]);
+        var command = new CreateSubscriptionCommand(
+            string.Empty,
+            "http://localhost/hook",
+            ["order.unknown"]
+        );
 
         // Act
         var result = await _validator.TestValidateAsync(command);

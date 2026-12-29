@@ -55,7 +55,7 @@ public sealed class WebhookDeliveryFilterSpecTests
 
         // Act
         var spec = new WebhookDeliveryFilterSpec(id);
-        var trackedSpec = new WebhookDeliveryFilterSpec(id, asTracking: true);
+        var trackedSpec = new WebhookDeliveryFilterSpec(id, true);
 
         // Assert
         spec.WhereExpressions.ShouldNotBeEmpty();

@@ -3,7 +3,6 @@ using BookWorm.Chassis.Exceptions;
 using BookWorm.Ordering.WebHooks.Configurations;
 using BookWorm.Ordering.WebHooks.Domain.AggregatesModel.SubscriptionAggregate;
 using BookWorm.Ordering.WebHooks.Features.Subscriptions.RotateSecret;
-using BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Secret;
 using Microsoft.Extensions.Options;
 

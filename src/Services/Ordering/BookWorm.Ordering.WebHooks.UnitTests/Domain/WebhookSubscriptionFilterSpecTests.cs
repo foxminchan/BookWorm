@@ -30,7 +30,7 @@ public sealed class WebhookSubscriptionFilterSpecTests
 
         // Act
         var spec = new WebhookSubscriptionFilterSpec(id);
-        var trackedSpec = new WebhookSubscriptionFilterSpec(id, asTracking: true);
+        var trackedSpec = new WebhookSubscriptionFilterSpec(id, true);
 
         // Assert
         spec.WhereExpressions.ShouldNotBeEmpty();

@@ -36,6 +36,7 @@ public closed class BaseTest
 
     protected static readonly Assembly OrderingWebHooksAssembly =
         typeof(WebHooksApiMarker).Assembly;
+
     protected static readonly Assembly RatingAssembly = typeof(RatingApiMarker).Assembly;
     protected static readonly Assembly SchedulerAssembly = typeof(ISchedulerApiMarker).Assembly;
     protected static readonly Assembly McpToolsAssembly = typeof(IMcpToolsApiMarker).Assembly;

@@ -1,6 +1,5 @@
 using BookWorm.Ordering.WebHooks.Domain.AggregatesModel.SubscriptionAggregate;
 using BookWorm.Ordering.WebHooks.Features.Subscriptions.Update;
-using BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Validation;
 using FluentValidation.TestHelper;
 
@@ -50,7 +49,7 @@ public sealed class UpdateSubscriptionValidatorTests
         // Arrange
         var command = new UpdateSubscriptionCommand(
             Guid.Empty,
-            "",
+            string.Empty,
             "http://localhost/hook",
             ["order.unknown"],
             false

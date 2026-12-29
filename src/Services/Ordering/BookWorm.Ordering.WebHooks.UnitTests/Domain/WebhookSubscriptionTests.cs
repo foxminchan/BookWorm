@@ -105,7 +105,7 @@ public sealed class WebhookSubscriptionTests
             [WebhookEventTypes.OrderPlaced]
         );
 
-        subscription.SubscribesTo("").ShouldBeFalse();
+        subscription.SubscribesTo(string.Empty).ShouldBeFalse();
         subscription.SubscribesTo("   ").ShouldBeFalse();
     }
 
