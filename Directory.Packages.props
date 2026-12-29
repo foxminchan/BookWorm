@@ -161,7 +161,7 @@
     <PackageVersion Include="Quartz.Plugins" Version="$(QuartzVersion)" />
     <PackageVersion Include="Quartz.Dashboard.Agent" Version="$(QuartzVersion)" />
     <!-- Email & Messaging -->
-    <PackageVersion Include="MailKit" Version="5.2.0" />
+    <PackageVersion Include="MailKit" Version="5.2.1" />
     <PackageVersion Include="Mjml.Net" Version="4.16.0" />
     <!-- Other Integrations -->
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="$(McpVersion)" />
@@ -189,7 +189,7 @@
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
-    <PackageVersion Include="TUnit" Version="1.95.10" />
+    <PackageVersion Include="TUnit" Version="1.96.0" />
     <!-- Contract Testing -->
     <PackageVersion Include="PactNet" Version="5.1.0" />
   </ItemGroup>

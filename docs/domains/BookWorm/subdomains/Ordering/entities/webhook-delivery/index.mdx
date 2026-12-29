@@ -1,0 +1,118 @@
+---
+id: webhook-delivery
+name: Webhook Delivery
+version: 1.0.0
+identifier: id
+aggregateRoot: true
+summary: Persistent outbound webhook delivery log tracking the serialized event payload, status, attempt count, and last HTTP error for a subscription and integration event.
+owners:
+  - commerce-fulfillment-team
+badges:
+  - content: Aggregate Root
+    backgroundColor: blue
+    textColor: blue
+properties:
+  - name: id
+    type: UUID
+    required: true
+    description: Globally unique UUIDv7 identifier for the webhook delivery record.
+  - name: subscriptionId
+    type: UUID
+    required: true
+    description: Identifier of the target Webhook Subscription (ON DELETE CASCADE).
+    references: webhook-subscription
+    referencesIdentifier: id
+    relationType: belongsTo
+  - name: eventId
+    type: string
+    required: true
+    description: Integration event identifier used with subscriptionId for idempotent deduplication.
+  - name: eventType
+    type: string
+    required: true
+    description: Normalized lowercase webhook event type (order.placed, order.completed, order.cancelled).
+  - name: payload
+    type: string
+    required: true
+    description: Serialized JSON event payload dispatched to the partner endpoint.
+  - name: status
+    type: string
+    required: true
+    description: Current delivery state.
+    enum:
+      - Pending
+      - Succeeded
+      - Failed
+      - DeadLettered
+  - name: attemptCount
+    type: integer
+    required: true
+    description: Total number of dispatch attempts executed for this delivery.
+  - name: lastResponseStatusCode
+    type: integer
+    required: false
+    description: HTTP status code returned by the partner endpoint on the latest attempt.
+  - name: lastError
+    type: string
+    required: false
+    description: Error message from the latest failed attempt (truncated to 1000 characters).
+  - name: deliveredAt
+    type: datetime
+    required: false
+    description: UTC timestamp when the partner endpoint accepted the delivery.
+  - name: createdAt
+    type: datetime
+    required: true
+    description: UTC timestamp when fan-out created the delivery record.
+  - name: lastModifiedAt
+    type: datetime
+    required: false
+    description: UTC timestamp of the most recent state transition.
+  - name: rowVersion
+    type: string
+    required: true
+    description: Persistence-managed optimistic concurrency token.
+---
+
+## Domain Role & Boundary
+
+**Webhook Delivery** is an Aggregate Root in [[domain|ordering]] owned by [[service|order-webhooks]]. Each record tracks outbound delivery of one order lifecycle integration event to one [[entity|webhook-subscription]]. It guarantees idempotent fan-out, records attempt history for diagnostics, and supports operator-triggered replays.
+
+## Entity Profile
+
+| Property                        | Value                                                                      |
+| :------------------------------ | :------------------------------------------------------------------------- |
+| **Bounded Context or Domain**   | [[domain\|ordering]]                                                       |
+| **Owning Service**              | [[service\|order-webhooks]]                                                |
+| **DDD Role**                    | Aggregate Root                                                             |
+| **Identifier Strategy**         | UUIDv7 generated at save time                                              |
+| **Persistence Store**           | [[container\|webhooks-database]] (`webhook_deliveries`)                    |
+| **Deletion Semantics**          | Hard delete cascaded when the owning [[entity\|webhook-subscription]] dies |
+| **Concurrency Control**         | Optimistic concurrency with PostgreSQL row-version token                   |
+| **PII and Data Classification** | Confidential (payload snapshot can contain customer name and email)        |
+
+## Attributes & Constraints
+
+<EntityPropertiesTable />
+
+| Attribute                   | Business Rule or Constraint                                              | Sensitivity or Notes         |
+| :-------------------------- | :----------------------------------------------------------------------- | :--------------------------- |
+| `(subscriptionId, eventId)` | Unique composite index prevents duplicate deliveries for the same event. | Idempotency key              |
+| `status`                    | Starts as `Pending`. Moves to `Succeeded`, `Failed`, or `DeadLettered`.  | Delivery lifecycle state     |
+| `lastError`                 | Truncated to 1000 characters before persistence.                         | Diagnostic summary           |
+| `payload`                   | Immutable JSON snapshot created at fan-out time.                         | May contain customer contact |
+
+## Domain Invariants & Lifecycle
+
+- **Idempotent fan-out:** The unique (`subscription_id`, `event_id`) index ensures each subscription gets at most one delivery record per order integration event.
+- **Retry progression:** Failed attempts increment `attemptCount`, set `status` to `Failed`, and schedule retries (`1s`, `5s`, `15s` + full jitter). On attempt 4 or when the subscription is inactive, the handler marks `status` as `DeadLettered`.
+- **Safe replay:** Calling [[command|ReplayDelivery]] resets `status` to `Pending`, clears `lastError`, and enqueues [[command|DeliverWebhookCommand]]. Already-`Succeeded` deliveries exit immediately without resending.
+
+## Relationships & Associated Operations
+
+| Category              | Resource                                                                                                                                                  | Role or Interaction                                      |
+| :-------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------- |
+| **Related Entities**  | [[entity\|webhook-subscription]]                                                                                                                          | Target subscription receiving this outbound delivery     |
+| **Mutating Commands** | [[command\|DeliverWebhookCommand]], [[command\|ReplayDelivery]]                                                                                           | Execute outbound HTTP dispatch or re-enqueue for replay  |
+| **Read Queries**      | [[query\|ListDeliveries]]                                                                                                                                 | List paginated delivery logs with optional status filter |
+| **Triggered By**      | [[event\|UserCheckedOutIntegrationEvent]], [[event\|OrderStatusChangedToCompleteIntegrationEvent]], [[event\|OrderStatusChangedToCancelIntegrationEvent]] | Create delivery records during order lifecycle fan-out   |

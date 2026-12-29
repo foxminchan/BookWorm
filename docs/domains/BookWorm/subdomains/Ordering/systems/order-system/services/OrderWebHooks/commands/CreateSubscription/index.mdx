@@ -1,0 +1,92 @@
+---
+id: CreateSubscription
+name: Create webhook subscription
+version: 1.0.0
+badges:
+  - content: Webhooks
+    backgroundColor: blue
+    textColor: blue
+summary: Registers a partner HTTPS webhook endpoint for order lifecycle events and returns the signing secret once.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.json
+operation:
+  method: POST
+  path: /api/v1/webhooks/subscriptions
+  statusCodes:
+    - "201"
+    - "400"
+sidebar:
+  badge: "POST"
+---
+
+`CreateSubscription` registers a new partner webhook subscription in [[service|order-webhooks]] (`POST /ordering-webhooks/api/v1/webhooks/subscriptions`) for one or more order lifecycle event types (`order.placed`, `order.completed`, `order.cancelled`). The `201 Created` response returns the generated Standard Webhooks HMAC-SHA256 signing secret (`whsec_...`) once.
+
+## Overview
+
+| Property                           | Value                                                                                                                             |
+| :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Ordering                                                                                                                          |
+| **Owner Service**                  | [[service\|order-webhooks]]                                                                                                       |
+| **Protocol or Format**             | HTTP `POST`, `application/json` request and response                                                                              |
+| **Gateway Endpoint**               | `POST /ordering-webhooks/api/v1/webhooks/subscriptions` (service path `/api/v1/webhooks/subscriptions`)                           |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role with `ordering-webhooks_read` and `ordering-webhooks_write` scopes                          |
+| **Idempotency and Concurrency**    | Not idempotent. Each call creates a new subscription with a fresh `whsec_` signing secret.                                        |
+| **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
+
+## Request & Response Contract
+
+### Request Body
+
+| Name         | Type       | Required | Constraints                                                  | Description                                                        |
+| :----------- | :--------- | :------- | :----------------------------------------------------------- | :----------------------------------------------------------------- |
+| `name`       | `string`   | Yes      | Max length `100`                                             | Human-readable partner or integration name                         |
+| `targetUrl`  | `string`   | Yes      | Valid URI, max length `500`, passes SSRF URL validation      | Destination HTTPS endpoint that receives signed webhook deliveries |
+| `eventTypes` | `string[]` | Yes      | Values: `order.placed`, `order.completed`, `order.cancelled` | Order lifecycle events that fan out to this subscription           |
+| `isActive`   | `boolean`  | No       | Defaults to `true`                                           | Whether the subscription immediately receives matching events      |
+
+### Success Response (`201 Created`)
+
+| Name            | Type                   | Required | Constraints | Description                                             |
+| :-------------- | :--------------------- | :------- | :---------- | :------------------------------------------------------ |
+| `id`            | `string` (`uuid`)      | Yes      | Valid UUID  | Unique identifier of the created webhook subscription   |
+| `name`          | `string`               | Yes      | Non-empty   | Partner or integration name                             |
+| `targetUrl`     | `string` (`uri`)       | Yes      | Valid URI   | Registered destination URL                              |
+| `signingSecret` | `string`               | Yes      | `whsec_`    | Plaintext signing secret returned once at creation time |
+| `isActive`      | `boolean`              | Yes      | Boolean     | Whether the subscription is active                      |
+| `eventTypes`    | `string[]`             | Yes      | Array       | Subscribed order lifecycle event types                  |
+| `createdAt`     | `string` (`date-time`) | Yes      | ISO 8601    | UTC timestamp when the service created the subscription |
+
+## Behavior & Side Effects
+
+- **One-time secret disclosure:** Stores the signing secret and returns it in plaintext only in this `201 Created` response. Later reads return only `maskedSigningSecret`.
+- **SSRF protection:** Validates `targetUrl` before saving. The validator rejects insecure HTTP and private or loopback networks unless runtime configuration permits them.
+- **Location header:** Returns a `Location` header pointing to `GET /api/v1/webhooks/subscriptions/{id}` ([[query|GetSubscription]]).
+
+## Error Responses
+
+| Status or Code              | Condition                                                                         | Client Recovery Action                                          |
+| :-------------------------- | :-------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| `400 Bad Request`           | Missing or invalid fields, unsupported event type, or invalid `targetUrl`         | Fix the request body (`HttpValidationProblemDetails`) and retry |
+| `401 Unauthorized`          | Missing, expired, or invalid Entra ID bearer token                                | Get a fresh Entra ID access token and retry                     |
+| `403 Forbidden`             | Caller lacks `admin` role or `ordering-webhooks_read` / `ordering-webhooks_write` | Authenticate with an `admin` token carrying the required scopes |
+| `429 Too Many Requests`     | Rate limit quota exceeded (`Retry-After` header included)                         | Wait for the `Retry-After` interval before retrying             |
+| `500 Internal Server Error` | Unhandled persistence failure                                                     | Retry with backoff and inspect service logs                     |
+
+## Related Documentation
+
+- [[service|order-webhooks]] — Owning service, signing headers, and delivery retries.
+- [[query|GetSubscription]] — Get subscription metadata (masked secret).
+- [[query|ListSubscriptions]] — List registered subscriptions.
+- [[command|RotateSecret]] — Rotate a subscription's signing secret with a grace period.
+- [[command|DeliverWebhookCommand]] — Internal command that dispatches deliveries to active subscriptions.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.json"
+	title="Create webhook subscription schema"
+	maxHeight="500"
+	search="true"
+/>

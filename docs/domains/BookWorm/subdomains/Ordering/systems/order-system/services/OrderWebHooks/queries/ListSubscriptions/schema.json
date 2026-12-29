@@ -1,0 +1,31 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "WebhookSubscriptionList",
+	"description": "Paginated array of webhook subscriptions returned by Ordering WebHooks API.",
+	"type": "array",
+	"items": {
+		"type": "object",
+		"required": [
+			"id",
+			"name",
+			"targetUrl",
+			"maskedSigningSecret",
+			"hasPreviousSecret",
+			"isActive",
+			"eventTypes",
+			"createdAt"
+		],
+		"properties": {
+			"id": { "type": "string", "format": "uuid" },
+			"name": { "type": "string" },
+			"targetUrl": { "type": "string", "format": "uri" },
+			"maskedSigningSecret": { "type": "string" },
+			"hasPreviousSecret": { "type": "boolean" },
+			"previousSecretExpiresAt": { "type": ["string", "null"], "format": "date-time" },
+			"isActive": { "type": "boolean" },
+			"eventTypes": { "type": "array", "items": { "type": "string" } },
+			"createdAt": { "type": "string", "format": "date-time" },
+			"lastModifiedAt": { "type": ["string", "null"], "format": "date-time" }
+		}
+	}
+}

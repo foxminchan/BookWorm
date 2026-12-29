@@ -1,0 +1,79 @@
+---
+id: ListSubscriptions
+name: List webhook subscriptions
+version: 1.0.0
+badges:
+  - content: Webhooks
+    backgroundColor: blue
+    textColor: blue
+summary: Returns a paginated list of registered partner webhook subscriptions with masked signing secrets.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.json
+operation:
+  method: GET
+  path: /api/v1/webhooks/subscriptions
+  statusCodes:
+    - "200"
+    - "400"
+sidebar:
+  badge: "GET"
+---
+
+`ListSubscriptions` queries [[service|order-webhooks]] (`GET /ordering-webhooks/api/v1/webhooks/subscriptions`) for a paginated list of partner webhook subscriptions. Signing secrets are always masked in list responses.
+
+## Overview
+
+| Property                           | Value                                                                                                                             |
+| :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Ordering                                                                                                                          |
+| **Owner Service**                  | [[service\|order-webhooks]]                                                                                                       |
+| **Protocol or Format**             | HTTP `GET`, `application/json` response with pagination headers                                                                   |
+| **Gateway Endpoint**               | `GET /ordering-webhooks/api/v1/webhooks/subscriptions` (service path `/api/v1/webhooks/subscriptions`)                            |
+| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role with `ordering-webhooks_read` scope                                                         |
+| **Idempotency and Concurrency**    | Read-only and naturally idempotent                                                                                                |
+| **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
+
+## Request & Response Contract
+
+### Query Parameters
+
+| Name        | Type      | Required | Constraints         | Description              |
+| :---------- | :-------- | :------- | :------------------ | :----------------------- |
+| `PageIndex` | `integer` | No       | Default `1` (`>=1`) | 1-based page index       |
+| `PageSize`  | `integer` | No       | Default `20`        | Number of items per page |
+
+### Success Response (`200 OK`)
+
+Returns a JSON array of `WebhookSubscriptionDto` objects along with standard pagination headers (`X-Pagination-Count`, `Link`).
+
+## Behavior & Side Effects
+
+- **Secret masking:** Never exposes plaintext signing secrets. Returns `maskedSigningSecret`, `hasPreviousSecret`, and `previousSecretExpiresAt`.
+- **No state mutation:** Pure read query with no database writes or integration events.
+
+## Error Responses
+
+| Status or Code          | Condition                                             | Client Recovery Action                              |
+| :---------------------- | :---------------------------------------------------- | :-------------------------------------------------- |
+| `400 Bad Request`       | Invalid pagination query parameters                   | Supply valid positive `PageIndex` and `PageSize`    |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token    | Get a fresh Entra ID access token and retry         |
+| `403 Forbidden`         | Caller lacks `admin` role or `ordering-webhooks_read` | Authenticate with an `admin` token with read scope  |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` included)    | Wait for the `Retry-After` interval before retrying |
+
+## Related Documentation
+
+- [[service|order-webhooks]] — Owning service and API boundary.
+- [[query|GetSubscription]] — Get a single webhook subscription.
+- [[command|CreateSubscription]] — Register a new partner webhook subscription.
+- [[query|ListDeliveries]] — View delivery history for a subscription.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.json"
+	title="List webhook subscriptions schema"
+	maxHeight="500"
+	search="true"
+/>

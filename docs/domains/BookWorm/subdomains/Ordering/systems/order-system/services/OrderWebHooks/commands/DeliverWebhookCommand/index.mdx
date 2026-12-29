@@ -1,0 +1,66 @@
+---
+id: DeliverWebhookCommand
+name: Deliver webhook
+version: 1.0.0
+summary: |
+  Internal durable command that dispatches a signed outbound HTTPS webhook POST
+  for a single persisted delivery record with bounded retries and dead-lettering.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.json
+badges:
+  - content: Internal
+    backgroundColor: gray
+    textColor: gray
+  - content: Webhooks
+    backgroundColor: blue
+    textColor: blue
+---
+
+`DeliverWebhookCommand` (v1.0.0) is an internal Wolverine command published and handled within [[service|order-webhooks]]. The service enqueues this command when an order lifecycle event ([[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], or [[event|OrderStatusChangedToCancelIntegrationEvent]]) fans out to active subscriptions, or when an operator invokes [[command|ReplayDelivery]].
+
+## Overview
+
+| Property                               | Value                                                                                                           |
+| :------------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                    | Ordering                                                                                                        |
+| **Producer**                           | [[service\|order-webhooks]]                                                                                     |
+| **Consumer(s)**                        | [[service\|order-webhooks]]                                                                                     |
+| **Protocol or Format**                 | Internal Wolverine durable outbox/inbox (`webhooksdb`)                                                          |
+| **Channel or Topic**                   | Local durable queue inside [[service\|order-webhooks]] (no external Kafka topic)                                |
+| **Dead-Letter Channel**                | Wolverine error queue (`webhooksdb`) after retry exhaustion. The delivery row transitions to `DeadLettered`.    |
+| **Partition Key**                      | `DeliveryId` (loaded for update per delivery record)                                                            |
+| **Delivery and Idempotency Guarantee** | At-least-once via EF Core transactional outbox. Already-`Succeeded` deliveries exit immediately without resend. |
+
+## Payload Fields
+
+| Name         | Type              | Required | Constraints | Description                                                      |
+| :----------- | :---------------- | :------- | :---------- | :--------------------------------------------------------------- |
+| `deliveryId` | `string` (`uuid`) | Yes      | Valid UUID  | Identifier of the persisted `WebhookDelivery` record to dispatch |
+
+## Delivery Guarantees & Error Handling
+
+| Condition                                  | System Behavior                                                                                                      | Recovery or Compensation                                        |
+| :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| Delivery already `Succeeded`               | Handler exits immediately as a no-op                                                                                 | None required                                                   |
+| Subscription missing or `isActive = false` | Handler marks the delivery `DeadLettered` without sending an outbound HTTP request                                   | Re-enable subscription and call [[command\|ReplayDelivery]]     |
+| Transient HTTP / timeout failure           | Retries with cooldown `1s`, `5s`, `15s` + full jitter (4 attempts total). Marks attempt `Failed` until final attempt | Automatically retried until max attempts reached                |
+| Final attempt fails (`attempts >= 4`)      | Handler marks the delivery `DeadLettered` and moves the message to the Wolverine error queue                         | Inspect via [[query\|ListDeliveries]] and replay once recovered |
+
+## Related Documentation
+
+- [[service|order-webhooks]] — Outbound signing headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`, `x-bookworm-event`).
+- [[command|ReplayDelivery]] — Operator endpoint to re-enqueue failed or dead-lettered deliveries.
+- [[query|ListDeliveries]] — View delivery attempt history and status.
+- [[event|UserCheckedOutIntegrationEvent]] — Triggers `order.placed` fan-out.
+- [[event|OrderStatusChangedToCompleteIntegrationEvent]] — Triggers `order.completed` fan-out.
+- [[event|OrderStatusChangedToCancelIntegrationEvent]] — Triggers `order.cancelled` fan-out.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.json"
+	title="Deliver webhook command schema"
+	maxHeight="500"
+	search="true"
+/>

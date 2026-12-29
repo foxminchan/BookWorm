@@ -1,0 +1,69 @@
+---
+id: webhooks-database
+name: WebHooks Database
+version: 1.0.0
+summary: Authoritative PostgreSQL system of record owned by Order WebHooks API for partner webhook subscriptions, delivery logs, and Wolverine durable outbox/inbox tables.
+owners:
+  - commerce-fulfillment-team
+container_type: database
+badges:
+  - content: Database
+    backgroundColor: blue
+    textColor: blue
+technology: postgresql
+authoritative: true
+access_mode: readWrite
+classification: confidential
+retention: indefinite
+residency: eastasia
+purpose: Persist partner webhook subscriptions, HMAC signing secrets, outbound delivery attempts, and transactional outbox/inbox state.
+styles:
+  icon: /icons/database/postgresql.svg
+---
+
+## Purpose & Ownership Boundary
+
+WebHooks Database (`webhooksdb`) is the authoritative PostgreSQL system of record owned by [[service|order-webhooks]] in [[domain|ordering]]. It isolates partner webhook subscriptions, signing secrets, outbound delivery attempt logs, and Wolverine durable outbox/inbox messages from [[container|order-database]].
+
+## Data Store Profile
+
+| Property                             | Value                                                                             |
+| :----------------------------------- | :-------------------------------------------------------------------------------- |
+| **Bounded Context or Owner**         | Ordering — [[team\|commerce-fulfillment-team]]                                    |
+| **Engine or Technology**             | PostgreSQL 18 (Azure Database for PostgreSQL Flexible Server)                     |
+| **Store Type**                       | Database                                                                          |
+| **Primary Writer(s)**                | [[service\|order-webhooks]]                                                       |
+| **Primary Reader(s)**                | [[service\|order-webhooks]]                                                       |
+| **Authoritative or Source of Truth** | Yes                                                                               |
+| **Data Classification**              | Confidential (stores partner HMAC-SHA256 signing secrets and target URLs)         |
+| **Retention or TTL Policy**          | Indefinite (cascading delete deletes deliveries when you delete the subscription) |
+
+## Logical Data Layout & Key Patterns
+
+| Table or Schema         | Owned Entity                     | Partition or Primary Key                                  | Purpose and Concurrency                                                                                                                     |
+| :---------------------- | :------------------------------- | :-------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| `webhook_subscriptions` | [[entity\|webhook-subscription]] | `id` (`uuidv7()`)                                         | Partner target URLs, subscribed event types (`event_types`), active flag, current/previous signing secrets, and row-version concurrency.    |
+| `webhook_deliveries`    | [[entity\|webhook-delivery]]     | `id` (`uuidv7()`), unique (`subscription_id`, `event_id`) | Delivery attempts, serialized JSON payload, status (`Pending`, `Succeeded`, `Failed`, `DeadLettered`), HTTP status code, and error details. |
+| `wolverine` schema      | —                                | Envelope ID                                               | Transactional outbox, inbox, and error queue for [[command\|DeliverWebhookCommand]] and inbound Kafka order lifecycle events.               |
+
+## Consistency, Isolation & Security Guardrails
+
+- **Idempotent fan-out:** The unique index on (`subscription_id`, `event_id`) guarantees each subscription receives at most one delivery record per order integration event.
+- **Secret protection:** API read endpoints never expose plaintext signing secrets stored in `webhook_subscriptions`. Only [[command|CreateSubscription]] and [[command|RotateSecret]] return plaintext secrets once.
+- **Cascading delete:** Deleting a subscription cascades to delete all child rows in `webhook_deliveries`.
+- **Optimistic concurrency:** Both tables use PostgreSQL row-version tokens (`RowVersion`) to prevent lost updates during concurrent retries or replays.
+
+:::warning
+**Database-per-Service Isolation:** Only [[service|order-webhooks]] reads or writes `webhooksdb`. Accepted orders and buyers live in [[container|order-database]]. External services must never query `webhooksdb` directly.
+:::
+
+## Architecture Visualizations
+
+<NodeGraph />
+
+## Related Documentation
+
+- [[service|order-webhooks]] — Owning service, HTTP endpoints, and outbound delivery dispatcher.
+- [[entity|webhook-subscription]] — Subscription aggregate root schema and rotation invariants.
+- [[entity|webhook-delivery]] — Delivery aggregate root schema and status lifecycle.
+- [[container|order-database]] — Separate PostgreSQL store owned by [[service|order-api]].

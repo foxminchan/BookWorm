@@ -1,0 +1,33 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "WebhookDeliveryList",
+	"description": "Paginated array of webhook delivery attempt records returned by Ordering WebHooks API.",
+	"type": "array",
+	"items": {
+		"type": "object",
+		"required": [
+			"id",
+			"subscriptionId",
+			"eventId",
+			"eventType",
+			"status",
+			"attemptCount",
+			"createdAt"
+		],
+		"properties": {
+			"id": { "type": "string", "format": "uuid" },
+			"subscriptionId": { "type": "string", "format": "uuid" },
+			"eventId": { "type": "string" },
+			"eventType": { "type": "string" },
+			"status": {
+				"type": "string",
+				"enum": ["Pending", "Succeeded", "Failed", "DeadLettered"]
+			},
+			"attemptCount": { "type": "integer" },
+			"lastResponseStatusCode": { "type": ["integer", "null"] },
+			"lastError": { "type": ["string", "null"] },
+			"createdAt": { "type": "string", "format": "date-time" },
+			"deliveredAt": { "type": ["string", "null"], "format": "date-time" }
+		}
+	}
+}

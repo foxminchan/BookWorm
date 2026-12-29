@@ -1,0 +1,105 @@
+---
+id: webhook-subscription
+name: Webhook Subscription
+version: 1.0.0
+identifier: id
+aggregateRoot: true
+summary: Partner webhook registration storing the HTTPS target URL, subscribed order lifecycle event types, active state, and HMAC-SHA256 signing secrets.
+owners:
+  - commerce-fulfillment-team
+badges:
+  - content: Aggregate Root
+    backgroundColor: blue
+    textColor: blue
+properties:
+  - name: id
+    type: UUID
+    required: true
+    description: Globally unique UUIDv7 identifier for the webhook subscription.
+  - name: name
+    type: string
+    required: true
+    description: Display name for the partner or integration (up to 100 characters).
+  - name: targetUrl
+    type: string
+    required: true
+    description: SSRF-validated destination HTTPS URL (up to 500 characters).
+  - name: signingSecret
+    type: string
+    required: true
+    description: Current HMAC-SHA256 signing secret used to sign outbound webhook deliveries.
+  - name: previousSigningSecret
+    type: string
+    required: false
+    description: Previous signing secret retained during a secret-rotation grace period.
+  - name: previousSecretExpiresAt
+    type: datetime
+    required: false
+    description: UTC timestamp when the previous signing secret expires.
+  - name: isActive
+    type: boolean
+    required: true
+    description: Controls whether matching order lifecycle events fan out to this subscription.
+  - name: eventTypes
+    type: array
+    required: true
+    description: Subscribed order lifecycle event types (order.placed, order.completed, order.cancelled).
+    items:
+      type: string
+  - name: createdAt
+    type: datetime
+    required: true
+    description: UTC timestamp when the service created the subscription.
+  - name: lastModifiedAt
+    type: datetime
+    required: false
+    description: UTC timestamp of the most recent update.
+  - name: rowVersion
+    type: string
+    required: true
+    description: Persistence-managed optimistic concurrency token.
+---
+
+## Domain Role & Boundary
+
+**Webhook Subscription** is an Aggregate Root in [[domain|ordering]] owned by [[service|order-webhooks]]. It represents a registered partner HTTPS endpoint subscribed to one or more order lifecycle event types (`order.placed`, `order.completed`, `order.cancelled`). It does **not** own accepted [[entity|order]] state or individual outbound delivery logs ([[entity|webhook-delivery]]).
+
+## Entity Profile
+
+| Property                        | Value                                                                      |
+| :------------------------------ | :------------------------------------------------------------------------- |
+| **Bounded Context or Domain**   | [[domain\|ordering]]                                                       |
+| **Owning Service**              | [[service\|order-webhooks]]                                                |
+| **DDD Role**                    | Aggregate Root                                                             |
+| **Identifier Strategy**         | UUIDv7 generated at save time                                              |
+| **Persistence Store**           | [[container\|webhooks-database]] (`webhook_subscriptions`)                 |
+| **Deletion Semantics**          | Hard delete with `ON DELETE CASCADE` on child `webhook_deliveries` rows    |
+| **Concurrency Control**         | Optimistic concurrency with PostgreSQL row-version token                   |
+| **PII and Data Classification** | Confidential (contains partner HMAC-SHA256 signing secrets and target URL) |
+
+## Attributes & Constraints
+
+<EntityPropertiesTable />
+
+| Attribute               | Business Rule or Constraint                                                       | Sensitivity or Notes    |
+| :---------------------- | :-------------------------------------------------------------------------------- | :---------------------- |
+| `name`                  | Required, non-empty, trimmed, max 100 characters.                                 | Display identifier      |
+| `targetUrl`             | Required, valid URI, max 500 characters, SSRF-validated on create and update.     | Partner endpoint        |
+| `signingSecret`         | Required. Returned in plaintext only on create and rotate responses.              | Confidential credential |
+| `previousSigningSecret` | Retained only when rotation specifies a grace period greater than zero.           | Confidential credential |
+| `eventTypes`            | Non-empty distinct set from `order.placed`, `order.completed`, `order.cancelled`. | Normalized to lowercase |
+
+## Domain Invariants & Lifecycle
+
+- **Supported event types only:** Every subscription requires at least one supported event type (`order.placed`, `order.completed`, `order.cancelled`). The domain model rejects empty or unsupported sets.
+- **Zero-downtime secret rotation:** Rotating with `gracePeriod > 0` moves the current secret into `previousSigningSecret` and signs outbound payloads with both secrets until `previousSecretExpiresAt`.
+- **Immediate secret revocation:** Rotating with `gracePeriod = 0` clears `previousSigningSecret` and `previousSecretExpiresAt` immediately.
+- **Pause without data loss:** Setting `isActive = false` stops new fan-out while preserving historical [[entity|webhook-delivery]] logs.
+
+## Relationships & Associated Operations
+
+| Category              | Resource                                                                                                                     | Role or Interaction                                |
+| :-------------------- | :--------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------- |
+| **Related Entities**  | [[entity\|webhook-delivery]]                                                                                                 | One subscription owns zero or more delivery logs   |
+| **Mutating Commands** | [[command\|CreateSubscription]], [[command\|UpdateSubscription]], [[command\|DeleteSubscription]], [[command\|RotateSecret]] | Register, update, delete, or rotate signing secret |
+| **Read Queries**      | [[query\|GetSubscription]], [[query\|ListSubscriptions]]                                                                     | Get subscription metadata (masked secret)          |

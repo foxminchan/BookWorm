@@ -1,0 +1,28 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "UpdateSubscriptionRequest",
+	"description": "Request payload to update a partner webhook subscription's URL, event types, or active flag.",
+	"type": "object",
+	"required": ["name", "targetUrl", "eventTypes", "isActive"],
+	"properties": {
+		"name": {
+			"type": "string",
+			"maxLength": 100
+		},
+		"targetUrl": {
+			"type": "string",
+			"format": "uri",
+			"maxLength": 500
+		},
+		"eventTypes": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"enum": ["order.placed", "order.completed", "order.cancelled"]
+			}
+		},
+		"isActive": {
+			"type": "boolean"
+		}
+	}
+}

@@ -1,0 +1,13 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "ReplayDeliveryCommand",
+	"description": "Path parameters to re-enqueue a failed or dead-lettered webhook delivery.",
+	"type": "object",
+	"required": ["id"],
+	"properties": {
+		"id": {
+			"type": "string",
+			"format": "uuid"
+		}
+	}
+}

@@ -1,0 +1,13 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "DeleteSubscriptionCommand",
+	"description": "Path parameters to delete a partner webhook subscription and its delivery logs.",
+	"type": "object",
+	"required": ["id"],
+	"properties": {
+		"id": {
+			"type": "string",
+			"format": "uuid"
+		}
+	}
+}

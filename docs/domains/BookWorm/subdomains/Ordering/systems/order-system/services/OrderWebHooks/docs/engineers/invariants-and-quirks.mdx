@@ -1,0 +1,28 @@
+---
+title: Engineering Invariants and Quirks
+summary: Transactional outbox guarantees, idempotent fan-out, SSRF URL validation, HMAC-SHA256 signing rotation, and known runtime quirks for Order WebHooks API.
+version: 1.0.0
+---
+
+This document lists engineering invariants and known contract quirks for [[service|order-webhooks]].
+
+## Persistence & Messaging Invariants
+
+- **Transactional outbox:** Inbound order lifecycle event handlers and [[command|ReplayDelivery]] save [[entity|webhook-delivery]] state and enqueue [[command|DeliverWebhookCommand]] atomically through the Wolverine EF Core outbox in [[container|webhooks-database]].
+- **Idempotent fan-out:** The unique composite index on (`subscription_id`, `event_id`) in `webhook_deliveries` prevents duplicate delivery records when Kafka replays an order lifecycle event ([[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], or [[event|OrderStatusChangedToCancelIntegrationEvent]]).
+- **Optimistic concurrency:** Both `webhook_subscriptions` and `webhook_deliveries` use PostgreSQL row-version tokens to reject stale concurrent updates during retries or replays.
+- **SSRF URL validation:** [[command|CreateSubscription]] and [[command|UpdateSubscription]] validate `targetUrl` before persistence. The outbound HTTP client disables automatic redirects (`AllowAutoRedirect = false`) and applies a configurable timeout (`TimeoutSeconds`, default `10s`).
+- **Standard Webhooks signing & rotation:** Outbound requests include `webhook-id`, `webhook-timestamp`, `webhook-signature`, and `x-bookworm-event`. When [[command|RotateSecret]] uses a grace period greater than zero, the service signs payloads with both the current and previous secrets until `previousSecretExpiresAt`.
+- **Bounded retries:** Transient delivery failures retry with cooldown intervals `1s`, `5s`, and `15s` plus full jitter (`4` attempts total). On attempt `4` or when a subscription is missing or inactive, the handler marks the delivery `DeadLettered` and moves [[command|DeliverWebhookCommand]] to the Wolverine error queue.
+
+## Known Contract & Runtime Quirks
+
+:::warning
+The runtime behaviors below diverge from idealized contract expectations. Keep these in mind when building dashboards, alerts, or replay automation.
+:::
+
+| Area                       | Operation or Spec                                          | Observed Behavior                                                                                                                                                                                                                            |
+| :------------------------- | :--------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dead-letter channel**    | `asyncapi-v1.yml`                                          | The AsyncAPI spec declares `bookworm.{env}.ordering-webhooks.dead-letter-queue`, whereas runtime code routes exhausted [[command\|DeliverWebhookCommand]] messages to Wolverine's local error queue inside [[container\|webhooks-database]]. |
+| **One-time secret return** | [[command\|CreateSubscription]], [[command\|RotateSecret]] | Plaintext `whsec_` signing secrets return once in the mutating response. Later calls to [[query\|GetSubscription]] and [[query\|ListSubscriptions]] return `maskedSigningSecret` only.                                                       |
+| **Inactive subscription**  | [[command\|DeliverWebhookCommand]]                         | If an operator pauses a subscription (`isActive: false`) while deliveries wait in the queue, the dispatcher marks those deliveries `DeadLettered` without sending an outbound HTTP request.                                                  |
