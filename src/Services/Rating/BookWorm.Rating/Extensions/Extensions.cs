@@ -56,7 +56,12 @@ internal static class Extensions
 
             // Configure Mediator
             services
-                .AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped)
+                .AddMediator(options =>
+                {
+                    options.ServiceLifetime = ServiceLifetime.Scoped;
+                    options.Assemblies = [typeof(RatingApiMarker)];
+                    options.GenerateTypesAsInternal = true;
+                })
                 .ApplyDefaultBehaviors();
 
             builder.AddRateLimiting();

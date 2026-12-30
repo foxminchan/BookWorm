@@ -46,7 +46,12 @@ internal static class Extensions
 
             // Configure Mediator
             services
-                .AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped)
+                .AddMediator(options =>
+                {
+                    options.ServiceLifetime = ServiceLifetime.Scoped;
+                    options.Assemblies = [typeof(BasketApiMarker)];
+                    options.GenerateTypesAsInternal = true;
+                })
                 .ApplyDefaultBehaviors()
                 .AddScoped<
                     IPipelineBehavior<GetBasketQuery, CustomerBasketDto>,

@@ -12,9 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Grpc.Tools" PrivateAssets="All" />
-    <PackageReference Include="ModelContextProtocol.AspNetCore" />
     <PackageReference Include="ModelContextProtocol.Extensions.Skills" />
-    <PackageReference Include="Vogen" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\Aspire\BookWorm.ServiceDefaults\BookWorm.ServiceDefaults.csproj" />

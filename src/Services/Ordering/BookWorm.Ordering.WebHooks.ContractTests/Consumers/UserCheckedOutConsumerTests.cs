@@ -15,8 +15,10 @@ public sealed class UserCheckedOutConsumerTests
     private const decimal TotalMoney = 149.99m;
     private const string FullName = "John Doe";
     private const string ValidEmail = "john.doe@example.com";
+
     private const string ItemsJson =
         "[{\"bookId\":\"0194e8a0-0000-7000-8000-000000000027\",\"quantity\":1}]";
+
     private static readonly Guid _messageId = Guid.Parse("0194e8a0-0000-7000-8000-000000000025");
     private static readonly Guid _basketId = Guid.Parse("0194e8a0-0000-7000-8000-000000000026");
     private static readonly Guid _orderId = Guid.Parse("0194e8a0-0000-7000-8000-000000000028");

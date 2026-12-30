@@ -19,26 +19,7 @@ internal sealed partial class BasketRepository(
         var database = redis.GetDatabase();
         var data = await database.StringGetAsync(GetBasketKey(id));
 
-        if (data.IsNullOrEmpty || (byte[]?)data is not { } bytes)
-        {
-            return null;
-        }
-
-        var snapshot = JsonSerializer.Deserialize(
-            bytes,
-            BasketSerializationContext.Default.CustomerBasketSnapshot
-        );
-
-        return snapshot is null
-            ? null
-            : CustomerBasket.Rehydrate(
-                snapshot.Id,
-                [.. snapshot.Items.Select(i => new BasketItem(i.Id, i.Quantity))],
-                snapshot.FullName,
-                snapshot.Email,
-                snapshot.LastActivityAtUtc,
-                snapshot.RemindedAtUtc
-            );
+        return RehydrateBasket(data);
     }
 
     public async Task<CustomerBasket?> CreateOrUpdateBasketAsync(CustomerBasket basket)
@@ -55,7 +36,7 @@ internal sealed partial class BasketRepository(
             basket.RemindedAtUtc
         );
 
-        var json = JsonSerializer.Serialize(
+        var json = JsonSerializer.SerializeToUtf8Bytes(
             snapshot,
             BasketSerializationContext.Default.CustomerBasketSnapshot
         );
@@ -64,7 +45,7 @@ internal sealed partial class BasketRepository(
 
         if (created)
         {
-            if (basket.RemindedAtUtc is null)
+            if (basket.RemindedAtUtc is null && basket.Items.Count > 0)
             {
                 var score = new DateTimeOffset(
                     DateTime.SpecifyKind(lastActivityAtUtc, DateTimeKind.Utc)
@@ -88,8 +69,13 @@ internal sealed partial class BasketRepository(
     )
     {
         var database = redis.GetDatabase();
-        await database.SortedSetRemoveAsync(ActivityIndexKey, id);
-        return await database.KeyDeleteAsync(GetBasketKey(id));
+        var batch = database.CreateBatch();
+        var removeIndexTask = batch.SortedSetRemoveAsync(ActivityIndexKey, id);
+        var deleteKeyTask = batch.KeyDeleteAsync(GetBasketKey(id));
+        batch.Execute();
+
+        await Task.WhenAll(removeIndexTask, deleteKeyTask);
+        return await deleteKeyTask;
     }
 
     public async Task<IReadOnlyList<CustomerBasket>> GetAbandonedBasketsAsync(
@@ -113,26 +99,37 @@ internal sealed partial class BasketRepository(
             return [];
         }
 
-        var abandoned = new List<CustomerBasket>();
+        var ids = candidateIds
+            .Select(member => member.ToString())
+            .Where(id => !string.IsNullOrEmpty(id))
+            .ToArray();
 
-        foreach (var member in candidateIds)
+        if (ids.Length == 0)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            return [];
+        }
 
-            var id = member.ToString();
-            if (string.IsNullOrEmpty(id))
-            {
-                continue;
-            }
+        var keys = ids.Select(GetBasketKey).ToArray();
+        var values = await database.StringGetAsync(keys);
 
-            var basket = await GetBasketAsync(id);
+        var abandoned = new List<CustomerBasket>();
+        var staleMembers = new List<RedisValue>();
+
+        for (var i = 0; i < ids.Length; i++)
+        {
+            var basket = RehydrateBasket(values[i]);
             if (basket is null || basket.Items.Count == 0 || basket.RemindedAtUtc is not null)
             {
-                await database.SortedSetRemoveAsync(ActivityIndexKey, id);
+                staleMembers.Add(ids[i]);
                 continue;
             }
 
             abandoned.Add(basket);
+        }
+
+        if (staleMembers.Count > 0)
+        {
+            await database.SortedSetRemoveAsync(ActivityIndexKey, [.. staleMembers]);
         }
 
         return abandoned;
@@ -167,6 +164,30 @@ internal sealed partial class BasketRepository(
         [PIIData] string userId,
         int itemCount
     );
+
+    private static CustomerBasket? RehydrateBasket(RedisValue data)
+    {
+        if (data.IsNullOrEmpty || (byte[]?)data is not { } bytes)
+        {
+            return null;
+        }
+
+        var snapshot = JsonSerializer.Deserialize(
+            bytes,
+            BasketSerializationContext.Default.CustomerBasketSnapshot
+        );
+
+        return snapshot is null
+            ? null
+            : CustomerBasket.Rehydrate(
+                snapshot.Id,
+                [.. snapshot.Items.Select(i => new BasketItem(i.Id, i.Quantity))],
+                snapshot.FullName,
+                snapshot.Email,
+                snapshot.LastActivityAtUtc,
+                snapshot.RemindedAtUtc
+            );
+    }
 
     private static RedisKey GetBasketKey(string userId)
     {

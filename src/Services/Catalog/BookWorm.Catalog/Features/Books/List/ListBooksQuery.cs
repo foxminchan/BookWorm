@@ -71,11 +71,7 @@ internal sealed class ListBooksHandler(
 
                     return response.Select(x => x.Id).ToArray();
                 },
-                new FusionCacheEntryOptions
-                {
-                    Duration = TimeSpan.FromMinutes(5),
-                    DistributedCacheDuration = TimeSpan.FromMinutes(5),
-                },
+                options => options.SetDuration(TimeSpan.FromMinutes(5)),
                 [CatalogCacheKeys.BookSearchTag],
                 cancellationToken
             );
@@ -128,11 +124,7 @@ internal sealed class ListBooksHandler(
 
                 return new CachedBookPage([.. books.Select(CachedBook.FromBook)], totalItems);
             },
-            new FusionCacheEntryOptions
-            {
-                Duration = TimeSpan.FromSeconds(60),
-                DistributedCacheDuration = TimeSpan.FromSeconds(60),
-            },
+            options => options.SetDuration(TimeSpan.FromSeconds(60)),
             [CatalogCacheKeys.BookListTag],
             cancellationToken
         );

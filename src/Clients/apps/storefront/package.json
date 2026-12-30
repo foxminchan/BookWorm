@@ -49,9 +49,9 @@
     "allure:serve": "allure serve --config ./allurerc.mjs allure-results"
   },
   "dependencies": {
-    "@ag-ui/client": "1.0.5",
-    "@copilotkit/react-core": "2.0.0-rc.76",
-    "@copilotkit/runtime": "2.0.0-rc.80",
+    "@ag-ui/client": "1.0.8",
+    "@copilotkit/react-core": "2.0.0-rc.84",
+    "@copilotkit/runtime": "2.0.0-rc.84",
     "@formisch/react": "^1.2.0",
     "@generative-a11y/ag-ui": "^0.3.0",
     "@generative-a11y/react": "^0.2.0",
@@ -110,7 +110,7 @@
     "fast-check": "^5.0.1",
     "happy-dom": "^21.0.4",
     "jotai-devtools": "^0.15.1",
-    "playwright-bdd": "^9.2.1",
+    "playwright-bdd": "^10.0.0",
     "typescript": "npm:typescript@^6.0.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

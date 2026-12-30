@@ -27,16 +27,11 @@ internal sealed class SummarizeFeedbackHandler(ISummarizer summarizer, IFusionCa
                     return result;
                 }
 
-                ctx.Options.Duration = TimeSpan.FromMinutes(1);
-                ctx.Options.DistributedCacheDuration = TimeSpan.FromMinutes(1);
+                ctx.Options.SetDuration(TimeSpan.FromMinutes(1));
 
                 return result;
             },
-            new FusionCacheEntryOptions
-            {
-                Duration = TimeSpan.FromHours(6),
-                DistributedCacheDuration = TimeSpan.FromHours(6),
-            },
+            options => options.SetDuration(TimeSpan.FromHours(6)),
             cancellationToken
         );
     }

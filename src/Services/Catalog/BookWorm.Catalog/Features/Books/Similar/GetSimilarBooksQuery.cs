@@ -82,11 +82,7 @@ internal sealed class GetSimilarBooksHandler(
                         .Select(CachedBook.FromBook),
                 ];
             },
-            new FusionCacheEntryOptions
-            {
-                Duration = TimeSpan.FromMinutes(5),
-                DistributedCacheDuration = TimeSpan.FromMinutes(5),
-            },
+            options => options.SetDuration(TimeSpan.FromMinutes(5)),
             [CatalogCacheKeys.BookTag, CatalogCacheKeys.BookSearchTag],
             cancellationToken
         );

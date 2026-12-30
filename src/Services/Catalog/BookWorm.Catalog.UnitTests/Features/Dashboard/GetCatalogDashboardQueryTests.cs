@@ -14,6 +14,9 @@ public sealed class GetCatalogDashboardQueryTests
     {
         _repositoryMock = new();
         _cacheMock = new();
+        _cacheMock
+            .SetupGet(cache => cache.DefaultEntryOptions)
+            .Returns(new FusionCacheEntryOptions());
         _repositoryMock
             .Setup(repository => repository.CountByCategoryAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync([new("Fiction", 30), new("Other", 5)]);

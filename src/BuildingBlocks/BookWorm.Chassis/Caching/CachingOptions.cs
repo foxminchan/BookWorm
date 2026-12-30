@@ -11,4 +11,7 @@ internal sealed partial class CachingOptions : IValidateOptions<CachingOptions>
     [Required]
     [Range(typeof(TimeSpan), "00:00:01", "365.00:00:00")]
     public TimeSpan Expiration { get; set; } = TimeSpan.FromMinutes(30);
+
+    [Range(1, int.MaxValue)]
+    public int? SizeLimit { get; set; } = 10_000;
 }

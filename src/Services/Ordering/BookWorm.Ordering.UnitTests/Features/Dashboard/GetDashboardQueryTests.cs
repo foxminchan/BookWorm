@@ -22,6 +22,9 @@ public sealed class GetDashboardQueryTests
         _buyerRepositoryMock = new();
         _bookServiceMock = new();
         _cacheMock = new();
+        _cacheMock
+            .SetupGet(cache => cache.DefaultEntryOptions)
+            .Returns(new FusionCacheEntryOptions());
         _orderSummary = new(
             40,
             250,

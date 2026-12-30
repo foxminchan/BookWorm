@@ -15,7 +15,6 @@
   <ItemGroup Label="Testing">
     <PackageReference Include="Bogus" />
     <PackageReference Include="Grpc.AspNetCore.Server.ClientFactory" />
-    <PackageReference Include="Mediator.Abstractions" />
     <PackageReference Include="Moq" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="TUnit" />
