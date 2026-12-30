@@ -26,6 +26,7 @@ public sealed class GrpcExceptionInterceptor(ILogger<GrpcExceptionInterceptor> l
         catch (NotFoundException exception)
         {
             logger.LogWarning(
+                exception,
                 "Resource not found processing gRPC method {Method}: {Message}",
                 context.Method,
                 exception.Message
@@ -39,6 +40,7 @@ public sealed class GrpcExceptionInterceptor(ILogger<GrpcExceptionInterceptor> l
                 exception.Errors.Select(e => $"{e.PropertyName}:{e.ErrorCode}")
             );
             logger.LogWarning(
+                exception,
                 "Validation failed processing gRPC method {Method} for fields: {Fields}",
                 context.Method,
                 failedFields
@@ -55,15 +57,17 @@ public sealed class GrpcExceptionInterceptor(ILogger<GrpcExceptionInterceptor> l
         catch (DomainException exception)
         {
             logger.LogWarning(
+                exception,
                 "Domain rule violation processing gRPC method {Method}: {Message}",
                 context.Method,
                 exception.Message
             );
             throw new RpcException(new(StatusCode.FailedPrecondition, exception.Message));
         }
-        catch (UnauthorizedAccessException)
+        catch (UnauthorizedAccessException exception)
         {
             logger.LogWarning(
+                exception,
                 "Unauthorized access processing gRPC method {Method}",
                 context.Method
             );
