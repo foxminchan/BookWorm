@@ -15,7 +15,7 @@ internal sealed class RemoveWishlistItemHandler(
         var userId = claimsPrincipal.GetRequiredUserId();
         var bookId = request.BookId.ToString();
 
-        var removed = false;
+        var state = new RemovalState();
 
         var saved = await repository.UpdateWishlistAsync(
             userId,
@@ -23,17 +23,17 @@ internal sealed class RemoveWishlistItemHandler(
             {
                 if (wishlist is null || !wishlist.RemoveItem(bookId))
                 {
-                    removed = false;
+                    state.Removed = false;
                     return null;
                 }
 
-                removed = true;
+                state.Removed = true;
                 return wishlist;
             },
             cancellationToken
         );
 
-        if (!removed)
+        if (!state.Removed)
         {
             throw NotFoundException.For<WishlistItem>(bookId);
         }
@@ -44,5 +44,10 @@ internal sealed class RemoveWishlistItemHandler(
         }
 
         return Unit.Value;
+    }
+
+    private sealed class RemovalState
+    {
+        public bool Removed { get; set; }
     }
 }

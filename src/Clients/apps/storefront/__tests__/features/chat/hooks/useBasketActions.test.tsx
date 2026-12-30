@@ -284,4 +284,68 @@ describe("useBasketActions", () => {
     const { container } = render(invalidView ?? <div />);
     expect(container.firstChild).toBeNull();
   });
+
+  it("creates a new basket when addToBasket receives 404 from get", async () => {
+    mockRequestConfirmation.mockResolvedValue(true);
+    mockGet.mockRejectedValue({ response: { status: 404 } });
+    mockCreate.mockResolvedValue(undefined);
+
+    renderHook(() => useBasketActions(), { wrapper: createWrapper() });
+    const action = registeredActions.find((a) => a.name === "addToBasket");
+
+    await act(async () => {
+      await action?.handler({ bookId: "book-new", quantity: 1 });
+    });
+
+    expect(mockCreate).toHaveBeenCalledWith({
+      items: [{ id: "book-new", quantity: 1 }],
+    });
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it("increments quantity when adding an item that already exists in basket", async () => {
+    mockRequestConfirmation.mockResolvedValue(true);
+    mockGet.mockResolvedValue({
+      items: [{ id: "book-1", quantity: 2 }],
+    });
+    mockUpdate.mockResolvedValue(undefined);
+
+    renderHook(() => useBasketActions(), { wrapper: createWrapper() });
+    const action = registeredActions.find((a) => a.name === "addToBasket");
+
+    await act(async () => {
+      await action?.handler({ bookId: "book-1", quantity: 3 });
+    });
+
+    expect(mockUpdate).toHaveBeenCalledWith({
+      items: [{ id: "book-1", quantity: 5 }],
+    });
+  });
+
+  it("rethrows non-404 errors in addToBasket and viewBasket", async () => {
+    mockRequestConfirmation.mockResolvedValue(true);
+    const serverError = { response: { status: 500 } };
+    mockGet.mockRejectedValue(serverError);
+
+    renderHook(() => useBasketActions(), { wrapper: createWrapper() });
+    const addAction = registeredActions.find((a) => a.name === "addToBasket");
+    const viewAction = registeredActions.find((a) => a.name === "viewBasket");
+
+    await expect(
+      addAction?.handler({ bookId: "book-1", quantity: 1 }),
+    ).rejects.toBe(serverError);
+    await expect(viewAction?.handler({})).rejects.toBe(serverError);
+  });
+
+  it("returns empty basket JSON when viewBasket receives 404", async () => {
+    mockGet.mockRejectedValue({ response: { status: 404 } });
+
+    renderHook(() => useBasketActions(), { wrapper: createWrapper() });
+    const viewAction = registeredActions.find((a) => a.name === "viewBasket");
+
+    const result = await viewAction?.handler({});
+    expect(result).toBe(
+      JSON.stringify({ items: [], totalPrice: 0, itemCount: 0 }),
+    );
+  });
 });

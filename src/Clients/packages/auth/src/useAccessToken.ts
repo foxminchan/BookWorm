@@ -48,6 +48,11 @@ function decodeJwtExpiryMs(token: string): number | null {
   }
 }
 
+function toCachedToken(token: string): CachedToken | null {
+  const expiresAtMs = decodeJwtExpiryMs(token);
+  return expiresAtMs !== null ? { token, expiresAtMs } : null;
+}
+
 /**
  * Registers an async token provider with the shared API client so every
  * outgoing request includes an `Authorization: Bearer <token>` header.
@@ -78,6 +83,27 @@ export function useAccessToken(
     inFlightRef.current = null;
   }, [isAuthenticated, userId]);
 
+  const resolveAccountId = useCallback(
+    async (generation: number): Promise<string | null> => {
+      if (accountIdRef.current) {
+        return accountIdRef.current;
+      }
+
+      const { data: accounts } = await authClient.listAccounts();
+      const account = accounts?.find(
+        (item) => item.providerId === AUTH.PROVIDER,
+      );
+
+      if (!account || generationRef.current !== generation) {
+        return null;
+      }
+
+      accountIdRef.current = account.id;
+      return account.id;
+    },
+    [authClient],
+  );
+
   const getToken = useCallback(async (): Promise<string | null> => {
     if (!isAuthenticated) {
       accountIdRef.current = null;
@@ -97,19 +123,9 @@ export function useAccessToken(
     const generation = generationRef.current;
     const promise = (async () => {
       try {
-        let accountId = accountIdRef.current;
+        const accountId = await resolveAccountId(generation);
         if (!accountId) {
-          const { data: accounts } = await authClient.listAccounts();
-          const account = accounts?.find(
-            (account) => account.providerId === AUTH.PROVIDER,
-          );
-
-          if (!account || generationRef.current !== generation) {
-            return null;
-          }
-
-          accountId = account.id;
-          accountIdRef.current = accountId;
+          return null;
         }
 
         const { data } = await authClient.getAccessToken({
@@ -121,13 +137,7 @@ export function useAccessToken(
         }
 
         const token = data?.accessToken ?? null;
-        if (token) {
-          const expiresAtMs = decodeJwtExpiryMs(token);
-          tokenCacheRef.current =
-            expiresAtMs !== null ? { token, expiresAtMs } : null;
-        } else {
-          tokenCacheRef.current = null;
-        }
+        tokenCacheRef.current = token ? toCachedToken(token) : null;
 
         return token;
       } catch (error) {
@@ -149,7 +159,7 @@ export function useAccessToken(
 
     inFlightRef.current = promise;
     return promise;
-  }, [isAuthenticated, authClient]);
+  }, [isAuthenticated, authClient, resolveAccountId]);
 
   useEffect(() => {
     apiClient.setTokenProvider(getToken);

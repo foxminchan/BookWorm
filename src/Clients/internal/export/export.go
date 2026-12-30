@@ -23,6 +23,8 @@ const (
 	maxUpstreamBodyBytes = 16 << 20
 	maxErrorDrainBytes   = 4 << 10
 	csvFlushBatchSize    = 50
+	headerContentType    = "Content-Type"
+	mediaTypeJSON        = "application/json"
 )
 
 // Config defines how a JSON upstream list endpoint is fetched and streamed as CSV.
@@ -81,7 +83,7 @@ func writeJSONError(ctx context.Context, w http.ResponseWriter, status int, mess
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set(headerContentType, mediaTypeJSON)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(status)
@@ -113,51 +115,56 @@ func buildTargetURL(gatewayURL, upstreamPath string, allowedKeys []string, srcQu
 	return target.String(), nil
 }
 
-func fetchRecords[T any](
-	ctx context.Context,
-	resourceName, method, targetURL string,
-	bodyPayload []byte,
-	authHeader, traceparent, tracestate string,
-) ([]T, error) {
+type fetchRequest struct {
+	resourceName string
+	method       string
+	targetURL    string
+	bodyPayload  []byte
+	authHeader   string
+	traceparent  string
+	tracestate   string
+}
+
+func fetchRecords[T any](ctx context.Context, reqParams fetchRequest) ([]T, error) {
 	var bodyReader io.Reader
-	if bodyPayload != nil {
-		bodyReader = bytes.NewReader(bodyPayload)
+	if reqParams.bodyPayload != nil {
+		bodyReader = bytes.NewReader(reqParams.bodyPayload)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, method, targetURL, bodyReader)
+	req, err := http.NewRequestWithContext(ctx, reqParams.method, reqParams.targetURL, bodyReader)
 	if err != nil {
 		return nil, &upstreamError{
 			status:    http.StatusInternalServerError,
 			publicMsg: "Failed to build upstream request",
-			err:       fmt.Errorf("building %s request: %w", resourceName, err),
+			err:       fmt.Errorf("building %s request: %w", reqParams.resourceName, err),
 		}
 	}
-	if authHeader != "" {
-		req.Header.Set("Authorization", authHeader)
+	if reqParams.authHeader != "" {
+		req.Header.Set("Authorization", reqParams.authHeader)
 	}
-	if bodyPayload != nil {
-		req.Header.Set("Content-Type", "application/json")
+	if reqParams.bodyPayload != nil {
+		req.Header.Set(headerContentType, mediaTypeJSON)
 	}
-	if traceparent != "" {
-		req.Header.Set("traceparent", traceparent)
+	if reqParams.traceparent != "" {
+		req.Header.Set("traceparent", reqParams.traceparent)
 	}
-	if tracestate != "" {
-		req.Header.Set("tracestate", tracestate)
+	if reqParams.tracestate != "" {
+		req.Header.Set("tracestate", reqParams.tracestate)
 	}
-	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Accept", mediaTypeJSON)
 
 	resp, err := exportClient.Do(req)
 	if err != nil {
 		return nil, &upstreamError{
 			status:    http.StatusBadGateway,
 			publicMsg: "Upstream service unavailable",
-			err:       fmt.Errorf("executing %s request: %w", resourceName, err),
+			err:       fmt.Errorf("executing %s request: %w", reqParams.resourceName, err),
 		}
 	}
 	defer func() {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxErrorDrainBytes))
 		if closeErr := resp.Body.Close(); closeErr != nil {
-			logger.WarnContext(ctx, "failed to close upstream response body", "resource", resourceName, "error", closeErr)
+			logger.WarnContext(ctx, "failed to close upstream response body", "resource", reqParams.resourceName, "error", closeErr)
 		}
 	}()
 
@@ -165,7 +172,7 @@ func fetchRecords[T any](
 		return nil, &upstreamError{
 			status:    resp.StatusCode,
 			publicMsg: "Upstream service returned " + resp.Status,
-			err:       fmt.Errorf("unexpected %s status %d", resourceName, resp.StatusCode),
+			err:       fmt.Errorf("unexpected %s status %d", reqParams.resourceName, resp.StatusCode),
 		}
 	}
 
@@ -174,14 +181,14 @@ func fetchRecords[T any](
 		return nil, &upstreamError{
 			status:    http.StatusBadGateway,
 			publicMsg: "Failed to read upstream response",
-			err:       fmt.Errorf("reading %s response: %w", resourceName, err),
+			err:       fmt.Errorf("reading %s response: %w", reqParams.resourceName, err),
 		}
 	}
 	if len(body) > maxUpstreamBodyBytes {
 		return nil, &upstreamError{
 			status:    http.StatusBadGateway,
 			publicMsg: "Upstream response exceeded size limit",
-			err:       fmt.Errorf("%s response exceeded max body size", resourceName),
+			err:       fmt.Errorf("%s response exceeded max body size", reqParams.resourceName),
 		}
 	}
 
@@ -197,14 +204,14 @@ func fetchRecords[T any](
 		return nil, &upstreamError{
 			status:    http.StatusBadGateway,
 			publicMsg: "Unexpected upstream payload",
-			err:       fmt.Errorf("decoding %s payload: %w", resourceName, err),
+			err:       fmt.Errorf("decoding %s payload: %w", reqParams.resourceName, err),
 		}
 	}
 	return records, nil
 }
 
 func writeCSV[T any](ctx context.Context, w http.ResponseWriter, cfg Config[T], records []T) {
-	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set(headerContentType, "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, cfg.Filename))
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -275,16 +282,15 @@ func StreamCSV[T any](w http.ResponseWriter, r *http.Request, cfg Config[T]) {
 		method = http.MethodGet
 	}
 
-	records, err := fetchRecords[T](
-		ctx,
-		cfg.ResourceName,
-		method,
-		targetURL,
-		bodyPayload,
-		authHeader,
-		r.Header.Get("traceparent"),
-		r.Header.Get("tracestate"),
-	)
+	records, err := fetchRecords[T](ctx, fetchRequest{
+		resourceName: cfg.ResourceName,
+		method:       method,
+		targetURL:    targetURL,
+		bodyPayload:  bodyPayload,
+		authHeader:   authHeader,
+		traceparent:  r.Header.Get("traceparent"),
+		tracestate:   r.Header.Get("tracestate"),
+	})
 	if err != nil {
 		logger.ErrorContext(ctx, "export failed", "resource", cfg.ResourceName, "error", err)
 		var upErr *upstreamError

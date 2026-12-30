@@ -3,6 +3,7 @@ using System.Net.Mime;
 using System.Reflection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
@@ -28,33 +29,9 @@ internal sealed class ETagEndpointFilter : IEndpointFilter
         EndpointFilterDelegate next
     )
     {
-        var hasExpectedVersionArg = context.Arguments.Any(static arg => arg is IHasExpectedVersion);
-
-        if (hasExpectedVersionArg)
+        if (TryApplyIfMatchPrecondition(context) is { } preconditionFailure)
         {
-            if (context.HttpContext.Request.TryGetIfMatchVersion(out var expectedVersion))
-            {
-                foreach (var argument in context.Arguments)
-                {
-                    if (argument is IHasExpectedVersion versionedCommand)
-                    {
-                        versionedCommand.ExpectedVersion ??= expectedVersion;
-                    }
-                }
-            }
-            else if (
-                context.HttpContext.Request.Headers.TryGetValue(
-                    HeaderNames.IfMatch,
-                    out var rawIfMatch
-                ) && !string.Equals(rawIfMatch.ToString().Trim(), "*", StringComparison.Ordinal)
-            )
-            {
-                return TypedResults.Problem(
-                    title: "Precondition Failed",
-                    detail: "The If-Match header contains an invalid or weak ETag.",
-                    statusCode: StatusCodes.Status412PreconditionFailed
-                );
-            }
+            return preconditionFailure;
         }
 
         var result = await next(context);
@@ -74,22 +51,62 @@ internal sealed class ETagEndpointFilter : IEndpointFilter
         var etag = $"\"{versioned.Version.ToString(CultureInfo.InvariantCulture)}\"";
         context.HttpContext.Response.Headers.ETag = etag;
 
-        var method = context.HttpContext.Request.Method;
-        var ifNoneMatch = context.HttpContext.Request.GetTypedHeaders().IfNoneMatch;
+        return IsNotModified(context.HttpContext.Request, etag)
+            ? TypedResults.StatusCode(StatusCodes.Status304NotModified)
+            : result;
+    }
+
+    private static ProblemHttpResult? TryApplyIfMatchPrecondition(
+        EndpointFilterInvocationContext context
+    )
+    {
+        if (!context.Arguments.Any(static arg => arg is IHasExpectedVersion))
+        {
+            return null;
+        }
+
+        if (context.HttpContext.Request.TryGetIfMatchVersion(out var expectedVersion))
+        {
+            foreach (var argument in context.Arguments)
+            {
+                if (argument is IHasExpectedVersion versionedCommand)
+                {
+                    versionedCommand.ExpectedVersion ??= expectedVersion;
+                }
+            }
+
+            return null;
+        }
 
         if (
-            (HttpMethods.IsGet(method) || HttpMethods.IsHead(method))
-            && ifNoneMatch.Count > 0
+            context.HttpContext.Request.Headers.TryGetValue(HeaderNames.IfMatch, out var rawIfMatch)
+            && !string.Equals(rawIfMatch.ToString().Trim(), "*", StringComparison.Ordinal)
+        )
+        {
+            return TypedResults.Problem(
+                title: "Precondition Failed",
+                detail: "The If-Match header contains an invalid or weak ETag.",
+                statusCode: StatusCodes.Status412PreconditionFailed
+            );
+        }
+
+        return null;
+    }
+
+    private static bool IsNotModified(HttpRequest request, string etag)
+    {
+        var method = request.Method;
+        if (!HttpMethods.IsGet(method) && !HttpMethods.IsHead(method))
+        {
+            return false;
+        }
+
+        var ifNoneMatch = request.GetTypedHeaders().IfNoneMatch;
+        return ifNoneMatch.Count > 0
             && ifNoneMatch.Any(tag =>
                 tag.Equals(EntityTagHeaderValue.Any)
                 || string.Equals(tag.Tag.Value, etag, StringComparison.Ordinal)
-            )
-        )
-        {
-            return TypedResults.StatusCode(StatusCodes.Status304NotModified);
-        }
-
-        return result;
+            );
     }
 }
 

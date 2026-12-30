@@ -92,6 +92,38 @@ public sealed class GetOrderSummaryQueryTests : IDisposable
     }
 
     [Test]
+    [Arguments(0)]
+    [Arguments(-1)]
+    public async Task GivenNonPositiveVersion_WhenGettingOrderSummary_ThenShouldBypassCache(
+        long requestedVersion
+    )
+    {
+        // Arrange
+        var handler = CreateHandler(CreateAdminPrincipal());
+        var expectedSummary = new OrderSummary((Guid)_orderId, Status.New, 125.50m) { Version = 1 };
+
+        _eventsMock
+            .Setup(e =>
+                e.AggregateStreamAsync<OrderSummary>(
+                    (Guid)_orderId,
+                    requestedVersion,
+                    null,
+                    null,
+                    0,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(expectedSummary);
+
+        // Act
+        var result = await handler.Handle(new(_orderId, requestedVersion), CancellationToken.None);
+
+        // Assert
+        result.Status.ShouldBe(Status.New);
+        result.Version.ShouldBe(1);
+    }
+
+    [Test]
     public async Task GivenTimestamp_WhenGettingOrderSummary_ThenShouldReplayAtRequestedTimestamp()
     {
         // Arrange

@@ -233,6 +233,37 @@ public sealed class OrderOrchestratorTests
     }
 
     [Test]
+    public async Task GivenOrderCancelledBeforeStockReserved_WhenWaitTimesOut_ThenShouldCancelWithoutReleasingStock()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var input = CreateInput(orderId, basketId);
+        var harness = new OrchestratorTestHarness(input);
+
+        var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
+
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.OrderCancelled,
+            new OrderStatusChangedToCancelIntegrationEvent(
+                orderId,
+                basketId,
+                "Bob Doe",
+                "bob@example.com",
+                180.00m
+            )
+        );
+        await Task.Yield();
+        await harness.FireNextTimerAsync(runTask);
+
+        var result = await runTask;
+
+        result.FinalStatus.ShouldBe(OrderStatus.Cancelled);
+        harness
+            .CalledActivities.Select(a => a.Name)
+            .ShouldBe([nameof(PublishReserveStockActivity), nameof(PublishCancelOrderActivity)]);
+    }
+
+    [Test]
     public async Task GivenTimeouts_WhenMaxAttemptsExceeded_ThenShouldRetryAndCancel()
     {
         var orderId = Guid.CreateVersion7();

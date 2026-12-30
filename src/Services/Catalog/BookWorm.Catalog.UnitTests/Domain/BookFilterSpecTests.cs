@@ -230,4 +230,47 @@ public sealed class BookFilterSpecTests
         spec.Take.ShouldBe(10);
         spec.IncludeExpressions.ShouldNotBeEmpty();
     }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public void GivenIdsAndTrackingFlag_WhenCreatingSpec_ThenShouldConfigureTrackingAndOrdering(
+        bool asTracking
+    )
+    {
+        // Arrange
+        var ids = new[] { Guid.CreateVersion7(), Guid.CreateVersion7() };
+
+        // Act
+        var spec = new BookFilterSpec(ids, asTracking: asTracking);
+
+        // Assert
+        spec.WhereExpressions.ShouldNotBeEmpty();
+        spec.OrderExpressions.ShouldNotBeEmpty();
+        spec.AsTracking.ShouldBe(asTracking);
+        spec.AsNoTracking.ShouldBe(!asTracking);
+    }
+
+    [Test]
+    [Arguments(true, true)]
+    [Arguments(true, false)]
+    [Arguments(false, true)]
+    [Arguments(false, false)]
+    public void GivenSingleIdTrackingAndIncludeAuthors_WhenCreatingSpec_ThenShouldConfigureSpec(
+        bool asTracking,
+        bool includeAuthors
+    )
+    {
+        // Arrange
+        var id = Guid.CreateVersion7();
+
+        // Act
+        var spec = new BookFilterSpec(id, asTracking, includeAuthors);
+
+        // Assert
+        spec.WhereExpressions.ShouldNotBeEmpty();
+        spec.AsTracking.ShouldBe(asTracking);
+        spec.AsNoTracking.ShouldBe(!asTracking);
+        spec.IncludeExpressions.Any().ShouldBe(includeAuthors);
+    }
 }
