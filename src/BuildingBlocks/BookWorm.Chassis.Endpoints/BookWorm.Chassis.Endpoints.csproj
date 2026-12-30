@@ -6,6 +6,9 @@
   <ItemGroup Label="Framework">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
+  <ItemGroup Label="Integration">
+    <PackageReference Include="Scrutor" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BookWorm.Chassis\BookWorm.Chassis.csproj" />
   </ItemGroup>
