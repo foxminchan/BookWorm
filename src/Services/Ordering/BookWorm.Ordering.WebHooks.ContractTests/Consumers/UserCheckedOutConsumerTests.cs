@@ -56,9 +56,13 @@ public sealed class UserCheckedOutConsumerTests
         _deliveryRepoMock.SetupGet(x => x.UnitOfWork).Returns(unitOfWorkMock.Object);
         _deliveryRepoMock
             .Setup(x =>
-                x.ExistsAsync(subscription.Id, It.IsAny<string>(), It.IsAny<CancellationToken>())
+                x.GetExistingSubscriptionIdsAsync(
+                    It.IsAny<IReadOnlyCollection<WebhookSubscriptionId>>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                )
             )
-            .ReturnsAsync(false);
+            .ReturnsAsync([]);
         _deliveryRepoMock
             .Setup(x => x.AddAsync(It.IsAny<WebhookDelivery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((WebhookDelivery d, CancellationToken _) => d);
