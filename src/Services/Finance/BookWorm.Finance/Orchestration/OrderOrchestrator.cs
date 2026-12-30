@@ -175,7 +175,9 @@ public sealed class OrderOrchestrator
             return await HandleOrderCancelledAsync(
                 context,
                 await events.OrderCancelled,
+                events,
                 state,
+                retryTimeout,
                 logger
             );
         }
@@ -302,10 +304,45 @@ public sealed class OrderOrchestrator
     private static async Task<OrderOrchestrationResult> HandleOrderCancelledAsync(
         TaskOrchestrationContext context,
         OrderStatusChangedToCancelIntegrationEvent @event,
+        ExternalEventTasks events,
         OrderSagaState state,
+        TimeSpan retryTimeout,
         ILogger logger
     )
     {
+        if (!state.StockReserved)
+        {
+            // A ReserveStockCommand was already published at orchestration start.
+            // Wait (bounded by retryTimeout) for its outcome so we neither leak an
+            // in-flight reservation nor emit ReleaseStockCommand prematurely.
+            using var cancelWaitCts = new CancellationTokenSource();
+            var cancelWaitTimeout = context.CreateTimer(retryTimeout, cancelWaitCts.Token);
+            var stockOutcome = await Task.WhenAny(
+                events.StockReserved,
+                events.StockReservationFailed,
+                cancelWaitTimeout
+            );
+
+            if (stockOutcome != cancelWaitTimeout)
+            {
+                await cancelWaitCts.CancelAsync();
+            }
+
+            if (stockOutcome == events.StockReserved)
+            {
+                var reservedEvent = await events.StockReserved;
+                state.MarkStockReserved(reservedEvent.BasketId, reservedEvent.TotalMoney);
+                context.SetOrderStatus(state);
+            }
+            else if (stockOutcome == cancelWaitTimeout)
+            {
+                logger.LogWarning(
+                    "[OrderOrchestrator] Timed out waiting for in-flight stock reservation while cancelling {OrderId}",
+                    state.OrderId
+                );
+            }
+        }
+
         state.Cancel(@event.BasketId, new(@event.FullName, @event.Email), @event.TotalMoney);
         context.SetOrderStatus(state);
 

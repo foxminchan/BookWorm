@@ -3,6 +3,8 @@ using BookWorm.Chassis.Data.Specification;
 
 namespace BookWorm.Rating.Domain.FeedbackAggregator;
 
+public readonly record struct FeedbackRatingStats(long Count, double AverageRating);
+
 public interface IFeedbackRepository : IRepository<Feedback>
 {
     /// <summary>
@@ -52,6 +54,17 @@ public interface IFeedbackRepository : IRepository<Feedback>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The total number of matching feedback entries.</returns>
     Task<long> CountAsync(
+        ISpecification<Feedback> spec,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    ///     Computes the total count and average rating for feedback entries matching the specified specification.
+    /// </summary>
+    /// <param name="spec">The query specification.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>The total count and average rating of matching feedback entries.</returns>
+    Task<FeedbackRatingStats> GetRatingStatsAsync(
         ISpecification<Feedback> spec,
         CancellationToken cancellationToken = default
     );

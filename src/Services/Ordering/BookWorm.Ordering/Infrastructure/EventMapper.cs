@@ -1,14 +1,13 @@
 using BookWorm.Contracts;
-using Microsoft.Identity.Web;
 
 namespace BookWorm.Ordering.Infrastructure;
 
-internal sealed class EventMapper(ClaimsPrincipal claimsPrincipal) : IEventMapper
+internal sealed class EventMapper(EventUserContext eventUserContext) : IEventMapper
 {
     public IIntegrationEvent MapToIntegrationEvent(DomainEvent @event)
     {
-        var email = claimsPrincipal[ClaimTypes.Email];
-        var fullName = claimsPrincipal[ClaimConstants.Name];
+        var email = eventUserContext.Email;
+        var fullName = eventUserContext.FullName;
 
         return @event switch
         {

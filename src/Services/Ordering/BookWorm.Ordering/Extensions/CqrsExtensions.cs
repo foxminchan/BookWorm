@@ -37,6 +37,7 @@ internal static class CqrsExtensions
             );
 
             services.AddEventDispatcher();
+            services.AddScoped<EventUserContext>();
             services.AddScoped<IEventMapper, EventMapper>();
             services.AddScoped<IRequestManager, RequestManager>();
         }

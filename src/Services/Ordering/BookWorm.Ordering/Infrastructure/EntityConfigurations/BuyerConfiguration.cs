@@ -12,6 +12,8 @@ internal sealed class BuyerConfiguration : IEntityTypeConfiguration<Buyer>
 
         builder.Property(e => e.Name).IsRequired().HasMaxLength(DataSchemaLength.Small);
 
+        builder.Property(e => e.Email).HasMaxLength(DataSchemaLength.ExtraLarge);
+
         builder.ComplexProperty(
             p => p.Address,
             e =>

@@ -13,6 +13,16 @@ internal sealed class RatingSummarizer(
         CancellationToken cancellationToken = default
     )
     {
+        var stats = await feedbackRepository.GetRatingStatsAsync(
+            new FeedbackFilterSpec(bookId, ModerationStatus.Approved),
+            cancellationToken
+        );
+
+        if (stats.Count == 0)
+        {
+            return new("No feedback found for this book.");
+        }
+
         var feedback = await feedbackRepository.ListSummariesAsync(
             new FeedbackFilterSpec(
                 bookId,
@@ -24,14 +34,8 @@ internal sealed class RatingSummarizer(
             ),
             cancellationToken
         );
-        var reviewCount = feedback.Count;
 
-        if (reviewCount == 0)
-        {
-            return new("No feedback found for this book.");
-        }
-
-        var averageRating = feedback.Average(review => review.Rating);
+        var totalReviewCount = (int)Math.Min(stats.Count, int.MaxValue);
         var reviews = feedback
             .Select(review => new FeedbackReview(
                 review.Id,
@@ -41,11 +45,16 @@ internal sealed class RatingSummarizer(
             ))
             .ToArray();
 
-        var workflow = workflowFactory.Create(reviewCount);
+        if (reviews.Length == 0)
+        {
+            return new("No feedback found for this book.");
+        }
+
+        var workflow = workflowFactory.Create(reviews.Length);
 
         await using var run = await InProcessExecution.RunAsync(
             workflow,
-            new RatingWorkflowInput(reviews, averageRating, reviewCount),
+            new RatingWorkflowInput(reviews, stats.AverageRating, totalReviewCount),
             cancellationToken: cancellationToken
         );
 

@@ -1,11 +1,9 @@
-﻿using System.Security.Claims;
-using BookWorm.Contracts;
+﻿using BookWorm.Contracts;
 using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Domain.Events;
 using BookWorm.Ordering.Infrastructure;
 using BookWorm.Testing.Pact;
-using Microsoft.Identity.Web;
 
 namespace BookWorm.Ordering.ContractTests.Publishers;
 
@@ -25,12 +23,8 @@ public sealed class OrderStatusChangedToCompleteEventPublisherTests
     public void GivenOrderDomainEvents_WhenMapped_ThenShouldMatchProviderContracts()
     {
         // Arrange
-        var claimsPrincipal = new ClaimsPrincipal(
-            new ClaimsIdentity([new(ClaimTypes.Email, Email), new(ClaimConstants.Name, FullName)])
-        );
-        var nullContactPrincipal = new ClaimsPrincipal(new ClaimsIdentity());
-        var mapper = new EventMapper(claimsPrincipal);
-        var nullContactMapper = new EventMapper(nullContactPrincipal);
+        var mapper = new EventMapper(new() { FullName = FullName, Email = Email });
+        var nullContactMapper = new EventMapper(new());
         var order = new Order(BuyerId.From(_buyerId), null, [new(_bookId, 1, TotalMoney)])
         {
             Id = OrderId.From(_orderId),

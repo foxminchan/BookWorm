@@ -1,9 +1,11 @@
 using BookWorm.Catalog.Grpc.Services;
+using BookWorm.Chassis.CQRS;
 using BookWorm.Ordering.Extensions;
 using ZiggyCreatures.Caching.Fusion.Locking.Distributed;
 
 namespace BookWorm.Ordering.Features.Orders.Create;
 
+[Transactional]
 internal sealed record CreateOrderCommand : ICommand<CreateOrderResult>;
 
 internal sealed class CreateOrderHandler(

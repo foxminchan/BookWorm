@@ -166,6 +166,17 @@ public sealed class OrderOrchestratorTests
                 180.00m
             )
         );
+        await Task.Yield();
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.StockReservationFailed,
+            new StockReservationFailedIntegrationEvent(
+                orderId,
+                basketId,
+                "bob@example.com",
+                180.00m,
+                "Out of stock"
+            )
+        );
 
         var result = await runTask;
 
@@ -177,6 +188,48 @@ public sealed class OrderOrchestratorTests
         harness
             .CalledActivities.Select(a => a.Name)
             .ShouldBe([nameof(PublishReserveStockActivity), nameof(PublishCancelOrderActivity)]);
+    }
+
+    [Test]
+    public async Task GivenOrderCancelledBeforeStockReserved_WhenInFlightReservationSucceeds_ThenShouldReleaseStockAndCancel()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var input = CreateInput(orderId, basketId);
+        var harness = new OrchestratorTestHarness(input);
+
+        var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
+
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.OrderCancelled,
+            new OrderStatusChangedToCancelIntegrationEvent(
+                orderId,
+                basketId,
+                "Bob Doe",
+                "bob@example.com",
+                180.00m
+            )
+        );
+        await Task.Yield();
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.StockReserved,
+            new StockReservedIntegrationEvent(orderId, basketId, 180.00m)
+        );
+
+        var result = await runTask;
+
+        result.FinalStatus.ShouldBe(OrderStatus.Cancelled);
+        result.FullName.ShouldBe("Bob Doe");
+        result.Email.ShouldBe("bob@example.com");
+        result.TotalMoney.ShouldBe(180.00m);
+
+        harness
+            .CalledActivities.Select(a => a.Name)
+            .ShouldBe([
+                nameof(PublishReserveStockActivity),
+                nameof(PublishReleaseStockActivity),
+                nameof(PublishCancelOrderActivity),
+            ]);
     }
 
     [Test]
