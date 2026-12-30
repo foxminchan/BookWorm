@@ -33,4 +33,32 @@ internal sealed class WebhookDeliveryFilterSpec : Specification<WebhookDelivery>
             Query.AsNoTracking().Where(x => x.Id == id);
         }
     }
+
+    public WebhookDeliveryFilterSpec(WebhookSubscriptionId subscriptionId, string eventId)
+    {
+        Query.AsNoTracking().Where(d => d.SubscriptionId == subscriptionId && d.EventId == eventId);
+    }
+
+    public WebhookDeliveryFilterSpec(
+        IReadOnlyCollection<WebhookSubscriptionId> subscriptionIds,
+        string eventId
+    )
+    {
+        Query
+            .AsNoTracking()
+            .Where(d => d.EventId == eventId && subscriptionIds.Contains(d.SubscriptionId));
+    }
+
+    public WebhookDeliveryFilterSpec(
+        WebhookSubscriptionId subscriptionId,
+        WebhookDeliveryStatus? status
+    )
+    {
+        Query.AsNoTracking().Where(d => d.SubscriptionId == subscriptionId);
+
+        if (status is not null)
+        {
+            Query.Where(d => d.Status == status.Value);
+        }
+    }
 }

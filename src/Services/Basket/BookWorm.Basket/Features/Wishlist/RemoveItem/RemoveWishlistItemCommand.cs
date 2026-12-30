@@ -15,14 +15,30 @@ internal sealed class RemoveWishlistItemHandler(
         var userId = claimsPrincipal.GetRequiredUserId();
         var bookId = request.BookId.ToString();
 
-        var wishlist = await repository.GetWishlistAsync(userId);
+        var removed = false;
 
-        if (wishlist is null || !wishlist.RemoveItem(bookId))
+        var saved = await repository.UpdateWishlistAsync(
+            userId,
+            wishlist =>
+            {
+                if (wishlist is null || !wishlist.RemoveItem(bookId))
+                {
+                    removed = false;
+                    return null;
+                }
+
+                removed = true;
+                return wishlist;
+            },
+            cancellationToken
+        );
+
+        if (!removed)
         {
             throw NotFoundException.For<WishlistItem>(bookId);
         }
 
-        if (!await repository.SaveWishlistAsync(wishlist))
+        if (!saved)
         {
             throw new BasketCreatedException("An error occurred while saving the wishlist.");
         }

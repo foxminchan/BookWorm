@@ -15,7 +15,6 @@ public sealed class WishlistItemCommandTests
 {
     private static readonly DateTimeOffset _now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private Guid _bookId;
-
     private Mock<IBookService> _bookServiceMock = null!;
     private Mock<ClaimsPrincipal> _claimsPrincipalMock = null!;
     private Mock<IWishlistRepository> _repositoryMock = null!;
@@ -35,9 +34,6 @@ public sealed class WishlistItemCommandTests
         _claimsPrincipalMock
             .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
             .Returns(new Claim(ClaimTypes.NameIdentifier, _userId));
-        _repositoryMock
-            .Setup(x => x.SaveWishlistAsync(It.IsAny<CustomerWishlist>()))
-            .ReturnsAsync(true);
     }
 
     private AddWishlistItemHandler CreateAddHandler()
@@ -50,33 +46,69 @@ public sealed class WishlistItemCommandTests
         );
     }
 
+    private void SetupUpdateWishlist(CustomerWishlist? initial, bool returns = true)
+    {
+        _repositoryMock
+            .Setup(x =>
+                x.UpdateWishlistAsync(
+                    _userId,
+                    It.IsAny<Func<CustomerWishlist?, CustomerWishlist?>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(
+                (
+                    string _,
+                    Func<CustomerWishlist?, CustomerWishlist?> mutate,
+                    CancellationToken _
+                ) =>
+                {
+                    mutate(initial);
+                    return returns;
+                }
+            );
+    }
+
     [Test]
     public async Task GivenNoWishlistAndExistingBook_WhenAdding_ThenShouldCreateWishlistWithBook()
     {
         // Arrange
+        CustomerWishlist? mutated = null;
         _repositoryMock
             .Setup(x => x.GetWishlistAsync(_userId))
             .ReturnsAsync((CustomerWishlist?)null);
         _bookServiceMock
             .Setup(x => x.GetBookByIdAsync(_bookId.ToString(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new GetBookResponse { Id = _bookId.ToString() });
+        _repositoryMock
+            .Setup(x =>
+                x.UpdateWishlistAsync(
+                    _userId,
+                    It.IsAny<Func<CustomerWishlist?, CustomerWishlist?>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(
+                (
+                    string _,
+                    Func<CustomerWishlist?, CustomerWishlist?> mutate,
+                    CancellationToken _
+                ) =>
+                {
+                    mutated = mutate(null);
+                    return true;
+                }
+            );
 
         // Act
         await CreateAddHandler().Handle(new(_bookId), CancellationToken.None);
 
         // Assert
-        _repositoryMock.Verify(
-            x =>
-                x.SaveWishlistAsync(
-                    It.Is<CustomerWishlist>(w =>
-                        (string)w.Id == _userId
-                        && w.Items.Count == 1
-                        && w.Items.First().BookId == _bookId.ToString()
-                        && w.Items.First().AddedAt == _now.UtcDateTime
-                    )
-                ),
-            Times.Once
-        );
+        mutated.ShouldNotBeNull();
+        ((string)mutated.Id).ShouldBe(_userId);
+        mutated.Items.Count.ShouldBe(1);
+        mutated.Items.First().BookId.ShouldBe(_bookId.ToString());
+        mutated.Items.First().AddedAt.ShouldBe(_now.UtcDateTime);
     }
 
     [Test]
@@ -98,7 +130,15 @@ public sealed class WishlistItemCommandTests
             x => x.GetBookByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
-        _repositoryMock.Verify(x => x.SaveWishlistAsync(It.IsAny<CustomerWishlist>()), Times.Never);
+        _repositoryMock.Verify(
+            x =>
+                x.UpdateWishlistAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<Func<CustomerWishlist?, CustomerWishlist?>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
     }
 
     [Test]
@@ -117,7 +157,15 @@ public sealed class WishlistItemCommandTests
             await CreateAddHandler().Handle(new(_bookId), CancellationToken.None)
         );
         exception.Message.ShouldBe($"Book with id {_bookId} not found.");
-        _repositoryMock.Verify(x => x.SaveWishlistAsync(It.IsAny<CustomerWishlist>()), Times.Never);
+        _repositoryMock.Verify(
+            x =>
+                x.UpdateWishlistAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<Func<CustomerWishlist?, CustomerWishlist?>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
     }
 
     [Test]
@@ -136,21 +184,26 @@ public sealed class WishlistItemCommandTests
             await CreateAddHandler().Handle(new(_bookId), CancellationToken.None)
         );
         exception.Message.ShouldBe($"Book with id {_bookId} not found.");
-        _repositoryMock.Verify(x => x.SaveWishlistAsync(It.IsAny<CustomerWishlist>()), Times.Never);
+        _repositoryMock.Verify(
+            x =>
+                x.UpdateWishlistAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<Func<CustomerWishlist?, CustomerWishlist?>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
     }
 
     [Test]
     public async Task GivenSaveFails_WhenRemoving_ThenShouldThrow()
     {
         // Arrange
-        _repositoryMock
-            .Setup(x => x.GetWishlistAsync(_userId))
-            .ReturnsAsync(
-                CustomerWishlist.Rehydrate(_userId, [new(_bookId.ToString(), _now.UtcDateTime)])
-            );
-        _repositoryMock
-            .Setup(x => x.SaveWishlistAsync(It.IsAny<CustomerWishlist>()))
-            .ReturnsAsync(false);
+        var initial = CustomerWishlist.Rehydrate(
+            _userId,
+            [new(_bookId.ToString(), _now.UtcDateTime)]
+        );
+        SetupUpdateWishlist(initial, false);
         var handler = new RemoveWishlistItemHandler(
             _repositoryMock.Object,
             _claimsPrincipalMock.Object
@@ -172,9 +225,7 @@ public sealed class WishlistItemCommandTests
         _bookServiceMock
             .Setup(x => x.GetBookByIdAsync(_bookId.ToString(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new GetBookResponse { Id = _bookId.ToString() });
-        _repositoryMock
-            .Setup(x => x.SaveWishlistAsync(It.IsAny<CustomerWishlist>()))
-            .ReturnsAsync(false);
+        SetupUpdateWishlist(null, false);
 
         // Act & Assert
         await Should.ThrowAsync<BasketCreatedException>(async () =>
@@ -186,10 +237,29 @@ public sealed class WishlistItemCommandTests
     public async Task GivenSavedBook_WhenRemoving_ThenShouldSaveWishlistWithoutBook()
     {
         // Arrange
+        var initial = CustomerWishlist.Rehydrate(
+            _userId,
+            [new(_bookId.ToString(), _now.UtcDateTime)]
+        );
+        CustomerWishlist? mutated = null;
         _repositoryMock
-            .Setup(x => x.GetWishlistAsync(_userId))
+            .Setup(x =>
+                x.UpdateWishlistAsync(
+                    _userId,
+                    It.IsAny<Func<CustomerWishlist?, CustomerWishlist?>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
             .ReturnsAsync(
-                CustomerWishlist.Rehydrate(_userId, [new(_bookId.ToString(), _now.UtcDateTime)])
+                (
+                    string _,
+                    Func<CustomerWishlist?, CustomerWishlist?> mutate,
+                    CancellationToken _
+                ) =>
+                {
+                    mutated = mutate(initial);
+                    return true;
+                }
             );
         var handler = new RemoveWishlistItemHandler(
             _repositoryMock.Object,
@@ -200,19 +270,34 @@ public sealed class WishlistItemCommandTests
         await handler.Handle(new(_bookId), CancellationToken.None);
 
         // Assert
-        _repositoryMock.Verify(
-            x => x.SaveWishlistAsync(It.Is<CustomerWishlist>(w => w.Items.Count == 0)),
-            Times.Once
-        );
+        mutated.ShouldNotBeNull();
+        mutated.Items.Count.ShouldBe(0);
     }
 
     [Test]
     public async Task GivenBookNotInWishlist_WhenRemoving_ThenShouldThrowNotFound()
     {
         // Arrange
+        CustomerWishlist? mutated = null;
         _repositoryMock
-            .Setup(x => x.GetWishlistAsync(_userId))
-            .ReturnsAsync((CustomerWishlist?)null);
+            .Setup(x =>
+                x.UpdateWishlistAsync(
+                    _userId,
+                    It.IsAny<Func<CustomerWishlist?, CustomerWishlist?>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(
+                (
+                    string _,
+                    Func<CustomerWishlist?, CustomerWishlist?> mutate,
+                    CancellationToken _
+                ) =>
+                {
+                    mutated = mutate(null);
+                    return true;
+                }
+            );
         var handler = new RemoveWishlistItemHandler(
             _repositoryMock.Object,
             _claimsPrincipalMock.Object
@@ -222,7 +307,7 @@ public sealed class WishlistItemCommandTests
         await Should.ThrowAsync<NotFoundException>(async () =>
             await handler.Handle(new(_bookId), CancellationToken.None)
         );
-        _repositoryMock.Verify(x => x.SaveWishlistAsync(It.IsAny<CustomerWishlist>()), Times.Never);
+        mutated.ShouldBeNull();
     }
 
     [Test]

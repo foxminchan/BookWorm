@@ -43,17 +43,38 @@ public static class OpenApiExtensions
         ///     Adds authorization metadata and security scheme definitions to keep API documentation consistent across services.
         ///     Because this helper wraps <c>Asp.Versioning.OpenApi</c>'s <c>AddOpenApi</c>, the library's
         ///     <c>Assembly.GetCallingAssembly()</c> lookup resolves to <c>BookWorm.Chassis.Endpoints</c> rather than the
-        ///     calling service assembly for XML comment discovery.
+        ///     calling service assembly for XML comment discovery. Services that need XML comments discovered from their own
+        ///     assembly should call <c>.AddOpenApi(options =&gt; options.Document.AddDefaultOpenApiTransformers(...))</c>
+        ///     directly.
         /// </remarks>
         public IApiVersioningBuilder AddDefaultOpenApi(Action<OpenApiOptions>? configure = null)
         {
             return builder.AddOpenApi(options =>
-            {
-                options.Document.AddOperationTransformer<AuthorizationChecksTransformer>();
-                options.Document.AddOperationTransformer<ETagOperationTransformer>();
-                options.Document.AddDocumentTransformer<SecuritySchemeDefinitionsTransformer>();
-                configure?.Invoke(options.Document);
-            });
+                options.Document.AddDefaultOpenApiTransformers(configure)
+            );
+        }
+    }
+
+    extension(OpenApiOptions options)
+    {
+        /// <summary>
+        ///     Applies the default BookWorm OpenAPI document and operation transformers.
+        /// </summary>
+        /// <param name="configure">
+        ///     Optional callback to customize <see cref="OpenApiOptions" /> after the default transformers are applied.
+        /// </param>
+        /// <returns>The configured <see cref="OpenApiOptions" /> instance.</returns>
+        public OpenApiOptions AddDefaultOpenApiTransformers(
+            Action<OpenApiOptions>? configure = null
+        )
+        {
+            ArgumentNullException.ThrowIfNull(options);
+
+            options.AddOperationTransformer<AuthorizationChecksTransformer>();
+            options.AddOperationTransformer<ETagOperationTransformer>();
+            options.AddDocumentTransformer<SecuritySchemeDefinitionsTransformer>();
+            configure?.Invoke(options);
+            return options;
         }
     }
 }

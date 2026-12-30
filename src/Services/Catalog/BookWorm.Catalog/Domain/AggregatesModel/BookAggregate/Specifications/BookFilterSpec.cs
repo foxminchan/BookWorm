@@ -107,4 +107,39 @@ internal sealed class BookFilterSpec : Specification<Book>
 
     public BookFilterSpec(Guid[]? ids)
         : this(null, null, null, null, null, ids) { }
+
+    public BookFilterSpec(IReadOnlyCollection<Guid> ids, bool asTracking)
+    {
+        if (asTracking)
+        {
+            Query.AsTracking();
+        }
+        else
+        {
+            Query.AsNoTracking();
+        }
+
+        var typedIds = ids.Select(BookId.From).ToArray();
+        Query.Where(book => typedIds.Contains(book.Id)).OrderBy(book => book.Id);
+    }
+
+    public BookFilterSpec(Guid id, bool asTracking, bool includeAuthors)
+    {
+        if (asTracking)
+        {
+            Query.AsTracking();
+        }
+        else
+        {
+            Query.AsNoTracking();
+        }
+
+        var typedId = BookId.From(id);
+        Query.Where(book => book.Id == typedId);
+
+        if (includeAuthors)
+        {
+            Query.Include(book => book.BookAuthors);
+        }
+    }
 }

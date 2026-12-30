@@ -63,10 +63,7 @@ internal sealed class MartenEventPublisher(
                         Kind = ActivityKind.Consumer,
                         Tags =
                         {
-                            {
-                                BookWorm.Chassis.OpenTelemetry.TelemetryTags.EventHandling.Event,
-                                @event.Data.GetType().Name
-                            },
+                            { TelemetryTags.EventHandling.Event, @event.Data.GetType().Name },
                         },
                         Parent = parentContext.ActivityContext,
                     },

@@ -36,8 +36,13 @@ public sealed class StockCommandHandlersTests
         var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 3)]);
 
         _repositoryMock
-            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(book);
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book> { [bookId] = book });
 
         var handler = new ReserveStockCommandHandler(_repositoryMock.Object);
         var result = await handler.Handle(
@@ -86,9 +91,8 @@ public sealed class StockCommandHandlersTests
         reserved.TotalMoney.ShouldBe(50m);
         _repositoryMock.Verify(
             r =>
-                r.GetByIdForUpdateAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<bool>(),
+                r.GetByIdsForUpdateAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Never
@@ -111,8 +115,13 @@ public sealed class StockCommandHandlersTests
         ]);
 
         _repositoryMock
-            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(book);
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book> { [bookId] = book });
 
         var handler = new ReserveStockCommandHandler(_repositoryMock.Object);
         var result = await handler.Handle(
@@ -140,8 +149,13 @@ public sealed class StockCommandHandlersTests
         var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 5)]);
 
         _repositoryMock
-            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(book);
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book> { [bookId] = book });
 
         var handler = new ReleaseStockCommandHandler(_repositoryMock.Object);
         await handler.Handle(new(orderId, itemsJson), CancellationToken.None);
@@ -167,9 +181,8 @@ public sealed class StockCommandHandlersTests
         result.ShouldBeOfType<StockReservedIntegrationEvent>();
         _repositoryMock.Verify(
             r =>
-                r.GetByIdForUpdateAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<bool>(),
+                r.GetByIdsForUpdateAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Never
@@ -201,9 +214,8 @@ public sealed class StockCommandHandlersTests
         result.ShouldBeOfType<StockReservationFailedIntegrationEvent>();
         _repositoryMock.Verify(
             r =>
-                r.GetByIdForUpdateAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<bool>(),
+                r.GetByIdsForUpdateAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Never
@@ -223,8 +235,13 @@ public sealed class StockCommandHandlersTests
         var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 1)]);
 
         _repositoryMock
-            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Book?)null);
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book>());
 
         var handler = new ReserveStockCommandHandler(_repositoryMock.Object);
         var result = await handler.Handle(
@@ -250,9 +267,8 @@ public sealed class StockCommandHandlersTests
 
         _repositoryMock.Verify(
             r =>
-                r.GetByIdForUpdateAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<bool>(),
+                r.GetByIdsForUpdateAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Never
@@ -296,8 +312,13 @@ public sealed class StockCommandHandlersTests
         var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 4)]);
 
         _repositoryMock
-            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(book);
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book> { [bookId] = book });
 
         var alertRepository = new Mock<IStockAlertRepository>();
         alertRepository
@@ -356,9 +377,8 @@ public sealed class StockCommandHandlersTests
 
         _repositoryMock.Verify(
             r =>
-                r.GetByIdForUpdateAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<bool>(),
+                r.GetByIdsForUpdateAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Never
@@ -389,8 +409,13 @@ public sealed class StockCommandHandlersTests
         var loggerMock = new Mock<ILogger<ReleaseStockCommandHandler>>();
 
         _repositoryMock
-            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Book?)null);
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book>());
 
         var handler = new ReleaseStockCommandHandler(
             _repositoryMock.Object,

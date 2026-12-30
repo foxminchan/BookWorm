@@ -47,12 +47,13 @@ internal sealed class WebhookDeliveryRepository(WebHooksDbContext context)
         CancellationToken cancellationToken = default
     )
     {
-        return await _context
-            .Deliveries.AsNoTracking()
-            .AnyAsync(
-                d => d.SubscriptionId == subscriptionId && d.EventId == eventId,
-                cancellationToken
-            );
+        return await Specification
+            .GetQuery(
+                _context.Deliveries,
+                new WebhookDeliveryFilterSpec(subscriptionId, eventId),
+                true
+            )
+            .AnyAsync(cancellationToken);
     }
 
     public async Task<HashSet<WebhookSubscriptionId>> GetExistingSubscriptionIdsAsync(
@@ -66,9 +67,12 @@ internal sealed class WebhookDeliveryRepository(WebHooksDbContext context)
             return [];
         }
 
-        var existing = await _context
-            .Deliveries.AsNoTracking()
-            .Where(d => d.EventId == eventId && subscriptionIds.Contains(d.SubscriptionId))
+        var existing = await Specification
+            .GetQuery(
+                _context.Deliveries,
+                new WebhookDeliveryFilterSpec(subscriptionIds, eventId),
+                true
+            )
             .Select(d => d.SubscriptionId)
             .ToListAsync(cancellationToken);
 
@@ -100,15 +104,12 @@ internal sealed class WebhookDeliveryRepository(WebHooksDbContext context)
         CancellationToken cancellationToken = default
     )
     {
-        var query = _context
-            .Deliveries.AsNoTracking()
-            .Where(d => d.SubscriptionId == subscriptionId);
-
-        if (status is not null)
-        {
-            query = query.Where(d => d.Status == status.Value);
-        }
-
-        return await query.LongCountAsync(cancellationToken);
+        return await Specification
+            .GetQuery(
+                _context.Deliveries,
+                new WebhookDeliveryFilterSpec(subscriptionId, status),
+                true
+            )
+            .LongCountAsync(cancellationToken);
     }
 }

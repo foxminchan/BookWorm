@@ -33,13 +33,19 @@ public sealed class ReleaseStockCommandHandler(
         }
 
         var releasedCount = 0;
-        IMessageBus? publisher = messageBus;
+        var publisher = messageBus;
 
         if (outbox is not null && dbContext is not null)
         {
             outbox.Enroll(dbContext);
             publisher = outbox;
         }
+
+        var bookIds = items.Where(item => item.Quantity > 0).Select(item => item.BookId).ToArray();
+        var booksById =
+            bookIds.Length == 0
+                ? new Dictionary<Guid, Book>()
+                : await repository.GetByIdsForUpdateAsync(bookIds, cancellationToken);
 
         foreach (var (bookId, quantity) in items)
         {
@@ -54,12 +60,7 @@ public sealed class ReleaseStockCommandHandler(
                 continue;
             }
 
-            var book = await repository.GetByIdForUpdateAsync(
-                bookId,
-                cancellationToken: cancellationToken
-            );
-
-            if (book is null)
+            if (!booksById.TryGetValue(bookId, out var book))
             {
                 logger?.LogWarning(
                     "Skipping stock release for order {OrderId}: book {BookId} was not found",

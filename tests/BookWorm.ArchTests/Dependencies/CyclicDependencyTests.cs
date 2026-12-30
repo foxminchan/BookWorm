@@ -60,7 +60,7 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
     )
     {
         var serviceTypes = GetOwnedServiceTypes(serviceName);
-        TypesShouldConjunction? rule = (
+        var rule = (
             from otherService in _serviceNames
             where otherService != serviceName
             select GetOwnedServiceTypes(otherService)

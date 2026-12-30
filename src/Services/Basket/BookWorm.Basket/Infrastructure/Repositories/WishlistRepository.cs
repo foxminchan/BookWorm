@@ -69,6 +69,79 @@ internal sealed class WishlistRepository(IConnectionMultiplexer redis) : IWishli
         return true;
     }
 
+    public async Task<bool> UpdateWishlistAsync(
+        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id,
+        Func<CustomerWishlist?, CustomerWishlist?> mutate,
+        CancellationToken cancellationToken = default
+    )
+    {
+        const int maxRetries = 5;
+        var database = redis.GetDatabase();
+        var key = GetWishlistKey(id);
+
+        for (var attempt = 0; attempt < maxRetries; attempt++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var existingData = await database.StringGetAsync(key);
+            var existing = RehydrateWishlist(existingData);
+            var updated = mutate(existing);
+
+            if (updated is null)
+            {
+                return true;
+            }
+
+            var userId = (string)updated.Id;
+            var snapshot = new CustomerWishlistSnapshot(
+                userId,
+                [.. updated.Items.Select(i => new WishlistItemSnapshot(i.BookId, i.AddedAt))],
+                updated.FullName,
+                updated.Email
+            );
+            var json = JsonSerializer.SerializeToUtf8Bytes(
+                snapshot,
+                WishlistSerializationContext.Default.CustomerWishlistSnapshot
+            );
+
+            var previousBookIds = existing
+                ?.Items.Select(i => NormalizeBookId(i.BookId))
+                .ToHashSet(StringComparer.Ordinal)
+                ?? [];
+            var currentBookIds = updated
+                .Items.Select(i => NormalizeBookId(i.BookId))
+                .ToHashSet(StringComparer.Ordinal);
+
+            var addedBookIds = currentBookIds.Except(previousBookIds).ToArray();
+            var removedBookIds = previousBookIds.Except(currentBookIds).ToArray();
+
+            var tran = database.CreateTransaction();
+            tran.AddCondition(
+                existingData.IsNull
+                    ? Condition.KeyNotExists(key)
+                    : Condition.StringEqual(key, existingData)
+            );
+            _ = tran.StringSetAsync(key, json);
+
+            foreach (var addedBookId in addedBookIds)
+            {
+                _ = tran.SetAddAsync(GetBookIndexKey(addedBookId), userId);
+            }
+
+            foreach (var removedBookId in removedBookIds)
+            {
+                _ = tran.SetRemoveAsync(GetBookIndexKey(removedBookId), userId);
+            }
+
+            if (await tran.ExecuteAsync())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public async Task<IReadOnlyList<CustomerWishlist>> GetWishlistsByBookIdAsync(
         [StringSyntax(StringSyntaxAttribute.GuidFormat)] string bookId,
         CancellationToken cancellationToken = default
@@ -96,8 +169,12 @@ internal sealed class WishlistRepository(IConnectionMultiplexer redis) : IWishli
             return [];
         }
 
-        var keys = userIds.Select(GetWishlistKey).ToArray();
-        var values = await database.StringGetAsync(keys);
+        var batch = database.CreateBatch();
+        var getTasks = userIds
+            .Select(userId => batch.StringGetAsync(GetWishlistKey(userId)))
+            .ToArray();
+        batch.Execute();
+        var values = await Task.WhenAll(getTasks);
 
         var wishlists = new List<CustomerWishlist>();
         var staleMembers = new List<RedisValue>();

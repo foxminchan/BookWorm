@@ -41,22 +41,24 @@ internal sealed partial class BasketRepository(
             BasketSerializationContext.Default.CustomerBasketSnapshot
         );
 
-        var created = await database.StringSetAsync(GetBasketKey(basketId), json, _basketTtl);
+        var batch = database.CreateBatch();
+        var setTask = batch.StringSetAsync(GetBasketKey(basketId), json, _basketTtl);
+        var indexTask =
+            basket.RemindedAtUtc is null && basket.Items.Count > 0
+                ? batch.SortedSetAddAsync(
+                    ActivityIndexKey,
+                    basketId,
+                    new DateTimeOffset(
+                        DateTime.SpecifyKind(lastActivityAtUtc, DateTimeKind.Utc)
+                    ).ToUnixTimeSeconds()
+                )
+                : batch.SortedSetRemoveAsync(ActivityIndexKey, basketId);
 
-        if (created)
+        batch.Execute();
+        await Task.WhenAll(setTask, indexTask);
+
+        if (await setTask)
         {
-            if (basket.RemindedAtUtc is null && basket.Items.Count > 0)
-            {
-                var score = new DateTimeOffset(
-                    DateTime.SpecifyKind(lastActivityAtUtc, DateTimeKind.Utc)
-                ).ToUnixTimeSeconds();
-                await database.SortedSetAddAsync(ActivityIndexKey, basketId, score);
-            }
-            else
-            {
-                await database.SortedSetRemoveAsync(ActivityIndexKey, basketId);
-            }
-
             return basket;
         }
 
@@ -109,8 +111,10 @@ internal sealed partial class BasketRepository(
             return [];
         }
 
-        var keys = ids.Select(GetBasketKey).ToArray();
-        var values = await database.StringGetAsync(keys);
+        var batch = database.CreateBatch();
+        var getTasks = ids.Select(id => batch.StringGetAsync(GetBasketKey(id))).ToArray();
+        batch.Execute();
+        var values = await Task.WhenAll(getTasks);
 
         var abandoned = new List<CustomerBasket>();
         var staleMembers = new List<RedisValue>();
@@ -141,18 +145,54 @@ internal sealed partial class BasketRepository(
         CancellationToken cancellationToken = default
     )
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        const int maxRetries = 5;
+        var database = redis.GetDatabase();
+        var key = GetBasketKey(id);
 
-        var basket = await GetBasketAsync(id);
-        if (basket is null)
+        for (var attempt = 0; attempt < maxRetries; attempt++)
         {
-            var database = redis.GetDatabase();
-            await database.SortedSetRemoveAsync(ActivityIndexKey, id);
-            return;
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var existingData = await database.StringGetAsync(key);
+            var basket = RehydrateBasket(existingData);
+            if (basket is null || basket.RemindedAtUtc is not null)
+            {
+                await database.SortedSetRemoveAsync(ActivityIndexKey, id);
+                return;
+            }
+
+            basket.MarkReminderSent(remindedAtUtc);
+
+            var lastActivityAtUtc = basket.LastActivityAtUtc ?? DateTime.UtcNow;
+            var snapshot = new CustomerBasketSnapshot(
+                (string)basket.Id,
+                [.. basket.Items.Select(i => new BasketItemSnapshot(i.Id!, i.Quantity))],
+                basket.FullName,
+                basket.Email,
+                lastActivityAtUtc,
+                basket.RemindedAtUtc
+            );
+            var updatedJson = JsonSerializer.SerializeToUtf8Bytes(
+                snapshot,
+                BasketSerializationContext.Default.CustomerBasketSnapshot
+            );
+
+            var tran = database.CreateTransaction();
+            tran.AddCondition(Condition.StringEqual(key, existingData));
+            _ = tran.StringSetAsync(key, updatedJson, _basketTtl);
+            _ = tran.SortedSetRemoveAsync(ActivityIndexKey, id);
+
+            if (await tran.ExecuteAsync())
+            {
+                return;
+            }
         }
 
-        basket.MarkReminderSent(remindedAtUtc);
-        await CreateOrUpdateBasketAsync(basket);
+        logger.LogWarning(
+            "Failed to mark reminder sent for basket {BasketId} after {MaxRetries} optimistic concurrency attempts",
+            id,
+            maxRetries
+        );
     }
 
     [LoggerMessage(

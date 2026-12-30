@@ -58,6 +58,16 @@ public sealed class ReserveStockCommandHandler(
 
         try
         {
+            var bookIds = items
+                .Where(item => item.Quantity > 0)
+                .Select(item => item.BookId)
+                .ToArray();
+
+            var booksById =
+                bookIds.Length == 0
+                    ? new Dictionary<Guid, Book>()
+                    : await repository.GetByIdsForUpdateAsync(bookIds, cancellationToken);
+
             List<(Guid BookId, Book Book, int Quantity)> booksToReserve = [];
 
             foreach (var (bookId, quantity) in items)
@@ -68,12 +78,7 @@ public sealed class ReserveStockCommandHandler(
                     return Fail(command, $"Invalid quantity {quantity} for book {bookId}.");
                 }
 
-                var book = await repository.GetByIdForUpdateAsync(
-                    bookId,
-                    cancellationToken: cancellationToken
-                );
-
-                if (book is null)
+                if (!booksById.TryGetValue(bookId, out var book))
                 {
                     await ReleaseLockAsync(command.OrderId);
                     return Fail(command, $"Book {bookId} was not found.");

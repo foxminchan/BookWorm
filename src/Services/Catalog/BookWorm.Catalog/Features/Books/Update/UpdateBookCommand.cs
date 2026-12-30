@@ -89,7 +89,7 @@ internal sealed class UpdateBookHandler(
 
             var newEffectivePrice = book.Price.DiscountPrice ?? book.Price.OriginalPrice;
             var useOutbox = outbox is not null && dbContext is not null;
-            IMessageBus? publisher = messageBus;
+            var publisher = messageBus;
 
             if (useOutbox)
             {

@@ -71,7 +71,7 @@ public sealed class GrpcExceptionInterceptor(ILogger<GrpcExceptionInterceptor> l
                 "Unauthorized access processing gRPC method {Method}",
                 context.Method
             );
-            throw new RpcException(new(StatusCode.PermissionDenied, "Permission denied."));
+            throw new RpcException(new(StatusCode.Unauthenticated, "Authentication required."));
         }
         catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)
         {

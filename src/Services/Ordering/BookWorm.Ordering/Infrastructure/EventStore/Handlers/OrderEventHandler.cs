@@ -3,6 +3,7 @@ using BookWorm.Ordering.Extensions;
 using BookWorm.Ordering.Infrastructure.EventStore.Diagnostic;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
+using SessionOptions = Marten.Services.SessionOptions;
 
 namespace BookWorm.Ordering.Infrastructure.EventStore.Handlers;
 
@@ -69,7 +70,7 @@ internal sealed class OrderEventHandler(
         if (dbContext.Database.CurrentTransaction?.GetDbTransaction() is NpgsqlTransaction tx)
         {
             await using var transactionalSession = documentStore.LightweightSession(
-                Marten.Services.SessionOptions.ForTransaction(tx)
+                SessionOptions.ForTransaction(tx)
             );
             transactionalSession.PropagateUserId(claimsPrincipal);
             await action(transactionalSession);
