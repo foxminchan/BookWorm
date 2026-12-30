@@ -1,4 +1,6 @@
-﻿using Grpc.Core;
+﻿using BookWorm.Chassis.Exceptions;
+using FluentValidation;
+using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Microsoft.Extensions.Logging;
 
@@ -20,6 +22,52 @@ public sealed class GrpcExceptionInterceptor(ILogger<GrpcExceptionInterceptor> l
         catch (RpcException)
         {
             throw;
+        }
+        catch (NotFoundException exception)
+        {
+            logger.LogWarning(
+                "Resource not found processing gRPC method {Method}: {Message}",
+                context.Method,
+                exception.Message
+            );
+            throw new RpcException(new(StatusCode.NotFound, exception.Message));
+        }
+        catch (ValidationException exception)
+        {
+            var failedFields = string.Join(
+                ", ",
+                exception.Errors.Select(e => $"{e.PropertyName}:{e.ErrorCode}")
+            );
+            logger.LogWarning(
+                "Validation failed processing gRPC method {Method} for fields: {Fields}",
+                context.Method,
+                failedFields
+            );
+
+            var detail = string.Join("; ", exception.Errors.Select(e => e.ErrorMessage));
+            if (string.IsNullOrWhiteSpace(detail))
+            {
+                detail = "Validation failed.";
+            }
+
+            throw new RpcException(new(StatusCode.InvalidArgument, detail));
+        }
+        catch (DomainException exception)
+        {
+            logger.LogWarning(
+                "Domain rule violation processing gRPC method {Method}: {Message}",
+                context.Method,
+                exception.Message
+            );
+            throw new RpcException(new(StatusCode.FailedPrecondition, exception.Message));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            logger.LogWarning(
+                "Unauthorized access processing gRPC method {Method}",
+                context.Method
+            );
+            throw new RpcException(new(StatusCode.PermissionDenied, "Permission denied."));
         }
         catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)
         {

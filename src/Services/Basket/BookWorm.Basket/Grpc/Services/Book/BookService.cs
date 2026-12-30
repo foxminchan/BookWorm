@@ -24,8 +24,15 @@ internal sealed class BookService(BookGrpcService.BookGrpcServiceClient service)
         CancellationToken cancellationToken = default
     )
     {
+        var distinctIds = ids.Distinct(StringComparer.Ordinal).ToArray();
+
+        if (distinctIds.Length == 0)
+        {
+            return new();
+        }
+
         var result = await service.GetBooksAsync(
-            new() { BookIds = { ids } },
+            new() { BookIds = { distinctIds } },
             deadline: DateTime.UtcNow.AddSeconds(10),
             cancellationToken: cancellationToken
         );
