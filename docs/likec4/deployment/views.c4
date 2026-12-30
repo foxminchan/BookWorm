@@ -17,7 +17,7 @@ views {
       include bookworm.shopping
     }
     group "Ordering" {
-      include bookworm.ordering, bookworm.finance
+      include bookworm.ordering, bookworm.orderingWebhooks, bookworm.finance
     }
     group "Reviews" {
       include bookworm.rating
@@ -42,6 +42,7 @@ views {
     include bookworm.gateway -> bookworm.catalog
     include bookworm.gateway -> bookworm.shopping
     include bookworm.gateway -> bookworm.ordering
+    include bookworm.gateway -> bookworm.orderingWebhooks
     include bookworm.gateway -> bookworm.rating
     include bookworm.gateway -> bookworm.chat
     include bookworm.ordering -> bookworm.shopping
@@ -51,6 +52,7 @@ views {
     include bookworm.catalogIngestion -> kafka
     include bookworm.shopping -> kafka
     include bookworm.ordering -> kafka
+    include bookworm.orderingWebhooks -> kafka
     include bookworm.finance -> kafka
     include bookworm.rating -> kafka
     include bookworm.scheduler -> kafka
@@ -58,6 +60,7 @@ views {
     include bookworm.catalog -> schemaRegistry
     include bookworm.shopping -> schemaRegistry
     include bookworm.ordering -> schemaRegistry
+    include bookworm.orderingWebhooks -> schemaRegistry
     include bookworm.finance -> schemaRegistry
     include bookworm.rating -> schemaRegistry
     include bookworm.scheduler -> schemaRegistry
@@ -95,6 +98,7 @@ views {
     include bookworm.gateway -> bookworm.catalog
     include bookworm.gateway -> bookworm.shopping
     include bookworm.gateway -> bookworm.ordering
+    include bookworm.gateway -> bookworm.orderingWebhooks
     include bookworm.gateway -> bookworm.rating
     include bookworm.gateway -> bookworm.chat
     autoLayout LeftRight
@@ -113,7 +117,7 @@ views {
       include bookworm.shopping
     }
     group "Ordering" {
-      include bookworm.ordering, bookworm.orderingDb
+      include bookworm.ordering, bookworm.orderingDb, bookworm.orderingWebhooks, bookworm.webhooksDb
     }
     group "Shared Data" {
       include bookworm.redis
@@ -145,7 +149,7 @@ views {
   view bookwormOrderingAndOperations of bookworm {
     title 'Ordering and Operations'
     group "Ordering" {
-      include bookworm.ordering, bookworm.finance, bookworm.durableTaskScheduler, bookworm.redis
+      include bookworm.ordering, bookworm.orderingWebhooks, bookworm.webhooksDb, bookworm.finance, bookworm.durableTaskScheduler, bookworm.redis
     }
     group "Platform" {
       include bookworm.notification, bookworm.scheduler, bookworm.schedulerDb

@@ -80,7 +80,7 @@ vi.mock("@/features/chat/hooks/useRouteDisambiguation", () => ({
 }));
 vi.mock("@/features/chat/hooks/useBasketActions", () => ({
   useBasketActions: () => ({
-    ConfirmationDialog: () => <div data-testid="confirmation-dialog" />,
+    confirmationDialog: <div data-testid="confirmation-dialog" />,
     liveRegion: <div data-testid="live-region" />,
   }),
 }));

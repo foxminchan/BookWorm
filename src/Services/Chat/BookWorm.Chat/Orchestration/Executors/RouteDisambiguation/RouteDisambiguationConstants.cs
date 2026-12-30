@@ -14,9 +14,9 @@ internal static class RouteDisambiguationConstants
     )[] _routeMatchers =
     [
         (
-            RouteTarget.Book,
-            [Constants.Other.Agents.BookAgent, nameof(RouteTarget.Book), "1"],
-            ["book"]
+            RouteTarget.Rating,
+            [Constants.Other.Agents.RatingAgent, nameof(RouteTarget.Rating), "3"],
+            ["rating", "review"]
         ),
         (
             RouteTarget.QA,
@@ -24,9 +24,9 @@ internal static class RouteDisambiguationConstants
             ["qa", "support", "policy", "policies"]
         ),
         (
-            RouteTarget.Rating,
-            [Constants.Other.Agents.RatingAgent, nameof(RouteTarget.Rating), "3"],
-            ["rating", "review"]
+            RouteTarget.Book,
+            [Constants.Other.Agents.BookAgent, nameof(RouteTarget.Book), "1"],
+            ["book"]
         ),
     ];
 
@@ -69,13 +69,25 @@ internal static class RouteDisambiguationConstants
 
         var normalized = value.Trim();
 
-        foreach (var (candidate, exactMatches, substringMatches) in _routeMatchers)
+        foreach (var (candidate, exactMatches, _) in _routeMatchers)
         {
             if (
                 !Array.Exists(exactMatches, match =>
                     string.Equals(normalized, match, StringComparison.OrdinalIgnoreCase)
                 )
-                && !Array.Exists(substringMatches, sub =>
+            )
+            {
+                continue;
+            }
+
+            target = candidate;
+            return true;
+        }
+
+        foreach (var (candidate, _, substringMatches) in _routeMatchers)
+        {
+            if (
+                !Array.Exists(substringMatches, sub =>
                     normalized.Contains(sub, StringComparison.OrdinalIgnoreCase)
                 )
             )

@@ -9,7 +9,6 @@ import type {
   ListBooksQuery,
   UpdateBookRequest,
 } from "@workspace/types/catalog/books";
-import { PagedResult } from "@workspace/types/shared";
 import { buildPaginationLinks } from "@workspace/utils/link";
 import { formatValidationErrors } from "@workspace/utils/validation";
 import {
@@ -161,7 +160,6 @@ export const booksHandlers = [
       }
 
       const newBookId = booksStore.create(result.output);
-      const createdBook = booksStore.get(newBookId);
 
       const headers = new Headers();
       headers.set(
@@ -169,7 +167,7 @@ export const booksHandlers = [
         mockUrl(API_ENDPOINTS.catalog.books.byId(newBookId)),
       );
 
-      return HttpResponse.json(createdBook, { status: 201, headers });
+      return HttpResponse.json(newBookId, { status: 201, headers });
     },
   ),
 
@@ -220,7 +218,7 @@ export const booksHandlers = [
     },
   ),
 
-  http.all<never, ListBooksQuery, PagedResult<Book>>(
+  http.all<never, ListBooksQuery, Book[]>(
     mockUrl(API_ENDPOINTS.catalog.books.root),
     async ({ request }) => {
       if (request.method !== "QUERY") {
@@ -238,7 +236,7 @@ export const booksHandlers = [
         searchTerm,
         categoryId: body.categoryId ?? undefined,
         publisherId: body.publisherId ?? undefined,
-        authorId: body.authorId ?? undefined,
+        authorIds: body.authorIds ?? undefined,
         minPrice: body.minPrice ?? undefined,
         maxPrice: body.maxPrice ?? undefined,
         orderBy: body.orderBy ?? undefined,
@@ -258,13 +256,7 @@ export const booksHandlers = [
       headers.set(HttpHeaders.Link, links.join(","));
       headers.set(HttpHeaders.PaginationCount, result.totalCount.toString());
 
-      const response: PagedResult<Book> = {
-        items: result.items,
-        totalCount: result.totalCount,
-        link: links.join(","),
-      };
-
-      return HttpResponse.json(response, { status: 200, headers });
+      return HttpResponse.json(result.items, { status: 200, headers });
     },
   ),
 

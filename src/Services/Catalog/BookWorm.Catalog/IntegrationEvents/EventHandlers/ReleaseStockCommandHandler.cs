@@ -2,6 +2,7 @@ using BookWorm.Catalog.Features.Books.StockAlerts;
 using BookWorm.Contracts;
 using Wolverine;
 using Wolverine.Attributes;
+using Wolverine.EntityFrameworkCore;
 
 namespace BookWorm.Catalog.IntegrationEvents.EventHandlers;
 
@@ -10,7 +11,9 @@ public sealed class ReleaseStockCommandHandler(
     IStockAlertRepository? stockAlertRepository = null,
     IMessageBus? messageBus = null,
     TimeProvider? timeProvider = null,
-    ILogger<ReleaseStockCommandHandler>? logger = null
+    ILogger<ReleaseStockCommandHandler>? logger = null,
+    IDbContextOutbox? outbox = null,
+    CatalogDbContext? dbContext = null
 )
 {
     [WolverineHandler]
@@ -30,6 +33,13 @@ public sealed class ReleaseStockCommandHandler(
         }
 
         var releasedCount = 0;
+        IMessageBus? publisher = messageBus;
+
+        if (outbox is not null && dbContext is not null)
+        {
+            outbox.Enroll(dbContext);
+            publisher = outbox;
+        }
 
         foreach (var (bookId, quantity) in items)
         {
@@ -68,7 +78,7 @@ public sealed class ReleaseStockCommandHandler(
                 await StockAlertPublisher.PublishRestockedAsync(
                     book,
                     stockAlertRepository,
-                    messageBus,
+                    publisher,
                     timeProvider,
                     cancellationToken
                 );

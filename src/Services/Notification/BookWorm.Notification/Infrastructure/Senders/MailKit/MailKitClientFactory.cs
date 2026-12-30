@@ -22,9 +22,16 @@ internal sealed class MailKitClientFactory(MailKitSettings settings)
         {
             await client.ConnectAsync(settings.Endpoint, cancellationToken);
 
-            if (settings is { Username: { } username, Password: { } password })
+            if (
+                !string.IsNullOrWhiteSpace(settings.Username)
+                && !string.IsNullOrWhiteSpace(settings.Password)
+            )
             {
-                await client.AuthenticateAsync(username, password, cancellationToken);
+                await client.AuthenticateAsync(
+                    settings.Username,
+                    settings.Password,
+                    cancellationToken
+                );
             }
 
             return client;

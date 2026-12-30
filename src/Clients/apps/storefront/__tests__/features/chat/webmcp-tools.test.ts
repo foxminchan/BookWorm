@@ -51,13 +51,13 @@ describe("searchBooksTool", () => {
 
     const result = await searchBooksTool.handler({
       query: "dune",
-      category: "fiction",
+      categoryId: "fiction",
       maxResults: 5,
     });
 
     expect(listSpy).toHaveBeenCalledWith({
       search: "dune",
-      category: "fiction",
+      categoryId: ["fiction"],
       pageSize: 5,
     });
     expect(result).toBe(
@@ -90,12 +90,12 @@ describe("searchBooksTool", () => {
     expect(
       v.parse(searchBooksParameters, {
         query: "ddd",
-        category: "architecture",
+        categoryId: "architecture",
         maxResults: 20,
       }),
     ).toEqual({
       query: "ddd",
-      category: "architecture",
+      categoryId: "architecture",
       maxResults: 20,
     });
     expect(() => v.parse(searchBooksParameters, {})).toThrow();

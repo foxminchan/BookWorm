@@ -107,7 +107,7 @@ Attach `.WithEntraId(entraId)` and `.WithApplicationInsights(appInsights)`. Assi
 </Step>
 <Step title="Add unit, contract, and architecture test coverage">
 
-Add a `.UnitTests` project using TUnit and include it in `mise.toml` (`test:unit` and `test:coverage`). Add a `.ContractTests` project if the service exchanges async Kafka messages, following the Pact v3 pattern in [[doc|development/008-testing-matrix]]. Then run the build, unit tests, and architecture suite:
+Add a `.UnitTests` project using TUnit and include it in `mise.toml` (`test:unit` and `test:coverage`). Add a `.ContractTests` project if the service exchanges async Kafka messages, following the Pact v4 pattern in [[doc|development/008-testing-matrix]]. Then run the build, unit tests, and architecture suite:
 
 ```bash
 mise run build

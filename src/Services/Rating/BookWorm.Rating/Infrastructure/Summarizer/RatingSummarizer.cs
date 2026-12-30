@@ -35,8 +35,6 @@ internal sealed class RatingSummarizer(
         var reviews = feedback
             .Select(review => new FeedbackReview(
                 review.Id,
-                review.FirstName,
-                review.LastName,
                 review.Comment,
                 review.Rating,
                 review.BookId

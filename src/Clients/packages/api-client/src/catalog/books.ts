@@ -7,7 +7,12 @@ import type {
 } from "@workspace/types/catalog/books";
 import type { PagedResult } from "@workspace/types/shared";
 
-import { apiClient, type ConditionalResponse, HttpHeaders } from "../client";
+import {
+  apiClient,
+  type ConditionalResponse,
+  getHeaderValue,
+  HttpHeaders,
+} from "../client";
 import type ApiClient from "../client";
 import { API_ENDPOINTS } from "../endpoints";
 import {
@@ -28,13 +33,19 @@ class BooksApiClient {
     query?: ListBooksQuery,
     signal?: AbortSignal,
   ): Promise<PagedResult<Book>> {
-    const response = await this.client.query<PagedResult<Book>>(
+    const response = await this.client.query<Book[]>(
       API_ENDPOINTS.catalog.books.root,
       query ?? {},
       signal ? { signal } : undefined,
     );
 
-    return response.data;
+    return {
+      items: response.data,
+      totalCount: Number(
+        getHeaderValue(response.headers, HttpHeaders.PaginationCount) || 0,
+      ),
+      link: getHeaderValue(response.headers, HttpHeaders.Link),
+    };
   }
 
   public async get(id: string, signal?: AbortSignal): Promise<Book> {
@@ -109,8 +120,8 @@ class BooksApiClient {
     return formData;
   }
 
-  public async create(request: CreateBookRequest): Promise<Book> {
-    const response = await this.client.post<Book>(
+  public async create(request: CreateBookRequest): Promise<string> {
+    const response = await this.client.post<string>(
       API_ENDPOINTS.catalog.books.root,
       this.buildFormData(request),
     );

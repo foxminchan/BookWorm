@@ -41,6 +41,20 @@ public interface IWebhookDeliveryRepository : IRepository<WebhookDelivery>
     );
 
     /// <summary>
+    ///     Returns the subset of <paramref name="subscriptionIds" /> that already have a delivery record for
+    ///     <paramref name="eventId" />.
+    /// </summary>
+    /// <param name="subscriptionIds">The candidate subscription identifiers.</param>
+    /// <param name="eventId">The integration event identifier.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>A set of subscription identifiers that already have a delivery for the event.</returns>
+    Task<HashSet<WebhookSubscriptionId>> GetExistingSubscriptionIdsAsync(
+        IReadOnlyCollection<WebhookSubscriptionId> subscriptionIds,
+        string eventId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     ///     Adds a new webhook delivery record to the repository.
     /// </summary>
     /// <param name="delivery">The delivery entity to add.</param>

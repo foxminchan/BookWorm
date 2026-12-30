@@ -3,6 +3,7 @@ using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Utilities.Guards;
 using BookWorm.Contracts;
 using Wolverine;
+using Wolverine.EntityFrameworkCore;
 
 namespace BookWorm.Catalog.Features.Books.Update;
 
@@ -39,7 +40,9 @@ internal sealed class UpdateBookHandler(
     IMessageBus? messageBus = null,
     IStockAlertRepository? stockAlertRepository = null,
     TimeProvider? timeProvider = null,
-    ILogger<UpdateBookHandler>? logger = null
+    ILogger<UpdateBookHandler>? logger = null,
+    IDbContextOutbox? outbox = null,
+    CatalogDbContext? dbContext = null
 ) : ICommandHandler<UpdateBookCommand>
 {
     public async ValueTask<Unit> Handle(
@@ -85,10 +88,18 @@ internal sealed class UpdateBookHandler(
             }
 
             var newEffectivePrice = book.Price.DiscountPrice ?? book.Price.OriginalPrice;
+            var useOutbox = outbox is not null && dbContext is not null;
+            IMessageBus? publisher = messageBus;
 
-            if (newEffectivePrice < previousEffectivePrice && messageBus is not null)
+            if (useOutbox)
             {
-                await messageBus.PublishAsync(
+                outbox!.Enroll(dbContext!);
+                publisher = outbox;
+            }
+
+            if (newEffectivePrice < previousEffectivePrice && publisher is not null)
+            {
+                await publisher.PublishAsync(
                     new BookPriceChangedIntegrationEvent(
                         (Guid)book.Id,
                         book.Name!,
@@ -103,13 +114,20 @@ internal sealed class UpdateBookHandler(
                 await StockAlertPublisher.PublishRestockedAsync(
                     book,
                     stockAlertRepository,
-                    messageBus,
+                    publisher,
                     timeProvider,
                     cancellationToken
                 );
             }
 
-            await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+            if (useOutbox)
+            {
+                await outbox!.SaveChangesAndFlushMessagesAsync(cancellationToken);
+            }
+            else
+            {
+                await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+            }
 
             SetOldImageUrnIfReplaced(request, previousImage);
 
@@ -117,21 +135,23 @@ internal sealed class UpdateBookHandler(
         }
         catch
         {
-            if (request.ImageUrn is not null && blobService is not null)
+            if (request.ImageUrn is null || blobService is null)
             {
-                try
-                {
-                    await blobService.DeleteFileAsync(request.ImageUrn, CancellationToken.None);
-                }
-                catch (Exception cleanupEx)
-                {
-                    logger?.LogError(
-                        cleanupEx,
-                        "Failed to delete orphaned book image {ImageUrn} for book {BookId} after update failure",
-                        request.ImageUrn,
-                        request.Id
-                    );
-                }
+                throw;
+            }
+
+            try
+            {
+                await blobService.DeleteFileAsync(request.ImageUrn, CancellationToken.None);
+            }
+            catch (Exception cleanupEx)
+            {
+                logger?.LogError(
+                    cleanupEx,
+                    "Failed to delete orphaned book image {ImageUrn} for book {BookId} after update failure",
+                    request.ImageUrn,
+                    request.Id
+                );
             }
 
             throw;

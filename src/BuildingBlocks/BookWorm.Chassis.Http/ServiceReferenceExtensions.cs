@@ -4,6 +4,7 @@ using Grpc.Net.ClientFactory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Http.Resilience;
+using Polly.CircuitBreaker;
 using Polly.Timeout;
 
 namespace BookWorm.Chassis.Http;
@@ -167,6 +168,10 @@ public static class ServiceReferenceExtensions
                 return new(context.Registration.FailureStatus, exception.Message, exception);
             }
             catch (TimeoutRejectedException exception)
+            {
+                return new(context.Registration.FailureStatus, exception.Message, exception);
+            }
+            catch (BrokenCircuitException exception)
             {
                 return new(context.Registration.FailureStatus, exception.Message, exception);
             }

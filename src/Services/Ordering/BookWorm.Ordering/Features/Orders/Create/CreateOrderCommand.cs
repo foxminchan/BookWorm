@@ -8,6 +8,7 @@ internal sealed record CreateOrderCommand : ICommand<CreateOrderResult>;
 
 internal sealed class CreateOrderHandler(
     IOrderRepository repository,
+    IBuyerRepository buyerRepository,
     ClaimsPrincipal claimsPrincipal,
     IFusionCacheDistributedLocker distributedLocker,
     ILogger<CreateOrderHandler> logger,
@@ -44,6 +45,12 @@ internal sealed class CreateOrderHandler(
                 throw new InvalidOperationException("Other process is already creating an order");
             }
 
+            var buyer = await buyerRepository.GetByIdAsync((Guid)userId, cancellationToken);
+            if (buyer is null)
+            {
+                return new CreateOrderResult.BuyerNotFoundError(userIdStr);
+            }
+
             var basketItems = await basketService.GetBasket(cancellationToken);
 
             if (basketItems.Items.Count == 0)
@@ -58,7 +65,10 @@ internal sealed class CreateOrderHandler(
                 cancellationToken
             );
 
-            var booksById = response?.Books.ToDictionary(b => b.Id) ?? [];
+            var booksById = response?.Books.ToDictionary(
+                b => b.Id,
+                StringComparer.OrdinalIgnoreCase
+            ) ?? [];
 
             List<OrderItem> orderItems = [];
             foreach (var item in basketItems.Items)

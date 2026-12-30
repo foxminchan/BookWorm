@@ -2,6 +2,7 @@
 package export
 
 import (
+	"bytes"
 	"context"
 	"encoding/csv"
 	"encoding/json"
@@ -28,7 +29,9 @@ const (
 type Config[T any] struct {
 	ResourceName     string
 	UpstreamPath     string
+	Method           string
 	AllowedQueryKeys []string
+	BuildBody        func(url.Values) ([]byte, error)
 	Filename         string
 	CSVHeaders       []string
 	FormatRow        func(T) []string
@@ -87,10 +90,14 @@ func writeJSONError(ctx context.Context, w http.ResponseWriter, status int, mess
 	}
 }
 
-func buildTargetURL(gatewayURL, upstreamPath string, allowedKeys []string, srcQuery url.Values) (string, error) {
+func buildTargetURL(gatewayURL, upstreamPath string, allowedKeys []string, srcQuery url.Values, hasBodyBuilder bool) (string, error) {
 	target, err := url.Parse(gatewayURL + upstreamPath)
 	if err != nil {
 		return "", fmt.Errorf("parsing gateway url: %w", err)
+	}
+
+	if hasBodyBuilder {
+		return target.String(), nil
 	}
 
 	dstQuery := target.Query()
@@ -108,9 +115,16 @@ func buildTargetURL(gatewayURL, upstreamPath string, allowedKeys []string, srcQu
 
 func fetchRecords[T any](
 	ctx context.Context,
-	resourceName, targetURL, authHeader, cookieHeader, traceparent, tracestate string,
+	resourceName, method, targetURL string,
+	bodyPayload []byte,
+	authHeader, traceparent, tracestate string,
 ) ([]T, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
+	var bodyReader io.Reader
+	if bodyPayload != nil {
+		bodyReader = bytes.NewReader(bodyPayload)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, method, targetURL, bodyReader)
 	if err != nil {
 		return nil, &upstreamError{
 			status:    http.StatusInternalServerError,
@@ -121,8 +135,8 @@ func fetchRecords[T any](
 	if authHeader != "" {
 		req.Header.Set("Authorization", authHeader)
 	}
-	if cookieHeader != "" {
-		req.Header.Set("Cookie", cookieHeader)
+	if bodyPayload != nil {
+		req.Header.Set("Content-Type", "application/json")
 	}
 	if traceparent != "" {
 		req.Header.Set("traceparent", traceparent)
@@ -227,8 +241,7 @@ func writeCSV[T any](ctx context.Context, w http.ResponseWriter, cfg Config[T], 
 func StreamCSV[T any](w http.ResponseWriter, r *http.Request, cfg Config[T]) {
 	ctx := r.Context()
 	authHeader := r.Header.Get("Authorization")
-	cookieHeader := r.Header.Get("Cookie")
-	if authHeader == "" && cookieHeader == "" {
+	if authHeader == "" {
 		writeJSONError(ctx, w, http.StatusUnauthorized, "Authentication required")
 		return
 	}
@@ -239,19 +252,36 @@ func StreamCSV[T any](w http.ResponseWriter, r *http.Request, cfg Config[T]) {
 		return
 	}
 
-	targetURL, err := buildTargetURL(gatewayURL, cfg.UpstreamPath, cfg.AllowedQueryKeys, r.URL.Query())
+	var bodyPayload []byte
+	if cfg.BuildBody != nil {
+		var err error
+		bodyPayload, err = cfg.BuildBody(r.URL.Query())
+		if err != nil {
+			logger.ErrorContext(ctx, "failed to build request body", "resource", cfg.ResourceName, "error", err)
+			writeJSONError(ctx, w, http.StatusBadRequest, "Invalid export filter parameters")
+			return
+		}
+	}
+
+	targetURL, err := buildTargetURL(gatewayURL, cfg.UpstreamPath, cfg.AllowedQueryKeys, r.URL.Query(), cfg.BuildBody != nil)
 	if err != nil {
 		logger.ErrorContext(ctx, "failed to build target url", "resource", cfg.ResourceName, "error", err)
 		writeJSONError(ctx, w, http.StatusInternalServerError, "Invalid gateway URL")
 		return
 	}
 
+	method := cfg.Method
+	if method == "" {
+		method = http.MethodGet
+	}
+
 	records, err := fetchRecords[T](
 		ctx,
 		cfg.ResourceName,
+		method,
 		targetURL,
+		bodyPayload,
 		authHeader,
-		cookieHeader,
 		r.Header.Get("traceparent"),
 		r.Header.Get("tracestate"),
 	)

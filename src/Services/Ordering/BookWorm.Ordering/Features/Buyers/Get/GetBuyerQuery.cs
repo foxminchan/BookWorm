@@ -4,7 +4,7 @@ using BookWorm.Ordering.Extensions;
 namespace BookWorm.Ordering.Features.Buyers.Get;
 
 internal sealed record GetBuyerQuery(
-    [property: Description(OrderingDescriptions.AdminOnlyOtherUsersData)] Guid Id
+    [property: Description(OrderingDescriptions.AdminOnlyOtherUsersData)] Guid? Id = null
 ) : IQuery<BuyerDto>;
 
 internal sealed class GetBuyerHandler(IBuyerRepository repository, ClaimsPrincipal claimsPrincipal)
@@ -15,9 +15,10 @@ internal sealed class GetBuyerHandler(IBuyerRepository repository, ClaimsPrincip
         CancellationToken cancellationToken
     )
     {
-        var buyerId = claimsPrincipal.HasRole(Authorization.Roles.Admin)
-            ? request.Id
-            : (Guid)claimsPrincipal.GetUserId().ToBuyerId();
+        var buyerId =
+            claimsPrincipal.HasRole(Authorization.Roles.Admin) && request.Id is { } id
+                ? id
+                : (Guid)claimsPrincipal.GetUserId().ToBuyerId();
 
         var result = await repository.GetByIdAsync(buyerId, cancellationToken);
 

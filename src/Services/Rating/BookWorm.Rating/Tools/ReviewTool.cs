@@ -1,6 +1,5 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
-using BookWorm.Rating.Features;
 using BookWorm.Rating.Features.Feedback.List;
 
 namespace BookWorm.Rating.Tools;
@@ -48,12 +47,26 @@ internal sealed class ReviewTool
             cancellationToken
         );
 
-        return reviews.Count > 0
-            ? JsonSerializer.Serialize(
-                reviews,
-                FeedbackSerializationContext.Default.IReadOnlyListFeedbackDto
-            )
-            : "No reviews found for this book";
+        if (reviews.Count == 0)
+        {
+            return "No reviews found for this book";
+        }
+
+        IReadOnlyList<AnonymizedReview> anonymized =
+        [
+            .. reviews.Select(static r => new AnonymizedReview(
+                r.Id,
+                r.Comment,
+                r.Rating,
+                r.BookId,
+                r.IsVerifiedPurchase
+            )),
+        ];
+
+        return JsonSerializer.Serialize(
+            anonymized,
+            FeedbackSerializationContext.Default.IReadOnlyListAnonymizedReview
+        );
     }
 
     public IEnumerable<AITool> AsAITools()
@@ -62,8 +75,16 @@ internal sealed class ReviewTool
     }
 }
 
-[JsonSerializable(typeof(FeedbackDto))]
-[JsonSerializable(typeof(IReadOnlyList<FeedbackDto>))]
+internal sealed record AnonymizedReview(
+    Guid Id,
+    string? Comment,
+    int Rating,
+    Guid BookId,
+    bool IsVerifiedPurchase
+);
+
+[JsonSerializable(typeof(AnonymizedReview))]
+[JsonSerializable(typeof(IReadOnlyList<AnonymizedReview>))]
 [JsonSourceGenerationOptions(
     PropertyNameCaseInsensitive = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase

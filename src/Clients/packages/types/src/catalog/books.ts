@@ -52,9 +52,9 @@ export type ListBooksQuery = {
   search?: string;
   minPrice?: number;
   maxPrice?: number;
-  categoryId?: string;
-  publisherId?: string;
-  authorId?: string;
+  categoryId?: string[];
+  publisherId?: string[];
+  authorIds?: string[];
 };
 
 export type StockAlertStatus = {

@@ -3,28 +3,28 @@
 import { type UseMutationOptions, useQueryClient } from "@tanstack/react-query";
 
 import ratingApiClient from "@workspace/api-client/rating/feedbacks";
-import type { CreateFeedbackRequest, Feedback } from "@workspace/types/rating";
+import type { CreateFeedbackRequest } from "@workspace/types/rating";
 
 import { ratingKeys } from "../keys";
 import { useMutationFromOptions } from "../use-mutation-from-options";
 
 export default function useCreateFeedback(
-  options?: UseMutationOptions<Feedback, Error, CreateFeedbackRequest>,
+  options?: UseMutationOptions<string, Error, CreateFeedbackRequest>,
 ) {
   const queryClient = useQueryClient();
 
   return useMutationFromOptions(
     {
       mutationFn: (request) => ratingApiClient.create(request),
-      onSuccess: (data) => {
+      onSuccess: (_, variables) => {
         queryClient.invalidateQueries({
           queryKey: ratingKeys.feedbacks.lists(),
         });
         queryClient.invalidateQueries({
-          queryKey: ratingKeys.feedbacks.byBook(data.bookId),
+          queryKey: ratingKeys.feedbacks.byBook(variables.bookId),
         });
         queryClient.invalidateQueries({
-          queryKey: ratingKeys.feedbacks.summary(data.bookId),
+          queryKey: ratingKeys.feedbacks.summary(variables.bookId),
         });
       },
     },

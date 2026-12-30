@@ -94,8 +94,16 @@ public sealed class WebhookDelivery() : AuditableEntity<WebhookDeliveryId>, IAgg
     /// </summary>
     public void ResetForReplay()
     {
+        if (Status is not (WebhookDeliveryStatus.Failed or WebhookDeliveryStatus.DeadLettered))
+        {
+            throw new WebHooksDomainException(
+                $"Only failed or dead-lettered deliveries can be replayed (current status: {Status})."
+            );
+        }
+
         Status = WebhookDeliveryStatus.Pending;
         LastError = null;
+        DeliveredAt = null;
     }
 
     private static string? TruncateError(string? error)

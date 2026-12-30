@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 
 import { bookQueries } from "@workspace/api-hooks/catalog/queries";
-import { ratingKeys } from "@workspace/api-hooks/keys";
+import { feedbackQueries } from "@workspace/api-hooks/rating/queries";
 import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
 import { formatPrice } from "@workspace/utils/format";
 
@@ -122,7 +122,7 @@ async function BookDetailContent({ params }: Readonly<BookDetailPageProps>) {
         queryFn: () => getCachedBook(id),
       }),
       queryClient.query({
-        queryKey: ratingKeys.feedbacks.byBook(id, reviewParams),
+        queryKey: feedbackQueries.list(reviewParams).queryKey,
         queryFn: () => getCachedFeedbacks(reviewParams),
       }),
     ]);

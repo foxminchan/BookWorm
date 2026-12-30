@@ -75,7 +75,7 @@ export function AuthGuard({
     Promise.resolve(
       signIn.social({
         provider: AUTH.PROVIDER,
-        callbackURL: AUTH.CALLBACK_URL,
+        callbackURL: "/backoffice",
       }),
     )
       .then((result) => {

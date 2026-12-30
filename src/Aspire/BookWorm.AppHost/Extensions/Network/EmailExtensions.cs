@@ -14,7 +14,6 @@ internal static class EmailExtensions
             {
                 var mailpit = applicationBuilder
                     .AddMailPit(Components.MailPit, smtpPort: 587)
-                    .WithIconName("Mail")
                     .InGroup(ResourceGroups.Tooling, ResourceDisplayOrder.Tooling);
 
                 builder.WithReference(mailpit).WaitFor(mailpit);
@@ -23,8 +22,8 @@ internal static class EmailExtensions
             else
             {
                 var smtpEndpoint = applicationBuilder
-                    .AddParameter("email-smtp-endpoint")
-                    .WithDescription(ParameterDescriptions.Email.SmtpEndpoint)
+                    .AddParameter(Parameters.Email.Names.SmtpEndpoint)
+                    .WithDescription(Parameters.Email.Descriptions.SmtpEndpoint)
                     .WithCustomInput(_ =>
                         new()
                         {
@@ -37,8 +36,8 @@ internal static class EmailExtensions
                     );
 
                 var smtpUsername = applicationBuilder
-                    .AddParameter("email-smtp-username")
-                    .WithDescription(ParameterDescriptions.Email.SmtpUsername)
+                    .AddParameter(Parameters.Email.Names.SmtpUsername)
+                    .WithDescription(Parameters.Email.Descriptions.SmtpUsername)
                     .WithCustomInput(_ =>
                         new()
                         {
@@ -51,8 +50,8 @@ internal static class EmailExtensions
                     );
 
                 var smtpPassword = applicationBuilder
-                    .AddParameter("email-smtp-password", true)
-                    .WithDescription(ParameterDescriptions.Email.SmtpPassword, true)
+                    .AddParameter(Parameters.Email.Names.SmtpPassword, true)
+                    .WithDescription(Parameters.Email.Descriptions.SmtpPassword, true)
                     .WithCustomInput(_ =>
                         new()
                         {
@@ -64,8 +63,8 @@ internal static class EmailExtensions
                     );
 
                 var email = applicationBuilder
-                    .AddParameter("email-sender-address", true)
-                    .WithDescription(ParameterDescriptions.Email.SenderEmail, true)
+                    .AddParameter(Parameters.Email.Names.SenderEmail, true)
+                    .WithDescription(Parameters.Email.Descriptions.SenderEmail, true)
                     .WithCustomInput(_ =>
                         new()
                         {
@@ -79,9 +78,9 @@ internal static class EmailExtensions
 
                 // Optional: when unset, the Notification service falls back to its default sender name.
                 var senderName = applicationBuilder
-                    .AddParameter("email-sender-name", true)
+                    .AddParameter(Parameters.Email.Names.SenderName, true)
                     .AsOptional()
-                    .WithDescription(ParameterDescriptions.Email.SenderName, true)
+                    .WithDescription(Parameters.Email.Descriptions.SenderName, true)
                     .WithCustomInput(_ =>
                         new()
                         {

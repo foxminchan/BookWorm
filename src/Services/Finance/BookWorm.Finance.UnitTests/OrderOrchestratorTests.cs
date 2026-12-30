@@ -206,6 +206,7 @@ public sealed class OrderOrchestratorTests
                 nameof(PublishReserveStockActivity),
                 nameof(PublishReserveStockActivity),
                 nameof(PublishReserveStockActivity),
+                nameof(PublishDeleteBasketFailedActivity),
                 nameof(PublishCancelOrderActivity),
             ]);
     }
@@ -243,6 +244,7 @@ public sealed class OrderOrchestratorTests
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishReleaseStockActivity),
+                nameof(PublishDeleteBasketFailedActivity),
                 nameof(PublishCancelOrderActivity),
             ]);
     }
@@ -351,8 +353,8 @@ public sealed class OrderOrchestratorTests
                 nameof(PublishReserveStockActivity),
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishDeleteBasketCompleteActivity),
-                nameof(PublishDeleteBasketFailedActivity),
                 nameof(PublishReleaseStockActivity),
+                nameof(PublishDeleteBasketFailedActivity),
                 nameof(PublishCancelOrderActivity),
             ]);
     }
@@ -399,14 +401,14 @@ public sealed class OrderOrchestratorTests
                 nameof(PublishReserveStockActivity),
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishDeleteBasketCompleteActivity),
-                nameof(PublishDeleteBasketFailedActivity),
                 nameof(PublishReleaseStockActivity),
+                nameof(PublishDeleteBasketFailedActivity),
                 nameof(PublishCancelOrderActivity),
             ]);
     }
 
     [Test]
-    public async Task GivenTimeoutAfterBasketDeleted_WhenMaxRetriesExceeded_ThenShouldNotRepublishPlaceOrderAndShouldCompensateInLifoOrder()
+    public async Task GivenOrderPlaced_WhenWaitingForCompletion_ThenShouldNotArmRetryTimerAndShouldComplete()
     {
         var orderId = Guid.CreateVersion7();
         var basketId = Guid.CreateVersion7();
@@ -426,15 +428,31 @@ public sealed class OrderOrchestratorTests
         );
         await harness.WaitForActivityCountAsync(3);
 
-        for (var i = 0; i < input.MaxAttempts; i++)
-        {
-            await harness.FireNextTimerAsync(runTask);
-        }
+        // Once stock is reserved and basket is deleted, no short retry timer should be created.
+        harness.Context.Verify(
+            c => c.CreateTimer(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(2)
+        );
+        harness.Context.Verify(
+            c => c.CreateTimer(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.OrderCompleted,
+            new OrderStatusChangedToCompleteIntegrationEvent(
+                orderId,
+                basketId,
+                "John Doe",
+                "john@example.com",
+                99.99m
+            )
+        );
 
         var result = await runTask;
 
-        result.FinalStatus.ShouldBe(OrderStatus.Cancelled);
-        result.TimeoutRetryCount.ShouldBe(2);
+        result.FinalStatus.ShouldBe(OrderStatus.Completed);
+        result.TimeoutRetryCount.ShouldBe(0);
 
         harness
             .CalledActivities.Select(a => a.Name)
@@ -442,9 +460,7 @@ public sealed class OrderOrchestratorTests
                 nameof(PublishReserveStockActivity),
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishDeleteBasketCompleteActivity),
-                nameof(PublishDeleteBasketFailedActivity),
-                nameof(PublishReleaseStockActivity),
-                nameof(PublishCancelOrderActivity),
+                nameof(PublishCompleteOrderActivity),
             ]);
     }
 

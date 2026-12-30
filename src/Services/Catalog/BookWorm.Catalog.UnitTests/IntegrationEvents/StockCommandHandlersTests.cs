@@ -6,6 +6,7 @@ using BookWorm.Catalog.IntegrationEvents.EventHandlers;
 using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Data.Specification;
+using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
 using Microsoft.Extensions.Logging;
 using Wolverine;
@@ -48,6 +49,54 @@ public sealed class StockCommandHandlersTests
         book.StockQuantity.ShouldBe(Book.DefaultStockQuantity - 3);
         book.Status.ShouldBe(Status.InStock);
         _unitOfWorkMock.Verify(u => u.SaveEntitiesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task GivenDuplicateOrderId_WhenReserving_ThenShouldReEmitReservedEventWithoutReservingAgain()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var bookId = Guid.CreateVersion7();
+        var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 2)]);
+        var idempotencyGuard = new Mock<IIntegrationEventIdempotencyGuard>();
+
+        idempotencyGuard
+            .Setup(g =>
+                g.TryAcquireAsync(
+                    orderId,
+                    nameof(ReserveStockCommandHandler),
+                    It.IsAny<TimeSpan?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(false);
+
+        var handler = new ReserveStockCommandHandler(
+            _repositoryMock.Object,
+            idempotencyGuard: idempotencyGuard.Object
+        );
+        var result = await handler.Handle(
+            new(orderId, basketId, "john@example.com", 50m, itemsJson),
+            CancellationToken.None
+        );
+
+        var reserved = result.ShouldBeOfType<StockReservedIntegrationEvent>();
+        reserved.OrderId.ShouldBe(orderId);
+        reserved.BasketId.ShouldBe(basketId);
+        reserved.TotalMoney.ShouldBe(50m);
+        _repositoryMock.Verify(
+            r =>
+                r.GetByIdForUpdateAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<bool>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            u => u.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
     }
 
     [Test]

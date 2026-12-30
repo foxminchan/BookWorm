@@ -49,9 +49,13 @@ public sealed class OrderStatusChangedToCancelIntegrationEventHandlerTests
             .ReturnsAsync([subscription]);
         _deliveryRepositoryMock
             .Setup(x =>
-                x.ExistsAsync(subscription.Id, It.IsAny<string>(), It.IsAny<CancellationToken>())
+                x.GetExistingSubscriptionIdsAsync(
+                    It.IsAny<IReadOnlyCollection<WebhookSubscriptionId>>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                )
             )
-            .ReturnsAsync(false);
+            .ReturnsAsync([]);
 
         // Act
         await _handler.Handle(

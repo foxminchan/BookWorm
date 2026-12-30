@@ -129,7 +129,7 @@ export function useBookForm(bookId?: string) {
           image: imageFile,
         },
         {
-          onSuccess: (response) => router.push(`/books?new=${response.id}`),
+          onSuccess: (bookId) => router.push(`/books?new=${bookId}`),
           onError: () => {
             toast.error("Failed to create book");
           },

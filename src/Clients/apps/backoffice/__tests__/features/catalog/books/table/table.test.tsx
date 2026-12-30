@@ -93,12 +93,12 @@ describe("BooksTable", () => {
     });
 
     renderWithProviders(
-      <BooksTable query={{ categoryId: "cat-1", search: "test" }} />,
+      <BooksTable query={{ categoryId: ["cat-1"], search: "test" }} />,
     );
 
     expect(mockUseBooks).toHaveBeenCalledWith(
       expect.objectContaining({
-        categoryId: "cat-1",
+        categoryId: ["cat-1"],
         search: "test",
         pageIndex: 1,
         pageSize: 10,

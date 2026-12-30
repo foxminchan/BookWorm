@@ -75,9 +75,9 @@ export function BooksFilters({ onFiltersChange }: BooksFiltersProps) {
         filters.maxPrice === PRICE_RANGE.max ? undefined : filters.maxPrice,
       orderBy: filters.orderBy,
       isDescending: filters.isDescending,
-      categoryId: filters.categoryId ?? undefined,
-      authorId: filters.authors.length > 0 ? filters.authors[0] : undefined,
-      publisherId: filters.publisherId ?? undefined,
+      categoryId: filters.categoryId ? [filters.categoryId] : undefined,
+      authorIds: filters.authors.length > 0 ? filters.authors : undefined,
+      publisherId: filters.publisherId ? [filters.publisherId] : undefined,
     };
     onFiltersChange(query);
   }, [

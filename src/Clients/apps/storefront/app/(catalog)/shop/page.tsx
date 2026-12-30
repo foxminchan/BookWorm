@@ -142,9 +142,9 @@ async function ShopContent({ searchParams }: Readonly<ShopPageProps>) {
   const bookListParams = {
     pageIndex: currentPage,
     pageSize: SHOP_ITEMS_PER_PAGE,
-    categoryId: params.category,
-    publisherId: params.publisher,
-    authorId: params.author,
+    categoryId: params.category ? [params.category] : undefined,
+    publisherId: params.publisher ? [params.publisher] : undefined,
+    authorIds: params.author ? [params.author] : undefined,
     search: params.search,
     minPrice,
     maxPrice,

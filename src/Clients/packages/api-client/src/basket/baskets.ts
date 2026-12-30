@@ -17,20 +17,19 @@ const basketApiClient = {
     return data as CustomerBasket;
   },
 
-  async create(request: CreateBasketRequest): Promise<CustomerBasket> {
+  async create(request: CreateBasketRequest): Promise<string> {
     const { data } = await createBasketEndpoint({
       body: request,
       throwOnError: true,
     });
-    return data as unknown as CustomerBasket;
+    return data as string;
   },
 
-  async update(request: UpdateBasketRequest): Promise<CustomerBasket> {
-    const { data } = await updateBasketEndpoint({
+  async update(request: UpdateBasketRequest): Promise<void> {
+    await updateBasketEndpoint({
       body: request,
       throwOnError: true,
     });
-    return data as unknown as CustomerBasket;
   },
 
   async delete(): Promise<void> {

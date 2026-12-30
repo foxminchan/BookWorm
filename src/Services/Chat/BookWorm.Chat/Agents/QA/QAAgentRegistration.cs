@@ -15,11 +15,15 @@ internal static class QAAgentRegistration
             {
                 var chatClient = sp.GetRequiredService<IChatClient>()
                     .AsBuilder()
-                    .UseDecisionToolSelection(
+                    .UseAgentPipeline(
                         sp,
-                        HarnessProviderFactory.CreateQAAgentToolSelectionOptions()
+                        CompactionPipelineFactory.CreateLight(),
+                        configureBeforeFunctionInvocation: b =>
+                            b.UseDecisionToolSelection(
+                                sp,
+                                HarnessProviderFactory.CreateQAAgentToolSelectionOptions()
+                            )
                     )
-                    .UseAgentPipeline(sp, CompactionPipelineFactory.CreateLight())
                     .Build(sp);
 
                 return chatClient.CreateGovernedAgent(
@@ -32,7 +36,7 @@ internal static class QAAgentRegistration
                         AllowMcpSkills = true,
                         PersistPartialMessagesOnCancellation = true,
                         UseProvidedChatClientAsIs = true,
-                        AdditionalContextProviders = [new AGUIClientContextProvider()],
+                        AdditionalContextProviders = [new AGUIClientContextProvider(false)],
                         SkillNames = new HashSet<string>(
                             ["store-policies"],
                             StringComparer.OrdinalIgnoreCase

@@ -34,14 +34,20 @@ internal static class AGUIRunContext
 
         if (chatOptions.AdditionalProperties is { } props)
         {
-            if (props.TryGetValue(StateKey, out var stateObj) && stateObj is JsonElement s)
+            if (
+                props.TryGetValue(StateKey, out var stateObj)
+                && stateObj is JsonElement stateElement
+            )
             {
-                state = s;
+                state = stateElement;
             }
 
-            if (props.TryGetValue(ContextKey, out var contextObj) && contextObj is JsonElement c)
+            if (
+                props.TryGetValue(ContextKey, out var contextObj)
+                && contextObj is JsonElement contextElement
+            )
             {
-                context = c;
+                context = contextElement;
             }
         }
 

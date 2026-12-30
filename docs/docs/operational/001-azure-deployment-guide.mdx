@@ -130,7 +130,7 @@ az containerapp ingress traffic set \
 
 ## Verification
 
-Check that all 16 application Container Apps show `Running` and the **API Gateway** serves HTTP `200`:
+Check that all 17 application Container Apps show `Running` and the **API Gateway** serves HTTP `200`:
 
 ```bash
 GATEWAY_FQDN=$(az containerapp show --name gateway --resource-group "<RESOURCE_GROUP>" --query "properties.configuration.ingress.fqdn" -o tsv)

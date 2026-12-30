@@ -35,8 +35,7 @@ internal sealed class IdempotencyEndpointFilter : IEndpointFilter
             throw new ValidationException([error]);
         }
 
-        var userId = context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? "anonymous";
+        var userId = context.HttpContext.User.GetUserId() ?? "anonymous";
         var idempotencyKey = $"{userId}:{requestMethod}:{requestPath}:{requestId}";
         var cancellationToken = context.HttpContext.RequestAborted;
 

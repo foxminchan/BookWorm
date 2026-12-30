@@ -40,6 +40,12 @@ internal static class Extensions
                     Authorization.Roles.Admin
                 )
                 .AddScopePolicy(
+                    $"{Authorization.Policies.Admin}_{Authorization.Actions.Read}",
+                    Services.Catalog,
+                    Authorization.Actions.Read,
+                    Authorization.Roles.Admin
+                )
+                .AddScopePolicy(
                     Authorization.Policies.BusinessUser,
                     Services.Catalog,
                     Authorization.Actions.Write,
@@ -60,10 +66,10 @@ internal static class Extensions
                     options.GenerateTypesAsInternal = true;
                 })
                 .ApplyDefaultBehaviors()
-                .ApplyTransactionBehavior<CatalogDbContext>()
                 .AddScoped<IPipelineBehavior<CreateBookCommand, BookId>, CreateBookPreProcessor>()
                 .AddScoped<IPipelineBehavior<UpdateBookCommand, Unit>, UpdateBookPreProcessor>()
-                .AddScoped<IPipelineBehavior<UpdateBookCommand, Unit>, UpdateBookPostProcessor>();
+                .AddScoped<IPipelineBehavior<UpdateBookCommand, Unit>, UpdateBookPostProcessor>()
+                .ApplyTransactionBehavior<CatalogDbContext>();
 
             builder.AddRateLimiting();
 
@@ -122,9 +128,6 @@ internal static class Extensions
                 opts.MessagePartitioning.ByPropertyNamed(nameof(BookId), "FeedbackId", "OrderId");
 
                 // Derive logical deduplication keys for built-in Wolverine [Deduplicated] handlers.
-                opts.MessageDeduplication.ByMessage<ReserveStockCommand>(x =>
-                    $"reserve-stock|{x.OrderId}"
-                );
                 opts.MessageDeduplication.ByMessage<ReleaseStockCommand>(x =>
                     $"release-stock|{x.OrderId}"
                 );

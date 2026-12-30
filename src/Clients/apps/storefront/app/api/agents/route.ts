@@ -14,7 +14,10 @@ export type AgentDiscoveryCard = {
 const jsonResponse = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    },
   });
 
 export const GET = async () => {
@@ -45,6 +48,7 @@ export const GET = async () => {
           authorization: `Bearer ${accessToken}`,
         },
         cache: "no-store",
+        signal: AbortSignal.timeout(10_000),
       },
     );
 

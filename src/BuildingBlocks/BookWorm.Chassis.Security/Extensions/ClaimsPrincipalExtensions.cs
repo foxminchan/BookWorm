@@ -57,7 +57,9 @@ public static class ClaimsPrincipalExtensions
         /// </returns>
         public bool HasRole(string role)
         {
-            return claimsPrincipal.FindAll(ClaimTypes.Role).Any(c => c.Value == role);
+            return claimsPrincipal.IsInRole(role)
+                || claimsPrincipal.FindAll(ClaimTypes.Role).Any(c => c.Value == role)
+                || claimsPrincipal.FindAll("roles").Any(c => c.Value == role);
         }
     }
 

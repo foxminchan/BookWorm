@@ -2,11 +2,13 @@
 using System.Security.Claims;
 using BookWorm.Basket.Grpc.Services;
 using BookWorm.Catalog.Grpc.Services;
+using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Extensions;
 using BookWorm.Ordering.Features.Orders.Create;
 using BookWorm.Ordering.Grpc.Services.Basket;
 using BookWorm.Ordering.Grpc.Services.Book;
+using BookWorm.Ordering.UnitTests.Fakers;
 using BookWorm.SharedKernel.SeedWork;
 using Microsoft.Extensions.Logging;
 using ZiggyCreatures.Caching.Fusion.Locking.Distributed;
@@ -17,6 +19,7 @@ public sealed class CreateOrderCommandTests
 {
     private readonly Mock<IBasketService> _basketServiceMock;
     private readonly Mock<IBookService> _bookServiceMock;
+    private readonly Mock<IBuyerRepository> _buyerRepositoryMock;
     private readonly Mock<ClaimsPrincipal> _claimsPrincipalMock;
     private readonly CreateOrderCommand _command;
     private readonly Mock<IFusionCacheDistributedLocker> _distributedLockerMock;
@@ -28,6 +31,7 @@ public sealed class CreateOrderCommandTests
     {
         _userId = Guid.CreateVersion7().ToString();
         _repositoryMock = new();
+        _buyerRepositoryMock = new();
         _claimsPrincipalMock = new();
         _distributedLockerMock = new();
         _basketServiceMock = new();
@@ -35,11 +39,15 @@ public sealed class CreateOrderCommandTests
 
         var claim = new Claim(ClaimTypes.NameIdentifier, _userId);
         _claimsPrincipalMock.Setup(x => x.FindFirst(ClaimTypes.NameIdentifier)).Returns(claim);
+        _buyerRepositoryMock
+            .Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new BuyerFaker().Generate()[0]);
 
         SetupDefaultBasketAndBookServices();
 
         _handler = new(
             _repositoryMock.Object,
+            _buyerRepositoryMock.Object,
             _claimsPrincipalMock.Object,
             _distributedLockerMock.Object,
             Mock.Of<ILogger<CreateOrderHandler>>(),
@@ -193,6 +201,43 @@ public sealed class CreateOrderCommandTests
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenMissingBuyer_WhenCreatingOrder_ThenShouldReturnBuyerNotFoundError()
+    {
+        // Arrange
+        var lockHandle = new object();
+
+        _distributedLockerMock
+            .Setup(x =>
+                x.AcquireLockAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<TimeSpan>(),
+                    It.IsAny<ILogger>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(lockHandle);
+
+        _buyerRepositoryMock
+            .Setup(x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Buyer?)null);
+
+        // Act
+        var result = await _handler.Handle(_command, CancellationToken.None);
+
+        // Assert
+        var error = result.ShouldBeOfType<CreateOrderResult.BuyerNotFoundError>();
+        error.BuyerId.ShouldBe(_userId);
+        _repositoryMock.Verify(
+            x => x.AddAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>()),
+            Times.Never
         );
     }
 

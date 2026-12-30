@@ -28,14 +28,32 @@ internal sealed class ETagEndpointFilter : IEndpointFilter
         EndpointFilterDelegate next
     )
     {
-        if (context.HttpContext.Request.TryGetIfMatchVersion(out var expectedVersion))
+        var hasExpectedVersionArg = context.Arguments.Any(static arg => arg is IHasExpectedVersion);
+
+        if (hasExpectedVersionArg)
         {
-            foreach (var argument in context.Arguments)
+            if (context.HttpContext.Request.TryGetIfMatchVersion(out var expectedVersion))
             {
-                if (argument is IHasExpectedVersion versionedCommand)
+                foreach (var argument in context.Arguments)
                 {
-                    versionedCommand.ExpectedVersion ??= expectedVersion;
+                    if (argument is IHasExpectedVersion versionedCommand)
+                    {
+                        versionedCommand.ExpectedVersion ??= expectedVersion;
+                    }
                 }
+            }
+            else if (
+                context.HttpContext.Request.Headers.TryGetValue(
+                    HeaderNames.IfMatch,
+                    out var rawIfMatch
+                ) && !string.Equals(rawIfMatch.ToString().Trim(), "*", StringComparison.Ordinal)
+            )
+            {
+                return TypedResults.Problem(
+                    title: "Precondition Failed",
+                    detail: "The If-Match header contains an invalid or weak ETag.",
+                    statusCode: StatusCodes.Status412PreconditionFailed
+                );
             }
         }
 
@@ -56,10 +74,12 @@ internal sealed class ETagEndpointFilter : IEndpointFilter
         var etag = $"\"{versioned.Version.ToString(CultureInfo.InvariantCulture)}\"";
         context.HttpContext.Response.Headers.ETag = etag;
 
+        var method = context.HttpContext.Request.Method;
         var ifNoneMatch = context.HttpContext.Request.GetTypedHeaders().IfNoneMatch;
 
         if (
-            ifNoneMatch.Count > 0
+            (HttpMethods.IsGet(method) || HttpMethods.IsHead(method))
+            && ifNoneMatch.Count > 0
             && ifNoneMatch.Any(tag =>
                 tag.Equals(EntityTagHeaderValue.Any)
                 || string.Equals(tag.Tag.Value, etag, StringComparison.Ordinal)
@@ -162,6 +182,7 @@ public static class ETagExtensions
         if (
             string.IsNullOrWhiteSpace(rawHeader)
             || !EntityTagHeaderValue.TryParse(rawHeader, out var etag)
+            || etag.IsWeak
         )
         {
             return false;

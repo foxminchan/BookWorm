@@ -23,7 +23,7 @@ internal sealed class BookService(
 {
     internal const int MaxBookIdsPerRequest = 100;
 
-    [Authorize(Policy = Authorization.Policies.Admin)]
+    [Authorize(Policy = $"{Authorization.Policies.Admin}_{Authorization.Actions.Read}")]
     public override async Task<GetDashboardResponse> GetDashboard(
         GetDashboardRequest request,
         ServerCallContext context

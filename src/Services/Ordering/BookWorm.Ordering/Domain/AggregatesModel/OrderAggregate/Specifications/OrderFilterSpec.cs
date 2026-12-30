@@ -14,9 +14,18 @@ public sealed class OrderFilterSpec : Specification<Order>
             .ApplyPaging(pageIndex, pageSize);
     }
 
-    public OrderFilterSpec(Status? status = null, Guid? buyerId = null)
+    public OrderFilterSpec(
+        Status? status = null,
+        Guid? buyerId = null,
+        bool ignoreQueryFilters = false
+    )
     {
         Query.AsNoTracking();
+
+        if (ignoreQueryFilters)
+        {
+            Query.IgnoreQueryFilters();
+        }
 
         if (buyerId.HasValue)
         {

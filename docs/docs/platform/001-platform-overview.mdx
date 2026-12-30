@@ -19,7 +19,7 @@ BookWorm runs on an Azure Container Apps environment per resource group across `
 
 | Component                        | Role                                                                                | Protocol or Interface                                    | Persistence or State                                                           | Notes                                                                             |
 | :------------------------------- | :---------------------------------------------------------------------------------- | :------------------------------------------------------- | :----------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| **Container Apps Environment**   | Managed `Consumption` runtime that hosts all 16 application workloads and ops tools | Internal and external HTTP or gRPC                       | Stateless orchestration                                                        | Resource group-isolated                                                           |
+| **Container Apps Environment**   | Managed `Consumption` runtime that hosts all 17 application workloads and ops tools | Internal and external HTTP or gRPC                       | Stateless orchestration                                                        | Resource group-isolated                                                           |
 | **API Gateway**                  | Sole public entry point for customer and staff frontends and capability APIs        | External HTTPS (port `5000`)                             | Stateless                                                                      | YARP reverse proxy. Proxies identity routes and enforces CORS                     |
 | **Quartz Dashboard**             | Administrative UI for scheduled job inspection and manual trigger                   | Internal HTTPS (`8080`, external in local run mode only) | Reads [[container\|scheduler-database]] through [[service\|scheduler-service]] | Protected by [[service\|oauth-api]] OIDC (`admin` role)                           |
 | **Azure Container Registry**     | Stores .NET and Next.js container images                                            | HTTPS (registry pull)                                    | Container image artifacts                                                      | `Basic` SKU. Pulled with shared environment identity                              |
@@ -35,23 +35,24 @@ BookWorm runs on an Azure Container Apps environment per resource group across `
 - **Public gateway entry:** External HTTPS traffic enters through the API Gateway.
 - **Internal service addresses:** All internal apps communicate over environment-internal HTTPS without public exposure.
 - **CORS policy:** Every routed backend API permits `GET`, `QUERY`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, and `OPTIONS` with credentials from the gateway browser origin.
-- **Internal-only workloads:** Frontends (Storefront, Commerce, Backoffice), capability APIs (Catalog, Basket, Ordering, Rating, Chat), and MCP Tools have no public ingress. Quartz Dashboard (in Azure publish mode), background workers, and Presidio sidecars also have no public ingress.
+- **Internal-only workloads:** Frontends (Storefront, Commerce, Backoffice), capability APIs (Catalog, Basket, Ordering, Ordering WebHooks, Rating, Chat), and MCP Tools have no public ingress. Quartz Dashboard (in Azure publish mode), background workers, and Presidio sidecars also have no public ingress.
 
 ### API Gateway Route Map
 
 Backend routes match in registration order. The Storefront catch-all route carries the lowest route priority.
 
-| Route pattern                                                | Destination              | Route behavior                                                 |
-| :----------------------------------------------------------- | :----------------------- | :------------------------------------------------------------- |
-| `/chatting/{**remainder}`                                    | [[service\|chat-api]]    | Strips `/chatting` prefix. Keeps host and forwarded headers    |
-| `/rating/{**remainder}`                                      | [[service\|rating-api]]  | Strips `/rating` prefix. Keeps host and forwarded headers      |
-| `/ordering/{**remainder}`                                    | [[service\|order-api]]   | Strips `/ordering` prefix. Keeps host and forwarded headers    |
-| `/basket/{**remainder}`                                      | [[service\|basket-api]]  | Strips `/basket` prefix. Keeps host and forwarded headers      |
-| `/catalog/{**remainder}`                                     | [[service\|catalog-api]] | Strips `/catalog` prefix. Keeps host and forwarded headers     |
-| `/entra/{**remainder}`                                       | [[service\|oauth-api]]   | Strips `/entra` prefix. Forwards to external identity provider |
-| `/backoffice/{**remainder}`                                  | Backoffice               | Routes staff administration microfrontend                      |
-| `/basket`, `/checkout/*`, `/account/*`, `/commerce-assets/*` | Commerce                 | Routes customer checkout and account microfrontend             |
-| `/{**remainder}`                                             | Storefront               | Catch-all storefront microfrontend (lowest priority)           |
+| Route pattern                                                | Destination                 | Route behavior                                                       |
+| :----------------------------------------------------------- | :-------------------------- | :------------------------------------------------------------------- |
+| `/chatting/{**remainder}`                                    | [[service\|chat-api]]       | Strips `/chatting` prefix. Keeps host and forwarded headers          |
+| `/rating/{**remainder}`                                      | [[service\|rating-api]]     | Strips `/rating` prefix. Keeps host and forwarded headers            |
+| `/ordering-webhooks/{**remainder}`                           | [[service\|order-webhooks]] | Strips `/ordering-webhooks` prefix. Keeps host and forwarded headers |
+| `/ordering/{**remainder}`                                    | [[service\|order-api]]      | Strips `/ordering` prefix. Keeps host and forwarded headers          |
+| `/basket/{**remainder}`                                      | [[service\|basket-api]]     | Strips `/basket` prefix. Keeps host and forwarded headers            |
+| `/catalog/{**remainder}`                                     | [[service\|catalog-api]]    | Strips `/catalog` prefix. Keeps host and forwarded headers           |
+| `/entra/{**remainder}`                                       | [[service\|oauth-api]]      | Strips `/entra` prefix. Forwards to external identity provider       |
+| `/backoffice/{**remainder}`                                  | Backoffice                  | Routes staff administration microfrontend                            |
+| `/basket`, `/checkout/*`, `/account/*`, `/commerce-assets/*` | Commerce                    | Routes customer checkout and account microfrontend                   |
+| `/{**remainder}`                                             | Storefront                  | Catch-all storefront microfrontend (lowest priority)                 |
 
 <AccordionGroup>
 	<Accordion title="Deployment Targets and External Parameters">
@@ -100,7 +101,7 @@ Resource names use deterministic per-resource-group tokens. Deploy each environm
 
 ## Related Documentation
 
-- [[doc|platform/002-compute-and-container-apps]] — Inventory of all 16 application Container Apps and Quartz Dashboard.
+- [[doc|platform/002-compute-and-container-apps]] — Inventory of all 17 application Container Apps and Quartz Dashboard.
 - [[doc|platform/003-data-ai-and-messaging-resources]] — Environment-tier SKUs and datastore ownership.
 - [[doc|platform/004-identity-and-rbac-matrix]] — Entra ID applications, scopes, Agent Identities, and Managed Identity roles.
 - [[doc|operational/001-azure-deployment-guide]] — Provision procedure.

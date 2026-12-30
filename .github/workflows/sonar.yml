@@ -15,6 +15,7 @@ on:
       # Build configuration
       - .config/dotnet-tools.json
       - BookWorm.slnx
+      - coverage.settings
       - Directory.Build.props
       - Directory.Packages.props
       - global.json
@@ -33,6 +34,7 @@ on:
       # Build configuration
       - .config/dotnet-tools.json
       - BookWorm.slnx
+      - coverage.settings
       - Directory.Build.props
       - Directory.Packages.props
       - global.json

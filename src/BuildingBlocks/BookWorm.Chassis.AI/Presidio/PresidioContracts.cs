@@ -24,7 +24,7 @@ internal sealed record AnonymizerRequest(
 internal sealed record ReplaceAnonymizer([property: JsonPropertyName("new_value")] string NewValue)
 {
     [JsonPropertyName("type")]
-    public static string Type => "replace";
+    public string Type { get; } = "replace";
 }
 
 internal sealed record AnonymizerResponse(

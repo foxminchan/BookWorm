@@ -19,6 +19,18 @@ type BasketToolResult = {
   itemCount: number;
 };
 
+function isNotFoundError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "response" in error &&
+    typeof error.response === "object" &&
+    error.response !== null &&
+    "status" in error.response &&
+    error.response.status === 404
+  );
+}
+
 function parseBasketToolResult(result: string): BasketToolResult | null {
   try {
     return JSON.parse(result) as BasketToolResult;
@@ -29,7 +41,7 @@ function parseBasketToolResult(result: string): BasketToolResult | null {
 
 export function useBasketActions() {
   const queryClient = useQueryClient();
-  const { requestConfirmation, ConfirmationDialog } = useBasketConfirmation();
+  const { requestConfirmation, confirmationDialog } = useBasketConfirmation();
   const [announcement, setAnnouncement] = useState<string>("");
   const clearTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
 
@@ -86,9 +98,37 @@ export function useBasketActions() {
         return "Action cancelled by user";
       }
 
-      await basketApiClient.update({
-        items: [{ id: bookId, quantity }],
-      });
+      let existingItems: { id: string; quantity: number }[] = [];
+      let hasBasket = false;
+
+      try {
+        const current = await basketApiClient.get();
+        hasBasket = true;
+        existingItems = current.items.map((item) => ({
+          id: item.id,
+          quantity: item.quantity,
+        }));
+      } catch (error) {
+        if (!isNotFoundError(error)) {
+          throw error;
+        }
+      }
+
+      const existingIdx = existingItems.findIndex((i) => i.id === bookId);
+      if (existingIdx >= 0) {
+        existingItems[existingIdx] = {
+          id: bookId,
+          quantity: existingItems[existingIdx]!.quantity + quantity,
+        };
+      } else {
+        existingItems.push({ id: bookId, quantity });
+      }
+
+      if (hasBasket) {
+        await basketApiClient.update({ items: existingItems });
+      } else {
+        await basketApiClient.create({ items: existingItems });
+      }
       await queryClient.invalidateQueries({ queryKey: basketKeys.detail() });
 
       const bookSuffix = bookTitle ? ` of ${bookTitle}` : "";
@@ -129,18 +169,29 @@ export function useBasketActions() {
       "Show the current contents of the user's shopping basket with all items and total price",
     parameters: toStandardJsonSchema(v.object({})),
     handler: async () => {
-      const data = await basketApiClient.get();
+      try {
+        const data = await basketApiClient.get();
 
-      const totalPrice = data.items.reduce(
-        (sum, item) => sum + (item.priceSale ?? item.price) * item.quantity,
-        0,
-      );
+        const totalPrice = data.items.reduce(
+          (sum, item) => sum + (item.priceSale ?? item.price) * item.quantity,
+          0,
+        );
 
-      return JSON.stringify({
-        items: data.items,
-        totalPrice,
-        itemCount: data.items.length,
-      });
+        return JSON.stringify({
+          items: data.items,
+          totalPrice,
+          itemCount: data.items.length,
+        });
+      } catch (error) {
+        if (isNotFoundError(error)) {
+          return JSON.stringify({
+            items: [],
+            totalPrice: 0,
+            itemCount: 0,
+          });
+        }
+        throw error;
+      }
     },
     webmcp: {
       annotations: {
@@ -218,5 +269,5 @@ export function useBasketActions() {
     </output>
   );
 
-  return { ConfirmationDialog, liveRegion };
+  return { confirmationDialog, liveRegion };
 }

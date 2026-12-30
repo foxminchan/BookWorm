@@ -1,3 +1,4 @@
+using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
 using Wolverine.Attributes;
 
@@ -5,11 +6,11 @@ namespace BookWorm.Catalog.IntegrationEvents.EventHandlers;
 
 public sealed class ReserveStockCommandHandler(
     IBookRepository repository,
-    ILogger<ReserveStockCommandHandler>? logger = null
+    ILogger<ReserveStockCommandHandler>? logger = null,
+    IIntegrationEventIdempotencyGuard? idempotencyGuard = null
 )
 {
     [WolverineHandler]
-    [Deduplicated]
     public async Task<IIntegrationEvent> Handle(
         ReserveStockCommand command,
         CancellationToken cancellationToken
@@ -31,48 +32,108 @@ public sealed class ReserveStockCommandHandler(
             );
         }
 
-        List<(Guid BookId, Book Book, int Quantity)> booksToReserve = [];
-
-        foreach (var (bookId, quantity) in items)
-        {
-            if (quantity <= 0)
-            {
-                return Fail(command, $"Invalid quantity {quantity} for book {bookId}.");
-            }
-
-            var book = await repository.GetByIdForUpdateAsync(
-                bookId,
+        if (
+            idempotencyGuard is not null
+            && !await idempotencyGuard.TryAcquireAsync(
+                command.OrderId,
+                nameof(ReserveStockCommandHandler),
                 cancellationToken: cancellationToken
-            );
-
-            if (book is null)
+            )
+        )
+        {
+            if (logger?.IsEnabled(LogLevel.Debug) == true)
             {
-                return Fail(command, $"Book {bookId} was not found.");
-            }
-
-            if (book.StockQuantity < quantity)
-            {
-                return Fail(
-                    command,
-                    $"Insufficient stock for book {bookId}: requested {quantity}, available {book.StockQuantity}."
+                logger.LogDebug(
+                    "Skipping duplicate ReserveStockCommand for order {OrderId}; re-emitting StockReservedIntegrationEvent",
+                    command.OrderId
                 );
             }
 
-            booksToReserve.Add((bookId, book, quantity));
+            return new StockReservedIntegrationEvent(
+                command.OrderId,
+                command.BasketId,
+                command.TotalMoney
+            );
         }
 
-        foreach (var (_, book, quantity) in booksToReserve)
+        try
         {
-            book.TryReserveStock(quantity);
+            List<(Guid BookId, Book Book, int Quantity)> booksToReserve = [];
+
+            foreach (var (bookId, quantity) in items)
+            {
+                if (quantity <= 0)
+                {
+                    await ReleaseLockAsync(command.OrderId);
+                    return Fail(command, $"Invalid quantity {quantity} for book {bookId}.");
+                }
+
+                var book = await repository.GetByIdForUpdateAsync(
+                    bookId,
+                    cancellationToken: cancellationToken
+                );
+
+                if (book is null)
+                {
+                    await ReleaseLockAsync(command.OrderId);
+                    return Fail(command, $"Book {bookId} was not found.");
+                }
+
+                if (book.StockQuantity < quantity)
+                {
+                    await ReleaseLockAsync(command.OrderId);
+                    return Fail(
+                        command,
+                        $"Insufficient stock for book {bookId}: requested {quantity}, available {book.StockQuantity}."
+                    );
+                }
+
+                booksToReserve.Add((bookId, book, quantity));
+            }
+
+            foreach (var (_, book, quantity) in booksToReserve)
+            {
+                book.TryReserveStock(quantity);
+            }
+
+            await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+
+            return new StockReservedIntegrationEvent(
+                command.OrderId,
+                command.BasketId,
+                command.TotalMoney
+            );
+        }
+        catch
+        {
+            await ReleaseLockAsync(command.OrderId);
+            throw;
+        }
+    }
+
+    private async Task ReleaseLockAsync(Guid orderId)
+    {
+        if (idempotencyGuard is null)
+        {
+            return;
         }
 
-        await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
-
-        return new StockReservedIntegrationEvent(
-            command.OrderId,
-            command.BasketId,
-            command.TotalMoney
-        );
+        try
+        {
+            await idempotencyGuard.ReleaseAsync(
+                orderId,
+                nameof(ReserveStockCommandHandler),
+                CancellationToken.None
+            );
+        }
+        catch (Exception releaseEx)
+        {
+            logger?.LogError(
+                releaseEx,
+                "Failed to release idempotency lock for order {OrderId} after ReserveStockCommand failure",
+                orderId
+            );
+        }
     }
 
     private StockReservationFailedIntegrationEvent Fail(ReserveStockCommand command, string reason)

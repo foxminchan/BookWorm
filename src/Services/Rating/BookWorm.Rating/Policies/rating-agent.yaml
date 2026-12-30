@@ -19,36 +19,36 @@ description: >
   destructive SQL patterns from reaching the database.
 default_action: deny
 rules:
-  # ── Write operation blocking (priority 100) ─────────────────────
-  - name: block-write-operations
-    condition: "tool_name in blocked_tools"
-    action: deny
-    priority: 100
-
-  # ── Destructive SQL blocking (priority 95) ──────────────────────
-  # Adapted from AGT sql-readonly.yaml — blocks all SQL data
-  # modification even if tools are not in the blocked list.
-  - name: block-destructive-sql
-    condition: "tool_name in blocked_tools"
-    action: deny
-    priority: 95
-
-  # ── Read tools (priority 50) ────────────────────────────────────
-  - name: allow-read-tools
-    condition: "tool_name in allowed_tools"
+  # ── Agent execution (priority 60) ───────────────────────────────
+  - name: rating-agent-run
+    condition: >-
+      agent_did == 'did:mesh:bookworm:rating' and tool_name == 'agent_run' or
+      agent_did == 'did:mesh:bookworm:rating' and tool_name == 'agent_run_streaming'
     action: allow
-    priority: 50
+    priority: 60
 
-  - name: allow-skill-tools
-    condition: "tool_name == 'load_skill' or tool_name == 'read_skill_resource'"
+  # ── Read tools (priority 60) ────────────────────────────────────
+  - name: rating-agent-read-tools
+    condition: >-
+      agent_did == 'did:mesh:bookworm:rating' and tool_name == 'get_book' or
+      agent_did == 'did:mesh:bookworm:rating' and tool_name == 'GetCustomerReviews'
     action: allow
-    priority: 50
+    priority: 60
+
+  # ── Skill tools (priority 60) ───────────────────────────────────
+  - name: rating-agent-skill-tools
+    condition: >-
+      agent_did == 'did:mesh:bookworm:rating' and tool_name == 'load_skill' or
+      agent_did == 'did:mesh:bookworm:rating' and tool_name == 'read_skill_resource'
+    action: allow
+    priority: 60
 
   # ── Rate limiting (priority 30) ─────────────────────────────────
   - name: rate-limit-review-reads
-    condition: "tool_name == 'GetCustomerReviews'"
+    condition: "agent_did == 'did:mesh:bookworm:rating' and tool_name == 'GetCustomerReviews'"
     action: rate_limit
     limit: "30/minute"
+    priority: 30
 
 # ── SQL read-only enforcement ───────────────────────────────────────
 # Adapted from AGT sql-readonly.yaml — ensures only SELECT queries

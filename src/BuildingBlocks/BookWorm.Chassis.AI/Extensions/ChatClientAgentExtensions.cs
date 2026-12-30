@@ -34,6 +34,9 @@ public static class ChatClientAgentExtensions
         ///     Whether multiple tool calls requested in a single turn may execute concurrently. Defaults to
         ///     <see langword="false" />.
         /// </param>
+        /// <param name="configureBeforeFunctionInvocation">
+        ///     Optional hook to insert middleware after PII redaction and before function invocation.
+        /// </param>
         /// <returns>The configured <see cref="ChatClientBuilder" /> for fluent chaining.</returns>
         /// <exception cref="ArgumentNullException">
         ///     <paramref name="services" /> or <paramref name="compactionProvider" /> is <see langword="null" />.
@@ -47,7 +50,8 @@ public static class ChatClientAgentExtensions
             IServiceProvider services,
             CompactionProvider compactionProvider,
             Action<ChatClientBuilder>? configureInner = null,
-            bool allowConcurrentInvocation = false
+            bool allowConcurrentInvocation = false,
+            Action<ChatClientBuilder>? configureBeforeFunctionInvocation = null
         )
         {
             ArgumentNullException.ThrowIfNull(builder);
@@ -57,7 +61,11 @@ public static class ChatClientAgentExtensions
             builder
                 .UseApprovalResponseBinding()
                 .UseApprovalNotRequiredFunctionBypassing()
-                .UsePIIMiddleware(services)
+                .UsePIIMiddleware(services);
+
+            configureBeforeFunctionInvocation?.Invoke(builder);
+
+            builder
                 .UseFunctionInvocation(services.GetService<ILoggerFactory>(), func =>
                     func.AllowConcurrentInvocation = allowConcurrentInvocation
                 )

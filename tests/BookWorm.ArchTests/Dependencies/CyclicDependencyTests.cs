@@ -16,8 +16,10 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
         nameof(Catalog),
         nameof(Chat),
         nameof(Finance),
+        nameof(McpTools),
         nameof(Notification),
         nameof(Ordering),
+        "Ordering.WebHooks",
         nameof(Rating),
         nameof(Scheduler),
     ];
@@ -27,15 +29,16 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
         return _serviceNames;
     }
 
-    private static IObjectProvider<IType> GetOwnedServiceTypes(string serviceName)
+    private static GivenTypesConjunctionWithDescription GetOwnedServiceTypes(string serviceName)
     {
+        var escaped = Regex.Escape(serviceName);
         return Types()
             .That()
             .Are(GetServiceTypes(serviceName))
             .And()
-            .ResideInNamespaceMatching($"^{nameof(BookWorm)}\\.{serviceName}(\\.|$)")
+            .ResideInNamespaceMatching($@"^{nameof(BookWorm)}\.{escaped}(\.|$)")
             .And()
-            .DoNotResideInNamespaceMatching($"^{nameof(BookWorm)}\\..*\\.Grpc\\.Services")
+            .DoNotResideInNamespaceMatching($@"^{nameof(BookWorm)}\..*\.Grpc\.Services")
             .As($"{serviceName} (owned)");
     }
 
@@ -46,7 +49,7 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
             .That()
             .Are(GetServiceTypes(buildingBlockName))
             .And()
-            .ResideInNamespaceMatching($"^{nameof(BookWorm)}\\.{escaped}(\\.|$)")
+            .ResideInNamespaceMatching($@"^{nameof(BookWorm)}\.{escaped}(\.|$)")
             .As($"{buildingBlockName} (owned)");
     }
 
@@ -57,25 +60,22 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
     )
     {
         var serviceTypes = GetOwnedServiceTypes(serviceName);
-        TypesShouldConjunction? rule = null;
-
-        foreach (var otherService in _serviceNames)
-        {
-            if (otherService == serviceName)
-            {
-                continue;
-            }
-
-            var targetTypes = GetOwnedServiceTypes(otherService);
-            rule = rule is null
-                ? Types()
-                    .That()
-                    .Are(serviceTypes)
-                    .Should()
-                    .NotDependOnAnyTypesThat()
-                    .Are(targetTypes)
-                : rule.AndShould().NotDependOnAnyTypesThat().Are(targetTypes);
-        }
+        TypesShouldConjunction? rule = (
+            from otherService in _serviceNames
+            where otherService != serviceName
+            select GetOwnedServiceTypes(otherService)
+        ).Aggregate<GivenTypesConjunctionWithDescription?, TypesShouldConjunction?>(
+            null,
+            (current, targetTypes) =>
+                current is null
+                    ? Types()
+                        .That()
+                        .Are(serviceTypes)
+                        .Should()
+                        .NotDependOnAnyTypesThat()
+                        .Are(targetTypes)
+                    : current.AndShould().NotDependOnAnyTypesThat().Are(targetTypes)
+        );
 
         rule!
             .Because(
@@ -144,6 +144,7 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
     [Arguments(nameof(Finance))]
     [Arguments(nameof(Notification))]
     [Arguments(nameof(Ordering))]
+    [Arguments("Ordering.WebHooks")]
     [Arguments(nameof(Scheduler))]
     public void GivenNonAIService_WhenCheckingDependencies_ThenShouldNotDependOnChassisAI(
         string serviceName

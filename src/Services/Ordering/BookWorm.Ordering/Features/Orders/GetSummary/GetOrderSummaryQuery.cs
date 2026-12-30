@@ -23,9 +23,27 @@ internal sealed class GetOrderSummaryHandler(IQuerySession querySession, IFusion
 
         if (request is { Version: { } requestedVersion, At: null })
         {
-            return await cache.GetOrSetAsync(
+            if (requestedVersion <= 0)
+            {
+                return await LoadSummaryAsync(orderId, requestedVersion, null, cancellationToken);
+            }
+
+            return await cache.GetOrSetAsync<OrderSummaryDto>(
                 OrderingCacheKeys.OrderSummaryVersion(orderId, requestedVersion),
-                async ct => await LoadSummaryAsync(orderId, requestedVersion, null, ct),
+                async (ctx, ct) =>
+                {
+                    var dto = await LoadSummaryAsync(orderId, requestedVersion, null, ct);
+
+                    if (dto.Version == requestedVersion)
+                    {
+                        return dto;
+                    }
+
+                    ctx.Options.SkipMemoryCacheWrite = true;
+                    ctx.Options.SkipDistributedCacheWrite = true;
+
+                    return dto;
+                },
                 options => options.SetDuration(TimeSpan.FromHours(1)),
                 cancellationToken
             );

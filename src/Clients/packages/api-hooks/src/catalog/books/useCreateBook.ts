@@ -3,13 +3,13 @@
 import { type UseMutationOptions, useQueryClient } from "@tanstack/react-query";
 
 import booksApiClient from "@workspace/api-client/catalog/books";
-import type { Book, CreateBookRequest } from "@workspace/types/catalog/books";
+import type { CreateBookRequest } from "@workspace/types/catalog/books";
 
 import { catalogKeys } from "../../keys";
 import { useMutationFromOptions } from "../../use-mutation-from-options";
 
 export default function useCreateBook(
-  options?: UseMutationOptions<Book, Error, CreateBookRequest>,
+  options?: UseMutationOptions<string, Error, CreateBookRequest>,
 ) {
   const queryClient = useQueryClient();
 

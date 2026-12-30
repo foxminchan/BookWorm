@@ -6,7 +6,7 @@ internal static class DocumentSessionUserContextExtensions
     {
         public void PropagateUserId(ClaimsPrincipal? claimsPrincipal)
         {
-            var userId = claimsPrincipal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userId = claimsPrincipal?.GetUserId();
 
             if (string.IsNullOrEmpty(userId))
             {

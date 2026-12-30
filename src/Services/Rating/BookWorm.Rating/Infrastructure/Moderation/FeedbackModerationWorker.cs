@@ -52,8 +52,10 @@ internal sealed class FeedbackModerationWorker(
 
     private async Task RecoverPendingReviewsAsync(CancellationToken cancellationToken)
     {
-        var pageIndex = Pagination.DefaultPageIndex;
+        var batchNumber = 0;
         var recoveredCount = 0;
+        Guid? cursorId = null;
+        HashSet<Guid> seenIds = [];
 
         try
         {
@@ -62,9 +64,10 @@ internal sealed class FeedbackModerationWorker(
 
             while (!cancellationToken.IsCancellationRequested)
             {
+                batchNumber++;
                 var spec = new FeedbackFilterSpec(
                     ModerationStatus.Pending,
-                    pageIndex,
+                    cursorId,
                     Pagination.DefaultQueryLimit
                 );
                 var pending = await repository.ListSummariesAsync(spec, cancellationToken);
@@ -76,6 +79,11 @@ internal sealed class FeedbackModerationWorker(
 
                 foreach (var item in pending)
                 {
+                    if (!seenIds.Add(item.Id))
+                    {
+                        continue;
+                    }
+
                     await channel.WriteAsync(new(item.BookId, item.Id), cancellationToken);
                     recoveredCount++;
                 }
@@ -85,7 +93,7 @@ internal sealed class FeedbackModerationWorker(
                     break;
                 }
 
-                pageIndex++;
+                cursorId = pending[^1].Id;
             }
 
             if (recoveredCount > 0)
@@ -100,8 +108,8 @@ internal sealed class FeedbackModerationWorker(
         {
             logger.LogWarning(
                 ex,
-                "Pending review recovery canceled on page {PageIndex} after enqueuing {RecoveredCount} reviews",
-                pageIndex,
+                "Pending review recovery canceled on batch {BatchNumber} after enqueuing {RecoveredCount} reviews",
+                batchNumber,
                 recoveredCount
             );
         }
@@ -109,8 +117,8 @@ internal sealed class FeedbackModerationWorker(
         {
             logger.LogWarning(
                 ex,
-                "Pending review recovery failed on page {PageIndex} after enqueuing {RecoveredCount} reviews",
-                pageIndex,
+                "Pending review recovery failed on batch {BatchNumber} after enqueuing {RecoveredCount} reviews",
+                batchNumber,
                 recoveredCount
             );
         }

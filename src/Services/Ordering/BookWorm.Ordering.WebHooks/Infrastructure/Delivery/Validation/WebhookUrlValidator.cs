@@ -62,10 +62,11 @@ internal sealed class WebhookUrlValidator(
 
     private static bool IsDisallowedHost(string host)
     {
-        return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
-            || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)
-            || host.EndsWith(".local", StringComparison.OrdinalIgnoreCase)
-            || host.EndsWith(".internal", StringComparison.OrdinalIgnoreCase);
+        var normalized = host.TrimEnd('.');
+        return string.Equals(normalized, "localhost", StringComparison.OrdinalIgnoreCase)
+            || normalized.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)
+            || normalized.EndsWith(".local", StringComparison.OrdinalIgnoreCase)
+            || normalized.EndsWith(".internal", StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task<WebhookUrlValidationResult> ValidateHostAsync(
@@ -112,7 +113,7 @@ internal sealed class WebhookUrlValidator(
         return WebhookUrlValidationResult.Success();
     }
 
-    private static bool IsBlockedAddress(IPAddress address)
+    internal static bool IsBlockedAddress(IPAddress address)
     {
         if (address.IsIPv4MappedToIPv6)
         {
@@ -155,14 +156,54 @@ internal sealed class WebhookUrlValidator(
                         return false;
                 }
             }
-            case AddressFamily.InterNetworkV6
-                when address.Equals(IPAddress.IPv6None)
+            case AddressFamily.InterNetworkV6:
+            {
+                if (
+                    address.Equals(IPAddress.IPv6None)
                     || address.Equals(IPAddress.IPv6Any)
                     || address.IsIPv6LinkLocal
                     || address.IsIPv6Multicast
                     || address.IsIPv6SiteLocal
-                    || address.IsIPv6UniqueLocal:
-                return true;
+                    || address.IsIPv6UniqueLocal
+                )
+                {
+                    return true;
+                }
+
+                var bytes = address.GetAddressBytes();
+                // 6to4 (2002::/16)
+                if (bytes[0] == 0x20 && bytes[1] == 0x02)
+                {
+                    return true;
+                }
+
+                // NAT64 well-known prefix (64:ff9b::/96)
+                if (
+                    bytes[0] == 0x00
+                    && bytes[1] == 0x64
+                    && bytes[2] == 0xff
+                    && bytes[3] == 0x9b
+                    && bytes[4] == 0x00
+                    && bytes[5] == 0x00
+                    && bytes[6] == 0x00
+                    && bytes[7] == 0x00
+                    && bytes[8] == 0x00
+                    && bytes[9] == 0x00
+                    && bytes[10] == 0x00
+                    && bytes[11] == 0x00
+                )
+                {
+                    return true;
+                }
+
+                // NAT64 local-use prefix (64:ff9b:1::/48)
+                return bytes[0] == 0x00
+                    && bytes[1] == 0x64
+                    && bytes[2] == 0xff
+                    && bytes[3] == 0x9b
+                    && bytes[4] == 0x00
+                    && bytes[5] == 0x01;
+            }
             default:
                 return false;
         }

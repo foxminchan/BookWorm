@@ -51,16 +51,6 @@ func Proxy(w http.ResponseWriter, r *http.Request) {
 	isUnauthorizedRoute := matchesRoute(path, "/unauthorized")
 	isProtectedRoute := !isLoginRoute && !isUnauthorizedRoute
 
-	if isLoginRoute && hasSession {
-		http.Redirect(
-			w,
-			r,
-			request.PublicOrigin(r)+backofficeBasePath,
-			http.StatusTemporaryRedirect,
-		)
-		return
-	}
-
 	if isProtectedRoute && !hasSession {
 		http.Redirect(
 			w,

@@ -41,6 +41,9 @@ public static class OpenApiExtensions
         /// </param>
         /// <remarks>
         ///     Adds authorization metadata and security scheme definitions to keep API documentation consistent across services.
+        ///     Because this helper wraps <c>Asp.Versioning.OpenApi</c>'s <c>AddOpenApi</c>, the library's
+        ///     <c>Assembly.GetCallingAssembly()</c> lookup resolves to <c>BookWorm.Chassis.Endpoints</c> rather than the
+        ///     calling service assembly for XML comment discovery.
         /// </remarks>
         public IApiVersioningBuilder AddDefaultOpenApi(Action<OpenApiOptions>? configure = null)
         {

@@ -49,7 +49,11 @@ internal sealed class WebhookDispatcher(
         try
         {
             var client = httpClientFactory.CreateClient(HttpClientName);
-            using var response = await client.SendAsync(request, cancellationToken);
+            using var response = await client.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken
+            );
             var statusCode = (int)response.StatusCode;
 
             if (response.IsSuccessStatusCode)

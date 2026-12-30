@@ -1,4 +1,6 @@
-﻿using BookWorm.Ordering.WebHooks.Configurations;
+﻿using System.Net;
+using System.Net.Sockets;
+using BookWorm.Ordering.WebHooks.Configurations;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Dispatcher;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Secret;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Sign;
@@ -8,6 +10,29 @@ namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
 
 internal static class Extensions
 {
+    private static async Task<NetworkStream> ConnectValidatedSocketAsync(
+        IPAddress address,
+        int port,
+        CancellationToken cancellationToken
+    )
+    {
+        var socket = new Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp)
+        {
+            NoDelay = true,
+        };
+
+        try
+        {
+            await socket.ConnectAsync(address, port, cancellationToken);
+            return new(socket, true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
+
     extension(IHostApplicationBuilder builder)
     {
         public void AddWebhookDeliveryServices()
@@ -34,9 +59,62 @@ internal static class Extensions
                     >().CurrentValue;
                     client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
                 })
-                .ConfigurePrimaryHttpMessageHandler(() =>
-                    new SocketsHttpHandler { AllowAutoRedirect = false }
-                );
+                .ConfigurePrimaryHttpMessageHandler(sp =>
+                {
+                    var optionsMonitor = sp.GetRequiredService<IOptionsMonitor<WebHooksOptions>>();
+                    return new SocketsHttpHandler
+                    {
+                        AllowAutoRedirect = false,
+                        ConnectCallback = async (context, cancellationToken) =>
+                        {
+                            var host = context.DnsEndPoint.Host;
+                            var port = context.DnsEndPoint.Port;
+                            var allowPrivate = optionsMonitor.CurrentValue.AllowPrivateNetworks;
+
+                            if (IPAddress.TryParse(host, out var literalIp))
+                            {
+                                if (
+                                    !allowPrivate && WebhookUrlValidator.IsBlockedAddress(literalIp)
+                                )
+                                {
+                                    throw new HttpRequestException(
+                                        "Target URL cannot target loopback, private, or link-local IP addresses."
+                                    );
+                                }
+
+                                return await ConnectValidatedSocketAsync(
+                                    literalIp,
+                                    port,
+                                    cancellationToken
+                                );
+                            }
+
+                            var addresses = await Dns.GetHostAddressesAsync(
+                                host,
+                                cancellationToken
+                            );
+
+                            if (
+                                addresses.Length == 0
+                                || (
+                                    !allowPrivate
+                                    && addresses.Any(WebhookUrlValidator.IsBlockedAddress)
+                                )
+                            )
+                            {
+                                throw new HttpRequestException(
+                                    "Target URL resolves to a blocked or unresolvable network address."
+                                );
+                            }
+
+                            return await ConnectValidatedSocketAsync(
+                                addresses[0],
+                                port,
+                                cancellationToken
+                            );
+                        },
+                    };
+                });
         }
     }
 }

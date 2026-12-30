@@ -55,6 +55,26 @@ internal sealed class WebhookDeliveryRepository(WebHooksDbContext context)
             );
     }
 
+    public async Task<HashSet<WebhookSubscriptionId>> GetExistingSubscriptionIdsAsync(
+        IReadOnlyCollection<WebhookSubscriptionId> subscriptionIds,
+        string eventId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (subscriptionIds.Count == 0)
+        {
+            return [];
+        }
+
+        var existing = await _context
+            .Deliveries.AsNoTracking()
+            .Where(d => d.EventId == eventId && subscriptionIds.Contains(d.SubscriptionId))
+            .Select(d => d.SubscriptionId)
+            .ToListAsync(cancellationToken);
+
+        return [.. existing];
+    }
+
     public async Task<WebhookDelivery> AddAsync(
         WebhookDelivery delivery,
         CancellationToken cancellationToken = default

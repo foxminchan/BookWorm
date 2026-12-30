@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Check, ShoppingCart, X } from "lucide-react";
 
@@ -21,7 +21,6 @@ type ConfirmationState = {
   bookTitle?: string;
   price?: number;
   quantity: number;
-  resolve?: (confirmed: boolean) => void;
 };
 
 export function useBasketConfirmation() {
@@ -30,36 +29,50 @@ export function useBasketConfirmation() {
     bookId: "",
     quantity: 1,
   });
+  const resolveRef = useRef<((confirmed: boolean) => void) | null>(null);
 
-  const requestConfirmation = (
-    bookId: string,
-    quantity: number,
-    bookTitle?: string,
-    price?: number,
-  ): Promise<boolean> => {
-    return new Promise((resolve) => {
-      setConfirmation({
-        isOpen: true,
-        bookId,
-        bookTitle,
-        price,
-        quantity,
-        resolve,
+  useEffect(() => {
+    return () => {
+      resolveRef.current?.(false);
+      resolveRef.current = null;
+    };
+  }, []);
+
+  const requestConfirmation = useCallback(
+    (
+      bookId: string,
+      quantity: number,
+      bookTitle?: string,
+      price?: number,
+    ): Promise<boolean> => {
+      resolveRef.current?.(false);
+      return new Promise((resolve) => {
+        resolveRef.current = resolve;
+        setConfirmation({
+          isOpen: true,
+          bookId,
+          bookTitle,
+          price,
+          quantity,
+        });
       });
-    });
-  };
+    },
+    [],
+  );
 
-  const confirm = () => {
-    confirmation.resolve?.(true);
+  const confirm = useCallback(() => {
+    resolveRef.current?.(true);
+    resolveRef.current = null;
     setConfirmation((prev) => ({ ...prev, isOpen: false }));
-  };
+  }, []);
 
-  const cancel = () => {
-    confirmation.resolve?.(false);
+  const cancel = useCallback(() => {
+    resolveRef.current?.(false);
+    resolveRef.current = null;
     setConfirmation((prev) => ({ ...prev, isOpen: false }));
-  };
+  }, []);
 
-  const ConfirmationDialog = () => (
+  const confirmationDialog = (
     <Dialog
       open={confirmation.isOpen}
       onOpenChange={(open) => !open && cancel()}
@@ -115,6 +128,6 @@ export function useBasketConfirmation() {
 
   return {
     requestConfirmation,
-    ConfirmationDialog,
+    confirmationDialog,
   };
 }

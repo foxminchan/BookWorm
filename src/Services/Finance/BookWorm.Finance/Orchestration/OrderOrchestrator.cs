@@ -48,6 +48,13 @@ public sealed class OrderOrchestrator
                 );
             }
 
+            // Register order-failure compensation before entering the wait loop so
+            // stock/basket timeouts never leave the order orphaned in Status.New.
+            compensations.AddCompensation(
+                nameof(PublishDeleteBasketFailedActivity),
+                state.ToDeleteBasketFailedCommand(context)
+            );
+
             var events = CreateExternalEventTasks(context);
 
             while (state is { IsTerminal: false, HasExceededMaxRetries: false })
@@ -138,8 +145,7 @@ public sealed class OrderOrchestrator
             await HandleBasketDeletedCompleteAsync(
                 context,
                 await events.BasketDeletedComplete,
-                state,
-                compensations
+                state
             );
             return null;
         }
@@ -227,18 +233,11 @@ public sealed class OrderOrchestrator
     private static async Task HandleBasketDeletedCompleteAsync(
         TaskOrchestrationContext context,
         BasketDeletedCompleteIntegrationEvent @event,
-        OrderSagaState state,
-        OrderSagaCompensations compensations
+        OrderSagaState state
     )
     {
         state.MarkBasketDeleted(@event.BasketId, @event.TotalMoney);
         context.SetOrderStatus(state);
-
-        // Register compensation before publishing the forward basket-completion command
-        compensations.AddCompensation(
-            nameof(PublishDeleteBasketFailedActivity),
-            state.ToDeleteBasketFailedCommand(context)
-        );
 
         await context.PublishActivityAsync(
             nameof(PublishDeleteBasketCompleteActivity),
@@ -410,6 +409,11 @@ public sealed class OrderOrchestrator
         TimeSpan retryTimeout
     )
     {
+        if (state is { StockReserved: true, BasketDeleted: true })
+        {
+            return await Task.WhenAny(events.OrderCompleted, events.OrderCancelled);
+        }
+
         using var timeoutCts = new CancellationTokenSource();
         var timeoutTask = context.CreateTimer(retryTimeout, timeoutCts.Token);
 

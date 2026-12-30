@@ -1,3 +1,4 @@
+using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
 using Wolverine;
 using Wolverine.Attributes;
@@ -7,7 +8,8 @@ namespace BookWorm.Basket.IntegrationEvents.EventHandlers;
 public sealed class BookPriceChangedIntegrationEventHandler(
     IWishlistRepository repository,
     IMessageBus bus,
-    ILogger<BookPriceChangedIntegrationEventHandler> logger
+    ILogger<BookPriceChangedIntegrationEventHandler> logger,
+    IIntegrationEventIdempotencyGuard? idempotencyGuard = null
 )
 {
     [WolverineHandler]
@@ -21,34 +23,43 @@ public sealed class BookPriceChangedIntegrationEventHandler(
             return;
         }
 
-        var wishlists = await repository.GetWishlistsByBookIdAsync(
-            message.BookId.ToString(),
-            cancellationToken
-        );
-
-        foreach (var wishlist in wishlists)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (string.IsNullOrWhiteSpace(wishlist.Email))
+        await idempotencyGuard.ExecuteAsync(
+            message.Id,
+            nameof(BookPriceChangedIntegrationEventHandler),
+            async ct =>
             {
-                logger.LogDebug(
-                    "Skipping price-drop alert for wishlist {WishlistId} because no customer email was captured",
-                    (string)wishlist.Id
+                var wishlists = await repository.GetWishlistsByBookIdAsync(
+                    message.BookId.ToString(),
+                    ct
                 );
-                continue;
-            }
 
-            await bus.PublishAsync(
-                new WishlistBookPriceDroppedIntegrationEvent(
-                    message.BookId,
-                    message.BookName,
-                    message.PreviousPrice,
-                    message.NewPrice,
-                    wishlist.FullName,
-                    wishlist.Email
-                )
-            );
-        }
+                foreach (var wishlist in wishlists)
+                {
+                    ct.ThrowIfCancellationRequested();
+
+                    if (string.IsNullOrWhiteSpace(wishlist.Email))
+                    {
+                        logger.LogDebug(
+                            "Skipping price-drop alert for wishlist {WishlistId} because no customer email was captured",
+                            (string)wishlist.Id
+                        );
+                        continue;
+                    }
+
+                    await bus.PublishAsync(
+                        new WishlistBookPriceDroppedIntegrationEvent(
+                            message.BookId,
+                            message.BookName,
+                            message.PreviousPrice,
+                            message.NewPrice,
+                            wishlist.FullName,
+                            wishlist.Email
+                        )
+                    );
+                }
+            },
+            logger: logger,
+            cancellationToken: cancellationToken
+        );
     }
 }

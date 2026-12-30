@@ -22,7 +22,7 @@ type AuthClientLike = {
  * Minimal contract for the session hook.
  * Mirrors the return shape of Better Auth's `useSession`.
  */
-type UseSessionHook = () => { data: { user?: unknown } | null };
+type UseSessionHook = () => { data: { user?: { id?: string } } | null };
 
 type CachedToken = {
   token: string;
@@ -64,17 +64,19 @@ export function useAccessToken(
 ): void {
   const { data: session } = useSessionHook();
   const isAuthenticated = !!session?.user;
+  const userId = session?.user?.id ?? null;
 
   const accountIdRef = useRef<string | null>(null);
   const tokenCacheRef = useRef<CachedToken | null>(null);
   const inFlightRef = useRef<Promise<string | null> | null>(null);
+  const generationRef = useRef(0);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      accountIdRef.current = null;
-      tokenCacheRef.current = null;
-    }
-  }, [isAuthenticated]);
+    generationRef.current += 1;
+    accountIdRef.current = null;
+    tokenCacheRef.current = null;
+    inFlightRef.current = null;
+  }, [isAuthenticated, userId]);
 
   const getToken = useCallback(async (): Promise<string | null> => {
     if (!isAuthenticated) {
@@ -92,6 +94,7 @@ export function useAccessToken(
       return inFlightRef.current;
     }
 
+    const generation = generationRef.current;
     const promise = (async () => {
       try {
         let accountId = accountIdRef.current;
@@ -101,7 +104,7 @@ export function useAccessToken(
             (account) => account.providerId === AUTH.PROVIDER,
           );
 
-          if (!account) {
+          if (!account || generationRef.current !== generation) {
             return null;
           }
 
@@ -112,6 +115,10 @@ export function useAccessToken(
         const { data } = await authClient.getAccessToken({
           accountId,
         });
+
+        if (generationRef.current !== generation) {
+          return null;
+        }
 
         const token = data?.accessToken ?? null;
         if (token) {
@@ -124,14 +131,19 @@ export function useAccessToken(
 
         return token;
       } catch (error) {
-        tokenCacheRef.current = null;
+        if (generationRef.current === generation) {
+          accountIdRef.current = null;
+          tokenCacheRef.current = null;
+        }
         console.warn("Failed to retrieve access token:", {
           errorName: error instanceof Error ? error.name : "UnknownError",
           errorMessage: error instanceof Error ? error.message : String(error),
         });
         return null;
       } finally {
-        inFlightRef.current = null;
+        if (generationRef.current === generation) {
+          inFlightRef.current = null;
+        }
       }
     })();
 

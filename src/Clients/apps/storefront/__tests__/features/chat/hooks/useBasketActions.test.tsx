@@ -14,11 +14,14 @@ const registeredActions: Array<{
   render: (args: any) => JSX.Element;
 }> = [];
 
-const { mockRequestConfirmation, mockUpdate, mockGet } = vi.hoisted(() => ({
-  mockRequestConfirmation: vi.fn(),
-  mockUpdate: vi.fn(),
-  mockGet: vi.fn(),
-}));
+const { mockRequestConfirmation, mockCreate, mockUpdate, mockGet } = vi.hoisted(
+  () => ({
+    mockRequestConfirmation: vi.fn(),
+    mockCreate: vi.fn(),
+    mockUpdate: vi.fn(),
+    mockGet: vi.fn(),
+  }),
+);
 
 vi.mock("@copilotkit/react-core", () => ({
   useFrontendTool: vi.fn((config) => {
@@ -29,12 +32,13 @@ vi.mock("@copilotkit/react-core", () => ({
 vi.mock("@/features/chat/hooks/useBasketConfirmation", () => ({
   useBasketConfirmation: () => ({
     requestConfirmation: mockRequestConfirmation,
-    ConfirmationDialog: () => <div data-testid="confirmation-dialog" />,
+    confirmationDialog: <div data-testid="confirmation-dialog" />,
   }),
 }));
 
 vi.mock("@workspace/api-client/basket/baskets", () => ({
   default: {
+    create: mockCreate,
     update: mockUpdate,
     get: mockGet,
   },
@@ -48,7 +52,8 @@ describe("useBasketActions", () => {
 
   it("registers addToBasket and calls update after confirmation", async () => {
     mockRequestConfirmation.mockResolvedValue(true);
-    mockUpdate.mockResolvedValue({});
+    mockGet.mockResolvedValue({ items: [] });
+    mockUpdate.mockResolvedValue(undefined);
 
     renderHook(() => useBasketActions(), { wrapper: createWrapper() });
 

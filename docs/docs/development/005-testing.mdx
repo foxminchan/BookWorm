@@ -36,12 +36,10 @@ dotnet test <contract-test-project> --treenode-filter '/*/*/*/*[Category=PactPro
 
 Run the consumer phase before the provider phase. Do not run provider checks against stale or missing consumer contracts.
 
-By default, provider checks read local pact files from the repository offline fallback directory. To check against a self-hosted Pact Broker, supply `PACT_BROKER_BASE_URL` and broker credentials in the environment before running the provider filter:
+By default, provider checks read local pact files from `tests/pacts`. To override the directory containing generated Pact files, set `BOOKWORM_PACT_OUTPUT_DIRECTORY` before running the provider filter:
 
 ```bash
-export PACT_BROKER_BASE_URL="http://localhost:9292"
-export PACT_BROKER_USERNAME="pactbroker"
-export PACT_BROKER_PASSWORD="pactbroker"
+export BOOKWORM_PACT_OUTPUT_DIRECTORY="/path/to/pacts"
 dotnet test <contract-test-project> --treenode-filter '/*/*/*/*[Category=PactProvider]'
 ```
 

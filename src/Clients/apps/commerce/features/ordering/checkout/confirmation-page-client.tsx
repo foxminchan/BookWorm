@@ -17,12 +17,12 @@ export default function ConfirmationPageClient() {
   const searchParams = useSearchParams();
   const orderId = searchParams.get("orderId");
 
-  const { data: order, isPending } = useOrder(orderId ?? "", {
+  const { data: order, isLoading } = useOrder(orderId ?? "", {
     enabled: !!orderId,
   });
   const { data: buyer } = useBuyer();
 
-  if (isPending) {
+  if (isLoading) {
     return (
       <main className="container mx-auto grow px-4 py-24">
         <ConfirmationPageSkeleton />

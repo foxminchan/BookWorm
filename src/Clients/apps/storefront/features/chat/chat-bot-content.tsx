@@ -39,7 +39,7 @@ function ChatBotContentInner() {
   useBookSearchActions();
   useA2UIComponents();
   useRouteDisambiguation();
-  const { ConfirmationDialog, liveRegion } = useBasketActions();
+  const { confirmationDialog, liveRegion } = useBasketActions();
 
   const isOnline = useOnlineStatus();
 
@@ -47,7 +47,7 @@ function ChatBotContentInner() {
     return (
       <>
         {/* Keep confirmation dialog and live region mounted for WebMCP calls when chat is closed */}
-        <ConfirmationDialog />
+        {confirmationDialog}
         {liveRegion}
         <Button
           ref={triggerButtonRef}
@@ -72,7 +72,7 @@ function ChatBotContentInner() {
       aria-label="BookWorm Literary Guide Chat"
     >
       {/* Render confirmation dialog for basket actions */}
-      <ConfirmationDialog />
+      {confirmationDialog}
       {/* Live region for basket announcements */}
       {liveRegion}
 

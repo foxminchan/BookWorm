@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
@@ -10,6 +11,7 @@ public sealed class CrossDomainDependencyTests : ArchUnitBaseTest
     [
         nameof(Catalog),
         nameof(Ordering),
+        "Ordering.WebHooks",
         nameof(Rating),
         nameof(Basket),
         nameof(Notification),
@@ -30,14 +32,16 @@ public sealed class CrossDomainDependencyTests : ArchUnitBaseTest
         string targetDomain
     )
     {
+        var escapedSource = Regex.Escape(sourceDomain);
+        var escapedTarget = Regex.Escape(targetDomain);
         Types()
             .That()
-            .ResideInNamespaceMatching($"{nameof(BookWorm)}.{sourceDomain}.Domain")
+            .ResideInNamespaceMatching($@"{nameof(BookWorm)}\.{escapedSource}\.Domain")
             .Should()
             .NotDependOnAny(
                 Types()
                     .That()
-                    .ResideInNamespaceMatching($"{nameof(BookWorm)}.{targetDomain}.Domain")
+                    .ResideInNamespaceMatching($"{nameof(BookWorm)}\\.{escapedTarget}\\.Domain")
             )
             .Because(
                 $"Domain {sourceDomain} should not depend on domain {targetDomain} to maintain proper bounded context separation."

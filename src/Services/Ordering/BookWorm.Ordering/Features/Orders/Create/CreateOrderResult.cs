@@ -8,6 +8,8 @@ public closed record CreateOrderResult
 
     public sealed record EmptyBasketError(string Message) : CreateOrderResult;
 
+    public sealed record BuyerNotFoundError(string BuyerId) : CreateOrderResult;
+
     public sealed record BookNotFoundError(string BookId) : CreateOrderResult;
 
     public sealed record BookUnavailableError(string BookId, BookStatus Status) : CreateOrderResult;

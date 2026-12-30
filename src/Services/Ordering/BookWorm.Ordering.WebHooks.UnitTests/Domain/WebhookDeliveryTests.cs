@@ -50,6 +50,22 @@ public sealed class WebhookDeliveryTests
         delivery.ResetForReplay();
         delivery.Status.ShouldBe(WebhookDeliveryStatus.Pending);
         delivery.LastError.ShouldBeNull();
+        delivery.DeliveredAt.ShouldBeNull();
+    }
+
+    [Test]
+    public void GivenSucceededOrPendingDelivery_WhenResettingForReplay_ThenShouldThrowDomainException()
+    {
+        var pending = new WebhookDelivery(
+            WebhookSubscriptionId.From(Guid.CreateVersion7()),
+            "evt-123",
+            WebhookEventTypes.OrderPlaced,
+            "{}"
+        );
+        Should.Throw<WebHooksDomainException>(pending.ResetForReplay);
+
+        pending.MarkSucceeded(200, new(2026, 12, 29, 10, 5, 0, DateTimeKind.Utc));
+        Should.Throw<WebHooksDomainException>(pending.ResetForReplay);
     }
 
     [Test]

@@ -1,4 +1,6 @@
+using System.Net;
 using BookWorm.Contracts;
+using Microsoft.Azure.Cosmos;
 using Wolverine.Attributes;
 
 namespace BookWorm.Rating.IntegrationEvents.EventHandlers;
@@ -48,7 +50,25 @@ public sealed class OrderStatusChangedToCompleteIntegrationEventHandler(
             return;
         }
 
-        await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+        try
+        {
+            await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex)
+            when (ex.InnerException is CosmosException { StatusCode: HttpStatusCode.Conflict })
+        {
+            if (logger.IsEnabled(LogLevel.Debug))
+            {
+                logger.LogDebug(
+                    ex,
+                    "Verified purchase already recorded for order {OrderId} and user {UserId}",
+                    @event.OrderId,
+                    @event.BasketId
+                );
+            }
+
+            return;
+        }
 
         logger.LogInformation(
             "Recorded {Count} verified purchase(s) for order {OrderId} and user {UserId}",

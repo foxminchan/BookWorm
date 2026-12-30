@@ -40,9 +40,13 @@ public sealed class IntegrationEventHandlerTests
         deliveryRepo.SetupGet(x => x.UnitOfWork).Returns(unitOfWork.Object);
         deliveryRepo
             .Setup(x =>
-                x.ExistsAsync(subscription.Id, It.IsAny<string>(), It.IsAny<CancellationToken>())
+                x.GetExistingSubscriptionIdsAsync(
+                    It.IsAny<IReadOnlyCollection<WebhookSubscriptionId>>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                )
             )
-            .ReturnsAsync(false);
+            .ReturnsAsync([]);
         deliveryRepo
             .Setup(x => x.AddAsync(It.IsAny<WebhookDelivery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((WebhookDelivery d, CancellationToken _) => d);
@@ -98,9 +102,13 @@ public sealed class IntegrationEventHandlerTests
         var deliveryRepo = new Mock<IWebhookDeliveryRepository>();
         deliveryRepo
             .Setup(x =>
-                x.ExistsAsync(subscription.Id, It.IsAny<string>(), It.IsAny<CancellationToken>())
+                x.GetExistingSubscriptionIdsAsync(
+                    It.IsAny<IReadOnlyCollection<WebhookSubscriptionId>>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                )
             )
-            .ReturnsAsync(true);
+            .ReturnsAsync([subscription.Id]);
 
         var messageContext = new Mock<IMessageContext>();
         var handler = new OrderStatusChangedToCompleteIntegrationEventHandler(

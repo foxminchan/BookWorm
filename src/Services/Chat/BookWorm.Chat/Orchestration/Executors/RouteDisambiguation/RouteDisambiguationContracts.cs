@@ -38,7 +38,10 @@ internal sealed record RouteDisambiguationRequest(
         {
             foreach (var content in message.Contents)
             {
-                if (content is not FunctionResultContent resultContent)
+                if (
+                    content is not FunctionResultContent resultContent
+                    || !string.Equals(resultContent.CallId, CallId, StringComparison.Ordinal)
+                )
                 {
                     continue;
                 }
@@ -51,11 +54,13 @@ internal sealed record RouteDisambiguationRequest(
                 }
             }
 
-            if (RouteDisambiguationConstants.TryParseTarget(message.Text, out var parsedFromText))
+            if (!RouteDisambiguationConstants.TryParseTarget(message.Text, out var parsedFromText))
             {
-                selectedTarget = parsedFromText;
-                break messageLoop;
+                continue;
             }
+
+            selectedTarget = parsedFromText;
+            break messageLoop;
         }
 
         return new RouteDisambiguationResponse(selectedTarget, Messages);

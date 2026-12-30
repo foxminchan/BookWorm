@@ -32,7 +32,7 @@ internal sealed class SecuritySchemeDefinitionsTransformer(IConfiguration config
 
         document.Components ??= new();
         document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
-        document.Components.SecuritySchemes.Add(OAuthDefaults.DisplayName, securityScheme);
+        document.Components.SecuritySchemes.TryAdd(OAuthDefaults.DisplayName, securityScheme);
 
         return Task.CompletedTask;
     }
