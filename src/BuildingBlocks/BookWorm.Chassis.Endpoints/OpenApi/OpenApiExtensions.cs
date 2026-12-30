@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -23,17 +24,17 @@ public static class OpenApiExtensions
         {
             if (app.Environment.IsDevelopment())
             {
-                app.MapOpenApi();
+                app.MapOpenApi().WithDocumentPerVersion();
                 app.MapGet("/", [ShortCircuit] () => TypedResults.Redirect("openapi/v1.json"))
                     .ExcludeFromDescription();
             }
         }
     }
 
-    extension(IServiceCollection services)
+    extension(IApiVersioningBuilder builder)
     {
         /// <summary>
-        ///     Registers the default OpenAPI configuration for the service.
+        ///     Registers the default versioned OpenAPI configuration for the service.
         /// </summary>
         /// <param name="configure">
         ///     Optional callback to customize <see cref="OpenApiOptions" /> after the default transformers are applied.
@@ -41,14 +42,14 @@ public static class OpenApiExtensions
         /// <remarks>
         ///     Adds authorization metadata and security scheme definitions to keep API documentation consistent across services.
         /// </remarks>
-        public void AddDefaultOpenApi(Action<OpenApiOptions>? configure = null)
+        public IApiVersioningBuilder AddDefaultOpenApi(Action<OpenApiOptions>? configure = null)
         {
-            services.AddOpenApi(options =>
+            return builder.AddOpenApi(options =>
             {
-                options.AddOperationTransformer<AuthorizationChecksTransformer>();
-                options.AddOperationTransformer<ETagOperationTransformer>();
-                options.AddDocumentTransformer<SecuritySchemeDefinitionsTransformer>();
-                configure?.Invoke(options);
+                options.Document.AddOperationTransformer<AuthorizationChecksTransformer>();
+                options.Document.AddOperationTransformer<ETagOperationTransformer>();
+                options.Document.AddDocumentTransformer<SecuritySchemeDefinitionsTransformer>();
+                configure?.Invoke(options.Document);
             });
         }
     }

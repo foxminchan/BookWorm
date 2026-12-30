@@ -13,12 +13,14 @@ public static class ApiVersioningExtensions
         /// <summary>
         ///     Configures API versioning and API explorer metadata for endpoint discovery.
         /// </summary>
+        /// <param name="configure">
+        ///     Optional callback to customize <see cref="ApiVersioningOptions" /> (for example, deprecation or sunset policies).
+        /// </param>
         /// <remarks>
         ///     Sets the default API version to <c>v1</c>, reads REST versions from URL segments
-        ///     and gRPC versions from metadata, and enables version substitution in route templates
-        ///     for grouped API documentation.
+        ///     and headers, and enables version substitution in route templates for grouped API documentation.
         /// </remarks>
-        public IApiVersioningBuilder AddVersioning()
+        public IApiVersioningBuilder AddVersioning(Action<ApiVersioningOptions>? configure = null)
         {
             return service
                 .AddApiVersioning(options =>
@@ -30,10 +32,11 @@ public static class ApiVersioningExtensions
                         new HeaderApiVersionReader(ApiVersionHeaderName)
                     );
                     options.ReportApiVersions = true;
+                    configure?.Invoke(options);
                 })
                 .AddApiExplorer(options =>
                 {
-                    options.GroupNameFormat = "'v'V";
+                    options.GroupNameFormat = "'v'VVV";
                     options.SubstituteApiVersionInUrl = true;
                     options.DefaultApiVersionParameterDescription =
                         "The API version, in the format 'vX' where X is the version number (e.g. v1)";

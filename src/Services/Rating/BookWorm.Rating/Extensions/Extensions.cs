@@ -141,13 +141,14 @@ internal static class Extensions
             services.AddScoped<IEventMapper, EventMapper>();
 
             // Configure endpoints
-            services.AddVersioning();
             services.AddEndpoints(typeof(RatingApiMarker));
-            services.AddDefaultOpenApi(options =>
-                options
-                    .MapVogenTypesInRatingApiMarker()
-                    .ApplyOpenApiInfoDefinitions<RatingAppSettings>()
-            );
+            services
+                .AddVersioning()
+                .AddDefaultOpenApi(options =>
+                    options
+                        .MapVogenTypesInRatingApiMarker()
+                        .ApplyOpenApiInfoDefinitions<RatingAppSettings>()
+                );
 
             builder.AddAIInfrastructure();
             builder.AddReviewModeration();

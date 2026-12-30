@@ -91,7 +91,7 @@ Register the new service constant in `BookWorm.Constants` and align Entra ID app
 
 Choose the contract surface required by consumers:
 
-**HTTP / OpenAPI:** Register `services.AddVersioning()` and `services.AddDefaultOpenApi(...)` with explicit `ApiVersions.V1` endpoints.
+**HTTP / OpenAPI:** Register `services.AddVersioning().AddDefaultOpenApi(...)` with explicit `ApiVersions.V1` endpoints.
 
 **gRPC:** Register `services.AddGrpc(...)` with `GrpcExceptionInterceptor`, map health probes (`app.MapGrpcHealthChecksService().DisableRateLimiting()`), and version the gRPC service alongside `ApiVersions.V1`.
 

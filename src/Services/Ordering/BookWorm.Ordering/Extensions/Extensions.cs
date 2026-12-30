@@ -39,13 +39,14 @@ internal static class Extensions
             builder.AddPersistenceServices();
 
             // Configure endpoints
-            services.AddVersioning();
             services.AddEndpoints(typeof(OrderingApiMarker));
-            services.AddDefaultOpenApi(options =>
-                options
-                    .MapVogenTypesInOrderingApiMarker()
-                    .ApplyOpenApiInfoDefinitions<OrderingAppSettings>()
-            );
+            services
+                .AddVersioning()
+                .AddDefaultOpenApi(options =>
+                    options
+                        .MapVogenTypesInOrderingApiMarker()
+                        .ApplyOpenApiInfoDefinitions<OrderingAppSettings>()
+                );
 
             // Add event bus configuration
             builder.AddEventBus<OrderingApiMarker>(opts =>

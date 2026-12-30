@@ -35,13 +35,14 @@ internal static class Extensions
 
             builder.AddWebhookDeliveryServices();
 
-            services.AddVersioning();
             services.AddEndpoints(typeof(WebHooksApiMarker));
-            services.AddDefaultOpenApi(options =>
-                options
-                    .MapVogenTypesInWebHooksApiMarker()
-                    .ApplyOpenApiInfoDefinitions<WebHooksAppSettings>()
-            );
+            services
+                .AddVersioning()
+                .AddDefaultOpenApi(options =>
+                    options
+                        .MapVogenTypesInWebHooksApiMarker()
+                        .ApplyOpenApiInfoDefinitions<WebHooksAppSettings>()
+                );
 
             builder.AddEventBus<WebHooksApiMarker>(opts =>
             {

@@ -67,7 +67,6 @@ internal static class Extensions
 
             builder.AddRateLimiting();
 
-            services.AddVersioning().AddGrpc();
             services.AddGrpc(options =>
             {
                 options.EnableDetailedErrors = builder.Environment.IsDevelopment();
@@ -95,11 +94,14 @@ internal static class Extensions
 
             // Configure endpoints
             services.AddEndpoints(typeof(CatalogApiMarker));
-            services.AddDefaultOpenApi(options =>
-                options
-                    .MapVogenTypesInCatalogApiMarker()
-                    .ApplyOpenApiInfoDefinitions<CatalogAppSettings>()
-            );
+            services
+                .AddVersioning()
+                .AddGrpc()
+                .AddDefaultOpenApi(options =>
+                    options
+                        .MapVogenTypesInCatalogApiMarker()
+                        .ApplyOpenApiInfoDefinitions<CatalogAppSettings>()
+                );
 
             // Configure Mapper
             services.AddMapper(typeof(CatalogApiMarker));

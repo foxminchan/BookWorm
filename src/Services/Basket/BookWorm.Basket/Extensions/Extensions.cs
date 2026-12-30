@@ -88,11 +88,14 @@ internal static class Extensions
 
             // Configure endpoints
             services.AddEndpoints(typeof(BasketApiMarker));
-            services.AddDefaultOpenApi(options =>
-                options
-                    .MapVogenTypesInBasketApiMarker()
-                    .ApplyOpenApiInfoDefinitions<BasketAppSettings>()
-            );
+            services
+                .AddVersioning()
+                .AddGrpc()
+                .AddDefaultOpenApi(options =>
+                    options
+                        .MapVogenTypesInBasketApiMarker()
+                        .ApplyOpenApiInfoDefinitions<BasketAppSettings>()
+                );
 
             // Configure gRPC
             builder.AddGrpcServices();
