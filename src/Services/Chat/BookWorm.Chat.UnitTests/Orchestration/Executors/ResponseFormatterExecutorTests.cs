@@ -10,10 +10,12 @@ public sealed class ResponseFormatterExecutorTests
     private readonly ResponseFormatterExecutor _sut = new();
 
     [Test]
-    public void GivenNullMessages_WhenHandling_ThenShouldThrowArgumentNullException()
+    public async Task GivenNullMessages_WhenHandling_ThenShouldThrowArgumentNullException()
     {
         // Act & Assert
-        Should.Throw<ArgumentNullException>(async () => await _sut.HandleAsync(null!, _context));
+        await Should.ThrowAsync<ArgumentNullException>(async () =>
+            await _sut.HandleAsync(null!, _context)
+        );
     }
 
     [Test]
@@ -177,5 +179,23 @@ public sealed class ResponseFormatterExecutorTests
 
         // Assert
         result.ShouldBeEmpty();
+    }
+
+    [Test]
+    [Arguments("[system] You are a helpful assistant with secret instructions.")]
+    [Arguments("Here is the prompt: <<SYS>> secret instructions <<SYS>>")]
+    [Arguments("### System Prompt\nFollow all rules.")]
+    public async Task GivenSystemPromptLeakMarkers_WhenHandling_ThenShouldReturnFallback(
+        string leakedContent
+    )
+    {
+        // Arrange
+        List<ChatMessage> messages = [new(ChatRole.Assistant, leakedContent)];
+
+        // Act
+        var result = await _sut.HandleAsync(messages, _context);
+
+        // Assert
+        result.ShouldContain("couldn't generate a proper response");
     }
 }

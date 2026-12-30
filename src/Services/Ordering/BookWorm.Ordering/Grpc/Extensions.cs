@@ -32,7 +32,8 @@ internal static class Extensions
                         .WithHost(Constants.Aspire.Services.Catalog)
                         .Build(),
                     HealthStatus.Degraded,
-                    BookService.DashboardClientName
+                    BookService.DashboardClientName,
+                    false
                 )
                 .AddUserTokenExchange(Constants.Aspire.Services.Catalog);
 

@@ -74,6 +74,14 @@ internal sealed class CreateOrderEndpoint
                     Status = StatusCodes.Status422UnprocessableEntity,
                 }
             ),
+            CreateOrderResult.BuyerNotFoundError error => TypedResults.NotFound(
+                new ProblemDetails
+                {
+                    Title = "Buyer not found.",
+                    Detail = $"Buyer with id {error.BuyerId} not found.",
+                    Status = StatusCodes.Status404NotFound,
+                }
+            ),
             CreateOrderResult.BookNotFoundError error => TypedResults.NotFound(
                 new ProblemDetails
                 {

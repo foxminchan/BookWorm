@@ -14,6 +14,7 @@ on:
       - .github/workflows/**
       # Build configuration
       - .config/dotnet-tools.json
+      - .editorconfig
       - aspire.config.json
       - BookWorm.slnx
       - Directory.Build.props
@@ -64,6 +65,7 @@ jobs:
               - 'global.json'
               - 'Versions.props'
               - '.config/**'
+              - '.editorconfig'
               - 'BookWorm.slnx'
               - 'aspire.config.json'
             frontend:

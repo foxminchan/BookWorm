@@ -10,7 +10,12 @@ internal static class CqrsExtensions
         public void AddCqrsInfrastructure()
         {
             services
-                .AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped)
+                .AddMediator(options =>
+                {
+                    options.ServiceLifetime = ServiceLifetime.Scoped;
+                    options.Assemblies = [typeof(WebHooksApiMarker)];
+                    options.GenerateTypesAsInternal = true;
+                })
                 .ApplyDefaultBehaviors()
                 .ApplyTransactionBehavior<WebHooksDbContext>();
 

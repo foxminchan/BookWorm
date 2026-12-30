@@ -14,7 +14,12 @@ internal static class CqrsExtensions
         {
             // Configure Mediator
             services
-                .AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped)
+                .AddMediator(options =>
+                {
+                    options.ServiceLifetime = ServiceLifetime.Scoped;
+                    options.Assemblies = [typeof(OrderingApiMarker)];
+                    options.GenerateTypesAsInternal = true;
+                })
                 .ApplyDefaultBehaviors()
                 .ApplyTransactionBehavior<OrderingDbContext>()
                 .AddScoped<
@@ -32,6 +37,7 @@ internal static class CqrsExtensions
             );
 
             services.AddEventDispatcher();
+            services.AddScoped<EventUserContext>();
             services.AddScoped<IEventMapper, EventMapper>();
             services.AddScoped<IRequestManager, RequestManager>();
         }

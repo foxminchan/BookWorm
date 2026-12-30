@@ -54,6 +54,10 @@ public sealed class CheckAbandonedBasketsIntegrationEventHandler(
             var totalQuantity = basket.Items.Sum(i => i.Quantity);
             var lastActivity = basket.LastActivityAtUtc ?? DateTime.UtcNow;
 
+            // Mark reminder sent before publishing so a Redis failure or concurrent worker
+            // cannot emit duplicate reminder emails.
+            await repository.MarkReminderSentAsync(basketId, DateTime.UtcNow, cancellationToken);
+
             await bus.PublishAsync(
                 new BasketAbandonedIntegrationEvent(
                     basketGuid,
@@ -64,8 +68,6 @@ public sealed class CheckAbandonedBasketsIntegrationEventHandler(
                     lastActivity
                 )
             );
-
-            await repository.MarkReminderSentAsync(basketId, DateTime.UtcNow, cancellationToken);
         }
     }
 }

@@ -1,4 +1,5 @@
-using System.Security.Claims;
+using BookWorm.Chassis.Logging;
+using BookWorm.Chassis.Security.Extensions;
 using BookWorm.Constants.Other;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Compliance.Redaction;
@@ -6,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.Enrichment;
 using Microsoft.Extensions.Hosting;
 
-namespace BookWorm.Chassis.Logging;
+namespace BookWorm.Chassis.Security.Logging;
 
 internal sealed class ApplicationEnricher(
     IHttpContextAccessor httpContextAccessor,
@@ -24,7 +25,7 @@ internal sealed class ApplicationEnricher(
             return;
         }
 
-        var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var userId = httpContext.User.GetUserId() ?? string.Empty;
 
         if (!string.IsNullOrEmpty(userId) && redactorProvider is not null)
         {

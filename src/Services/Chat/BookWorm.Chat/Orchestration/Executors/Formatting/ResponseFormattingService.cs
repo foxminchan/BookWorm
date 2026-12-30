@@ -13,7 +13,7 @@ internal static partial class ResponseFormattingService
     private static partial Regex ExcessiveNewlinesRegex();
 
     [GeneratedRegex(
-        @"(\[system\]|<<SYS>>|<\|im_start\|>system|###\s*System\s*Prompt|\[INST\])[\s\S]{0,200}",
+        @"\[system\]|<<SYS>>|<\|im_start\|>system|###\s*System\s*Prompt|\[INST\]",
         RegexOptions.IgnoreCase
     )]
     private static partial Regex SystemPromptLeakRegex();
@@ -25,9 +25,9 @@ internal static partial class ResponseFormattingService
             return AssistantResponse.Fallback();
         }
 
-        var content = SystemPromptLeakRegex().Replace(rawContent.Trim(), string.Empty).Trim();
+        var content = rawContent.Trim();
 
-        if (string.IsNullOrWhiteSpace(content))
+        if (SystemPromptLeakRegex().IsMatch(content))
         {
             return AssistantResponse.Fallback();
         }

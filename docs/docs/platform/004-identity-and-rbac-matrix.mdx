@@ -35,16 +35,17 @@ Microsoft Entra ID authenticates users and AI agents across BookWorm, while user
 | `business_user` | BusinessUser | `User`, `Application` | Manages books and catalog reference data |
 | `customer`      | Customer     | `User`, `Application` | Browses and purchases books              |
 
-Each protected .NET API registers read and write scopes (12 total):
+Each protected .NET API registers read and write scopes (14 total):
 
-| Service                  | Read scope      | Write scope      |
-| :----------------------- | :-------------- | :--------------- |
-| [[service\|catalog-api]] | `catalog_read`  | `catalog_write`  |
-| [[service\|mcp-server]]  | `mcptools_read` | `mcptools_write` |
-| [[service\|basket-api]]  | `basket_read`   | `basket_write`   |
-| [[service\|order-api]]   | `ordering_read` | `ordering_write` |
-| [[service\|chat-api]]    | `chatting_read` | `chatting_write` |
-| [[service\|rating-api]]  | `rating_read`   | `rating_write`   |
+| Service                     | Read scope               | Write scope               |
+| :-------------------------- | :----------------------- | :------------------------ |
+| [[service\|catalog-api]]    | `catalog_read`           | `catalog_write`           |
+| [[service\|mcp-server]]     | `mcptools_read`          | `mcptools_write`          |
+| [[service\|basket-api]]     | `basket_read`            | `basket_write`            |
+| [[service\|order-api]]      | `ordering_read`          | `ordering_write`          |
+| [[service\|order-webhooks]] | `ordering-webhooks_read` | `ordering-webhooks_write` |
+| [[service\|chat-api]]       | `chatting_read`          | `chatting_write`          |
+| [[service\|rating-api]]     | `rating_read`            | `rating_write`            |
 
 ### Managed Identity RBAC Matrix
 
@@ -54,6 +55,7 @@ Each protected .NET API registers read and write scopes (12 total):
 | [[service\|catalog-ingestion]]                                         | [[container\|catalog-database]]   | —                   | —                              | Storage Blob Data Owner       | Cognitive Services User | —                      |
 | [[service\|basket-api]]                                                | —                                 | Yes                 | —                              | —                             | —                       | —                      |
 | [[service\|order-api]]                                                 | [[container\|order-database]]     | Yes                 | —                              | —                             | —                       | —                      |
+| [[service\|order-webhooks]]                                            | [[container\|webhooks-database]]  | —                   | —                              | —                             | —                       | —                      |
 | [[service\|order-orchestration]]                                       | —                                 | —                   | —                              | Storage Blob Data Owner       | —                       | Durable Task Scheduler |
 | [[service\|chat-api]]                                                  | —                                 | —                   | —                              | Storage Blob Data Contributor | Cognitive Services User | —                      |
 | [[service\|rating-api]]                                                | —                                 | Yes                 | [[container\|rating-database]] | —                             | Cognitive Services User | —                      |
@@ -97,14 +99,14 @@ Each Federated Identity Credential (FIC) trusts the parent Entra ID service prin
 </Accordion>
     <Accordion title="Non-Entra Secrets Inventory">
 
-| Secret                          | Consumers                                                                      | Origin                                  |
-| :------------------------------ | :----------------------------------------------------------------------------- | :-------------------------------------- |
-| **HMAC signature key**          | [[service\|basket-api]], [[service\|order-api]], [[service\|notification-api]] | Generated (min length 32, alphanumeric) |
-| **Better Auth secret**          | Storefront, Backoffice                                                         | Generated (min length 32, alphanumeric) |
-| **Kafka credentials**           | Kafka consumers and producers                                                  | External                                |
-| **Schema Registry credentials** | Confluent Avro Kafka services                                                  | External                                |
-| **Qdrant Cloud credentials**    | [[service\|catalog-api]], [[service\|catalog-ingestion]]                       | External                                |
-| **SMTP password**               | [[service\|notification-api]]                                                  | External ([[service\|sendgrid-api]])    |
+| Secret                          | Consumers                                                                                                   | Origin                                  |
+| :------------------------------ | :---------------------------------------------------------------------------------------------------------- | :-------------------------------------- |
+| **HMAC signature key**          | [[service\|basket-api]], [[service\|order-api]], [[service\|order-webhooks]], [[service\|notification-api]] | Generated (min length 32, alphanumeric) |
+| **Better Auth secret**          | Storefront, Backoffice                                                                                      | Generated (min length 32, alphanumeric) |
+| **Kafka credentials**           | Kafka consumers and producers                                                                               | External                                |
+| **Schema Registry credentials** | Confluent Avro Kafka services                                                                               | External                                |
+| **Qdrant Cloud credentials**    | [[service\|catalog-api]], [[service\|catalog-ingestion]]                                                    | External                                |
+| **SMTP password**               | [[service\|notification-api]]                                                                               | External ([[service\|sendgrid-api]])    |
 
 </Accordion>
 </AccordionGroup>

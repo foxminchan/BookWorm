@@ -39,7 +39,7 @@ az cosmosdb show --name "<COSMOS_ACCOUNT>" --resource-group "<RESOURCE_GROUP>" \
 ## Procedure
 
 <Steps>
-<Step title="Run PostgreSQL point-in-time restore (Catalog, Ordering, Scheduler)">
+<Step title="Run PostgreSQL point-in-time restore (Catalog, Ordering, Ordering WebHooks, Scheduler)">
 
 Restore the PostgreSQL Flexible Server to a known-good UTC timestamp (`<RESTORE_TIMESTAMP>`, for example `2026-11-27T12:00:00Z`) into a new server instance:
 
@@ -55,7 +55,7 @@ az postgres flexible-server restore \
 
 <Step title="Re-apply Entra ID admin and Managed Identity access on the restored PostgreSQL server">
 
-Enable passwordless Entra ID authentication for **Catalog Service**, **Catalog Ingestion**, **Ordering Service**, and **Scheduler Service**:
+Enable passwordless Entra ID authentication for **Catalog Service**, **Catalog Ingestion**, **Ordering Service**, **Ordering WebHooks**, and **Scheduler Service**:
 
 ```bash
 az postgres flexible-server ad-admin create \

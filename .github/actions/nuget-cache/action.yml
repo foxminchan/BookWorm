@@ -13,6 +13,6 @@ runs:
       with:
         path: ~/.nuget/packages
         key: |
-          ${{ runner.os }}-nuget-${{ hashFiles('**/Directory.Packages.props', '**/*.csproj') }}
+          ${{ runner.os }}-nuget-${{ hashFiles('**/Directory.Packages.props', '**/Versions.props', '**/*.csproj') }}
         restore-keys: |
           ${{ runner.os }}-nuget-

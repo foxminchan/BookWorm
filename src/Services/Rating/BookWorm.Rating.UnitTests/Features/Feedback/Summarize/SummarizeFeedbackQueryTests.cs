@@ -103,6 +103,7 @@ public sealed class SummarizeFeedbackQueryTests
         var bookId = Guid.CreateVersion7();
         var expected = new SummarizeResult("Summary");
         var cache = new Mock<IFusionCache>();
+        cache.SetupGet(c => c.DefaultEntryOptions).Returns(new FusionCacheEntryOptions());
         cache
             .Setup(c =>
                 c.GetOrSetAsync(
@@ -141,7 +142,7 @@ public sealed class SummarizeFeedbackQueryTests
                     It.Is<FusionCacheEntryOptions?>(options =>
                         options != null
                         && options.Duration == _summaryDuration
-                        && options.DistributedCacheDuration == _summaryDuration
+                        && options.DistributedCacheDuration == null
                     ),
                     It.IsAny<IEnumerable<string>?>(),
                     CancellationToken.None

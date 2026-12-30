@@ -236,7 +236,7 @@ internal sealed partial class BlobService(
         var name = Path.GetFileNameWithoutExtension(originalFileName);
         var ext = Path.GetExtension(originalFileName);
         var safeName = InvalidFileNameChars().Replace(name, string.Empty);
-        var safeExt = InvalidFileNameChars().Replace(ext, string.Empty);
+        var safeExt = InvalidExtensionChars().Replace(ext, string.Empty);
 
         if (safeName.Length > MaxFileNameLength)
         {
@@ -248,6 +248,9 @@ internal sealed partial class BlobService(
             : $"{Guid.CreateVersion7()}-{safeName}{safeExt}";
     }
 
-    [GeneratedRegex(@"[^a-zA-Z0-9\.\-_]")]
+    [GeneratedRegex(@"[^a-zA-Z0-9\-_]")]
     private static partial Regex InvalidFileNameChars();
+
+    [GeneratedRegex(@"[^a-zA-Z0-9\.]")]
+    private static partial Regex InvalidExtensionChars();
 }

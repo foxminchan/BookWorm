@@ -294,7 +294,7 @@ describe("BooksFilters", () => {
     // onFiltersChange should include the selected author
     expect(mockOnFiltersChange).toHaveBeenCalledWith(
       expect.objectContaining({
-        authorId: "author-1",
+        authorIds: ["author-1"],
       }),
     );
   });

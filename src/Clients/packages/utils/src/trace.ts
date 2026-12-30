@@ -5,6 +5,6 @@
  */
 export const generateTraceId = (): string => {
   const traceId = crypto.randomUUID().replaceAll("-", "");
-  const parentId = crypto.randomUUID().substring(0, 16).replaceAll("-", "");
+  const parentId = crypto.randomUUID().replaceAll("-", "").substring(0, 16);
   return `00-${traceId}-${parentId}-01`;
 };

@@ -18,17 +18,25 @@ import {
   searchBooksTool,
 } from "@/features/chat/webmcp-tools";
 
+function parseJsonSafely<T>(raw: string): T | null {
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
 export function useBookSearchActions() {
   useFrontendTool({
     ...searchBooksTool,
     render: ({ status, result }) => {
       const parsedResult =
         status === "complete" && result
-          ? (JSON.parse(result) as {
+          ? parseJsonSafely<{
               results: Book[];
               total: number;
               query: string;
-            })
+            }>(result)
           : null;
 
       if (status === "executing") {
@@ -87,7 +95,7 @@ export function useBookSearchActions() {
     ...getBookDetailsTool,
     render: ({ status, result }) => {
       const book =
-        status === "complete" && result ? (JSON.parse(result) as Book) : null;
+        status === "complete" && result ? parseJsonSafely<Book>(result) : null;
 
       if (status === "executing") {
         return (

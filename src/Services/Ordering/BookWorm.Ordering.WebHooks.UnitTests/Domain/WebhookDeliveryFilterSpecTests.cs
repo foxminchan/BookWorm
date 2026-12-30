@@ -65,4 +65,55 @@ public sealed class WebhookDeliveryFilterSpecTests
         trackedSpec.AsTracking.ShouldBeTrue();
         trackedSpec.AsNoTracking.ShouldBeFalse();
     }
+
+    [Test]
+    public void GivenSubscriptionIdAndEventId_WhenCreatingSpec_ThenShouldFilterNoTracking()
+    {
+        // Arrange
+        var subscriptionId = WebhookSubscriptionId.From(Guid.CreateVersion7());
+
+        // Act
+        var spec = new WebhookDeliveryFilterSpec(subscriptionId, "evt_123");
+
+        // Assert
+        spec.AsNoTracking.ShouldBeTrue();
+        spec.WhereExpressions.ShouldNotBeEmpty();
+    }
+
+    [Test]
+    public void GivenSubscriptionIdsAndEventId_WhenCreatingSpec_ThenShouldFilterNoTracking()
+    {
+        // Arrange
+        var subscriptionIds = new[]
+        {
+            WebhookSubscriptionId.From(Guid.CreateVersion7()),
+            WebhookSubscriptionId.From(Guid.CreateVersion7()),
+        };
+
+        // Act
+        var spec = new WebhookDeliveryFilterSpec(subscriptionIds, "evt_123");
+
+        // Assert
+        spec.AsNoTracking.ShouldBeTrue();
+        spec.WhereExpressions.ShouldNotBeEmpty();
+    }
+
+    [Test]
+    [Arguments(null, 1)]
+    [Arguments(WebhookDeliveryStatus.Failed, 2)]
+    public void GivenSubscriptionIdAndOptionalStatus_WhenCreatingCountSpec_ThenShouldApplyFilters(
+        WebhookDeliveryStatus? status,
+        int expectedWhereCount
+    )
+    {
+        // Arrange
+        var subscriptionId = WebhookSubscriptionId.From(Guid.CreateVersion7());
+
+        // Act
+        var spec = new WebhookDeliveryFilterSpec(subscriptionId, status);
+
+        // Assert
+        spec.AsNoTracking.ShouldBeTrue();
+        spec.WhereExpressions.Count().ShouldBe(expectedWhereCount);
+    }
 }

@@ -39,6 +39,30 @@ public sealed class GetBuyerQueryTests
     }
 
     [Test]
+    public async Task GivenRegularUser_WhenIdIsOmitted_ThenShouldReturnOwnBuyer()
+    {
+        // Arrange
+        var claimsPrincipal = CreateClaimsPrincipal(false, _testBuyerId);
+
+        _buyerRepositoryMock
+            .Setup(repo => repo.GetByIdAsync(_testBuyerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_testBuyer);
+
+        var handler = new GetBuyerHandler(_buyerRepositoryMock.Object, claimsPrincipal);
+        var command = new GetBuyerQuery();
+
+        // Act
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        result.ShouldNotBeNull();
+        _buyerRepositoryMock.Verify(
+            repo => repo.GetByIdAsync(_testBuyerId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+    }
+
+    [Test]
     public async Task GivenRegularUser_WhenGettingOwnBuyer_ThenShouldReturnBuyer()
     {
         // Arrange

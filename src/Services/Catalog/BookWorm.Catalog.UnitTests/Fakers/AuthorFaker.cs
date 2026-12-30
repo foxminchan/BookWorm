@@ -7,7 +7,7 @@ internal sealed class AuthorFaker : Faker<Author>
 {
     public AuthorFaker()
     {
-        Randomizer.Seed = new(Seeder.DefaultSeed);
+        UseSeed(Seeder.DefaultSeed);
         CustomInstantiator(f => new(f.Name.FullName()))
             .RuleFor(author => author.Id, _ => AuthorId.From(Guid.CreateVersion7()));
     }

@@ -64,7 +64,7 @@ describe("AuthGuard", () => {
     await waitFor(() => {
       expect(signIn.social).toHaveBeenCalledWith({
         provider: "microsoft-entra-id",
-        callbackURL: "/",
+        callbackURL: "/backoffice",
       });
     });
   });

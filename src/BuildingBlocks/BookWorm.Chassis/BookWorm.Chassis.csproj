@@ -7,7 +7,6 @@
   </ItemGroup>
   <ItemGroup Label="Integration">
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
-    <PackageReference Include="Scrutor" />
   </ItemGroup>
   <ItemGroup Label="Data">
     <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />

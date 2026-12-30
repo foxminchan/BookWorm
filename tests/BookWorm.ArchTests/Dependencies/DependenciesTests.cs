@@ -29,9 +29,7 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .AndShould()
             .NotHaveNameContaining("Get")
             .AndShould()
-            .ImplementInterface(typeof(ICommand))
-            .OrShould()
-            .ImplementInterface(typeof(ICommand<>))
+            .ImplementInterface(typeof(IBaseCommand))
             .Because(
                 "Command handlers should not have List or Get methods, as they are responsible for handling commands and not for querying data."
             )

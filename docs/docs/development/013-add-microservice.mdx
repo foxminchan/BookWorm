@@ -91,7 +91,7 @@ Register the new service constant in `BookWorm.Constants` and align Entra ID app
 
 Choose the contract surface required by consumers:
 
-**HTTP / OpenAPI:** Register `services.AddVersioning()` and `services.AddDefaultOpenApi(...)` with explicit `ApiVersions.V1` endpoints.
+**HTTP / OpenAPI:** Register `services.AddVersioning().AddDefaultOpenApi(...)` with explicit `ApiVersions.V1` endpoints.
 
 **gRPC:** Register `services.AddGrpc(...)` with `GrpcExceptionInterceptor`, map health probes (`app.MapGrpcHealthChecksService().DisableRateLimiting()`), and version the gRPC service alongside `ApiVersions.V1`.
 
@@ -107,7 +107,7 @@ Attach `.WithEntraId(entraId)` and `.WithApplicationInsights(appInsights)`. Assi
 </Step>
 <Step title="Add unit, contract, and architecture test coverage">
 
-Add a `.UnitTests` project using TUnit and include it in `mise.toml` (`test:unit` and `test:coverage`). Add a `.ContractTests` project if the service exchanges async Kafka messages, following the Pact v3 pattern in [[doc|development/008-testing-matrix]]. Then run the build, unit tests, and architecture suite:
+Add a `.UnitTests` project using TUnit and include it in `mise.toml` (`test:unit` and `test:coverage`). Add a `.ContractTests` project if the service exchanges async Kafka messages, following the Pact v4 pattern in [[doc|development/008-testing-matrix]]. Then run the build, unit tests, and architecture suite:
 
 ```bash
 mise run build

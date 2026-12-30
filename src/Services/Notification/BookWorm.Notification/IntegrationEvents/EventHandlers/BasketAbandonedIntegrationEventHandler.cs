@@ -5,7 +5,8 @@ namespace BookWorm.Notification.IntegrationEvents.EventHandlers;
 public sealed class BasketAbandonedIntegrationEventHandler(
     ISender sender,
     IRenderer renderer,
-    IIntegrationEventIdempotencyGuard? idempotencyGuard = null
+    IIntegrationEventIdempotencyGuard? idempotencyGuard = null,
+    ILogger<BasketAbandonedIntegrationEventHandler>? logger = null
 )
 {
     private const string EmailSubject = "BookWorm: You Left Items in Your Basket";
@@ -39,6 +40,7 @@ public sealed class BasketAbandonedIntegrationEventHandler(
 
                 await sender.SendAsync(mailMessage, ct);
             },
+            logger: logger,
             cancellationToken: cancellationToken
         );
     }

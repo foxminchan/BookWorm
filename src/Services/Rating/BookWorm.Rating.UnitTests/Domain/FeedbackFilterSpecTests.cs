@@ -167,4 +167,35 @@ public sealed class FeedbackFilterSpecTests
         spec.AsNoTracking.ShouldBeTrue();
         spec.WhereExpressions.ShouldNotBeEmpty();
     }
+
+    [Test]
+    public void GivenModerationStatusAndCursorId_WhenCreatingFilterSpec_ThenShouldApplyCursorAndPaging()
+    {
+        // Arrange
+        var cursorId = Guid.CreateVersion7();
+
+        // Act
+        var spec = new FeedbackFilterSpec(ModerationStatus.Pending, cursorId, 15);
+
+        // Assert
+        spec.AsNoTracking.ShouldBeTrue();
+        spec.WhereExpressions.Count().ShouldBe(2);
+        spec.OrderExpressions.ShouldNotBeEmpty();
+        spec.Skip.ShouldBe(0);
+        spec.Take.ShouldBe(15);
+    }
+
+    [Test]
+    public void GivenModerationStatusAndNullCursorId_WhenCreatingFilterSpec_ThenShouldApplyPagingWithoutCursor()
+    {
+        // Act
+        var spec = new FeedbackFilterSpec(ModerationStatus.Approved, null, 20);
+
+        // Assert
+        spec.AsNoTracking.ShouldBeTrue();
+        spec.WhereExpressions.Count().ShouldBe(1);
+        spec.OrderExpressions.ShouldNotBeEmpty();
+        spec.Skip.ShouldBe(0);
+        spec.Take.ShouldBe(20);
+    }
 }

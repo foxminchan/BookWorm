@@ -19,21 +19,23 @@ description: >
   to 100 requests per minute.
 default_action: deny
 rules:
-  # ── Dangerous tool blocking (priority 100) ──────────────────────
-  - name: block-dangerous-tools
-    condition: "tool_name in blocked_tools"
-    action: deny
-    priority: 100
-
   # ── Catalog tools (priority 50) ─────────────────────────────────
   - name: allow-catalog-tools
-    condition: "tool_name in allowed_tools"
+    condition: >-
+      tool_name == 'search_catalog' or
+      tool_name == 'get_book' or
+      tool_name == 'list_categories' or
+      tool_name == 'list_authors'
     action: allow
     priority: 50
 
   # ── Rate limiting (priority 75) ─────────────────────────────────
   - name: rate-limit-all
-    condition: "tool_name in allowed_tools"
+    condition: >-
+      tool_name == 'search_catalog' or
+      tool_name == 'get_book' or
+      tool_name == 'list_categories' or
+      tool_name == 'list_authors'
     action: rate_limit
     limit: "100/minute"
     priority: 75

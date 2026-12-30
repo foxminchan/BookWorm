@@ -4,6 +4,7 @@ using BookWorm.Rating.Features;
 using BookWorm.Rating.Features.Feedback.List;
 using BookWorm.Rating.UnitTests.Fakers;
 using ZiggyCreatures.Caching.Fusion;
+using ZiggyCreatures.Caching.Fusion.Serialization;
 using ZiggyCreatures.Caching.Fusion.Serialization.SystemTextJson;
 using FeedbackEntity = BookWorm.Rating.Domain.FeedbackAggregator.Feedback;
 
@@ -233,6 +234,7 @@ public sealed class ListFeedbacksQueryTests : IDisposable
         var deserialized = await serializer.DeserializeAsync<CachedFeedbackPage>(bytes);
 
         // Assert
+        serializer.ShouldBeAssignableTo<IBufferFusionCacheSerializer>();
         deserialized.ShouldNotBeNull();
         deserialized.TotalItems.ShouldBe(_feedbacks.Length);
         deserialized.Items.Count.ShouldBe(_feedbacks.Length);

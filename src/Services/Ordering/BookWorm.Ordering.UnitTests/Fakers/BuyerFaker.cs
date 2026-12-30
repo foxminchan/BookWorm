@@ -7,7 +7,7 @@ internal sealed class BuyerFaker : Faker<Buyer>
 {
     public BuyerFaker()
     {
-        Randomizer.Seed = new(Seeder.DefaultSeed);
+        UseSeed(Seeder.DefaultSeed);
         CustomInstantiator(f =>
             new(
                 BuyerId.From(f.Random.Guid()),

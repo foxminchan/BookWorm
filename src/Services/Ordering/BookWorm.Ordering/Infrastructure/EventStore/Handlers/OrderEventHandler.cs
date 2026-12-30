@@ -1,10 +1,15 @@
 using BookWorm.Chassis.OpenTelemetry.ActivityScope;
 using BookWorm.Ordering.Extensions;
 using BookWorm.Ordering.Infrastructure.EventStore.Diagnostic;
+using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
+using SessionOptions = Marten.Services.SessionOptions;
 
 namespace BookWorm.Ordering.Infrastructure.EventStore.Handlers;
 
 internal sealed class OrderEventHandler(
+    OrderingDbContext dbContext,
+    IDocumentStore documentStore,
     IDocumentSession documentSession,
     IActivityScope activityScope,
     ClaimsPrincipal claimsPrincipal,
@@ -21,12 +26,13 @@ internal sealed class OrderEventHandler(
     {
         var orderId = (Guid)notification.Order.Id;
         OrderingTrace.LogOrderCancelled(logger, orderId, Status.Cancelled);
-        documentSession.PropagateUserId(claimsPrincipal);
-        await documentSession.GetAndUpdate<OrderSummary>(
-            orderId,
-            notification,
-            activityScope,
-            cancellationToken: cancellationToken
+        await ExecuteInSessionAsync(session =>
+            session.GetAndUpdate<OrderSummary>(
+                orderId,
+                notification,
+                activityScope,
+                cancellationToken: cancellationToken
+            )
         );
     }
 
@@ -37,12 +43,13 @@ internal sealed class OrderEventHandler(
     {
         var orderId = (Guid)notification.Order.Id;
         OrderingTrace.LogOrderCompleted(logger, orderId, Status.Completed);
-        documentSession.PropagateUserId(claimsPrincipal);
-        await documentSession.GetAndUpdate<OrderSummary>(
-            orderId,
-            notification,
-            activityScope,
-            cancellationToken: cancellationToken
+        await ExecuteInSessionAsync(session =>
+            session.GetAndUpdate<OrderSummary>(
+                orderId,
+                notification,
+                activityScope,
+                cancellationToken: cancellationToken
+            )
         );
     }
 
@@ -53,12 +60,24 @@ internal sealed class OrderEventHandler(
     {
         var orderId = (Guid)notification.Order.Id;
         OrderingTrace.LogOrderPlaced(logger, orderId, Status.New);
-        documentSession.PropagateUserId(claimsPrincipal);
-        await documentSession.Add<OrderSummary>(
-            orderId,
-            notification,
-            activityScope,
-            cancellationToken
+        await ExecuteInSessionAsync(session =>
+            session.Add<OrderSummary>(orderId, notification, activityScope, cancellationToken)
         );
+    }
+
+    private async Task ExecuteInSessionAsync(Func<IDocumentSession, Task> action)
+    {
+        if (dbContext.Database.CurrentTransaction?.GetDbTransaction() is NpgsqlTransaction tx)
+        {
+            await using var transactionalSession = documentStore.LightweightSession(
+                SessionOptions.ForTransaction(tx)
+            );
+            transactionalSession.PropagateUserId(claimsPrincipal);
+            await action(transactionalSession);
+            return;
+        }
+
+        documentSession.PropagateUserId(claimsPrincipal);
+        await action(documentSession);
     }
 }

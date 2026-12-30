@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup Label="Integration">
-    <PackageReference Include="Scrutor" />
-  </ItemGroup>
   <ItemGroup Label="Data">
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="Aspire.Azure.Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup Label="Integration">
+    <PackageReference Include="Scrutor" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BookWorm.Chassis\BookWorm.Chassis.csproj" />

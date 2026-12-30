@@ -59,7 +59,7 @@ internal sealed class GetDashboardHandler(
                     now
                 );
             },
-            new FusionCacheEntryOptions { Duration = TimeSpan.FromSeconds(15) },
+            options => options.SetDuration(TimeSpan.FromSeconds(15)),
             cancellationToken
         );
     }

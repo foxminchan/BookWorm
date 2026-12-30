@@ -20,7 +20,7 @@ updates:
     package-ecosystem: bun
     schedule:
       interval: weekly
-  - directory: ""
+  - directory: /
     package-ecosystem: github-actions
     schedule:
       interval: weekly

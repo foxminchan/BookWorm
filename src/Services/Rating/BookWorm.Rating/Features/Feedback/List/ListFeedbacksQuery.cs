@@ -60,11 +60,7 @@ internal sealed class ListFeedbacksHandler(IFeedbackRepository repository, IFusi
 
                 return new CachedFeedbackPage(feedbacks.ToFeedbackDtos(), totalItems);
             },
-            new FusionCacheEntryOptions
-            {
-                Duration = TimeSpan.FromMinutes(10),
-                DistributedCacheDuration = TimeSpan.FromMinutes(10),
-            },
+            options => options.SetDuration(TimeSpan.FromMinutes(10)),
             [RatingCacheKeys.FeedbackTag(request.BookId)],
             cancellationToken
         );

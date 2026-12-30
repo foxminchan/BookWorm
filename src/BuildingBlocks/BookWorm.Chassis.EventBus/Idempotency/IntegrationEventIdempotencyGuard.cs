@@ -37,7 +37,7 @@ internal sealed class FusionCacheIdempotencyGuard(
                 acquired = true;
                 return Task.FromResult(true);
             },
-            new FusionCacheEntryOptions(effectiveTtl) { IsFailSafeEnabled = false },
+            options => options.SetDuration(effectiveTtl).SetFailSafe(false),
             cancellationToken
         );
 

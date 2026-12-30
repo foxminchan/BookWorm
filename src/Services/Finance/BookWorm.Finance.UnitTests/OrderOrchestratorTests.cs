@@ -166,6 +166,17 @@ public sealed class OrderOrchestratorTests
                 180.00m
             )
         );
+        await Task.Yield();
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.StockReservationFailed,
+            new StockReservationFailedIntegrationEvent(
+                orderId,
+                basketId,
+                "bob@example.com",
+                180.00m,
+                "Out of stock"
+            )
+        );
 
         var result = await runTask;
 
@@ -174,6 +185,79 @@ public sealed class OrderOrchestratorTests
         result.Email.ShouldBe("bob@example.com");
         result.TotalMoney.ShouldBe(180.00m);
 
+        harness
+            .CalledActivities.Select(a => a.Name)
+            .ShouldBe([nameof(PublishReserveStockActivity), nameof(PublishCancelOrderActivity)]);
+    }
+
+    [Test]
+    public async Task GivenOrderCancelledBeforeStockReserved_WhenInFlightReservationSucceeds_ThenShouldReleaseStockAndCancel()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var input = CreateInput(orderId, basketId);
+        var harness = new OrchestratorTestHarness(input);
+
+        var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
+
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.OrderCancelled,
+            new OrderStatusChangedToCancelIntegrationEvent(
+                orderId,
+                basketId,
+                "Bob Doe",
+                "bob@example.com",
+                180.00m
+            )
+        );
+        await Task.Yield();
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.StockReserved,
+            new StockReservedIntegrationEvent(orderId, basketId, 180.00m)
+        );
+
+        var result = await runTask;
+
+        result.FinalStatus.ShouldBe(OrderStatus.Cancelled);
+        result.FullName.ShouldBe("Bob Doe");
+        result.Email.ShouldBe("bob@example.com");
+        result.TotalMoney.ShouldBe(180.00m);
+
+        harness
+            .CalledActivities.Select(a => a.Name)
+            .ShouldBe([
+                nameof(PublishReserveStockActivity),
+                nameof(PublishReleaseStockActivity),
+                nameof(PublishCancelOrderActivity),
+            ]);
+    }
+
+    [Test]
+    public async Task GivenOrderCancelledBeforeStockReserved_WhenWaitTimesOut_ThenShouldCancelWithoutReleasingStock()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var input = CreateInput(orderId, basketId);
+        var harness = new OrchestratorTestHarness(input);
+
+        var runTask = new OrderOrchestrator().RunAsync(harness.Context.Object, input);
+
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.OrderCancelled,
+            new OrderStatusChangedToCancelIntegrationEvent(
+                orderId,
+                basketId,
+                "Bob Doe",
+                "bob@example.com",
+                180.00m
+            )
+        );
+        await Task.Yield();
+        await harness.FireNextTimerAsync(runTask);
+
+        var result = await runTask;
+
+        result.FinalStatus.ShouldBe(OrderStatus.Cancelled);
         harness
             .CalledActivities.Select(a => a.Name)
             .ShouldBe([nameof(PublishReserveStockActivity), nameof(PublishCancelOrderActivity)]);
@@ -206,6 +290,7 @@ public sealed class OrderOrchestratorTests
                 nameof(PublishReserveStockActivity),
                 nameof(PublishReserveStockActivity),
                 nameof(PublishReserveStockActivity),
+                nameof(PublishDeleteBasketFailedActivity),
                 nameof(PublishCancelOrderActivity),
             ]);
     }
@@ -243,6 +328,7 @@ public sealed class OrderOrchestratorTests
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishReleaseStockActivity),
+                nameof(PublishDeleteBasketFailedActivity),
                 nameof(PublishCancelOrderActivity),
             ]);
     }
@@ -351,8 +437,8 @@ public sealed class OrderOrchestratorTests
                 nameof(PublishReserveStockActivity),
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishDeleteBasketCompleteActivity),
-                nameof(PublishDeleteBasketFailedActivity),
                 nameof(PublishReleaseStockActivity),
+                nameof(PublishDeleteBasketFailedActivity),
                 nameof(PublishCancelOrderActivity),
             ]);
     }
@@ -399,14 +485,14 @@ public sealed class OrderOrchestratorTests
                 nameof(PublishReserveStockActivity),
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishDeleteBasketCompleteActivity),
-                nameof(PublishDeleteBasketFailedActivity),
                 nameof(PublishReleaseStockActivity),
+                nameof(PublishDeleteBasketFailedActivity),
                 nameof(PublishCancelOrderActivity),
             ]);
     }
 
     [Test]
-    public async Task GivenTimeoutAfterBasketDeleted_WhenMaxRetriesExceeded_ThenShouldNotRepublishPlaceOrderAndShouldCompensateInLifoOrder()
+    public async Task GivenOrderPlaced_WhenWaitingForCompletion_ThenShouldNotArmRetryTimerAndShouldComplete()
     {
         var orderId = Guid.CreateVersion7();
         var basketId = Guid.CreateVersion7();
@@ -426,15 +512,31 @@ public sealed class OrderOrchestratorTests
         );
         await harness.WaitForActivityCountAsync(3);
 
-        for (var i = 0; i < input.MaxAttempts; i++)
-        {
-            await harness.FireNextTimerAsync(runTask);
-        }
+        // Once stock is reserved and basket is deleted, no short retry timer should be created.
+        harness.Context.Verify(
+            c => c.CreateTimer(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(2)
+        );
+        harness.Context.Verify(
+            c => c.CreateTimer(It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+
+        harness.CompleteExternalEvent(
+            OrderOrchestrationExternalEvents.OrderCompleted,
+            new OrderStatusChangedToCompleteIntegrationEvent(
+                orderId,
+                basketId,
+                "John Doe",
+                "john@example.com",
+                99.99m
+            )
+        );
 
         var result = await runTask;
 
-        result.FinalStatus.ShouldBe(OrderStatus.Cancelled);
-        result.TimeoutRetryCount.ShouldBe(2);
+        result.FinalStatus.ShouldBe(OrderStatus.Completed);
+        result.TimeoutRetryCount.ShouldBe(0);
 
         harness
             .CalledActivities.Select(a => a.Name)
@@ -442,9 +544,7 @@ public sealed class OrderOrchestratorTests
                 nameof(PublishReserveStockActivity),
                 nameof(PublishPlaceOrderActivity),
                 nameof(PublishDeleteBasketCompleteActivity),
-                nameof(PublishDeleteBasketFailedActivity),
-                nameof(PublishReleaseStockActivity),
-                nameof(PublishCancelOrderActivity),
+                nameof(PublishCompleteOrderActivity),
             ]);
     }
 

@@ -26,7 +26,7 @@ export function createNextConfig({
     },
     {
       key: "Content-Security-Policy",
-      value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'",
+      value: `base-uri 'self'; object-src 'none'; frame-ancestors 'none'; report-uri ${basePath ?? ""}/api/csp-report`,
     },
     ...(process.env.NODE_ENV === "production"
       ? [

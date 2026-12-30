@@ -56,7 +56,12 @@ internal static class Extensions
 
             // Configure Mediator
             services
-                .AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped)
+                .AddMediator(options =>
+                {
+                    options.ServiceLifetime = ServiceLifetime.Scoped;
+                    options.Assemblies = [typeof(RatingApiMarker)];
+                    options.GenerateTypesAsInternal = true;
+                })
                 .ApplyDefaultBehaviors();
 
             builder.AddRateLimiting();
@@ -136,13 +141,14 @@ internal static class Extensions
             services.AddScoped<IEventMapper, EventMapper>();
 
             // Configure endpoints
-            services.AddVersioning();
             services.AddEndpoints(typeof(RatingApiMarker));
-            services.AddDefaultOpenApi(options =>
-                options
-                    .MapVogenTypesInRatingApiMarker()
-                    .ApplyOpenApiInfoDefinitions<RatingAppSettings>()
-            );
+            services
+                .AddVersioning()
+                .AddDefaultOpenApi(options =>
+                    options
+                        .MapVogenTypesInRatingApiMarker()
+                        .ApplyOpenApiInfoDefinitions<RatingAppSettings>()
+                );
 
             builder.AddAIInfrastructure();
             builder.AddReviewModeration();

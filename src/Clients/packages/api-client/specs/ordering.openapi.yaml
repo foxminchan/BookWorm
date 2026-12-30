@@ -499,7 +499,6 @@ paths:
         - name: Id
           in: query
           description: "Only 'admin' role can retrieve other users' data"
-          required: true
           schema:
             type: string
             format: uuid

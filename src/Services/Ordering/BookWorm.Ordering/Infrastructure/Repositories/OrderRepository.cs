@@ -26,13 +26,11 @@ internal sealed class OrderRepository(OrderingDbContext context, TimeProvider ti
 
     public async Task<Order?> GetByIdAsync(Guid orderId, CancellationToken cancellationToken)
     {
-        var typedOrderId = OrderId.From(orderId);
         return await EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
-            _context
-                .Orders.IgnoreAutoIncludes()
-                .AsNoTracking()
-                .Include(o => o.OrderItems)
-                .Where(o => o.Id == typedOrderId),
+            Specification.GetQuery(
+                _context.Orders.IgnoreAutoIncludes(),
+                new OrderFilterSpec(orderId)
+            ),
             cancellationToken
         );
     }

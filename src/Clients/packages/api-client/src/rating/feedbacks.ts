@@ -40,7 +40,7 @@ const feedbacksApiClient = {
     };
   },
 
-  async create(request: CreateFeedbackRequest): Promise<Feedback> {
+  async create(request: CreateFeedbackRequest): Promise<string> {
     const { data } = await createFeedbackEndpoint({
       body: {
         ...request,
@@ -50,7 +50,7 @@ const feedbacksApiClient = {
       },
       throwOnError: true,
     });
-    return data as unknown as Feedback;
+    return data as string;
   },
 
   async delete(id: string): Promise<void> {

@@ -41,10 +41,14 @@ async function cacheNetworkResponse(request, fallback) {
   }
 }
 
-async function handleStaticAsset(request) {
+async function handleStaticAsset(event, request) {
   const cached = await caches.match(request);
   const networkFetch = cacheNetworkResponse(request, cached);
-  return cached || networkFetch;
+  if (cached) {
+    event.waitUntil(networkFetch);
+    return cached;
+  }
+  return networkFetch;
 }
 
 self.addEventListener("install", (event) => {
@@ -119,6 +123,6 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (STATIC_ASSET_PATTERN.test(url.pathname)) {
-    event.respondWith(handleStaticAsset(request));
+    event.respondWith(handleStaticAsset(event, request));
   }
 });

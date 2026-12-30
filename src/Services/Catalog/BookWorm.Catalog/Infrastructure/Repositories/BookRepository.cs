@@ -1,3 +1,4 @@
+using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate.Specifications;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Data.Specification;
 using BookWorm.Chassis.Data.Specification.Evaluators;
@@ -18,16 +19,9 @@ internal sealed class BookRepository(CatalogDbContext context) : IBookRepository
 
     public async Task<Book?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var bookId = BookId.From(id);
-        return await context
-            .Books.IgnoreAutoIncludes()
-            .AsNoTracking()
-            .Include(b => b.Category)
-            .Include(b => b.Publisher)
-            .Include(b => b.BookAuthors)
-                .ThenInclude(ba => ba.Author)
-            .AsSplitQuery()
-            .FirstOrDefaultAsync(b => b.Id == bookId, cancellationToken);
+        return await Specification
+            .GetQuery(context.Books.IgnoreAutoIncludes(), new BookFilterSpec([id], true))
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<Book?> GetByIdForUpdateAsync(
@@ -36,15 +30,29 @@ internal sealed class BookRepository(CatalogDbContext context) : IBookRepository
         CancellationToken cancellationToken = default
     )
     {
-        var bookId = BookId.From(id);
-        var query = context.Books.IgnoreAutoIncludes().AsTracking();
+        return await Specification
+            .GetQuery(
+                context.Books.IgnoreAutoIncludes(),
+                new BookFilterSpec(id, true, includeAuthors)
+            )
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 
-        if (includeAuthors)
+    public async Task<IReadOnlyDictionary<Guid, Book>> GetByIdsForUpdateAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (ids.Count == 0)
         {
-            query = query.Include(b => b.BookAuthors);
+            return new Dictionary<Guid, Book>();
         }
 
-        return await query.FirstOrDefaultAsync(b => b.Id == bookId, cancellationToken);
+        var books = await Specification
+            .GetQuery(context.Books.IgnoreAutoIncludes(), new BookFilterSpec(ids, true))
+            .ToListAsync(cancellationToken);
+
+        return books.ToDictionary(b => (Guid)b.Id);
     }
 
     public async Task<BookSummary?> GetSummaryByIdAsync(
@@ -52,11 +60,8 @@ internal sealed class BookRepository(CatalogDbContext context) : IBookRepository
         CancellationToken cancellationToken = default
     )
     {
-        var bookId = BookId.From(id);
-        return await context
-            .Books.IgnoreAutoIncludes()
-            .AsNoTracking()
-            .Where(book => book.Id == bookId)
+        return await Specification
+            .GetQuery(context.Books.IgnoreAutoIncludes(), new BookFilterSpec([id]))
             .Select(book => new BookSummary(
                 book.Id,
                 book.Name,

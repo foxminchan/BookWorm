@@ -14,12 +14,6 @@ internal sealed record GetOrderSummaryQuery(
 internal sealed class GetOrderSummaryHandler(IQuerySession querySession, IFusionCache cache)
     : IQueryHandler<GetOrderSummaryQuery, OrderSummaryDto>
 {
-    private static readonly FusionCacheEntryOptions _immutableCacheOptions = new()
-    {
-        Duration = TimeSpan.FromHours(1),
-        DistributedCacheDuration = TimeSpan.FromHours(1),
-    };
-
     public async ValueTask<OrderSummaryDto> Handle(
         GetOrderSummaryQuery request,
         CancellationToken cancellationToken
@@ -29,10 +23,28 @@ internal sealed class GetOrderSummaryHandler(IQuerySession querySession, IFusion
 
         if (request is { Version: { } requestedVersion, At: null })
         {
-            return await cache.GetOrSetAsync(
+            if (requestedVersion <= 0)
+            {
+                return await LoadSummaryAsync(orderId, requestedVersion, null, cancellationToken);
+            }
+
+            return await cache.GetOrSetAsync<OrderSummaryDto>(
                 OrderingCacheKeys.OrderSummaryVersion(orderId, requestedVersion),
-                async ct => await LoadSummaryAsync(orderId, requestedVersion, null, ct),
-                _immutableCacheOptions,
+                async (ctx, ct) =>
+                {
+                    var dto = await LoadSummaryAsync(orderId, requestedVersion, null, ct);
+
+                    if (dto.Version == requestedVersion)
+                    {
+                        return dto;
+                    }
+
+                    ctx.Options.SkipMemoryCacheWrite = true;
+                    ctx.Options.SkipDistributedCacheWrite = true;
+
+                    return dto;
+                },
+                options => options.SetDuration(TimeSpan.FromHours(1)),
                 cancellationToken
             );
         }
@@ -42,22 +54,23 @@ internal sealed class GetOrderSummaryHandler(IQuerySession querySession, IFusion
             return await LoadSummaryAsync(orderId, request.Version, request.At, cancellationToken);
         }
 
-        var key = OrderingCacheKeys.OrderSummaryTerminal(orderId);
-        var cached = await cache.TryGetAsync<OrderSummaryDto>(key, token: cancellationToken);
+        return await cache.GetOrSetAsync<OrderSummaryDto>(
+            OrderingCacheKeys.OrderSummaryTerminal(orderId),
+            async (ctx, ct) =>
+            {
+                var dto = await LoadSummaryAsync(orderId, null, null, ct);
 
-        if (cached is { HasValue: true, Value: not null })
-        {
-            return cached.Value;
-        }
+                if (dto.Status is not (Status.Completed or Status.Cancelled))
+                {
+                    ctx.Options.SkipMemoryCacheWrite = true;
+                    ctx.Options.SkipDistributedCacheWrite = true;
+                }
 
-        var dto = await LoadSummaryAsync(orderId, null, null, cancellationToken);
-
-        if (dto.Status is Status.Completed or Status.Cancelled)
-        {
-            await cache.SetAsync(key, dto, _immutableCacheOptions, cancellationToken);
-        }
-
-        return dto;
+                return dto;
+            },
+            options => options.SetDuration(TimeSpan.FromHours(1)),
+            cancellationToken
+        );
     }
 
     private async Task<OrderSummaryDto> LoadSummaryAsync(

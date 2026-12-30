@@ -413,7 +413,7 @@ describe("BookForm", () => {
   it("submits create form and redirects to new book", async () => {
     const user = userEvent.setup();
     const createMutate = vi.fn((_vars, options) => {
-      options?.onSuccess?.({ id: "created-123" });
+      options?.onSuccess?.("created-123");
     });
     mockUseCreateBook.mockReturnValue({
       mutate: createMutate,

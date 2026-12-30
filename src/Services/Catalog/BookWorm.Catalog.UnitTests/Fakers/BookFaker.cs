@@ -8,7 +8,7 @@ public sealed class BookFaker : Faker<Book>
 {
     public BookFaker()
     {
-        Randomizer.Seed = new(Seeder.DefaultSeed);
+        UseSeed(Seeder.DefaultSeed);
 
         // Create instances of related fakers
         var categoryFaker = new CategoryFaker();

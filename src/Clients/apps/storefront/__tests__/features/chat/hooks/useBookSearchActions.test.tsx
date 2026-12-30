@@ -209,4 +209,16 @@ describe("useBookSearchActions", () => {
     const idleView = action?.render({ status: "inProgress" });
     expect(idleView).toBeTruthy();
   });
+
+  it("handles malformed JSON result in searchBooks render gracefully", () => {
+    useBookSearchActions();
+
+    const action = registeredActions.find((a) => a.name === "searchBooks");
+    const invalidView = action?.render({
+      status: "complete",
+      result: "{invalid-json",
+    });
+
+    expect(invalidView).toBeTruthy();
+  });
 });

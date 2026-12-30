@@ -34,6 +34,7 @@ internal sealed class AuditableEntityInterceptor(TimeProvider timeProvider) : Sa
         }
 
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
+        var softDeletedEntries = new HashSet<object>(ReferenceEqualityComparer.Instance);
 
         foreach (var entry in context.ChangeTracker.Entries())
         {
@@ -41,6 +42,7 @@ internal sealed class AuditableEntityInterceptor(TimeProvider timeProvider) : Sa
             {
                 entry.State = EntityState.Modified;
                 softDelete.Delete();
+                softDeletedEntries.Add(entry.Entity);
             }
 
             switch (entry.State)
@@ -59,6 +61,35 @@ internal sealed class AuditableEntityInterceptor(TimeProvider timeProvider) : Sa
                     break;
                 default:
                     throw new InvalidOperationException($"Unexpected entity state: {entry.State}.");
+            }
+        }
+
+        if (softDeletedEntries.Count > 0)
+        {
+            GuardSoftDeleteCascades(context, softDeletedEntries);
+        }
+    }
+
+    private static void GuardSoftDeleteCascades(
+        DbContext context,
+        HashSet<object> softDeletedEntries
+    )
+    {
+        foreach (var entry in context.ChangeTracker.Entries())
+        {
+            if (entry.State != EntityState.Deleted)
+            {
+                continue;
+            }
+
+            var hasSoftDeletedPrincipal = entry.References.Any(reference =>
+                reference.TargetEntry is { Entity: var target }
+                && softDeletedEntries.Contains(target)
+            );
+
+            if (hasSoftDeletedPrincipal)
+            {
+                entry.State = EntityState.Unchanged;
             }
         }
     }

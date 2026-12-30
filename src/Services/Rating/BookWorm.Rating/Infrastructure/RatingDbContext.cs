@@ -19,7 +19,9 @@ internal sealed class RatingDbContext(DbContextOptions<RatingDbContext> options)
             return true;
         }
         catch (DbUpdateException ex)
-            when (ex.InnerException is CosmosException { StatusCode: HttpStatusCode.Conflict })
+            when (ex.InnerException is CosmosException { StatusCode: HttpStatusCode.Conflict }
+                && ex.Entries.Any(static e => e.Entity is Feedback)
+            )
         {
             throw new InvalidOperationException(
                 "A feedback from this author already exists for this book.",

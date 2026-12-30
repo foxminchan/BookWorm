@@ -79,11 +79,12 @@ internal static partial class GuardrailMiddleware
     private static ChatMessage FilterMessage(ChatMessage message, bool wrapUntrustedContent)
     {
         var isUntrusted = message.Role == ChatRole.User || message.Role == ChatRole.Tool;
-        var combinedText = message.Text;
+        var isAssistantOutput = !wrapUntrustedContent && message.Role == ChatRole.Assistant;
+        var combinedText = GetCombinedText(message);
 
         var redact =
             (isUntrusted && InjectionPatternRegex().IsMatch(combinedText))
-            || (!isUntrusted && PromptLeakagePatternRegex().IsMatch(combinedText));
+            || (isAssistantOutput && PromptLeakagePatternRegex().IsMatch(combinedText));
 
         var shouldWrap = wrapUntrustedContent && isUntrusted;
 
@@ -91,16 +92,100 @@ internal static partial class GuardrailMiddleware
         filteredMessage.Contents =
         [
             .. message.Contents.Select(content =>
-                content is TextContent textContent
-                    ? CreateTextContent(
-                        textContent,
-                        GetFilteredText(textContent.Text, redact, shouldWrap)
-                    )
-                    : content
+                FilterContent(content, isUntrusted, redact, shouldWrap)
             ),
         ];
 
         return filteredMessage;
+    }
+
+    private static string GetCombinedText(ChatMessage message)
+    {
+        var text = message.Text;
+        if (message.Role != ChatRole.Tool)
+        {
+            return text;
+        }
+
+        List<string>? parts = string.IsNullOrEmpty(text) ? null : [text];
+        foreach (var content in message.Contents)
+        {
+            if (
+                content is FunctionResultContent resultContent
+                && TryGetResultText(resultContent.Result, out var resultText)
+            )
+            {
+                (parts ??= []).Add(resultText);
+            }
+        }
+
+        return parts is null ? string.Empty : string.Join('\n', parts);
+    }
+
+    private static AIContent FilterContent(
+        AIContent content,
+        bool isUntrusted,
+        bool redact,
+        bool shouldWrap
+    )
+    {
+        if (content is TextContent textContent)
+        {
+            return CreateTextContent(
+                textContent,
+                GetFilteredText(textContent.Text, redact, shouldWrap)
+            );
+        }
+
+        if (
+            isUntrusted
+            && (redact || shouldWrap)
+            && content is FunctionResultContent resultContent
+            && TryGetResultText(resultContent.Result, out var resultText)
+        )
+        {
+            return CreateFunctionResultContent(
+                resultContent,
+                GetFilteredText(resultText, redact, shouldWrap)
+            );
+        }
+
+        return content;
+    }
+
+    private static bool TryGetResultText(object? result, out string text)
+    {
+        switch (result)
+        {
+            case string stringValue:
+                text = stringValue;
+                return true;
+            case JsonElement
+            {
+                ValueKind: not JsonValueKind.Null and not JsonValueKind.Undefined
+            } json:
+                text =
+                    json.ValueKind == JsonValueKind.String
+                        ? json.GetString() ?? string.Empty
+                        : json.GetRawText();
+                return true;
+            default:
+                text = string.Empty;
+                return false;
+        }
+    }
+
+    internal static FunctionResultContent CreateFunctionResultContent(
+        FunctionResultContent original,
+        string result
+    )
+    {
+        return new(original.CallId, result)
+        {
+            Annotations = original.Annotations,
+            AdditionalProperties = original.AdditionalProperties,
+            RawRepresentation = original.RawRepresentation,
+        };
     }
 
     private static string GetFilteredText(string text, bool redact, bool wrap)

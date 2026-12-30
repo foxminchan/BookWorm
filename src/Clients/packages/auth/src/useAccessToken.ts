@@ -22,7 +22,7 @@ type AuthClientLike = {
  * Minimal contract for the session hook.
  * Mirrors the return shape of Better Auth's `useSession`.
  */
-type UseSessionHook = () => { data: { user?: unknown } | null };
+type UseSessionHook = () => { data: { user?: { id?: string } } | null };
 
 type CachedToken = {
   token: string;
@@ -48,6 +48,11 @@ function decodeJwtExpiryMs(token: string): number | null {
   }
 }
 
+function toCachedToken(token: string): CachedToken | null {
+  const expiresAtMs = decodeJwtExpiryMs(token);
+  return expiresAtMs !== null ? { token, expiresAtMs } : null;
+}
+
 /**
  * Registers an async token provider with the shared API client so every
  * outgoing request includes an `Authorization: Bearer <token>` header.
@@ -64,17 +69,40 @@ export function useAccessToken(
 ): void {
   const { data: session } = useSessionHook();
   const isAuthenticated = !!session?.user;
+  const userId = session?.user?.id ?? null;
 
   const accountIdRef = useRef<string | null>(null);
   const tokenCacheRef = useRef<CachedToken | null>(null);
   const inFlightRef = useRef<Promise<string | null> | null>(null);
+  const generationRef = useRef(0);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      accountIdRef.current = null;
-      tokenCacheRef.current = null;
-    }
-  }, [isAuthenticated]);
+    generationRef.current += 1;
+    accountIdRef.current = null;
+    tokenCacheRef.current = null;
+    inFlightRef.current = null;
+  }, [isAuthenticated, userId]);
+
+  const resolveAccountId = useCallback(
+    async (generation: number): Promise<string | null> => {
+      if (accountIdRef.current) {
+        return accountIdRef.current;
+      }
+
+      const { data: accounts } = await authClient.listAccounts();
+      const account = accounts?.find(
+        (item) => item.providerId === AUTH.PROVIDER,
+      );
+
+      if (!account || generationRef.current !== generation) {
+        return null;
+      }
+
+      accountIdRef.current = account.id;
+      return account.id;
+    },
+    [authClient],
+  );
 
   const getToken = useCallback(async (): Promise<string | null> => {
     if (!isAuthenticated) {
@@ -92,52 +120,46 @@ export function useAccessToken(
       return inFlightRef.current;
     }
 
+    const generation = generationRef.current;
     const promise = (async () => {
       try {
-        let accountId = accountIdRef.current;
+        const accountId = await resolveAccountId(generation);
         if (!accountId) {
-          const { data: accounts } = await authClient.listAccounts();
-          const account = accounts?.find(
-            (account) => account.providerId === AUTH.PROVIDER,
-          );
-
-          if (!account) {
-            return null;
-          }
-
-          accountId = account.id;
-          accountIdRef.current = accountId;
+          return null;
         }
 
         const { data } = await authClient.getAccessToken({
           accountId,
         });
 
-        const token = data?.accessToken ?? null;
-        if (token) {
-          const expiresAtMs = decodeJwtExpiryMs(token);
-          tokenCacheRef.current =
-            expiresAtMs !== null ? { token, expiresAtMs } : null;
-        } else {
-          tokenCacheRef.current = null;
+        if (generationRef.current !== generation) {
+          return null;
         }
+
+        const token = data?.accessToken ?? null;
+        tokenCacheRef.current = token ? toCachedToken(token) : null;
 
         return token;
       } catch (error) {
-        tokenCacheRef.current = null;
+        if (generationRef.current === generation) {
+          accountIdRef.current = null;
+          tokenCacheRef.current = null;
+        }
         console.warn("Failed to retrieve access token:", {
           errorName: error instanceof Error ? error.name : "UnknownError",
           errorMessage: error instanceof Error ? error.message : String(error),
         });
         return null;
       } finally {
-        inFlightRef.current = null;
+        if (generationRef.current === generation) {
+          inFlightRef.current = null;
+        }
       }
     })();
 
     inFlightRef.current = promise;
     return promise;
-  }, [isAuthenticated, authClient]);
+  }, [isAuthenticated, authClient, resolveAccountId]);
 
   useEffect(() => {
     apiClient.setTokenProvider(getToken);

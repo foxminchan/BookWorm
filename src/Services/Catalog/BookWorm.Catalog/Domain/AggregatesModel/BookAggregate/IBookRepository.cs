@@ -44,6 +44,17 @@ public interface IBookRepository : IRepository<Book>
     );
 
     /// <summary>
+    ///     Retrieves tracked books for update by their unique identifiers in a single query.
+    /// </summary>
+    /// <param name="ids">The book identifiers.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>A read-only dictionary mapping each found book identifier to its tracked <see cref="Book" />.</returns>
+    Task<IReadOnlyDictionary<Guid, Book>> GetByIdsForUpdateAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     ///     Retrieves a projected summary for the specified book identifier.
     /// </summary>
     /// <param name="id">The book identifier.</param>

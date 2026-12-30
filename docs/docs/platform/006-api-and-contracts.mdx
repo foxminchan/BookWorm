@@ -9,7 +9,7 @@ badges:
     textColor: blue
 ---
 
-This index lists all synchronous HTTP `v1`, gRPC, AG-UI, Model Context Protocol (MCP), and Agent-to-Agent (A2A) contracts. It also covers asynchronous Kafka and Wolverine contracts across BookWorm's 10 backend services and 3 external integrations. Use it to locate gateway routes, local ports, Microsoft Entra ID scopes, RFC 9457 error semantics, and per-service contract links.
+This index lists all synchronous HTTP `v1`, gRPC, AG-UI, Model Context Protocol (MCP), and Agent-to-Agent (A2A) contracts. It also covers asynchronous Kafka and Wolverine contracts across BookWorm's 11 backend services and 3 external integrations. Use it to locate gateway routes, local ports, Microsoft Entra ID scopes, RFC 9457 error semantics, and per-service contract links.
 
 ## Protocol and Contract Interaction Fabric
 
@@ -23,6 +23,7 @@ This index lists all synchronous HTTP `v1`, gRPC, AG-UI, Model Context Protocol 
 | [[service\|catalog-ingestion]]   | Vector index batch ingestion      | Kafka trigger (Azure Functions)                                      | Reads [[container\|catalog-database]], writes [[container\|catalog-vector]]                                               | Managed Identity RBAC. Internal only                                         |
 | [[service\|basket-api]]          | Pre-checkout customer basket      | HTTP `v1` (`/basket/api/v1/baskets`), gRPC server and client, Kafka  | [[container\|basket-database]]                                                                                            | `customer` + `basket_read`, `basket_write`                                   |
 | [[service\|order-api]]           | Accepted orders and lifecycle     | HTTP `v1` (`/ordering/api/v1/*`) + SSE, gRPC clients, Kafka          | [[container\|order-database]], [[container\|order-cache]]                                                                 | `customer` or `admin` + `ordering_read` and `write`                          |
+| [[service\|order-webhooks]]      | Outbound order webhooks           | HTTP `v1` (`/ordering-webhooks/api/v1/*`), Kafka                     | [[container\|webhooks-database]]                                                                                          | `admin` + `ordering-webhooks_read` and `write`                               |
 | [[service\|order-orchestration]] | Post-checkout saga orchestrator   | Kafka triggers + Durable Functions                                   | Durable Task Scheduler                                                                                                    | Managed Identity RBAC. Internal only                                         |
 | [[service\|rating-api]]          | Customer feedback and review AI   | HTTP `v1` (`/rating/api/v1/feedbacks*`), A2A gRPC, MCP client, Kafka | [[container\|rating-database]], [[container\|rating-cache]]                                                               | `rating_read` (A2A), `admin` with `rating_read` and `write`, Agent Identity  |
 | [[service\|chat-api]]            | Conversational book discovery     | AG-UI (`/chatting/*`), Agent Discovery, MCP and A2A clients          | [[container\|chat-session-blob]]                                                                                          | `customer` or `admin` with `chatting_read` and `write`, Agent Identity       |
@@ -69,22 +70,22 @@ Topics follow `bookworm.{env}.{owner}.{topic}` (exception: `scheduler.process-ve
 
 Consumers receive native Kafka headers (`message-type`, `traceparent`, `requestid`, `x-user-id`), retry cooldowns (`50ms`, `250ms`, `1s` with jitter), and per-service native dead-letter queues.
 
-| Message                                                 | Type    | Kafka topic                                                                    | Producer                         | Consumer(s)                                            |
-| :------------------------------------------------------ | :------ | :----------------------------------------------------------------------------- | :------------------------------- | :----------------------------------------------------- |
-| [[event\|UserCheckedOutIntegrationEvent]]               | Event   | [[channel\|bookworm.&#123;env&#125;.ordering.user-checked-out]]                | [[service\|order-api]]           | [[service\|order-orchestration]]                       |
-| [[event\|OrderStatusChangedToCompleteIntegrationEvent]] | Event   | [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]] | [[service\|order-api]]           | [[service\|order-orchestration]]                       |
-| [[event\|OrderStatusChangedToCancelIntegrationEvent]]   | Event   | [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]]   | [[service\|order-api]]           | [[service\|order-orchestration]]                       |
-| [[command\|PlaceOrderCommand]]                          | Command | [[channel\|bookworm.&#123;env&#125;.finance.place-order]]                      | [[service\|order-orchestration]] | [[service\|basket-api]], [[service\|notification-api]] |
-| [[command\|CompleteOrderCommand]]                       | Command | [[channel\|bookworm.&#123;env&#125;.finance.complete-order]]                   | [[service\|order-orchestration]] | [[service\|notification-api]]                          |
-| [[command\|CancelOrderCommand]]                         | Command | [[channel\|bookworm.&#123;env&#125;.finance.cancel-order]]                     | [[service\|order-orchestration]] | [[service\|notification-api]]                          |
-| [[command\|DeleteBasketCompleteCommand]]                | Command | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-complete]]           | [[service\|order-orchestration]] | [[service\|order-api]]                                 |
-| [[command\|DeleteBasketFailedCommand]]                  | Command | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-failed]]             | [[service\|order-orchestration]] | [[service\|order-api]]                                 |
-| [[event\|BasketDeletedCompleteIntegrationEvent]]        | Event   | [[channel\|bookworm.&#123;env&#125;.basket.delete-complete]]                   | [[service\|basket-api]]          | [[service\|order-orchestration]]                       |
-| [[event\|BasketDeletedFailedIntegrationEvent]]          | Event   | [[channel\|bookworm.&#123;env&#125;.basket.delete-failed]]                     | [[service\|basket-api]]          | [[service\|order-orchestration]]                       |
-| [[event\|FeedbackCreatedIntegrationEvent]]              | Event   | [[channel\|bookworm.&#123;env&#125;.rating.feedback-create]]                   | [[service\|rating-api]]          | [[service\|catalog-api]]                               |
-| [[event\|FeedbackDeletedIntegrationEvent]]              | Event   | [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]]                   | [[service\|rating-api]]          | [[service\|catalog-api]]                               |
-| [[event\|BookUpdatedRatingFailedIntegrationEvent]]      | Event   | [[channel\|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]        | [[service\|catalog-api]]         | [[service\|rating-api]]                                |
-| [[event\|ProcessVectorBatchIntegrationEvent]]           | Event   | [[channel\|scheduler.process-vector-batch]]                                    | [[service\|scheduler-service]]   | [[service\|catalog-ingestion]]                         |
+| Message                                                 | Type    | Kafka topic                                                                    | Producer                         | Consumer(s)                                                   |
+| :------------------------------------------------------ | :------ | :----------------------------------------------------------------------------- | :------------------------------- | :------------------------------------------------------------ |
+| [[event\|UserCheckedOutIntegrationEvent]]               | Event   | [[channel\|bookworm.&#123;env&#125;.ordering.user-checked-out]]                | [[service\|order-api]]           | [[service\|order-orchestration]], [[service\|order-webhooks]] |
+| [[event\|OrderStatusChangedToCompleteIntegrationEvent]] | Event   | [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]] | [[service\|order-api]]           | [[service\|order-orchestration]], [[service\|order-webhooks]] |
+| [[event\|OrderStatusChangedToCancelIntegrationEvent]]   | Event   | [[channel\|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]]   | [[service\|order-api]]           | [[service\|order-orchestration]], [[service\|order-webhooks]] |
+| [[command\|PlaceOrderCommand]]                          | Command | [[channel\|bookworm.&#123;env&#125;.finance.place-order]]                      | [[service\|order-orchestration]] | [[service\|basket-api]], [[service\|notification-api]]        |
+| [[command\|CompleteOrderCommand]]                       | Command | [[channel\|bookworm.&#123;env&#125;.finance.complete-order]]                   | [[service\|order-orchestration]] | [[service\|notification-api]]                                 |
+| [[command\|CancelOrderCommand]]                         | Command | [[channel\|bookworm.&#123;env&#125;.finance.cancel-order]]                     | [[service\|order-orchestration]] | [[service\|notification-api]]                                 |
+| [[command\|DeleteBasketCompleteCommand]]                | Command | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-complete]]           | [[service\|order-orchestration]] | [[service\|order-api]]                                        |
+| [[command\|DeleteBasketFailedCommand]]                  | Command | [[channel\|bookworm.&#123;env&#125;.finance.delete-basket-failed]]             | [[service\|order-orchestration]] | [[service\|order-api]]                                        |
+| [[event\|BasketDeletedCompleteIntegrationEvent]]        | Event   | [[channel\|bookworm.&#123;env&#125;.basket.delete-complete]]                   | [[service\|basket-api]]          | [[service\|order-orchestration]]                              |
+| [[event\|BasketDeletedFailedIntegrationEvent]]          | Event   | [[channel\|bookworm.&#123;env&#125;.basket.delete-failed]]                     | [[service\|basket-api]]          | [[service\|order-orchestration]]                              |
+| [[event\|FeedbackCreatedIntegrationEvent]]              | Event   | [[channel\|bookworm.&#123;env&#125;.rating.feedback-create]]                   | [[service\|rating-api]]          | [[service\|catalog-api]]                                      |
+| [[event\|FeedbackDeletedIntegrationEvent]]              | Event   | [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]]                   | [[service\|rating-api]]          | [[service\|catalog-api]]                                      |
+| [[event\|BookUpdatedRatingFailedIntegrationEvent]]      | Event   | [[channel\|bookworm.&#123;env&#125;.catalog.book-update-rating-failed]]        | [[service\|catalog-api]]         | [[service\|rating-api]]                                       |
+| [[event\|ProcessVectorBatchIntegrationEvent]]           | Event   | [[channel\|scheduler.process-vector-batch]]                                    | [[service\|scheduler-service]]   | [[service\|catalog-ingestion]]                                |
 
 <AccordionGroup>
 <Accordion title="Dead-Letter Queues, AI Agents, Data Containers & Domain Entities">
@@ -102,20 +103,20 @@ Consumers receive native Kafka headers (`message-type`, `traceparent`, `requesti
 - **Conversational:** [[agent|book-agent]], [[agent|book-catalog-researcher]], [[agent|book-recommendation-researcher]], [[agent|qa-agent]]
 - **Reviews:** [[agent|rating-agent]]
 
-#### Data Containers (13)
+#### Data Containers (14)
 
 - **Catalog:** [[container|catalog-database]] (PostgreSQL), [[container|catalog-cache]] (Redis), [[container|catalog-vector]] (Qdrant), [[container|catalog-blob]] (Azure Blob)
 - **Shopping:** [[container|basket-database]] (Redis)
-- **Ordering:** [[container|order-database]] (PostgreSQL + Marten), [[container|order-cache]] (Redis), [[container|finance-taskhub]] (Azure Durable Task Scheduler)
+- **Ordering:** [[container|order-database]] (PostgreSQL + Marten), [[container|order-cache]] (Redis), [[container|webhooks-database]] (PostgreSQL), [[container|finance-taskhub]] (Azure Durable Task Scheduler)
 - **Reviews:** [[container|rating-database]] (Azure Cosmos DB), [[container|rating-cache]] (Redis)
 - **Conversational:** [[container|chat-session-blob]] (Azure Blob)
 - **Platform:** [[container|scheduler-database]] (PostgreSQL — see also [[doc|platform/005-quartz-schema]]), [[container|notification-cache]] (Redis)
 
-#### Domain Entities (10)
+#### Domain Entities (12)
 
 - **Catalog:** [[entity|book]], [[entity|author]], [[entity|category]], [[entity|publisher]]
 - **Shopping:** [[entity|basket]], [[entity|basket-item]]
-- **Ordering:** [[entity|order]], [[entity|order-item]], [[entity|buyer]]
+- **Ordering:** [[entity|order]], [[entity|order-item]], [[entity|buyer]], [[entity|webhook-subscription]], [[entity|webhook-delivery]]
 - **Reviews:** [[entity|feedback]]
 
 </Accordion>

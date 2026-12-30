@@ -14,7 +14,8 @@
         <ModulePath>.*BookWorm\.Testing\.dll$</ModulePath>
         <ModulePath>.*BookWorm\.AppHost\.dll$</ModulePath>
         <ModulePath>.*BookWorm\.ServiceDefaults\.dll$</ModulePath>
-        <ModulePath>.*BookWorm\.Chassis\.dll$</ModulePath>
+        <ModulePath>.*BookWorm\.Chassis(\..*)?\.dll$</ModulePath>
+        <ModulePath>.*BookWorm\.Contracts\.dll$</ModulePath>
         <ModulePath>.*BookWorm\.Constants\.dll$</ModulePath>
         <ModulePath>.*BookWorm\.SharedKernel\.dll$</ModulePath>
         <ModulePath>.*BookWorm\.Hosting\..*\.dll$</ModulePath>

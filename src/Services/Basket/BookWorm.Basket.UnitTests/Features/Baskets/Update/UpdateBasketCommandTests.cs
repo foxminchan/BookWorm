@@ -35,6 +35,9 @@ public sealed class UpdateBasketCommandTests
         var command = new UpdateBasketCommandFaker().Generate();
 
         _repositoryMock.Setup(x => x.GetBasketAsync(_userId)).ReturnsAsync(_customerBasket);
+        _repositoryMock
+            .Setup(x => x.CreateOrUpdateBasketAsync(_customerBasket))
+            .ReturnsAsync(_customerBasket);
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
@@ -42,6 +45,23 @@ public sealed class UpdateBasketCommandTests
         // Assert
         result.ShouldBe(Unit.Value);
         _repositoryMock.Verify(x => x.CreateOrUpdateBasketAsync(_customerBasket), Times.Once);
+    }
+
+    [Test]
+    public async Task GivenRepositoryReturnsNull_WhenHandlingUpdateCommand_ThenShouldThrowBasketCreatedException()
+    {
+        // Arrange
+        var command = new UpdateBasketCommandFaker().Generate();
+
+        _repositoryMock.Setup(x => x.GetBasketAsync(_userId)).ReturnsAsync(_customerBasket);
+        _repositoryMock
+            .Setup(x => x.CreateOrUpdateBasketAsync(_customerBasket))
+            .ReturnsAsync((CustomerBasket?)null);
+
+        // Act & Assert
+        await Should.ThrowAsync<BasketCreatedException>(async () =>
+            await _handler.Handle(command, CancellationToken.None)
+        );
     }
 
     [Test]

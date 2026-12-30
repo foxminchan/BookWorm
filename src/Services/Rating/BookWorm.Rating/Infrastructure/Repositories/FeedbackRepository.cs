@@ -75,6 +75,28 @@ internal sealed class FeedbackRepository(RatingDbContext context) : IFeedbackRep
             .LongCountAsync(cancellationToken);
     }
 
+    public async Task<FeedbackRatingStats> GetRatingStatsAsync(
+        ISpecification<Feedback> spec,
+        CancellationToken cancellationToken = default
+    )
+    {
+        long count = 0;
+        double totalRating = 0;
+
+        var ratings = Specification
+            .GetQuery(context.Feedbacks.AsNoTracking(), spec, true)
+            .Select(f => f.Rating)
+            .AsAsyncEnumerable();
+
+        await foreach (var rating in ratings.WithCancellation(cancellationToken))
+        {
+            count++;
+            totalRating += rating;
+        }
+
+        return new(count, count == 0 ? 0d : totalRating / count);
+    }
+
     public void Delete(Feedback feedback)
     {
         context.Feedbacks.Remove(feedback);

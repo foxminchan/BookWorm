@@ -4,6 +4,7 @@ using Grpc.Net.ClientFactory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Http.Resilience;
+using Polly.CircuitBreaker;
 using Polly.Timeout;
 
 namespace BookWorm.Chassis.Http;
@@ -35,7 +36,13 @@ public static class ServiceReferenceExtensions
             .AddGrpcClient<Health.HealthClient>(healthCheckName, o => o.Address = uri)
             .ConfigurePrimaryHttpMessageHandler(CreateSocketsHttpHandler)
             .RemoveAllResilienceHandlers()
-            .AddStandardResilienceHandler()
+            .AddStandardResilienceHandler(options =>
+            {
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(2);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(5);
+                options.Retry.MaxRetryAttempts = 1;
+                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(10);
+            })
             .UseBudgetedRetries();
 
         services
@@ -70,6 +77,9 @@ public static class ServiceReferenceExtensions
         /// <param name="clientName">
         ///     Optional name for a separately configured gRPC client.
         /// </param>
+        /// <param name="registerHealthCheck">
+        ///     Whether to register a gRPC health check for the downstream service. Defaults to <see langword="true" />.
+        /// </param>
         /// <returns>
         ///     An HTTP client builder for the registered gRPC client.
         /// </returns>
@@ -79,7 +89,8 @@ public static class ServiceReferenceExtensions
         public IHttpClientBuilder AddGrpcServiceReference<TClient>(
             string address,
             HealthStatus failureStatus,
-            string? clientName = null
+            string? clientName = null,
+            bool registerHealthCheck = true
         )
             where TClient : class
         {
@@ -110,12 +121,15 @@ public static class ServiceReferenceExtensions
                 })
                 .UseBudgetedRetries();
 
-            AddGrpcHealthChecks(
-                services,
-                uri,
-                $"{clientName ?? typeof(TClient).Name}-{_healthCheckName}",
-                failureStatus
-            );
+            if (registerHealthCheck)
+            {
+                AddGrpcHealthChecks(
+                    services,
+                    uri,
+                    $"{clientName ?? typeof(TClient).Name}-{_healthCheckName}",
+                    failureStatus
+                );
+            }
 
             return builder;
         }
@@ -132,6 +146,7 @@ public static class ServiceReferenceExtensions
             {
                 var response = await healthClient.CheckAsync(
                     new(),
+                    deadline: DateTime.UtcNow.AddSeconds(5),
                     cancellationToken: cancellationToken
                 );
 
@@ -153,6 +168,10 @@ public static class ServiceReferenceExtensions
                 return new(context.Registration.FailureStatus, exception.Message, exception);
             }
             catch (TimeoutRejectedException exception)
+            {
+                return new(context.Registration.FailureStatus, exception.Message, exception);
+            }
+            catch (BrokenCircuitException exception)
             {
                 return new(context.Registration.FailureStatus, exception.Message, exception);
             }

@@ -108,4 +108,16 @@ internal sealed class FeedbackFilterSpec : Specification<Feedback>
 
         Query.ApplyPaging(pageIndex, pageSize);
     }
+
+    public FeedbackFilterSpec(ModerationStatus moderationStatus, Guid? cursorId, int pageSize)
+        : this(moderationStatus)
+    {
+        if (cursorId.HasValue)
+        {
+            var typedId = FeedbackId.From(cursorId.Value);
+            Query.Where(f => f.Id.Value < typedId.Value);
+        }
+
+        Query.OrderByDescending(f => f.Id).ApplyPaging(Pagination.DefaultPageIndex, pageSize);
+    }
 }

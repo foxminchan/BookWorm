@@ -7,7 +7,7 @@ internal sealed class FeedbackFaker : Faker<Feedback>
 {
     public FeedbackFaker()
     {
-        Randomizer.Seed = new(Seeder.DefaultSeed);
+        UseSeed(Seeder.DefaultSeed);
         CustomInstantiator(f =>
             new(
                 BookId.From(f.Random.Guid()),

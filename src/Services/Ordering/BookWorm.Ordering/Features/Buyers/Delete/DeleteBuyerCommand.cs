@@ -17,7 +17,7 @@ internal sealed class DeleteBuyerHandler(
     )
     {
         var hasOrders = await orderRepository.AnyAsync(
-            new OrderFilterSpec(buyerId: (Guid)request.Id),
+            new OrderFilterSpec(buyerId: (Guid)request.Id, ignoreQueryFilters: true),
             cancellationToken
         );
 

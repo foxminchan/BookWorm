@@ -62,4 +62,17 @@ public sealed class ListFeedbacksValidatorTests
         // Assert
         result.ShouldNotHaveValidationErrorFor(q => q.OrderBy);
     }
+
+    [Test]
+    public void GivenEmptyBookId_WhenValidating_ThenShouldHaveValidationError()
+    {
+        // Arrange
+        var query = new ListFeedbacksQuery(Guid.Empty, 1, 10);
+
+        // Act
+        var result = _validator.TestValidate(query);
+
+        // Assert
+        result.ShouldHaveValidationErrorFor(q => q.BookId);
+    }
 }

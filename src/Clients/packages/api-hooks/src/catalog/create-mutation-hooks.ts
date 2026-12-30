@@ -52,8 +52,10 @@ export function createCatalogMutationHooks<
     return useMutationFromOptions(
       {
         mutationFn: ({ request }) => client.update(request),
-        onSuccess: (data, variables) => {
-          queryClient.setQueryData(keys.detail(variables.request.id), data);
+        onSuccess: (_, variables) => {
+          queryClient.invalidateQueries({
+            queryKey: keys.detail(variables.request.id),
+          });
           queryClient.invalidateQueries({ queryKey: keys.lists() });
         },
       },

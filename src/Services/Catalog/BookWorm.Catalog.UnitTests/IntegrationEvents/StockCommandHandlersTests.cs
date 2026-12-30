@@ -2,13 +2,17 @@ using BookWorm.Catalog.Domain.AggregatesModel.AuthorAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
+using BookWorm.Catalog.Infrastructure;
 using BookWorm.Catalog.IntegrationEvents.EventHandlers;
 using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Data.Specification;
+using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wolverine;
+using Wolverine.EntityFrameworkCore;
 
 namespace BookWorm.Catalog.UnitTests.IntegrationEvents;
 
@@ -35,8 +39,13 @@ public sealed class StockCommandHandlersTests
         var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 3)]);
 
         _repositoryMock
-            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(book);
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book> { [bookId] = book });
 
         var handler = new ReserveStockCommandHandler(_repositoryMock.Object);
         var result = await handler.Handle(
@@ -51,6 +60,174 @@ public sealed class StockCommandHandlersTests
     }
 
     [Test]
+    public async Task GivenDuplicateOrderId_WhenReserving_ThenShouldReEmitReservedEventWithoutReservingAgain()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var bookId = Guid.CreateVersion7();
+        var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 2)]);
+        var idempotencyGuard = new Mock<IIntegrationEventIdempotencyGuard>();
+        var loggerMock = new Mock<ILogger<ReserveStockCommandHandler>>();
+        loggerMock.Setup(l => l.IsEnabled(LogLevel.Debug)).Returns(true);
+
+        idempotencyGuard
+            .Setup(g =>
+                g.TryAcquireAsync(
+                    orderId,
+                    nameof(ReserveStockCommandHandler),
+                    It.IsAny<TimeSpan?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(false);
+
+        var handler = new ReserveStockCommandHandler(
+            _repositoryMock.Object,
+            logger: loggerMock.Object,
+            idempotencyGuard: idempotencyGuard.Object
+        );
+        var result = await handler.Handle(
+            new(orderId, basketId, "john@example.com", 50m, itemsJson),
+            CancellationToken.None
+        );
+
+        var reserved = result.ShouldBeOfType<StockReservedIntegrationEvent>();
+        reserved.OrderId.ShouldBe(orderId);
+        reserved.BasketId.ShouldBe(basketId);
+        reserved.TotalMoney.ShouldBe(50m);
+        _repositoryMock.Verify(
+            r =>
+                r.GetByIdsForUpdateAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            u => u.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        loggerMock.Verify(
+            x =>
+                x.Log(
+                    LogLevel.Debug,
+                    It.IsAny<EventId>(),
+                    It.IsAny<It.IsAnyType>(),
+                    It.IsAny<Exception?>(),
+                    It.IsAny<Func<It.IsAnyType, Exception?, string>>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenRepositoryThrows_WhenReserving_ThenShouldReleaseIdempotencyLockAndRethrow()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var bookId = Guid.CreateVersion7();
+        var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 1)]);
+        var idempotencyGuard = new Mock<IIntegrationEventIdempotencyGuard>();
+
+        idempotencyGuard
+            .Setup(g =>
+                g.TryAcquireAsync(
+                    orderId,
+                    nameof(ReserveStockCommandHandler),
+                    It.IsAny<TimeSpan?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(true);
+        _repositoryMock
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(new InvalidOperationException("Database failure"));
+
+        var handler = new ReserveStockCommandHandler(
+            _repositoryMock.Object,
+            idempotencyGuard: idempotencyGuard.Object
+        );
+
+        await Should.ThrowAsync<InvalidOperationException>(async () =>
+            await handler.Handle(
+                new(orderId, basketId, "john@example.com", 50m, itemsJson),
+                CancellationToken.None
+            )
+        );
+
+        idempotencyGuard.Verify(
+            g =>
+                g.ReleaseAsync(orderId, nameof(ReserveStockCommandHandler), CancellationToken.None),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenReleaseLockThrows_WhenReservingFails_ThenShouldLogErrorAndRethrowOriginal()
+    {
+        var orderId = Guid.CreateVersion7();
+        var basketId = Guid.CreateVersion7();
+        var bookId = Guid.CreateVersion7();
+        var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 1)]);
+        var idempotencyGuard = new Mock<IIntegrationEventIdempotencyGuard>();
+        var loggerMock = new Mock<ILogger<ReserveStockCommandHandler>>();
+
+        idempotencyGuard
+            .Setup(g =>
+                g.TryAcquireAsync(
+                    orderId,
+                    nameof(ReserveStockCommandHandler),
+                    It.IsAny<TimeSpan?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(true);
+        idempotencyGuard
+            .Setup(g =>
+                g.ReleaseAsync(orderId, nameof(ReserveStockCommandHandler), CancellationToken.None)
+            )
+            .ThrowsAsync(new IOException("Redis unavailable"));
+        _repositoryMock
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(new InvalidOperationException("Database failure"));
+
+        var handler = new ReserveStockCommandHandler(
+            _repositoryMock.Object,
+            logger: loggerMock.Object,
+            idempotencyGuard: idempotencyGuard.Object
+        );
+
+        await Should.ThrowAsync<InvalidOperationException>(async () =>
+            await handler.Handle(
+                new(orderId, basketId, "john@example.com", 50m, itemsJson),
+                CancellationToken.None
+            )
+        );
+
+        loggerMock.Verify(
+            x =>
+                x.Log(
+                    LogLevel.Error,
+                    It.IsAny<EventId>(),
+                    It.IsAny<It.IsAnyType>(),
+                    It.IsAny<IOException>(),
+                    It.IsAny<Func<It.IsAnyType, Exception?, string>>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
     public async Task GivenInsufficientStock_WhenReserving_ThenShouldNotSaveAndReturnFailedEvent()
     {
         var book = CreateBook();
@@ -62,8 +239,13 @@ public sealed class StockCommandHandlersTests
         ]);
 
         _repositoryMock
-            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(book);
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book> { [bookId] = book });
 
         var handler = new ReserveStockCommandHandler(_repositoryMock.Object);
         var result = await handler.Handle(
@@ -91,8 +273,13 @@ public sealed class StockCommandHandlersTests
         var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 5)]);
 
         _repositoryMock
-            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(book);
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book> { [bookId] = book });
 
         var handler = new ReleaseStockCommandHandler(_repositoryMock.Object);
         await handler.Handle(new(orderId, itemsJson), CancellationToken.None);
@@ -118,9 +305,8 @@ public sealed class StockCommandHandlersTests
         result.ShouldBeOfType<StockReservedIntegrationEvent>();
         _repositoryMock.Verify(
             r =>
-                r.GetByIdForUpdateAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<bool>(),
+                r.GetByIdsForUpdateAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Never
@@ -152,9 +338,8 @@ public sealed class StockCommandHandlersTests
         result.ShouldBeOfType<StockReservationFailedIntegrationEvent>();
         _repositoryMock.Verify(
             r =>
-                r.GetByIdForUpdateAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<bool>(),
+                r.GetByIdsForUpdateAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Never
@@ -174,8 +359,13 @@ public sealed class StockCommandHandlersTests
         var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 1)]);
 
         _repositoryMock
-            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Book?)null);
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book>());
 
         var handler = new ReserveStockCommandHandler(_repositoryMock.Object);
         var result = await handler.Handle(
@@ -201,9 +391,8 @@ public sealed class StockCommandHandlersTests
 
         _repositoryMock.Verify(
             r =>
-                r.GetByIdForUpdateAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<bool>(),
+                r.GetByIdsForUpdateAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Never
@@ -247,8 +436,13 @@ public sealed class StockCommandHandlersTests
         var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 4)]);
 
         _repositoryMock
-            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(book);
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book> { [bookId] = book });
 
         var alertRepository = new Mock<IStockAlertRepository>();
         alertRepository
@@ -307,9 +501,8 @@ public sealed class StockCommandHandlersTests
 
         _repositoryMock.Verify(
             r =>
-                r.GetByIdForUpdateAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<bool>(),
+                r.GetByIdsForUpdateAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Never
@@ -340,8 +533,13 @@ public sealed class StockCommandHandlersTests
         var loggerMock = new Mock<ILogger<ReleaseStockCommandHandler>>();
 
         _repositoryMock
-            .Setup(r => r.GetByIdForUpdateAsync(bookId, false, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Book?)null);
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book>());
 
         var handler = new ReleaseStockCommandHandler(
             _repositoryMock.Object,
@@ -361,6 +559,74 @@ public sealed class StockCommandHandlersTests
                     It.IsAny<It.IsAnyType>(),
                     It.IsAny<Exception?>(),
                     It.IsAny<Func<It.IsAnyType, Exception?, string>>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenOutboxAndDbContext_WhenReleasingStock_ThenShouldEnrollAndPublishViaOutbox()
+    {
+        var book = new BookFaker().Generate(1)[0];
+        book.SetStockQuantity(0);
+
+        var alert = new StockAlert(
+            book.Id,
+            "user-2",
+            "Bob Smith",
+            "bob@example.com",
+            DateTime.UtcNow.AddDays(-1)
+        );
+
+        var bookId = (Guid)book.Id;
+        var orderId = Guid.CreateVersion7();
+        var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 3)]);
+
+        _repositoryMock
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book> { [bookId] = book });
+
+        var alertRepository = new Mock<IStockAlertRepository>();
+        alertRepository
+            .Setup(x =>
+                x.ListAsync(It.IsAny<ISpecification<StockAlert>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync([alert]);
+
+        var outbox = new Mock<IDbContextOutbox>();
+        outbox
+            .Setup(x =>
+                x.PublishAsync(
+                    It.IsAny<BookRestockedIntegrationEvent>(),
+                    It.IsAny<DeliveryOptions?>()
+                )
+            )
+            .Returns(ValueTask.CompletedTask);
+
+        using var dbContext = new CatalogDbContext(
+            new DbContextOptionsBuilder<CatalogDbContext>().Options
+        );
+
+        var handler = new ReleaseStockCommandHandler(
+            _repositoryMock.Object,
+            alertRepository.Object,
+            outbox: outbox.Object,
+            dbContext: dbContext
+        );
+
+        await handler.Handle(new(orderId, itemsJson), CancellationToken.None);
+
+        outbox.Verify(x => x.Enroll(dbContext), Times.Once);
+        outbox.Verify(
+            x =>
+                x.PublishAsync(
+                    It.IsAny<BookRestockedIntegrationEvent>(),
+                    It.IsAny<DeliveryOptions?>()
                 ),
             Times.Once
         );

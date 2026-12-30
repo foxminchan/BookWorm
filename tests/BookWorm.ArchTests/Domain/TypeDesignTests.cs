@@ -18,6 +18,7 @@ public sealed class TypeDesignTests : ArchUnitBaseTest
         FinanceAssembly,
         NotificationAssembly,
         OrderingAssembly,
+        OrderingWebHooksAssembly,
         RatingAssembly,
         SchedulerAssembly,
         McpToolsAssembly,
@@ -151,17 +152,19 @@ public sealed class TypeDesignTests : ArchUnitBaseTest
 
     private static bool IsAllowedUnsealed(Type type)
     {
-        if (type.IsGenericType)
+        if (!type.IsGenericType)
         {
-            var definition = type.GetGenericTypeDefinition();
-            if (
-                definition == typeof(Specification<>)
-                || definition.FullName
-                    == "BookWorm.Chassis.Data.Specification.Builders.SpecificationBuilder`1"
-            )
-            {
-                return true;
-            }
+            return type.BaseType?.Name == "ModelSnapshot";
+        }
+
+        var definition = type.GetGenericTypeDefinition();
+        if (
+            definition == typeof(Specification<>)
+            || definition.FullName
+                == "BookWorm.Chassis.Data.Specification.Builders.SpecificationBuilder`1"
+        )
+        {
+            return true;
         }
 
         // EF Core ModelSnapshot classes inherit ModelSnapshot and are generated as partial classes

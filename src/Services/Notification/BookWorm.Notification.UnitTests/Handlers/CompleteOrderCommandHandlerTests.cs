@@ -151,7 +151,7 @@ public sealed class CompleteOrderCommandHandlerTests
             150.00m
         );
 
-        await Assert.ThrowsAsync<Exception>(async () =>
+        await Should.ThrowAsync<Exception>(async () =>
             await _handler.Handle(command, CancellationToken.None)
         );
 

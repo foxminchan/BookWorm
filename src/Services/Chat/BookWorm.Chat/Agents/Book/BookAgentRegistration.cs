@@ -112,11 +112,12 @@ internal static class BookAgentRegistration
                 {
                     return chatClient
                         .AsBuilder()
-                        .UseDecisionToolSelection(sp, toolSelectionOptions)
                         .UseAgentPipeline(
                             sp,
                             CompactionPipelineFactory.CreateFull(chatClient),
-                            allowConcurrentInvocation: true
+                            allowConcurrentInvocation: true,
+                            configureBeforeFunctionInvocation: b =>
+                                b.UseDecisionToolSelection(sp, toolSelectionOptions)
                         )
                         .Build(sp);
                 }

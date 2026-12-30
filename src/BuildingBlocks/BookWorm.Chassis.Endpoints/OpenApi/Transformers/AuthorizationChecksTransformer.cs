@@ -27,9 +27,12 @@ internal sealed class AuthorizationChecksTransformer(IConfiguration configuratio
         var metadata = context.Description.ActionDescriptor.EndpointMetadata;
 
         if (
-            !metadata.OfType<IAuthorizeData>().Any()
-            && !metadata.OfType<AuthorizationPolicy>().Any()
-            && !metadata.OfType<IAuthorizationRequirementData>().Any()
+            metadata.OfType<IAllowAnonymous>().Any()
+            || (
+                !metadata.OfType<IAuthorizeData>().Any()
+                && !metadata.OfType<AuthorizationPolicy>().Any()
+                && !metadata.OfType<IAuthorizationRequirementData>().Any()
+            )
         )
         {
             return Task.CompletedTask;

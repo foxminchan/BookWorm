@@ -114,9 +114,15 @@ internal static class PIIMiddleware
                 contentIndex++
             )
             {
-                if (anonymizedMessage.Contents[contentIndex] is TextContent textContent)
+                switch (anonymizedMessage.Contents[contentIndex])
                 {
-                    workItems.Add(new(i, contentIndex, textContent));
+                    case TextContent textContent:
+                        workItems.Add(new(i, contentIndex, textContent, null, textContent.Text));
+                        break;
+                    case FunctionResultContent { Result: string resultText } resultContent
+                        when !string.IsNullOrWhiteSpace(resultText):
+                        workItems.Add(new(i, contentIndex, null, resultContent, resultText));
+                        break;
                 }
             }
         }
@@ -127,20 +133,20 @@ internal static class PIIMiddleware
                 return result;
             case 1:
             {
-                var (messageIndex, contentIndex, content) = workItems[0];
+                var item = workItems[0];
                 var anonymizedText = await presidioService.AnonymizeAsync(
-                    content.Text,
+                    item.SourceText,
                     cancellationToken
                 );
-                result[messageIndex].Contents[contentIndex] = GuardrailMiddleware.CreateTextContent(
-                    content,
+                result[item.MessageIndex].Contents[item.ContentIndex] = CreateAnonymizedContent(
+                    item,
                     anonymizedText
                 );
                 return result;
             }
         }
 
-        var anonymized = new TextContent[workItems.Count];
+        var anonymized = new AIContent[workItems.Count];
 
         await Parallel.ForEachAsync(
             Enumerable.Range(0, workItems.Count),
@@ -151,24 +157,33 @@ internal static class PIIMiddleware
             },
             async (index, ct) =>
             {
-                var (_, _, content) = workItems[index];
-                var anonymizedText = await presidioService.AnonymizeAsync(content.Text, ct);
-                anonymized[index] = GuardrailMiddleware.CreateTextContent(content, anonymizedText);
+                var item = workItems[index];
+                var anonymizedText = await presidioService.AnonymizeAsync(item.SourceText, ct);
+                anonymized[index] = CreateAnonymizedContent(item, anonymizedText);
             }
         );
 
         for (var i = 0; i < workItems.Count; i++)
         {
-            var (messageIndex, contentIndex, _) = workItems[i];
-            result[messageIndex].Contents[contentIndex] = anonymized[i];
+            var item = workItems[i];
+            result[item.MessageIndex].Contents[item.ContentIndex] = anonymized[i];
         }
 
         return result;
     }
 
+    private static AIContent CreateAnonymizedContent(WorkItem item, string anonymizedText)
+    {
+        return item.TextContent is not null
+            ? GuardrailMiddleware.CreateTextContent(item.TextContent, anonymizedText)
+            : GuardrailMiddleware.CreateFunctionResultContent(item.ResultContent!, anonymizedText);
+    }
+
     private readonly record struct WorkItem(
         int MessageIndex,
         int ContentIndex,
-        TextContent Content
+        TextContent? TextContent,
+        FunctionResultContent? ResultContent,
+        string SourceText
     );
 }

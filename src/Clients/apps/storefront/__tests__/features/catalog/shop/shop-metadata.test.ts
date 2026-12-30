@@ -83,8 +83,21 @@ describe("shop-metadata", () => {
         totalCount: SHOP_ITEMS_PER_PAGE + 1,
       });
 
-      const hasNext = await checkHasNextPage({}, 1, 0, 100, sortParams);
+      const hasNext = await checkHasNextPage(
+        { category: "cat-1", publisher: "pub-1", author: "auth-1" },
+        1,
+        0,
+        100,
+        sortParams,
+      );
       expect(hasNext).toBe(true);
+      expect(mockGetCachedBooks).toHaveBeenCalledWith(
+        expect.objectContaining({
+          categoryId: ["cat-1"],
+          publisherId: ["pub-1"],
+          authorIds: ["auth-1"],
+        }),
+      );
     });
 
     it("returns false when totalCount does not exceed current page items", async () => {

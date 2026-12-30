@@ -5,7 +5,8 @@ namespace BookWorm.Notification.IntegrationEvents.EventHandlers;
 public sealed class WishlistBookPriceDroppedIntegrationEventHandler(
     ISender sender,
     IRenderer renderer,
-    IIntegrationEventIdempotencyGuard? idempotencyGuard = null
+    IIntegrationEventIdempotencyGuard? idempotencyGuard = null,
+    ILogger<WishlistBookPriceDroppedIntegrationEventHandler>? logger = null
 )
 {
     private const string EmailSubject = "BookWorm: Price Drop on Your Wishlist";
@@ -39,6 +40,7 @@ public sealed class WishlistBookPriceDroppedIntegrationEventHandler(
 
                 await sender.SendAsync(mailMessage, ct);
             },
+            logger: logger,
             cancellationToken: cancellationToken
         );
     }

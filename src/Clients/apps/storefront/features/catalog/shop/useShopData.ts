@@ -38,9 +38,9 @@ export function useShopData({
   const { data: booksData, isLoading: isLoadingBooks } = useBooks({
     pageIndex: currentPage,
     pageSize: SHOP_ITEMS_PER_PAGE,
-    categoryId: selectedCategories[0],
-    publisherId: selectedPublishers[0],
-    authorId: selectedAuthors[0],
+    categoryId: selectedCategories.length > 0 ? selectedCategories : undefined,
+    publisherId: selectedPublishers.length > 0 ? selectedPublishers : undefined,
+    authorIds: selectedAuthors.length > 0 ? selectedAuthors : undefined,
     search: searchQuery || undefined,
     minPrice: priceRange[0],
     maxPrice: priceRange[1],

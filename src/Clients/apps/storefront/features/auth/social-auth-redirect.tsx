@@ -19,8 +19,21 @@ type SocialAuthRedirectProps = Readonly<{
 }>;
 
 function getSafeCallbackUrl(raw: string | null): string {
-  if (raw && raw.startsWith("/") && !raw.startsWith("//")) {
-    return raw;
+  if (
+    raw &&
+    raw.startsWith("/") &&
+    !raw.startsWith("//") &&
+    !raw.startsWith("/\\") &&
+    !/[\\\r\n]/.test(raw)
+  ) {
+    try {
+      const parsed = new URL(raw, "https://placeholder.local");
+      if (parsed.origin === "https://placeholder.local") {
+        return raw;
+      }
+    } catch {
+      return AUTH.CALLBACK_URL;
+    }
   }
   return AUTH.CALLBACK_URL;
 }

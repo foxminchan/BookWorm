@@ -46,7 +46,12 @@ internal static class Extensions
 
             // Configure Mediator
             services
-                .AddMediator(options => options.ServiceLifetime = ServiceLifetime.Scoped)
+                .AddMediator(options =>
+                {
+                    options.ServiceLifetime = ServiceLifetime.Scoped;
+                    options.Assemblies = [typeof(BasketApiMarker)];
+                    options.GenerateTypesAsInternal = true;
+                })
                 .ApplyDefaultBehaviors()
                 .AddScoped<
                     IPipelineBehavior<GetBasketQuery, CustomerBasketDto>,
@@ -83,11 +88,14 @@ internal static class Extensions
 
             // Configure endpoints
             services.AddEndpoints(typeof(BasketApiMarker));
-            services.AddDefaultOpenApi(options =>
-                options
-                    .MapVogenTypesInBasketApiMarker()
-                    .ApplyOpenApiInfoDefinitions<BasketAppSettings>()
-            );
+            services
+                .AddVersioning()
+                .AddGrpc()
+                .AddDefaultOpenApi(options =>
+                    options
+                        .MapVogenTypesInBasketApiMarker()
+                        .ApplyOpenApiInfoDefinitions<BasketAppSettings>()
+                );
 
             // Configure gRPC
             builder.AddGrpcServices();

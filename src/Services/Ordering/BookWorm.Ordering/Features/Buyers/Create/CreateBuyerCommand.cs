@@ -30,8 +30,9 @@ internal sealed class CreateBuyerHandler(
         }
 
         var name = claimsPrincipal[ClaimConstants.Name] ?? "anonymous";
+        var email = claimsPrincipal[ClaimTypes.Email];
 
-        var buyer = new Buyer(userId, name, request.Street, request.City, request.Province);
+        var buyer = new Buyer(userId, name, request.Street, request.City, request.Province, email);
 
         var result = await repository.AddAsync(buyer, cancellationToken);
 

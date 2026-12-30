@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace BookWorm.Chat.Orchestration;
 
-internal sealed class AGUIClientContextProvider : AIContextProvider
+internal sealed class AGUIClientContextProvider(bool includeClientTools = true) : AIContextProvider
 {
     private const int MaxContextChars = 4096;
 
@@ -17,7 +17,6 @@ internal sealed class AGUIClientContextProvider : AIContextProvider
             "viewBasket",
             "searchBooks",
             "getBookDetails",
-            "disambiguateRoute",
         ],
         StringComparer.OrdinalIgnoreCase
     );
@@ -34,7 +33,7 @@ internal sealed class AGUIClientContextProvider : AIContextProvider
         }
 
         List<AITool>? tools = null;
-        if (aguiState.ClientTools.Count > 0)
+        if (includeClientTools && aguiState.ClientTools.Count > 0)
         {
             List<AITool> allowed =
             [

@@ -7,7 +7,7 @@ internal sealed class CustomerBasketFaker : Faker<CustomerBasket>
 {
     public CustomerBasketFaker()
     {
-        Randomizer.Seed = new(Seeder.DefaultSeed);
+        UseSeed(Seeder.DefaultSeed);
         CustomInstantiator(f =>
             new(f.Random.Uuid().ToString(), [.. new BasketItemFaker().Generate()])
         );

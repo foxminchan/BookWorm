@@ -17,7 +17,7 @@ describe("useBasketConfirmation", () => {
       );
     });
 
-    render(<result.current.ConfirmationDialog />);
+    render(result.current.confirmationDialog);
 
     await userEvent.click(screen.getByRole("button", { name: /confirm/i }));
 
@@ -36,7 +36,7 @@ describe("useBasketConfirmation", () => {
       );
     });
 
-    render(<result.current.ConfirmationDialog />);
+    render(result.current.confirmationDialog);
 
     await userEvent.click(screen.getByRole("button", { name: /cancel/i }));
 
@@ -50,7 +50,7 @@ describe("useBasketConfirmation", () => {
       result.current.requestConfirmation("book-3", 3, "Detail Book", 15);
     });
 
-    render(<result.current.ConfirmationDialog />);
+    render(result.current.confirmationDialog);
 
     expect(await screen.findByText(/Detail Book/)).toBeInTheDocument();
     expect(screen.getByText(/Quantity:/)).toBeInTheDocument();
@@ -69,7 +69,7 @@ describe("useBasketConfirmation", () => {
       );
     });
 
-    render(<result.current.ConfirmationDialog />);
+    render(result.current.confirmationDialog);
     await userEvent.keyboard("{Escape}");
 
     await expect(confirmationPromise).resolves.toBe(false);

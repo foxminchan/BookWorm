@@ -17,15 +17,24 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
 {
     private static readonly string _messageType = typeof(TMessage).Name;
 
-    protected override async ValueTask Handle(TMessage message, CancellationToken cancellationToken)
+    protected override ValueTask Handle(TMessage message, CancellationToken cancellationToken)
     {
         var resolvedValidators = validators as IValidator<TMessage>[] ?? [.. validators];
 
         if (resolvedValidators.Length == 0)
         {
-            return;
+            return ValueTask.CompletedTask;
         }
 
+        return ValidateAsync(message, resolvedValidators, cancellationToken);
+    }
+
+    private async ValueTask ValidateAsync(
+        TMessage message,
+        IValidator<TMessage>[] resolvedValidators,
+        CancellationToken cancellationToken
+    )
+    {
         if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug(

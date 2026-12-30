@@ -68,11 +68,12 @@ func PublicOrigin(r *http.Request) string {
 	if !isValidHostHeader(forwardedProto, forwardedHost) {
 		return fallbackOrigin
 	}
-	if !isAllowedHost(forwardedHost, reqHost) {
+	normalizedHost := normalizeHost(forwardedProto, forwardedHost)
+	if !isAllowedHost(normalizedHost, reqHost) {
 		return fallbackOrigin
 	}
 
-	return forwardedProto + "://" + forwardedHost
+	return forwardedProto + "://" + normalizedHost
 }
 
 func cookiePairValue(r *http.Request, name string) string {
@@ -145,7 +146,7 @@ func isValidHostHeader(proto, host string) bool {
 		return false
 	}
 
-	matchesHost := strings.EqualFold(normalizeHost(proto, parsed.Host), host)
+	matchesHost := strings.EqualFold(normalizeHost(proto, parsed.Host), normalizeHost(proto, host))
 	hasNoPathOrQuery := parsed.Path == "" && parsed.RawPath == "" && parsed.RawQuery == ""
 	hasNoUserOrFragment := parsed.User == nil && parsed.Fragment == ""
 	return matchesHost && hasNoPathOrQuery && hasNoUserOrFragment

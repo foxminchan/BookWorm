@@ -60,13 +60,13 @@ public sealed class OrderTests
     [Arguments(Status.New)]
     [Arguments(Status.Completed)]
     [Arguments(Status.Canceled)]
-    internal async Task GivenOrder_WhenCreatedWithStatus_ThenStatusShouldMatch(Status status)
+    internal void GivenOrder_WhenCreatedWithStatus_ThenStatusShouldMatch(Status status)
     {
         // Act
         var order = new Order(OrderId.From(Guid.CreateVersion7()), "Test User", 10.00m, status);
 
         // Assert
-        await Assert.That(order.Status).IsEqualTo(status);
+        order.Status.ShouldBe(status);
     }
 
     [Test]
@@ -108,7 +108,7 @@ public sealed class OrderTests
         var builder = OrderMimeMessageBuilder.Initialize();
 
         // Act & Assert
-        var exception = Assert.Throws<NotificationException>(() => builder.WithSubject(order));
+        var exception = Should.Throw<NotificationException>(() => builder.WithSubject(order));
         exception.Message.ShouldBe($"Invalid status: {invalidStatus}");
     }
 }

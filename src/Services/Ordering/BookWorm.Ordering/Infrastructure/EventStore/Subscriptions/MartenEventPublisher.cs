@@ -43,6 +43,17 @@ internal sealed class MartenEventPublisher(
                         if (@event.Data is DomainEvent domainEvent)
                         {
                             var userId = ExtractUserIdFromEventMetadata(@event.Headers);
+                            var buyerId = GetBuyerId(domainEvent);
+                            if (buyerId.HasValue)
+                            {
+                                var buyerRepository =
+                                    scope.ServiceProvider.GetRequiredService<IBuyerRepository>();
+                                var buyer = await buyerRepository.GetByIdAsync(buyerId.Value, ct);
+                                var eventUserContext =
+                                    scope.ServiceProvider.GetRequiredService<EventUserContext>();
+                                eventUserContext.FullName = buyer?.Name;
+                                eventUserContext.Email = buyer?.Email;
+                            }
 
                             await eventDispatcher.DispatchAsync(domainEvent, userId, ct);
                         }
@@ -109,6 +120,17 @@ internal sealed class MartenEventPublisher(
 
             return [];
         }
+    }
+
+    private static Guid? GetBuyerId(DomainEvent domainEvent)
+    {
+        return domainEvent switch
+        {
+            OrderPlacedEvent e => (Guid)e.Order.BuyerId,
+            OrderCompletedEvent e => (Guid)e.Order.BuyerId,
+            OrderCancelledEvent e => (Guid)e.Order.BuyerId,
+            _ => null,
+        };
     }
 
     private static string? ExtractUserIdFromEventMetadata(Dictionary<string, object>? headers)

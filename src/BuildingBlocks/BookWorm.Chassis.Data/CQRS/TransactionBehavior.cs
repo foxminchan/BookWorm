@@ -1,3 +1,4 @@
+using System.Data;
 using System.Reflection;
 using BookWorm.Chassis.CQRS;
 using Mediator;
@@ -11,14 +12,14 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
     DbContext dbContext,
     ILogger<TransactionBehavior<TMessage, TResponse>> logger
 ) : IPipelineBehavior<TMessage, TResponse>
-    where TMessage : IMessage
+    where TMessage : IBaseCommand
 {
     private static readonly string _messageName = typeof(TMessage).Name;
 
     private static readonly TransactionalAttribute? _transactionalAttr =
         typeof(TMessage).GetCustomAttribute<TransactionalAttribute>();
 
-    public async ValueTask<TResponse> Handle(
+    public ValueTask<TResponse> Handle(
         TMessage message,
         MessageHandlerDelegate<TMessage, TResponse> next,
         CancellationToken cancellationToken
@@ -26,16 +27,26 @@ internal sealed class TransactionBehavior<TMessage, TResponse>(
     {
         if (_transactionalAttr is not { } attr || dbContext.Database.CurrentTransaction is not null)
         {
-            return await next(message, cancellationToken);
+            return next(message, cancellationToken);
         }
 
+        return ExecuteInTransactionAsync(message, next, attr.IsolationLevel, cancellationToken);
+    }
+
+    private async ValueTask<TResponse> ExecuteInTransactionAsync(
+        TMessage message,
+        MessageHandlerDelegate<TMessage, TResponse> next,
+        IsolationLevel isolationLevel,
+        CancellationToken cancellationToken
+    )
+    {
         var strategy = dbContext.Database.CreateExecutionStrategy();
 
         return await strategy.ExecuteAsync(
             async ct =>
             {
                 await using var transaction = await dbContext.Database.BeginTransactionAsync(
-                    attr.IsolationLevel,
+                    isolationLevel,
                     ct
                 );
 

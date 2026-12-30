@@ -25,7 +25,10 @@ internal sealed class GetBasketPostProcessor(IBookService bookService)
             return response;
         }
 
-        var bookLookup = bookResponses.Books.ToDictionary(b => b.Id);
+        var bookLookup = bookResponses.Books.ToDictionary(
+            b => b.Id,
+            StringComparer.OrdinalIgnoreCase
+        );
         List<BasketItemDto> enrichedItems = [with(response.Items.Count)];
 
         foreach (var item in response.Items)

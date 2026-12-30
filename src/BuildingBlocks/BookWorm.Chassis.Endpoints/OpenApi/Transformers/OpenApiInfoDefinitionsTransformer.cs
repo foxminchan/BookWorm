@@ -1,7 +1,5 @@
-using Asp.Versioning.ApiExplorer;
 using BookWorm.Chassis.Utilities.Configurations;
 using Microsoft.AspNetCore.OpenApi;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
 
 namespace BookWorm.Chassis.Endpoints.OpenApi.Transformers;
@@ -21,20 +19,18 @@ internal sealed class OpenApiInfoDefinitionsTransformer<T>(T appSettings)
             return Task.CompletedTask;
         }
 
-        document.Info = appSettings.OpenApi;
+        document.Info.Title = appSettings.OpenApi.Title;
+        document.Info.Summary = appSettings.OpenApi.Summary;
+        document.Info.Contact = appSettings.OpenApi.Contact;
+        document.Info.License = appSettings.OpenApi.License;
+        document.Info.TermsOfService = appSettings.OpenApi.TermsOfService;
 
-        var versionedDescriptionProvider =
-            context.ApplicationServices.GetService<IApiVersionDescriptionProvider>();
-        var apiDescription = versionedDescriptionProvider?.ApiVersionDescriptions.SingleOrDefault(
-            description => description.GroupName == context.DocumentName
-        );
-
-        if (apiDescription is null)
+        if (!string.IsNullOrWhiteSpace(appSettings.OpenApi.Description))
         {
-            return Task.CompletedTask;
+            document.Info.Description = string.IsNullOrWhiteSpace(document.Info.Description)
+                ? appSettings.OpenApi.Description
+                : $"{appSettings.OpenApi.Description}\n\n{document.Info.Description}";
         }
-
-        document.Info.Version = apiDescription.ApiVersion.ToString();
 
         return Task.CompletedTask;
     }

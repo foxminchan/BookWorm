@@ -26,8 +26,10 @@ internal sealed class UpdateBasketHandler(
 
         basket.Update(request.Items.ToBasketItem(), fullName, email);
 
-        await repository.CreateOrUpdateBasketAsync(basket);
+        var result = await repository.CreateOrUpdateBasketAsync(basket);
 
-        return Unit.Value;
+        return result is null
+            ? throw new BasketCreatedException("An error occurred while updating the basket.")
+            : Unit.Value;
     }
 }

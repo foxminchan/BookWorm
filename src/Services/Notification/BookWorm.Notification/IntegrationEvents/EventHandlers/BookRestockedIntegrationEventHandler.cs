@@ -5,7 +5,8 @@ namespace BookWorm.Notification.IntegrationEvents.EventHandlers;
 public sealed class BookRestockedIntegrationEventHandler(
     ISender sender,
     IRenderer renderer,
-    IIntegrationEventIdempotencyGuard? idempotencyGuard = null
+    IIntegrationEventIdempotencyGuard? idempotencyGuard = null,
+    ILogger<BookRestockedIntegrationEventHandler>? logger = null
 )
 {
     private const string EmailSubject = "BookWorm: A Book You're Watching Is Back in Stock";
@@ -39,6 +40,7 @@ public sealed class BookRestockedIntegrationEventHandler(
 
                 await sender.SendAsync(mailMessage, ct);
             },
+            logger: logger,
             cancellationToken: cancellationToken
         );
     }

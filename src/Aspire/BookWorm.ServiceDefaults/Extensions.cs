@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
-using BookWorm.Chassis.Logging;
 using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Chassis.OpenTelemetry.ActivityScope;
+using BookWorm.Chassis.Security.Logging;
 using BookWorm.ServiceDefaults.Cors;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -91,6 +91,8 @@ public static class Extensions
             app.UseExceptionHandler();
 
             app.UseStatusCodePages();
+
+            app.UseRouting();
 
             if (configureCors is not null)
             {

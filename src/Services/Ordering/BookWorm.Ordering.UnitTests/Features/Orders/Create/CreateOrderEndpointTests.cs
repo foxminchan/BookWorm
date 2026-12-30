@@ -71,6 +71,30 @@ public sealed class CreateOrderEndpointTests
     }
 
     [Test]
+    public async Task GivenBuyerNotFoundError_WhenHandlingCreateOrder_ThenShouldReturnNotFound()
+    {
+        // Arrange
+        var buyerId = Guid.CreateVersion7().ToString();
+        _senderMock
+            .Setup(x => x.Send(It.IsAny<CreateOrderCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CreateOrderResult.BuyerNotFoundError(buyerId));
+
+        // Act
+        var result = await _endpoint.HandleAsync(
+            _senderMock.Object,
+            _linkGenerator,
+            CancellationToken.None
+        );
+
+        // Assert
+        var notFound = result.Result.ShouldBeOfType<NotFound<ProblemDetails>>();
+        notFound.StatusCode.ShouldBe(StatusCodes.Status404NotFound);
+        notFound.Value.ShouldNotBeNull();
+        notFound.Value.Detail.ShouldNotBeNull();
+        notFound.Value.Detail.ShouldContain(buyerId);
+    }
+
+    [Test]
     public async Task GivenBookNotFoundError_WhenHandlingCreateOrder_ThenShouldReturnNotFound()
     {
         // Arrange

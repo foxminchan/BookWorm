@@ -211,4 +211,31 @@ public sealed class BuyerAggregateTests
         // Assert
         result.ShouldBeSameAs(buyer);
     }
+
+    [Test]
+    [Arguments("  buyer@example.com  ", "buyer@example.com")]
+    [Arguments("   ", null)]
+    [Arguments("", null)]
+    [Arguments(null, null)]
+    public void GivenEmail_WhenUpdatingEmail_ThenShouldTrimOrClearAndReturnSameInstance(
+        string? email,
+        string? expected
+    )
+    {
+        // Arrange
+        var buyer = new Buyer(
+            BuyerId.From(Guid.CreateVersion7()),
+            "John Doe",
+            "123 Main St",
+            "Bookville",
+            "Readland"
+        );
+
+        // Act
+        var result = buyer.UpdateEmail(email);
+
+        // Assert
+        result.ShouldBeSameAs(buyer);
+        buyer.Email.ShouldBe(expected);
+    }
 }

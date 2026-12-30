@@ -1,5 +1,6 @@
 using BookWorm.Chassis.Utilities.Configurations;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -40,6 +41,12 @@ public static class CachingExtensions
 
             var fusionBuilder = services
                 .AddFusionCache()
+                .WithMemoryCache(sp => new MemoryCache(
+                    new MemoryCacheOptions
+                    {
+                        SizeLimit = sp.GetRequiredService<CachingOptions>().SizeLimit,
+                    }
+                ))
                 .WithSerializer(new FusionCacheSystemTextJsonSerializer());
 
             services
@@ -60,9 +67,11 @@ public static class CachingExtensions
                             }
                         }
 
+                        options.DistributedCacheCircuitBreakerDuration = TimeSpan.FromSeconds(2);
+                        options.BackplaneCircuitBreakerDuration = TimeSpan.FromSeconds(2);
+
                         options.DefaultEntryOptions.Duration = cachingOptions.Expiration;
-                        options.DefaultEntryOptions.DistributedCacheDuration =
-                            cachingOptions.Expiration;
+                        options.DefaultEntryOptions.Size = 1;
                         options.DefaultEntryOptions.IsFailSafeEnabled = true;
                         var failSafeMaxDuration = cachingOptions.Expiration * 2;
                         options.DefaultEntryOptions.FailSafeMaxDuration =

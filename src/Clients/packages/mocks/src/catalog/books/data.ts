@@ -35,9 +35,9 @@ export const booksStore = {
     pageIndex?: number;
     pageSize?: number;
     searchTerm?: string;
-    categoryId?: string;
-    publisherId?: string;
-    authorId?: string;
+    categoryId?: string[];
+    publisherId?: string[];
+    authorIds?: string[];
     minPrice?: number;
     maxPrice?: number;
     orderBy?: string;
@@ -62,21 +62,25 @@ export const booksStore = {
       );
     }
 
-    if (query?.categoryId) {
+    if (query?.categoryId?.length) {
       filtered = filtered.filter(
-        (book) => book.category?.id === query.categoryId,
+        (book) =>
+          book.category?.id !== undefined &&
+          query.categoryId!.includes(book.category.id),
       );
     }
 
-    if (query?.publisherId) {
+    if (query?.publisherId?.length) {
       filtered = filtered.filter(
-        (book) => book.publisher?.id === query.publisherId,
+        (book) =>
+          book.publisher?.id !== undefined &&
+          query.publisherId!.includes(book.publisher.id),
       );
     }
 
-    if (query?.authorId) {
+    if (query?.authorIds?.length) {
       filtered = filtered.filter((book) =>
-        book.authors?.some((a) => a.id === query.authorId),
+        book.authors?.some((a) => query.authorIds!.includes(a.id)),
       );
     }
 

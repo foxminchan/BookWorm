@@ -3,6 +3,7 @@ using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Utilities.Guards;
 using BookWorm.Contracts;
 using Wolverine;
+using Wolverine.EntityFrameworkCore;
 
 namespace BookWorm.Catalog.Features.Books.Update;
 
@@ -39,7 +40,8 @@ internal sealed class UpdateBookHandler(
     IMessageBus? messageBus = null,
     IStockAlertRepository? stockAlertRepository = null,
     TimeProvider? timeProvider = null,
-    ILogger<UpdateBookHandler>? logger = null
+    ILogger<UpdateBookHandler>? logger = null,
+    IDbContextOutbox? outbox = null
 ) : ICommandHandler<UpdateBookCommand>
 {
     public async ValueTask<Unit> Handle(
@@ -53,15 +55,7 @@ internal sealed class UpdateBookHandler(
 
             Guard.Against.NotFound(book, request.Id);
 
-            if (
-                request.ExpectedVersion is { } expectedVersion
-                && book.RowVersion != expectedVersion
-            )
-            {
-                throw new DbUpdateConcurrencyException(
-                    $"Book '{request.Id}' was modified by another request (expected version {expectedVersion}, actual {book.RowVersion})."
-                );
-            }
+            EnsureExpectedVersion(book, request);
 
             var previousImage = book.Image;
             var imageName = request.IsRemoveImage ? null : request.ImageUrn ?? previousImage;
@@ -84,32 +78,12 @@ internal sealed class UpdateBookHandler(
                 book.SetStockQuantity(stockQuantity);
             }
 
-            var newEffectivePrice = book.Price.DiscountPrice ?? book.Price.OriginalPrice;
-
-            if (newEffectivePrice < previousEffectivePrice && messageBus is not null)
-            {
-                await messageBus.PublishAsync(
-                    new BookPriceChangedIntegrationEvent(
-                        (Guid)book.Id,
-                        book.Name!,
-                        previousEffectivePrice,
-                        newEffectivePrice
-                    )
-                );
-            }
-
-            if (previousStatus == Status.OutOfStock && book.Status == Status.InStock)
-            {
-                await StockAlertPublisher.PublishRestockedAsync(
-                    book,
-                    stockAlertRepository,
-                    messageBus,
-                    timeProvider,
-                    cancellationToken
-                );
-            }
-
-            await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+            await PersistAndPublishAsync(
+                book,
+                previousEffectivePrice,
+                previousStatus,
+                cancellationToken
+            );
 
             SetOldImageUrnIfReplaced(request, previousImage);
 
@@ -117,24 +91,90 @@ internal sealed class UpdateBookHandler(
         }
         catch
         {
-            if (request.ImageUrn is not null && blobService is not null)
-            {
-                try
-                {
-                    await blobService.DeleteFileAsync(request.ImageUrn, CancellationToken.None);
-                }
-                catch (Exception cleanupEx)
-                {
-                    logger?.LogError(
-                        cleanupEx,
-                        "Failed to delete orphaned book image {ImageUrn} for book {BookId} after update failure",
-                        request.ImageUrn,
-                        request.Id
-                    );
-                }
-            }
-
+            await CleanupOrphanedImageAsync(request);
             throw;
+        }
+    }
+
+    private static void EnsureExpectedVersion(Book book, UpdateBookCommand request)
+    {
+        if (request.ExpectedVersion is { } expectedVersion && book.RowVersion != expectedVersion)
+        {
+            throw new DbUpdateConcurrencyException(
+                $"Book '{request.Id}' was modified by another request (expected version {expectedVersion}, actual {book.RowVersion})."
+            );
+        }
+    }
+
+    private async Task PersistAndPublishAsync(
+        Book book,
+        decimal previousEffectivePrice,
+        Status previousStatus,
+        CancellationToken cancellationToken
+    )
+    {
+        var dbContext = outbox is not null ? repository.UnitOfWork as CatalogDbContext : null;
+        var useOutbox = outbox is not null && dbContext is not null;
+        var publisher = useOutbox ? outbox : messageBus;
+
+        if (useOutbox)
+        {
+            outbox!.Enroll(dbContext!);
+        }
+
+        var newEffectivePrice = book.Price.DiscountPrice ?? book.Price.OriginalPrice;
+        if (newEffectivePrice < previousEffectivePrice && publisher is not null)
+        {
+            await publisher.PublishAsync(
+                new BookPriceChangedIntegrationEvent(
+                    (Guid)book.Id,
+                    book.Name!,
+                    previousEffectivePrice,
+                    newEffectivePrice
+                )
+            );
+        }
+
+        if (previousStatus == Status.OutOfStock && book.Status == Status.InStock)
+        {
+            await StockAlertPublisher.PublishRestockedAsync(
+                book,
+                stockAlertRepository,
+                publisher,
+                timeProvider,
+                cancellationToken
+            );
+        }
+
+        if (useOutbox)
+        {
+            await outbox!.SaveChangesAndFlushMessagesAsync(cancellationToken);
+        }
+        else
+        {
+            await repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
+        }
+    }
+
+    private async Task CleanupOrphanedImageAsync(UpdateBookCommand request)
+    {
+        if (request.ImageUrn is null || blobService is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await blobService.DeleteFileAsync(request.ImageUrn, CancellationToken.None);
+        }
+        catch (Exception cleanupEx)
+        {
+            logger?.LogError(
+                cleanupEx,
+                "Failed to delete orphaned book image {ImageUrn} for book {BookId} after update failure",
+                request.ImageUrn,
+                request.Id
+            );
         }
     }
 

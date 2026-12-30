@@ -5,6 +5,7 @@ using BookWorm.Chassis.Utilities.Configurations;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Configuration;
 
 namespace BookWorm.ServiceDefaults.Kestrel;
 
@@ -45,11 +46,16 @@ public static class RateLimiterExtensions
 
             var services = builder.Services;
 
+            var forwardLimit = Math.Max(
+                1,
+                builder.Configuration.GetValue("ForwardedHeaders:ForwardLimit", 1)
+            );
+
             services.Configure<ForwardedHeadersOptions>(options =>
             {
                 options.ForwardedHeaders =
                     ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-                options.ForwardLimit = 2;
+                options.ForwardLimit = forwardLimit;
                 options.KnownIPNetworks.Clear();
                 options.KnownProxies.Clear();
             });

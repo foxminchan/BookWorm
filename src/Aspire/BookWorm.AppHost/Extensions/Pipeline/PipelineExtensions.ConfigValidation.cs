@@ -12,22 +12,26 @@ internal static partial class PipelineExtensions
     [
         ("Azure:ResourceGroup", ["Azure:ResourceGroup"]),
         (
-            "Parameters:email-smtp-endpoint",
-            ["Parameters:email-smtp-endpoint", "Parameters:email_smtp_endpoint"]
+            $"Parameters:{Parameters.Email.Names.SmtpEndpoint}",
+            [$"Parameters:{Parameters.Email.Names.SmtpEndpoint}", "Parameters:email_smtp_endpoint"]
         ),
         (
-            "Parameters:email-smtp-username",
-            ["Parameters:email-smtp-username", "Parameters:email_smtp_username"]
+            $"Parameters:{Parameters.Email.Names.SmtpUsername}",
+            [$"Parameters:{Parameters.Email.Names.SmtpUsername}", "Parameters:email_smtp_username"]
         ),
         (
-            "Parameters:email-smtp-password",
-            ["Parameters:email-smtp-password", "Parameters:email_smtp_password"]
+            $"Parameters:{Parameters.Email.Names.SmtpPassword}",
+            [$"Parameters:{Parameters.Email.Names.SmtpPassword}", "Parameters:email_smtp_password"]
         ),
         (
-            "Parameters:email-sender-address",
-            ["Parameters:email-sender-address", "Parameters:email_sender_address"]
+            $"Parameters:{Parameters.Email.Names.SenderEmail}",
+            [$"Parameters:{Parameters.Email.Names.SenderEmail}", "Parameters:email_sender_address"]
         ),
         ($"ConnectionStrings:{Components.Broker}", [$"ConnectionStrings:{Components.Broker}"]),
+        (
+            $"ConnectionStrings:{Components.SchemaRegistry}",
+            [$"ConnectionStrings:{Components.SchemaRegistry}"]
+        ),
         ($"ConnectionStrings:{Components.VectorDb}", [$"ConnectionStrings:{Components.VectorDb}"]),
     ];
 

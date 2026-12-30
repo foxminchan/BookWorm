@@ -8,6 +8,9 @@ internal sealed class BookAuthorFilterSpec : Specification<Author>
     public BookAuthorFilterSpec(Guid id)
     {
         var authorId = AuthorId.From(id);
-        Query.AsNoTracking().Where(x => x.Id == authorId && x.BookAuthors.Any());
+        Query
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(x => x.Id == authorId && x.BookAuthors.Any());
     }
 }

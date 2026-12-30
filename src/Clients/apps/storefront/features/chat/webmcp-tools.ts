@@ -8,9 +8,9 @@ export const searchBooksParameters = v.object({
     v.string(),
     v.description("The search query (title, author, or keywords)"),
   ),
-  category: v.pipe(
+  categoryId: v.pipe(
     v.optional(v.string()),
-    v.description("Optional category filter (fiction, non-fiction, etc.)"),
+    v.description("Optional category ID (UUID) filter"),
   ),
   maxResults: v.pipe(
     v.optional(v.number()),
@@ -32,12 +32,12 @@ export const searchBooksTool = {
   parameters: toStandardJsonSchema(searchBooksParameters),
   handler: async ({
     query,
-    category,
+    categoryId,
     maxResults = 10,
   }: SearchBooksArgs): Promise<string> => {
     const data = await booksApiClient.list({
       search: query,
-      ...(category && { category }),
+      ...(categoryId && { categoryId: [categoryId] }),
       pageSize: maxResults,
     });
 

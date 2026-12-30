@@ -1,7 +1,10 @@
+using System.Net;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Contracts;
 using BookWorm.Rating.Domain.FeedbackAggregator;
 using BookWorm.Rating.IntegrationEvents.EventHandlers;
+using Microsoft.Azure.Cosmos;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace BookWorm.Rating.UnitTests.IntegrationEvents;
@@ -23,6 +26,7 @@ public sealed class OrderStatusChangedToCompleteIntegrationEventHandlerTests
         _repositoryMock.Setup(x => x.UnitOfWork).Returns(_unitOfWorkMock.Object);
 
         Mock<ILogger<OrderStatusChangedToCompleteIntegrationEventHandler>> loggerMock = new();
+        loggerMock.Setup(l => l.IsEnabled(LogLevel.Debug)).Returns(true);
         _handler = new(_repositoryMock.Object, loggerMock.Object);
     }
 
@@ -206,5 +210,42 @@ public sealed class OrderStatusChangedToCompleteIntegrationEventHandlerTests
             x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Never
         );
+    }
+
+    [Test]
+    public async Task GivenCosmosConflictOnSave_WhenHandling_ThenShouldSwallowConflict()
+    {
+        // Arrange
+        var userId = Guid.CreateVersion7();
+        var bookId = Guid.CreateVersion7();
+        var @event = new OrderStatusChangedToCompleteIntegrationEvent(
+            Guid.CreateVersion7(),
+            userId,
+            "Jane Doe",
+            "jane@example.com",
+            29.99m,
+            OrderLineItemSerializer.Serialize([new(bookId, 1)])
+        );
+
+        _repositoryMock
+            .Setup(x =>
+                x.ExistsAsync(
+                    BookId.From(bookId),
+                    UserId.From(userId),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(false);
+        _unitOfWorkMock
+            .Setup(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(
+                new DbUpdateException(
+                    "Conflict",
+                    new CosmosException("Conflict", HttpStatusCode.Conflict, 0, "activity-id", 0)
+                )
+            );
+
+        // Act & Assert
+        await _handler.Handle(@event, CancellationToken.None);
     }
 }

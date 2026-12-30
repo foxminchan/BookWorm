@@ -48,6 +48,13 @@ public sealed class OrderOrchestrator
                 );
             }
 
+            // Register order-failure compensation before entering the wait loop so
+            // stock/basket timeouts never leave the order orphaned in Status.New.
+            compensations.AddCompensation(
+                nameof(PublishDeleteBasketFailedActivity),
+                state.ToDeleteBasketFailedCommand(context)
+            );
+
             var events = CreateExternalEventTasks(context);
 
             while (state is { IsTerminal: false, HasExceededMaxRetries: false })
@@ -138,8 +145,7 @@ public sealed class OrderOrchestrator
             await HandleBasketDeletedCompleteAsync(
                 context,
                 await events.BasketDeletedComplete,
-                state,
-                compensations
+                state
             );
             return null;
         }
@@ -169,7 +175,9 @@ public sealed class OrderOrchestrator
             return await HandleOrderCancelledAsync(
                 context,
                 await events.OrderCancelled,
+                events,
                 state,
+                retryTimeout,
                 logger
             );
         }
@@ -227,18 +235,11 @@ public sealed class OrderOrchestrator
     private static async Task HandleBasketDeletedCompleteAsync(
         TaskOrchestrationContext context,
         BasketDeletedCompleteIntegrationEvent @event,
-        OrderSagaState state,
-        OrderSagaCompensations compensations
+        OrderSagaState state
     )
     {
         state.MarkBasketDeleted(@event.BasketId, @event.TotalMoney);
         context.SetOrderStatus(state);
-
-        // Register compensation before publishing the forward basket-completion command
-        compensations.AddCompensation(
-            nameof(PublishDeleteBasketFailedActivity),
-            state.ToDeleteBasketFailedCommand(context)
-        );
 
         await context.PublishActivityAsync(
             nameof(PublishDeleteBasketCompleteActivity),
@@ -303,10 +304,45 @@ public sealed class OrderOrchestrator
     private static async Task<OrderOrchestrationResult> HandleOrderCancelledAsync(
         TaskOrchestrationContext context,
         OrderStatusChangedToCancelIntegrationEvent @event,
+        ExternalEventTasks events,
         OrderSagaState state,
+        TimeSpan retryTimeout,
         ILogger logger
     )
     {
+        if (!state.StockReserved)
+        {
+            // A ReserveStockCommand was already published at orchestration start.
+            // Wait (bounded by retryTimeout) for its outcome so we neither leak an
+            // in-flight reservation nor emit ReleaseStockCommand prematurely.
+            using var cancelWaitCts = new CancellationTokenSource();
+            var cancelWaitTimeout = context.CreateTimer(retryTimeout, cancelWaitCts.Token);
+            var stockOutcome = await Task.WhenAny(
+                events.StockReserved,
+                events.StockReservationFailed,
+                cancelWaitTimeout
+            );
+
+            if (stockOutcome != cancelWaitTimeout)
+            {
+                await cancelWaitCts.CancelAsync();
+            }
+
+            if (stockOutcome == events.StockReserved)
+            {
+                var reservedEvent = await events.StockReserved;
+                state.MarkStockReserved(reservedEvent.BasketId, reservedEvent.TotalMoney);
+                context.SetOrderStatus(state);
+            }
+            else if (stockOutcome == cancelWaitTimeout)
+            {
+                logger.LogWarning(
+                    "[OrderOrchestrator] Timed out waiting for in-flight stock reservation while cancelling {OrderId}",
+                    state.OrderId
+                );
+            }
+        }
+
         state.Cancel(@event.BasketId, new(@event.FullName, @event.Email), @event.TotalMoney);
         context.SetOrderStatus(state);
 
@@ -410,6 +446,11 @@ public sealed class OrderOrchestrator
         TimeSpan retryTimeout
     )
     {
+        if (state is { StockReserved: true, BasketDeleted: true })
+        {
+            return await Task.WhenAny(events.OrderCompleted, events.OrderCancelled);
+        }
+
         using var timeoutCts = new CancellationTokenSource();
         var timeoutTask = context.CreateTimer(retryTimeout, timeoutCts.Token);
 

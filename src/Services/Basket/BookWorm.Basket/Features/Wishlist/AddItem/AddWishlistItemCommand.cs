@@ -20,22 +20,38 @@ internal sealed class AddWishlistItemHandler(
         var userId = claimsPrincipal.GetRequiredUserId();
         var bookId = request.BookId.ToString();
 
-        var wishlist = await repository.GetWishlistAsync(userId) ?? new CustomerWishlist(userId);
+        var existing = await repository.GetWishlistAsync(userId);
 
-        if (wishlist.Contains(bookId))
+        if (existing?.Contains(bookId) == true)
         {
             return Unit.Value;
         }
 
         await EnsureBookExistsAsync(bookId, cancellationToken);
 
-        wishlist.UpdateContact(
-            claimsPrincipal[ClaimConstants.Name],
-            claimsPrincipal[ClaimTypes.Email]
-        );
-        wishlist.AddItem(bookId, timeProvider.GetUtcNow().UtcDateTime);
+        var fullName = claimsPrincipal[ClaimConstants.Name];
+        var email = claimsPrincipal[ClaimTypes.Email];
+        var addedAt = timeProvider.GetUtcNow().UtcDateTime;
 
-        if (!await repository.SaveWishlistAsync(wishlist))
+        var saved = await repository.UpdateWishlistAsync(
+            userId,
+            wishlist =>
+            {
+                wishlist ??= new(userId);
+
+                if (wishlist.Contains(bookId))
+                {
+                    return null;
+                }
+
+                wishlist.UpdateContact(fullName, email);
+                wishlist.AddItem(bookId, addedAt);
+                return wishlist;
+            },
+            cancellationToken
+        );
+
+        if (!saved)
         {
             throw new BasketCreatedException("An error occurred while saving the wishlist.");
         }
