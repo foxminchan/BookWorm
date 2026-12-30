@@ -2,14 +2,17 @@ using BookWorm.Catalog.Domain.AggregatesModel.AuthorAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
+using BookWorm.Catalog.Infrastructure;
 using BookWorm.Catalog.IntegrationEvents.EventHandlers;
 using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Data.Specification;
 using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Wolverine;
+using Wolverine.EntityFrameworkCore;
 
 namespace BookWorm.Catalog.UnitTests.IntegrationEvents;
 
@@ -556,6 +559,74 @@ public sealed class StockCommandHandlersTests
                     It.IsAny<It.IsAnyType>(),
                     It.IsAny<Exception?>(),
                     It.IsAny<Func<It.IsAnyType, Exception?, string>>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Test]
+    public async Task GivenOutboxAndDbContext_WhenReleasingStock_ThenShouldEnrollAndPublishViaOutbox()
+    {
+        var book = new BookFaker().Generate(1)[0];
+        book.SetStockQuantity(0);
+
+        var alert = new StockAlert(
+            book.Id,
+            "user-2",
+            "Bob Smith",
+            "bob@example.com",
+            DateTime.UtcNow.AddDays(-1)
+        );
+
+        var bookId = (Guid)book.Id;
+        var orderId = Guid.CreateVersion7();
+        var itemsJson = OrderLineItemSerializer.Serialize([new(bookId, 3)]);
+
+        _repositoryMock
+            .Setup(r =>
+                r.GetByIdsForUpdateAsync(
+                    It.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(bookId)),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(new Dictionary<Guid, Book> { [bookId] = book });
+
+        var alertRepository = new Mock<IStockAlertRepository>();
+        alertRepository
+            .Setup(x =>
+                x.ListAsync(It.IsAny<ISpecification<StockAlert>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync([alert]);
+
+        var outbox = new Mock<IDbContextOutbox>();
+        outbox
+            .Setup(x =>
+                x.PublishAsync(
+                    It.IsAny<BookRestockedIntegrationEvent>(),
+                    It.IsAny<DeliveryOptions?>()
+                )
+            )
+            .Returns(ValueTask.CompletedTask);
+
+        using var dbContext = new CatalogDbContext(
+            new DbContextOptionsBuilder<CatalogDbContext>().Options
+        );
+
+        var handler = new ReleaseStockCommandHandler(
+            _repositoryMock.Object,
+            alertRepository.Object,
+            outbox: outbox.Object,
+            dbContext: dbContext
+        );
+
+        await handler.Handle(new(orderId, itemsJson), CancellationToken.None);
+
+        outbox.Verify(x => x.Enroll(dbContext), Times.Once);
+        outbox.Verify(
+            x =>
+                x.PublishAsync(
+                    It.IsAny<BookRestockedIntegrationEvent>(),
+                    It.IsAny<DeliveryOptions?>()
                 ),
             Times.Once
         );
