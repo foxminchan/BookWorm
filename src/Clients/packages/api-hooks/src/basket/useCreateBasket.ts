@@ -16,9 +16,8 @@ export default function useCreateBasket(
   return useMutationFromOptions(
     {
       mutationFn: (request) => basketApiClient.create(request),
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: basketKeys.detail() });
-      },
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: basketKeys.detail() }),
     },
     options,
   );
