@@ -10,10 +10,12 @@ public sealed class ResponseFormatterExecutorTests
     private readonly ResponseFormatterExecutor _sut = new();
 
     [Test]
-    public void GivenNullMessages_WhenHandling_ThenShouldThrowArgumentNullException()
+    public async Task GivenNullMessages_WhenHandling_ThenShouldThrowArgumentNullException()
     {
         // Act & Assert
-        Should.Throw<ArgumentNullException>(async () => await _sut.HandleAsync(null!, _context));
+        await Should.ThrowAsync<ArgumentNullException>(async () =>
+            await _sut.HandleAsync(null!, _context)
+        );
     }
 
     [Test]

@@ -9,10 +9,10 @@ public sealed class InputValidationExecutorTests
     private readonly InputValidationExecutor _sut = new();
 
     [Test]
-    public void GivenNullMessage_WhenHandling_ThenShouldThrowArgumentNullException()
+    public async Task GivenNullMessage_WhenHandling_ThenShouldThrowArgumentNullException()
     {
         // Act & Assert
-        Should.Throw<ArgumentNullException>(async () => await _sut.HandleAsync(null!));
+        await Should.ThrowAsync<ArgumentNullException>(async () => await _sut.HandleAsync(null!));
     }
 
     [Test]

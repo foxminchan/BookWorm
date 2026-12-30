@@ -7,7 +7,7 @@ internal sealed class BasketItemFaker : Faker<BasketItem>
 {
     public BasketItemFaker()
     {
-        Randomizer.Seed = new(Seeder.DefaultSeed);
+        UseSeed(Seeder.DefaultSeed);
         CustomInstantiator(f => new(f.Commerce.ProductName(), f.Random.Int(1, 10)));
     }
 

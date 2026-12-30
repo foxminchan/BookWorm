@@ -17,9 +17,11 @@ public sealed class QualityAssessExecutorTests
     }
 
     [Test]
-    public void GivenNullCandidate_WhenHandling_ThenShouldThrowArgumentNullException()
+    public async Task GivenNullCandidate_WhenHandling_ThenShouldThrowArgumentNullException()
     {
-        Should.Throw<ArgumentNullException>(async () => await _sut.HandleAsync(null!, _context));
+        await Should.ThrowAsync<ArgumentNullException>(async () =>
+            await _sut.HandleAsync(null!, _context)
+        );
     }
 
     [Test]

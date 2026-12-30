@@ -7,7 +7,7 @@ internal sealed class CategoryFaker : Faker<Category>
 {
     public CategoryFaker()
     {
-        Randomizer.Seed = new(Seeder.DefaultSeed);
+        UseSeed(Seeder.DefaultSeed);
         CustomInstantiator(f => new(f.Commerce.Categories(1)[0]))
             .RuleFor(c => c.Id, _ => CategoryId.From(Guid.CreateVersion7()));
     }
