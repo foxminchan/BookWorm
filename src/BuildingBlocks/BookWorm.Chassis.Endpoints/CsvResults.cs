@@ -62,35 +62,57 @@ public sealed class CsvStreamResult<T> : IResult
         );
         var ct = linkedCts.Token;
 
-        // Advance once before setting CSV headers or writing the BOM so stream pipeline
-        // behaviors (e.g. validation) can throw before the HTTP response starts.
-        await using var enumerator = Records.GetAsyncEnumerator(ct);
-        var hasFirst = await enumerator.MoveNextAsync();
+        var enumerator = Records.GetAsyncEnumerator(ct);
+        var callbackStarted = false;
+        try
+        {
+            var hasFirst = await enumerator.MoveNextAsync();
 
-        httpContext.Response.Headers.CacheControl = CacheControlHeaderValue.NoStoreString;
-        httpContext.Response.Headers.XContentTypeOptions = "nosniff";
+            httpContext.Response.Headers.CacheControl = CacheControlHeaderValue.NoStoreString;
+            httpContext.Response.Headers.XContentTypeOptions = "nosniff";
 
-        var streamResult = TypedResults.Stream(
-            async stream =>
-            {
-                var options = new CsvWriterOptions
+            var streamResult = TypedResults.Stream(
+                stream =>
                 {
-                    FormatProvider = CultureInfo.InvariantCulture,
-                    Injection = CsvInjection.Escape,
-                    WriteByteOrderMark = true,
-                };
+                    callbackStarted = true;
+                    return WriteCsvAsync(stream, enumerator, hasFirst, ct);
+                },
+                contentType: CsvResults.ContentType,
+                fileDownloadName: FileName
+            );
 
-                await using var writer = CsvWriter.Create(stream, options, leaveOpen: true);
-                await writer.WriteRecordsAsync(
-                    hasFirst ? PrependFirstAsync(enumerator.Current, enumerator) : EmptyAsync(),
-                    ct
-                );
-            },
-            contentType: CsvResults.ContentType,
-            fileDownloadName: FileName
+            await streamResult.ExecuteAsync(httpContext);
+        }
+        finally
+        {
+            if (!callbackStarted)
+            {
+                await enumerator.DisposeAsync();
+            }
+        }
+    }
+
+    private static async Task WriteCsvAsync(
+        Stream stream,
+        IAsyncEnumerator<T> enumerator,
+        bool hasFirst,
+        CancellationToken ct
+    )
+    {
+        await using var _ = enumerator;
+
+        var options = new CsvWriterOptions
+        {
+            FormatProvider = CultureInfo.InvariantCulture,
+            Injection = CsvInjection.Escape,
+            WriteByteOrderMark = true,
+        };
+
+        await using var writer = CsvWriter.Create(stream, options, leaveOpen: true);
+        await writer.WriteRecordsAsync(
+            hasFirst ? PrependFirstAsync(enumerator.Current, enumerator) : EmptyAsync(),
+            ct
         );
-
-        await streamResult.ExecuteAsync(httpContext);
     }
 
     private static async IAsyncEnumerable<T> PrependFirstAsync(

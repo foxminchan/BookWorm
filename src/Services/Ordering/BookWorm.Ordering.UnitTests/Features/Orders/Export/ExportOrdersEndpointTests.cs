@@ -182,13 +182,23 @@ public sealed class ExportOrdersEndpointTests
         body.Length.ShouldBe(0);
     }
 
-    private static async IAsyncEnumerable<T> ThrowingAsyncEnumerable<T>()
+    private static IAsyncEnumerable<T> ThrowingAsyncEnumerable<T>()
     {
-        await Task.Yield();
-        throw new FluentValidation.ValidationException("Validation failed");
-#pragma warning disable CS0162
-        yield break;
-#pragma warning restore CS0162
+        var enumeratorMock = new Mock<IAsyncEnumerator<T>>();
+        enumeratorMock
+            .Setup(x => x.MoveNextAsync())
+            .Returns(() =>
+                ValueTask.FromException<bool>(
+                    new FluentValidation.ValidationException("Validation failed")
+                )
+            );
+
+        var enumerableMock = new Mock<IAsyncEnumerable<T>>();
+        enumerableMock
+            .Setup(x => x.GetAsyncEnumerator(It.IsAny<CancellationToken>()))
+            .Returns(enumeratorMock.Object);
+
+        return enumerableMock.Object;
     }
 
     private static async IAsyncEnumerable<T> ToAsyncEnumerable<T>(IEnumerable<T> items)
