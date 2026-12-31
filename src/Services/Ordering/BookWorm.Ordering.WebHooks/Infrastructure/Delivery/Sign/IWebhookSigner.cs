@@ -6,6 +6,9 @@ internal interface IWebhookSigner
         string webhookId,
         long timestampSeconds,
         string payload,
-        IReadOnlyList<string> secrets
+        IReadOnlyList<string> secrets,
+        string? endpointId = null
     );
+
+    IReadOnlyList<string> GetPublicKeys();
 }

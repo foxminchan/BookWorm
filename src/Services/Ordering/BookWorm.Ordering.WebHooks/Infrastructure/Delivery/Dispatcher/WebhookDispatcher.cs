@@ -33,7 +33,13 @@ internal sealed class WebhookDispatcher(
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
         var timestamp = new DateTimeOffset(utcNow).ToUnixTimeSeconds();
         var secrets = subscription.GetActiveSigningSecrets(utcNow);
-        var signature = signer.Sign(delivery.EventId, timestamp, delivery.Payload, secrets);
+        var signature = signer.Sign(
+            delivery.EventId,
+            timestamp,
+            delivery.Payload,
+            secrets,
+            subscription.Id.ToString()
+        );
 
         using var request = new HttpRequestMessage(HttpMethod.Post, subscription.TargetUrl);
         request.Content = new StringContent(

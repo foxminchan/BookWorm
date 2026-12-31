@@ -177,6 +177,7 @@ var orderingWebHooksApi = builder
     .WithEntraId(entraId)
     .WithApplicationInsights(appInsights)
     .WithEnvironment(hmacKeyEnvVar, hmacKey)
+    .WithWebhookSigningKey()
     .WithDisplayUrls()
     .InGroup(ResourceGroups.Services, ResourceDisplayOrder.Services);
 

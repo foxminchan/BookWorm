@@ -9,6 +9,15 @@ export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
 export type WebhookDeliveryStatus =
   "Pending" | "Succeeded" | "Failed" | "DeadLettered";
 
+export type WebhookSigningMode = "Symmetric" | "Asymmetric" | "Dual";
+
+export type WebhookSigningKeys = {
+  signingMode: WebhookSigningMode;
+  signatureVersions: string;
+  publicKeys: string[];
+  keyId?: string | null;
+};
+
 export type WebhookSubscription = {
   id: string;
   name: string;

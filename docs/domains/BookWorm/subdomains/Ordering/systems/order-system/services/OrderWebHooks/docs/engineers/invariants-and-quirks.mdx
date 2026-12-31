@@ -1,6 +1,6 @@
 ---
 title: Engineering Invariants and Quirks
-summary: Transactional outbox guarantees, idempotent fan-out, SSRF URL validation, HMAC-SHA256 signing rotation, and known runtime quirks for Order WebHooks API.
+summary: Transactional outbox guarantees, idempotent fan-out, SSRF URL validation, HMAC-SHA256 (v1) and Ed25519 (v2a) signing rotation, and known runtime quirks for Order WebHooks API.
 version: 1.0.0
 ---
 
@@ -12,9 +12,47 @@ This document lists engineering invariants and known contract quirks for [[servi
 - **Idempotent fan-out:** The unique composite index on (`subscription_id`, `event_id`) in `webhook_deliveries` prevents duplicate delivery records when Kafka replays an order lifecycle event ([[event|UserCheckedOutIntegrationEvent]], [[event|OrderStatusChangedToCompleteIntegrationEvent]], or [[event|OrderStatusChangedToCancelIntegrationEvent]]).
 - **Optimistic concurrency:** Both `webhook_subscriptions` and `webhook_deliveries` use PostgreSQL row-version tokens to reject stale concurrent updates during retries or replays.
 - **SSRF URL validation:** [[command|CreateSubscription]] and [[command|UpdateSubscription]] validate `targetUrl` before persistence. The outbound HTTP client disables automatic redirects (`AllowAutoRedirect = false`) and applies a configurable timeout (`TimeoutSeconds`, default `10s`).
-- **Standard Webhooks signing & rotation:** Outbound signing uses the official `StandardWebhooks.StandardWebhooks` (`1.4.2`) NuGet package. Outbound requests send the exact persisted UTF-8 JSON payload bytes with Standard Webhooks wire headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`) plus `x-bookworm-event` (never `svix-*`). `webhook-id` stays constant across retries for idempotency while `webhook-timestamp` refreshes to the current attempt's Unix seconds. When [[command|RotateSecret]] uses a grace period greater than zero, the service signs payloads with each active secret and joins `v1,<base64>` signatures with a single space (`" "`) until `previousSecretExpiresAt`.
+- **Standard Webhooks signing & rotation (`v1` and `v2a`):** Outbound signing uses the official `StandardWebhooks.StandardWebhooks` (`1.4.2`) NuGet package. Outbound requests send the exact persisted UTF-8 JSON payload bytes with Standard Webhooks wire headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`) plus `x-bookworm-event` (never `svix-*`). `webhook-id` stays constant across retries for idempotency while `webhook-timestamp` refreshes to the current attempt's Unix seconds.
+  - **Symmetric (`v1`):** In `Symmetric` or `Dual` mode, each active per-subscription `whsec_` secret produces a `v1,<base64>` HMAC-SHA256 signature. During [[command|RotateSecret]] grace periods, all active secrets sign until `previousSecretExpiresAt`.
+  - **Asymmetric (`v2a`):** `StandardWebhooks.StandardWebhooks` `1.4.2` implements the Standard Webhooks **`v2a`** scheme (Ed25519 over the 32-byte `SignedContentHash(endpointId, msgId, timestamp, payload)`), **not** `v1a`. BookWorm passes `subscription.Id.ToString()` as `endpointId`. In `Asymmetric` or `Dual` mode, active `whsk_`-prefixed Ed25519 private keys in `WebHooks:AsymmetricSigningKeys` (ordered **newest first** for rotation) emit `v2a,<base64>` signatures. All active signatures join with a single space (`" "`) in `webhook-signature` (for example, `v1,<hmac> v2a,<ed25519_new> v2a,<ed25519_old>`).
+  - **Default mode & safe local startup:** `WebHooks:SigningMode` defaults to `Dual`. When no `whsk_` keys are configured in `Dual` mode, deliveries emit `v1` signatures only so local/dev startup succeeds without secrets. Setting `SigningMode` to `Asymmetric` without any configured `whsk_` key fails startup validation.
+  - **Key handling & public discovery:** Never commit real `whsk_` private keys into `appsettings*.json` or log them. Load them from user secrets or environment variables locally (`Parameters:webhook-signing-key` via Aspire) and from Azure Key Vault or deployment secrets in production. Receivers can fetch the active `whpk_`-prefixed Ed25519 public keys (ordered newest first) from `GET /api/v1/webhooks/signing-keys` (anonymous read-only endpoint). `whsk_` private keys are never exposed, and `whsec_` masking rules (`whsec_****<tail>`) remain intact on subscription reads.
 - **Bounded retries & fail-fast classification:** Retryable failures (`5xx`, `408 Request Timeout`, `429 Too Many Requests`, `3xx` redirects which are not followed, timeouts, and transient DNS/network errors) retry via Wolverine `RetryWithCooldown(1s, 5s, 15s).WithFullJitter().Then.MoveToErrorQueue()` (`4` attempts total). Non-retryable failures (all other `4xx` responses such as `400`, `401`, `403`, `404`, `410`, `422`, plus SSRF-blocked destinations from URL validation or `ConnectCallback`) skip retries via Wolverine `OnException<WebhookDeliveryException>(ex => !ex.IsRetryable).MoveToErrorQueue()` and mark the delivery `DeadLettered` immediately. When retries are exhausted or a subscription is missing or inactive, the handler also marks the delivery `DeadLettered`.
-- **Automatic disabling of dead subscriptions:** `WebhookSubscription` tracks `ConsecutiveFailureCount` (default `0`) and `DisabledReason`. Only terminal `DeadLettered` delivery failures (non-retryable `4xx`/SSRF-blocked or exhausted retries) increment `ConsecutiveFailureCount`; intermediate retryable failures never increment it. Any `2xx` delivery calls `RecordDeliverySuccess()` to reset `ConsecutiveFailureCount` to `0`. When an active subscription reaches `WebHooks:AutoDisableFailureThreshold` (default `10`, valid range `1`–`100`), it automatically sets `IsActive = false`, records `DisabledReason`, registers `WebhookSubscriptionAutoDisabledDomainEvent`, and logs a structured `LogError` alert. Subsequent terminal failures on an already-disabled subscription are idempotent and do not raise duplicate disable events. Manually re-enabling the subscription via [[command|UpdateSubscription]] resets `ConsecutiveFailureCount` to `0` and clears `DisabledReason`. No email or external notification publisher is wired in this service.
+- **Automatic disabling of dead subscriptions:** `WebhookSubscription` tracks `ConsecutiveFailureCount` (default `0`) and `DisabledReason`. Only terminal `DeadLettered` delivery failures (non-retryable `4xx`/SSRF-blocked or exhausted retries) increment `ConsecutiveFailureCount`. Intermediate retryable failures never increment it. Any `2xx` delivery calls `RecordDeliverySuccess()` to reset `ConsecutiveFailureCount` to `0`. When an active subscription reaches `WebHooks:AutoDisableFailureThreshold` (default `10`, valid range `1`–`100`), it automatically sets `IsActive = false`, records `DisabledReason`, registers `WebhookSubscriptionAutoDisabledDomainEvent`, and logs a structured `LogError` alert. Subsequent terminal failures on an already-disabled subscription are idempotent and do not raise duplicate disable events. Manually re-enabling the subscription via [[command|UpdateSubscription]] resets `ConsecutiveFailureCount` to `0` and clears `DisabledReason`. No email or external notification publisher is wired in this service.
+
+## Signing Schemes & Flow (`v1` vs `v2a`)
+
+`StandardWebhooks.StandardWebhooks` (`1.4.2`) supports two wire signature formats:
+
+| Property             | `v1` (Symmetric)                           | `v2a` (Asymmetric)                                                    |
+| :------------------- | :----------------------------------------- | :-------------------------------------------------------------------- |
+| **Algorithm**        | HMAC-SHA256                                | Ed25519 over 32-byte `SignedContentHash`                              |
+| **Signing key**      | Per-subscription `whsec_<base64>`          | Service-wide `whsk_<base64>` (array, newest first)                    |
+| **Verification key** | Shared `whsec_<base64>` secret             | Public `whpk_<base64>` from `GET /api/v1/webhooks/signing-keys`       |
+| **SDK signer**       | `Webhook.Sign(msgId, timestamp, payload)`  | `WebhookAsymmetricSigner.Sign(endpointId, msgId, timestamp, payload)` |
+| **SDK verifier**     | `Webhook(secret).Verify(rawBody, headers)` | `WebhookAsymmetric(endpointId, publicKeys).Verify(rawBody, headers)`  |
+| **`endpointId`**     | Not used                                   | Required. BookWorm sends `subscription.Id.ToString()`                 |
+
+`WebHooks:SigningMode` (`WebhookSigningMode : byte`) controls which schemes are emitted:
+
+- `Symmetric` (`0`): Emits `v1,` only. `GET /api/v1/webhooks/signing-keys` returns an empty `publicKeys` array.
+- `Asymmetric` (`1`): Emits `v2a,` only. Startup validation fails if `WebHooks:AsymmetricSigningKeys` is empty.
+- `Dual` (`2`, default): Emits `v1,` and `v2a,` (space-delimited) when `whsk_` keys are configured, or falls back to `v1,` only when no asymmetric keys are set.
+
+```mermaid
+flowchart LR
+    Event["Kafka order event"] --> Outbox["webhooksdb outbox"]
+    Outbox --> Dispatch["WebhookDispatcher"]
+    Dispatch --> SSRF["SSRF URL / IP check"]
+    SSRF --> Mode{"WebHooks:SigningMode"}
+    Mode -->|Symmetric / Dual| V1["Webhook.Sign -> v1,hmac"]
+    Mode -->|Asymmetric / Dual + whsk_| V2A["WebhookAsymmetricSigner.Sign -> v2a,ed25519"]
+    V1 --> Header["webhook-signature header (space-joined)"]
+    V2A --> Header
+    Header --> Post["POST raw UTF-8 JSON"]
+    Post --> Partner["Partner verifies v1 or v2a"]
+    Keys["GET /api/v1/webhooks/signing-keys"] -.->|"whpk_ newest first"| Partner
+```
 
 ## Consumer Integration Checklist (`receiving-webhooks`)
 
@@ -24,8 +62,8 @@ Partner endpoints receiving webhooks from [[service|order-webhooks]] should foll
 - **Enforce the 5-minute replay window:** Rely on the SDK's default `webhook-timestamp` tolerance (5 minutes) to reject stale or future-dated captures.
 - **Return `400` on invalid signatures:** Respond with HTTP `400 Bad Request` when signature verification fails or required headers are missing.
 - **Acknowledge `2xx` quickly:** Return a `2xx` status code promptly (outbound timeout defaults to `10s`) and enqueue downstream work for asynchronous processing.
-- **Deduplicate on `webhook-id`:** Treat `webhook-id` as the idempotency key; it remains identical across retries of the same delivery.
-- **Keep `whsec_` secrets server-side:** Store `whsec_`-prefixed signing secrets strictly on the server (secret manager or environment config), never in client code or logs, and never confuse them with Entra ID API tokens. During secret rotation, configure both active secrets so either signature passes verification.
+- **Deduplicate on `webhook-id`:** Treat `webhook-id` as the idempotency key. It remains identical across retries of the same delivery.
+- **Keep `whsec_` and `whsk_` secrets server-side:** Store `whsec_` symmetric secrets and `whsk_` Ed25519 private keys on the server (secret manager or environment config). Never put them in client code or logs. For `v2a` verification, fetch the active `whpk_` public keys (newest first) from `GET /api/v1/webhooks/signing-keys` and pass the subscription ID as `endpointId` to `WebhookAsymmetric`. During secret or key rotation, trust both the new and old keys so either signature passes verification.
 
 ## Common Verification Traps
 

@@ -13,7 +13,7 @@ internal sealed record WebhookUrlValidationResult(
 
     public static WebhookUrlValidationResult Failure(string error)
     {
-        return new(false, error, false);
+        return new(false, error);
     }
 
     public static WebhookUrlValidationResult TransientFailure(string error)

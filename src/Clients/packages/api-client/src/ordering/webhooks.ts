@@ -7,6 +7,7 @@ import type {
   RotateWebhookSecretResponse,
   UpdateWebhookSubscriptionRequest,
   WebhookDelivery,
+  WebhookSigningKeys,
   WebhookSubscription,
 } from "@workspace/types/ordering/webhooks";
 import type { PagedResult } from "@workspace/types/shared";
@@ -15,6 +16,7 @@ import { getHeaderValue, HttpHeaders } from "../client";
 import {
   createSubscriptionEndpoint,
   deleteSubscriptionEndpoint,
+  getSigningKeysEndpoint,
   getSubscriptionEndpoint,
   listDeliveriesEndpoint,
   listSubscriptionsEndpoint,
@@ -130,6 +132,14 @@ const webhooksApiClient = {
       path: { id },
       throwOnError: true,
     });
+  },
+
+  async getSigningKeys(signal?: AbortSignal): Promise<WebhookSigningKeys> {
+    const { data } = await getSigningKeysEndpoint({
+      signal,
+      throwOnError: true,
+    });
+    return data as WebhookSigningKeys;
   },
 };
 

@@ -1,0 +1,140 @@
+---
+title: Partner Webhook Integration Guide
+summary: End-to-end guide for partners receiving and verifying BookWorm Order WebHooks (v1 HMAC-SHA256 and v2a Ed25519), handling key rotation, idempotency, and retries.
+version: 1.0.0
+---
+
+This guide explains how external partner services subscribe to and safely consume outbound order lifecycle events from [[service|order-webhooks]].
+
+## 1. Events & Headers
+
+Subscribe to one or more order lifecycle event types via a BookWorm administrator ([[command|CreateSubscription]]):
+
+| Event Type        | Trigger                                       |
+| :---------------- | :-------------------------------------------- |
+| `order.placed`    | Customer checks out and a new order is placed |
+| `order.completed` | Order transitions to completed                |
+| `order.cancelled` | Order is cancelled                            |
+
+Every outbound `POST` request carries the raw UTF-8 JSON body and these headers:
+
+| Header              | Purpose                                                                                 |
+| :------------------ | :-------------------------------------------------------------------------------------- |
+| `webhook-id`        | Stable unique delivery event ID — use as your idempotency key                           |
+| `webhook-timestamp` | Unix timestamp (seconds) when the request was signed                                    |
+| `webhook-signature` | Space-delimited signatures: `v1,<base64>` (HMAC-SHA256) and/or `v2a,<base64>` (Ed25519) |
+| `x-bookworm-event`  | Event type (`order.placed`, `order.completed`, or `order.cancelled`)                    |
+
+## 2. Choose Your Verification Mode
+
+BookWorm signs with `StandardWebhooks.StandardWebhooks` (`1.4.2`) and supports both schemes simultaneously in `Dual` mode (default):
+
+| Mode                           | Header Prefix  | Key You Need                                                                                                   | Notes                                                                  |
+| :----------------------------- | :------------- | :------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| **`v2a` (recommended)**        | `v2a,<base64>` | Public `whpk_` keys from `GET /ordering-webhooks/api/v1/webhooks/signing-keys` (anonymous)                     | No shared secret required. Pass your `subscriptionId` as `endpointId`. |
+| **`v1` (backward-compatible)** | `v1,<base64>`  | Per-subscription `whsec_` secret returned once by [[command\|CreateSubscription]] or [[command\|RotateSecret]] | Keep strictly server-side in a secret manager or environment variable. |
+
+:::warning
+Always verify signatures against the **exact raw UTF-8 request body bytes** before JSON parsing. Re-serializing parsed JSON changes whitespace or number formatting and breaks signature verification.
+:::
+
+## 3. Verification Examples
+
+### C# (`StandardWebhooks.StandardWebhooks` `1.4.2`)
+
+**`v2a` (Ed25519 — recommended)**
+
+```csharp
+using System.Net;
+using StandardWebhooks;
+
+// Fetch once and cache (ordered newest first for rotation).
+// GET https://<gateway>/ordering-webhooks/api/v1/webhooks/signing-keys
+var verifier = new WebhookAsymmetric(
+    endpointId: subscriptionId.ToString(),
+    publicKeys: publicKeys // string[] of whpk_... keys
+);
+
+var headers = new WebHeaderCollection
+{
+    ["webhook-id"] = request.Headers["webhook-id"],
+    ["webhook-timestamp"] = request.Headers["webhook-timestamp"],
+    ["webhook-signature"] = request.Headers["webhook-signature"],
+};
+
+// Throws WebhookVerificationException on invalid signature, tampered body, or timestamp > 5m skew.
+verifier.Verify(rawBodyUtf8, headers);
+```
+
+**`v1` (HMAC-SHA256 — backward-compatible)**
+
+```csharp
+using System.Net;
+using StandardWebhooks;
+
+var webhook = new Webhook(Environment.GetEnvironmentVariable("BOOKWORM_WEBHOOK_SECRET")!);
+webhook.Verify(rawBodyUtf8, headers);
+```
+
+### TypeScript / Node.js (`v1` HMAC-SHA256)
+
+```typescript
+import { Webhook } from "standardwebhooks";
+
+// Inside a server-side HTTP route (never browser code).
+const wh = new Webhook(process.env.BOOKWORM_WEBHOOK_SECRET!);
+
+const rawBody = await request.text();
+const payload = wh.verify(rawBody, {
+	"webhook-id": request.headers.get("webhook-id") ?? "",
+	"webhook-timestamp": request.headers.get("webhook-timestamp") ?? "",
+	"webhook-signature": request.headers.get("webhook-signature") ?? "",
+});
+```
+
+> For `v2a` verification in non-.NET runtimes, ensure your Standard Webhooks SDK supports the `v2a` `SignedContentHash(endpointId, msgId, timestamp, payload)` scheme and pass your subscription ID as `endpointId`.
+
+### Quick Inspection (`curl`)
+
+Fetch the active public signing keys (newest first):
+
+```bash
+curl -sS https://<gateway>/ordering-webhooks/api/v1/webhooks/signing-keys
+```
+
+## 4. Key Rotation & Zero Downtime
+
+- **`v2a` asymmetric keys (`whpk_`):** `GET /api/v1/webhooks/signing-keys` returns keys ordered **newest first** (`[newPubKey, oldPubKey]`). During rotation, BookWorm signs with every active key in the `webhook-signature` header. Refresh and cache the full list periodically so either key verifies cleanly.
+- **`v1` symmetric secrets (`whsec_`):** During [[command|RotateSecret]] grace periods, BookWorm emits both the new and previous `v1,` signatures until `previousSecretExpiresAt`. Deploy the new secret alongside the old one before removing the old secret after expiry.
+
+## 5. Idempotency, Status Codes & Retries
+
+- **Deduplicate on `webhook-id`:** `webhook-id` stays identical across retries of the same delivery, while `webhook-timestamp` updates on each attempt. Store processed `webhook-id` values to ignore duplicates safely.
+- **Respond quickly (`2xx`):** Return `200` or `204` promptly (outbound timeout defaults to `10s`) and process heavy work asynchronously in a background queue.
+- **Return `400` on invalid signatures:** Reject missing headers, stale timestamps (> 5 minutes skew), or failed verification with HTTP `400`.
+- **Understand retry behavior:**
+
+| Status Code / Error                                                           | BookWorm Action                                                 |
+| :---------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| `2xx`                                                                         | Marks delivery `Succeeded` and resets consecutive failure count |
+| `5xx`, `408`, `429`, `3xx`, timeout, transient DNS/network                    | Retries up to `4` attempts (`1s`, `5s`, `15s` + full jitter)    |
+| Other `4xx` (`400`, `401`, `403`, `404`, `410`, `422`) or SSRF-blocked target | Immediately `DeadLettered` (no retry)                           |
+
+- **Auto-disable threshold:** Reaching `10` consecutive terminal `DeadLettered` failures (default `WebHooks:AutoDisableFailureThreshold`) automatically pauses your subscription. Ask a BookWorm admin to re-enable it and replay missed deliveries via [[command|ReplayDelivery]].
+
+## 6. Go-Live Checklist
+
+- [ ] Public HTTPS endpoint with valid TLS certificate (no loopback/private IPs in production).
+- [ ] Does not rely on HTTP redirects (`AllowAutoRedirect = false`).
+- [ ] Captures and verifies **raw UTF-8 body bytes** before JSON deserialization.
+- [ ] Rejects invalid signatures / stale timestamps (`> 5m`) with HTTP `400`.
+- [ ] Keeps host clocks synchronized via NTP.
+- [ ] Persists and deduplicates processed `webhook-id` values.
+- [ ] Stores `whsec_` secrets strictly server-side (never in client code or logs).
+- [ ] Caches `GET /api/v1/webhooks/signing-keys` (`whpk_` list) if using `v2a`.
+
+## Related Documentation
+
+- [[service|order-webhooks]] — Service overview, runtime topology, and signing flow diagrams.
+- [[query|GetSigningKeys]] — Anonymous public signing key discovery endpoint contract.
+- [Engineering Invariants & Quirks](/BookWorm/docs/services/order-webhooks/1.0.0/engineers/invariants-and-quirks) — Detailed retry matrix and common verification traps.

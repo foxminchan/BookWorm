@@ -1,0 +1,73 @@
+---
+id: GetSigningKeys
+name: Get webhook public signing keys
+version: 1.0.0
+badges:
+  - content: Webhooks
+    backgroundColor: blue
+    textColor: blue
+summary: Returns active whpk_-prefixed Ed25519 public keys (ordered newest first) for verifying Standard Webhooks v2a signatures.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.json
+operation:
+  method: GET
+  path: /api/v1/webhooks/signing-keys
+  statusCodes:
+    - "200"
+sidebar:
+  badge: "GET"
+---
+
+`GetSigningKeys` returns the active `whpk_`-prefixed Ed25519 public signing keys from [[service|order-webhooks]] (`GET /ordering-webhooks/api/v1/webhooks/signing-keys`). Private `whsk_` keys are never exposed.
+
+## Overview
+
+| Property                           | Value                                                                                                |
+| :--------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                | Ordering                                                                                             |
+| **Owner Service**                  | [[service\|order-webhooks]]                                                                          |
+| **Protocol or Format**             | HTTP `GET`, `application/json` response                                                              |
+| **Gateway Endpoint**               | `GET /ordering-webhooks/api/v1/webhooks/signing-keys` (service path `/api/v1/webhooks/signing-keys`) |
+| **Authentication & Authorization** | Anonymous (public key discovery endpoint)                                                            |
+| **Idempotency and Concurrency**    | Read-only and naturally idempotent                                                                   |
+| **Rate Limit and Caching**         | Global concurrency (`100`) and per-IP fixed-window (`30 req/min`)                                    |
+| **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                           |
+
+## Request & Response Contract
+
+### Success Response (`200 OK`)
+
+| Name                | Type              | Required | Constraints                          | Description                                                                                                   |
+| :------------------ | :---------------- | :------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------ |
+| `signingMode`       | `string` (`enum`) | Yes      | `Symmetric`, `Asymmetric`, or `Dual` | Active webhook signing mode configured on the service                                                         |
+| `signatureVersions` | `string`          | Yes      | Space-delimited prefixes             | Signature versions emitted on outbound deliveries (for example, `v1`, `v2a`, or `v1 v2a`)                     |
+| `publicKeys`        | `string[]`        | Yes      | `whpk_`-prefixed, newest first       | Active Ed25519 public keys used to verify `v2a` signatures. Empty when `signingMode` is `Symmetric` or unset. |
+| `keyId`             | `string \| null`  | No       | Optional metadata                    | Optional metadata identifier for the active asymmetric signing key set                                        |
+
+## Behavior & Side Effects
+
+- **Public keys only:** Derives `whpk_` public keys from configured `whsk_` private keys at runtime and never exposes private key material.
+- **Rotation order:** Keys are returned newest first so partners can trust `[newPubKey, oldPubKey]` during rotation.
+- **No state mutation:** Pure read query.
+
+## Error Responses
+
+| Status or Code          | Condition                                          | Client Recovery Action                              |
+| :---------------------- | :------------------------------------------------- | :-------------------------------------------------- |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` included) | Wait for the `Retry-After` interval before retrying |
+
+## Related Documentation
+
+- [[service|order-webhooks]] — Owning service and API boundary.
+- [[query|ListSubscriptions]] — List partner webhook subscriptions.
+- [[command|RotateSecret]] — Rotate a subscription's `v1` HMAC-SHA256 `whsec_` secret.
+
+<NodeGraph />
+
+<SchemaViewer
+	file="schema.json"
+	title="Get webhook public signing keys schema"
+	maxHeight="500"
+	search="true"
+/>

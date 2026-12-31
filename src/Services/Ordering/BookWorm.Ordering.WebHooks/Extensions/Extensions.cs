@@ -42,6 +42,7 @@ internal static class Extensions
                     options
                         .MapVogenTypesInWebHooksApiMarker()
                         .ApplyOpenApiInfoDefinitions<WebHooksAppSettings>()
+                        .AddDocumentTransformer<OutboundWebhooksDocumentTransformer>()
                 );
 
             builder.AddEventBus<WebHooksApiMarker>(opts =>

@@ -1,0 +1,61 @@
+---
+id: adr-bw-029-standard-webhooks-v2a-asymmetric-signing
+name: "ADR-BW-029: Adopt Standard Webhooks v2a (Ed25519) alongside v1 (HMAC-SHA256)"
+version: 1.0.0
+summary: Adds Ed25519 asymmetric webhook signing using the StandardWebhooks 1.4.2 native v2a scheme while keeping v1 HMAC-SHA256 backward-compatible via Dual mode.
+status: accepted
+date: 2026-12-31
+owners:
+  - commerce-fulfillment-team
+  - platform-engineering-team
+appliesTo:
+  - type: service
+    id: order-webhooks
+related:
+  - id: adr-bw-015-explicit-environment-configuration
+  - id: adr-bw-017-compatible-contract-evolution
+badges:
+  - content: Security
+    backgroundColor: purple
+    textColor: purple
+  - content: Webhooks
+    backgroundColor: blue
+    textColor: blue
+---
+
+## Context and Problem Statement
+
+[[service|order-webhooks]] previously signed outbound webhook deliveries solely with `v1` (`HMAC-SHA256`) using per-subscription shared `whsec_` secrets. Shared symmetric secrets require both sender and receiver to hold identical signing material and complicate zero-secret-sharing partner verification.
+
+When inspecting the installed `StandardWebhooks.StandardWebhooks` (`1.4.2`) package before implementation, reflection confirmed that its asymmetric API (`WebhookAsymmetricSigner` / `WebhookAsymmetric`) implements **`v2a`** (Ed25519 over a 32-byte `SignedContentHash(endpointId, msgId, timestamp, payload)` requiring a non-empty `endpointId`), not `v1a` (raw Ed25519 over `msgId.timestamp.payload`).
+
+## Decision Drivers
+
+- Stay on the official `StandardWebhooks.StandardWebhooks` (`1.4.2`) SDK without custom cryptographic code or a direct `BouncyCastle.Cryptography` dependency.
+- Preserve full backward compatibility for existing consumers validating `v1` (`HMAC-SHA256`) signatures.
+- Support zero-downtime asymmetric key rotation ordered newest first.
+- Never commit or expose `whsk_` private keys in configuration files, logs, or API responses.
+
+## Options Considered
+
+| Option                                                   | Pros                                                                                                             | Cons                                                                              |
+| :------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| **Native SDK `v2a` alongside `v1` (`Dual` default)**     | Uses official SDK types directly with zero custom crypto. Keeps `v1` backward-compatible and binds `endpointId`. | Emits `v2a,` rather than `v1a,`. Consumers must pass `endpointId` when verifying. |
+| **Custom `v1a` with direct `BouncyCastle.Cryptography`** | Matches raw `v1a` wire format.                                                                                   | Adds direct crypto dependency and custom signing code outside the official SDK.   |
+
+## Decision and Consequences
+
+**Chosen Option:** Use `StandardWebhooks.StandardWebhooks` (`1.4.2`) native `v2a` signing via `WebhookAsymmetricSigner` alongside existing `v1` HMAC-SHA256 signing.
+
+- `WebHooks:SigningMode` supports `Symmetric`, `Asymmetric`, and `Dual` (default).
+- `Dual` mode emits space-delimited `v1,<hmac> v2a,<ed25519>...` signatures when asymmetric keys are configured, and falls back to `v1` only when no `whsk_` keys are set so local development starts cleanly.
+- `subscription.Id.ToString()` is passed as the required `endpointId` for `v2a`.
+- `WebHooks:AsymmetricSigningKeys` stores `whsk_`-prefixed Ed25519 private keys ordered newest first for rotation.
+- `GET /api/v1/webhooks/signing-keys` exposes only derived `whpk_` public keys (newest first), signature version metadata, and optional `keyId`.
+- Aspire provisions an optional `webhook-signing-key` secret parameter into `WebHooks__AsymmetricSigningKeys__0` (user secrets locally, Key Vault / deployment secret store in production).
+
+### Compliance Criteria
+
+- Never commit real `whsk_` keys to `appsettings*.json` or log them.
+- Keep `whsec_` masking rules (`whsec_****<tail>`) intact on subscription reads.
+- Keep raw UTF-8 payload bytes and Standard Webhooks headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`, `x-bookworm-event`) unchanged.

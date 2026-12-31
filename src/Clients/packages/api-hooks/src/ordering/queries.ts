@@ -47,6 +47,11 @@ export const buyerQueries = {
 
 export const webhookQueries = {
   all: () => orderingKeys.webhooks.all,
+  signingKeys: () =>
+    queryOptions({
+      queryKey: orderingKeys.webhooks.signingKeys(),
+      queryFn: ({ signal }) => webhooksApiClient.getSigningKeys(signal),
+    }),
   subscriptions: (query?: ListWebhookSubscriptionsQuery) =>
     queryOptions({
       queryKey: orderingKeys.webhooks.subscriptions.list(query),

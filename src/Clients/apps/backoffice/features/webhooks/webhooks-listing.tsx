@@ -11,6 +11,7 @@ import { PageContainer } from "@/components/page-container";
 import { SimplePagination } from "@/components/simple-pagination";
 import { DeleteWebhookDialog } from "@/features/webhooks/delete-webhook-dialog";
 import { SecretRevealDialog } from "@/features/webhooks/secret-reveal-dialog";
+import { SigningKeysCard } from "@/features/webhooks/signing-keys-card";
 import { SubscriptionFormDialog } from "@/features/webhooks/subscription-form-dialog";
 import { useWebhookActions } from "@/features/webhooks/use-webhook-actions";
 import { WebhookSubscriptionTable } from "@/features/webhooks/webhook-subscription-table";
@@ -77,6 +78,7 @@ export function WebhooksListing() {
         </div>
       ) : (
         <div className="space-y-4">
+          <SigningKeysCard />
           <WebhookSubscriptionTable
             subscriptions={subscriptions}
             isLoading={isLoading}

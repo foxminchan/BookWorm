@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: Ordering WebHooks Service API
-  description: "Manages outbound order webhook subscriptions, Standard Webhooks HMAC-SHA256 signing, delivery logs, and replay operations for the BookWorm platform"
+  description: "Manages outbound order webhook subscriptions, Standard Webhooks v1 (HMAC-SHA256) and v2a (Ed25519) signing, public key discovery, delivery logs, and replay operations for the BookWorm platform"
   contact:
     name: BookWorm Engineering
     url: https://github.com/foxminchan
@@ -283,8 +283,51 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+  /api/v1/webhooks/signing-keys:
+    get:
+      tags:
+        - Webhook Signing Keys
+      summary: Get Webhook Public Signing Keys
+      description: Returns the active whpk_-prefixed Ed25519 public keys (ordered newest first) used to verify v2a webhook signatures. Private whsk_ keys are never exposed.
+      operationId: GetSigningKeysEndpoint
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSigningKeysDto"
 components:
   schemas:
+    WebhookSigningMode:
+      type: string
+      enum:
+        - Symmetric
+        - Asymmetric
+        - Dual
+    WebhookSigningKeysDto:
+      type: object
+      required:
+        - signingMode
+        - signatureVersions
+        - publicKeys
+      properties:
+        signingMode:
+          $ref: "#/components/schemas/WebhookSigningMode"
+          description: Active webhook signing mode (Symmetric, Asymmetric, or Dual).
+        signatureVersions:
+          type: string
+          description: "Space-delimited signature version prefixes emitted on outbound deliveries (for example, 'v1', 'v2a', or 'v1 v2a')."
+        publicKeys:
+          type: array
+          items:
+            type: string
+          description: Active whpk_-prefixed Ed25519 public keys ordered newest first for rotation. Private whsk_ keys are never exposed.
+        keyId:
+          type:
+            - string
+            - "null"
+          description: Optional metadata identifier for the active asymmetric signing key set.
     WebhookSubscriptionId:
       type: string
       format: uuid
@@ -547,6 +590,189 @@ components:
             type: array
             items:
               type: string
+    WebhookOrderPayload:
+      type: object
+      required:
+        - eventId
+        - eventType
+        - occurredAt
+        - orderId
+        - basketId
+        - totalMoney
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+        orderId:
+          type: string
+          format: uuid
+        basketId:
+          type: string
+          format: uuid
+        fullName:
+          type:
+            - string
+            - "null"
+        email:
+          type:
+            - string
+            - "null"
+        totalMoney:
+          type: number
+          format: double
+        itemsJson:
+          type:
+            - string
+            - "null"
+webhooks:
+  order.placed:
+    post:
+      tags:
+        - Outbound Webhooks
+      summary: Order Placed
+      description: Dispatched when a customer checks out and a new order is placed.
+      operationId: order_placedWebhook
+      parameters:
+        - name: webhook-id
+          in: header
+          description: Unique delivery event identifier used for idempotency.
+          required: true
+          schema:
+            type: string
+        - name: webhook-timestamp
+          in: header
+          description: Unix timestamp in seconds when the webhook request was signed.
+          required: true
+          schema:
+            type: string
+        - name: webhook-signature
+          in: header
+          description: "Standard Webhooks signature header (space-delimited v1,<base64> HMAC-SHA256 and/or v2a,<base64> Ed25519 values)."
+          required: true
+          schema:
+            type: string
+        - name: x-bookworm-event
+          in: header
+          description: Order lifecycle event type (order.placed).
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookOrderPayload"
+      responses:
+        "200":
+          description: Webhook received and processed successfully.
+        "204":
+          description: Webhook received with no content.
+        "4XX":
+          description: Non-retryable client error (for example, invalid signature or payload).
+        "5XX":
+          description: Retryable server error; delivery will be retried with exponential backoff.
+  order.completed:
+    post:
+      tags:
+        - Outbound Webhooks
+      summary: Order Completed
+      description: Dispatched when an order transitions to completed.
+      operationId: order_completedWebhook
+      parameters:
+        - name: webhook-id
+          in: header
+          description: Unique delivery event identifier used for idempotency.
+          required: true
+          schema:
+            type: string
+        - name: webhook-timestamp
+          in: header
+          description: Unix timestamp in seconds when the webhook request was signed.
+          required: true
+          schema:
+            type: string
+        - name: webhook-signature
+          in: header
+          description: "Standard Webhooks signature header (space-delimited v1,<base64> HMAC-SHA256 and/or v2a,<base64> Ed25519 values)."
+          required: true
+          schema:
+            type: string
+        - name: x-bookworm-event
+          in: header
+          description: Order lifecycle event type (order.completed).
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookOrderPayload"
+      responses:
+        "200":
+          description: Webhook received and processed successfully.
+        "204":
+          description: Webhook received with no content.
+        "4XX":
+          description: Non-retryable client error (for example, invalid signature or payload).
+        "5XX":
+          description: Retryable server error; delivery will be retried with exponential backoff.
+  order.cancelled:
+    post:
+      tags:
+        - Outbound Webhooks
+      summary: Order Cancelled
+      description: Dispatched when an order is cancelled.
+      operationId: order_cancelledWebhook
+      parameters:
+        - name: webhook-id
+          in: header
+          description: Unique delivery event identifier used for idempotency.
+          required: true
+          schema:
+            type: string
+        - name: webhook-timestamp
+          in: header
+          description: Unix timestamp in seconds when the webhook request was signed.
+          required: true
+          schema:
+            type: string
+        - name: webhook-signature
+          in: header
+          description: "Standard Webhooks signature header (space-delimited v1,<base64> HMAC-SHA256 and/or v2a,<base64> Ed25519 values)."
+          required: true
+          schema:
+            type: string
+        - name: x-bookworm-event
+          in: header
+          description: Order lifecycle event type (order.cancelled).
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookOrderPayload"
+      responses:
+        "200":
+          description: Webhook received and processed successfully.
+        "204":
+          description: Webhook received with no content.
+        "4XX":
+          description: Non-retryable client error (for example, invalid signature or payload).
+        "5XX":
+          description: Retryable server error; delivery will be retried with exponential backoff.
 tags:
   - name: Webhook Subscriptions
   - name: Webhook Deliveries
+  - name: Webhook Signing Keys
+  - name: Outbound Webhooks
