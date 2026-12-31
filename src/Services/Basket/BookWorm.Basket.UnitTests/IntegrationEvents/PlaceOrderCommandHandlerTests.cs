@@ -328,4 +328,62 @@ public sealed class PlaceOrderCommandHandlerTests
             Times.Once
         );
     }
+
+    [Test]
+    public async Task GivenBasketDeleteFailedAndReleaseThrows_WhenConsuming_ThenShouldLogErrorAndReturnFailedEvent()
+    {
+        // Arrange
+        var basketId = Guid.CreateVersion7();
+        var orderId = Guid.CreateVersion7();
+        const string email = "john@example.com";
+        const decimal totalMoney = 50.00m;
+        var command = new PlaceOrderCommand(basketId, "John Doe", email, orderId, totalMoney);
+
+        var guardMock = new Mock<IIntegrationEventIdempotencyGuard>();
+        guardMock
+            .Setup(x =>
+                x.TryAcquireAsync(
+                    orderId,
+                    nameof(PlaceOrderCommandHandler),
+                    null,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(true);
+        guardMock
+            .Setup(x =>
+                x.ReleaseAsync(orderId, nameof(PlaceOrderCommandHandler), CancellationToken.None)
+            )
+            .ThrowsAsync(new TimeoutException("Lock release failed"));
+
+        _repositoryMock.Setup(x => x.DeleteBasketAsync(basketId.ToString())).ReturnsAsync(false);
+
+        var loggerMock = new Mock<ILogger<PlaceOrderCommandHandler>>();
+        var handler = new PlaceOrderCommandHandler(
+            _repositoryMock.Object,
+            guardMock.Object,
+            loggerMock.Object
+        );
+
+        // Act
+        var result = await handler.Handle(command, CancellationToken.None);
+
+        // Assert
+        var publishedEvent = result.ShouldBeOfType<BasketDeletedFailedIntegrationEvent>();
+        publishedEvent.OrderId.ShouldBe(orderId);
+        publishedEvent.BasketId.ShouldBe(basketId);
+        publishedEvent.Email.ShouldBe(email);
+        publishedEvent.TotalMoney.ShouldBe(totalMoney);
+        loggerMock.Verify(
+            x =>
+                x.Log(
+                    LogLevel.Error,
+                    It.IsAny<EventId>(),
+                    It.IsAny<It.IsAnyType>(),
+                    It.IsAny<TimeoutException>(),
+                    It.IsAny<Func<It.IsAnyType, Exception?, string>>()
+                ),
+            Times.Once
+        );
+    }
 }
