@@ -4,7 +4,7 @@ namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Secret;
 
 internal sealed class WebhookSecretGenerator : IWebhookSecretGenerator
 {
-    public const string Prefix = "whsec_";
+    private const string Prefix = "whsec_";
 
     public string Generate()
     {
