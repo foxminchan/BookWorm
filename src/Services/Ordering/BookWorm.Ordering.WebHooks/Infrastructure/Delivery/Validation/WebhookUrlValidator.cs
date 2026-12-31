@@ -98,16 +98,25 @@ internal sealed class WebhookUrlValidator(
         try
         {
             var addresses = await _dnsResolver(host, cancellationToken);
-            if (addresses.Length == 0 || addresses.Any(IsBlockedAddress))
+            if (addresses.Length == 0)
+            {
+                return WebhookUrlValidationResult.TransientFailure(
+                    "Target URL host did not resolve to any IP addresses."
+                );
+            }
+
+            if (addresses.Any(IsBlockedAddress))
             {
                 return WebhookUrlValidationResult.Failure(
-                    "Target URL resolves to a blocked or unresolvable network address."
+                    "Target URL resolves to a blocked network address."
                 );
             }
         }
         catch (SocketException)
         {
-            return WebhookUrlValidationResult.Failure("Target URL host could not be resolved.");
+            return WebhookUrlValidationResult.TransientFailure(
+                "Target URL host could not be resolved."
+            );
         }
 
         return WebhookUrlValidationResult.Success();

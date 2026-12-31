@@ -15,7 +15,6 @@ import type {
   WebhookDelivery,
   WebhookDeliveryStatus,
 } from "@workspace/types/ordering/webhooks";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
 import {
   Select,
@@ -24,17 +23,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select";
-import { Skeleton } from "@workspace/ui/components/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@workspace/ui/components/table";
 
 import { PageContainer } from "@/components/page-container";
+import { SimplePagination } from "@/components/simple-pagination";
+import { WebhookDeliveriesTable } from "@/features/webhooks/webhook-deliveries-table";
 
 const STATUS_FILTERS: readonly (WebhookDeliveryStatus | "All")[] = [
   "All",
@@ -44,17 +36,7 @@ const STATUS_FILTERS: readonly (WebhookDeliveryStatus | "All")[] = [
   "DeadLettered",
 ];
 
-function statusBadgeVariant(status: WebhookDeliveryStatus) {
-  switch (status) {
-    case "Succeeded":
-      return "default" as const;
-    case "Failed":
-    case "DeadLettered":
-      return "destructive" as const;
-    default:
-      return "secondary" as const;
-  }
-}
+const PAGE_SIZE = 20;
 
 export function WebhookDeliveriesView({
   subscriptionId,
@@ -65,18 +47,17 @@ export function WebhookDeliveriesView({
     WebhookDeliveryStatus | undefined
   >();
   const [pageIndex, setPageIndex] = useState(1);
-  const pageSize = 20;
 
   const { data: subscription } = useWebhookSubscription(subscriptionId);
   const { data, isLoading, isError, refetch } = useWebhookDeliveries(
     subscriptionId,
-    { status: statusFilter, pageIndex, pageSize },
+    { status: statusFilter, pageIndex, pageSize: PAGE_SIZE },
   );
   const replayMutation = useReplayWebhookDelivery();
 
   const deliveries = data?.items ?? [];
   const totalCount = data?.totalCount ?? 0;
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   const breadcrumbs = [
     { label: "Admin", href: "/" },
@@ -99,74 +80,6 @@ export function WebhookDeliveriesView({
         ),
       );
     }
-  }
-
-  let tableBodyContent: React.ReactNode;
-  if (isLoading) {
-    tableBodyContent = Array.from({ length: 4 }).map((_, index) => (
-      <TableRow key={index}>
-        <TableCell colSpan={7}>
-          <Skeleton className="h-6 w-full" />
-        </TableCell>
-      </TableRow>
-    ));
-  } else if (deliveries.length === 0) {
-    tableBodyContent = (
-      <TableRow>
-        <TableCell
-          colSpan={7}
-          className="h-24 text-center text-muted-foreground"
-        >
-          No deliveries recorded yet.
-        </TableCell>
-      </TableRow>
-    );
-  } else {
-    tableBodyContent = deliveries.map((delivery) => {
-      const canReplay =
-        delivery.status === "Failed" || delivery.status === "DeadLettered";
-      return (
-        <TableRow key={delivery.id}>
-          <TableCell>
-            <div className="flex flex-col">
-              <span className="font-mono text-xs font-medium">
-                {delivery.eventType}
-              </span>
-              <span className="font-mono text-[10px] text-muted-foreground">
-                {delivery.eventId}
-              </span>
-            </div>
-          </TableCell>
-          <TableCell>
-            <Badge variant={statusBadgeVariant(delivery.status)}>
-              {delivery.status}
-            </Badge>
-          </TableCell>
-          <TableCell>{delivery.attemptCount}</TableCell>
-          <TableCell className="font-mono text-xs">
-            {delivery.lastResponseStatusCode ?? "—"}
-          </TableCell>
-          <TableCell className="max-w-xs truncate text-xs text-muted-foreground">
-            {delivery.lastError ?? "—"}
-          </TableCell>
-          <TableCell className="text-xs whitespace-nowrap">
-            {new Date(delivery.createdAt).toLocaleString()}
-          </TableCell>
-          <TableCell className="text-right">
-            {canReplay ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleReplay(delivery)}
-                disabled={replayMutation.isPending}
-              >
-                Replay
-              </Button>
-            ) : null}
-          </TableCell>
-        </TableRow>
-      );
-    });
   }
 
   return (
@@ -229,49 +142,20 @@ export function WebhookDeliveriesView({
             </Button>
           </div>
         ) : (
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Event</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Attempts</TableHead>
-                  <TableHead>HTTP Status</TableHead>
-                  <TableHead>Error</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>{tableBodyContent}</TableBody>
-            </Table>
-          </div>
+          <WebhookDeliveriesTable
+            deliveries={deliveries}
+            isLoading={isLoading}
+            isReplaying={replayMutation.isPending}
+            onReplay={handleReplay}
+          />
         )}
 
-        {totalPages > 1 ? (
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">
-              Page {pageIndex} of {totalPages} ({totalCount} total)
-            </span>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPageIndex((p) => Math.max(1, p - 1))}
-                disabled={pageIndex <= 1}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPageIndex((p) => Math.min(totalPages, p + 1))}
-                disabled={pageIndex >= totalPages}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        ) : null}
+        <SimplePagination
+          pageIndex={pageIndex}
+          totalPages={totalPages}
+          totalCount={totalCount}
+          onPageChange={setPageIndex}
+        />
       </div>
     </PageContainer>
   );

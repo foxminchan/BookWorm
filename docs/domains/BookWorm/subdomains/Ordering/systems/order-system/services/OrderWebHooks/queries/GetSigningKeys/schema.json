@@ -1,0 +1,16 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "WebhookSigningKeysDto",
+	"description": "Public signing key metadata returned by Ordering WebHooks API for verifying Standard Webhooks v2a (Ed25519) signatures.",
+	"type": "object",
+	"required": ["signingMode", "signatureVersions", "publicKeys"],
+	"properties": {
+		"signingMode": {
+			"type": "string",
+			"enum": ["Symmetric", "Asymmetric", "Dual"]
+		},
+		"signatureVersions": { "type": "string" },
+		"publicKeys": { "type": "array", "items": { "type": "string" } },
+		"keyId": { "type": ["string", "null"] }
+	}
+}

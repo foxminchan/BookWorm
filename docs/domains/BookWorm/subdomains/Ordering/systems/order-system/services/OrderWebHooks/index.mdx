@@ -63,6 +63,9 @@ receives:
   - id: GetSubscription
     version: 1.0.0
     group: Subscription Management
+  - id: GetSigningKeys
+    version: 1.0.0
+    group: Subscription Management
   - id: ListDeliveries
     version: 1.0.0
     group: Delivery Operations
@@ -107,26 +110,26 @@ Order WebHooks API (`BookWorm.Ordering.WebHooks`) is a companion service inside 
 
 ## Service Profile
 
-| Property                                  | Value                                                                                                                                                                     |
-| :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Bounded Context or Domain**             | [[domain\|ordering]]                                                                                                                                                      |
-| **Owner Team**                            | [[team\|commerce-fulfillment-team]]                                                                                                                                       |
-| **Runtime Style**                         | REST API, Async Kafka Consumer, and Outbound HTTP Webhook Dispatcher                                                                                                      |
-| **Public or Gateway Exposure**            | Yes through API Gateway (`/ordering-webhooks/api/v1/...`)                                                                                                                 |
-| **Authentication & Authorization Policy** | Microsoft Entra ID JWT from [[system\|identity-provider]]. Requires `admin` role with `ordering-webhooks_read` / `ordering-webhooks_write` scopes.                        |
-| **Owned Data Store(s)**                   | [[container\|webhooks-database]] (PostgreSQL: webhook subscriptions, delivery logs, and Wolverine durable outbox/inbox)                                                   |
-| **Key Resilience & Security Patterns**    | Standard Webhooks HMAC-SHA256 signing (`whsec_` keys with rotation grace period), SSRF URL validation, exponential backoff retries (`1s`, `5s`, `15s` + full jitter), DLQ |
+| Property                                  | Value                                                                                                                                                                                                                                                      |
+| :---------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context or Domain**             | [[domain\|ordering]]                                                                                                                                                                                                                                       |
+| **Owner Team**                            | [[team\|commerce-fulfillment-team]]                                                                                                                                                                                                                        |
+| **Runtime Style**                         | REST API, Async Kafka Consumer, and Outbound HTTP Webhook Dispatcher                                                                                                                                                                                       |
+| **Public or Gateway Exposure**            | Yes through API Gateway (`/ordering-webhooks/api/v1/...`)                                                                                                                                                                                                  |
+| **Authentication & Authorization Policy** | Microsoft Entra ID JWT from [[system\|identity-provider]]. Management routes require `admin` role with `ordering-webhooks_read` / `ordering-webhooks_write` scopes. Public key discovery (`GET /api/v1/webhooks/signing-keys`) is anonymous and read-only. |
+| **Owned Data Store(s)**                   | [[container\|webhooks-database]] (PostgreSQL: webhook subscriptions, delivery logs, and Wolverine durable outbox/inbox)                                                                                                                                    |
+| **Key Resilience & Security Patterns**    | Standard Webhooks `v1` HMAC-SHA256 (`whsec_`) and `v2a` Ed25519 (`whsk_`/`whpk_`) dual signing with key rotation, SSRF URL validation, exponential backoff retries (`1s`, `5s`, `15s` + full jitter), auto-disable, DLQ                                    |
 
 ## Outbound Delivery Headers
 
 Every outbound webhook POST includes the following headers:
 
-| Header              | Description                                                                   |
-| :------------------ | :---------------------------------------------------------------------------- |
-| `webhook-id`        | Unique event identifier used by partners for idempotency                      |
-| `webhook-timestamp` | Unix timestamp (seconds) when the service signed the payload                  |
-| `webhook-signature` | Space-separated `v1,<base64-hmac-sha256>` signatures (multiple during rotate) |
-| `x-bookworm-event`  | Event type (`order.placed`, `order.completed`, or `order.cancelled`)          |
+| Header              | Description                                                                                                           |
+| :------------------ | :-------------------------------------------------------------------------------------------------------------------- |
+| `webhook-id`        | Unique event identifier used by partners for idempotency                                                              |
+| `webhook-timestamp` | Unix timestamp (seconds) when the service signed the payload                                                          |
+| `webhook-signature` | Space-separated `v1,<base64-hmac-sha256>` and/or `v2a,<base64-ed25519>` signatures (multiple entries during rotation) |
+| `x-bookworm-event`  | Event type (`order.placed`, `order.completed`, or `order.cancelled`)                                                  |
 
 <MessageTable format="all" limit={20} showChannels={true} />
 
@@ -136,12 +139,17 @@ Every outbound webhook POST includes the following headers:
 - [[container|webhooks-database]] — PostgreSQL database storing subscriptions, deliveries, and Wolverine outbox/inbox.
 - [[entity|webhook-subscription]], [[entity|webhook-delivery]] — Domain aggregate roots owned by this service.
 - [[command|CreateSubscription]], [[command|UpdateSubscription]], [[command|DeleteSubscription]], [[command|RotateSecret]] — Subscription management commands.
-- [[query|ListSubscriptions]], [[query|GetSubscription]], [[query|ListDeliveries]] — Subscription and delivery queries.
+- [[query|ListSubscriptions]], [[query|GetSubscription]], [[query|GetSigningKeys]], [[query|ListDeliveries]] — Subscription, public signing key discovery, and delivery queries.
 - [[command|ReplayDelivery]], [[command|DeliverWebhookCommand]] — Delivery replay and internal outbox dispatch.
 - [[diagram|order-lifecycle]] — Order status transitions.
+- [Partner Webhook Integration Guide](/BookWorm/docs/services/order-webhooks/1.0.0/engineers/partner-integration-guide) — Step-by-step partner onboarding and `v1`/`v2a` verification examples.
 
 **Order WebHooks runtime topology across Kafka fan-out, PostgreSQL outbox, and signed partner delivery:**
 
 <MermaidFileLoader file="mermaids/OrderWebHooks-diagram-1.mmd" />
+
+**Standard Webhooks signing (`v1` / `v2a`), public key discovery, and delivery retry flow:**
+
+<MermaidFileLoader file="mermaids/OrderWebHooks-signing-flow.mmd" />
 
 <NodeGraph />

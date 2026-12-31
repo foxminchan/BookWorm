@@ -253,8 +253,19 @@ describe("useBasketActions", () => {
     // Render idle states for both actions
     const addIdle = addAction?.render({ status: "inProgress" } as any);
     const viewIdle = viewAction?.render({ status: "inProgress" } as any);
-    expect(addIdle).toBeTruthy();
-    expect(viewIdle).toBeTruthy();
+    const { container: addIdleContainer } = render(addIdle ?? <div />);
+    const { container: viewIdleContainer } = render(viewIdle ?? <div />);
+    expect(addIdleContainer.firstChild).toBeNull();
+    expect(viewIdleContainer.firstChild).toBeNull();
+
+    // Render complete state without result for addToBasket
+    const addCompleteNoResult = addAction?.render({
+      status: "complete",
+    } as any);
+    const { container: addCompleteNoResultContainer } = render(
+      addCompleteNoResult ?? <div />,
+    );
+    expect(addCompleteNoResultContainer.firstChild).toBeNull();
 
     // Render viewBasket with 1 item to cover singular "item"
     const singleView = viewAction?.render({

@@ -1,3 +1,4 @@
+using BookWorm.Ordering.WebHooks.Configurations;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Dispatcher;
 using Wolverine;
@@ -10,10 +11,12 @@ public sealed class DeliverWebhookCommandHandler(
     IWebhookSubscriptionRepository subscriptionRepository,
     IWebhookDispatcher dispatcher,
     TimeProvider timeProvider,
-    ILogger<DeliverWebhookCommandHandler>? logger = null
+    ILogger<DeliverWebhookCommandHandler>? logger = null,
+    IOptionsMonitor<WebHooksOptions>? optionsMonitor = null
 )
 {
     private const int MaxAttempts = 4;
+    private const int DefaultAutoDisableFailureThreshold = 10;
 
     [WolverineHandler]
     public async Task Handle(
@@ -52,14 +55,21 @@ public sealed class DeliverWebhookCommandHandler(
                 result.StatusCode ?? StatusCodes.Status200OK,
                 timeProvider.GetUtcNow().UtcDateTime
             );
+            subscription.RecordDeliverySuccess();
             await deliveryRepository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
             return;
         }
 
         var attempts = messageContext?.Envelope?.Attempts ?? 1;
-        if (attempts >= MaxAttempts)
+        var autoDisabled = false;
+        if (!result.IsRetryable || attempts >= MaxAttempts)
         {
             delivery.MarkDeadLettered(result.StatusCode, result.Error);
+            var threshold = optionsMonitor?.CurrentValue.AutoDisableFailureThreshold
+                ?? DefaultAutoDisableFailureThreshold;
+            var reason = result.Error
+                ?? $"Automatically disabled after {threshold} consecutive terminal delivery failures.";
+            autoDisabled = subscription.RecordTerminalDeliveryFailure(threshold, reason);
         }
         else
         {
@@ -68,17 +78,30 @@ public sealed class DeliverWebhookCommandHandler(
 
         await deliveryRepository.UnitOfWork.SaveEntitiesAsync(cancellationToken);
 
+        if (autoDisabled)
+        {
+            logger?.LogError(
+                "Webhook subscription {SubscriptionId} ({TargetUrl}) was automatically disabled after {ConsecutiveFailureCount} consecutive terminal delivery failures. Reason: {DisabledReason}",
+                subscription.Id,
+                subscription.TargetUrl,
+                subscription.ConsecutiveFailureCount,
+                subscription.DisabledReason
+            );
+        }
+
         logger?.LogWarning(
-            "Webhook delivery {DeliveryId} to {TargetUrl} failed on attempt {Attempt}: {Error}",
+            "Webhook delivery {DeliveryId} to {TargetUrl} failed on attempt {Attempt} (retryable: {IsRetryable}): {Error}",
             delivery.Id,
             subscription.TargetUrl,
             attempts,
+            result.IsRetryable,
             result.Error
         );
 
         throw new WebhookDeliveryException(
             result.Error ?? "Webhook delivery failed.",
-            result.StatusCode
+            result.StatusCode,
+            result.IsRetryable
         );
     }
 }

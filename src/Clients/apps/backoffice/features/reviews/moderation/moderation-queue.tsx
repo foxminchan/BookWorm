@@ -2,7 +2,7 @@
 
 import { type ReactNode, useCallback, useState } from "react";
 
-import { Check, ShieldAlert, Star, X } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 
 import useApproveFeedback from "@workspace/api-hooks/rating/useApproveFeedback";
 import useModerationQueue from "@workspace/api-hooks/rating/useModerationQueue";
@@ -19,19 +19,15 @@ import {
 } from "@workspace/ui/components/card";
 import { toast } from "@workspace/ui/components/sonner";
 
+import { SimplePagination } from "@/components/simple-pagination";
+import { ModerationQueueItem } from "@/features/reviews/moderation/moderation-queue-item";
+
 const EMPTY_QUEUE: Feedback[] = [];
 const PAGE_SIZE = 20;
 const QUEUE_STATUSES: readonly Extract<
   ModerationStatus,
   "Flagged" | "Pending"
 >[] = ["Flagged", "Pending"];
-
-function getCustomerName(feedback: Feedback): string {
-  const fullName = [feedback.firstName, feedback.lastName]
-    .filter(Boolean)
-    .join(" ");
-  return fullName || "Anonymous";
-}
 
 export function ModerationQueue() {
   const [status, setStatus] =
@@ -137,85 +133,23 @@ export function ModerationQueue() {
     queueContent = (
       <>
         <ul className="divide-y divide-border">
-          {items.map((feedback) => {
-            const isItemBusy = activeId === feedback.id;
-            const customerName = getCustomerName(feedback);
-            return (
-              <li
-                key={feedback.id}
-                className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{customerName}</span>
-                    <span className="flex items-center gap-1 text-sm text-muted-foreground">
-                      <Star className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />
-                      {feedback.rating.toFixed(1)}
-                    </span>
-                    <Badge variant="outline" className="text-xs">
-                      {feedback.moderationStatus ?? status}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-foreground">
-                    {feedback.comment ?? "No comment"}
-                  </p>
-                  {feedback.moderationReason ? (
-                    <p className="text-xs text-muted-foreground">
-                      Reason: {feedback.moderationReason}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={isItemBusy}
-                    onClick={() => handleApprove(feedback)}
-                    aria-label={`Approve review from ${customerName}`}
-                  >
-                    <Check className="mr-1 h-4 w-4" />
-                    Approve
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    disabled={isItemBusy}
-                    onClick={() => handleReject(feedback)}
-                    aria-label={`Reject review from ${customerName}`}
-                  >
-                    <X className="mr-1 h-4 w-4" />
-                    Reject
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
+          {items.map((feedback) => (
+            <ModerationQueueItem
+              key={feedback.id}
+              feedback={feedback}
+              fallbackStatus={status}
+              isBusy={activeId === feedback.id}
+              onApprove={handleApprove}
+              onReject={handleReject}
+            />
+          ))}
         </ul>
-        {totalPages > 1 ? (
-          <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
-            <p className="text-xs text-muted-foreground">
-              Page {pageIndex} of {totalPages}
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pageIndex <= 1}
-                onClick={() => setPageIndex((p) => Math.max(1, p - 1))}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pageIndex >= totalPages}
-                onClick={() => setPageIndex((p) => Math.min(totalPages, p + 1))}
-              >
-                Next
-              </Button>
-            </div>
-          </div>
-        ) : null}
+        <SimplePagination
+          pageIndex={pageIndex}
+          totalPages={totalPages}
+          onPageChange={setPageIndex}
+          className="mt-4 border-t border-border pt-4 text-xs"
+        />
       </>
     );
   }

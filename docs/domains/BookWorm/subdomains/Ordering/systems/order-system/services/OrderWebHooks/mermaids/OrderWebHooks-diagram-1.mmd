@@ -1,9 +1,11 @@
 %%{init: {'theme': 'base', 'themeVariables': {'background': '#f5f5f5', 'primaryColor': '#ffffff', 'primaryTextColor': '#2d3142', 'primaryBorderColor': '#2d3142', 'secondaryColor': '#ececec', 'secondaryBorderColor': '#4f5d75', 'tertiaryColor': '#fdf2ee', 'tertiaryBorderColor': '#bf4520', 'lineColor': '#4f5d75', 'textColor': '#2d3142', 'clusterBkg': '#f8f9fa', 'clusterBorder': '#bfc0c0', 'fontFamily': 'Geist, system-ui, sans-serif'}}}%%
 flowchart LR
 	gateway["API Gateway\n(YARP)"] -->|"HTTP: /api/v1/webhooks/*"| webhooks["Order WebHooks API\n(.NET 11 Minimal API)"]
+	partner -.->|"GET /api/v1/webhooks/signing-keys\n(anonymous, whpk_ public keys)"| webhooks
+	secrets[("Aspire / Key Vault\nwhsk_ private keys")] -.->|"WebHooks__AsymmetricSigningKeys"| webhooks
 	kafka["Kafka Broker\n(ordering.* topics)"] -->|"Order lifecycle events"| webhooks
 	webhooks -->|"EF Core + Wolverine outbox"| pg[("WebHooks Database\n(PostgreSQL webhooksdb)")]
-	pg -->|"DeliverWebhookCommand"| dispatcher["Outbound Dispatcher\n(HMAC-SHA256 + SSRF check)"]
+	pg -->|"DeliverWebhookCommand"| dispatcher["Outbound Dispatcher\n(v1 HMAC + v2a Ed25519 + SSRF check)"]
 	dispatcher -->|"HTTPS POST: signed payload"| partner["Partner Endpoints\n(External HTTPS)"]
 	dispatcher -.->|"Exhausted retries (4 attempts)"| errq[("Wolverine Error Queue\n(webhooksdb)")]
 
@@ -14,8 +16,8 @@ flowchart LR
 	classDef ext fill:#f5f5f5,stroke:#949eb2,stroke-width:1px,stroke-dasharray:4 3,color:#4f5d75
 	class webhooks focal
 	class kafka,dispatcher service
-	class pg,errq store
+	class pg,errq,secrets store
 	class gateway input
 	class partner ext
-	linkStyle 1 stroke:#bf4520,stroke-width:2px
-	linkStyle 4 stroke:#bf4520,stroke-width:2px
+	linkStyle 3 stroke:#bf4520,stroke-width:2px
+	linkStyle 6 stroke:#bf4520,stroke-width:2px

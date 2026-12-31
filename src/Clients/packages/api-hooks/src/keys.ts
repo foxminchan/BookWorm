@@ -82,6 +82,7 @@ export const orderingKeys = {
 
   webhooks: {
     all: [...orderingBase, "webhooks"] as const,
+    signingKeys: () => [...orderingBase, "webhooks", "signing-keys"] as const,
     subscriptions: {
       all: [...orderingBase, "webhooks", "subscriptions"] as const,
       lists: () =>

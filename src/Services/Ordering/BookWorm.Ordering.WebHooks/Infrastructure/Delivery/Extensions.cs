@@ -77,7 +77,7 @@ internal static class Extensions
                                     !allowPrivate && WebhookUrlValidator.IsBlockedAddress(literalIp)
                                 )
                                 {
-                                    throw new HttpRequestException(
+                                    throw new WebhookBlockedDestinationException(
                                         "Target URL cannot target loopback, private, or link-local IP addresses."
                                     );
                                 }
@@ -94,16 +94,19 @@ internal static class Extensions
                                 cancellationToken
                             );
 
-                            if (
-                                addresses.Length == 0
-                                || (
-                                    !allowPrivate
-                                    && addresses.Any(WebhookUrlValidator.IsBlockedAddress)
-                                )
-                            )
+                            if (addresses.Length == 0)
                             {
                                 throw new HttpRequestException(
-                                    "Target URL resolves to a blocked or unresolvable network address."
+                                    "Target URL resolves to an unresolvable network address."
+                                );
+                            }
+
+                            if (
+                                !allowPrivate && addresses.Any(WebhookUrlValidator.IsBlockedAddress)
+                            )
+                            {
+                                throw new WebhookBlockedDestinationException(
+                                    "Target URL resolves to a blocked network address."
                                 );
                             }
 

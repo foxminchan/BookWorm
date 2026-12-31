@@ -1,4 +1,6 @@
-﻿namespace BookWorm.AppHost.Extensions.Security;
+﻿using Aspire.Hosting.Dotnet;
+
+namespace BookWorm.AppHost.Extensions.Security;
 
 internal static class SecretExtensions
 {
@@ -14,6 +16,43 @@ internal static class SecretExtensions
             return builder
                 .AddParameter(secretName, true)
                 .WithGeneratedDefault(new() { MinLength = 32, Special = false });
+        }
+    }
+
+    extension(IResourceBuilder<DotnetProjectResource> builder)
+    {
+        /// <summary>
+        ///     Wires an optional <c>whsk_</c>-prefixed Ed25519 asymmetric webhook signing key parameter
+        ///     into <c>WebHooks__AsymmetricSigningKeys__0</c>. In local run mode the environment variable
+        ///     is attached only when <c>Parameters:webhook-signing-key</c> is configured so dev startup
+        ///     never fails without a key; in publish mode the secret parameter is provisioned for Azure.
+        /// </summary>
+        public IResourceBuilder<DotnetProjectResource> WithWebhookSigningKey()
+        {
+            var applicationBuilder = builder.ApplicationBuilder;
+            var configuredValue = applicationBuilder.Configuration[
+                $"Parameters:{Components.Secret.WebhookSigningKey}"
+            ];
+
+            if (
+                applicationBuilder.ExecutionContext.IsRunMode
+                && string.IsNullOrWhiteSpace(configuredValue)
+            )
+            {
+                return builder;
+            }
+
+            var signingKey = applicationBuilder
+                .AddParameter(Components.Secret.WebhookSigningKey, secret: true)
+                .AsOptional()
+                .WithDescription(
+                    "Active Standard Webhooks Ed25519 private signing key (whsk_<base64>). Store in user secrets locally and Key Vault in production."
+                );
+
+            builder.WithEnvironment("WebHooks__AsymmetricSigningKeys__0", signingKey);
+            signingKey.WithParentRelationship(builder);
+
+            return builder;
         }
     }
 

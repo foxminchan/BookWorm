@@ -82,5 +82,6 @@ public static class Components
     public static class Secret
     {
         public const string HmacKey = "hmac-key";
+        public const string WebhookSigningKey = "webhook-signing-key";
     }
 }

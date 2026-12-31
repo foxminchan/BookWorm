@@ -10,7 +10,9 @@ internal sealed record WebhookSubscriptionDto(
     bool IsActive,
     IReadOnlyList<string> EventTypes,
     DateTime CreatedAt,
-    DateTime? LastModifiedAt
+    DateTime? LastModifiedAt,
+    int ConsecutiveFailureCount = 0,
+    string? DisabledReason = null
 );
 
 internal sealed record CreateWebhookSubscriptionResponse(

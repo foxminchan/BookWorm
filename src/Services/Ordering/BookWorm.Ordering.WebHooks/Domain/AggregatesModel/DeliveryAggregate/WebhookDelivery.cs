@@ -77,7 +77,8 @@ public sealed class WebhookDelivery() : AuditableEntity<WebhookDeliveryId>, IAgg
     }
 
     /// <summary>
-    ///     Marks the delivery as dead-lettered after exhausting retries or when the subscription is inactive.
+    ///     Marks the delivery as dead-lettered after exhausting retries, encountering a non-retryable failure, or when the
+    ///     subscription is inactive.
     /// </summary>
     /// <param name="statusCode">The final HTTP response status code, if a response was received.</param>
     /// <param name="error">The final failure reason or error message.</param>

@@ -1,4 +1,5 @@
 using BookWorm.Ordering.WebHooks.Domain.AggregatesModel.SubscriptionAggregate;
+using BookWorm.Ordering.WebHooks.Domain.Events;
 using BookWorm.Ordering.WebHooks.Domain.Exceptions;
 
 namespace BookWorm.Ordering.WebHooks.UnitTests.Domain;
@@ -120,5 +121,116 @@ public sealed class WebhookSubscriptionTests
                 [WebhookEventTypes.OrderPlaced]
             )
         );
+    }
+
+    [Test]
+    public void GivenTerminalFailuresBelowThreshold_WhenRecording_ThenShouldIncrementWithoutDisabling()
+    {
+        var subscription = new WebhookSubscription(
+            "Partner ERP",
+            "https://partner.example.com/webhooks",
+            "whsec_abc123",
+            [WebhookEventTypes.OrderPlaced]
+        );
+
+        var disabled = subscription.RecordTerminalDeliveryFailure(3, "HTTP 410 Gone");
+
+        disabled.ShouldBeFalse();
+        subscription.IsActive.ShouldBeTrue();
+        subscription.ConsecutiveFailureCount.ShouldBe(1);
+        subscription.DisabledReason.ShouldBeNull();
+        subscription.DomainEvents.ShouldBeEmpty();
+    }
+
+    [Test]
+    public void GivenTerminalFailuresReachingThreshold_WhenRecording_ThenShouldDisableAndRaiseDomainEvent()
+    {
+        var subscription = new WebhookSubscription(
+            "Partner ERP",
+            "https://partner.example.com/webhooks",
+            "whsec_abc123",
+            [WebhookEventTypes.OrderPlaced]
+        );
+
+        subscription.RecordTerminalDeliveryFailure(2, "HTTP 404").ShouldBeFalse();
+        var disabled = subscription.RecordTerminalDeliveryFailure(2, "HTTP 410 Gone");
+
+        disabled.ShouldBeTrue();
+        subscription.IsActive.ShouldBeFalse();
+        subscription.ConsecutiveFailureCount.ShouldBe(2);
+        subscription.DisabledReason.ShouldBe("HTTP 410 Gone");
+        var domainEvent = subscription
+            .DomainEvents.Single()
+            .ShouldBeOfType<WebhookSubscriptionAutoDisabledDomainEvent>();
+        domainEvent.SubscriptionId.ShouldBe(subscription.Id);
+        domainEvent.TargetUrl.ShouldBe(subscription.TargetUrl);
+        domainEvent.ConsecutiveFailureCount.ShouldBe(2);
+        domainEvent.Reason.ShouldBe("HTTP 410 Gone");
+    }
+
+    [Test]
+    public void GivenAlreadyDisabledSubscription_WhenRecordingTerminalFailure_ThenShouldBeIdempotent()
+    {
+        var subscription = new WebhookSubscription(
+            "Partner ERP",
+            "https://partner.example.com/webhooks",
+            "whsec_abc123",
+            [WebhookEventTypes.OrderPlaced]
+        );
+
+        subscription.RecordTerminalDeliveryFailure(1, "HTTP 410 Gone").ShouldBeTrue();
+        subscription.ClearDomainEvents();
+
+        var disabledAgain = subscription.RecordTerminalDeliveryFailure(1, "HTTP 500");
+
+        disabledAgain.ShouldBeFalse();
+        subscription.IsActive.ShouldBeFalse();
+        subscription.DisabledReason.ShouldBe("HTTP 410 Gone");
+        subscription.DomainEvents.ShouldBeEmpty();
+    }
+
+    [Test]
+    public void GivenPreviousFailures_WhenRecordingDeliverySuccess_ThenShouldResetCounter()
+    {
+        var subscription = new WebhookSubscription(
+            "Partner ERP",
+            "https://partner.example.com/webhooks",
+            "whsec_abc123",
+            [WebhookEventTypes.OrderPlaced]
+        );
+
+        subscription.RecordTerminalDeliveryFailure(5, "HTTP 404");
+        subscription.RecordTerminalDeliveryFailure(5, "HTTP 404");
+        subscription.ConsecutiveFailureCount.ShouldBe(2);
+
+        subscription.RecordDeliverySuccess();
+
+        subscription.ConsecutiveFailureCount.ShouldBe(0);
+        subscription.IsActive.ShouldBeTrue();
+    }
+
+    [Test]
+    public void GivenDisabledSubscription_WhenReEnablingViaUpdate_ThenShouldResetCountAndClearReason()
+    {
+        var subscription = new WebhookSubscription(
+            "Partner ERP",
+            "https://partner.example.com/webhooks",
+            "whsec_abc123",
+            [WebhookEventTypes.OrderPlaced]
+        );
+
+        subscription.RecordTerminalDeliveryFailure(1, "HTTP 410 Gone");
+        subscription.IsActive.ShouldBeFalse();
+
+        subscription.Update(
+            "Partner ERP",
+            "https://partner.example.com/webhooks",
+            [WebhookEventTypes.OrderPlaced],
+            true
+        );
+
+        subscription.IsActive.ShouldBeTrue();
+        subscription.ConsecutiveFailureCount.ShouldBe(0);
+        subscription.DisabledReason.ShouldBeNull();
     }
 }

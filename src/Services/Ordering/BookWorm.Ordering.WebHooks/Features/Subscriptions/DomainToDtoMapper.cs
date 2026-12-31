@@ -14,7 +14,9 @@ internal static class DomainToDtoMapper
             subscription.IsActive,
             subscription.EventTypes.ToList(),
             subscription.CreatedAt,
-            subscription.LastModifiedAt
+            subscription.LastModifiedAt,
+            subscription.ConsecutiveFailureCount,
+            subscription.DisabledReason
         );
     }
 

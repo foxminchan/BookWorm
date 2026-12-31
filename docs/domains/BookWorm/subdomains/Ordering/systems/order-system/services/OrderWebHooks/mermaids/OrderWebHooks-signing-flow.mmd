@@ -1,0 +1,37 @@
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#f5f5f5', 'primaryColor': '#ffffff', 'primaryTextColor': '#2d3142', 'primaryBorderColor': '#2d3142', 'secondaryColor': '#ececec', 'secondaryBorderColor': '#4f5d75', 'tertiaryColor': '#fdf2ee', 'tertiaryBorderColor': '#bf4520', 'lineColor': '#4f5d75', 'textColor': '#2d3142', 'fontFamily': 'Geist, system-ui, sans-serif'}}}%%
+sequenceDiagram
+	autonumber
+	participant Kafka as Kafka Broker
+	participant Outbox as webhooksdb (Outbox)
+	participant Signer as StandardWebhookSigner
+	participant Dispatcher as WebhookDispatcher
+	participant Partner as Partner Endpoint
+
+	Partner->>Dispatcher: GET /api/v1/webhooks/signing-keys (anonymous)
+	Dispatcher-->>Partner: 200 OK (signingMode, signatureVersions, publicKeys [whpk_new, whpk_old])
+
+	Kafka->>Outbox: Order lifecycle event (unique subscription_id + event_id)
+	Outbox->>Dispatcher: DeliverWebhookCommand
+	Dispatcher->>Dispatcher: SSRF URL & IP validation
+	Dispatcher->>Signer: Sign(eventId, timestamp, rawPayload, whsec_ secrets, subscription.Id)
+	Note over Signer: Symmetric/Dual: Webhook.Sign -> v1,<hmac><br/>Asymmetric/Dual: WebhookAsymmetricSigner.Sign -> v2a,<ed25519><br/>Joined by single space (" ")
+	Signer-->>Dispatcher: webhook-signature header
+
+	Dispatcher->>Partner: POST targetUrl (raw UTF-8 JSON + webhook-id, webhook-timestamp, webhook-signature, x-bookworm-event)
+	alt v1 verification (HMAC-SHA256)
+		Partner->>Partner: Webhook(whsec_).Verify(rawBody, headers)
+	else v2a verification (Ed25519)
+		Partner->>Partner: WebhookAsymmetric(endpointId, [whpk_new, whpk_old]).Verify(rawBody, headers)
+	end
+
+	alt 2xx response
+		Partner-->>Dispatcher: 200 / 204 OK
+		Dispatcher->>Outbox: Mark Succeeded & reset ConsecutiveFailureCount = 0
+	else Retryable (5xx, 408, 429, 3xx, timeout)
+		Partner-->>Dispatcher: Error
+		Dispatcher->>Outbox: Retry 1s, 5s, 15s + full jitter (max 4 attempts)
+	else Non-retryable (other 4xx / SSRF blocked / exhausted)
+		Partner-->>Dispatcher: Error
+		Dispatcher->>Outbox: Mark DeadLettered & increment ConsecutiveFailureCount
+		Note over Outbox: If >= AutoDisableFailureThreshold (10), auto-disable subscription
+	end
