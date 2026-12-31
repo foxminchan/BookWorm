@@ -31,8 +31,9 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
         TMessage message,
         IValidator<TMessage>[] resolvedValidators,
         CancellationToken cancellationToken
-    ) =>
-        ValidationRunner.ValidateAsync(
+    )
+    {
+        return ValidationRunner.ValidateAsync(
             activityScope,
             logger,
             _messageType,
@@ -40,6 +41,7 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
             resolvedValidators,
             cancellationToken
         );
+    }
 }
 
 internal sealed class StreamValidationBehavior<TMessage, TResponse>(

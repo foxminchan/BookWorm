@@ -95,12 +95,7 @@ internal sealed class OrderRepository(OrderingDbContext context, TimeProvider ti
 
         await foreach (var row in query.AsAsyncEnumerable().WithCancellation(cancellationToken))
         {
-            yield return new OrderExportRow(
-                (Guid)row.Id,
-                row.CreatedAt,
-                row.Status.ToString(),
-                row.Total
-            );
+            yield return new((Guid)row.Id, row.CreatedAt, row.Status.ToString(), row.Total);
         }
     }
 

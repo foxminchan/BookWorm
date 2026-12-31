@@ -5,32 +5,29 @@ using ZiggyCreatures.Caching.Fusion;
 
 namespace BookWorm.Catalog.Features.Books.Export;
 
-internal sealed record ExportBooksQuery(
-    [property: Description("Property to order results by")]
-    [property: DefaultValue(nameof(Book.Name))]
+internal sealed record ExportBooksQuery : BookFilterParameters, IStreamQuery<BookExportRow>
+{
+    public ExportBooksQuery(
         string? OrderBy = nameof(Book.Name),
-    [property: Description("Whether to order results in descending order")]
-    [property: DefaultValue(false)]
         bool IsDescending = false,
-    [property: Description("Search term to filter results by")]
-    [property: DefaultValue(null)]
         string? Search = null,
-    [property: Description("Minimum price to filter results by")]
-    [property: DefaultValue(null)]
         decimal? MinPrice = null,
-    [property: Description("Maximum price to filter results by")]
-    [property: DefaultValue(null)]
         decimal? MaxPrice = null,
-    [property: Description("Category IDs to filter results by")]
-    [property: DefaultValue(null)]
         Guid[]? CategoryId = null,
-    [property: Description("Publisher IDs to filter results by")]
-    [property: DefaultValue(null)]
         Guid[]? PublisherId = null,
-    [property: Description("Author IDs to filter results by")]
-    [property: DefaultValue(null)]
         Guid[]? AuthorIds = null
-) : IStreamQuery<BookExportRow>;
+    )
+        : base(
+            OrderBy,
+            IsDescending,
+            Search,
+            MinPrice,
+            MaxPrice,
+            CategoryId,
+            PublisherId,
+            AuthorIds
+        ) { }
+}
 
 internal sealed class ExportBooksHandler(
     ISearch search,

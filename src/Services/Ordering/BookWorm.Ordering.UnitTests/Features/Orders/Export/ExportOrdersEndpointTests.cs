@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using ValidationException = FluentValidation.ValidationException;
 
 namespace BookWorm.Ordering.UnitTests.Features.Orders.Export;
 
@@ -102,7 +103,7 @@ public sealed class ExportOrdersEndpointTests
         var repositoryMock = new Mock<IOrderRepository>();
         var expected = new OrderExportRow(
             Guid.CreateVersion7(),
-            new DateTime(2026, 12, 31, 8, 0, 0, DateTimeKind.Utc),
+            new(2026, 12, 31, 8, 0, 0, DateTimeKind.Utc),
             "Completed",
             49.99m
         );
@@ -121,12 +122,7 @@ public sealed class ExportOrdersEndpointTests
 
         // Act
         var items = new List<OrderExportRow>();
-        await foreach (
-            var item in handler.Handle(
-                new ExportOrdersQuery(Status.Completed),
-                CancellationToken.None
-            )
-        )
+        await foreach (var item in handler.Handle(new(Status.Completed), CancellationToken.None))
         {
             items.Add(item);
         }
@@ -173,9 +169,7 @@ public sealed class ExportOrdersEndpointTests
         var result = await _endpoint.HandleAsync(query, _senderMock.Object);
 
         // Act & Assert
-        await Should.ThrowAsync<FluentValidation.ValidationException>(() =>
-            result.ExecuteAsync(httpContext)
-        );
+        await Should.ThrowAsync<ValidationException>(() => result.ExecuteAsync(httpContext));
         httpContext.Response.ContentType.ShouldBeNull();
         httpContext.Response.Headers.CacheControl.ToString().ShouldBeEmpty();
         httpContext.Response.Headers.XContentTypeOptions.ToString().ShouldBeEmpty();
@@ -188,9 +182,7 @@ public sealed class ExportOrdersEndpointTests
         enumeratorMock
             .Setup(x => x.MoveNextAsync())
             .Returns(() =>
-                ValueTask.FromException<bool>(
-                    new FluentValidation.ValidationException("Validation failed")
-                )
+                ValueTask.FromException<bool>(new ValidationException("Validation failed"))
             );
 
         var enumerableMock = new Mock<IAsyncEnumerable<T>>();

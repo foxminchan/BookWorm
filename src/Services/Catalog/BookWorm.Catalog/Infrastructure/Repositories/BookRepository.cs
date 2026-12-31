@@ -145,7 +145,7 @@ internal sealed class BookRepository(CatalogDbContext context) : IBookRepository
 
         await foreach (var row in query.AsAsyncEnumerable().WithCancellation(cancellationToken))
         {
-            yield return new BookExportRow(
+            yield return new(
                 (Guid)row.Id,
                 row.Name,
                 row.Status.ToString(),

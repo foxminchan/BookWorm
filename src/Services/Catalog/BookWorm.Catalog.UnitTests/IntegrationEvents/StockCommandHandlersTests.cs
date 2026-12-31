@@ -83,8 +83,8 @@ public sealed class StockCommandHandlersTests
 
         var handler = new ReserveStockCommandHandler(
             _repositoryMock.Object,
-            logger: loggerMock.Object,
-            idempotencyGuard: idempotencyGuard.Object
+            loggerMock.Object,
+            idempotencyGuard.Object
         );
         var result = await handler.Handle(
             new(orderId, basketId, "john@example.com", 50m, itemsJson),
@@ -203,8 +203,8 @@ public sealed class StockCommandHandlersTests
 
         var handler = new ReserveStockCommandHandler(
             _repositoryMock.Object,
-            logger: loggerMock.Object,
-            idempotencyGuard: idempotencyGuard.Object
+            loggerMock.Object,
+            idempotencyGuard.Object
         );
 
         await Should.ThrowAsync<InvalidOperationException>(async () =>

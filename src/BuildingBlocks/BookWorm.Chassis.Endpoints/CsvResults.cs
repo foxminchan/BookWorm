@@ -77,8 +77,8 @@ public sealed class CsvStreamResult<T> : IResult
                     callbackStarted = true;
                     return WriteCsvAsync(stream, enumerator, hasFirst, ct);
                 },
-                contentType: CsvResults.ContentType,
-                fileDownloadName: FileName
+                CsvResults.ContentType,
+                FileName
             );
 
             await streamResult.ExecuteAsync(httpContext);
@@ -108,7 +108,7 @@ public sealed class CsvStreamResult<T> : IResult
             WriteByteOrderMark = true,
         };
 
-        await using var writer = CsvWriter.Create(stream, options, leaveOpen: true);
+        await using var writer = CsvWriter.Create(stream, options, true);
         await writer.WriteRecordsAsync(
             hasFirst ? PrependFirstAsync(enumerator.Current, enumerator) : EmptyAsync(),
             ct

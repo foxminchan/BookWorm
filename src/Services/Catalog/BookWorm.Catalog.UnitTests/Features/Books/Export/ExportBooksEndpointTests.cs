@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using ZiggyCreatures.Caching.Fusion;
+using ValidationException = FluentValidation.ValidationException;
 
 namespace BookWorm.Catalog.UnitTests.Features.Books.Export;
 
@@ -150,7 +151,7 @@ public sealed class ExportBooksEndpointTests
 
         // Act
         var items = new List<BookExportRow>();
-        await foreach (var item in handler.Handle(new ExportBooksQuery(), CancellationToken.None))
+        await foreach (var item in handler.Handle(new(), CancellationToken.None))
         {
             items.Add(item);
         }
@@ -194,9 +195,7 @@ public sealed class ExportBooksEndpointTests
         var result = await _endpoint.HandleAsync(query, _senderMock.Object);
 
         // Act & Assert
-        await Should.ThrowAsync<FluentValidation.ValidationException>(() =>
-            result.ExecuteAsync(httpContext)
-        );
+        await Should.ThrowAsync<ValidationException>(() => result.ExecuteAsync(httpContext));
         httpContext.Response.ContentType.ShouldBeNull();
         httpContext.Response.Headers.CacheControl.ToString().ShouldBeEmpty();
         httpContext.Response.Headers.XContentTypeOptions.ToString().ShouldBeEmpty();
@@ -209,9 +208,7 @@ public sealed class ExportBooksEndpointTests
         enumeratorMock
             .Setup(x => x.MoveNextAsync())
             .Returns(() =>
-                ValueTask.FromException<bool>(
-                    new FluentValidation.ValidationException("Validation failed")
-                )
+                ValueTask.FromException<bool>(new ValidationException("Validation failed"))
             );
 
         var enumerableMock = new Mock<IAsyncEnumerable<T>>();
