@@ -76,7 +76,7 @@ public interface IOrderRepository : IRepository<Order>
     /// <returns>An asynchronous sequence of matching <see cref="OrderExportRow" /> records.</returns>
     IAsyncEnumerable<OrderExportRow> StreamExportAsync(
         ISpecification<Order> spec,
-        int maxRows = CsvResults.DefaultMaxExportRows,
+        int maxRows,
         CancellationToken cancellationToken = default
     );
 

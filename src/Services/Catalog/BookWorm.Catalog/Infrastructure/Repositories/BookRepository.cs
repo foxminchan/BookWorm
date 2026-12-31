@@ -120,7 +120,7 @@ internal sealed class BookRepository(CatalogDbContext context) : IBookRepository
 
     public async IAsyncEnumerable<BookExportRow> StreamExportAsync(
         ISpecification<Book> spec,
-        int maxRows = CsvResults.DefaultMaxExportRows,
+        int maxRows,
         [EnumeratorCancellation] CancellationToken cancellationToken = default
     )
     {

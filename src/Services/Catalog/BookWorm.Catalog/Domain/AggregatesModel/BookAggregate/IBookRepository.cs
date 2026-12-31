@@ -101,7 +101,7 @@ public interface IBookRepository : IRepository<Book>
     /// <returns>An asynchronous sequence of matching <see cref="BookExportRow" /> records.</returns>
     IAsyncEnumerable<BookExportRow> StreamExportAsync(
         ISpecification<Book> spec,
-        int maxRows = CsvResults.DefaultMaxExportRows,
+        int maxRows,
         CancellationToken cancellationToken = default
     );
 

@@ -78,7 +78,7 @@ internal sealed class OrderRepository(OrderingDbContext context, TimeProvider ti
 
     public async IAsyncEnumerable<OrderExportRow> StreamExportAsync(
         ISpecification<Order> spec,
-        int maxRows = CsvResults.DefaultMaxExportRows,
+        int maxRows,
         [EnumeratorCancellation] CancellationToken cancellationToken = default
     )
     {
