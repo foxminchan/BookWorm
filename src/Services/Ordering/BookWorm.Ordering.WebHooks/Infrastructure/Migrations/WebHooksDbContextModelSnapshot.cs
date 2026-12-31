@@ -16,7 +16,7 @@ partial class WebHooksDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229060817_Initial";
+    public override string LastMigrationId => "20261231110058_AddWebhookSubscriptionAutoDisable";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -113,9 +113,20 @@ partial class WebHooksDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("id")
                     .HasDefaultValueSql("uuidv7()");
 
+                b.Property<int>("ConsecutiveFailureCount")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("consecutive_failure_count");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
+
+                b.Property<string>("DisabledReason")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("disabled_reason");
 
                 b.PrimitiveCollection<string[]>("EventTypes")
                     .IsRequired()

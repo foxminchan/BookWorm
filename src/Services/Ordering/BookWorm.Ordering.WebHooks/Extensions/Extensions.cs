@@ -51,7 +51,7 @@ internal static class Extensions
                     Components.Database.WebHooks
                 );
 
-                opts.OnException<WebhookDeliveryException>()
+                opts.OnException<WebhookDeliveryException>(ex => ex.IsRetryable)
                     .RetryWithCooldown(
                         TimeSpan.FromSeconds(1),
                         TimeSpan.FromSeconds(5),
@@ -59,6 +59,9 @@ internal static class Extensions
                     )
                     .WithFullJitter()
                     .Then.MoveToErrorQueue();
+
+                opts.OnException<WebhookDeliveryException>(ex => !ex.IsRetryable)
+                    .MoveToErrorQueue();
 
                 opts.MessagePartitioning.ByPropertyNamed("OrderId");
             });

@@ -3,5 +3,14 @@
 public sealed record WebhookDispatchResult(
     bool Succeeded,
     int? StatusCode = null,
-    string? Error = null
-);
+    string? Error = null,
+    bool IsRetryable = true
+)
+{
+    public static bool IsRetryableStatusCode(int statusCode) =>
+        statusCode
+            is StatusCodes.Status408RequestTimeout
+                or StatusCodes.Status429TooManyRequests
+                or < StatusCodes.Status400BadRequest
+                or >= StatusCodes.Status500InternalServerError;
+}

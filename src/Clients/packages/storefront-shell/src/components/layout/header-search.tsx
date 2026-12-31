@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { Field as FormischField, Form, reset, useForm } from "@formisch/react";
 import { ArrowRight, BookOpen, Compass, Search } from "lucide-react";
 
 import useBooks from "@workspace/api-hooks/catalog/books/useBooks";
@@ -18,18 +17,13 @@ import {
   CommandList,
   CommandSeparator,
 } from "@workspace/ui/components/command";
-import { Field } from "@workspace/ui/components/field";
-import { Input } from "@workspace/ui/components/input";
-import { Label } from "@workspace/ui/components/label";
 import { useDebounceCallback } from "@workspace/ui/hooks/useDebounceCallback";
 import { formatPrice } from "@workspace/utils/format";
 
 import { STOREFRONT_HEADER_NAV } from "../../config/nav-config";
-import {
-  navigateToUrl,
-  searchFormSchema,
-  type SearchFormValues,
-} from "./header-search-utils";
+import { navigateToUrl } from "./header-search-utils";
+
+export { MobileSearch } from "./mobile-search";
 
 export type HeaderSearchProps = {
   /**
@@ -183,52 +177,5 @@ export function HeaderSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
         </CommandList>
       </CommandDialog>
     </>
-  );
-}
-
-export function MobileSearch({ hardNavigate }: Readonly<HeaderSearchProps>) {
-  const router = useRouter();
-  const form = useForm({
-    schema: searchFormSchema,
-    initialInput: { search: "" },
-  });
-
-  const handleSearch = (data: SearchFormValues) => {
-    if (data.search.trim()) {
-      navigateToUrl(
-        `/shop?search=${encodeURIComponent(data.search.trim())}`,
-        router,
-        hardNavigate,
-      );
-      reset(form);
-    }
-  };
-
-  return (
-    <Form
-      of={form}
-      onSubmit={handleSearch}
-      className="relative flex w-full items-center rounded-full p-2 transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:bg-secondary"
-      role="search"
-      aria-label="Search books"
-    >
-      <Label htmlFor="mobile-search-input" className="sr-only">
-        Search books
-      </Label>
-      <Search className="pointer-events-none size-4 shrink-0 text-foreground/60" />
-      <FormischField of={form} path={["search"]}>
-        {(field) => (
-          <Field className="flex-1">
-            <Input
-              {...field.props}
-              id="mobile-search-input"
-              value={field.input ?? ""}
-              placeholder="Search books..."
-              className="w-full border-0 bg-transparent py-1 pl-2 text-sm outline-none focus-visible:ring-0"
-            />
-          </Field>
-        )}
-      </FormischField>
-    </Form>
   );
 }

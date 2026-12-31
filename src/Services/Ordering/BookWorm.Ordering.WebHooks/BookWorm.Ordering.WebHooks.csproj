@@ -8,6 +8,7 @@
   </ItemGroup>
   <ItemGroup Label="Core Dependencies">
     <PackageReference Include="Mediator.SourceGenerator" PrivateAssets="all" />
+    <PackageReference Include="StandardWebhooks.StandardWebhooks" />
   </ItemGroup>
   <ItemGroup Label="EF Core">
     <PackageReference Include="Aspire.Azure.Npgsql" />

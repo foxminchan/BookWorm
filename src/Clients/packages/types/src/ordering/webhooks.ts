@@ -20,6 +20,8 @@ export type WebhookSubscription = {
   eventTypes: WebhookEventType[];
   createdAt: string;
   lastModifiedAt?: string | null;
+  consecutiveFailureCount?: number;
+  disabledReason?: string | null;
 };
 
 export type CreateWebhookSubscriptionRequest = {

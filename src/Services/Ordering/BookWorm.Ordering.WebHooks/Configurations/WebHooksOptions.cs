@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace BookWorm.Ordering.WebHooks.Configurations;
 
-internal sealed class WebHooksOptions
+public sealed class WebHooksOptions
 {
     public const string SectionName = "WebHooks";
 
@@ -15,4 +15,7 @@ internal sealed class WebHooksOptions
 
     [Range(1, 168)]
     public int DefaultRotationGracePeriodHours { get; set; } = 24;
+
+    [Range(1, 100)]
+    public int AutoDisableFailureThreshold { get; set; } = 10;
 }

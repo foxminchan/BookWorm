@@ -24,6 +24,10 @@ internal sealed class WebhookSubscriptionConfiguration
 
         builder.Property(e => e.IsActive).IsRequired().HasDefaultValue(true);
 
+        builder.Property(e => e.ConsecutiveFailureCount).IsRequired().HasDefaultValue(0);
+
+        builder.Property(e => e.DisabledReason).HasMaxLength(DataSchemaLength.Max);
+
         builder.PrimitiveCollection(e => e.EventTypes).HasColumnName("event_types").IsRequired();
 
         builder.Property(e => e.RowVersion).IsRowVersion();

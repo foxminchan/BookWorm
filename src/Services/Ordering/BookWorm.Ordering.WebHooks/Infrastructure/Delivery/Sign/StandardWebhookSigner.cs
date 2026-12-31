@@ -1,6 +1,4 @@
-using System.Security.Cryptography;
-using System.Text;
-using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Secret;
+using StandardWebhooks;
 
 namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Sign;
 
@@ -25,33 +23,14 @@ internal sealed class StandardWebhookSigner : IWebhookSigner
             );
         }
 
-        var signedContent = $"{webhookId}.{timestampSeconds}.{payload}";
-        var contentBytes = Encoding.UTF8.GetBytes(signedContent);
-
+        var timestamp = DateTimeOffset.FromUnixTimeSeconds(timestampSeconds);
         var signatures = new string[secrets.Count];
         for (var i = 0; i < secrets.Count; i++)
         {
-            var keyBytes = DecodeSecret(secrets[i]);
-            var hash = HMACSHA256.HashData(keyBytes, contentBytes);
-            signatures[i] = $"v1,{Convert.ToBase64String(hash)}";
+            var webhook = new Webhook(secrets[i]);
+            signatures[i] = webhook.Sign(webhookId, timestamp, payload);
         }
 
         return string.Join(' ', signatures);
-    }
-
-    private static byte[] DecodeSecret(string secret)
-    {
-        var raw = secret.StartsWith(WebhookSecretGenerator.Prefix, StringComparison.Ordinal)
-            ? secret[WebhookSecretGenerator.Prefix.Length..]
-            : secret;
-
-        try
-        {
-            return Convert.FromBase64String(raw);
-        }
-        catch (FormatException)
-        {
-            return Encoding.UTF8.GetBytes(raw);
-        }
     }
 }

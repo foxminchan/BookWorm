@@ -27,7 +27,7 @@ internal sealed class WebhookDispatcher(
 
         if (!urlValidation.IsValid)
         {
-            return new(false, Error: urlValidation.Error);
+            return new(false, Error: urlValidation.Error, IsRetryable: urlValidation.IsRetryable);
         }
 
         var utcNow = timeProvider.GetUtcNow().UtcDateTime;
@@ -61,15 +61,28 @@ internal sealed class WebhookDispatcher(
                 return new(true, statusCode);
             }
 
+            var isRetryable = WebhookDispatchResult.IsRetryableStatusCode(statusCode);
+            var suffix = isRetryable ? string.Empty : " (non-retryable)";
+
             return new(
                 false,
                 statusCode,
-                $"Partner endpoint returned HTTP {statusCode} ({response.ReasonPhrase})."
+                $"Partner endpoint returned HTTP {statusCode} ({response.ReasonPhrase}){suffix}.",
+                isRetryable
             );
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
+        }
+        catch (WebhookBlockedDestinationException ex)
+        {
+            return new(false, Error: ex.Message, IsRetryable: false);
+        }
+        catch (HttpRequestException ex)
+            when (ex.InnerException is WebhookBlockedDestinationException blocked)
+        {
+            return new(false, Error: blocked.Message, IsRetryable: false);
         }
         catch (Exception ex)
         {

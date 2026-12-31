@@ -400,6 +400,14 @@ components:
             - string
             - "null"
           format: date-time
+        consecutiveFailureCount:
+          type: integer
+          format: int32
+          default: 0
+        disabledReason:
+          type:
+            - string
+            - "null"
     CreateWebhookSubscriptionResponse:
       type: object
       required:

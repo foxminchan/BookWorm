@@ -1,3 +1,5 @@
+using BookWorm.Ordering.WebHooks.Domain.Events;
+
 namespace BookWorm.Ordering.WebHooks.Domain.AggregatesModel.SubscriptionAggregate;
 
 public sealed class WebhookSubscription() : AuditableEntity<WebhookSubscriptionId>, IAggregateRoot
@@ -41,6 +43,10 @@ public sealed class WebhookSubscription() : AuditableEntity<WebhookSubscriptionI
 
     public bool IsActive { get; private set; } = true;
 
+    public int ConsecutiveFailureCount { get; private set; }
+
+    public string? DisabledReason { get; private set; }
+
     public IReadOnlyCollection<string> EventTypes => _eventTypes.AsReadOnly();
 
     /// <summary>
@@ -60,9 +66,66 @@ public sealed class WebhookSubscription() : AuditableEntity<WebhookSubscriptionI
     {
         Name = ValidateRequired(name, nameof(name));
         TargetUrl = ValidateRequired(targetUrl, nameof(targetUrl));
+        if (!IsActive && isActive)
+        {
+            ConsecutiveFailureCount = 0;
+            DisabledReason = null;
+        }
+
         IsActive = isActive;
         SetEventTypes(eventTypes);
         return this;
+    }
+
+    /// <summary>
+    ///     Resets the consecutive terminal failure count after a successful (<c>2xx</c>) delivery.
+    /// </summary>
+    public void RecordDeliverySuccess()
+    {
+        ConsecutiveFailureCount = 0;
+    }
+
+    /// <summary>
+    ///     Records a terminal (<see cref="DeliveryAggregate.WebhookDeliveryStatus.DeadLettered" />) delivery failure.
+    ///     When an active subscription reaches <paramref name="threshold" />, it is automatically disabled,
+    ///     <see cref="DisabledReason" /> is recorded, and <see cref="WebhookSubscriptionAutoDisabledDomainEvent" /> is raised.
+    /// </summary>
+    /// <param name="threshold">The consecutive terminal failure threshold at which the subscription is disabled.</param>
+    /// <param name="reason">The reason for the terminal failure.</param>
+    /// <returns>
+    ///     <see langword="true" /> if this call transitioned the subscription to disabled; otherwise,
+    ///     <see langword="false" />.
+    /// </returns>
+    public bool RecordTerminalDeliveryFailure(int threshold, string reason)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(threshold, 1);
+
+        ConsecutiveFailureCount++;
+
+        if (!IsActive || ConsecutiveFailureCount < threshold)
+        {
+            return false;
+        }
+
+        var effectiveReason = TruncateReason(
+            string.IsNullOrWhiteSpace(reason)
+                ? $"Automatically disabled after {ConsecutiveFailureCount} consecutive terminal delivery failures."
+                : reason
+        );
+
+        IsActive = false;
+        DisabledReason = effectiveReason;
+
+        RegisterDomainEvent(
+            new WebhookSubscriptionAutoDisabledDomainEvent(
+                Id,
+                TargetUrl,
+                ConsecutiveFailureCount,
+                effectiveReason
+            )
+        );
+
+        return true;
     }
 
     /// <summary>
@@ -167,5 +230,11 @@ public sealed class WebhookSubscription() : AuditableEntity<WebhookSubscriptionI
         }
 
         return value.Trim();
+    }
+
+    private static string TruncateReason(string reason)
+    {
+        const int maxReasonLength = 1000;
+        return reason.Length <= maxReasonLength ? reason : reason[..maxReasonLength];
     }
 }
