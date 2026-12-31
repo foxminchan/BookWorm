@@ -43,7 +43,7 @@ internal static class SecretExtensions
             }
 
             var signingKey = applicationBuilder
-                .AddParameter(Components.Secret.WebhookSigningKey, secret: true)
+                .AddParameter(Components.Secret.WebhookSigningKey, true)
                 .AsOptional()
                 .WithDescription(
                     "Active Standard Webhooks Ed25519 private signing key (whsk_<base64>). Store in user secrets locally and Key Vault in production."

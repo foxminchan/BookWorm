@@ -1,8 +1,11 @@
 using BookWorm.Chassis.Caching;
 using BookWorm.Chassis.EventBus.Idempotency;
+using BookWorm.Chassis.EventBus.Wolverine;
 using BookWorm.Chassis.Logging;
 using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Notification.Infrastructure.Senders.MailKit;
+using StackExchange.Redis;
+using Wolverine.ErrorHandling;
 
 namespace BookWorm.Notification.Extensions;
 
@@ -35,8 +38,13 @@ internal static class Extensions
             );
 
             builder.AddEventBus<INotificationApiMarker>(opts =>
-                opts.MessagePartitioning.ByPropertyNamed(nameof(OrderId))
-            );
+            {
+                opts.OnException<RedisConnectionException>()
+                    .Or<RedisTimeoutException>()
+                    .ApplyDefaultTransientRetry();
+
+                opts.MessagePartitioning.ByPropertyNamed(nameof(OrderId));
+            });
         }
     }
 }

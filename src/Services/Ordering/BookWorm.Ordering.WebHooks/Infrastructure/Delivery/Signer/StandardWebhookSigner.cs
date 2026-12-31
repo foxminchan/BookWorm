@@ -1,7 +1,7 @@
 using BookWorm.Ordering.WebHooks.Configurations;
 using StandardWebhooks;
 
-namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Sign;
+namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Signer;
 
 internal sealed class StandardWebhookSigner(IOptionsMonitor<WebHooksOptions> optionsMonitor)
     : IWebhookSigner

@@ -1,6 +1,6 @@
 using System.Net.Mime;
 using System.Text;
-using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Sign;
+using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Signer;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Validation;
 
 namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Dispatcher;

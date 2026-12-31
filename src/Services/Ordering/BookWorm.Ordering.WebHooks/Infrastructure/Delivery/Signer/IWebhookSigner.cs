@@ -1,4 +1,4 @@
-namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Sign;
+namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Signer;
 
 internal interface IWebhookSigner
 {

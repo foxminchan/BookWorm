@@ -48,6 +48,25 @@ internal static partial class AzureExtensions
                 cluster.HighAvailability = environment.IsDevelopment()
                     ? RedisEnterpriseHighAvailability.Disabled
                     : RedisEnterpriseHighAvailability.Enabled;
+
+                if (!environment.IsProduction())
+                {
+                    return;
+                }
+
+                foreach (
+                    var database in infra
+                        .GetProvisionableResources()
+                        .OfType<RedisEnterpriseDatabase>()
+                )
+                {
+                    database.Persistence = new()
+                    {
+                        IsAofEnabled = true,
+                        AofFrequency = PersistenceSettingAofFrequency.OneSecond,
+                    };
+                    database.EvictionPolicy = RedisEnterpriseEvictionPolicy.VolatileLru;
+                }
             });
 
             return builder;

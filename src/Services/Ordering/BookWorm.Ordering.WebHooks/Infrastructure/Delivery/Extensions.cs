@@ -3,7 +3,7 @@ using System.Net.Sockets;
 using BookWorm.Ordering.WebHooks.Configurations;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Dispatcher;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Secret;
-using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Sign;
+using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Signer;
 using BookWorm.Ordering.WebHooks.Infrastructure.Delivery.Validation;
 
 namespace BookWorm.Ordering.WebHooks.Infrastructure.Delivery;

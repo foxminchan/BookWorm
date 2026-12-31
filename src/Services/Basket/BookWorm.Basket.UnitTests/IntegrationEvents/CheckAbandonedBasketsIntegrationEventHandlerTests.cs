@@ -1,6 +1,7 @@
 using BookWorm.Basket.Configurations;
 using BookWorm.Basket.Domain;
 using BookWorm.Basket.IntegrationEvents.EventHandlers;
+using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -173,6 +174,48 @@ public sealed class CheckAbandonedBasketsIntegrationEventHandlerTests
                     It.IsAny<string>(),
                     It.IsAny<DateTime>(),
                     It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+    }
+
+    [Test]
+    public async Task GivenDuplicateEvent_WhenHandling_ThenShouldSkipWithoutScanningBaskets()
+    {
+        // Arrange
+        var message = new CheckAbandonedBasketsIntegrationEvent();
+        var guardMock = new Mock<IIntegrationEventIdempotencyGuard>();
+        guardMock
+            .Setup(x =>
+                x.TryAcquireAsync(
+                    message.Id,
+                    nameof(CheckAbandonedBasketsIntegrationEventHandler),
+                    null,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(false);
+
+        var handler = new CheckAbandonedBasketsIntegrationEventHandler(
+            _repositoryMock.Object,
+            _busMock.Object,
+            _loggerMock.Object,
+            idempotencyGuard: guardMock.Object
+        );
+
+        // Act
+        await handler.Handle(message, CancellationToken.None);
+
+        // Assert
+        _repositoryMock.Verify(
+            x => x.GetAbandonedBasketsAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _busMock.Verify(
+            x =>
+                x.PublishAsync(
+                    It.IsAny<BasketAbandonedIntegrationEvent>(),
+                    It.IsAny<DeliveryOptions>()
                 ),
             Times.Never
         );
