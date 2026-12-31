@@ -31,17 +31,22 @@ type WebhookSubscriptionTableProps = Readonly<{
 function SubscriptionStatusCell({
   subscription,
 }: Readonly<{ subscription: WebhookSubscription }>) {
+  let statusBadge: React.ReactNode;
+  if (subscription.isActive) {
+    statusBadge = <Badge variant="default">Active</Badge>;
+  } else if (subscription.disabledReason) {
+    statusBadge = (
+      <Badge variant="destructive" title={subscription.disabledReason}>
+        Auto-disabled
+      </Badge>
+    );
+  } else {
+    statusBadge = <Badge variant="outline">Inactive</Badge>;
+  }
+
   return (
     <div className="flex flex-col items-start gap-1">
-      {subscription.isActive ? (
-        <Badge variant="default">Active</Badge>
-      ) : subscription.disabledReason ? (
-        <Badge variant="destructive" title={subscription.disabledReason}>
-          Auto-disabled
-        </Badge>
-      ) : (
-        <Badge variant="outline">Inactive</Badge>
-      )}
+      {statusBadge}
       {(subscription.consecutiveFailureCount ?? 0) > 0 ? (
         <span className="text-[11px] text-muted-foreground">
           {subscription.consecutiveFailureCount} consecutive{" "}

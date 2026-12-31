@@ -30,60 +30,89 @@ internal sealed class StandardWebhookSigner(IOptionsMonitor<WebHooksOptions> opt
 
         if (includeSymmetric)
         {
-            if (secrets.Count == 0)
-            {
-                throw new ArgumentException(
-                    "At least one signing secret is required for symmetric signing.",
-                    nameof(secrets)
-                );
-            }
-
-            foreach (var secret in secrets)
-            {
-                var webhook = new Webhook(secret);
-                signatures.Add(webhook.Sign(webhookId, timestamp, payload));
-            }
+            AppendSymmetricSignatures(signatures, webhookId, timestamp, payload, secrets);
         }
 
         if (includeAsymmetric)
         {
-            var asymmetricKeys = GetOrBuildAsymmetricKeys(options.AsymmetricSigningKeys);
-
-            if (mode == WebhookSigningMode.Asymmetric && asymmetricKeys.Signers.Count == 0)
-            {
-                throw new InvalidOperationException(
-                    $"At least one '{WebHooksOptions.PrivateKeyPrefix}' asymmetric signing key is required when SigningMode is Asymmetric."
-                );
-            }
-
-            if (asymmetricKeys.Signers.Count > 0)
-            {
-                ArgumentException.ThrowIfNullOrWhiteSpace(endpointId);
-
-                foreach (var signer in asymmetricKeys.Signers)
-                {
-                    signatures.Add(signer.Sign(endpointId, webhookId, timestamp, payload));
-                }
-            }
+            AppendAsymmetricSignatures(
+                signatures,
+                mode,
+                options.AsymmetricSigningKeys,
+                webhookId,
+                timestamp,
+                payload,
+                endpointId
+            );
         }
 
-        if (signatures.Count == 0)
-        {
-            throw new InvalidOperationException("No webhook signatures were produced.");
-        }
-
-        return string.Join(' ', signatures);
+        return signatures.Count == 0
+            ? throw new InvalidOperationException("No webhook signatures were produced.")
+            : string.Join(' ', signatures);
     }
 
     public IReadOnlyList<string> GetPublicKeys()
     {
         var options = optionsMonitor.CurrentValue;
-        if (options.SigningMode == WebhookSigningMode.Symmetric)
+        return options.SigningMode == WebhookSigningMode.Symmetric
+            ? []
+            : GetOrBuildAsymmetricKeys(options.AsymmetricSigningKeys).PublicKeys;
+    }
+
+    private static void AppendSymmetricSignatures(
+        List<string> signatures,
+        string webhookId,
+        DateTimeOffset timestamp,
+        string payload,
+        IReadOnlyList<string> secrets
+    )
+    {
+        if (secrets.Count == 0)
         {
-            return [];
+            throw new ArgumentException(
+                "At least one signing secret is required for symmetric signing.",
+                nameof(secrets)
+            );
         }
 
-        return GetOrBuildAsymmetricKeys(options.AsymmetricSigningKeys).PublicKeys;
+        signatures.AddRange(
+            secrets
+                .Select(secret => new Webhook(secret))
+                .Select(webhook => webhook.Sign(webhookId, timestamp, payload))
+        );
+    }
+
+    private void AppendAsymmetricSignatures(
+        List<string> signatures,
+        WebhookSigningMode mode,
+        IReadOnlyList<string> configuredKeys,
+        string webhookId,
+        DateTimeOffset timestamp,
+        string payload,
+        string? endpointId
+    )
+    {
+        var asymmetricKeys = GetOrBuildAsymmetricKeys(configuredKeys);
+
+        if (mode == WebhookSigningMode.Asymmetric && asymmetricKeys.Signers.Count == 0)
+        {
+            throw new InvalidOperationException(
+                $"At least one '{WebHooksOptions.PrivateKeyPrefix}' asymmetric signing key is required when SigningMode is Asymmetric."
+            );
+        }
+
+        if (asymmetricKeys.Signers.Count == 0)
+        {
+            return;
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(endpointId);
+
+        signatures.AddRange(
+            asymmetricKeys.Signers.Select(signer =>
+                signer.Sign(endpointId, webhookId, timestamp, payload)
+            )
+        );
     }
 
     private CachedAsymmetricKeys GetOrBuildAsymmetricKeys(IReadOnlyList<string> configuredKeys)

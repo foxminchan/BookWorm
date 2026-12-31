@@ -43,7 +43,7 @@ public sealed class WebHooksOptions : IValidatableObject
 
         if (SigningMode == WebhookSigningMode.Asymmetric && configuredKeys.Length == 0)
         {
-            yield return new ValidationResult(
+            yield return new(
                 $"At least one '{PrivateKeyPrefix}' key must be configured in '{SectionName}:{nameof(AsymmetricSigningKeys)}' when {nameof(SigningMode)} is {nameof(WebhookSigningMode.Asymmetric)}.",
                 [nameof(AsymmetricSigningKeys)]
             );
@@ -54,7 +54,7 @@ public sealed class WebHooksOptions : IValidatableObject
             var key = configuredKeys[i];
             if (!key.StartsWith(PrivateKeyPrefix, StringComparison.Ordinal))
             {
-                yield return new ValidationResult(
+                yield return new(
                     $"Asymmetric signing key at index {i} must start with '{PrivateKeyPrefix}'.",
                     [nameof(AsymmetricSigningKeys)]
                 );
@@ -73,7 +73,7 @@ public sealed class WebHooksOptions : IValidatableObject
 
             if (!isValid)
             {
-                yield return new ValidationResult(
+                yield return new(
                     $"Asymmetric signing key at index {i} is not a valid Ed25519 private key.",
                     [nameof(AsymmetricSigningKeys)]
                 );

@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using BookWorm.Ordering.WebHooks.Configurations;
 using BookWorm.Ordering.WebHooks.Features.SigningKeys.Get;
@@ -67,7 +66,7 @@ public sealed class GetSigningKeysEndpointTests
             AsymmetricSigningKeys = [fakeInvalidSecret],
         };
 
-        var results = options.Validate(new ValidationContext(options)).ToList();
+        var results = options.Validate(new(options)).ToList();
 
         results.Count.ShouldBe(1);
         var errorMessage = results[0].ErrorMessage;
@@ -84,7 +83,7 @@ public sealed class GetSigningKeysEndpointTests
             AsymmetricSigningKeys = [],
         };
 
-        var results = options.Validate(new ValidationContext(options)).ToList();
+        var results = options.Validate(new(options)).ToList();
 
         results.Count.ShouldBe(1);
     }

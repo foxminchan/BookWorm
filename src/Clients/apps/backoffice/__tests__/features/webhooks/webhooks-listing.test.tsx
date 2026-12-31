@@ -35,6 +35,14 @@ vi.mock(
   }),
 );
 
+vi.mock("@workspace/api-hooks/ordering/webhooks/useWebhookSigningKeys", () => ({
+  default: () => ({
+    data: undefined,
+    isLoading: false,
+    isError: false,
+  }),
+}));
+
 vi.mock(
   "@workspace/api-hooks/ordering/webhooks/useCreateWebhookSubscription",
   () => ({
@@ -379,5 +387,82 @@ describe("WebhooksListing", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Delete Partner ERP" }));
     expect(screen.getByRole("button", { name: "Deleting..." })).toBeDisabled();
+  });
+
+  it("renders auto-disabled status, consecutive failure counts, and handles re-enable success and error", async () => {
+    mockUpdateMutateAsync
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("boom"));
+
+    const subscriptionsWithFailures: WebhookSubscription[] = [
+      {
+        id: "sub-single-fail",
+        name: "Single Fail Hook",
+        targetUrl: "https://single.example.com/webhooks",
+        eventTypes: ["order.placed"],
+        isActive: true,
+        maskedSigningSecret: "whsec_****1111",
+        hasPreviousSecret: false,
+        consecutiveFailureCount: 1,
+        createdAt: "2026-12-01T00:00:00.000Z",
+      },
+      {
+        id: "sub-auto-disabled",
+        name: "Broken Hook",
+        targetUrl: "https://broken.example.com/webhooks",
+        eventTypes: ["order.completed"],
+        isActive: false,
+        maskedSigningSecret: "whsec_****2222",
+        hasPreviousSecret: false,
+        consecutiveFailureCount: 5,
+        disabledReason: "Endpoint returned HTTP 410 Gone",
+        createdAt: "2026-12-02T00:00:00.000Z",
+      },
+    ];
+
+    mockUseWebhookSubscriptions.mockReturnValue({
+      data: { items: subscriptionsWithFailures, totalCount: 2 },
+      isLoading: false,
+      isError: false,
+      refetch: mockRefetch,
+    });
+
+    renderWithProviders(<WebhooksListing />);
+
+    expect(screen.getByText("1 consecutive failure")).toBeInTheDocument();
+    expect(screen.getByText("Auto-disabled")).toBeInTheDocument();
+    expect(screen.getByText("5 consecutive failures")).toBeInTheDocument();
+    expect(
+      screen.getByText("Endpoint returned HTTP 410 Gone"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Re-enable Broken Hook" }),
+    );
+
+    await waitFor(() => {
+      expect(mockUpdateMutateAsync).toHaveBeenCalledWith({
+        id: "sub-auto-disabled",
+        body: {
+          name: "Broken Hook",
+          targetUrl: "https://broken.example.com/webhooks",
+          eventTypes: ["order.completed"],
+          isActive: true,
+        },
+      });
+      expect(mockToastSuccess).toHaveBeenCalledWith(
+        "Webhook subscription re-enabled",
+      );
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Re-enable Broken Hook" }),
+    );
+
+    await waitFor(() => {
+      expect(mockToastError).toHaveBeenCalledWith(
+        "Failed to re-enable webhook subscription",
+      );
+    });
   });
 });

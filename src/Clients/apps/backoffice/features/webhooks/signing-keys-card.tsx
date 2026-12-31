@@ -36,6 +36,56 @@ export function SigningKeysCard() {
     return null;
   }
 
+  let cardContent: React.ReactNode;
+  if (isLoading) {
+    cardContent = <Skeleton className="h-9 w-full" />;
+  } else if (data && data.publicKeys.length > 0) {
+    cardContent = (
+      <ul className="space-y-2">
+        {data.publicKeys.map((publicKey, index) => (
+          <li
+            key={publicKey}
+            className="flex items-center gap-2 rounded-md border px-3 py-2"
+          >
+            <span className="flex-1 truncate font-mono text-xs">
+              {publicKey}
+            </span>
+            {index === 0 ? (
+              <Badge variant="default" className="shrink-0">
+                Current
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="shrink-0">
+                Previous
+              </Badge>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-7 shrink-0"
+              onClick={() => handleCopy(publicKey)}
+              aria-label={`Copy public signing key ${index + 1}`}
+            >
+              {copiedKey === publicKey ? (
+                <Check className="size-3.5" aria-hidden="true" />
+              ) : (
+                <Copy className="size-3.5" aria-hidden="true" />
+              )}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    );
+  } else {
+    cardContent = (
+      <p className="text-sm text-muted-foreground">
+        No asymmetric Ed25519 keys are currently configured. Outbound deliveries
+        use per-subscription HMAC-SHA256 (<code>v1</code>) secrets only.
+      </p>
+    );
+  }
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -67,53 +117,7 @@ export function SigningKeysCard() {
           ) : null}
         </div>
       </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <Skeleton className="h-9 w-full" />
-        ) : data && data.publicKeys.length > 0 ? (
-          <ul className="space-y-2">
-            {data.publicKeys.map((publicKey, index) => (
-              <li
-                key={publicKey}
-                className="flex items-center gap-2 rounded-md border px-3 py-2"
-              >
-                <span className="flex-1 truncate font-mono text-xs">
-                  {publicKey}
-                </span>
-                {index === 0 ? (
-                  <Badge variant="default" className="shrink-0">
-                    Current
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="shrink-0">
-                    Previous
-                  </Badge>
-                )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-7 shrink-0"
-                  onClick={() => handleCopy(publicKey)}
-                  aria-label={`Copy public signing key ${index + 1}`}
-                >
-                  {copiedKey === publicKey ? (
-                    <Check className="size-3.5" aria-hidden="true" />
-                  ) : (
-                    <Copy className="size-3.5" aria-hidden="true" />
-                  )}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            No asymmetric Ed25519 keys are currently configured. Outbound
-            deliveries use per-subscription HMAC-SHA256 (<code>v1</code>)
-            secrets only.
-          </p>
-        )}
-      </CardContent>
+      <CardContent>{cardContent}</CardContent>
     </Card>
   );
 }
