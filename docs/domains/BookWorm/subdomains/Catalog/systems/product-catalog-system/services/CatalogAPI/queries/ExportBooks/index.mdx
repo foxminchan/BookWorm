@@ -1,0 +1,92 @@
+---
+id: ExportBooks
+name: Export books
+version: 1.0.0
+badges:
+  - content: Catalog Management
+    backgroundColor: green
+    textColor: green
+summary: Streams filtered catalog books as a downloadable RFC 4180 CSV report.
+owners:
+  - catalog-experience-team
+schemaPath: schema.json
+operation:
+  method: GET
+  path: /api/v1/books/export
+  statusCodes:
+    - "200"
+    - "400"
+    - "401"
+    - "403"
+    - "429"
+sidebar:
+  badge: "GET"
+---
+
+`ExportBooks` queries [[service|catalog-api]] (`GET /catalog/api/v1/books/export`) to stream filtered catalog books directly from PostgreSQL as a downloadable `catalog.csv` report using `CsvHelper`.
+
+## Overview
+
+| Property                             | Value                                                                                                                                                                     |
+| :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Bounded Context**                  | Catalog                                                                                                                                                                   |
+| **Owner Service**                    | [[service\|catalog-api]]                                                                                                                                                  |
+| **Protocol and Format**              | HTTP `GET`, `text/csv; charset=utf-8` streamed response with UTF-8 BOM                                                                                                    |
+| **Gateway Endpoint**                 | `GET /catalog/api/v1/books/export` (service path `/api/v1/books/export`)                                                                                                  |
+| **Authentication and Authorization** | Microsoft Entra ID JWT — `business_user` policy                                                                                                                           |
+| **Idempotency and Concurrency**      | Read-only and naturally idempotent                                                                                                                                        |
+| **Rate Limit and Cap**               | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`). Safety cap of `50,000` rows per export |
+| **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                                                                |
+
+## Request and Response Contract
+
+### Query Parameters
+
+| Name           | Type               | Required | Constraints                                                                               | Description                                                                         |
+| :------------- | :----------------- | :------- | :---------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| `OrderBy`      | `string \| null`   | No       | Default `"Name"`. Supports `Name`, `Price.OriginalPrice`, `Price.DiscountPrice`, `Status` | Field used to sort exported rows. Unknown values fall back to `Name`                |
+| `IsDescending` | `boolean`          | No       | Default `false`                                                                           | Sorts descending when `true` and ascending when `false`                             |
+| `Search`       | `string \| null`   | No       | Trimmed, lowercased for cache key                                                         | Free-text query run through hybrid vector search (`topK = 200`, cached for `5 min`) |
+| `MinPrice`     | `number \| null`   | No       | Decimal, `>= 0`                                                                           | Inclusive minimum price filter                                                      |
+| `MaxPrice`     | `number \| null`   | No       | Decimal, `>= 0`, `>= MinPrice`                                                            | Inclusive maximum price filter                                                      |
+| `CategoryId`   | `string[] \| null` | No       | Array of UUIDs                                                                            | Restricts results to books matching any supplied category ID                        |
+| `PublisherId`  | `string[] \| null` | No       | Array of UUIDs                                                                            | Restricts results to books matching any supplied publisher ID                       |
+| `AuthorIds`    | `string[] \| null` | No       | Array of UUIDs                                                                            | Restricts results to books associated with any supplied author ID                   |
+
+### Response Headers (`200 OK`)
+
+| Name                     | Value                              | Description                                        |
+| :----------------------- | :--------------------------------- | :------------------------------------------------- |
+| `Content-Type`           | `text/csv; charset=utf-8`          | UTF-8 CSV payload with BOM for Excel compatibility |
+| `Content-Disposition`    | `attachment; filename=catalog.csv` | Prompts browser download as `catalog.csv`          |
+| `Cache-Control`          | `no-store`                         | Prevents caching of exported reports               |
+| `X-Content-Type-Options` | `nosniff`                          | Prevents MIME-type sniffing                        |
+
+### CSV Columns (`200 OK`)
+
+`Id,Name,Status,Price,PriceSale,Category,Publisher,Authors,AverageRating,TotalReviews`
+
+## Behavior and Side Effects
+
+- **Streaming projection:** Streams `BookExportRow` records via EF Core `AsNoTracking().AsAsyncEnumerable()` directly into the HTTP response body without buffering the full result set in memory.
+- **Formula-injection protection:** `CsvHelper` escapes text fields beginning with `=`, `+`, `-`, `@`, `\t`, or `\r` with a leading `'` (`CsvInjection.Escape`) while keeping numeric fields numeric.
+- **No state mutation:** Pure read query with no database writes or integration events.
+
+## Error Responses
+
+| Status or Code          | Condition                                                            | Client Recovery Action                               |
+| :---------------------- | :------------------------------------------------------------------- | :--------------------------------------------------- |
+| `400 Bad Request`       | Negative prices, `MaxPrice < MinPrice`, or invalid UUID query values | Fix query parameters. Do not retry unchanged.        |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token                   | Re-authenticate and retry.                           |
+| `403 Forbidden`         | Caller lacks the `business_user` policy role/scope                   | Request a token with `business_user` access.         |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)            | Wait for the `Retry-After` duration before retrying. |
+
+## Related Documentation
+
+- [[service|catalog-api]] — Service overview, persistence, and endpoints.
+- [[entity|book]] — Book entity model.
+- [[query|ListBooks]] — Paginated JSON book listing with the same filters.
+
+<NodeGraph />
+
+<SchemaViewer file="schema.json" title="Export books schema" maxHeight="500" search="true" />

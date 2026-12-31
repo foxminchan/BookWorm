@@ -344,6 +344,82 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetails"
+  /api/v1/orders/export:
+    get:
+      tags:
+        - Order
+      summary: Export Orders
+      description: Stream filtered orders as a downloadable CSV report
+      operationId: ExportOrdersEndpoint
+      parameters:
+        - name: Status
+          in: query
+          description: Status to filter results by
+          schema:
+            $ref: "#/components/schemas/Status"
+        - name: BuyerId
+          in: query
+          description: Buyer ID to filter results by
+          schema:
+            type: string
+            format: uuid
+        - name: FromDate
+          in: query
+          description: Inclusive UTC start timestamp to filter orders by
+          schema:
+            type: string
+            format: date-time
+        - name: ToDate
+          in: query
+          description: Exclusive UTC end timestamp to filter orders by
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: OK
+          headers:
+            Content-Disposition:
+              description: Attachment header with the download filename (orders.csv)
+              schema:
+                type: string
+            Cache-Control:
+              description: Prevents caching of exported reports (no-store)
+              schema:
+                type: string
+            X-Content-Type-Options:
+              description: Prevents MIME-type sniffing (nosniff)
+              schema:
+                type: string
+          content:
+            text/csv; charset=utf-8:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpValidationProblemDetails"
+        "401":
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "429":
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
   /api/v1/dashboard:
     get:
       tags:

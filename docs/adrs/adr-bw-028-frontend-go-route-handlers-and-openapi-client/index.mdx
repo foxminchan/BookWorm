@@ -2,7 +2,7 @@
 id: adr-bw-028-frontend-go-route-handlers-and-openapi-client
 name: "ADR-BW-028: Use Next.js Go route handlers and Hey API OpenAPI clients"
 version: 1.0.0
-summary: Runs lightweight frontend probes, exports, beacons, and edge proxies as Next.js 16 Go routes while generating typed ky API clients from backend OpenAPI specs.
+summary: Runs lightweight frontend probes, beacons, and edge proxies as Next.js 16 Go routes while generating typed ky API clients from backend OpenAPI specs.
 status: accepted
 date: 2026-12-18
 owners:
@@ -29,11 +29,12 @@ badges:
 
 ## Context and Problem Statement
 
-BookWorm's three Next.js 16 applications ([[service|storefront-app]], [[service|commerce-app]], and [[service|backoffice-app]]) previously ran probes, CSV exports, beacons, and edge proxies in Node.js TypeScript routes. They also used hand-written Axios API client wrappers. High-frequency container probes and client Web Vitals beacons woke Node.js SSR workers unnecessarily, and hand-maintained TypeScript DTOs drifted from backend OpenAPI contracts.
+BookWorm's three Next.js 16 applications ([[service|storefront-app]], [[service|commerce-app]], and [[service|backoffice-app]]) previously ran probes, beacons, and edge proxies in Node.js TypeScript routes. They also used hand-written Axios API client wrappers. High-frequency container probes and client Web Vitals beacons woke Node.js SSR workers unnecessarily, and hand-maintained TypeScript DTOs drifted from backend OpenAPI contracts.
 
 ## Decision Drivers
 
-- Keep health probes, readiness checks, CSV exports, CSP reports, and Web Vitals beacons off the Node.js SSR event loop.
+- Keep health probes, readiness checks, CSP reports, and Web Vitals beacons off the Node.js SSR event loop.
+- Keep business reporting and CSV exports inside the owning .NET backend services (`/catalog/api/v1/books/export` and `/ordering/api/v1/orders/export`) rather than duplicating domain DTOs and authorization checks in frontend Go routes.
 - Eliminate manual TypeScript DTO and endpoint drift against backend REST services ([[service|catalog-api]], [[service|basket-api]], [[service|order-api]], [[service|rating-api]]).
 - Keep JavaScript-only SDK routes (Better Auth and CopilotKit runtime) in TypeScript without duplicating backend business logic.
 
@@ -46,9 +47,9 @@ BookWorm's three Next.js 16 applications ([[service|storefront-app]], [[service|
 
 ## Decision and Consequences
 
-**Chosen Option:** Enable Next.js 16 experimental Go route handlers (`nextjs.org/go`) for `/api/health`, `/api/ready`, `/api/csp-report`, `/api/vitals`, `/api/export/*`, and edge request proxies (`proxy.go`), using Go's standard library (`net/http`, `log/slog`, `encoding/csv`, `encoding/json`). Simultaneously standardize frontend REST integration on OpenAPI-generated typed clients (`@hey-api/openapi-ts` over `ky` + Valibot + TanStack Query).
+**Chosen Option:** Enable Next.js 16 experimental Go route handlers (`nextjs.org/go`) for `/api/health`, `/api/ready`, `/api/csp-report`, `/api/vitals`, and edge request proxies (`proxy.go`), using Go's standard library (`net/http`, `log/slog`, `encoding/json`). Simultaneously standardize frontend REST integration on OpenAPI-generated typed clients (`@hey-api/openapi-ts` over `ky` + Valibot + TanStack Query). The owning .NET services (`BookWorm.Catalog` and `BookWorm.Ordering`) serve CSV exports directly using `CsvHelper` streaming.
 
-- **Positive:** Probes, CSV exports, and Web Vitals beacons run in compiled Go binaries without Node.js worker overhead. REST clients stay aligned with backend OpenAPI specifications.
+- **Positive:** Probes and Web Vitals beacons run in compiled Go binaries without Node.js worker overhead. REST clients stay aligned with backend OpenAPI specifications. CSV exports enforce RBAC and stream directly from PostgreSQL without BFF duplication.
 - **Negative:** Frontend builds and CI require Go 1.24+ alongside Bun and Turbopack.
 
 ### Compliance Criteria

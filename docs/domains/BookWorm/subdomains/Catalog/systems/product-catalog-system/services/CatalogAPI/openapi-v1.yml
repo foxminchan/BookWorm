@@ -450,6 +450,110 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StockAlertStatusDto"
+  /api/v1/books/export:
+    get:
+      tags:
+        - Book
+      summary: Export Books
+      description: Stream filtered catalog books as a downloadable CSV report
+      operationId: ExportBooksEndpoint
+      parameters:
+        - name: OrderBy
+          in: query
+          description: Property to order results by
+          schema:
+            type: string
+            default: Name
+        - name: IsDescending
+          in: query
+          description: Whether to order results in descending order
+          schema:
+            type: boolean
+            default: false
+        - name: Search
+          in: query
+          description: Search term to filter results by
+          schema:
+            type: string
+        - name: MinPrice
+          in: query
+          description: Minimum price to filter results by
+          schema:
+            type: number
+        - name: MaxPrice
+          in: query
+          description: Maximum price to filter results by
+          schema:
+            type: number
+        - name: CategoryId
+          in: query
+          description: Category IDs to filter results by
+          schema:
+            type: array
+            items:
+              type: string
+              format: uuid
+        - name: PublisherId
+          in: query
+          description: Publisher IDs to filter results by
+          schema:
+            type: array
+            items:
+              type: string
+              format: uuid
+        - name: AuthorIds
+          in: query
+          description: Author IDs to filter results by
+          schema:
+            type: array
+            items:
+              type: string
+              format: uuid
+      responses:
+        "200":
+          description: OK
+          headers:
+            Content-Disposition:
+              description: Attachment header with the download filename (catalog.csv)
+              schema:
+                type: string
+            Cache-Control:
+              description: Prevents caching of exported reports (no-store)
+              schema:
+                type: string
+            X-Content-Type-Options:
+              description: Prevents MIME-type sniffing (nosniff)
+              schema:
+                type: string
+          content:
+            text/csv; charset=utf-8:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/HttpValidationProblemDetails"
+        "401":
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "403":
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "429":
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
   /api/v1/authors:
     put:
       tags:

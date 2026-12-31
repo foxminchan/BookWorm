@@ -66,6 +66,21 @@ internal sealed class BookFilterSpec : Specification<Book>
     }
 
     public BookFilterSpec(
+        string? orderBy,
+        bool isDescending,
+        decimal? minPrice,
+        decimal? maxPrice,
+        Guid[]? categoryIds,
+        Guid[]? publisherIds,
+        Guid[]? authorIds,
+        Guid[]? ids
+    )
+        : this(minPrice, maxPrice, categoryIds, publisherIds, authorIds, ids)
+    {
+        Query.ApplyOrdering(orderBy, isDescending);
+    }
+
+    public BookFilterSpec(
         int pageIndex,
         int pageSize,
         string? orderBy,

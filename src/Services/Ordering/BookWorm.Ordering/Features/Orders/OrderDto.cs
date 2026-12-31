@@ -4,6 +4,7 @@ internal static class OrderConstants
 {
     public const string Tag = nameof(Order);
     public const string Route = "/orders";
+    public const string ExportRoute = "/orders/export";
     public const string ItemRoute = "/orders/{id}";
     public const string CancelRoute = "/orders/{orderId}/cancel";
     public const string CompleteRoute = "/orders/{orderId}/complete";

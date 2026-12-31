@@ -3,8 +3,6 @@ using BookWorm.Chassis.Data.Specification;
 
 namespace BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 
-public sealed record OrderListSummary(OrderId Id, DateTime Date, decimal Total, Status Status);
-
 public interface IOrderRepository : IRepository<Order>
 {
     /// <summary>
@@ -67,6 +65,19 @@ public interface IOrderRepository : IRepository<Order>
     Task<IReadOnlyList<OrderListSummary>> ListSummariesAsync(
         ISpecification<Order> spec,
         CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    ///     Streams projected order export rows matching the specified specification.
+    /// </summary>
+    /// <param name="spec">The query specification.</param>
+    /// <param name="maxRows">The maximum number of rows to stream.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>An asynchronous sequence of matching <see cref="OrderExportRow" /> records.</returns>
+    IAsyncEnumerable<OrderExportRow> StreamExportAsync(
+        ISpecification<Order> spec,
+        int maxRows = CsvResults.DefaultMaxExportRows,
+        CancellationToken cancellationToken = default
     );
 
     /// <summary>

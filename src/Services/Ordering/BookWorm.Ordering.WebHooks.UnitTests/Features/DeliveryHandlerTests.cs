@@ -90,36 +90,44 @@ public sealed class DeliveryHandlerTests
             .Setup(x => x.SaveChangesAndFlushMessagesAsync(It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        using var dbContext = new WebHooksDbContext(
+        var dbContext = new WebHooksDbContext(
             new DbContextOptionsBuilder<WebHooksDbContext>().Options
         );
 
-        var handler = new ReplayDeliveryHandler(
-            repository.Object,
-            messageBus.Object,
-            outbox.Object,
-            dbContext
-        );
+        try
+        {
+            var handler = new ReplayDeliveryHandler(
+                repository.Object,
+                messageBus.Object,
+                outbox.Object,
+                dbContext
+            );
 
-        await handler.Handle(new((Guid)delivery.Id), CancellationToken.None);
+            await handler.Handle(new((Guid)delivery.Id), CancellationToken.None);
 
-        delivery.Status.ShouldBe(WebhookDeliveryStatus.Pending);
-        outbox.Verify(x => x.Enroll(dbContext), Times.Once);
-        outbox.Verify(
-            x =>
-                x.PublishAsync(
-                    It.Is<DeliverWebhookCommand>(c => c.DeliveryId == (Guid)delivery.Id),
-                    It.IsAny<DeliveryOptions?>()
-                ),
-            Times.Once
-        );
-        outbox.Verify(
-            x => x.SaveChangesAndFlushMessagesAsync(It.IsAny<CancellationToken>()),
-            Times.Once
-        );
-        messageBus.Verify(
-            x => x.PublishAsync(It.IsAny<DeliverWebhookCommand>(), It.IsAny<DeliveryOptions?>()),
-            Times.Never
-        );
+            delivery.Status.ShouldBe(WebhookDeliveryStatus.Pending);
+            outbox.Verify(x => x.Enroll(dbContext), Times.Once);
+            outbox.Verify(
+                x =>
+                    x.PublishAsync(
+                        It.Is<DeliverWebhookCommand>(c => c.DeliveryId == (Guid)delivery.Id),
+                        It.IsAny<DeliveryOptions?>()
+                    ),
+                Times.Once
+            );
+            outbox.Verify(
+                x => x.SaveChangesAndFlushMessagesAsync(It.IsAny<CancellationToken>()),
+                Times.Once
+            );
+            messageBus.Verify(
+                x =>
+                    x.PublishAsync(It.IsAny<DeliverWebhookCommand>(), It.IsAny<DeliveryOptions?>()),
+                Times.Never
+            );
+        }
+        finally
+        {
+            await dbContext.DisposeAsync();
+        }
     }
 }

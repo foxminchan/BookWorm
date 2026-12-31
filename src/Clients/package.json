@@ -42,7 +42,7 @@
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
     "allure": "^3.34.1",
-    "turbo": "^2.11.18",
+    "turbo": "^2.11.19",
     "typescript": "npm:typescript@^6.0.3"
   },
   "packageManager": "bun@1.5.0",

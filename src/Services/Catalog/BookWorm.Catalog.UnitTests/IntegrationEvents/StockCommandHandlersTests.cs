@@ -608,27 +608,34 @@ public sealed class StockCommandHandlersTests
             )
             .Returns(ValueTask.CompletedTask);
 
-        using var dbContext = new CatalogDbContext(
+        var dbContext = new CatalogDbContext(
             new DbContextOptionsBuilder<CatalogDbContext>().Options
         );
 
-        var handler = new ReleaseStockCommandHandler(
-            _repositoryMock.Object,
-            alertRepository.Object,
-            outbox: outbox.Object,
-            dbContext: dbContext
-        );
+        try
+        {
+            var handler = new ReleaseStockCommandHandler(
+                _repositoryMock.Object,
+                alertRepository.Object,
+                outbox: outbox.Object,
+                dbContext: dbContext
+            );
 
-        await handler.Handle(new(orderId, itemsJson), CancellationToken.None);
+            await handler.Handle(new(orderId, itemsJson), CancellationToken.None);
 
-        outbox.Verify(x => x.Enroll(dbContext), Times.Once);
-        outbox.Verify(
-            x =>
-                x.PublishAsync(
-                    It.IsAny<BookRestockedIntegrationEvent>(),
-                    It.IsAny<DeliveryOptions?>()
-                ),
-            Times.Once
-        );
+            outbox.Verify(x => x.Enroll(dbContext), Times.Once);
+            outbox.Verify(
+                x =>
+                    x.PublishAsync(
+                        It.IsAny<BookRestockedIntegrationEvent>(),
+                        It.IsAny<DeliveryOptions?>()
+                    ),
+                Times.Once
+            );
+        }
+        finally
+        {
+            await dbContext.DisposeAsync();
+        }
     }
 }

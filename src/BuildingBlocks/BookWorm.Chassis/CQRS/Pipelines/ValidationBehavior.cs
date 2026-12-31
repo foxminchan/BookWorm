@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using BookWorm.Chassis.OpenTelemetry;
 using BookWorm.Chassis.OpenTelemetry.ActivityScope;
 using FluentValidation;
@@ -21,15 +22,68 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
     {
         var resolvedValidators = validators as IValidator<TMessage>[] ?? [.. validators];
 
-        if (resolvedValidators.Length == 0)
-        {
-            return ValueTask.CompletedTask;
-        }
-
-        return ValidateAsync(message, resolvedValidators, cancellationToken);
+        return resolvedValidators.Length == 0
+            ? ValueTask.CompletedTask
+            : ValidateAsync(message, resolvedValidators, cancellationToken);
     }
 
-    private async ValueTask ValidateAsync(
+    private ValueTask ValidateAsync(
+        TMessage message,
+        IValidator<TMessage>[] resolvedValidators,
+        CancellationToken cancellationToken
+    ) =>
+        ValidationRunner.ValidateAsync(
+            activityScope,
+            logger,
+            _messageType,
+            message,
+            resolvedValidators,
+            cancellationToken
+        );
+}
+
+internal sealed class StreamValidationBehavior<TMessage, TResponse>(
+    IActivityScope activityScope,
+    IEnumerable<IValidator<TMessage>> validators,
+    ILogger<StreamValidationBehavior<TMessage, TResponse>> logger
+) : IStreamPipelineBehavior<TMessage, TResponse>
+    where TMessage : IStreamMessage
+{
+    private static readonly string _messageType = typeof(TMessage).Name;
+
+    public async IAsyncEnumerable<TResponse> Handle(
+        TMessage message,
+        StreamHandlerDelegate<TMessage, TResponse> next,
+        [EnumeratorCancellation] CancellationToken cancellationToken
+    )
+    {
+        var resolvedValidators = validators as IValidator<TMessage>[] ?? [.. validators];
+
+        if (resolvedValidators.Length > 0)
+        {
+            await ValidationRunner.ValidateAsync(
+                activityScope,
+                logger,
+                _messageType,
+                message,
+                resolvedValidators,
+                cancellationToken
+            );
+        }
+
+        await foreach (var item in next(message, cancellationToken))
+        {
+            yield return item;
+        }
+    }
+}
+
+file static class ValidationRunner
+{
+    public static async ValueTask ValidateAsync<TMessage>(
+        IActivityScope activityScope,
+        ILogger logger,
+        string messageType,
         TMessage message,
         IValidator<TMessage>[] resolvedValidators,
         CancellationToken cancellationToken
@@ -39,7 +93,7 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
         {
             logger.LogDebug(
                 "Validating {Request} with {ValidatorCount} validator(s)",
-                _messageType,
+                messageType,
                 resolvedValidators.Length
             );
         }
@@ -48,7 +102,7 @@ internal sealed class ValidationBehavior<TMessage, TResponse>(
             resolvedValidators.Length == 1
                 ? resolvedValidators[0].GetType().Name
                 : string.Join(", ", resolvedValidators.Select(static v => v.GetType().Name));
-        var activityName = $"{_messageType}-{validatorNames}";
+        var activityName = $"{messageType}-{validatorNames}";
 
         await activityScope.Run(
             activityName,

@@ -5,14 +5,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { Plus } from "lucide-react";
+import { Download, Plus } from "lucide-react";
 
+import { API_ENDPOINTS } from "@workspace/api-client/endpoints";
 import type { ListBooksQuery } from "@workspace/types/catalog/books";
 import { Button } from "@workspace/ui/components/button";
 
 import { PageContainer } from "@/components/page-container";
 import { BooksFilters } from "@/features/catalog/books/books-filters";
 import { BooksTable } from "@/features/catalog/books/table/table";
+import { useCsvExport } from "@/hooks/useCsvExport";
 
 const breadcrumbs = [
   { label: "Admin", href: "/" },
@@ -56,22 +58,63 @@ export function BooksListing() {
     [],
   );
 
+  const { exportCsv, isExporting } = useCsvExport({
+    endpoint: API_ENDPOINTS.catalog.books.export,
+    fileName: "catalog.csv",
+  });
+
+  const handleExport = useCallback(() => {
+    const params = new URLSearchParams();
+    if (query.orderBy) params.set("orderBy", query.orderBy);
+    if (query.isDescending !== undefined) {
+      params.set("isDescending", String(query.isDescending));
+    }
+    if (query.search) params.set("search", query.search);
+    if (query.minPrice !== undefined) {
+      params.set("minPrice", String(query.minPrice));
+    }
+    if (query.maxPrice !== undefined) {
+      params.set("maxPrice", String(query.maxPrice));
+    }
+    for (const id of query.categoryId ?? []) {
+      params.append("categoryId", id);
+    }
+    for (const id of query.publisherId ?? []) {
+      params.append("publisherId", id);
+    }
+    for (const id of query.authorIds ?? []) {
+      params.append("authorIds", id);
+    }
+    void exportCsv(params);
+  }, [exportCsv, query]);
+
   return (
     <PageContainer
       title="Books Management"
       description="Manage your book inventory"
       breadcrumbs={breadcrumbs}
       action={
-        <Button
-          render={
-            <Link href="/books/new">
-              <Plus className="h-4 w-4" />
-              Add New Book
-            </Link>
-          }
-          nativeButton={false}
-          className="gap-2"
-        />
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={handleExport}
+            disabled={isExporting}
+            className="gap-2"
+          >
+            <Download className="h-4 w-4" />
+            {isExporting ? "Exporting..." : "Export CSV"}
+          </Button>
+          <Button
+            render={
+              <Link href="/books/new">
+                <Plus className="h-4 w-4" />
+                Add New Book
+              </Link>
+            }
+            nativeButton={false}
+            className="gap-2"
+          />
+        </div>
       }
     >
       <BooksFilters onFiltersChange={handleFiltersChange} />

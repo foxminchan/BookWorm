@@ -37,13 +37,15 @@ public sealed class DependenciesTests : ArchUnitBaseTest
     }
 
     [Test]
-    public void GivenQueries_WhenQueryHandler_ThenShouldContainListOrGetOrVisualizeOrSummarize()
+    public void GivenQueries_WhenQueryHandler_ThenShouldContainListOrGetOrVisualizeOrSummarizeOrExport()
     {
-        Types()
+        var queryTypes = Types()
             .That()
             .ResideInNamespaceMatching(FeatureNamespace)
             .And()
-            .HaveNameEndingWith("Query")
+            .HaveNameEndingWith("Query");
+
+        queryTypes
             .Should()
             .HaveNameContaining("List")
             .OrShould()
@@ -52,11 +54,19 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .HaveNameContaining("Visualize")
             .OrShould()
             .HaveNameContaining("Summarize")
-            .AndShould()
-            .ImplementInterface(typeof(IQuery<>))
+            .OrShould()
+            .HaveNameContaining("Export")
             .Because(
-                "Query handlers should contain List, Get, Visualize or Summarize methods, as they are responsible for querying data and not for modifying it."
+                "Query handlers should contain List, Get, Visualize, Summarize or Export methods, as they are responsible for querying data and not for modifying it."
             )
+            .Check(Architecture);
+
+        queryTypes
+            .Should()
+            .ImplementInterface(typeof(IQuery<>))
+            .OrShould()
+            .ImplementInterface(typeof(IStreamQuery<>))
+            .Because("Query types should implement IQuery<T> or IStreamQuery<T>.")
             .Check(Architecture);
     }
 
