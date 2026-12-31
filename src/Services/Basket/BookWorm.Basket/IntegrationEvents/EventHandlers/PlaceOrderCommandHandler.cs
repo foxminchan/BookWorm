@@ -58,12 +58,30 @@ public sealed class PlaceOrderCommandHandler(
                 command.OrderId
             );
 
-            if (idempotencyGuard is not null)
+            if (idempotencyGuard is null)
+            {
+                return new BasketDeletedFailedIntegrationEvent(
+                    command.OrderId,
+                    command.BasketId,
+                    command.Email,
+                    command.TotalMoney
+                );
+            }
+
+            try
             {
                 await idempotencyGuard.ReleaseAsync(
                     command.OrderId,
                     nameof(PlaceOrderCommandHandler),
                     CancellationToken.None
+                );
+            }
+            catch (Exception releaseEx)
+            {
+                logger?.LogError(
+                    releaseEx,
+                    "Failed to release idempotency lock for order {OrderId} after missing basket",
+                    command.OrderId
                 );
             }
 
@@ -76,24 +94,26 @@ public sealed class PlaceOrderCommandHandler(
         }
         catch
         {
-            if (idempotencyGuard is not null)
+            if (idempotencyGuard is null)
             {
-                try
-                {
-                    await idempotencyGuard.ReleaseAsync(
-                        command.OrderId,
-                        nameof(PlaceOrderCommandHandler),
-                        CancellationToken.None
-                    );
-                }
-                catch (Exception releaseEx)
-                {
-                    logger?.LogError(
-                        releaseEx,
-                        "Failed to release idempotency lock for order {OrderId} after PlaceOrderCommand failure",
-                        command.OrderId
-                    );
-                }
+                throw;
+            }
+
+            try
+            {
+                await idempotencyGuard.ReleaseAsync(
+                    command.OrderId,
+                    nameof(PlaceOrderCommandHandler),
+                    CancellationToken.None
+                );
+            }
+            catch (Exception releaseEx)
+            {
+                logger?.LogError(
+                    releaseEx,
+                    "Failed to release idempotency lock for order {OrderId} after PlaceOrderCommand failure",
+                    command.OrderId
+                );
             }
 
             throw;

@@ -43,6 +43,25 @@ internal static partial class AzureExtensions
                 {
                     resource.DisableLocalAuth = true;
                 }
+
+                if (!environment.IsProduction())
+                {
+                    return;
+                }
+
+                resource.EnableAutomaticFailover = true;
+
+                foreach (var location in resource.Locations)
+                {
+                    location.Value?.IsZoneRedundant = true;
+                }
+
+                foreach (
+                    var database in infra.GetProvisionableResources().OfType<CosmosDBSqlDatabase>()
+                )
+                {
+                    database.Options = new() { AutoscaleMaxThroughput = 4000 };
+                }
             });
 
             return builder;

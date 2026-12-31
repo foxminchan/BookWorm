@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Hosting;
 using StackExchange.Redis;
 using ZiggyCreatures.Caching.Fusion;
 
@@ -5,10 +6,17 @@ namespace BookWorm.Chassis.EventBus.Idempotency;
 
 internal sealed class FusionCacheIdempotencyGuard(
     IFusionCache cache,
-    IConnectionMultiplexer? redis = null
+    IConnectionMultiplexer? redis = null,
+    IHostEnvironment? environment = null
 ) : IIntegrationEventIdempotencyGuard
 {
     private static readonly TimeSpan _defaultTtl = TimeSpan.FromHours(24);
+
+    private readonly string? _servicePrefix = string.IsNullOrWhiteSpace(
+        environment?.ApplicationName
+    )
+        ? null
+        : environment.ApplicationName;
 
     public async Task<bool> TryAcquireAsync(
         Guid eventId,
@@ -64,8 +72,10 @@ internal sealed class FusionCacheIdempotencyGuard(
         await cache.RemoveAsync(key, token: cancellationToken);
     }
 
-    private static string FormatKey(string consumerName, Guid eventId)
+    private string FormatKey(string consumerName, Guid eventId)
     {
-        return $"idempotency:{consumerName}:{eventId:N}";
+        return _servicePrefix is null
+            ? $"idempotency:{consumerName}:{eventId:N}"
+            : $"idempotency:{_servicePrefix}:{consumerName}:{eventId:N}";
     }
 }

@@ -7,9 +7,12 @@ using BookWorm.Chassis.Caching;
 using BookWorm.Chassis.CQRS;
 using BookWorm.Chassis.Endpoints.OpenApi.Transformers;
 using BookWorm.Chassis.EventBus.Idempotency;
+using BookWorm.Chassis.EventBus.Wolverine;
 using BookWorm.Chassis.Logging;
 using BookWorm.Chassis.Utilities.Configurations;
 using BookWorm.ServiceDefaults.Cors;
+using StackExchange.Redis;
+using Wolverine.ErrorHandling;
 
 namespace BookWorm.Basket.Extensions;
 
@@ -105,10 +108,15 @@ internal static class Extensions
 
             // Configure EventBus
             builder.AddEventBus<BasketApiMarker>(opts =>
+            {
+                opts.OnException<RedisConnectionException>()
+                    .Or<RedisTimeoutException>()
+                    .ApplyDefaultTransientRetry();
+
                 // Preserve per-order saga ordering on Kafka by routing all events that
                 // expose an OrderId to the same partition.
-                opts.MessagePartitioning.ByPropertyNamed("OrderId")
-            );
+                opts.MessagePartitioning.ByPropertyNamed("OrderId");
+            });
         }
     }
 }

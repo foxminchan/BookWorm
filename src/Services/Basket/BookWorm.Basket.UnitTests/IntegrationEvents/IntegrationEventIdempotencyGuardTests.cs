@@ -1,5 +1,7 @@
 using BookWorm.Chassis.EventBus.Idempotency;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using ZiggyCreatures.Caching.Fusion;
 
 namespace BookWorm.Basket.UnitTests.IntegrationEvents;
 
@@ -73,10 +75,58 @@ public sealed class IntegrationEventIdempotencyGuardTests
         results.ShouldAllBe(static acquired => acquired);
     }
 
-    private static ServiceProvider CreateServiceProvider()
+    [Test]
+    public async Task GivenDistinctServicesSharingCache_WhenTryAcquireAsyncCalledForSameEvent_ThenBothAcquire()
+    {
+        // Arrange
+        await using var sharedCacheProvider = new ServiceCollection()
+            .AddFusionCache()
+            .Services.BuildServiceProvider();
+        var sharedCache = sharedCacheProvider.GetRequiredService<IFusionCache>();
+
+        await using var basketProvider = CreateServiceProvider("BookWorm.Basket", sharedCache);
+        await using var notificationProvider = CreateServiceProvider(
+            "BookWorm.Notification",
+            sharedCache
+        );
+
+        var basketGuard = basketProvider.GetRequiredService<IIntegrationEventIdempotencyGuard>();
+        var notificationGuard =
+            notificationProvider.GetRequiredService<IIntegrationEventIdempotencyGuard>();
+        var eventId = Guid.CreateVersion7();
+        const string consumerName = "PlaceOrderCommandHandler";
+
+        // Act
+        var basketAcquired = await basketGuard.TryAcquireAsync(eventId, consumerName);
+        var notificationAcquired = await notificationGuard.TryAcquireAsync(eventId, consumerName);
+
+        // Assert
+        basketAcquired.ShouldBeTrue();
+        notificationAcquired.ShouldBeTrue();
+    }
+
+    private static ServiceProvider CreateServiceProvider(
+        string? applicationName = null,
+        IFusionCache? sharedCache = null
+    )
     {
         var services = new ServiceCollection();
-        services.AddFusionCache();
+        if (sharedCache is not null)
+        {
+            services.AddSingleton(sharedCache);
+        }
+        else
+        {
+            services.AddFusionCache();
+        }
+
+        if (applicationName is not null)
+        {
+            var envMock = new Mock<IHostEnvironment>();
+            envMock.Setup(x => x.ApplicationName).Returns(applicationName);
+            services.AddSingleton(envMock.Object);
+        }
+
         services.AddIntegrationEventIdempotency();
         return services.BuildServiceProvider();
     }
