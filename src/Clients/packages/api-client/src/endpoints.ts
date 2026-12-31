@@ -19,6 +19,7 @@ export const API_ENDPOINTS = {
     },
     books: {
       root: "/catalog/api/v1/books",
+      export: "/catalog/api/v1/books/export",
       byId: (id = ":id") => `/catalog/api/v1/books/${id}`,
       similar: (id = ":id") => `/catalog/api/v1/books/${id}/similar`,
       stockAlert: (id = ":id") => `/catalog/api/v1/books/${id}/stock-alert`,
@@ -49,6 +50,7 @@ export const API_ENDPOINTS = {
     },
     orders: {
       root: "/ordering/api/v1/orders",
+      export: "/ordering/api/v1/orders/export",
       byId: (id = ":id") => `/ordering/api/v1/orders/${id}`,
       history: (id = ":id") => `/ordering/api/v1/orders/${id}/history`,
       summary: (id = ":id") => `/ordering/api/v1/orders/${id}/summary`,

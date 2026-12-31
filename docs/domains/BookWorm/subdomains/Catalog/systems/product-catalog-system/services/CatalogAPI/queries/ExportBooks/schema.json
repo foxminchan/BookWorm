@@ -1,0 +1,71 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "ExportBooks",
+	"description": "Query parameters and CSV row projection for GET /catalog/api/v1/books/export",
+	"type": "object",
+	"properties": {
+		"query": {
+			"type": "object",
+			"properties": {
+				"orderBy": {
+					"type": ["string", "null"],
+					"default": "Name"
+				},
+				"isDescending": {
+					"type": "boolean",
+					"default": false
+				},
+				"search": {
+					"type": ["string", "null"]
+				},
+				"minPrice": {
+					"type": ["number", "null"],
+					"minimum": 0
+				},
+				"maxPrice": {
+					"type": ["number", "null"],
+					"minimum": 0
+				},
+				"categoryId": {
+					"type": ["array", "null"],
+					"items": {
+						"type": "string",
+						"format": "uuid"
+					}
+				},
+				"publisherId": {
+					"type": ["array", "null"],
+					"items": {
+						"type": "string",
+						"format": "uuid"
+					}
+				},
+				"authorIds": {
+					"type": ["array", "null"],
+					"items": {
+						"type": "string",
+						"format": "uuid"
+					}
+				}
+			},
+			"additionalProperties": false
+		},
+		"csvRow": {
+			"type": "object",
+			"required": ["Id", "Status", "Price", "Authors", "AverageRating", "TotalReviews"],
+			"properties": {
+				"Id": { "type": "string", "format": "uuid" },
+				"Name": { "type": ["string", "null"] },
+				"Status": { "type": "string" },
+				"Price": { "type": "number" },
+				"PriceSale": { "type": ["number", "null"] },
+				"Category": { "type": ["string", "null"] },
+				"Publisher": { "type": ["string", "null"] },
+				"Authors": { "type": "string" },
+				"AverageRating": { "type": "number" },
+				"TotalReviews": { "type": "integer" }
+			},
+			"additionalProperties": false
+		}
+	}
+}

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Data.Specification;
 using BookWorm.Chassis.Data.Specification.Evaluators;
@@ -73,6 +74,29 @@ internal sealed class OrderRepository(OrderingDbContext context, TimeProvider ti
                 )),
             cancellationToken
         );
+    }
+
+    public async IAsyncEnumerable<OrderExportRow> StreamExportAsync(
+        ISpecification<Order> spec,
+        int maxRows,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default
+    )
+    {
+        var query = Specification
+            .GetQuery(_context.Orders.IgnoreAutoIncludes().AsNoTracking(), spec)
+            .Take(maxRows)
+            .Select(order => new
+            {
+                order.Id,
+                order.CreatedAt,
+                order.Status,
+                Total = order.OrderItems.Sum(item => item.Price * item.Quantity),
+            });
+
+        await foreach (var row in query.AsAsyncEnumerable().WithCancellation(cancellationToken))
+        {
+            yield return new((Guid)row.Id, row.CreatedAt, row.Status.ToString(), row.Total);
+        }
     }
 
     public async Task<long> CountAsync(

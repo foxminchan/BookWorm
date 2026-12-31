@@ -1,0 +1,41 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "ExportOrders",
+	"description": "Query parameters and CSV row projection for GET /ordering/api/v1/orders/export",
+	"type": "object",
+	"properties": {
+		"query": {
+			"type": "object",
+			"properties": {
+				"status": {
+					"type": ["string", "null"],
+					"enum": ["New", "Cancelled", "Completed", null]
+				},
+				"buyerId": {
+					"type": ["string", "null"],
+					"format": "uuid"
+				},
+				"fromDate": {
+					"type": ["string", "null"],
+					"format": "date-time"
+				},
+				"toDate": {
+					"type": ["string", "null"],
+					"format": "date-time"
+				}
+			},
+			"additionalProperties": false
+		},
+		"csvRow": {
+			"type": "object",
+			"required": ["Id", "Date", "Status", "Total"],
+			"properties": {
+				"Id": { "type": "string", "format": "uuid" },
+				"Date": { "type": "string", "format": "date-time" },
+				"Status": { "type": "string" },
+				"Total": { "type": "number" }
+			},
+			"additionalProperties": false
+		}
+	}
+}

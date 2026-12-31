@@ -16,18 +16,16 @@ badges:
 
 BookWorm enables Next.js 16 experimental Go route handlers in the shared Next.js configuration preset across [[service|storefront-app]], [[service|commerce-app]], and [[service|backoffice-app]] (see [[adr|adr-bw-028-frontend-go-route-handlers-and-openapi-client]]).
 
-Go route handlers and request proxies run as compiled `net/http` executables outside the Node.js event loop. Use them for lightweight probes, streaming data exports, client beacons, and cookie and redirect guards. Keep business logic in .NET backend services behind **API Gateway**. Keep JavaScript SDK integrations (Better Auth and CopilotKit runtime) in TypeScript.
+Go route handlers and request proxies run as compiled `net/http` executables outside the Node.js event loop. Use them for lightweight probes, client beacons, and cookie and redirect guards. Keep business logic and CSV report exports in .NET backend services behind **API Gateway** (for example, `GET /catalog/api/v1/books/export` and `GET /ordering/api/v1/orders/export`). Keep JavaScript SDK integrations (Better Auth and CopilotKit runtime) in TypeScript.
 
 ## Route inventory
 
-| Endpoint              | Method | Surfaces                                                                            | Purpose                                                                          | Auth and Payload Notes                                                           |
-| :-------------------- | :----- | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
-| `/api/health`         | `GET`  | [[service\|storefront-app]], [[service\|commerce-app]], [[service\|backoffice-app]] | Shallow liveness probe returning `{"status":"ok"}` for Aspire and Container Apps | Unauthenticated. The edge proxy bypasses this route.                             |
-| `/api/ready`          | `GET`  | [[service\|storefront-app]], [[service\|commerce-app]], [[service\|backoffice-app]] | Readiness probe checking gateway `/health` with a 3s timeout                     | Returns `200` (`ok` or `skipped`) or `503` (`degraded`).                         |
-| `/api/export/orders`  | `GET`  | [[service\|backoffice-app]] (`/backoffice/api/export/orders`)                       | Streams `/ordering/api/v1/orders` as a downloadable `orders.csv`                 | Requires `Authorization` or `Cookie`. Sanitizes cells against formula injection. |
-| `/api/export/catalog` | `GET`  | [[service\|backoffice-app]] (`/backoffice/api/export/catalog`)                      | Streams `/catalog/api/v1/books` as a downloadable `catalog.csv`                  | Requires `Authorization` or `Cookie`. Sanitizes cells against formula injection. |
-| `/api/csp-report`     | `POST` | [[service\|storefront-app]], [[service\|backoffice-app]]                            | Logs browser CSP violation reports (`application/csp-report` and Reporting API)  | Caps body at `64 KB`. Returns `204 No Content`.                                  |
-| `/api/vitals`         | `POST` | [[service\|storefront-app]], [[service\|commerce-app]], [[service\|backoffice-app]] | Ingests client Web Vitals beacons without waking Node.js SSR workers             | Caps body at `16 KB`. Checks metric name and value. Returns `202`.               |
+| Endpoint          | Method | Surfaces                                                                            | Purpose                                                                          | Auth and Payload Notes                                             |
+| :---------------- | :----- | :---------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
+| `/api/health`     | `GET`  | [[service\|storefront-app]], [[service\|commerce-app]], [[service\|backoffice-app]] | Shallow liveness probe returning `{"status":"ok"}` for Aspire and Container Apps | Unauthenticated. The edge proxy bypasses this route.               |
+| `/api/ready`      | `GET`  | [[service\|storefront-app]], [[service\|commerce-app]], [[service\|backoffice-app]] | Readiness probe checking gateway `/health` with a 3s timeout                     | Returns `200` (`ok` or `skipped`) or `503` (`degraded`).           |
+| `/api/csp-report` | `POST` | [[service\|storefront-app]], [[service\|backoffice-app]]                            | Logs browser CSP violation reports (`application/csp-report` and Reporting API)  | Caps body at `64 KB`. Returns `204 No Content`.                    |
+| `/api/vitals`     | `POST` | [[service\|storefront-app]], [[service\|commerce-app]], [[service\|backoffice-app]] | Ingests client Web Vitals beacons without waking Node.js SSR workers             | Caps body at `16 KB`. Checks metric name and value. Returns `202`. |
 
 <Admonition type="note" title="Backoffice Base Path and Microfrontend Scoping">
 	[[service|backoffice-app]] mounts under `/backoffice`, so its Go routes resolve at
@@ -38,11 +36,11 @@ Go route handlers and request proxies run as compiled `net/http` executables out
 
 ## Runtime boundaries and rules
 
-- **No external Go module downloads:** Keep Go route handlers on the Go standard library (`net/http`, `encoding/json`, `encoding/csv`, `context`, `log/slog`, `time`) alongside the shared internal request package. The frontend Go module maps `nextjs.org/go` offline to the SDK inside the installed `next` package.
+- **No external Go module downloads:** Keep Go route handlers on the Go standard library (`net/http`, `encoding/json`, `context`, `log/slog`, `time`) alongside the shared internal request package. The frontend Go module maps `nextjs.org/go` offline to the SDK inside the installed `next` package.
 - **Turbopack and Go 1.24+ required:** Go route handlers require Turbopack and Go 1.24 or newer on `PATH` (managed by the repo toolchain config). Webpack is not supported for Go routes.
 - **Always dynamic:** Go route handlers execute dynamically on every request. Next.js static export, `generateStaticParams`, and ISR segment configs do not apply.
 - **Keep JS-SDK routes in TypeScript:** Keep `/api/auth/*` and `/api/copilotkit/*` in TypeScript. Those routes depend directly on Better Auth and CopilotKit runtime packages.
-- **Proxy bypass:** Each surface's edge proxy matcher excludes `/api` routes, so each Go endpoint forwards its own authentication headers. For example, `/api/export/*` requires `Authorization` or `Cookie` headers and forwards them to **API Gateway**.
+- **Proxy bypass:** Each surface's edge proxy matcher excludes `/api` routes. The .NET services serve CSV exports directly (`GET /catalog/api/v1/books/export` with `business_user` policy and `GET /ordering/api/v1/orders/export` with `admin` policy) behind **API Gateway**.
 
 ## Formatting and checks
 

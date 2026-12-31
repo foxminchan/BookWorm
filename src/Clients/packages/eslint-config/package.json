@@ -31,10 +31,10 @@
   "dependencies": {
     "@eslint/js": "^10.0.1",
     "@next/eslint-plugin-next": "^16.5.3",
-    "eslint-config-prettier": "^10.2.0",
+    "eslint-config-prettier": "^10.3.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-turbo": "^2.11.18",
+    "eslint-plugin-turbo": "^2.11.19",
     "globals": "^17.15.1",
     "typescript-eslint": "^8.79.0"
   },

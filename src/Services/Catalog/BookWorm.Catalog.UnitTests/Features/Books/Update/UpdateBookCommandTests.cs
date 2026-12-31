@@ -614,42 +614,51 @@ public sealed class UpdateBookCommandTests
     {
         // Arrange
         var book = new BookFaker().Generate(1)[0];
-        using var dbContext = new CatalogDbContext(
+        var dbContext = new CatalogDbContext(
             new DbContextOptionsBuilder<CatalogDbContext>().Options
         );
 
-        var repository = new Mock<IBookRepository>();
-        repository
-            .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(book);
-        repository.SetupGet(x => x.UnitOfWork).Returns(dbContext);
-
-        var outbox = new Mock<IDbContextOutbox>();
-        outbox
-            .Setup(x => x.SaveChangesAndFlushMessagesAsync(It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask);
-
-        var command = new UpdateBookCommand
+        try
         {
-            Id = (Guid)book.Id,
-            Name = "Updated With Outbox",
-            Description = "Updated Description",
-            Price = book.Price.OriginalPrice,
-            CategoryId = (Guid)(CategoryId)book.CategoryId!,
-            PublisherId = (Guid)(PublisherId)book.PublisherId!,
-            AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
-        };
+            var repository = new Mock<IBookRepository>();
+            repository
+                .Setup(x =>
+                    x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>())
+                )
+                .ReturnsAsync(book);
+            repository.SetupGet(x => x.UnitOfWork).Returns(dbContext);
 
-        var handler = new UpdateBookHandler(repository.Object, outbox: outbox.Object);
+            var outbox = new Mock<IDbContextOutbox>();
+            outbox
+                .Setup(x => x.SaveChangesAndFlushMessagesAsync(It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
 
-        // Act
-        await handler.Handle(command, CancellationToken.None);
+            var command = new UpdateBookCommand
+            {
+                Id = (Guid)book.Id,
+                Name = "Updated With Outbox",
+                Description = "Updated Description",
+                Price = book.Price.OriginalPrice,
+                CategoryId = (Guid)(CategoryId)book.CategoryId!,
+                PublisherId = (Guid)(PublisherId)book.PublisherId!,
+                AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
+            };
 
-        // Assert
-        outbox.Verify(x => x.Enroll(dbContext), Times.Once);
-        outbox.Verify(
-            x => x.SaveChangesAndFlushMessagesAsync(It.IsAny<CancellationToken>()),
-            Times.Once
-        );
+            var handler = new UpdateBookHandler(repository.Object, outbox: outbox.Object);
+
+            // Act
+            await handler.Handle(command, CancellationToken.None);
+
+            // Assert
+            outbox.Verify(x => x.Enroll(dbContext), Times.Once);
+            outbox.Verify(
+                x => x.SaveChangesAndFlushMessagesAsync(It.IsAny<CancellationToken>()),
+                Times.Once
+            );
+        }
+        finally
+        {
+            await dbContext.DisposeAsync();
+        }
     }
 }

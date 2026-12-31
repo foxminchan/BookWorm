@@ -39,6 +39,22 @@ public sealed class OrderFilterSpec : Specification<Order>
         }
     }
 
+    public OrderFilterSpec(Status? status, Guid? buyerId, DateTime? fromDate, DateTime? toDate)
+        : this(status, buyerId)
+    {
+        if (fromDate.HasValue)
+        {
+            Query.Where(x => x.CreatedAt >= fromDate.Value);
+        }
+
+        if (toDate.HasValue)
+        {
+            Query.Where(x => x.CreatedAt < toDate.Value);
+        }
+
+        Query.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id);
+    }
+
     public OrderFilterSpec(Guid orderId, bool asTracking = false)
     {
         var typedOrderId = OrderId.From(orderId);

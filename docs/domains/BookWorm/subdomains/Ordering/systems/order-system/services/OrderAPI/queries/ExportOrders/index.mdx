@@ -1,0 +1,88 @@
+---
+id: ExportOrders
+name: Export orders
+version: 1.0.0
+badges:
+  - content: Order Lifecycle
+    backgroundColor: blue
+    textColor: blue
+summary: Streams filtered orders as a downloadable RFC 4180 CSV report.
+owners:
+  - commerce-fulfillment-team
+schemaPath: schema.json
+operation:
+  method: GET
+  path: /api/v1/orders/export
+  statusCodes:
+    - "200"
+    - "400"
+    - "401"
+    - "403"
+    - "429"
+sidebar:
+  badge: "GET"
+---
+
+`ExportOrders` queries [[service|order-api]] (`GET /ordering/api/v1/orders/export`) to stream filtered orders directly from PostgreSQL as a downloadable `orders.csv` report using `CsvHelper`.
+
+## Overview
+
+| Property                             | Value                                                                                                                                                                  |
+| :----------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | Ordering                                                                                                                                                               |
+| **Owner Service**                    | [[service\|order-api]]                                                                                                                                                 |
+| **Protocol and Format**              | HTTP `GET`, `text/csv; charset=utf-8` streamed response with UTF-8 BOM                                                                                                 |
+| **Gateway Endpoint**                 | `GET /ordering/api/v1/orders/export` (service path `/api/v1/orders/export`)                                                                                            |
+| **Authentication and Authorization** | Microsoft Entra ID JWT — `admin` policy                                                                                                                                |
+| **Idempotency and Concurrency**      | Read-only and naturally idempotent                                                                                                                                     |
+| **Rate Limit and Cap**               | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`). Safety cap of `50,000` rows per run |
+| **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                                                             |
+
+## Request and Response Contract
+
+### Query Parameters
+
+| Name       | Type                   | Required | Constraints                           | Description                          |
+| :--------- | :--------------------- | :------- | :------------------------------------ | :----------------------------------- |
+| `Status`   | `string`               | No       | Enum: `New`, `Cancelled`, `Completed` | Filters orders by lifecycle status   |
+| `BuyerId`  | `string` (`uuid`)      | No       | Valid UUID                            | Filters orders by buyer ID           |
+| `FromDate` | `string` (`date-time`) | No       | ISO 8601 UTC timestamp                | Inclusive UTC start timestamp filter |
+| `ToDate`   | `string` (`date-time`) | No       | ISO 8601 UTC timestamp, `> FromDate`  | Exclusive UTC end timestamp filter   |
+
+### Response Headers (`200 OK`)
+
+| Name                     | Value                             | Description                                        |
+| :----------------------- | :-------------------------------- | :------------------------------------------------- |
+| `Content-Type`           | `text/csv; charset=utf-8`         | UTF-8 CSV payload with BOM for Excel compatibility |
+| `Content-Disposition`    | `attachment; filename=orders.csv` | Prompts browser download as `orders.csv`           |
+| `Cache-Control`          | `no-store`                        | Prevents caching of exported reports               |
+| `X-Content-Type-Options` | `nosniff`                         | Prevents MIME-type sniffing                        |
+
+### CSV Columns (`200 OK`)
+
+`Id,Date,Status,Total`
+
+## Behavior and Side Effects
+
+- **Streaming projection:** Streams `OrderExportRow` records via EF Core `IgnoreAutoIncludes().AsNoTracking().AsAsyncEnumerable()` directly into the HTTP response body without buffering the full result set in memory.
+- **Formula-injection protection:** `CsvHelper` escapes text fields beginning with `=`, `+`, `-`, `@`, `\t`, or `\r` with a leading `'` (`CsvInjection.Escape`) while keeping numeric fields numeric.
+- **No state mutation:** Pure read query with no database writes or integration events.
+
+## Error Responses
+
+| Status or Code          | Condition                                                                    | Client Recovery Action                               |
+| :---------------------- | :--------------------------------------------------------------------------- | :--------------------------------------------------- |
+| `400 Bad Request`       | Unrecognized `Status` enum value, invalid `BuyerId`, or `ToDate <= FromDate` | Fix query parameters. Do not retry unchanged.        |
+| `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token                           | Re-authenticate and retry.                           |
+| `403 Forbidden`         | Caller lacks the `admin` policy role/scope                                   | Request a token with `admin` access.                 |
+| `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)                    | Wait for the `Retry-After` duration before retrying. |
+
+## Related Documentation
+
+- [[service|order-api]] — Service overview, persistence, and endpoints.
+- [[entity|order]] — Order entity model.
+- [[query|ListOrders]] — Paginated JSON order listing.
+
+<NodeGraph />
+
+<SchemaViewer file="schema.json" title="Export orders schema" maxHeight="500" search="true" />

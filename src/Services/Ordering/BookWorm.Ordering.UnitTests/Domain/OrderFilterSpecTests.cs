@@ -161,4 +161,33 @@ public sealed class OrderFilterSpecTests
         spec.Skip.ShouldBe(40);
         spec.Take.ShouldBe(20);
     }
+
+    [Test]
+    public void GivenDateRangeFilters_WhenCreatingSpec_ThenShouldApplyDateFiltersAndOrdering()
+    {
+        // Arrange
+        var fromDate = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var toDate = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc);
+        var buyerId = Guid.CreateVersion7();
+
+        // Act
+        var spec = new OrderFilterSpec(Status.Completed, buyerId, fromDate, toDate);
+
+        // Assert
+        spec.AsNoTracking.ShouldBeTrue();
+        spec.WhereExpressions.Count().ShouldBe(4);
+        spec.OrderExpressions.Count().ShouldBe(2);
+    }
+
+    [Test]
+    public void GivenNoDateRangeFilters_WhenCreatingSpec_ThenShouldOnlyApplyOrdering()
+    {
+        // Act
+        var spec = new OrderFilterSpec(null, null, null, null);
+
+        // Assert
+        spec.AsNoTracking.ShouldBeTrue();
+        spec.WhereExpressions.ShouldBeEmpty();
+        spec.OrderExpressions.Count().ShouldBe(2);
+    }
 }

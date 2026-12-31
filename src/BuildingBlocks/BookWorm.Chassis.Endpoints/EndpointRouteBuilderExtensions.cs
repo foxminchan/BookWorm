@@ -167,6 +167,36 @@ public static class EndpointRouteBuilderExtensions
         }
 
         /// <summary>
+        ///     Configures response metadata for a streaming file download endpoint.
+        /// </summary>
+        /// <param name="contentType">
+        ///     The media type of the streamed response payload.
+        /// </param>
+        /// <param name="hasValidation">
+        ///     <see langword="true" /> to include validation problem metadata; otherwise, <see langword="false" />.
+        /// </param>
+        /// <returns>
+        ///     The configured route handler builder.
+        /// </returns>
+        public RouteHandlerBuilder ProducesStream(string contentType, bool hasValidation = true)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
+
+            builder = builder
+                .Produces<string>(StatusCodes.Status200OK, contentType)
+                .ProducesProblem(StatusCodes.Status401Unauthorized)
+                .ProducesProblem(StatusCodes.Status403Forbidden)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
+            if (hasValidation)
+            {
+                builder = builder.ProducesValidationProblem();
+            }
+
+            return builder;
+        }
+
+        /// <summary>
         ///     Configures response metadata for a PATCH endpoint.
         /// </summary>
         /// <typeparam name="T">

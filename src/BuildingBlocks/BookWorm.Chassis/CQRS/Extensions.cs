@@ -74,6 +74,12 @@ public static class Extensions
                     typeof(ValidationBehavior<,>)
                 )
             );
+            services.TryAddEnumerable(
+                ServiceDescriptor.Scoped(
+                    typeof(IStreamPipelineBehavior<,>),
+                    typeof(StreamValidationBehavior<,>)
+                )
+            );
             return services;
         }
     }

@@ -8,12 +8,12 @@
     <!-- Integration Libraries -->
     <DekafVersion>1.36.1</DekafVersion>
     <WolverineVersion>7.4.4</WolverineVersion>
-    <QuartzVersion>4.10.2</QuartzVersion>
+    <QuartzVersion>4.11.0</QuartzVersion>
     <FusionCacheVersion>2.11.0</FusionCacheVersion>
     <McpVersion>2.5.0</McpVersion>
     <!-- Microsoft Packages -->
     <MsExtVersion>11.1.0</MsExtVersion>
-    <ToolKitVersion>17.0.0</ToolKitVersion>
+    <ToolKitVersion>17.0.2</ToolKitVersion>
     <!-- Agent Framework Packages -->
     <AgentFrameworkVersion>1.29.0</AgentFrameworkVersion>
     <AgentFrameworkUnstableVersion>$(AgentFrameworkVersion)-preview.261207.1</AgentFrameworkUnstableVersion>

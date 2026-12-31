@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate.Specifications;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Data.Specification;
@@ -115,6 +116,48 @@ internal sealed class BookRepository(CatalogDbContext context) : IBookRepository
         return await Specification
             .GetQuery(context.Books.IgnoreAutoIncludes().AsNoTracking(), spec, true)
             .AnyAsync(cancellationToken);
+    }
+
+    public async IAsyncEnumerable<BookExportRow> StreamExportAsync(
+        ISpecification<Book> spec,
+        int maxRows,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default
+    )
+    {
+        var query = Specification
+            .GetQuery(context.Books.IgnoreAutoIncludes().AsNoTracking(), spec)
+            .Take(maxRows)
+            .Select(book => new
+            {
+                book.Id,
+                book.Name,
+                book.Status,
+                Price = book.Price.OriginalPrice,
+                PriceSale = book.Price.DiscountPrice,
+                Category = book.Category == null ? null : book.Category.Name,
+                Publisher = book.Publisher == null ? null : book.Publisher.Name,
+                AuthorNames = book
+                    .BookAuthors.Where(ba => ba.Author != null && ba.Author.Name != null)
+                    .Select(ba => ba.Author!.Name!),
+                book.AverageRating,
+                book.TotalReviews,
+            });
+
+        await foreach (var row in query.AsAsyncEnumerable().WithCancellation(cancellationToken))
+        {
+            yield return new(
+                (Guid)row.Id,
+                row.Name,
+                row.Status.ToString(),
+                row.Price,
+                row.PriceSale,
+                row.Category,
+                row.Publisher,
+                string.Join("; ", row.AuthorNames),
+                row.AverageRating,
+                row.TotalReviews
+            );
+        }
     }
 
     public async Task<IReadOnlyList<BookCategoryCount>> CountByCategoryAsync(

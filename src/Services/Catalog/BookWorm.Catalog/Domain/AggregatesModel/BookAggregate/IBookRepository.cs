@@ -93,6 +93,19 @@ public interface IBookRepository : IRepository<Book>
     Task<long> CountAsync(ISpecification<Book> spec, CancellationToken cancellationToken = default);
 
     /// <summary>
+    ///     Streams projected book export rows matching the specified specification.
+    /// </summary>
+    /// <param name="spec">The query specification.</param>
+    /// <param name="maxRows">The maximum number of rows to stream.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>An asynchronous sequence of matching <see cref="BookExportRow" /> records.</returns>
+    IAsyncEnumerable<BookExportRow> StreamExportAsync(
+        ISpecification<Book> spec,
+        int maxRows,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
     ///     Determines whether any book matches the specified specification.
     /// </summary>
     /// <param name="spec">The query specification.</param>
