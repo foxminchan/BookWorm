@@ -15,8 +15,11 @@ type UseDelayedToggleReturn = {
 };
 
 /**
- * Manages a boolean toggle with a delayed close on mouse leave.
- * Useful for hover-based dropdowns that need a grace period before closing.
+ * Manages a boolean toggle with a delayed close on mouse leave, suited for
+ * hover-based dropdowns that need a grace period before closing.
+ * @param options - Optional toggle configuration.
+ * @param options.closeDelay - Delay in ms before closing after mouse leave (defaults to `150`).
+ * @returns Toggle state (`isOpen`) and handlers (`open`, `close`, `toggle`, `handleMouseEnter`, `handleMouseLeave`).
  */
 export function useDelayedToggle({
   closeDelay = 150,

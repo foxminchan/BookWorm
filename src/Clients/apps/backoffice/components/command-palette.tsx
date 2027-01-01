@@ -24,6 +24,7 @@ import { useLogout } from "@/hooks/useLogout";
 
 /**
  * Global Cmd+K / Ctrl+K command palette for Backoffice navigation and quick actions.
+ * @returns The command palette dialog element.
  */
 export function CommandPalette() {
   const [open, setOpen] = useState(false);

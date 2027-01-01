@@ -56,7 +56,10 @@ internal sealed class IdempotencyEndpointFilter : IEndpointFilter
             );
 
             return TypedResults.Conflict(
-                new ProblemDetails { Detail = "You have already requested this operation." }
+                new ProblemDetails
+                {
+                    Detail = "Duplicate request: this Request-Id was already processed.",
+                }
             );
         }
 

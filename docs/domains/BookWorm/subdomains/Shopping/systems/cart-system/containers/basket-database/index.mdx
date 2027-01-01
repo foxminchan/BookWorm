@@ -29,7 +29,7 @@ Basket Database is the authoritative Redis key-value store owned by [[service|ba
 
 | Property                             | Value                                                                           |
 | :----------------------------------- | :------------------------------------------------------------------------------ |
-| **Bounded Context or Owner**         | Shopping — [[team\|commerce-fulfillment-team]]                                  |
+| **Bounded Context or Owner**         | Shopping: [[team\|commerce-fulfillment-team]]                                   |
 | **Engine or Technology**             | Redis (Azure Managed Redis in cloud, Redis container locally)                   |
 | **Store Type**                       | Database (Key-Value)                                                            |
 | **Primary Writer(s)**                | [[service\|basket-api]]                                                         |
@@ -78,9 +78,9 @@ Note: Neither the Aspire Redis configuration nor the generated Azure Redis templ
 
 ## Related Documentation
 
-- [[service|basket-api]] — Owning service REST and gRPC endpoints, authorization, and Kafka handlers.
-- [[container|order-database]] — Authoritative PostgreSQL store for accepted purchases after checkout.
-- [[container|order-cache]] — Sibling logical workload on the shared Redis resource.
-- [[adr|adr-001-redis-authoritative-basket-store]] — Decision adopting Redis as the authoritative basket store.
-- [[adr|adr-004-catalog-enrichment-at-read-time]] — Decision to enrich basket items at read time instead of caching prices.
-- [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.
+- [[service|basket-api]]: Owning service REST and gRPC endpoints, authorization, and Kafka handlers.
+- [[container|order-database]]: Authoritative PostgreSQL store for accepted purchases after checkout.
+- [[container|order-cache]]: Sibling logical workload on the shared Redis resource.
+- [[adr|adr-001-redis-authoritative-basket-store]]: Decision adopting Redis as the authoritative basket store.
+- [[adr|adr-004-catalog-enrichment-at-read-time]]: Decision to enrich basket items at read time instead of caching prices.
+- [[doc|operational/005-backup-restore-and-dr]]: Platform backup, restore, and disaster recovery runbook.

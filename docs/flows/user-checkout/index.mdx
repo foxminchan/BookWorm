@@ -176,7 +176,7 @@ steps:
     title: Customer receives checkout confirmation
     summary: >-
       Commerce shows the confirmation page with the Order ID. This page
-      confirms order acceptance only—not basket deletion, payment settlement, or
+      confirms order acceptance only, not basket deletion, payment settlement, or
       email delivery.
     actor:
       name: Customer
@@ -548,7 +548,7 @@ An authenticated customer starts this flow in the Commerce storefront to convert
 | **Orchestration timeout exhaustion**                        | [[service\|order-orchestration]] reaches its three-try cap                              | [[service\|order-orchestration]] cancels orchestration only, executes LIFO compensations (including [[command\|ReleaseStockCommand]] if reserved), and requests a cancellation email if contact details exist. |
 
 :::warning
-**Confirmation means order acceptance—not basket deletion, payment settlement, or email delivery.**
+**Confirmation means order acceptance, not basket deletion, payment settlement, or email delivery.**
 
 - Because [[service|basket-api]] and [[service|notification-api]] consume [[command|PlaceOrderCommand]] independently, [[service|notification-api]] can send a placement email even if basket cleanup later fails.
 - Reissued timeout commands carry new message IDs, though [[service|notification-api]] keys its 24-hour placement-email idempotency guard by `OrderId` to prevent duplicate placement emails within that window.

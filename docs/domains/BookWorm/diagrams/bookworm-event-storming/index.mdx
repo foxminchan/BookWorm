@@ -27,11 +27,11 @@ _End-to-End BookWorm Business Events and Domain Boundaries_
 
 - **Behavior-first domain boundaries**: The board groups business occurrences and policies under clear owners across [[domain|catalog]], [[domain|shopping]], [[domain|ordering]], [[domain|reviews]], [[domain|conversational]], and [[domain|platform]].
 - **Explicit handoff from intent to commitment**: Adding titles to a [[entity|basket]] creates mutable shopping intent. At checkout, responsibility transfers to [[domain|ordering]] to create an immutable [[entity|order]].
-- **Event-driven downstream projections**: Post-purchase experiences—such as [[entity|feedback]] summaries and customer notifications—react to business events without duplicating or mutating authoritative source records.
+- **Event-driven downstream projections**: Post-purchase experiences (such as [[entity|feedback]] summaries and customer notifications) react to business events without duplicating or mutating authoritative source records.
 - **Isolated external collaborators**: Third-party capabilities such as email delivery ([[system|sendgrid]]), identity ([[system|identity-provider]]), and PII screening ([[system|data-privacy]]) sit outside core BookWorm domain boundaries.
 
 ## Related Resources
 
-- [[domain|bookworm]] — Top-level BookWorm domain overview
-- [[domain|catalog]], [[domain|shopping]], [[domain|ordering]], [[domain|reviews]], [[domain|conversational]], [[domain|platform]] — Bounded contexts mapped on the board
-- [[flow|user-checkout]], [[flow|order-lifecycle]], [[flow|feedback-publication]] — Detailed runtime workflows derived from these domain boundaries
+- [[domain|bookworm]]: Top-level BookWorm domain overview
+- [[domain|catalog]], [[domain|shopping]], [[domain|ordering]], [[domain|reviews]], [[domain|conversational]], [[domain|platform]]: Bounded contexts mapped on the board
+- [[flow|user-checkout]], [[flow|order-lifecycle]], [[flow|feedback-publication]]: Detailed runtime workflows derived from these domain boundaries

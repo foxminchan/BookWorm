@@ -30,7 +30,7 @@ badges:
 
 ## 1. Context and Problem
 
-Customer conversations can contain personally identifiable information (PII). Unfiltered customer text sent to an AI model—or unfiltered model output returned to a caller—risks exposure of sensitive values beyond the intended boundary.
+Customer conversations can contain personally identifiable information (PII). Unfiltered customer text sent to an AI model (or unfiltered model output returned to a caller) risks exposure of sensitive values beyond the intended boundary.
 
 Checks on only incoming requests leave sensitive response content unprotected. Checks on only final answers send unredacted input to the AI model. BookWorm needed a consistent, bidirectional privacy boundary across all conversational assistants.
 
@@ -42,7 +42,7 @@ Checks on only incoming requests leave sensitive response content unprotected. C
 
 ## 3. How It Works
 
-1. **Universal coverage**: All five Chat assistants—primary specialists and delegated researchers alike—route every non-empty interaction through a shared privacy check step.
+1. **Universal coverage**: All five Chat assistants (primary specialists and delegated researchers alike) route every non-empty interaction through a shared privacy check step.
 2. **Analyze and anonymize**: The check step runs before text goes to an AI model, and again before [[service|chat-api]] returns generated output. It analyzes the text for personal information and anonymizes any sensitive values found.
 3. **Hold streamed replies until checked**: When an assistant generates a streamed reply, the middleware holds the output until privacy checks finish. It then releases the full reply.
 4. **Fail closed on errors**: If privacy checks fail for any reason, the middleware stops the request instead of a bypass with unfiltered text.

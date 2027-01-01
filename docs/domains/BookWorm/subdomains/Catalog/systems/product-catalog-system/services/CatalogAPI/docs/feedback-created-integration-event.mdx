@@ -15,8 +15,8 @@ This reference defines how [[service|catalog-api]] consumes [[event|FeedbackCrea
 
 | Property                | Value                                                                                                                                                           |
 | :---------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Owner (producer)**    | Reviews bounded context — [[service\|rating-api]]                                                                                                               |
-| **Consumer**            | Catalog bounded context — [[service\|catalog-api]]                                                                                                              |
+| **Owner (producer)**    | Reviews bounded context: [[service\|rating-api]]                                                                                                                |
+| **Consumer**            | Catalog bounded context: [[service\|catalog-api]]                                                                                                               |
 | **Kafka topic**         | [[channel\|bookworm.&#123;env&#125;.rating.feedback-create]]                                                                                                    |
 | **Message identity**    | `BookWorm.Contracts.FeedbackCreatedIntegrationEvent`                                                                                                            |
 | **Protocol and format** | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`), partitioned by `BookId`                                                         |
@@ -28,9 +28,9 @@ This reference defines how [[service|catalog-api]] consumes [[event|FeedbackCrea
 | Name         | Type     | Required | Default   | Constraints | Description                                                                                                         |
 | :----------- | :------- | :------- | :-------- | :---------- | :------------------------------------------------------------------------------------------------------------------ |
 | `id`         | `string` | Yes      | Generated | UUIDv7      | Unique integration event identifier (note: Wolverine deduplicates on `Envelope.Id`, not `@event.Id`)                |
-| `bookId`     | `string` | Yes      | —         | Valid UUID  | Target Catalog book identifier to update                                                                            |
-| `rating`     | `int`    | Yes      | —         | `1` to `5`  | Star rating added to the book's running summary                                                                     |
-| `feedbackId` | `string` | Yes      | —         | Valid UUID  | Cosmos DB feedback identifier returned in [[event\|BookUpdatedRatingFailedIntegrationEvent]] if the book is missing |
+| `bookId`     | `string` | Yes      | :         | Valid UUID  | Target Catalog book identifier to update                                                                            |
+| `rating`     | `int`    | Yes      | :         | `1` to `5`  | Star rating added to the book's running summary                                                                     |
+| `feedbackId` | `string` | Yes      | :         | Valid UUID  | Cosmos DB feedback identifier returned in [[event\|BookUpdatedRatingFailedIntegrationEvent]] if the book is missing |
 
 ## Processing and error behavior
 

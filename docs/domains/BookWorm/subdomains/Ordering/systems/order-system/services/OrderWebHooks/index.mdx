@@ -135,14 +135,14 @@ Every outbound webhook POST includes the following headers:
 
 ## Related Documentation
 
-- [[service|order-api]] — Source service publishing the order lifecycle Kafka events.
-- [[container|webhooks-database]] — PostgreSQL database storing subscriptions, deliveries, and Wolverine outbox/inbox.
-- [[entity|webhook-subscription]], [[entity|webhook-delivery]] — Domain aggregate roots owned by this service.
-- [[command|CreateSubscription]], [[command|UpdateSubscription]], [[command|DeleteSubscription]], [[command|RotateSecret]] — Subscription management commands.
-- [[query|ListSubscriptions]], [[query|GetSubscription]], [[query|GetSigningKeys]], [[query|ListDeliveries]] — Subscription, public signing key discovery, and delivery queries.
-- [[command|ReplayDelivery]], [[command|DeliverWebhookCommand]] — Delivery replay and internal outbox dispatch.
-- [[diagram|order-lifecycle]] — Order status transitions.
-- [Partner Webhook Integration Guide](/BookWorm/docs/services/order-webhooks/1.0.0/engineers/partner-integration-guide) — Step-by-step partner onboarding and `v1`/`v2a` verification examples.
+- [[service|order-api]]: Source service publishing the order lifecycle Kafka events.
+- [[container|webhooks-database]]: PostgreSQL database storing subscriptions, deliveries, and Wolverine outbox/inbox.
+- [[entity|webhook-subscription]], [[entity|webhook-delivery]]: Domain aggregate roots owned by this service.
+- [[command|CreateSubscription]], [[command|UpdateSubscription]], [[command|DeleteSubscription]], [[command|RotateSecret]]: Subscription management commands.
+- [[query|ListSubscriptions]], [[query|GetSubscription]], [[query|GetSigningKeys]], [[query|ListDeliveries]]: Subscription, public signing key discovery, and delivery queries.
+- [[command|ReplayDelivery]], [[command|DeliverWebhookCommand]]: Delivery replay and internal outbox dispatch.
+- [[diagram|order-lifecycle]]: Order status transitions.
+- [Partner Webhook Integration Guide](/BookWorm/docs/services/order-webhooks/1.0.0/engineers/partner-integration-guide): Step-by-step partner onboarding and `v1`/`v2a` verification examples.
 
 **Order WebHooks runtime topology across Kafka fan-out, PostgreSQL outbox, and signed partner delivery:**
 

@@ -10,7 +10,11 @@ export interface CreateAppAuthClientOptions {
   defaultOrigin: string;
 }
 
-/** Strips leading and trailing slashes and prefixes a single leading slash when non-empty. */
+/**
+ * Strips leading and trailing slashes and prefixes a single leading slash when non-empty.
+ * @param basePath - Raw base path string to normalize.
+ * @returns Normalized path starting with `/`, or `""` when empty.
+ */
 function normalizeBasePath(basePath: string): string {
   let start = 0;
   let end = basePath.length;

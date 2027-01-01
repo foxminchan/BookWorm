@@ -35,7 +35,7 @@ internal sealed class ValidationExceptionHandler(ILogger<ValidationExceptionHand
             .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
 
         await TypedResults
-            .ValidationProblem(errors, title: "One or more validation errors occurred.")
+            .ValidationProblem(errors, title: "Validation failed.")
             .ExecuteAsync(httpContext);
 
         return true;
@@ -47,8 +47,8 @@ public static class ValidationExceptionHandlerExtensions
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Registers the validation exception handler so FluentValidation failures are returned as standardized validation
-        ///     problem responses.
+        ///     Registers <see cref="ValidationExceptionHandler" /> to map FluentValidation failures to validation problem
+        ///     responses.
         /// </summary>
         public void AddValidationExceptionHandler()
         {

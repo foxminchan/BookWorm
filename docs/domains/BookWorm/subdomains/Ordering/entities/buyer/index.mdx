@@ -57,7 +57,7 @@ properties:
 | **Persistence Store**           | Ordering relational database (`buyers`)                                                                |
 | **Deletion Semantics**          | Hard-delete (`ON DELETE RESTRICT` prevents deleting a buyer who still owns [[entity\|order]] records). |
 | **Concurrency Control**         | Buyer-scoped distributed write locks when [[service\|order-api]] mutates a buyer                       |
-| **PII and Data Classification** | Confidential PII (`name`, `address`) — redacted from logs, events, and incident reports                |
+| **PII and Data Classification** | Confidential PII (`name`, `address`): redacted from logs, events, and incident reports                 |
 
 ## Attributes & Constraints
 
@@ -66,8 +66,8 @@ properties:
 | Attribute | Business Rule or Constraint                                                                       | Sensitivity or Notes             |
 | :-------- | :------------------------------------------------------------------------------------------------ | :------------------------------- |
 | `id`      | Required. Derived from the authenticated customer identity.                                       | Internal and customer identifier |
-| `name`    | Required. Non-whitespace, maximum 20 characters.                                                  | PII — redact in structured logs  |
-| `address` | Embedded value object (`street`, `city`, `province` each required, non-whitespace, max 50 chars). | PII — redact in structured logs  |
+| `name`    | Required. Non-whitespace, maximum 20 characters.                                                  | PII: redact in structured logs   |
+| `address` | Embedded value object (`street`, `city`, `province` each required, non-whitespace, max 50 chars). | PII: redact in structured logs   |
 
 ## Domain Invariants & Lifecycle
 

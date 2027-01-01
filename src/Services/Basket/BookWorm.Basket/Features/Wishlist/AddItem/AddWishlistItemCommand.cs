@@ -53,7 +53,7 @@ internal sealed class AddWishlistItemHandler(
 
         if (!saved)
         {
-            throw new BasketCreatedException("An error occurred while saving the wishlist.");
+            throw new BasketCreatedException("Failed to save the wishlist.");
         }
 
         return Unit.Value;

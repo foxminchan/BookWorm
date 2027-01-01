@@ -34,7 +34,7 @@ sidebar:
 | **Owner Service**                    | [[service\|rating-api]]                                                                                                                                                                  |
 | **Protocol and Format**              | HTTP `POST`, `application/json` request and response                                                                                                                                     |
 | **Gateway Endpoint**                 | `POST /rating/api/v1/feedbacks` (service path `/api/v1/feedbacks`)                                                                                                                       |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `rating_write` scope required (`Write` policy)                                                                                                                  |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: `rating_write` scope required (`Write` policy)                                                                                                                   |
 | **Idempotency and Concurrency**      | Not idempotent. Uses Cosmos DB ETag optimistic concurrency on persistence.                                                                                                               |
 | **Rate Limit and Cache**             | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`). Invalidates feedback list and empty summary caches. |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                                                                               |
@@ -86,11 +86,11 @@ sidebar:
 
 ## Related Documentation
 
-- [[service|rating-api]] — Service overview, Azure Cosmos DB storage, and AI summarizer.
-- [[entity|feedback]] — Feedback document model.
-- [[command|DeleteFeedback]] — Delete a feedback record as an administrator.
-- [[event|FeedbackCreatedIntegrationEvent]] — Kafka event published on creation.
-- [[query|ListFeedbacks]] — Page through feedback records for a book.
+- [[service|rating-api]]: Service overview, Azure Cosmos DB storage, and AI summarizer.
+- [[entity|feedback]]: Feedback document model.
+- [[command|DeleteFeedback]]: Delete a feedback record as an administrator.
+- [[event|FeedbackCreatedIntegrationEvent]]: Kafka event published on creation.
+- [[query|ListFeedbacks]]: Page through feedback records for a book.
 
 <NodeGraph />
 

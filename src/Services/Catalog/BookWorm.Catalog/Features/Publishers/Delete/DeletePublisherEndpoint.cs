@@ -7,8 +7,7 @@ internal sealed class DeletePublisherEndpoint : IEndpoint<NoContent, PublisherId
         app.MapDelete(
                 PublisherConstants.ItemRoute,
                 async (
-                    [Description("The unique identifier of the publisher to be deleted")]
-                        PublisherId id,
+                    [Description("Publisher ID to delete")] PublisherId id,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(id, sender, cancellationToken)

@@ -29,7 +29,7 @@ sidebar:
 | **Owner Service**                  | [[service\|basket-api]]                                                                                                           |
 | **Protocol or Format**             | HTTP `GET`, `application/json` response                                                                                           |
 | **Gateway Endpoint**               | `GET /basket/api/v1/baskets/wishlist` (service path `/api/v1/baskets/wishlist`)                                                   |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus scopes `basket_read` and `basket_write`                                             |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `customer` role plus scopes `basket_read` and `basket_write`                                              |
 | **Idempotency and Concurrency**    | Read-only and naturally idempotent                                                                                                |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
@@ -68,10 +68,10 @@ This endpoint accepts no path parameters, query parameters, or request body.
 
 ## Related Documentation
 
-- [[service|basket-api]] — Service overview, Redis persistence, and endpoints.
-- [[command|AddWishlistItem]] — Save a book to the wishlist.
-- [[command|RemoveWishlistItem]] — Remove a book from the wishlist.
-- [[query|GetBooksGrpc]] — Batch gRPC book lookup used to enrich saved items.
+- [[service|basket-api]]: Service overview, Redis persistence, and endpoints.
+- [[command|AddWishlistItem]]: Save a book to the wishlist.
+- [[command|RemoveWishlistItem]]: Remove a book from the wishlist.
+- [[query|GetBooksGrpc]]: Batch gRPC book lookup used to enrich saved items.
 
 <NodeGraph />
 

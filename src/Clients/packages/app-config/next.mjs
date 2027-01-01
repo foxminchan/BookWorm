@@ -1,5 +1,11 @@
 /**
  * Creates a shared Next.js configuration for BookWorm frontend applications.
+ * @param options - App-specific Next.js settings.
+ * @param options.basePath - Optional route base path (e.g. `"/backoffice"`).
+ * @param options.assetPrefix - Optional static asset prefix for microfrontend hosting.
+ * @param options.optimizePackageImports - Optional list of packages for import optimization.
+ * @param options.cacheComponents - Optional flag enabling Next.js `cacheComponents`.
+ * @returns A `NextConfig` object with shared security headers and defaults.
  */
 export function createNextConfig({
   basePath,

@@ -26,8 +26,7 @@ internal static class Extensions
                 storeOptions.ConfigureOrders();
                 storeOptions.Projections.DaemonLockId = 44444;
 
-                // If we're running in development mode, let Marten just take care
-                // of all necessary schema building and patching behind the scenes
+                // Auto-create and patch Marten schemas in development
                 if (builder.Environment.IsDevelopment())
                 {
                     storeOptions.AutoCreateSchemaObjects = AutoCreate.All;

@@ -51,18 +51,18 @@ Each protected .NET API registers read and write scopes (14 total):
 
 | Service                                                                | PostgreSQL                        | Azure Managed Redis | Cosmos DB                      | Azure Storage                 | Microsoft Foundry       | Other                  |
 | :--------------------------------------------------------------------- | :-------------------------------- | :------------------ | :----------------------------- | :---------------------------- | :---------------------- | :--------------------- |
-| [[service\|catalog-api]]                                               | [[container\|catalog-database]]   | Yes                 | —                              | Storage Blob Data Contributor | Cognitive Services User | —                      |
-| [[service\|catalog-ingestion]]                                         | [[container\|catalog-database]]   | —                   | —                              | Storage Blob Data Owner       | Cognitive Services User | —                      |
-| [[service\|basket-api]]                                                | —                                 | Yes                 | —                              | —                             | —                       | —                      |
-| [[service\|order-api]]                                                 | [[container\|order-database]]     | Yes                 | —                              | —                             | —                       | —                      |
-| [[service\|order-webhooks]]                                            | [[container\|webhooks-database]]  | —                   | —                              | —                             | —                       | —                      |
-| [[service\|order-orchestration]]                                       | —                                 | —                   | —                              | Storage Blob Data Owner       | —                       | Durable Task Scheduler |
-| [[service\|chat-api]]                                                  | —                                 | —                   | —                              | Storage Blob Data Contributor | Cognitive Services User | —                      |
-| [[service\|rating-api]]                                                | —                                 | Yes                 | [[container\|rating-database]] | —                             | Cognitive Services User | —                      |
-| [[service\|notification-api]]                                          | —                                 | Yes                 | —                              | —                             | —                       | —                      |
-| [[service\|scheduler-service]]                                         | [[container\|scheduler-database]] | —                   | —                              | —                             | —                       | —                      |
-| [[service\|mcp-server]], Gateway, Frontends, [[service\|presidio-api]] | —                                 | —                   | —                              | —                             | —                       | —                      |
-| Environment identity                                                   | —                                 | —                   | —                              | —                             | —                       | `AcrPull` on ACR       |
+| [[service\|catalog-api]]                                               | [[container\|catalog-database]]   | Yes                 | :                              | Storage Blob Data Contributor | Cognitive Services User | :                      |
+| [[service\|catalog-ingestion]]                                         | [[container\|catalog-database]]   | :                   | :                              | Storage Blob Data Owner       | Cognitive Services User | :                      |
+| [[service\|basket-api]]                                                | :                                 | Yes                 | :                              | :                             | :                       | :                      |
+| [[service\|order-api]]                                                 | [[container\|order-database]]     | Yes                 | :                              | :                             | :                       | :                      |
+| [[service\|order-webhooks]]                                            | [[container\|webhooks-database]]  | :                   | :                              | :                             | :                       | :                      |
+| [[service\|order-orchestration]]                                       | :                                 | :                   | :                              | Storage Blob Data Owner       | :                       | Durable Task Scheduler |
+| [[service\|chat-api]]                                                  | :                                 | :                   | :                              | Storage Blob Data Contributor | Cognitive Services User | :                      |
+| [[service\|rating-api]]                                                | :                                 | Yes                 | [[container\|rating-database]] | :                             | Cognitive Services User | :                      |
+| [[service\|notification-api]]                                          | :                                 | Yes                 | :                              | :                             | :                       | :                      |
+| [[service\|scheduler-service]]                                         | [[container\|scheduler-database]] | :                   | :                              | :                             | :                       | :                      |
+| [[service\|mcp-server]], Gateway, Frontends, [[service\|presidio-api]] | :                                 | :                   | :                              | :                             | :                       | :                      |
+| Environment identity                                                   | :                                 | :                   | :                              | :                             | :                       | `AcrPull` on ACR       |
 
 PostgreSQL assigns each service principal as a Flexible Server administrator. Redis uses the default database access policy. Cosmos DB assigns the built-in Data Contributor role at the account scope.
 
@@ -73,7 +73,7 @@ PostgreSQL assigns each service principal as a Flexible Server administrator. Re
 | :------------------- | :-------------------------------------------------------------------------- |
 | **Storefront**       | `/api/auth/oauth2/callback/microsoft-entra-id` (through Gateway)            |
 | **Backoffice**       | `/backoffice/api/auth/oauth2/callback/microsoft-entra-id` (through Gateway) |
-| **Commerce**         | — (shares Storefront session)                                               |
+| **Commerce**         | None (shares Storefront session)                                            |
 | **Quartz Dashboard** | `/signin-oidc` (through Quartz Dashboard host)                              |
 
 In local run mode, the gateway's local HTTP endpoint is also registered as a redirect URI. Quartz Dashboard uses OpenID Connect against the tenant v2.0 authority and restricts access to the `admin` role.
@@ -126,9 +126,9 @@ Each Federated Identity Credential (FIC) trusts the parent Entra ID service prin
 
 ## Related Documentation
 
-- [[doc|platform/001-platform-overview]] — Ingress boundary and Entra ID proxy route.
-- [[doc|platform/002-compute-and-container-apps]] — Workloads and their auth configuration.
-- [[doc|platform/003-data-ai-and-messaging-resources]] — Resources protected by these role assignments.
-- [[doc|operational/003-incident-response-and-runbooks]] — RBAC and On-Behalf-Of (OBO) failure runbooks.
+- [[doc|platform/001-platform-overview]]: Ingress boundary and Entra ID proxy route.
+- [[doc|platform/002-compute-and-container-apps]]: Workloads and their auth configuration.
+- [[doc|platform/003-data-ai-and-messaging-resources]]: Resources protected by these role assignments.
+- [[doc|operational/003-incident-response-and-runbooks]]: RBAC and On-Behalf-Of (OBO) failure runbooks.
 
 <NodeGraph id="identity-provider" version="1.0.0" type="system" maxHeight="28" />

@@ -61,7 +61,7 @@ Finance keeps both its active checkout workflow records and its durable queue of
 
 ## 5. Technical Reference
 
-_Retrospective note: This ADR (`status: superseded`, dated `2026-11-03`) records the PostgreSQL, EF Core, and Wolverine approach, not a new database deployment or an assertion about historical approval._
+_Retrospective note: This ADR (`status: superseded`, dated `2026-11-03`) records the PostgreSQL, EF Core, and Wolverine approach. It does not propose a new database deployment or assert historical approval._
 
 - **Persistence and transaction configuration:**
   - Uses the Finance PostgreSQL database (`financedb` resource from AppHost) for EF Core saga storage and Wolverine durable message envelopes.

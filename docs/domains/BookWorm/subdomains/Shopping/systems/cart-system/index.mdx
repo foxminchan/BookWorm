@@ -52,7 +52,7 @@ badges:
 The Cart System owns transient, customer-scoped shopping [[entity|basket]] state throughout the pre-order journey in [[domain|shopping]]. It serves **Customers** who create, view, replace, and clear their active [[entity|basket-item]] selections. Product metadata and prices ([[domain|catalog]]), accepted order history ([[domain|ordering]]), and post-checkout orchestration ([[system|finance-system]]) are out of scope.
 
 :::note
-[[container|basket-database]] is authoritative only for active pre-order shopping intent—never for accepted orders. Basket updates replace the entire item list instead of a partial merge, and read responses enrich items with live Catalog titles and prices.
+[[container|basket-database]] is authoritative only for active pre-order shopping intent, never for accepted orders. Basket updates replace the entire item list instead of a partial merge, and read responses enrich items with live Catalog titles and prices.
 :::
 
 ## Contained Capabilities
@@ -94,7 +94,7 @@ The Cart System owns transient, customer-scoped shopping [[entity|basket]] state
 
 ## Related Documentation
 
-- [[flow|user-checkout]] — End-to-end checkout and basket cleanup flow.
-- [[diagram|checkout-interaction]] — Interaction between Shopping, Ordering, and Finance.
-- [Basket consistency, enrichment, and cleanup](/BookWorm/docs/domains/shopping/1.0.0/engineering/basket-api-contracts) — Basket API contracts and boundaries.
-- [Checkout lifecycle](/BookWorm/docs/domains/shopping/1.0.0/guides/checkout-lifecycle) — Pre-order to checkout handoff guide.
+- [[flow|user-checkout]]: End-to-end checkout and basket cleanup flow.
+- [[diagram|checkout-interaction]]: Interaction between Shopping, Ordering, and Finance.
+- [Basket consistency, enrichment, and cleanup](/BookWorm/docs/domains/shopping/1.0.0/engineering/basket-api-contracts): Basket API contracts and boundaries.
+- [Checkout lifecycle](/BookWorm/docs/domains/shopping/1.0.0/guides/checkout-lifecycle): Pre-order to checkout handoff guide.

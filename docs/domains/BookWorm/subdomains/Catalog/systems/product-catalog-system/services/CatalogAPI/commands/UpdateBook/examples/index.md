@@ -4,7 +4,7 @@
 
 ## 1. Update Book Details with Optimistic Concurrency (`If-Match`)
 
-A backoffice catalog manager updates the promotional price and description of _"The Left Hand of Darkness"_ while passing the `If-Match` ETag header for optimistic concurrency control.
+A backoffice catalog manager updates the promotional price and description of _"The Left Hand of Darkness"_. The request includes the `If-Match` ETag header for optimistic concurrency control.
 
 ### Payload details
 

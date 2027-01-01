@@ -22,7 +22,7 @@ This checklist defines the mandatory pre-merge verification steps for engineers 
 - **Keep support policy-only:** [[agent|qa-agent]] must answer strictly from static store-policy guidance and never claim live access to customer accounts, baskets, or orders.
 
 :::warning
-**Governance rules default to deny.** If you add a tool to an agent prompt or [[service|mcp-server]] without an allowlist update, runtime governance silently blocks or rejects the tool call.
+**Governance rules default to deny.** Update the allowlist when you add a tool to an agent prompt or [[service|mcp-server]]. Without that update, runtime governance silently blocks or rejects the tool call.
 :::
 
 ## Boundaries and Guarantees
@@ -59,8 +59,8 @@ This checklist defines the mandatory pre-merge verification steps for engineers 
 
 ## Related Resources
 
-- [[service|chat-api]] — Conversational workflow host
-- [[service|mcp-server]] — Read-only Catalog MCP server
-- [[agent|book-agent]], [[agent|qa-agent]], [[agent|rating-agent]] — Primary conversational specialists
-- [[flow|agent-orchestration]] — End-to-end conversational orchestration flow
+- [[service|chat-api]]: Conversational workflow host
+- [[service|mcp-server]]: Read-only Catalog MCP server
+- [[agent|book-agent]], [[agent|qa-agent]], [[agent|rating-agent]]: Primary conversational specialists
+- [[flow|agent-orchestration]]: End-to-end conversational orchestration flow
 - [[adr|adr-001-chat-agent-orchestration-boundary]], [[adr|adr-005-govern-agent-tools-per-agent]], [[adr|adr-007-system-one-decision-model-routing-and-tool-selection]]

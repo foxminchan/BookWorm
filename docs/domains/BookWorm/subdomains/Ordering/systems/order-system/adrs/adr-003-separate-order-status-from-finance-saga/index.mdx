@@ -63,8 +63,8 @@ If that follow-up workflow automatically changed an order's business status, tec
 
 - **Ownership split:** [[domain|ordering]] ([[system|order-system]] and [[service|order-api]]) owns the `Order` aggregate business status (`New`, `Completed`, `Cancelled`). [[system|finance-system]] owns its checkout coordination saga state.
 - **Integration contracts:**
-  - `UserCheckedOutIntegrationEvent` — published by Ordering on placement. Finance consumes this event to start the saga.
-  - `OrderStatusChangedToCompleteIntegrationEvent` — published by Ordering only after an explicit completion transition on an eligible `New` Order.
-  - `OrderStatusChangedToCancelIntegrationEvent` — published by Ordering only after an explicit cancellation transition on an eligible `New` Order.
+  - `UserCheckedOutIntegrationEvent`: published by Ordering on placement. Finance consumes this event to start the saga.
+  - `OrderStatusChangedToCompleteIntegrationEvent`: published by Ordering only after an explicit completion transition on an eligible `New` Order.
+  - `OrderStatusChangedToCancelIntegrationEvent`: published by Ordering only after an explicit cancellation transition on an eligible `New` Order.
 - **Non-mutating outcomes:** Downstream consumers must not infer `Completed` or `Cancelled` from basket cleanup, retry exhaustion, or notification requests. Failed basket deletion can be logged or trigger Order soft deletion, which stays separate from business status.
 - **Correlation:** Support and observability tools must correlate Order records and Finance saga instances by Order ID.

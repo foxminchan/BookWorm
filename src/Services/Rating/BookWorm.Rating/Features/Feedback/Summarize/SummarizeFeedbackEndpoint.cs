@@ -7,7 +7,7 @@ internal sealed class SummarizeFeedbackEndpoint : IEndpoint<Ok<SummarizeResult>,
         app.MapGet(
                 FeedbackConstants.SummarizeRoute,
                 async (
-                    [Description("The unique identifier of the book to be summarized")] BookId id,
+                    [Description("Book ID to summarize")] BookId id,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(id, sender, cancellationToken)
@@ -16,7 +16,7 @@ internal sealed class SummarizeFeedbackEndpoint : IEndpoint<Ok<SummarizeResult>,
             .WithTags(FeedbackConstants.Tag)
             .WithName(nameof(SummarizeFeedbackEndpoint))
             .WithSummary("Summarize Feedback")
-            .WithDescription("Summarize feedback for a book by its unique identifier")
+            .WithDescription("Summarize feedback for a book by ID")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Read)
             .RequirePerUserRateLimit();

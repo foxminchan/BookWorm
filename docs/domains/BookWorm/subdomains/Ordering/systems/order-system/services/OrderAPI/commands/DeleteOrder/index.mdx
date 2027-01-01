@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                  | [[service\|order-api]]                                                                                                            |
 | **Protocol or Format**             | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                                                             |
 | **Gateway Endpoint**               | `DELETE /ordering/api/v1/orders/{id}` (service path `/api/v1/orders/{id}`)                                                        |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` policy (role `admin` plus scopes `ordering_read` and `ordering_write`)                           |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `admin` policy (role `admin` plus scopes `ordering_read` and `ordering_write`)                            |
 | **Idempotency and Concurrency**    | Not idempotent across retries. Repeat calls return `404 Not Found`. Requires no `Request-Id` header                               |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
@@ -68,10 +68,10 @@ An empty response body shows that [[service|order-api]] soft-deleted the order.
 
 ## Related Documentation
 
-- [[service|order-api]] — Service architecture, persistence, and endpoints.
-- [[entity|order]] — Order aggregate schema and soft-delete behavior.
-- [[command|CancelOrder]] — Transition a `New` order to `Cancelled` and notify downstream workflows.
-- [[command|DeleteBasketFailedCommand]] — Automated compensation command that also soft-deletes an order.
+- [[service|order-api]]: Service architecture, persistence, and endpoints.
+- [[entity|order]]: Order aggregate schema and soft-delete behavior.
+- [[command|CancelOrder]]: Transition a `New` order to `Cancelled` and notify downstream workflows.
+- [[command|DeleteBasketFailedCommand]]: Automated compensation command that also soft-deletes an order.
 
 <NodeGraph />
 

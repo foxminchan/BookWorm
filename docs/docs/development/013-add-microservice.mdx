@@ -52,16 +52,16 @@ await app.RunAsync();
 </Step>
 <Step title="Opt into BookWorm.Chassis capability modules">
 
-Reference only the `BookWorm.Chassis.*` building blocks your service actually needs. Architecture tests enforce strict opt-in boundaries.
+Reference only the `BookWorm.Chassis.*` building blocks your service needs. Architecture tests enforce strict opt-in boundaries.
 
-| Capability                      | Module Role                                                                 |
-| :------------------------------ | :-------------------------------------------------------------------------- |
-| **Authentication & RBAC**       | `BookWorm.Chassis.Security` — Entra ID JWT validation, scope policies, OBO  |
-| **Endpoints & OpenAPI**         | `BookWorm.Chassis.Endpoints` — endpoint discovery, versioning, OpenAPI docs |
-| **HTTP & error handling**       | `BookWorm.Chassis.Http` — RFC 9457 exception handlers and resilience        |
-| **Persistence & CQRS**          | `BookWorm.Chassis.Data` — EF Core helpers, repositories, specs, mappers     |
-| **Messaging (Kafka/Wolverine)** | `BookWorm.Chassis.EventBus` — Wolverine, outbox/inbox, partitioning, dedup  |
-| **AI & safety**                 | `BookWorm.Chassis.AI` — MAF pipeline, Presidio PII middleware, guardrails   |
+| Capability                      | Module Role                                                                |
+| :------------------------------ | :------------------------------------------------------------------------- |
+| **Authentication & RBAC**       | `BookWorm.Chassis.Security`: Entra ID JWT validation, scope policies, OBO  |
+| **Endpoints & OpenAPI**         | `BookWorm.Chassis.Endpoints`: endpoint discovery, versioning, OpenAPI docs |
+| **HTTP & error handling**       | `BookWorm.Chassis.Http`: RFC 9457 exception handlers and resilience        |
+| **Persistence & CQRS**          | `BookWorm.Chassis.Data`: EF Core helpers, repositories, specs, mappers     |
+| **Messaging (Kafka/Wolverine)** | `BookWorm.Chassis.EventBus`: Wolverine, outbox/inbox, partitioning, dedup  |
+| **AI & safety**                 | `BookWorm.Chassis.AI`: MAF pipeline, Presidio PII middleware, guardrails   |
 
 Keep `AddApplicationServices()` organized using the repository's C# `extension(IHostApplicationBuilder builder)` pattern.
 
@@ -119,7 +119,7 @@ mise run test:unit
 </Step>
 <Step title="Register the service in EventCatalog">
 
-Before opening your pull request, add the service resource (`id`, `name`, `version`, `summary`, `owners`, `sends`, `receives`, `readsFrom`, `writesTo`, and attached OpenAPI/gRPC specs) under its owning subdomain and system in EventCatalog. Attach any new data stores, channels, DLQs, commands, queries, or events. Update [[doc|platform/002-compute-and-container-apps]] and [[doc|platform/006-api-and-contracts]].
+Before opening your pull request, add the service resource under its owning subdomain and system in EventCatalog. Include `id`, `name`, `version`, `summary`, `owners`, `sends`, `receives`, `readsFrom`, `writesTo`, and attached OpenAPI/gRPC specs. Attach any new data stores, channels, DLQs, commands, queries, or events. Update [[doc|platform/002-compute-and-container-apps]] and [[doc|platform/006-api-and-contracts]].
 
 Run validation from the documentation workspace:
 
@@ -134,8 +134,8 @@ bun run build
 
 ## Related Documentation
 
-- [[doc|development/012-add-vertical-slice]] — Add an endpoint/handler slice inside an existing service.
-- [[doc|development/004-engineering-standards]] — C# 15, DDD, messaging, and Protobuf conventions.
-- [[doc|development/008-testing-matrix]] — Test layers, Pact pairs, and architecture rules.
-- [[doc|platform/004-identity-and-rbac-matrix]] — Entra ID app registrations, scopes, and RBAC roles.
-- [[doc|development/011-documentation-guide]] — EventCatalog authoring and governance checklist.
+- [[doc|development/012-add-vertical-slice]]: Add an endpoint/handler slice inside an existing service.
+- [[doc|development/004-engineering-standards]]: C# 15, DDD, messaging, and Protobuf conventions.
+- [[doc|development/008-testing-matrix]]: Test layers, Pact pairs, and architecture rules.
+- [[doc|platform/004-identity-and-rbac-matrix]]: Entra ID app registrations, scopes, and RBAC roles.
+- [[doc|development/011-documentation-guide]]: EventCatalog authoring and governance checklist.

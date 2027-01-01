@@ -7,7 +7,7 @@ internal sealed class DeleteOrderEndpoint : IEndpoint<NoContent, OrderId, ISende
         app.MapDelete(
                 OrderConstants.ItemRoute,
                 async (
-                    [Description("The unique identifier of the order to be deleted")] OrderId id,
+                    [Description("Order ID to delete")] OrderId id,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(id, sender, cancellationToken)
@@ -16,7 +16,7 @@ internal sealed class DeleteOrderEndpoint : IEndpoint<NoContent, OrderId, ISende
             .WithTags(OrderConstants.Tag)
             .WithName(nameof(DeleteOrderEndpoint))
             .WithSummary("Delete Order")
-            .WithDescription("Delete an order by its unique identifier")
+            .WithDescription("Delete an order by ID")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
             .RequireAuthorization(Authorization.Policies.Write)

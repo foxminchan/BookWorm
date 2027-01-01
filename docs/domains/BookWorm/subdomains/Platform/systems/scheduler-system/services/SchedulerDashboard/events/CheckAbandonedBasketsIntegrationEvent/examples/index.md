@@ -4,7 +4,7 @@
 
 ## 1. Hourly Abandoned Basket Check
 
-Every hour (`0 0 * * * ?` UTC), **Scheduler**'s Quartz `CheckAbandonedBasketsJob` publishes `CheckAbandonedBasketsIntegrationEvent` to the unprefixed `scheduler.check-abandoned-baskets` Kafka topic so **Basket API** scans for inactive baskets eligible for a reminder email.
+Every hour (`0 0 * * * ?` UTC), **Scheduler**'s Quartz `CheckAbandonedBasketsJob` publishes `CheckAbandonedBasketsIntegrationEvent` to the unprefixed `scheduler.check-abandoned-baskets` Kafka topic. **Basket API** then scans for inactive baskets eligible for a reminder email.
 
 ### Payload details
 

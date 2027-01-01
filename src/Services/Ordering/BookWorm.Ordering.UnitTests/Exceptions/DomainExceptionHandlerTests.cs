@@ -62,7 +62,7 @@ public sealed class DomainExceptionHandlerTests
         );
         problemDetails.ShouldNotBeNull();
         problemDetails.Status.ShouldBe(StatusCodes.Status422UnprocessableEntity);
-        problemDetails.Title.ShouldBe("A domain rule violation occurred.");
+        problemDetails.Title.ShouldBe("Domain rule violated.");
         problemDetails.Detail.ShouldBe("Cannot create an order from an empty basket.");
     }
 

@@ -79,12 +79,12 @@ paths:
       tags:
         - Webhook Subscriptions
       summary: Get Webhook Subscription
-      description: Get a webhook subscription by its unique identifier
+      description: Get a webhook subscription by ID
       operationId: GetSubscriptionEndpoint
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the webhook subscription
+          description: Webhook subscription ID
           required: true
           schema:
             type: string
@@ -111,7 +111,7 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the webhook subscription
+          description: Webhook subscription ID
           required: true
           schema:
             type: string
@@ -150,7 +150,7 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the webhook subscription to delete
+          description: Webhook subscription ID to delete
           required: true
           schema:
             type: string
@@ -174,7 +174,7 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the webhook subscription
+          description: Webhook subscription ID
           required: true
           schema:
             type: string
@@ -214,7 +214,7 @@ paths:
       parameters:
         - name: subscriptionId
           in: path
-          description: The unique identifier of the webhook subscription
+          description: Webhook subscription ID
           required: true
           schema:
             type: string
@@ -269,7 +269,7 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the webhook delivery to replay
+          description: Webhook delivery ID to replay
           required: true
           schema:
             type: string

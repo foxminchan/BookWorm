@@ -16,22 +16,46 @@ function getCatalogTheme(): "light" | "dark" {
 	return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-function syncAllureTheme(frame: HTMLIFrameElement, theme = getCatalogTheme()) {
+function persistTheme(theme: "light" | "dark"): boolean {
 	try {
 		// Allure 3 reads localStorage["theme"] ("light" | "dark" | "auto") on startup
 		localStorage.setItem("theme", theme);
+		return true;
 	} catch {
-		// Ignore storage access errors
+		return false;
 	}
+}
 
+function getSameOriginFrameContext(frame: HTMLIFrameElement): {
+	win: Window;
+	doc: Document;
+} | null {
 	try {
+		const win = frame.contentWindow;
 		const doc = frame.contentDocument;
-		if (doc?.documentElement) {
-			doc.documentElement.setAttribute("data-theme", theme);
-		}
+		if (!win || !doc) return null;
+		// Access location.href to verify same-origin before returning
+		void win.location.href;
+		return { win, doc };
 	} catch {
-		// Ignore cross-origin access errors
+		return null;
 	}
+}
+
+function resolveSameOriginUrl(rawUrl: string, baseUri: string): URL | null {
+	try {
+		const resolved = new URL(rawUrl, baseUri);
+		return resolved.origin === window.location.origin ? resolved : null;
+	} catch {
+		return null;
+	}
+}
+
+function syncAllureTheme(frame: HTMLIFrameElement, theme = getCatalogTheme()) {
+	persistTheme(theme);
+
+	const context = getSameOriginFrameContext(frame);
+	context?.doc.documentElement?.setAttribute("data-theme", theme);
 }
 
 function observeCatalogTheme(frame: HTMLIFrameElement) {
@@ -62,67 +86,58 @@ function keepNavigationInsideIframe(
 	frame.addEventListener("load", () => {
 		syncAllureTheme(frame);
 
-		try {
-			const win = frame.contentWindow;
-			const doc = frame.contentDocument;
-			if (!win || !doc) return;
+		const context = getSameOriginFrameContext(frame);
+		if (!context) return;
 
-			const currentUrl = new URL(win.location.href);
-			const isAtSummary = normalizeReportPath(currentUrl.pathname) === initialPath;
+		const { win, doc } = context;
+		const currentUrl = new URL(win.location.href);
+		const isAtSummary = normalizeReportPath(currentUrl.pathname) === initialPath;
 
-			if (backButton) {
-				backButton.classList.toggle("hidden", isAtSummary);
-				backButton.classList.toggle("inline-flex", !isAtSummary);
-			}
-			if (standaloneLink) {
-				standaloneLink.href = currentUrl.href;
-			}
-
-			doc.addEventListener(
-				"click",
-				(event) => {
-					if (
-						event.defaultPrevented ||
-						event.button !== 0 ||
-						event.metaKey ||
-						event.ctrlKey ||
-						event.shiftKey ||
-						event.altKey
-					) {
-						return;
-					}
-
-					const anchor = (event.target as Element | null)?.closest?.(
-						"a[href]"
-					) as HTMLAnchorElement | null;
-					if (!anchor || anchor.target !== "_blank") return;
-
-					const resolvedUrl = new URL(anchor.href, doc.baseURI);
-					if (resolvedUrl.origin === window.location.origin) {
-						anchor.target = "_self";
-					}
-				},
-				true
-			);
-
-			const originalOpen = win.open.bind(win);
-			win.open = (targetUrl?: string | URL, target?: string, features?: string) => {
-				if (targetUrl) {
-					try {
-						const resolvedUrl = new URL(targetUrl.toString(), doc.baseURI);
-						if (resolvedUrl.origin === window.location.origin) {
-							win.location.assign(resolvedUrl.href);
-							return win;
-						}
-					} catch {
-						// Fall through to default window.open
-					}
-				}
-				return originalOpen(targetUrl, target, features);
-			};
-		} catch {
-			// Ignore cross-origin access errors
+		if (backButton) {
+			backButton.classList.toggle("hidden", isAtSummary);
+			backButton.classList.toggle("inline-flex", !isAtSummary);
 		}
+		if (standaloneLink) {
+			standaloneLink.href = currentUrl.href;
+		}
+
+		doc.addEventListener(
+			"click",
+			(event) => {
+				if (
+					event.defaultPrevented ||
+					event.button !== 0 ||
+					event.metaKey ||
+					event.ctrlKey ||
+					event.shiftKey ||
+					event.altKey
+				) {
+					return;
+				}
+
+				const anchor = (event.target as Element | null)?.closest?.(
+					"a[href]"
+				) as HTMLAnchorElement | null;
+				if (!anchor || anchor.target !== "_blank") return;
+
+				if (resolveSameOriginUrl(anchor.href, doc.baseURI)) {
+					anchor.target = "_self";
+				}
+			},
+			true
+		);
+
+		const originalOpen = win.open.bind(win);
+		win.open = (targetUrl?: string | URL, target?: string, features?: string) => {
+			if (targetUrl) {
+				const resolvedUrl = resolveSameOriginUrl(targetUrl.toString(), doc.baseURI);
+				if (resolvedUrl) {
+					win.location.assign(resolvedUrl.href);
+					return win;
+				}
+			}
+			return originalOpen(targetUrl, target, features);
+		};
 	});
 
 	backButton?.addEventListener("click", () => {

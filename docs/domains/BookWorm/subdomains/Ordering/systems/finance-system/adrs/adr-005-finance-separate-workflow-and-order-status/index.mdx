@@ -43,7 +43,7 @@ Only Ordering can decide and declare that an Order completed or cancelled. This 
 1. **Finance owns coordination only:** Finance tracks whether basket cleanup and notification triggers succeeded, failed, or timed out. Ordering owns the Order's business status.
 2. **Basket cleanup success:** Finance notifies Ordering that cleanup succeeded. Ordering logs that result and does not complete the Order. Finance keeps its workflow open and waits for Ordering's explicit completion or cancellation decision.
 3. **Basket cleanup failure:** Finance closes its workflow with a basket-deletion failure outcome and tells Ordering. Ordering can soft-delete the matching Order record if it exists, and it leaves the Order's business status unchanged.
-4. **Coordination timeout exhaustion:** When Finance uses all of its placement retries, it marks only its internal workflow as cancelled—not the Order itself.
+4. **Coordination timeout exhaustion:** When Finance uses all of its placement retries, it marks only its internal workflow as cancelled, not the Order itself.
 5. **Authoritative Order updates:** When Ordering publishes a completed or cancelled status update, Finance closes its workflow as completed or cancelled. It also requests the customer notification when recipient details allow.
 
 ## 4. Trade-offs & Lessons Learned

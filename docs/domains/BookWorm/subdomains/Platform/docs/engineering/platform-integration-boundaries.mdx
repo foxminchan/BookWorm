@@ -47,15 +47,15 @@ _Platform Schedule, Outbox, and Notification Delivery Boundaries_
 
 - Keep authoritative business state in its owner bounded context. Never treat SMTP handoff or Notification telemetry as order status.
 - Keep unprefixed topic routes on [[channel|scheduler.process-vector-batch]] and `OrderId` partition keys on Finance notification commands.
-- Keep SMTP credentials, HMAC keys, and connection strings in runtime secrets or parameters—never in source control or job definitions.
+- Keep SMTP credentials, HMAC keys, and connection strings in runtime secrets or parameters, never in source control or job definitions.
 - Make sure customer email addresses and rendered email bodies stay redacted from logs and error payloads.
 - Run `mise run format`, `mise run build`, and `mise run test` to verify Platform unit tests and Pact contracts (`Notification-Finance`, `Catalog-Scheduler`).
 
 ## Related Resources
 
-- [[service|scheduler-service]] — Quartz.NET scheduler and outbox producer
-- [[service|notification-api]] — Stateless Kafka-to-SMTP notification worker
-- [[service|sendgrid-api]] — External SMTP relay provider
-- [[flow|notification-delivery]], [[flow|product-ingestion]] — End-to-end delivery and ingestion workflows
+- [[service|scheduler-service]]: Quartz.NET scheduler and outbox producer
+- [[service|notification-api]]: Stateless Kafka-to-SMTP notification worker
+- [[service|sendgrid-api]]: External SMTP relay provider
+- [[flow|notification-delivery]], [[flow|product-ingestion]]: End-to-end delivery and ingestion workflows
 - [[adr|adr-001-postgresql-quartz-persistence]], [[adr|adr-003-idempotent-misfire-aware-jobs]], [[adr|adr-003-notification-smtp-provider-boundary]], [[adr|adr-005-notification-confidential-data-boundary]]
-- [[doc|platform/006-api-and-contracts]] — Consolidated HTTP, gRPC, and Kafka contracts
+- [[doc|platform/006-api-and-contracts]]: Consolidated HTTP, gRPC, and Kafka contracts

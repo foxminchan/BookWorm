@@ -66,14 +66,14 @@ owners:
 
 ## Related Documentation
 
-- [[service|notification-api]] — Stateless email worker architecture and SMTP configuration.
-- [[service|basket-api]] — Redis basket storage and checkout cleanup behavior.
-- [[service|order-orchestration]] — Producer orchestration service.
-- [[channel|bookworm.&#123;env&#125;.finance.place-order]] — Kafka channel specification.
-- [[command|CreateOrder]] — Ordering API HTTP command that creates the order.
-- [[event|UserCheckedOutIntegrationEvent]] — Upstream Ordering event that starts checkout orchestration.
-- [[event|BasketDeletedCompleteIntegrationEvent]] — Success event published by [[service|basket-api]].
-- [[event|BasketDeletedFailedIntegrationEvent]] — Failure event published by [[service|basket-api]].
+- [[service|notification-api]]: Stateless email worker architecture and SMTP configuration.
+- [[service|basket-api]]: Redis basket storage and checkout cleanup behavior.
+- [[service|order-orchestration]]: Producer orchestration service.
+- [[channel|bookworm.&#123;env&#125;.finance.place-order]]: Kafka channel specification.
+- [[command|CreateOrder]]: Ordering API HTTP command that creates the order.
+- [[event|UserCheckedOutIntegrationEvent]]: Upstream Ordering event that starts checkout orchestration.
+- [[event|BasketDeletedCompleteIntegrationEvent]]: Success event published by [[service|basket-api]].
+- [[event|BasketDeletedFailedIntegrationEvent]]: Failure event published by [[service|basket-api]].
 
 <NodeGraph />
 

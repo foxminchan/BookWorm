@@ -9,7 +9,7 @@
 		"id": {
 			"type": "string",
 			"format": "uuid",
-			"description": "The unique identifier of the out-of-stock book."
+			"description": "Out-of-stock book ID."
 		}
 	}
 }

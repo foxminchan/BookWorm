@@ -35,7 +35,7 @@ protocols:
 
 ## Purpose and Scope
 
-This topic transports checkout integration events published by [[service|order-api]] immediately after it saves a new order. [[service|order-orchestration]] consumes these events to start the post-checkout saga, which coordinates basket cleanup and confirmation emails. The event confirms order save only—not basket deletion or email delivery.
+This topic transports checkout integration events published by [[service|order-api]] immediately after it saves a new order. [[service|order-orchestration]] consumes these events to start the post-checkout saga, which coordinates basket cleanup and confirmation emails. The event confirms order save only, not basket deletion or email delivery.
 
 :::note
 In current payloads, the `basketId` field carries the buyer identifier instead of an independent Basket service record identifier.
@@ -75,13 +75,13 @@ In current payloads, the `basketId` field carries the buyer identifier instead o
 
 ## Related Documentation
 
-- [[channel|bookworm.&#123;env&#125;.finance.place-order]] — Downstream command topic triggered by checkout
-- [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]] — Order completion event topic
-- [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]] — Order cancellation event topic
-- [[service|order-api]] — Checkout event producer
-- [[service|order-orchestration]] — Finance saga consumer
-- [[service|order-webhooks]] — Outbound webhook fan-out consumer (`order.placed`)
-- [[flow|user-checkout]] — End-to-end checkout workflow
-- [[flow|order-lifecycle]] — End-to-end order lifecycle flow
-- [[flow|outbound-webhook-delivery]] — Outbound webhook fan-out and delivery flow
-- [[doc|arc42/08-crosscutting-concepts/002-contracts-and-messaging]] — Messaging standards and idempotency rules
+- [[channel|bookworm.&#123;env&#125;.finance.place-order]]: Downstream command topic triggered by checkout
+- [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]]: Order completion event topic
+- [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]]: Order cancellation event topic
+- [[service|order-api]]: Checkout event producer
+- [[service|order-orchestration]]: Finance saga consumer
+- [[service|order-webhooks]]: Outbound webhook fan-out consumer (`order.placed`)
+- [[flow|user-checkout]]: End-to-end checkout workflow
+- [[flow|order-lifecycle]]: End-to-end order lifecycle flow
+- [[flow|outbound-webhook-delivery]]: Outbound webhook fan-out and delivery flow
+- [[doc|arc42/08-crosscutting-concepts/002-contracts-and-messaging]]: Messaging standards and idempotency rules

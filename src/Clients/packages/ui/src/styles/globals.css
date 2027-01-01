@@ -137,7 +137,7 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
 
-  /* Ensure focus is visible on interactive elements */
+  /* Keep focus outlines visible on interactive elements */
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,

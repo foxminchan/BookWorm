@@ -8,7 +8,10 @@ import {
 
 /**
  * Executes `useMutation` while composing internal lifecycle callbacks
- * (such as cache invalidation) with any caller-supplied `options`.
+ * (such as cache invalidation) with any caller-supplied overrides.
+ * @param baseOptions - Base mutation options defining the mutation function and internal callbacks.
+ * @param overrides - Optional caller overrides whose lifecycle callbacks run after `baseOptions`.
+ * @returns The TanStack Query `UseMutationResult`.
  */
 export function useMutationFromOptions<
   TData = unknown,

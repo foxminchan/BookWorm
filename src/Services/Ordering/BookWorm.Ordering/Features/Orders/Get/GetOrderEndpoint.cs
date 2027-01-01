@@ -7,7 +7,7 @@ internal sealed class GetOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderId, 
         app.MapGet(
                 OrderConstants.ItemRoute,
                 async (
-                    [Description("The unique identifier of the order to be retrieved")] OrderId id,
+                    [Description("Order ID")] OrderId id,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(id, sender, cancellationToken)
@@ -16,7 +16,7 @@ internal sealed class GetOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderId, 
             .WithTags(OrderConstants.Tag)
             .WithName(nameof(GetOrderEndpoint))
             .WithSummary("Get Order")
-            .WithDescription("Get an order by its unique identifier")
+            .WithDescription("Get an order by ID")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization()
             .RequirePerUserRateLimit();

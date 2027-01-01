@@ -18,16 +18,16 @@ sidebar:
 
 ## Overview
 
-| Property                             | Value                                                                                                                                                 |
-| :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bounded Context**                  | Catalog                                                                                                                                               |
-| **Owner Service**                    | [[service\|catalog-api]]                                                                                                                              |
-| **Protocol and Format**              | gRPC unary RPC (`book.v1.BookGrpcService/GetDashboard`), Protobuf `edition = "2023"`                                                                  |
-| **Gateway Endpoint**                 | Internal gRPC RPC `book.v1.BookGrpcService/GetDashboard` (not exposed through API Gateway)                                                            |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `admin` policy (`admin` role and `catalog_read` and `catalog_write` scopes) through `Authorization: Bearer <token>` metadata |
-| **Idempotency and Concurrency**      | Read-only and naturally idempotent                                                                                                                    |
-| **Rate Limit and Cache**             | Cached in L1 + Redis L2 for `15 seconds`                                                                                                              |
-| **Contract Version**                 | `1.0.0`                                                                                                                                               |
+| Property                             | Value                                                                                                                                                |
+| :----------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bounded Context**                  | Catalog                                                                                                                                              |
+| **Owner Service**                    | [[service\|catalog-api]]                                                                                                                             |
+| **Protocol and Format**              | gRPC unary RPC (`book.v1.BookGrpcService/GetDashboard`), Protobuf `edition = "2023"`                                                                 |
+| **Gateway Endpoint**                 | Internal gRPC RPC `book.v1.BookGrpcService/GetDashboard` (not exposed through API Gateway)                                                           |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: `admin` policy (`admin` role and `catalog_read` and `catalog_write` scopes) through `Authorization: Bearer <token>` metadata |
+| **Idempotency and Concurrency**      | Read-only and naturally idempotent                                                                                                                   |
+| **Rate Limit and Cache**             | Cached in L1 + Redis L2 for `15 seconds`                                                                                                             |
+| **Contract Version**                 | `1.0.0`                                                                                                                                              |
 
 ## Request and Response Contract
 
@@ -59,9 +59,9 @@ This request is an empty Protobuf message with no fields.
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Service overview, persistence, and gRPC services.
-- [[service|order-api]] — Primary caller that hosts the administrative dashboard.
-- [[query|ListCategoriesGrpc]] — Anonymous gRPC category list.
+- [[service|catalog-api]]: Service overview, persistence, and gRPC services.
+- [[service|order-api]]: Primary caller that hosts the administrative dashboard.
+- [[query|ListCategoriesGrpc]]: Anonymous gRPC category list.
 
 <NodeGraph />
 

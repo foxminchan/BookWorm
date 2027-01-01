@@ -101,7 +101,7 @@ const readMtpXmlCoverage = (searchDir) => {
         notCoveredBlocks += parseAttribute(tag, "blocks_not_covered");
       }
     } catch {
-      // Ignore unreadable XML files
+      continue;
     }
   }
 
@@ -125,12 +125,18 @@ const readMtpXmlCoverage = (searchDir) => {
 /**
  * Reads backend coverage from a directory containing ReportGenerator `Summary.json`
  * or Microsoft.Testing.Platform `*.xml` coverage reports.
+ * @param searchDir - Directory to search for coverage report files.
+ * @returns Parsed coverage totals, or `null` when no valid report is found.
  */
 export const readBackendCoverageSummary = (searchDir) =>
   readReportGeneratorSummary(searchDir) ?? readMtpXmlCoverage(searchDir);
 
 /**
  * Formats backend coverage summary into Allure `variables` entries.
+ * @param searchDir - Directory containing backend coverage reports.
+ * @param options - Optional report metadata.
+ * @param options.reportUrl - Optional URL added as `"Coverage Report"`.
+ * @returns Key-value record of Allure variable labels and formatted coverage strings.
  */
 export const getBackendCoverageVariables = (searchDir, { reportUrl } = {}) => {
   const summary = readBackendCoverageSummary(searchDir);
@@ -166,6 +172,8 @@ export const getBackendCoverageVariables = (searchDir, { reportUrl } = {}) => {
 
 /**
  * Formats a compact one-line backend coverage summary for unified reports.
+ * @param searchDir - Directory containing backend coverage reports.
+ * @returns Formatted summary line, or `null` when coverage data is unavailable.
  */
 export const formatBackendCoverageLine = (searchDir) => {
   const summary = readBackendCoverageSummary(searchDir);

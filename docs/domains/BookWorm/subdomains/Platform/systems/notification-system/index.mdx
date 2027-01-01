@@ -36,7 +36,7 @@ badges:
 The Notification System centralizes transactional email render and SMTP delivery handoff within the [[domain|platform]] domain. It consumes order lifecycle commands from [[system|finance-system]] and merges order and customer context into shared email templates. It then submits MIME messages to the configured mail provider ([[system|sendgrid]] in publish environments, or a local test inbox in development). Order business state, inbox delivery or bounce tracking, and a relational email outbox are out of scope.
 
 :::warning
-Mail-provider acceptance confirms only SMTP submission—not recipient inbox arrival or order success. Calling domains keep full ownership of business state, and exhausted delivery retries route to the dead-letter Kafka topic.
+Mail-provider acceptance confirms only SMTP submission, not recipient inbox arrival or order success. Calling domains keep full ownership of business state, and exhausted delivery retries route to the dead-letter Kafka topic.
 :::
 
 ## Contained Capabilities
@@ -74,6 +74,6 @@ Mail-provider acceptance confirms only SMTP submission—not recipient inbox arr
 
 ## Related Documentation
 
-- [[flow|notification-delivery]] — End-to-end notification render and SMTP submission flow.
-- [[flow|user-checkout]] — Checkout flow that triggers order placement notifications.
-- [Platform integration boundaries](/BookWorm/docs/domains/platform/1.0.0/engineering/platform-integration-boundaries) — Platform service and external provider boundaries.
+- [[flow|notification-delivery]]: End-to-end notification render and SMTP submission flow.
+- [[flow|user-checkout]]: Checkout flow that triggers order placement notifications.
+- [Platform integration boundaries](/BookWorm/docs/domains/platform/1.0.0/engineering/platform-integration-boundaries): Platform service and external provider boundaries.

@@ -29,7 +29,7 @@ Chat Session Blob Storage (`chatting-blob`) is the authoritative Azure Blob Stor
 
 | Property                | Value                                                                         |
 | :---------------------- | :---------------------------------------------------------------------------- |
-| **Bounded Context**     | Conversational — [[team\|ai-capabilities-team]]                               |
+| **Bounded Context**     | Conversational: [[team\|ai-capabilities-team]]                                |
 | **Engine**              | Azure Blob Storage (Azure Storage Account in cloud, Azurite emulator locally) |
 | **Store Type**          | Object Storage                                                                |
 | **Primary Writer**      | [[service\|chat-api]]                                                         |
@@ -77,7 +77,7 @@ BookWorm splits conversational state by concern. AG-UI workflow sessions live in
 
 ## Related Documentation
 
-- [[service|chat-api]] — Owner AG-UI server, multi-agent workflow, and Microsoft Entra ID policies.
-- [[agent|book-agent]] — Primary conversational agent that operates over AG-UI sessions.
-- [[container|catalog-blob]] — Sibling container on the shared Azure Storage Account.
-- [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.
+- [[service|chat-api]]: Owner AG-UI server, multi-agent workflow, and Microsoft Entra ID policies.
+- [[agent|book-agent]]: Primary conversational agent that operates over AG-UI sessions.
+- [[container|catalog-blob]]: Sibling container on the shared Azure Storage Account.
+- [[doc|operational/005-backup-restore-and-dr]]: Platform backup, restore, and disaster recovery runbook.

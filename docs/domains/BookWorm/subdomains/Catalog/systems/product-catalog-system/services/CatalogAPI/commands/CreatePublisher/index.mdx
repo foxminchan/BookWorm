@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                    | [[service\|catalog-api]]                                                                                                          |
 | **Protocol and Format**              | HTTP `POST`, `application/json` request and JSON string response                                                                  |
 | **Gateway Endpoint**                 | `POST /catalog/api/v1/publishers` (service path `/api/v1/publishers`)                                                             |
-| **Authentication and Authorization** | Microsoft Entra ID JWT â€” `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                     |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                        |
 | **Idempotency and Concurrency**      | Not idempotent. Duplicate names violate the unique name constraint, and the endpoint does not enforce a `request-id` header.      |
 | **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates publisher list cache. |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
@@ -71,11 +71,11 @@ sidebar:
 
 ## Related Documentation
 
-- [[service|catalog-api]] â€” Service overview, routes, and authorization policies.
-- [[entity|publisher]] â€” Publisher entity model.
-- [[command|UpdatePublisher]] â€” Rename a publisher.
-- [[command|DeletePublisher]] â€” Delete a publisher.
-- [[command|CreateBook]] â€” Assign a publisher to a new book.
+- [[service|catalog-api]]: Service overview, routes, and authorization policies.
+- [[entity|publisher]]: Publisher entity model.
+- [[command|UpdatePublisher]]: Rename a publisher.
+- [[command|DeletePublisher]]: Delete a publisher.
+- [[command|CreateBook]]: Assign a publisher to a new book.
 
 <NodeGraph />
 

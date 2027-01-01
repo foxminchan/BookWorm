@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 import { env } from "@/env.mjs";
 
 /**
- * Enhanced robots.txt configuration for better SEO and crawl control.
- * Allows major search engines while blocking AI bots and protecting sensitive routes.
+ * robots.txt rules allowing search engines while blocking AI crawlers and private routes.
+ * @returns Next.js `MetadataRoute.Robots` configuration.
  */
 export default function robots(): MetadataRoute.Robots {
   const baseUrl = env.NEXT_PUBLIC_APP_URL || "https://bookworm.com";
@@ -46,7 +46,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "Claude-Web",
         disallow: "/",
       },
-      // Optimize for major search engines
+      // Major search engines
       {
         userAgent: "Googlebot",
         allow: "/",

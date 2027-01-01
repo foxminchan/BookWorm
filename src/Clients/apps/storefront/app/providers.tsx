@@ -23,6 +23,7 @@ import { getQueryClient } from "@workspace/storefront-shell/lib/query-client";
 import { isCopilotEnabledAtom } from "@/atoms/feature-flags-atom";
 import { env } from "@/env.mjs";
 import { useWebMCPTools } from "@/features/chat/hooks/useWebMCPTools";
+import { readStoredFeatureFlags } from "@/lib/feature-flags";
 
 const ReactQueryDevtools =
   process.env.NODE_ENV === "development"
@@ -83,24 +84,15 @@ function ProvidersContent({
   }, [shouldMock, isMocksReady, queryClient]);
 
   useEffect(() => {
-    let effectiveCopilotEnabled = isCopilotEnabled;
-    let gatewayOverride = false;
-    try {
-      const storedFlags = localStorage.getItem("feature-flags");
-      if (storedFlags) {
-        const parsed = JSON.parse(storedFlags) as {
-          copilotEnabled?: boolean;
-          gatewayAvailable?: boolean;
-        };
-        if (typeof parsed.copilotEnabled === "boolean") {
-          effectiveCopilotEnabled = parsed.copilotEnabled;
-          gatewayOverride =
-            parsed.copilotEnabled && parsed.gatewayAvailable !== false;
-        }
-      }
-    } catch {
-      // Ignore invalid localStorage feature-flags
-    }
+    const parsed = readStoredFeatureFlags();
+    const hasCopilotOverride = typeof parsed?.copilotEnabled === "boolean";
+    const effectiveCopilotEnabled = hasCopilotOverride
+      ? parsed.copilotEnabled!
+      : isCopilotEnabled;
+    const gatewayOverride = hasCopilotOverride
+      ? parsed.copilotEnabled! && parsed.gatewayAvailable !== false
+      : false;
+
     setHasFeatureGatewayOverride(gatewayOverride);
     setIsCopilotEnabled(effectiveCopilotEnabled);
   }, [isCopilotEnabled, setIsCopilotEnabled]);

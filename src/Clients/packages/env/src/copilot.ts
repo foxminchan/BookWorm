@@ -1,7 +1,10 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import * as v from "valibot";
 
-/** Validates CopilotKit chat assistant environment variables. */
+/**
+ * Validates CopilotKit chat assistant environment variables.
+ * @returns T3 Env preset for client CopilotKit keys.
+ */
 export const copilotKeys = () =>
   createEnv({
     client: {

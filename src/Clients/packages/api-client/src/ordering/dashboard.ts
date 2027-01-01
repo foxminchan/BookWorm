@@ -4,7 +4,13 @@ import { apiClient, HttpHeaders } from "../client";
 import apiConfig from "../config";
 import { API_ENDPOINTS } from "../endpoints";
 
-/** Consume complete SSE frames, including frames split across network chunks. */
+/**
+ * Consumes complete SSE frames from a dashboard stream, including frames split
+ * across network chunks.
+ * @param body - Response byte stream emitting `text/event-stream` frames.
+ * @param onSnapshot - Callback invoked with each parsed {@link Dashboard} snapshot.
+ * @param signal - Optional `AbortSignal` to cancel reading the stream.
+ */
 export async function readDashboardStream(
   body: ReadableStream<Uint8Array>,
   onSnapshot: (snapshot: Dashboard) => void,

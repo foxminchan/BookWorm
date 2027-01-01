@@ -31,7 +31,7 @@ sidebar:
 | **Owner Service**                  | [[service\|order-webhooks]]                                                                                                       |
 | **Protocol or Format**             | HTTP `PUT`, `application/json` request and response                                                                               |
 | **Gateway Endpoint**               | `PUT /ordering-webhooks/api/v1/webhooks/subscriptions/{id}` (service path `/api/v1/webhooks/subscriptions/{id}`)                  |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role with `ordering-webhooks_read` and `ordering-webhooks_write` scopes                          |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `admin` role with `ordering-webhooks_read` and `ordering-webhooks_write` scopes                           |
 | **Idempotency and Concurrency**    | Idempotent full replacement of mutable fields.                                                                                    |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
@@ -69,15 +69,15 @@ Returns `WebhookSubscriptionDto` with `maskedSigningSecret`, rotation metadata, 
 | `400 Bad Request`       | Invalid UUID, invalid body, unsupported event type, or failed URL validation      | Fix the request (`HttpValidationProblemDetails`) and retry      |
 | `401 Unauthorized`      | Missing, expired, or invalid Entra ID bearer token                                | Get a fresh Entra ID access token and retry                     |
 | `403 Forbidden`         | Caller lacks `admin` role or `ordering-webhooks_read` / `ordering-webhooks_write` | Authenticate with an `admin` token carrying the required scopes |
-| `404 Not Found`         | Subscription does not exist                                                       | Look up the subscription ID with [[query\|ListSubscriptions]]   |
+| `404 Not Found`         | Subscription does not exist                                                       | Find the subscription ID with [[query\|ListSubscriptions]]      |
 | `429 Too Many Requests` | Rate limit quota exceeded (`Retry-After` header included)                         | Wait for the `Retry-After` interval before retrying             |
 
 ## Related Documentation
 
-- [[service|order-webhooks]] — Owning service and delivery lifecycle.
-- [[query|GetSubscription]] — Inspect current subscription configuration.
-- [[command|RotateSecret]] — Rotate the signing secret without changing URL or events.
-- [[command|DeleteSubscription]] — Permanently remove a subscription and its deliveries.
+- [[service|order-webhooks]]: Owning service and delivery lifecycle.
+- [[query|GetSubscription]]: Inspect current subscription configuration.
+- [[command|RotateSecret]]: Rotate the signing secret without changing URL or events.
+- [[command|DeleteSubscription]]: Permanently remove a subscription and its deliveries.
 
 <NodeGraph />
 

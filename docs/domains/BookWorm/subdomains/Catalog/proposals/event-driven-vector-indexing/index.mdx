@@ -51,7 +51,7 @@ badges:
 
 Today, [[service|scheduler-service]] publishes [[event|ProcessVectorBatchIntegrationEvent]] on [[channel|scheduler.process-vector-batch]] every five minutes. A single advisory lock lets [[service|catalog-ingestion]] process at most 200 queued books from [[container|catalog-database]] per cycle.
 
-During bulk catalog imports or temporary embedding provider outages, pending updates back up across multiple five-minute intervals. As noted in Risk **R-04**, semantic search in [[container|catalog-vector]] lacks an approved freshness target and lags behind authoritative catalog updates.
+During bulk catalog imports or temporary embedding provider outages, pending updates accumulate across multiple five-minute intervals. As noted in Risk **R-04**, semantic search in [[container|catalog-vector]] lacks an approved freshness target and lags behind authoritative catalog updates.
 
 ## Proposal
 

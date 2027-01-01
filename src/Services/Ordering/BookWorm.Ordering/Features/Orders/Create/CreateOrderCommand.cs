@@ -44,7 +44,9 @@ internal sealed class CreateOrderHandler(
         {
             if (locker is null)
             {
-                throw new InvalidOperationException("Other process is already creating an order");
+                throw new InvalidOperationException(
+                    "Another request is already creating an order."
+                );
             }
 
             var buyer = await buyerRepository.GetByIdAsync((Guid)userId, cancellationToken);

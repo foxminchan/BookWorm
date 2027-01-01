@@ -42,8 +42,10 @@ type ShopPageProps = {
 };
 
 /**
- * Generates dynamic metadata for shop page based on filters.
- * Optimizes SEO for filtered and search result pages.
+ * Generates metadata for filtered and search result shop pages.
+ * @param props - Route props containing the async `searchParams` promise.
+ * @param props.searchParams - Active shop query parameters (filters, search, sort, page).
+ * @returns Next.js `Metadata` with canonical URL, pagination links, and indexing rules.
  */
 export async function generateMetadata({
   searchParams,

@@ -64,12 +64,12 @@ schemaPath: schema.avsc
 
 ## Related Documentation
 
-- [[service|order-api]] — Consuming service, soft-delete filter, and Kafka setup.
-- [[service|order-orchestration]] — Producing orchestration service.
-- [[channel|bookworm.&#123;env&#125;.finance.delete-basket-failed]] — Kafka topic specification.
-- [[channel|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] — Dead-letter queue for failed Ordering consumers.
-- [[command|DeleteBasketCompleteCommand]] — Companion command for successful basket cleanup.
-- [[event|BasketDeletedFailedIntegrationEvent]] — Upstream failure event from [[service|basket-api]].
+- [[service|order-api]]: Consuming service, soft-delete filter, and Kafka setup.
+- [[service|order-orchestration]]: Producing orchestration service.
+- [[channel|bookworm.&#123;env&#125;.finance.delete-basket-failed]]: Kafka topic specification.
+- [[channel|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]: Dead-letter queue for failed Ordering consumers.
+- [[command|DeleteBasketCompleteCommand]]: Companion command for successful basket cleanup.
+- [[event|BasketDeletedFailedIntegrationEvent]]: Upstream failure event from [[service|basket-api]].
 
 <NodeGraph />
 

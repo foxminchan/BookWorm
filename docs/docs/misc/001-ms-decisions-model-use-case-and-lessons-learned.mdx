@@ -107,7 +107,7 @@ For written reviews (non-empty `comment`), [[service|rating-api]] stores the rev
 ### Friction and Trade-offs
 
 :::warning
-**Thresholds and question definitions are part of the behavioral contract.** If you change a decision question's wording or adjust the `0.5` and `0.6` cutoffs, you can silently shift false-refusal rates or misroute ambiguous prompts. Regression tests must exercise those boundaries on every change.
+**Thresholds and question definitions are part of the behavioral contract.** Changing a decision question's wording can shift false-refusal rates or misroute ambiguous prompts. Adjusting the `0.5` and `0.6` cutoffs has the same effect. Regression tests must exercise those boundaries on every change.
 :::
 
 - **Tool filters add a per-turn hop:** Dynamic tool selection reduces prompt bloat as the catalog grows. However, it adds an extra decision call on every specialist turn with optional tools. That makes fail-open fallback essential during transient latency spikes.
@@ -143,6 +143,6 @@ For written reviews (non-empty `comment`), [[service|rating-api]] stores the rev
 	/>
 </Tiles>
 
-- [[adr|adr-007-system-one-decision-model-routing-and-tool-selection]] — Canonical ADR for `Microsoft-Decision-1` routes, safety gates, and tool selection.
-- [[adr|adr-bw-014-composable-ai-governance]] — System-wide composable AI governance across [[system|chat-system]], [[system|rating-system]], and [[system|mcp-tools]].
-- [[doc|platform/003-data-ai-and-messaging-resources]] — Microsoft Foundry model deployments and Presidio infrastructure reference.
+- [[adr|adr-007-system-one-decision-model-routing-and-tool-selection]]: Canonical ADR for `Microsoft-Decision-1` routes, safety gates, and tool selection.
+- [[adr|adr-bw-014-composable-ai-governance]]: System-wide composable AI governance across [[system|chat-system]], [[system|rating-system]], and [[system|mcp-tools]].
+- [[doc|platform/003-data-ai-and-messaging-resources]]: Microsoft Foundry model deployments and Presidio infrastructure reference.

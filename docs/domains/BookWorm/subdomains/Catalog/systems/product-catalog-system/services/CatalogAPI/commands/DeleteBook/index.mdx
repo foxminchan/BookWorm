@@ -32,7 +32,7 @@ sidebar:
 | **Owner Service**                    | [[service\|catalog-api]]                                                                                                                           |
 | **Protocol and Format**              | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                                                                              |
 | **Gateway Endpoint**                 | `DELETE /catalog/api/v1/books/{id}` (service path `/api/v1/books/{id}`)                                                                            |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                                        |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                                         |
 | **Idempotency and Concurrency**      | Not idempotent across retries. A repeat of a completed delete returns `404 Not Found`. The endpoint does not enforce a `request-id` header.        |
 | **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates book, summary, list, and search cache. |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                                         |
@@ -67,10 +67,10 @@ sidebar:
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Service overview, routes, and authorization policies.
-- [[entity|book]] — Book entity model.
-- [[command|CreateBook]] — Create a new book.
-- [[command|UpdateBook]] — Replace book details and manage cover images.
+- [[service|catalog-api]]: Service overview, routes, and authorization policies.
+- [[entity|book]]: Book entity model.
+- [[command|CreateBook]]: Create a new book.
+- [[command|UpdateBook]]: Replace book details and manage cover images.
 
 <NodeGraph />
 

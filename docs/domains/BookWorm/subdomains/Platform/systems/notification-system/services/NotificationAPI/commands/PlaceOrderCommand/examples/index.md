@@ -4,7 +4,7 @@
 
 ## 1. Trigger Post-Checkout Basket Cleanup and Order Confirmation Email
 
-After **Ordering API** emits `UserCheckedOutIntegrationEvent`, **Finance**'s Durable Functions `OrderOrchestrator` publishes `PlaceOrderCommand` to `bookworm.{env}.finance.place-order` so **Basket API** deletes the customer's basket and **Notification** sends an order confirmation email.
+After **Ordering API** emits `UserCheckedOutIntegrationEvent`, **Finance**'s Durable Functions `OrderOrchestrator` publishes `PlaceOrderCommand` to `bookworm.{env}.finance.place-order`. **Basket API** deletes the customer's basket. **Notification** sends an order confirmation email.
 
 ### Payload details
 

@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                  | [[service\|order-api]]                                                                                                            |
 | **Protocol or Format**             | HTTP `GET`, `application/json` response                                                                                           |
 | **Gateway Endpoint**               | `GET /ordering/api/v1/orders` (service path `/api/v1/orders`)                                                                     |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` or `admin` role plus scopes `ordering_read` and `ordering_write`                              |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `customer` or `admin` role plus scopes `ordering_read` and `ordering_write`                               |
 | **Idempotency and Concurrency**    | Read-only and naturally idempotent                                                                                                |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
@@ -80,10 +80,10 @@ Returns a JSON array of order summary objects. To get line items for an order, c
 
 ## Related Documentation
 
-- [[service|order-api]] — Service overview, persistence, and endpoints.
-- [[entity|order]] — Order entity model.
-- [[query|GetOrder]] — Get full order details with line items.
-- [[command|CreateOrder]] — Place a new order from the active basket.
+- [[service|order-api]]: Service overview, persistence, and endpoints.
+- [[entity|order]]: Order entity model.
+- [[query|GetOrder]]: Get full order details with line items.
+- [[command|CreateOrder]]: Place a new order from the active basket.
 
 <NodeGraph />
 

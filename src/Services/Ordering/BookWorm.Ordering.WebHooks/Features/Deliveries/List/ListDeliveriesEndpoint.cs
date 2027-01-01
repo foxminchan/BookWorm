@@ -20,8 +20,7 @@ internal sealed class ListDeliveriesEndpoint
         app.MapGet(
                 DeliveryConstants.Route,
                 async (
-                    [Description("The unique identifier of the webhook subscription")]
-                        Guid subscriptionId,
+                    [Description("Webhook subscription ID")] Guid subscriptionId,
                     [AsParameters] ListDeliveriesFilter filter,
                     ISender sender,
                     CancellationToken cancellationToken

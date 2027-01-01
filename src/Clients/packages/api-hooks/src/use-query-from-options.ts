@@ -10,6 +10,9 @@ import {
 /**
  * Executes `useQuery` from a `queryOptions` factory while preserving the
  * `Omit<UseQueryOptions<TData>, "queryKey" | "queryFn">` override contract.
+ * @param factoryOptions - Base options returned by a `queryOptions` factory.
+ * @param overrides - Optional caller overrides excluding `queryKey` and `queryFn`.
+ * @returns The TanStack Query `UseQueryResult`.
  */
 export function useQueryFromOptions<TData, TQueryKey extends QueryKey>(
   factoryOptions: UseQueryOptions<TData, Error, TData, TQueryKey>,

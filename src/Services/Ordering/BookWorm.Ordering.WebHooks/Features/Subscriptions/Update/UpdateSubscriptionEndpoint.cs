@@ -8,7 +8,7 @@ internal sealed class UpdateSubscriptionEndpoint
         app.MapPut(
                 SubscriptionConstants.ItemRoute,
                 async (
-                    [Description("The unique identifier of the webhook subscription")] Guid id,
+                    [Description("Webhook subscription ID")] Guid id,
                     UpdateSubscriptionRequest request,
                     ISender sender,
                     CancellationToken cancellationToken

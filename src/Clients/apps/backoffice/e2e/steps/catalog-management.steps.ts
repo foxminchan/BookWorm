@@ -72,8 +72,9 @@ When("I cancel the book deletion", async ({ booksPage }) => {
   await booksPage.cancelDelete();
 });
 
-When("I leave required fields empty", async () => {
-  // Leave form fields at default empty state
+When("I leave required fields empty", async ({ booksPage }) => {
+  await expect(booksPage.nameInput).toBeVisible();
+  await expect(booksPage.nameInput).toHaveValue("");
 });
 
 Then("I should see the books table", async ({ booksPage }) => {

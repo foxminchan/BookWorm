@@ -96,8 +96,8 @@ export const reconcileHistoryPoints = (historyPoints, testResults, options) => {
     reconcileSingleHistoryPoint(point, lookups, options);
   }
 
-  // Ensure the most recent history point covers all active test results so
-  // per-environment stability & coverage diff charts always have baseline data.
+  // Backfill the latest history point with all active test results so
+  // per-environment stability and coverage diff charts have baseline data.
   if (historyPoints.length > 0 && nonRetryResults.length > 0) {
     backfillLatestHistoryPoint(historyPoints[0], nonRetryResults);
   }

@@ -29,7 +29,7 @@ Catalog Blob Storage (`catalog-blob`) is the authoritative object store owned so
 
 | Property                             | Value                                                                                   |
 | :----------------------------------- | :-------------------------------------------------------------------------------------- |
-| **Bounded Context or Owner**         | Catalog — [[team\|catalog-experience-team]]                                             |
+| **Bounded Context or Owner**         | Catalog: [[team\|catalog-experience-team]]                                              |
 | **Engine or Technology**             | Azure Blob Storage (Azure Storage Account in cloud, Azurite emulator locally)           |
 | **Store Type**                       | Object Storage                                                                          |
 | **Primary Writers**                  | [[service\|catalog-api]]                                                                |
@@ -77,8 +77,8 @@ Catalog Blob Storage (`catalog-blob`) is the authoritative object store owned so
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Owning service for image uploads, URN storage, and SAS URL generation.
-- [[container|catalog-database]] — Relational store that holds `books.image` URNs.
-- [[container|chat-session-blob]] — Sibling container on the shared Azure Storage Account.
-- [[adr|adr-005-blob-storage-for-book-images]] — Decision that separates binary cover media from PostgreSQL.
-- [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.
+- [[service|catalog-api]]: Owning service for image uploads, URN storage, and SAS URL generation.
+- [[container|catalog-database]]: Relational store that holds `books.image` URNs.
+- [[container|chat-session-blob]]: Sibling container on the shared Azure Storage Account.
+- [[adr|adr-005-blob-storage-for-book-images]]: Decision that separates binary cover media from PostgreSQL.
+- [[doc|operational/005-backup-restore-and-dr]]: Platform backup, restore, and disaster recovery runbook.

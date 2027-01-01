@@ -17,12 +17,12 @@ paths:
       tags:
         - Feedback
       summary: Summarize Feedback
-      description: Summarize feedback for a book by its unique identifier
+      description: Summarize feedback for a book by ID
       operationId: SummarizeFeedbackEndpoint
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the book to be summarized
+          description: Book ID to summarize
           required: true
           schema:
             type: string
@@ -131,7 +131,7 @@ paths:
       tags:
         - Feedback
       summary: Delete Feedback
-      description: Delete a feedback entry by its unique identifier
+      description: Delete a feedback entry by ID
       operationId: DeleteFeedbackEndpoint
       parameters:
         - name: id
@@ -209,7 +209,7 @@ paths:
       tags:
         - Feedback
       summary: Approve Feedback
-      description: Approve a flagged or pending review so it is published
+      description: Approve a flagged or pending review and publish it
       operationId: ApproveFeedbackEndpoint
       parameters:
         - name: id
@@ -238,7 +238,7 @@ paths:
       tags:
         - Feedback
       summary: Reject Feedback
-      description: Reject a review so it remains hidden from customers
+      description: Reject a review and keep it hidden from customers
       operationId: RejectFeedbackEndpoint
       parameters:
         - name: id

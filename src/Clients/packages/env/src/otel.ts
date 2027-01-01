@@ -1,7 +1,10 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import * as v from "valibot";
 
-/** Validates OpenTelemetry exporter and Next.js runtime environment variables. */
+/**
+ * Validates OpenTelemetry exporter and Next.js runtime environment variables.
+ * @returns T3 Env preset for OTEL server/client keys.
+ */
 export const otelKeys = () =>
   createEnv({
     server: {

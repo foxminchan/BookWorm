@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                  | [[service\|order-webhooks]]                                                                                                       |
 | **Protocol or Format**             | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                                                             |
 | **Gateway Endpoint**               | `DELETE /ordering-webhooks/api/v1/webhooks/subscriptions/{id}` (service path `/api/v1/webhooks/subscriptions/{id}`)               |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role with `ordering-webhooks_read` and `ordering-webhooks_write` scopes                          |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `admin` role with `ordering-webhooks_read` and `ordering-webhooks_write` scopes                           |
 | **Idempotency and Concurrency**    | Not idempotent across retries. Repeat calls return `404 Not Found`.                                                               |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
@@ -66,9 +66,9 @@ Empty body confirming deletion of the subscription and cascaded delivery logs.
 
 ## Related Documentation
 
-- [[service|order-webhooks]] — Owning service and persistence boundary.
-- [[command|UpdateSubscription]] — Pause a subscription without deleting delivery history.
-- [[query|ListSubscriptions]] — List remaining subscriptions.
+- [[service|order-webhooks]]: Owning service and persistence boundary.
+- [[command|UpdateSubscription]]: Pause a subscription without deleting delivery history.
+- [[query|ListSubscriptions]]: List remaining subscriptions.
 
 <NodeGraph />
 

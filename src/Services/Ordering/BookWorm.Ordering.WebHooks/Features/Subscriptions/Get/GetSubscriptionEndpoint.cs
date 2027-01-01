@@ -7,7 +7,7 @@ internal sealed class GetSubscriptionEndpoint : IEndpoint<Ok<WebhookSubscription
         app.MapGet(
                 SubscriptionConstants.ItemRoute,
                 async (
-                    [Description("The unique identifier of the webhook subscription")] Guid id,
+                    [Description("Webhook subscription ID")] Guid id,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(id, sender, cancellationToken)
@@ -16,7 +16,7 @@ internal sealed class GetSubscriptionEndpoint : IEndpoint<Ok<WebhookSubscription
             .WithTags(SubscriptionConstants.Tag)
             .WithName(nameof(GetSubscriptionEndpoint))
             .WithSummary("Get Webhook Subscription")
-            .WithDescription("Get a webhook subscription by its unique identifier")
+            .WithDescription("Get a webhook subscription by ID")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
             .RequirePerUserRateLimit();

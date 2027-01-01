@@ -16,7 +16,7 @@ badges:
 
 ## Context and motivation
 
-Customer chat messages span distinct domains—book discovery, store policies, and review analysis—alongside empty, non-English, off-topic, or prompt-injection inputs. Unscreened messages sent straight to a general LLM router waste inference budget, add latency, and make route selection nondeterministic.
+Customer chat messages span distinct domains (book discovery, store policies, and review analysis) alongside empty, non-English, off-topic, or prompt-injection inputs. Unscreened messages sent straight to a general LLM router waste inference budget, add latency, and make route selection nondeterministic.
 
 BookWorm separates deterministic input hygiene, calibrated classification, explicit low-confidence confirmation, and scoped specialist sub-workflows. This rejects invalid traffic early and keeps route decisions observable and testable.
 
@@ -31,7 +31,7 @@ The visual below traces a customer message through input validation, `Microsoft-
 <Steps>
 <Step title="Layer 1: Input validation and resume normalization">
 
-**Disambiguation resume normalization:** Suppose an unanswered disambiguation prompt exists and the user replies in plain text (`1` or `book`, `2` or `qa` or `support` or `policy`, `3` or `rating` or `review`). The workflow normalizes the reply into a structured tool result so both rich UI clients and plain-text clients resume cleanly.
+**Disambiguation resume normalization:** A user may reply in plain text to an unanswered disambiguation prompt. Valid replies are `1`/`book`, `2`/`qa`/`support`/`policy`, or `3`/`rating`/`review`. The workflow converts the reply into a structured tool result so both rich UI clients and plain-text clients resume cleanly.
 
 **Deterministic hygiene and safety:** Tool-result resume turns bypass text validation. For user text turns, the pipeline trims whitespace, rejects empty prompts, screens for prompt-injection and XSS markers, and applies governance prompt-safety policies. It truncates accepted prompts longer than `2,000` characters to `1,900` characters.
 
@@ -88,6 +88,6 @@ If `Microsoft-Decision-1` returns a partial response, omitted binary guardrails 
 
 ## Related documentation
 
-- [[flow|agent-orchestration]] — End-to-end orchestration flow for [[service|chat-api]].
-- [[adr|adr-007-system-one-decision-model-routing-and-tool-selection]] — Decision record for `Microsoft-Decision-1` route selection.
-- [[adr|adr-001-chat-agent-orchestration-boundary]] — Orchestration boundary within [[system|chat-system]].
+- [[flow|agent-orchestration]]: End-to-end orchestration flow for [[service|chat-api]].
+- [[adr|adr-007-system-one-decision-model-routing-and-tool-selection]]: Decision record for `Microsoft-Decision-1` route selection.
+- [[adr|adr-001-chat-agent-orchestration-boundary]]: Orchestration boundary within [[system|chat-system]].

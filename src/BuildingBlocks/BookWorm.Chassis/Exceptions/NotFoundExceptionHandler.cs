@@ -41,11 +41,7 @@ internal sealed class NotFoundExceptionHandler(ILogger<NotFoundExceptionHandler>
         );
 
         await TypedResults
-            .Problem(
-                title: "Resource not found.",
-                detail: "The requested resource was not found.",
-                statusCode: StatusCodes.Status404NotFound
-            )
+            .Problem(title: "Resource not found.", statusCode: StatusCodes.Status404NotFound)
             .ExecuteAsync(httpContext);
 
         return true;
@@ -57,7 +53,7 @@ public static class NotFoundExceptionHandlerExtensions
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Registers the <see cref="NotFoundExceptionHandler" /> in the ASP.NET Core exception handling pipeline.
+        ///     Registers <see cref="NotFoundExceptionHandler" /> in the exception handling pipeline.
         /// </summary>
         public void AddNotFoundExceptionHandler()
         {

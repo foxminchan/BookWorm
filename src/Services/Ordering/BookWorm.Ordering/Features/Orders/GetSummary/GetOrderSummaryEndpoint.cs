@@ -10,7 +10,7 @@ internal sealed class GetOrderSummaryEndpoint
         app.MapGet(
                 OrderConstants.SummaryRoute,
                 async (
-                    [Description("The unique identifier of the order")] OrderId id,
+                    [Description("Order ID")] OrderId id,
                     [FromQuery]
                     [Description("Optional stream version for point-in-time replay")]
                         long? version,
@@ -27,7 +27,7 @@ internal sealed class GetOrderSummaryEndpoint
             .WithName(nameof(GetOrderSummaryEndpoint))
             .WithSummary("Get Order Event-Sourced Summary")
             .WithDescription(
-                "Reconstruct the order summary from its event stream (optionally at a specific version or timestamp) and return its stream version as an ETag"
+                "Replay the order's event stream (optionally at a version or UTC timestamp) and return its version as an ETag"
             )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)

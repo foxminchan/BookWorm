@@ -32,7 +32,7 @@ sidebar:
 | **Owner Service**                    | [[service\|chat-api]]                                                                                                      |
 | **Protocol and Format**              | HTTP `GET`, `application/json` response                                                                                    |
 | **Gateway Endpoint**                 | `GET /chatting/agents` (service path `/agents`)                                                                            |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `chatting_read` scope required (`Read` policy)                                                    |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: `chatting_read` scope required (`Read` policy)                                                     |
 | **Idempotency and Concurrency**      | Read-only and naturally idempotent                                                                                         |
 | **Rate Limit and Cache**             | Global concurrency (`100`), fixed window (`20 req/min`), and per-user token bucket (`10` limit, `5` per `30s`, queue `2`). |
 | **Contract Version**                 | `1.0.0`                                                                                                                    |
@@ -73,9 +73,9 @@ Interactive customer chat runs through [[command|RunAgentChatTurn]] instead of d
 
 ## Related Documentation
 
-- [[service|chat-api]] — Service overview and agent orchestration boundaries.
-- [[command|RunAgentChatTurn]] — Interactive AG-UI chat endpoint.
-- [[adr|adr-003-separate-interactive-and-agent-protocols]] — Separation of discovery, AG-UI, and A2A protocols.
+- [[service|chat-api]]: Service overview and agent orchestration boundaries.
+- [[command|RunAgentChatTurn]]: Interactive AG-UI chat endpoint.
+- [[adr|adr-003-separate-interactive-and-agent-protocols]]: Separation of discovery, AG-UI, and A2A protocols.
 
 <NodeGraph />
 

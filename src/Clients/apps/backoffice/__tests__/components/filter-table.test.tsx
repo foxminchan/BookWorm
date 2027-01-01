@@ -150,8 +150,7 @@ describe("FilterTable", () => {
     expect(screen.getByRole("combobox")).toBeInTheDocument();
   });
 
-  // Note: Radix UI Select interactions have known issues with happy-dom
-  // Testing the selector rendering and accessibility is sufficient
+  // Radix UI Select interactions break under happy-dom, so cover rendering and accessibility only.
 
   it("should show empty state when no data", () => {
     render(<FilterTable {...defaultProps} data={[]} />);

@@ -90,7 +90,7 @@ repository:
 
 ## Service Responsibility and Boundary
 
-Notification API is an internal background worker in the [[domain|platform]] domain. It consumes order lifecycle commands from [[service|order-orchestration]] over Kafka and renders MJML email templates. It submits MIME messages over SMTP to [[service|sendgrid-api]] (or a local test inbox in development). It owns no relational database, maintains no email outbox, and publishes no reply events—calling domains keep full ownership of business outcomes.
+Notification API is an internal background worker in the [[domain|platform]] domain. It consumes order lifecycle commands from [[service|order-orchestration]] over Kafka and renders MJML email templates. It submits MIME messages over SMTP to [[service|sendgrid-api]] (or a local test inbox in development). It owns no relational database, maintains no email outbox, and publishes no reply events. Calling domains keep full ownership of business outcomes.
 
 ## Service Profile
 
@@ -101,7 +101,7 @@ Notification API is an internal background worker in the [[domain|platform]] dom
 | **Runtime Style**                    | Async Worker (Kafka Consumer and SMTP Client)                                                                                                                                                                                                                                            |
 | **Public or Gateway Exposure**       | Internal Only (not routed through API Gateway)                                                                                                                                                                                                                                           |
 | **Authentication and Authorization** | Internal worker. Uses Azure Managed Identity for cache access and runtime secret configuration for SMTP credentials.                                                                                                                                                                     |
-| **Owned Data Stores**                | [[container\|notification-cache]] (24-hour Redis deduplication cache) — no SQL database or outbox                                                                                                                                                                                        |
+| **Owned Data Stores**                | [[container\|notification-cache]] (24-hour Redis deduplication cache). No SQL database or outbox                                                                                                                                                                                         |
 | **Resilience and Idempotency**       | 24-hour Redis idempotency guard (`OrderId`-keyed for [[command\|PlaceOrderCommand]], message-ID keyed for completion/cancellation), bounded SMTP retry pipeline, Kafka listener cooldowns, and dead-letter route on [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]] |
 
 ## Contracts and Data Ownership
@@ -109,7 +109,7 @@ Notification API is an internal background worker in the [[domain|platform]] dom
 Notification API consumes [[command|PlaceOrderCommand]], [[command|CompleteOrderCommand]], and [[command|CancelOrderCommand]] partitioned by Order ID, plus [[event|BasketAbandonedIntegrationEvent]], [[event|WishlistBookPriceDroppedIntegrationEvent]], and [[event|BookRestockedIntegrationEvent]] for customer reminder and alert emails. It skips blank recipient email addresses safely without error or retry.
 
 :::warning
-SMTP acceptance from the mail provider confirms only submission—not inbox arrival—and Notification does not ingest bounce or delivery webhooks. [[service|notification-api]] keys its 24-hour [[command|PlaceOrderCommand]] guard by `OrderId` to prevent duplicates on timeout reissues. [[command|CompleteOrderCommand]] and [[command|CancelOrderCommand]] deduplicate by message ID.
+SMTP acceptance from the mail provider confirms only submission, not inbox arrival, and Notification does not ingest bounce or delivery webhooks. [[service|notification-api]] keys its 24-hour [[command|PlaceOrderCommand]] guard by `OrderId` to prevent duplicates on timeout reissues. [[command|CompleteOrderCommand]] and [[command|CancelOrderCommand]] deduplicate by message ID.
 :::
 
 <MessageTable format="all" limit={10} showChannels={true} />
@@ -133,7 +133,7 @@ SMTP acceptance from the mail provider confirms only submission—not inbox arri
 
 ## Attached Resources and Related Docs
 
-- [[doc|platform/006-api-and-contracts]] — Consolidated service, HTTP, gRPC, and Kafka contract directory.
-- [[service|sendgrid-api]] — External SMTP email delivery boundary.
-- [[service|order-orchestration]] — Upstream Finance workflow that produces order email commands.
-- [[flow|notification-delivery]] — End-to-end notification render and submission flow.
+- [[doc|platform/006-api-and-contracts]]: Consolidated service, HTTP, gRPC, and Kafka contract directory.
+- [[service|sendgrid-api]]: External SMTP email delivery boundary.
+- [[service|order-orchestration]]: Upstream Finance workflow that produces order email commands.
+- [[flow|notification-delivery]]: End-to-end notification render and submission flow.

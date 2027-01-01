@@ -20,13 +20,13 @@ internal sealed class EventStoreConcurrencyExceptionHandler(
             {
                 Status = StatusCodes.Status412PreconditionFailed,
                 Title = "Precondition Failed",
-                Detail = "The resource was modified concurrently. Refresh and retry.",
+                Detail = "The resource changed concurrently. Refresh and retry.",
             },
             ExistingStreamIdCollisionException => new ProblemDetails
             {
                 Status = StatusCodes.Status409Conflict,
                 Title = "Conflict",
-                Detail = "An event stream with the specified identifier already exists.",
+                Detail = "An event stream with this ID already exists.",
             },
             _ => null,
         };

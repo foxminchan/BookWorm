@@ -14,6 +14,7 @@
  *   useHydrateAtoms: any;
  *   vi: { fn: () => any };
  * }} deps
+ * @returns Test utilities including `createTestQueryClient`, `AllTheProviders`, `createWrapper`, and `renderWithProviders`.
  */
 export function createTestUtils({
   createElement,

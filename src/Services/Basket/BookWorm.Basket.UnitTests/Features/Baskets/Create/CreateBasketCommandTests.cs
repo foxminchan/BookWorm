@@ -41,7 +41,7 @@ public sealed class CreateBasketCommandTests
         var exception = await Should.ThrowAsync<BasketCreatedException>(async () =>
             await _handler.Handle(command, CancellationToken.None)
         );
-        exception.Message.ShouldBe("An error occurred while creating the basket.");
+        exception.Message.ShouldBe("Failed to create the basket.");
         _mockBasketRepository.Verify(
             x =>
                 x.CreateOrUpdateBasketAsync(

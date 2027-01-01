@@ -25,7 +25,7 @@ Separation of these capabilities into dedicated Platform services keeps domain s
 
 ## How it works
 
-The visual below shows the two independent Platform pipelines—[[service|scheduler-service]] that triggers [[service|catalog-ingestion]] on a UTC cadence, and [[service|notification-api]] that delivers order emails over SMTP.
+The visual below shows the two independent Platform pipelines: [[service|scheduler-service]] that triggers [[service|catalog-ingestion]] on a UTC cadence, and [[service|notification-api]] that delivers order emails over SMTP.
 
 <MermaidFileLoader file="mermaids/scheduled-work-and-email-notifications-diagram-1.mmd" />
 
@@ -86,7 +86,7 @@ SMTP acceptance proves only that the relay server accepted the message. It never
 
 ## Related documentation
 
-- [[flow|notification-delivery]] — End-to-end notification delivery flow.
-- [[flow|product-ingestion]] — End-to-end scheduled vector ingestion flow.
-- [[service|scheduler-service]] — Detailed Scheduler service reference.
-- [[service|notification-api]] — Detailed Notification service reference.
+- [[flow|notification-delivery]]: End-to-end notification delivery flow.
+- [[flow|product-ingestion]]: End-to-end scheduled vector ingestion flow.
+- [[service|scheduler-service]]: Detailed Scheduler service reference.
+- [[service|notification-api]]: Detailed Notification service reference.

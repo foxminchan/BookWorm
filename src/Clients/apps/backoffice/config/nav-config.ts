@@ -23,7 +23,7 @@ export type BackofficeNavGroup = {
 };
 
 /**
- * Centralized navigation structure for the Backoffice sidebar.
+ * Sidebar navigation groups and links for Backoffice.
  */
 export const BACKOFFICE_NAV_GROUPS: readonly BackofficeNavGroup[] = [
   {

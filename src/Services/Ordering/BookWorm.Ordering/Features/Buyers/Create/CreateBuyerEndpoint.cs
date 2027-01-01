@@ -12,7 +12,7 @@ internal sealed class CreateBuyerEndpoint
                 BuyerConstants.Route,
                 async (
                     [FromHeader(Name = Http.RequestIdHeader)]
-                    [Description("The idempotency key of the buyer to be created")]
+                    [Description("Idempotency key for creating the buyer")]
                         string key,
                     CreateBuyerCommand command,
                     ISender sender,
@@ -26,7 +26,7 @@ internal sealed class CreateBuyerEndpoint
             .WithTags(BuyerConstants.Tag)
             .WithName(nameof(CreateBuyerEndpoint))
             .WithSummary("Create Buyer")
-            .WithDescription("Create a new buyer with idempotency support")
+            .WithDescription("Create a buyer (idempotent via Request-Id header)")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization()
             .RequireAuthorization(Authorization.Policies.Write)

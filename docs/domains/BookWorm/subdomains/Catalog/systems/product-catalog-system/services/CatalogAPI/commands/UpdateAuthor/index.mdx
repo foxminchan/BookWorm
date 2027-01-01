@@ -31,7 +31,7 @@ sidebar:
 | **Owner Service**                    | [[service\|catalog-api]]                                                                                                           |
 | **Protocol and Format**              | HTTP `PUT`, `application/json` request and empty response (`204 No Content`)                                                       |
 | **Gateway Endpoint**                 | `PUT /catalog/api/v1/authors` (service path `/api/v1/authors`)                                                                     |
-| **Authentication and Authorization** | Microsoft Entra ID JWT â€” `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                      |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                         |
 | **Idempotency and Concurrency**      | Naturally idempotent for repeated requests with the same `id` and `name`. The endpoint does not enforce a `request-id` header.     |
 | **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates author and book cache. |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                         |
@@ -66,10 +66,10 @@ sidebar:
 
 ## Related Documentation
 
-- [[service|catalog-api]] â€” Service overview, routes, and authorization policies.
-- [[entity|author]] â€” Author entity model.
-- [[command|CreateAuthor]] â€” Create a new author record.
-- [[command|DeleteAuthor]] â€” Permanently delete an author with no linked books.
+- [[service|catalog-api]]: Service overview, routes, and authorization policies.
+- [[entity|author]]: Author entity model.
+- [[command|CreateAuthor]]: Create a new author record.
+- [[command|DeleteAuthor]]: Permanently delete an author with no linked books.
 
 <NodeGraph />
 

@@ -17,6 +17,11 @@ type UseMocksReadyOptions = {
  *
  * Pass a module-level `init` function so the effect only runs when
  * `shouldMock` or `label` changes.
+ * @param options - Mock initialization options.
+ * @param options.shouldMock - Whether mocks should start in the current environment.
+ * @param options.label - App label used in error logs if setup fails.
+ * @param options.init - Stable async loader that starts MSW mocks.
+ * @returns `true` once mocks are ready (or immediately when `shouldMock` is `false`).
  */
 export function useMocksReady({
   shouldMock,

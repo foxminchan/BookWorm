@@ -32,7 +32,7 @@ sidebar:
 | **Owner Service**                    | [[service\|catalog-api]]                                                                                                                |
 | **Protocol and Format**              | HTTP `POST`, `multipart/form-data` request, JSON string response                                                                        |
 | **Gateway Endpoint**                 | `POST /catalog/api/v1/books` (service path `/api/v1/books`)                                                                             |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                             |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                              |
 | **Idempotency and Concurrency**      | Not idempotent. The endpoint does not require or enforce a `request-id` header.                                                         |
 | **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates book list and search cache. |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                              |
@@ -79,13 +79,13 @@ sidebar:
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Service overview, routes, and authorization policies.
-- [[entity|book]] — Book entity model.
-- [[command|UpdateBook]] — Replace a book and manage cover images.
-- [[command|DeleteBook]] — Soft-delete a book.
-- [[command|CreateAuthor]] — Create author records before you link them to books.
-- [[command|CreateCategory]] — Create category records before you link them to books.
-- [[command|CreatePublisher]] — Create publisher records before you link them to books.
+- [[service|catalog-api]]: Service overview, routes, and authorization policies.
+- [[entity|book]]: Book entity model.
+- [[command|UpdateBook]]: Replace a book and manage cover images.
+- [[command|DeleteBook]]: Soft-delete a book.
+- [[command|CreateAuthor]]: Create author records before you link them to books.
+- [[command|CreateCategory]]: Create category records before you link them to books.
+- [[command|CreatePublisher]]: Create publisher records before you link them to books.
 
 <NodeGraph />
 

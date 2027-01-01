@@ -70,12 +70,12 @@ paths:
       tags:
         - Order
       summary: Create Order
-      description: "Create a new order from the current user's basket with idempotency support"
+      description: "Create an order from the current user's basket (idempotent via Request-Id header)"
       operationId: CreateOrderEndpoint
       parameters:
         - name: Request-Id
           in: header
-          description: The idempotency key of the order to be created
+          description: Idempotency key for creating the order
           required: true
           schema:
             type: string
@@ -109,12 +109,12 @@ paths:
       tags:
         - Order
       summary: Get Order
-      description: Get an order by its unique identifier
+      description: Get an order by ID
       operationId: GetOrderEndpoint
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the order to be retrieved
+          description: Order ID
           required: true
           schema:
             type: string
@@ -135,12 +135,12 @@ paths:
       tags:
         - Order
       summary: Delete Order
-      description: Delete an order by its unique identifier
+      description: Delete an order by ID
       operationId: DeleteOrderEndpoint
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the order to be deleted
+          description: Order ID to delete
           required: true
           schema:
             type: string
@@ -158,12 +158,12 @@ paths:
       tags:
         - Order
       summary: Get Order Event-Sourced Summary
-      description: Reconstruct the order summary from its event stream (optionally at a specific version or timestamp) and return its stream version as an ETag
+      description: "Replay the order's event stream (optionally at a version or UTC timestamp) and return its version as an ETag"
       operationId: GetOrderSummaryEndpoint
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the order
+          description: Order ID
           required: true
           schema:
             type: string
@@ -217,12 +217,12 @@ paths:
       tags:
         - Order
       summary: Stream Order Summary View
-      description: Stream the raw JSON of the async-projected OrderSummaryView aggregate directly from PostgreSQL by OrderId with ETag and If-None-Match support
+      description: Stream the projected OrderSummaryView JSON from PostgreSQL by OrderId, supporting ETag and If-None-Match
       operationId: StreamOrderSummaryEndpoint
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the order
+          description: Order ID
           required: true
           schema:
             type: string
@@ -247,7 +247,7 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the order
+          description: Order ID
           required: true
           schema:
             type: string
@@ -271,18 +271,18 @@ paths:
       tags:
         - Order
       summary: Complete Order
-      description: Complete an order with idempotency support; returns 422 Unprocessable Entity if the order cannot be completed
+      description: Complete an order (idempotent via Request-Id header); returns 422 Unprocessable Entity if it cannot be completed
       operationId: CompleteOrderEndpoint
       parameters:
         - name: Request-Id
           in: header
-          description: The idempotency key of the order to be completed
+          description: Idempotency key for completing the order
           required: true
           schema:
             type: string
         - name: orderId
           in: path
-          description: The unique identifier of the order to be completed
+          description: Order ID to complete
           required: true
           schema:
             type: string
@@ -310,18 +310,18 @@ paths:
       tags:
         - Order
       summary: Cancel Order
-      description: Cancel an order with idempotency support; returns 422 Unprocessable Entity if the order cannot be cancelled
+      description: Cancel an order (idempotent via Request-Id header); returns 422 Unprocessable Entity if it cannot be cancelled
       operationId: CancelOrderEndpoint
       parameters:
         - name: Request-Id
           in: header
-          description: The idempotency key of the order to be cancelled
+          description: Idempotency key for cancelling the order
           required: true
           schema:
             type: string
         - name: orderId
           in: path
-          description: The unique identifier of the order to be cancelled
+          description: Order ID to cancel
           required: true
           schema:
             type: string
@@ -536,12 +536,12 @@ paths:
       tags:
         - Buyer
       summary: Create Buyer
-      description: Create a new buyer with idempotency support
+      description: Create a buyer (idempotent via Request-Id header)
       operationId: CreateBuyerEndpoint
       parameters:
         - name: Request-Id
           in: header
-          description: The idempotency key of the buyer to be created
+          description: Idempotency key for creating the buyer
           required: true
           schema:
             type: string
@@ -596,12 +596,12 @@ paths:
       tags:
         - Buyer
       summary: Delete Buyer
-      description: Delete a buyer by its unique identifier; returns 409 Conflict if the buyer has existing orders
+      description: Delete a buyer by ID; returns 409 Conflict if the buyer has orders
       operationId: DeleteBuyerEndpoint
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the buyer to be deleted
+          description: Buyer ID to delete
           required: true
           schema:
             type: string

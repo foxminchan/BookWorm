@@ -15,7 +15,7 @@ type GlobalWithOtel = typeof globalThis & {
 };
 
 /**
- * Initialize OpenTelemetry NodeSDK using standard `OTEL_*` environment variables.
+ * Initializes OpenTelemetry `NodeSDK` using standard `OTEL_*` environment variables.
  *
  * Configuration is read automatically by `@opentelemetry/sdk-node`:
  * - `OTEL_EXPORTER_OTLP_ENDPOINT` / `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`
@@ -23,6 +23,8 @@ type GlobalWithOtel = typeof globalThis & {
  * - `OTEL_EXPORTER_OTLP_HEADERS` / `OTEL_EXPORTER_OTLP_TRACES_HEADERS`
  * - `OTEL_SERVICE_NAME` / `OTEL_RESOURCE_ATTRIBUTES`
  * - `OTEL_SDK_DISABLED`
+ * @param options - Optional OpenTelemetry SDK configuration overrides.
+ * @returns The initialized `NodeSDK`, or `undefined` when disabled or missing an OTLP endpoint.
  */
 export function initializeOpenTelemetry(
   options?: OpenTelemetryOptions,

@@ -25,7 +25,7 @@ x-scope: "[[system|mcp-tools]], [[service|mcp-server]], [[system|identity-provid
 
 ## 1. Context and Problem
 
-The shared AI integration boundary exposes [[domain|catalog]] and [[domain|reviews]] data to multiple internal AI clients. Because this capability is reachable over the network, it needs caller identity verification and an explicit server-side permission boundary. Otherwise, a client cannot be stopped from calls to capabilities simply because they exist on the server.
+The shared AI integration boundary exposes [[domain|catalog]] and [[domain|reviews]] data to multiple internal AI clients. Because this capability is reachable over the network, it needs caller identity verification and an explicit server-side permission boundary. Otherwise, a client can call capabilities just because they exist on the server.
 
 Trust in only the tools a client application loads is not an adequate security control. A client could have a misconfiguration, or a caller could try to call a capability directly after it discovers what the server offers.
 

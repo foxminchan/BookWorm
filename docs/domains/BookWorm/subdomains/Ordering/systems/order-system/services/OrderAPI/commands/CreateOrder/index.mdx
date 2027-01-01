@@ -32,7 +32,7 @@ sidebar:
 | **Owner Service**                  | [[service\|order-api]]                                                                                                                                               |
 | **Protocol or Format**             | HTTP `POST`, `application/json` UUID response                                                                                                                        |
 | **Gateway Endpoint**               | `POST /ordering/api/v1/orders` (service path `/api/v1/orders`)                                                                                                       |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` or `admin` role plus scopes `ordering_read` and `ordering_write`                                                                 |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `customer` or `admin` role plus scopes `ordering_read` and `ordering_write`                                                                  |
 | **Idempotency and Concurrency**    | Required `Request-Id` header (Redis-backed 3600s TTL. Returns `409 Conflict` on duplicate). Per-buyer Redis distributed lock (`order-create:{userId}`, 1-minute TTL) |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`)                                    |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                           |
@@ -80,12 +80,12 @@ This endpoint accepts no request body. The server resolves basket items and unit
 
 ## Related Documentation
 
-- [[service|order-api]] — Service architecture, persistence, and endpoints.
-- [[entity|order]] — Order aggregate invariants and lifecycle statuses.
-- [[event|UserCheckedOutIntegrationEvent]] — Kafka event published after order creation.
-- [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]] — Kafka topic specification.
-- [[service|basket-api]] — Upstream gRPC source for customer baskets.
-- [[service|catalog-api]] — Upstream gRPC source for authoritative book prices.
+- [[service|order-api]]: Service architecture, persistence, and endpoints.
+- [[entity|order]]: Order aggregate invariants and lifecycle statuses.
+- [[event|UserCheckedOutIntegrationEvent]]: Kafka event published after order creation.
+- [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]]: Kafka topic specification.
+- [[service|basket-api]]: Upstream gRPC source for customer baskets.
+- [[service|catalog-api]]: Upstream gRPC source for authoritative book prices.
 
 <NodeGraph />
 

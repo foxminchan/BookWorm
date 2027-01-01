@@ -119,7 +119,7 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 		id: "storefront",
 		section: "frontend",
 		kind: "allure",
-		name: "Frontend Report — Storefront",
+		name: "Frontend Report: Storefront",
 		category: "Frontend",
 		badge: "FE",
 		description:
@@ -140,7 +140,7 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 		id: "commerce",
 		section: "frontend",
 		kind: "allure",
-		name: "Frontend Report — Commerce",
+		name: "Frontend Report: Commerce",
 		category: "Frontend",
 		badge: "FE",
 		description:
@@ -155,7 +155,7 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 		id: "backoffice",
 		section: "frontend",
 		kind: "allure",
-		name: "Frontend Report — Backoffice",
+		name: "Frontend Report: Backoffice",
 		category: "Frontend",
 		badge: "FE",
 		description:
@@ -175,7 +175,7 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 		id: "backend",
 		section: "backend",
 		kind: "allure",
-		name: "Backend Report — Allure",
+		name: "Backend Report: Allure",
 		category: "Backend",
 		badge: "BE",
 		description:
@@ -194,7 +194,7 @@ export const REPORT_SUITES: AllureReportSuite[] = [
 		id: "tunit",
 		section: "backend",
 		kind: "tunit",
-		name: "Backend Report — TUnit",
+		name: "Backend Report: TUnit",
 		category: "Backend",
 		badge: "BE",
 		description:

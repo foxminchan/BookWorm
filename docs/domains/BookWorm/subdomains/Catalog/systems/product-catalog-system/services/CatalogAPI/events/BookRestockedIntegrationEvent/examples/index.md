@@ -4,7 +4,7 @@
 
 ## 1. Out-of-Stock Book Restocked
 
-When a book transitions from `OutOfStock` to `InStock` (via `UpdateBook` or `ReleaseStockCommand`), **Catalog API** emits one `BookRestockedIntegrationEvent` per pending stock alert subscription and marks each alert notified. **Notification API** consumes the event and sends a back-in-stock email.
+When a book changes from `OutOfStock` to `InStock` (`UpdateBook` or `ReleaseStockCommand`), **Catalog API** emits one `BookRestockedIntegrationEvent` per pending stock alert. It marks each alert notified. **Notification API** consumes the event and sends a back-in-stock email.
 
 ### Payload details
 

@@ -55,7 +55,7 @@ Filter [[service|chat-api]] logs around the request timestamp for `Decision rout
 </Step>
 <Step title="Check disambiguation resume and mixed-intent handoffs">
 
-If the workflow paused for disambiguation, check that the follow-up turn sent a tool result or plain-text choice (`1` or `book`, `2` or `qa` or `policy`, `3` or `rating` or `review`). For mixed requests, check that the trace shows `handoff_to_book`, `handoff_to_qa`, or `handoff_to_rating`.
+If the workflow paused for disambiguation, check that the follow-up turn sent a valid selection. Accept a tool result or a plain-text choice (`1` or `book`, `2` or `qa` or `support` or `policy`, `3` or `rating` or `review`). For mixed requests, check that the trace shows `handoff_to_book`, `handoff_to_qa`, or `handoff_to_rating`.
 
 </Step>
 </Steps>
@@ -75,5 +75,5 @@ Decision router selected <Book|QA|Rating> (confidence >= 0.600)
 
 ## Related documentation
 
-- [[flow|agent-orchestration]] — Route thresholds and handoff rules.
-- [[adr|adr-007-system-one-decision-model-routing-and-tool-selection]] — Decision model route architecture.
+- [[flow|agent-orchestration]]: Route thresholds and handoff rules.
+- [[adr|adr-007-system-one-decision-model-routing-and-tool-selection]]: Decision model route architecture.

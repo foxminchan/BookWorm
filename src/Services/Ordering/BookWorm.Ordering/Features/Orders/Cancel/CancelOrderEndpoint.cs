@@ -10,10 +10,9 @@ internal sealed class CancelOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderI
                 OrderConstants.CancelRoute,
                 async (
                     [FromHeader(Name = Http.RequestIdHeader)]
-                    [Description("The idempotency key of the order to be cancelled")]
+                    [Description("Idempotency key for cancelling the order")]
                         string key,
-                    [Description("The unique identifier of the order to be cancelled")]
-                        OrderId orderId,
+                    [Description("Order ID to cancel")] OrderId orderId,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(orderId, sender, cancellationToken)
@@ -25,7 +24,7 @@ internal sealed class CancelOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, OrderI
             .WithName(nameof(CancelOrderEndpoint))
             .WithSummary("Cancel Order")
             .WithDescription(
-                "Cancel an order with idempotency support; returns 422 Unprocessable Entity if the order cannot be cancelled"
+                "Cancel an order (idempotent via Request-Id header); returns 422 Unprocessable Entity if it cannot be cancelled"
             )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization()

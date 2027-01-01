@@ -110,7 +110,7 @@ Consumers receive native Kafka headers (`message-type`, `traceparent`, `requesti
 - **Ordering:** [[container|order-database]] (PostgreSQL + Marten), [[container|order-cache]] (Redis), [[container|webhooks-database]] (PostgreSQL), [[container|finance-taskhub]] (Azure Durable Task Scheduler)
 - **Reviews:** [[container|rating-database]] (Azure Cosmos DB), [[container|rating-cache]] (Redis)
 - **Conversational:** [[container|chat-session-blob]] (Azure Blob)
-- **Platform:** [[container|scheduler-database]] (PostgreSQL — see also [[doc|platform/005-quartz-schema]]), [[container|notification-cache]] (Redis)
+- **Platform:** [[container|scheduler-database]] (PostgreSQL, see also [[doc|platform/005-quartz-schema]]), [[container|notification-cache]] (Redis)
 
 #### Domain Entities (12)
 
@@ -133,6 +133,6 @@ Consumers receive native Kafka headers (`message-type`, `traceparent`, `requesti
 
 ## Related Documentation
 
-- [[doc|arc42/00-c4-overview]] — System context and container overview across frontends and backend services.
-- [[doc|platform/004-identity-and-rbac-matrix]] — Azure Managed Identity and Microsoft Entra ID permission matrix.
-- [[doc|development/008-testing-matrix]] — Backend, frontend, contract, and documentation test matrix.
+- [[doc|arc42/00-c4-overview]]: System context and container overview across frontends and backend services.
+- [[doc|platform/004-identity-and-rbac-matrix]]: Azure Managed Identity and Microsoft Entra ID permission matrix.
+- [[doc|development/008-testing-matrix]]: Backend, frontend, contract, and documentation test matrix.

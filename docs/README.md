@@ -73,10 +73,10 @@ When the dev server starts, open `http://localhost:3000/BookWorm` in your browse
 
 ### If you are new to the system
 
-1. [BookWorm Documentation Home](https://foxminchan.github.io/BookWorm/docs/custom) — Role-based entry point and Diátaxis documentation map.
-2. [Run BookWorm Locally](https://foxminchan.github.io/BookWorm/docs/custom/development/000-local-quickstart) — Shortest path to run BookWorm locally.
-3. [BookWorm Project Guide](https://foxminchan.github.io/BookWorm/docs/domains/bookworm/1.0.0/guides/getting-started) — Top-down domain architecture reading path.
-4. [BookWorm Domain Overview](https://foxminchan.github.io/BookWorm/docs/domains/bookworm/1.0.0) — Whole-system domain overview.
+1. [BookWorm Documentation Home](https://foxminchan.github.io/BookWorm/docs/custom): Role-based entry point and Diátaxis documentation map.
+2. [Run BookWorm Locally](https://foxminchan.github.io/BookWorm/docs/custom/development/000-local-quickstart): Shortest path to run BookWorm locally.
+3. [BookWorm Project Guide](https://foxminchan.github.io/BookWorm/docs/domains/bookworm/1.0.0/guides/getting-started): Top-down domain architecture reading path.
+4. [BookWorm Domain Overview](https://foxminchan.github.io/BookWorm/docs/domains/bookworm/1.0.0): Whole-system domain overview.
 
 ### If you are changing a system or service
 

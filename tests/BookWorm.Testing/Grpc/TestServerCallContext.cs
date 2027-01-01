@@ -51,7 +51,9 @@ public sealed class TestServerCallContext(
         ContextPropagationOptions? options
     )
     {
-        throw new NotImplementedException();
+        throw new NotSupportedException(
+            "Context propagation tokens are not supported in TestServerCallContext."
+        );
     }
 
     protected override Task WriteResponseHeadersAsyncCore(Metadata responseHeaders)

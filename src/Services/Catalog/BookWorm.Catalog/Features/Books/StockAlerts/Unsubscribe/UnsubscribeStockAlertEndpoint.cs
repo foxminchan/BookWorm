@@ -7,7 +7,7 @@ internal sealed class UnsubscribeStockAlertEndpoint : IEndpoint<NoContent, BookI
         app.MapDelete(
                 BookConstants.StockAlertRoute,
                 async (
-                    [Description("The unique identifier of the book")] BookId id,
+                    [Description("Book ID")] BookId id,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(id, sender, cancellationToken)

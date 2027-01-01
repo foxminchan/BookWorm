@@ -21,7 +21,7 @@ sidebar:
   badge: "POST"
 ---
 
-`RotateSecret` generates a new Standard Webhooks signing secret (`whsec_...`) for an existing subscription in [[service|order-webhooks]] (`POST /ordering-webhooks/api/v1/webhooks/subscriptions/{id}/rotate-secret`). During the configured grace period, outbound deliveries include both the new and previous `v1,...` signatures in the `webhook-signature` header so partners can roll secrets with zero downtime.
+`RotateSecret` generates a new Standard Webhooks signing secret (`whsec_...`) for an existing subscription in [[service|order-webhooks]] (`POST /ordering-webhooks/api/v1/webhooks/subscriptions/{id}/rotate-secret`). During the grace period, outbound deliveries include both the new and previous `v1,...` signatures in `webhook-signature`. Partners can then rotate secrets with zero downtime.
 
 ## Overview
 
@@ -31,7 +31,7 @@ sidebar:
 | **Owner Service**                  | [[service\|order-webhooks]]                                                                                                                   |
 | **Protocol or Format**             | HTTP `POST`, optional `application/json` request body, `application/json` response                                                            |
 | **Gateway Endpoint**               | `POST /ordering-webhooks/api/v1/webhooks/subscriptions/{id}/rotate-secret` (service path `/api/v1/webhooks/subscriptions/{id}/rotate-secret`) |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role with `ordering-webhooks_read` and `ordering-webhooks_write` scopes                                      |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `admin` role with `ordering-webhooks_read` and `ordering-webhooks_write` scopes                                       |
 | **Idempotency and Concurrency**    | Not idempotent. Each call generates a new signing secret and replaces the previous secret slot.                                               |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`)             |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                    |
@@ -75,9 +75,9 @@ sidebar:
 
 ## Related Documentation
 
-- [[service|order-webhooks]] — Signing header format and HMAC verification.
-- [[query|GetSubscription]] — Inspect `hasPreviousSecret` and `previousSecretExpiresAt`.
-- [[command|CreateSubscription]] — Initial secret generation on registration.
+- [[service|order-webhooks]]: Signing header format and HMAC verification.
+- [[query|GetSubscription]]: Inspect `hasPreviousSecret` and `previousSecretExpiresAt`.
+- [[command|CreateSubscription]]: Initial secret generation on registration.
 
 <NodeGraph />
 

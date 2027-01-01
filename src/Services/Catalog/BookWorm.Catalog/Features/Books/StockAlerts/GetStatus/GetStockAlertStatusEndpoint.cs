@@ -8,7 +8,7 @@ internal sealed class GetStockAlertStatusEndpoint
         app.MapGet(
                 BookConstants.StockAlertRoute,
                 async (
-                    [Description("The unique identifier of the book")] BookId id,
+                    [Description("Book ID")] BookId id,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(id, sender, cancellationToken)

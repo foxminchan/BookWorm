@@ -35,7 +35,7 @@ Background schedules, such as maintenance and batch triggers, must survive servi
 
 1. The scheduler system stores job definitions, trigger schedules, instance check-ins, and coordination locks in a dedicated relational database. It also stores recent run and missed-run histories there.
 2. When multiple scheduler instances run together, they coordinate through shared database locks so only one instance claims each eligible trigger run.
-3. All schedule updates must go through the scheduler's supported management interfaces instead of direct storage edits. This protects coordination and lock integrity.
+3. All schedule updates must use the scheduler's supported management interfaces instead of direct storage edits. This protects coordination and lock integrity.
 4. The scheduler store records _when_ a job became eligible to run and _whether_ the scheduler tried to fire it. It does not record whether the downstream business task succeeded.
 5. The scheduler retains run history for 30 days (up to 100,000 entries per scheduler). This supports operational diagnostics while it bounds storage growth.
 

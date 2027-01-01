@@ -41,7 +41,7 @@ The scheduler triggers scheduled work for domains such as Catalog (search vector
 1. The scheduler serves strictly as a time and trigger boundary, and carries only the minimal trigger data needed by the target contract.
 2. When a schedule fires, the job either publishes a versioned integration message to the target domain or calls an authenticated domain entry point.
 3. The receiver system selects qualified records and enforces its own validation and concurrency rules. It then runs the work and manages domain retries and final outcomes.
-4. The scheduler never reads or writes Catalog, Notification, or other domain tables directly. A successful run proves only that the scheduler completed its handoff—not that downstream work succeeded.
+4. The scheduler never reads or writes Catalog, Notification, or other domain tables directly. A successful run proves only that the scheduler completed its handoff, not that downstream work succeeded.
 
 ## 4. Trade-offs and Lessons Learned
 

@@ -8,8 +8,7 @@ internal sealed class GetSimilarBooksEndpoint
         app.MapGet(
                 BookConstants.SimilarRoute,
                 async (
-                    [Description("The unique identifier of the book to find similar books for")]
-                        BookId id,
+                    [Description("Book ID to match")] BookId id,
                     [Description("Maximum number of similar books to return (1-20)")]
                     [DefaultValue(GetSimilarBooksQuery.DefaultLimit)]
                         int? limit,

@@ -30,7 +30,7 @@ internal sealed class DomainExceptionHandler(ILogger<DomainExceptionHandler> log
 
         await TypedResults
             .Problem(
-                title: "A domain rule violation occurred.",
+                title: "Domain rule violated.",
                 detail: domainException.Message,
                 statusCode: StatusCodes.Status422UnprocessableEntity
             )
@@ -45,7 +45,7 @@ public static class DomainExceptionHandlerExtensions
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Registers the <see cref="DomainExceptionHandler" /> in the ASP.NET Core exception handling pipeline.
+        ///     Registers <see cref="DomainExceptionHandler" /> in the exception handling pipeline.
         /// </summary>
         public void AddDomainExceptionHandler()
         {

@@ -29,7 +29,7 @@ internal sealed class UpdateBasketHandler(
         var result = await repository.CreateOrUpdateBasketAsync(basket);
 
         return result is null
-            ? throw new BasketCreatedException("An error occurred while updating the basket.")
+            ? throw new BasketCreatedException("Failed to update the basket.")
             : Unit.Value;
     }
 }

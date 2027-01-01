@@ -29,7 +29,7 @@ Notification Idempotency Cache is the non-authoritative Redis deduplication stor
 
 | Property                | Value                                                                       |
 | :---------------------- | :-------------------------------------------------------------------------- |
-| **Bounded Context**     | [[domain\|platform]] — [[team\|platform-engineering-team]]                  |
+| **Bounded Context**     | [[domain\|platform]]: [[team\|platform-engineering-team]]                   |
 | **Engine**              | Redis + FusionCache (Azure Managed Redis in cloud, Redis container locally) |
 | **Store Type**          | Cache                                                                       |
 | **Primary Writer**      | [[service\|notification-api]]                                               |
@@ -71,8 +71,8 @@ Notification Idempotency Cache is the non-authoritative Redis deduplication stor
 
 ## Related Documentation
 
-- [[service|notification-api]] — Owner Kafka-to-SMTP email worker.
-- [[flow|notification-delivery]] — End-to-end notification deduplication, render, and SMTP handoff flow.
-- [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]] — Dead-letter queue for exhausted notification retries.
-- [[adr|adr-002-notification-postgresql-email-outbox]] — Historical decision on the shift from PostgreSQL outbox to stateless Redis idempotency.
-- [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.
+- [[service|notification-api]]: Owner Kafka-to-SMTP email worker.
+- [[flow|notification-delivery]]: End-to-end notification deduplication, render, and SMTP handoff flow.
+- [[channel|bookworm.&#123;env&#125;.notification.dead-letter-queue]]: Dead-letter queue for exhausted notification retries.
+- [[adr|adr-002-notification-postgresql-email-outbox]]: Historical decision on the shift from PostgreSQL outbox to stateless Redis idempotency.
+- [[doc|operational/005-backup-restore-and-dr]]: Platform backup, restore, and disaster recovery runbook.

@@ -33,7 +33,7 @@ Finance Durable Task Hub is the orchestration state store owned by [[service|ord
 
 | Property                             | Value                                                                                            |
 | :----------------------------------- | :----------------------------------------------------------------------------------------------- |
-| **Bounded Context or Owner**         | [[domain\|ordering]] — [[team\|commerce-fulfillment-team]]                                       |
+| **Bounded Context or Owner**         | [[domain\|ordering]]: [[team\|commerce-fulfillment-team]]                                        |
 | **Engine or Technology**             | Azure Durable Task Scheduler (Durable Task Scheduler emulator locally, Consumption SKU in Azure) |
 | **Store Type**                       | Database and Durable Orchestration State Store                                                   |
 | **Primary Writer(s)**                | [[service\|order-orchestration]]                                                                 |
@@ -74,9 +74,9 @@ Finance Durable Task Hub is the orchestration state store owned by [[service|ord
 
 ## Related Documentation
 
-- [[service|order-orchestration]] — Owning Durable Functions orchestrator and Kafka triggers.
-- [[container|order-database]] — Authoritative PostgreSQL store for commercial Order state.
-- [[adr|adr-bw-020-durable-functions-order-saga]] — Decision to coordinate checkout sagas with Azure Durable Functions.
-- [[adr|adr-bw-025-durable-task-scheduler-managed-state]] — Decision to persist Finance orchestration state in Azure Durable Task Scheduler.
-- [[adr|adr-001-finance-persisted-order-saga]] — Finance saga persistence and deterministic keying decision.
-- [Understand Order and Finance Status](/BookWorm/docs/domains/ordering/1.0.0/guides/understand-order-and-finance-status) — Separation between Order status and Finance orchestration.
+- [[service|order-orchestration]]: Owning Durable Functions orchestrator and Kafka triggers.
+- [[container|order-database]]: Authoritative PostgreSQL store for commercial Order state.
+- [[adr|adr-bw-020-durable-functions-order-saga]]: Decision to coordinate checkout sagas with Azure Durable Functions.
+- [[adr|adr-bw-025-durable-task-scheduler-managed-state]]: Decision to persist Finance orchestration state in Azure Durable Task Scheduler.
+- [[adr|adr-001-finance-persisted-order-saga]]: Finance saga persistence and deterministic keying decision.
+- [Understand Order and Finance Status](/BookWorm/docs/domains/ordering/1.0.0/guides/understand-order-and-finance-status): Separation between Order status and Finance orchestration.

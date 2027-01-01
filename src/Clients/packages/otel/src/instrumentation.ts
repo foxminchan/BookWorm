@@ -32,6 +32,9 @@ export async function register(options?: OpenTelemetryOptions): Promise<void> {
 /**
  * Next.js server-side error hook that captures unhandled Server Component,
  * Route Handler, and Server Action errors with structured route and digest context.
+ * @param error - Thrown error instance, optionally including a Next.js `digest`.
+ * @param request - HTTP method, path, and headers of the failing request.
+ * @param context - Next.js router kind and matched route metadata.
  */
 export function onRequestError(
   error: Readonly<Error & { digest?: string }>,

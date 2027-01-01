@@ -18,5 +18,5 @@ Technical invariants and known contract quirks for [[service|rating-api]].
 ## Error Contract Alignment
 
 :::note
-`404 Not Found` responses for [[command|DeleteFeedback]] return `application/json` with `{ "detail": "The requested resource was not found." }` instead of `application/problem+json`, diverging from the OpenAPI metadata.
+`404 Not Found` responses for [[command|DeleteFeedback]] return `application/json` with `{ "title": "Resource not found." }` instead of `application/problem+json`, diverging from the OpenAPI metadata.
 :::

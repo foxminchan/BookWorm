@@ -7,8 +7,7 @@ internal sealed class DeleteSubscriptionEndpoint : IEndpoint<NoContent, Guid, IS
         app.MapDelete(
                 SubscriptionConstants.ItemRoute,
                 async (
-                    [Description("The unique identifier of the webhook subscription to delete")]
-                        Guid id,
+                    [Description("Webhook subscription ID to delete")] Guid id,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(id, sender, cancellationToken)

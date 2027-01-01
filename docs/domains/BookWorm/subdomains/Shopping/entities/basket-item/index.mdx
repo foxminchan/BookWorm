@@ -27,7 +27,7 @@ properties:
 
 ## Domain Role & Boundary
 
-**Basket Item** is a child object of the [[entity|basket]] Aggregate Root in [[domain|shopping]]. It records one requested book identifier and its quantity. [[service|basket-api]] stores it embedded inside the parent basket payload and enriches it at read time with live titles and prices from [[service|catalog-api]]. It does **not** store or lock book titles, descriptions, or prices—those stay owned by [[domain|catalog]] until checkout locks them onto an [[entity|order-item]].
+**Basket Item** is a child object of the [[entity|basket]] Aggregate Root in [[domain|shopping]]. It records one requested book identifier and its quantity. [[service|basket-api]] stores it embedded inside the parent basket payload and enriches it at read time with live titles and prices from [[service|catalog-api]]. It does **not** store or lock book titles, descriptions, or prices. Those stay owned by [[domain|catalog]] until checkout locks them onto an [[entity|order-item]].
 
 ## Entity Profile
 

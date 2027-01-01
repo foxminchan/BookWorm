@@ -33,7 +33,7 @@ The shared chassis library grew into a single monolithic assembly referenced by 
 
 ## Decision Drivers
 
-- **Reduced transitive surface:** Services must reference only the infrastructure packages they actually use.
+- **Reduced transitive surface:** Services must reference only the infrastructure packages they use.
 - **Compiler and architecture enforcement:** Project references enforce module boundaries at compile time, and automated architecture tests check them.
 - **Zero contract churn:** Public extension conventions and integration surfaces stay stable for consumers.
 

@@ -9,7 +9,7 @@
 		"id": {
 			"type": "string",
 			"format": "uuid",
-			"description": "The unique identifier of the book."
+			"description": "Book ID."
 		}
 	}
 }

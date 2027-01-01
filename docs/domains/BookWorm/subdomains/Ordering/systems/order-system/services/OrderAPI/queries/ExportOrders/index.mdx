@@ -33,7 +33,7 @@ sidebar:
 | **Owner Service**                    | [[service\|order-api]]                                                                                                                                                 |
 | **Protocol and Format**              | HTTP `GET`, `text/csv; charset=utf-8` streamed response with UTF-8 BOM                                                                                                 |
 | **Gateway Endpoint**                 | `GET /ordering/api/v1/orders/export` (service path `/api/v1/orders/export`)                                                                                            |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `admin` policy                                                                                                                                |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: `admin` policy                                                                                                                                 |
 | **Idempotency and Concurrency**      | Read-only and naturally idempotent                                                                                                                                     |
 | **Rate Limit and Cap**               | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`). Safety cap of `50,000` rows per run |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                                                             |
@@ -79,9 +79,9 @@ sidebar:
 
 ## Related Documentation
 
-- [[service|order-api]] — Service overview, persistence, and endpoints.
-- [[entity|order]] — Order entity model.
-- [[query|ListOrders]] — Paginated JSON order listing.
+- [[service|order-api]]: Service overview, persistence, and endpoints.
+- [[entity|order]]: Order entity model.
+- [[query|ListOrders]]: Paginated JSON order listing.
 
 <NodeGraph />
 

@@ -20,8 +20,8 @@ type ChatAgentState = {
 };
 
 /**
- * Hook for bidirectional state synchronization with the chat agent
- * Provides setState and state for shared agent/UI state management
+ * Synchronizes shared UI state with the active CopilotKit chat agent.
+ * @returns Current agent `state`, `setState` updater, `isAgentRunning` flag, and `threadId`.
  */
 export function useChatAgentState() {
   const agentName = env.NEXT_PUBLIC_COPILOT_AGENT_NAME;

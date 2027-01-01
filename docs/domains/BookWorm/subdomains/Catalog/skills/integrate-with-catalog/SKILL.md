@@ -18,6 +18,6 @@ description: How neighboring domains read Catalog data over gRPC/MCP, handle rat
 
 ## Triage Procedure for Discovery Symptoms
 
-1. **New or edited book missing from free-text search only (visible in direct lookup/browse):** Diagnose vector ingestion lag (`5m` schedule) — inspect the pending-update queue and `CatalogIngestion` runs.
-2. **Stale price or metadata after an update:** Diagnose `catalog-cache` staleness (`30m` detail / `60s` list / `5m` search TTL) — check tag invalidation (`books:list`, `books:search`) and Redis health.
-3. **Cover image returns HTTP `403` or `404`:** Diagnose expired `1h` SAS URL or missing blob — check `catalog-blob` URN and SAS generation.
+1. **New or edited book missing from free-text search only (visible in direct lookup/browse):** Diagnose vector ingestion lag (`5m` schedule): inspect the pending-update queue and `CatalogIngestion` runs.
+2. **Stale price or metadata after an update:** Diagnose `catalog-cache` staleness (`30m` detail / `60s` list / `5m` search TTL): check tag invalidation (`books:list`, `books:search`) and Redis health.
+3. **Cover image returns HTTP `403` or `404`:** Diagnose expired `1h` SAS URL or missing blob: check `catalog-blob` URN and SAS generation.

@@ -29,7 +29,7 @@ sidebar:
 | **Owner Service**                  | [[service\|order-api]]                                                                                                            |
 | **Protocol or Format**             | HTTP `GET`, `application/json` response                                                                                           |
 | **Gateway Endpoint**               | `GET /ordering/api/v1/buyers` (service path `/api/v1/buyers`)                                                                     |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` policy (role `admin` plus scopes `ordering_read` and `ordering_write`)                           |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `admin` policy (role `admin` plus scopes `ordering_read` and `ordering_write`)                            |
 | **Idempotency and Concurrency**    | Read-only and naturally idempotent                                                                                                |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` limit, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
@@ -76,9 +76,9 @@ Returns a JSON array of buyer summary objects.
 
 ## Related Documentation
 
-- [[service|order-api]] — Service overview, persistence, and endpoints.
-- [[entity|buyer]] — Buyer entity model.
-- [[query|GetBuyer]] — Get one buyer profile.
+- [[service|order-api]]: Service overview, persistence, and endpoints.
+- [[entity|buyer]]: Buyer entity model.
+- [[query|GetBuyer]]: Get one buyer profile.
 
 <NodeGraph />
 

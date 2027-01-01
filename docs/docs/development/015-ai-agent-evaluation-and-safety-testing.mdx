@@ -54,7 +54,7 @@ dotnet test src/Services/McpTools/BookWorm.McpTools.UnitTests/BookWorm.McpTools.
 </TabItem>
 <TabItem title="Live / Microsoft Foundry (manual checkpoint)">
 
-When validating real model behavior against Microsoft Foundry (`Microsoft-Decision-1`, chat completion router, and embedding deployments), start the local stack only when explicitly validating runtime behavior (`mise run run`).
+When validating real model behavior against Microsoft Foundry, start the local stack (`mise run run`) only for explicit runtime validation. This covers `Microsoft-Decision-1`, chat completion router, and embedding deployments.
 
 Verify Presidio analyzer and anonymizer sidecars are healthy in the Aspire Dashboard before sending test prompts. Run your frozen evaluation prompt set in the authenticated Storefront chat UI (or AG-UI endpoint with a customer token). Inspect traces in Aspire Dashboard or Application Insights.
 
@@ -126,8 +126,8 @@ Every non-deterministic model call in [[flow|conversational-book-discovery]] sit
 
 ## Related Documentation
 
-- [[doc|arc42/11-risks-and-technical-debt]] — Risk register and technical debt (`R-03`, `TD-04`, `TD-05`).
-- [[doc|development/014-add-ai-agent-or-mcp-tool]] — Add a governed MAF agent or read-only MCP tool.
-- [[doc|development/005-testing]] — Execute TUnit, Pact, and documentation verification.
-- [[doc|development/008-testing-matrix]] — Repository-wide test layer inventory.
-- [[flow|conversational-book-discovery]] — End-to-end cross-service chat discovery flow.
+- [[doc|arc42/11-risks-and-technical-debt]]: Risk register and technical debt (`R-03`, `TD-04`, `TD-05`).
+- [[doc|development/014-add-ai-agent-or-mcp-tool]]: Add a governed MAF agent or read-only MCP tool.
+- [[doc|development/005-testing]]: Execute TUnit, Pact, and documentation verification.
+- [[doc|development/008-testing-matrix]]: Repository-wide test layer inventory.
+- [[flow|conversational-book-discovery]]: End-to-end cross-service chat discovery flow.

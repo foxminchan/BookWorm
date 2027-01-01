@@ -4,7 +4,8 @@ import { formatPct, formatRatio } from "./utils.mjs";
 
 /**
  * Reads Vitest's `coverage/coverage-summary.json` and returns structured totals.
- * Returns `null` when the file is missing or malformed.
+ * @param summaryPath - Absolute or relative path to `coverage-summary.json`.
+ * @returns Object with `lines`, `branches`, `functions`, and `statements` totals, or `null` if missing or malformed.
  */
 export const readVitestCoverageSummary = (summaryPath) => {
   if (!summaryPath || !existsSync(summaryPath)) {
@@ -31,6 +32,10 @@ export const readVitestCoverageSummary = (summaryPath) => {
 
 /**
  * Formats a Vitest coverage summary into Allure `variables` entries.
+ * @param summaryPath - Path to Vitest's `coverage-summary.json`.
+ * @param options - Optional report metadata.
+ * @param options.reportUrl - Optional URL added as `"Coverage Report"`.
+ * @returns Key-value record of Allure variable labels and formatted coverage strings.
  */
 export const getFrontendCoverageVariables = (
   summaryPath,
@@ -72,6 +77,8 @@ export const getFrontendCoverageVariables = (
 
 /**
  * Formats a compact one-line summary for unified reports.
+ * @param summaryPath - Path to Vitest's `coverage-summary.json`.
+ * @returns Formatted summary line, or `null` when coverage data is unavailable.
  */
 export const formatVitestCoverageLine = (summaryPath) => {
   const summary = readVitestCoverageSummary(summaryPath);

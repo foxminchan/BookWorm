@@ -28,7 +28,7 @@ The visual below shows how static lint checks, browser audits, keyboard focus ma
 - **Focus traps and restoration:** Modal dialogs, drawers, and popovers must trap focus while open, close on `Escape`, and restore focus to the trigger control when closed.
 - **Semantic landmarks and headings:** Every page must expose proper landmark regions (`main`, `navigation`, `contentinfo`), a single top-level heading, and non-skipped heading levels.
 - **Non-color cues and contrast:** Text and interactive borders must meet WCAG 2.1 Level AA contrast ratios (4.5:1 normal text, 3:1 large text and UI components). Status and validation errors must never rely on color alone.
-- **Paced live announcements:** Dynamic status updates—such as offline notices, rate-limit alerts, basket updates, and **Storefront** AI assistant responses—must announce through `aria-live` regions. These announcements must not flood screen readers during token streams.
+- **Paced live announcements:** Dynamic status updates (such as offline notices, rate-limit alerts, basket updates, and **Storefront** AI assistant responses) must announce through `aria-live` regions. These announcements must not flood screen readers during token streams.
 
 <Admonition type="info" title="Live AI Accessibility">
 	Unthrottled conversational AI token streams can overwhelm screen readers. **Storefront**

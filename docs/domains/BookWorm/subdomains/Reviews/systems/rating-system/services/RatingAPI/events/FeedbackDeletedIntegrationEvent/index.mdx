@@ -60,12 +60,12 @@ badges:
 
 ## Related Documentation
 
-- [[service|rating-api]] — Producer service that owns feedback records.
-- [[service|catalog-api]] — Consumer service that maintains denormalized book ratings.
-- [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]] — Kafka channel specification.
-- [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]] — Dead-letter channel for failed Catalog consumers.
-- [[event|FeedbackCreatedIntegrationEvent]] — Companion event to add a new rating.
-- [[entity|book]] — Catalog entity that stores the denormalized rating summary.
+- [[service|rating-api]]: Producer service that owns feedback records.
+- [[service|catalog-api]]: Consumer service that maintains denormalized book ratings.
+- [[channel|bookworm.&#123;env&#125;.rating.feedback-delete]]: Kafka channel specification.
+- [[channel|bookworm.&#123;env&#125;.catalog.dead-letter-queue]]: Dead-letter channel for failed Catalog consumers.
+- [[event|FeedbackCreatedIntegrationEvent]]: Companion event to add a new rating.
+- [[entity|book]]: Catalog entity that stores the denormalized rating summary.
 
 <NodeGraph />
 

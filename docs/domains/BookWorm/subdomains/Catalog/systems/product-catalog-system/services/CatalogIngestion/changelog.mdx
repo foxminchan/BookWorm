@@ -6,18 +6,18 @@ badges:
     textColor: blue
 ---
 
-### 2026-12-12 — Confluent Avro and Schema Registry Migration
+### 2026-12-12: Confluent Avro and Schema Registry Migration
 
 - Switched Kafka trigger consumption from CloudEvents JSON to binary Confluent Avro (`application/avro`), native Kafka headers, and Confluent Schema Registry under `TopicName` subjects ([[adr|adr-bw-027-avro-schema-registry-centralized-contracts]]).
 
-### 2026-11-23 — Vector Batch Resilience Improvements
+### 2026-11-23: Vector Batch Resilience Improvements
 
 - Commit `9412e794d` improved vector batch resilience and client retry behavior.
 
-### 2026-11-20 — Batch Run Optimization
+### 2026-11-20: Batch Run Optimization
 
 - Commit `92f2074db` improved pending vector batch processing and query speed.
 
-### 2026-10-05 — Initial Azure Functions Vector Ingestion Worker
+### 2026-10-05: Initial Azure Functions Vector Ingestion Worker
 
 - Commit `ec6d56cb0` introduced `[[service|catalog-ingestion]]` as a dedicated Kafka-triggered Azure Functions worker that consumes `[[event|ProcessVectorBatchIntegrationEvent]]` to synchronize `[[container|catalog-database]]` book mutations into `[[container|catalog-vector]]`.

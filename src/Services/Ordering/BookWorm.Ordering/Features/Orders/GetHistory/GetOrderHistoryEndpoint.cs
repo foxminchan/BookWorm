@@ -8,7 +8,7 @@ internal sealed class GetOrderHistoryEndpoint
         app.MapGet(
                 OrderConstants.HistoryRoute,
                 async (
-                    [Description("The unique identifier of the order")] OrderId id,
+                    [Description("Order ID")] OrderId id,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(id, sender, cancellationToken)

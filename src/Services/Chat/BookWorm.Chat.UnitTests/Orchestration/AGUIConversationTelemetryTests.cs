@@ -134,14 +134,19 @@ public sealed class AGUIConversationTelemetryTests
             Baggage.ClearBaggage();
 
             // Act
+            var updates = new List<AgentResponseUpdate>();
             await foreach (
-                var _ in workflowAgent.RunStreamingAsync(
+                var update in workflowAgent.RunStreamingAsync(
                     [new(ChatRole.User, "Hello")],
                     options: options
                 )
-            ) { }
+            )
+            {
+                updates.Add(update);
+            }
 
             // Assert
+            updates.ShouldNotBeEmpty();
             observedBaggage.ShouldBe("thread-run-stream");
             Baggage.GetBaggage(AGUIConversationTelemetry.ConversationIdBaggageKey).ShouldBeNull();
         }

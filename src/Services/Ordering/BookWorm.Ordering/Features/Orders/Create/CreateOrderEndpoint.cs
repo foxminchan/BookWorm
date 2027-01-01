@@ -21,7 +21,7 @@ internal sealed class CreateOrderEndpoint
                 OrderConstants.Route,
                 async (
                     [FromHeader(Name = Http.RequestIdHeader)]
-                    [Description("The idempotency key of the order to be created")]
+                    [Description("Idempotency key for creating the order")]
                         string key,
                     ISender sender,
                     LinkGenerator linker,
@@ -37,7 +37,7 @@ internal sealed class CreateOrderEndpoint
             .WithName(nameof(CreateOrderEndpoint))
             .WithSummary("Create Order")
             .WithDescription(
-                "Create a new order from the current user's basket with idempotency support"
+                "Create an order from the current user's basket (idempotent via Request-Id header)"
             )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization()

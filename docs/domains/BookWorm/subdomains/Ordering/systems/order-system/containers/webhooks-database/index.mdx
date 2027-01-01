@@ -29,7 +29,7 @@ WebHooks Database (`webhooksdb`) is the authoritative PostgreSQL system of recor
 
 | Property                             | Value                                                                             |
 | :----------------------------------- | :-------------------------------------------------------------------------------- |
-| **Bounded Context or Owner**         | Ordering — [[team\|commerce-fulfillment-team]]                                    |
+| **Bounded Context or Owner**         | Ordering: [[team\|commerce-fulfillment-team]]                                     |
 | **Engine or Technology**             | PostgreSQL 18 (Azure Database for PostgreSQL Flexible Server)                     |
 | **Store Type**                       | Database                                                                          |
 | **Primary Writer(s)**                | [[service\|order-webhooks]]                                                       |
@@ -44,7 +44,7 @@ WebHooks Database (`webhooksdb`) is the authoritative PostgreSQL system of recor
 | :---------------------- | :------------------------------- | :-------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
 | `webhook_subscriptions` | [[entity\|webhook-subscription]] | `id` (`uuidv7()`)                                         | Partner target URLs, subscribed event types (`event_types`), active flag, current/previous signing secrets, and row-version concurrency.    |
 | `webhook_deliveries`    | [[entity\|webhook-delivery]]     | `id` (`uuidv7()`), unique (`subscription_id`, `event_id`) | Delivery attempts, serialized JSON payload, status (`Pending`, `Succeeded`, `Failed`, `DeadLettered`), HTTP status code, and error details. |
-| `wolverine` schema      | —                                | Envelope ID                                               | Transactional outbox, inbox, and error queue for [[command\|DeliverWebhookCommand]] and inbound Kafka order lifecycle events.               |
+| `wolverine` schema      | :                                | Envelope ID                                               | Transactional outbox, inbox, and error queue for [[command\|DeliverWebhookCommand]] and inbound Kafka order lifecycle events.               |
 
 ## Consistency, Isolation & Security Guardrails
 
@@ -63,7 +63,7 @@ WebHooks Database (`webhooksdb`) is the authoritative PostgreSQL system of recor
 
 ## Related Documentation
 
-- [[service|order-webhooks]] — Owning service, HTTP endpoints, and outbound delivery dispatcher.
-- [[entity|webhook-subscription]] — Subscription aggregate root schema and rotation invariants.
-- [[entity|webhook-delivery]] — Delivery aggregate root schema and status lifecycle.
-- [[container|order-database]] — Separate PostgreSQL store owned by [[service|order-api]].
+- [[service|order-webhooks]]: Owning service, HTTP endpoints, and outbound delivery dispatcher.
+- [[entity|webhook-subscription]]: Subscription aggregate root schema and rotation invariants.
+- [[entity|webhook-delivery]]: Delivery aggregate root schema and status lifecycle.
+- [[container|order-database]]: Separate PostgreSQL store owned by [[service|order-api]].

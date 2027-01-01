@@ -180,7 +180,7 @@ steps:
 
 ## Trigger and Business Outcome
 
-This flow starts when an authenticated customer submits a message in the [[service|storefront-app]] chat assistant. It succeeds when [[service|chat-api]] streams a grounded, PII-screened answer (and optional A2UI domain cards) back over AG-UI and persists the session to [[container|chat-session-blob]]. The flow is strictly **advisory**—it never mutates inventory, prices, or orders.
+This flow starts when an authenticated customer submits a message in the [[service|storefront-app]] chat assistant. It succeeds when [[service|chat-api]] streams a grounded, PII-screened answer (and optional A2UI domain cards) back over AG-UI and persists the session to [[container|chat-session-blob]]. The flow is strictly **advisory**: it never mutates inventory, prices, or orders.
 
 ## Interactive Flow Visualization
 

@@ -31,7 +31,7 @@ sidebar:
 | **Owner Service**                  | [[service\|basket-api]]                                                                                                             |
 | **Protocol or Format**             | HTTP `PUT`, empty request body and response (`204 No Content`)                                                                      |
 | **Gateway Endpoint**               | `PUT /basket/api/v1/baskets/wishlist/items/{bookId}` (service path `/api/v1/baskets/wishlist/items/{bookId}`)                       |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus `basket_write` scope                                                                  |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `customer` role plus `basket_write` scope                                                                   |
 | **Idempotency and Concurrency**    | Idempotent. Re-adding an already saved book is a no-op.                                                                             |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                          |
@@ -68,10 +68,10 @@ An empty response body shows that [[service|basket-api]] saved the book to the c
 
 ## Related Documentation
 
-- [[service|basket-api]] — Service overview, Redis storage, and authorization policy.
-- [[query|GetWishlist]] — Retrieve the authenticated customer's saved books.
-- [[command|RemoveWishlistItem]] — Remove a book from the wishlist.
-- [[query|GetBookGrpc]] — Catalog gRPC lookup used to check book existence.
+- [[service|basket-api]]: Service overview, Redis storage, and authorization policy.
+- [[query|GetWishlist]]: Retrieve the authenticated customer's saved books.
+- [[command|RemoveWishlistItem]]: Remove a book from the wishlist.
+- [[query|GetBookGrpc]]: Catalog gRPC lookup used to check book existence.
 
 <NodeGraph />
 

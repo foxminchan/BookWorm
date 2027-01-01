@@ -17,7 +17,14 @@ type PageContainerProps = Readonly<{
 }>;
 
 /**
- * Standardized page wrapper combining breadcrumbs, header, action slot, and content spacing.
+ * Page wrapper combining breadcrumbs, header, action slot, and content spacing.
+ * @param props - Container props.
+ * @param props.title - Main page heading displayed in `PageHeader`.
+ * @param props.description - Optional subtitle shown below the heading.
+ * @param props.breadcrumbs - Ordered breadcrumb entries for navigation context.
+ * @param props.action - Optional header action element rendered on the right.
+ * @param props.children - Main page body content.
+ * @returns The wrapped page layout element.
  */
 export function PageContainer({
   title,

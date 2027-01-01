@@ -18,7 +18,7 @@ internal sealed class RejectFeedbackEndpoint : IEndpoint<NoContent, RejectFeedba
             .WithTags(FeedbackConstants.Tag)
             .WithName(nameof(RejectFeedbackEndpoint))
             .WithSummary("Reject Feedback")
-            .WithDescription("Reject a review so it remains hidden from customers")
+            .WithDescription("Reject a review and keep it hidden from customers")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
             .RequirePerUserRateLimit();

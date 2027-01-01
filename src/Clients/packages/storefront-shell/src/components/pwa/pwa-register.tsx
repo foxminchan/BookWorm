@@ -5,6 +5,7 @@ import { useEffect } from "react";
 /**
  * Registers the root PWA service worker in production.
  * Skipped in development so it does not compete with MSW (`/mockServiceWorker.js`) on scope `/`.
+ * @returns `null`; registers `/sw.js` via effect when in production.
  */
 export function PwaRegister() {
   useEffect(() => {

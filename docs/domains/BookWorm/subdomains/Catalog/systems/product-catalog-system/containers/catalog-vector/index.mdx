@@ -29,7 +29,7 @@ Catalog Vector (`vectordb`) is the non-authoritative Qdrant search index owned b
 
 | Property                             | Value                                                                           |
 | :----------------------------------- | :------------------------------------------------------------------------------ |
-| **Bounded Context or Owner**         | Catalog — [[team\|catalog-experience-team]]                                     |
+| **Bounded Context or Owner**         | Catalog: [[team\|catalog-experience-team]]                                      |
 | **Engine or Technology**             | Qdrant (Qdrant Cloud in cloud, Qdrant container locally)                        |
 | **Store Type**                       | Vector                                                                          |
 | **Primary Writers**                  | [[service\|catalog-ingestion]]                                                  |
@@ -53,7 +53,7 @@ Catalog Vector (`vectordb`) is the non-authoritative Qdrant search index owned b
 - **No direct external access:** Only [[service|catalog-ingestion]] writes to `data-bookworm-snippets` and only [[service|catalog-api]] queries it.
 
 :::warning
-**Derived Index Only — Never Authoritative:** `vectordb` is strictly a derived search projection. Never treat vector payloads as canonical product data. Never return prices or availability from Qdrant without hydration from [[container|catalog-database]]. The index is fully rebuildable from `catalogdb`, so collection resets carry zero data-loss risk.
+**Derived Index Only: Never Authoritative:** `vectordb` is strictly a derived search projection. Never treat vector payloads as canonical product data. Never return prices or availability from Qdrant without hydration from [[container|catalog-database]]. The index is fully rebuildable from `catalogdb`, so collection resets carry zero data-loss risk.
 :::
 
 ## Operational and Resilience Notes
@@ -77,10 +77,10 @@ Catalog Vector (`vectordb`) is the non-authoritative Qdrant search index owned b
 
 ## Related Documentation
 
-- [[service|catalog-ingestion]] — Worker that generates embeddings and updates Qdrant points.
-- [[service|catalog-api]] — Hybrid search query pipeline and PostgreSQL hydration.
-- [[container|catalog-database]] — Relational source of truth and `pending_vector_updates` queue.
-- [[container|scheduler-database]] — Schedule store that drives the 5-minute vector batch trigger.
-- [[adr|adr-002-hybrid-vector-search-qdrant]] — Decision that adopts Qdrant for hybrid catalog search.
-- [[adr|adr-003-database-queue-for-vector-indexing]] — Decision for coalesced database-queue index updates.
-- [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.
+- [[service|catalog-ingestion]]: Worker that generates embeddings and updates Qdrant points.
+- [[service|catalog-api]]: Hybrid search query pipeline and PostgreSQL hydration.
+- [[container|catalog-database]]: Relational source of truth and `pending_vector_updates` queue.
+- [[container|scheduler-database]]: Schedule store that drives the 5-minute vector batch trigger.
+- [[adr|adr-002-hybrid-vector-search-qdrant]]: Decision that adopts Qdrant for hybrid catalog search.
+- [[adr|adr-003-database-queue-for-vector-indexing]]: Decision for coalesced database-queue index updates.
+- [[doc|operational/005-backup-restore-and-dr]]: Platform backup, restore, and disaster recovery runbook.

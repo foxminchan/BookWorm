@@ -27,7 +27,7 @@ badges:
 
 [[service|order-webhooks]] previously signed outbound webhook deliveries solely with `v1` (`HMAC-SHA256`) using per-subscription shared `whsec_` secrets. Shared symmetric secrets require both sender and receiver to hold identical signing material and complicate zero-secret-sharing partner verification.
 
-When inspecting the installed `StandardWebhooks.StandardWebhooks` (`1.4.2`) package before implementation, reflection confirmed that its asymmetric API (`WebhookAsymmetricSigner` / `WebhookAsymmetric`) implements **`v2a`** (Ed25519 over a 32-byte `SignedContentHash(endpointId, msgId, timestamp, payload)` requiring a non-empty `endpointId`), not `v1a` (raw Ed25519 over `msgId.timestamp.payload`).
+Before implementation, reflection on the installed `StandardWebhooks.StandardWebhooks` (`1.4.2`) package confirmed its asymmetric API (`WebhookAsymmetricSigner` / `WebhookAsymmetric`). That API implements **`v2a`** (Ed25519 over a 32-byte `SignedContentHash(endpointId, msgId, timestamp, payload)` with a non-empty `endpointId`). It does not implement `v1a` (raw Ed25519 over `msgId.timestamp.payload`).
 
 ## Decision Drivers
 

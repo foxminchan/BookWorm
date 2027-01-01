@@ -34,7 +34,7 @@ When customers edit their [[entity|basket]] on the storefront, they expect the s
 
 - **Predictable cart state**: Makes sure what the customer sees on screen matches what the system stores, and reduces "ghost item" bugs.
 - **Simpler validation**: The service checks every update as a complete set. This guarantees that carts always contain valid books and positive quantities.
-- **Cleaner removal semantics**: Item removal is clear—the caller simply omits the item from the submitted selection instead of special zero-quantity flags.
+- **Cleaner removal semantics**: Item removal is clear. The caller omits the item from the submitted selection instead of sending special zero-quantity flags.
 
 ## 3. How It Works
 

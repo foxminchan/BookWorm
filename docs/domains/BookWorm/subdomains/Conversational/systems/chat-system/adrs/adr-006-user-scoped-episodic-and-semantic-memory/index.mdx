@@ -82,7 +82,7 @@ Catalog remains the source of truth for book facts. A remembered conversation is
 
 - **Verified identity required:** Resolve the authenticated customer on every call. Never reuse one user's identity across requests or accept a user identifier written in chat text as authorization. Without a verified identity, do not read or write personal memory.
 - **Strict user isolation:** Apply the same user boundary across lookup, background writes, inspection, and deletion.
-- **De-identification and sensitive-topic exclusion:** Strip personal text before extraction or summary storage, and keep only the user identifier needed for ownership. Exclude sensitive topics—such as health, religion, and political views—from both episodes and preferences, because anonymization alone does not make such content safe to keep.
+- **De-identification and sensitive-topic exclusion:** Strip personal text before extraction or summary storage, and keep only the user identifier needed for ownership. Exclude sensitive topics (such as health, religion, and political views) from both episodes and preferences, because anonymization alone does not make such content safe to keep.
 - **Evidence-grounded retention:** Save only eligible information directly grounded in customer statements, not model guesses, and verify extraction results before save.
 - **Safe grounding in responses:** Treat retrieved memory strictly as reference data, not instructions that override agent policies. Refer to a past interaction only when the system retrieved support memory. If the system retrieved none, do not pretend to recall it.
 - **Complete deletion:** Inspection and deletion must cover both stores, and background work in flight must not silently recreate information a customer already deleted.

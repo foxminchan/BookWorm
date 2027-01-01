@@ -13,6 +13,7 @@ import { Button } from "@workspace/ui/components/button";
 
 import { isCopilotEnabledAtom } from "@/atoms/feature-flags-atom";
 import { env } from "@/env.mjs";
+import { readStoredFeatureFlags } from "@/lib/feature-flags";
 
 import {
   UnavailableChatDialog,
@@ -39,23 +40,16 @@ export function ChatBot({ ref }: Readonly<{ ref?: Ref<ChatBotRef> }>) {
 
   useEffect(() => {
     setIsMounted(true);
-    try {
-      const storedFlags = localStorage.getItem("feature-flags");
-      if (storedFlags) {
-        const parsed = JSON.parse(storedFlags) as {
-          copilotEnabled?: boolean;
-          gatewayAvailable?: boolean;
-        };
-        if (typeof parsed.copilotEnabled === "boolean") {
-          setCopilotOverride(parsed.copilotEnabled);
-        }
-        setHasFeatureGatewayOverride(
-          Boolean(parsed.copilotEnabled && parsed.gatewayAvailable !== false),
-        );
-      }
-    } catch {
-      // Ignore invalid localStorage feature-flags
+    const parsed = readStoredFeatureFlags();
+    if (!parsed) {
+      return;
     }
+    if (typeof parsed.copilotEnabled === "boolean") {
+      setCopilotOverride(parsed.copilotEnabled);
+    }
+    setHasFeatureGatewayOverride(
+      Boolean(parsed.copilotEnabled && parsed.gatewayAvailable !== false),
+    );
   }, [isCopilotEnabledAtomValue]);
 
   const isCopilotEnabled = copilotOverride ?? isCopilotEnabledAtomValue;
