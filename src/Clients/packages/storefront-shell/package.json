@@ -64,7 +64,7 @@
     "@workspace/types": "workspace:*",
     "@workspace/ui": "workspace:*",
     "@workspace/utils": "workspace:*",
-    "jotai": "^3.1.1",
+    "jotai": "^3.1.2",
     "jotai-tanstack-query": "^0.11.0",
     "lucide-react": "^1.98.0",
     "valibot": "^1.6.0"

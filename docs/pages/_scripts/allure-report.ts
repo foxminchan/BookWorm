@@ -10,6 +10,45 @@ function normalizeReportPath(pathname: string) {
 	return pathname.replace(/\/index\.html$/i, "").replace(/\/+$/, "");
 }
 
+function getCatalogTheme(): "light" | "dark" {
+	const attr = document.documentElement.getAttribute("data-theme");
+	if (attr === "light" || attr === "dark") return attr;
+	return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function syncAllureTheme(frame: HTMLIFrameElement, theme = getCatalogTheme()) {
+	try {
+		// Allure 3 reads localStorage["theme"] ("light" | "dark" | "auto") on startup
+		localStorage.setItem("theme", theme);
+	} catch {
+		// Ignore storage access errors
+	}
+
+	try {
+		const doc = frame.contentDocument;
+		if (doc?.documentElement) {
+			doc.documentElement.setAttribute("data-theme", theme);
+		}
+	} catch {
+		// Ignore cross-origin access errors
+	}
+}
+
+function observeCatalogTheme(frame: HTMLIFrameElement) {
+	const observer = new MutationObserver(() => {
+		if (!frame.isConnected) {
+			observer.disconnect();
+			return;
+		}
+		syncAllureTheme(frame);
+	});
+
+	observer.observe(document.documentElement, {
+		attributes: true,
+		attributeFilter: ["data-theme"],
+	});
+}
+
 function keepNavigationInsideIframe(
 	frame: HTMLIFrameElement,
 	initialReportUrl: string,
@@ -21,6 +60,8 @@ function keepNavigationInsideIframe(
 	);
 
 	frame.addEventListener("load", () => {
+		syncAllureTheme(frame);
+
 		try {
 			const win = frame.contentWindow;
 			const doc = frame.contentDocument;
@@ -103,6 +144,8 @@ export function initAllureReport() {
 	frame.dataset.initialized = "true";
 
 	keepNavigationInsideIframe(frame, url, backButton, standaloneLink);
+	observeCatalogTheme(frame);
+	syncAllureTheme(frame);
 
 	fetch(url)
 		.then(async (res) => {
@@ -117,6 +160,7 @@ export function initAllureReport() {
 				showFallback(loading, fallback);
 				return;
 			}
+			syncAllureTheme(frame);
 			frame.src = url;
 			frame.classList.remove("hidden");
 			loading?.classList.add("hidden");
