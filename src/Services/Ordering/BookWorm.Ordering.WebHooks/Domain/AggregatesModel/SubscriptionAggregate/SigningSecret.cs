@@ -10,6 +10,11 @@ public readonly partial struct SigningSecret
         return "***";
     }
 
+    public string ToString(IFormatProvider? provider)
+    {
+        return "***";
+    }
+
     private static string NormalizeInput(string input)
     {
         return input.Trim();
