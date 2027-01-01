@@ -2,7 +2,7 @@
 
 public sealed class OrderItem() : Entity
 {
-    public OrderItem(Guid bookId, int quantity, decimal price)
+    public OrderItem(BookId bookId, int quantity, decimal price)
         : this()
     {
         BookId = bookId;
@@ -18,7 +18,7 @@ public sealed class OrderItem() : Entity
 
     public int Quantity { get; }
     public decimal Price { get; }
-    public Guid BookId { get; private set; }
+    public BookId BookId { get; private set; }
     public OrderId OrderId { get; private set; }
     public Order? Order { get; private set; } = null!;
 

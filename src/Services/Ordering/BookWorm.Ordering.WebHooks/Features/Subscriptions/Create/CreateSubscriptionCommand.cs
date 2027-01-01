@@ -36,7 +36,7 @@ internal sealed class CreateSubscriptionHandler(
         return new(
             created.Id,
             created.Name,
-            created.TargetUrl,
+            created.TargetUrl.Value,
             signingSecret,
             created.IsActive,
             [.. created.EventTypes],

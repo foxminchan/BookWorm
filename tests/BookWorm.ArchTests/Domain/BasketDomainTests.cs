@@ -1,7 +1,7 @@
-using System.ComponentModel.DataAnnotations;
 using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
 using BookWorm.Basket.Domain;
+using BookWorm.SharedKernel.SeedWork;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 namespace BookWorm.ArchTests.Domain;
@@ -98,17 +98,17 @@ public sealed class BasketDomainTests : ArchUnitBaseTest
     }
 
     [Test]
-    public void GivenBasketItems_WhenAnalyzingInterfaces_ThenShouldImplementIValidatableObject()
+    public void GivenBasketDomain_WhenCheckingAggregateRoots_ThenShouldImplementIAggregateRoot()
     {
         Classes()
             .That()
-            .HaveName(nameof(BasketItem))
-            .And()
             .ResideInNamespaceMatching(DomainNamespace)
+            .And()
+            .HaveNameMatching($"^({nameof(CustomerBasket)}|{nameof(CustomerWishlist)})$")
             .Should()
-            .ImplementInterface(typeof(IValidatableObject))
+            .ImplementInterface(typeof(IAggregateRoot))
             .Because(
-                $"The BasketItem class should implement the {nameof(IValidatableObject)} interface to support validation logic."
+                "Aggregate root entities should implement IAggregateRoot to mark them as the root entity of an aggregate in the domain."
             )
             .Check(Architecture);
     }

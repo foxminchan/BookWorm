@@ -12,7 +12,11 @@ public sealed class OrderDomainEventTests
     {
         // Arrange
         var buyerId = BuyerId.From(Guid.CreateVersion7());
-        var order = new Order(buyerId, "Test order", [new(Guid.CreateVersion7(), 1, 10.00m)]);
+        var order = new Order(
+            buyerId,
+            "Test order",
+            [new(BookId.From(Guid.CreateVersion7()), 1, 10.00m)]
+        );
         order.ClearDomainEvents();
 
         // Act
@@ -30,7 +34,11 @@ public sealed class OrderDomainEventTests
     {
         // Arrange
         var buyerId = BuyerId.From(Guid.CreateVersion7());
-        var order = new Order(buyerId, "Test order", [new(Guid.CreateVersion7(), 1, 10.00m)]);
+        var order = new Order(
+            buyerId,
+            "Test order",
+            [new(BookId.From(Guid.CreateVersion7()), 1, 10.00m)]
+        );
         order.ClearDomainEvents();
 
         // Act
@@ -109,7 +117,7 @@ public sealed class OrderDomainEventTests
         var order = new Order(
             BuyerId.From(Guid.CreateVersion7()),
             null,
-            [new(Guid.CreateVersion7(), 2, 25.00m)]
+            [new(BookId.From(Guid.CreateVersion7()), 2, 25.00m)]
         );
 
         // Act
@@ -123,7 +131,7 @@ public sealed class OrderDomainEventTests
     public void GivenOrderItems_WhenAccessing_ThenShouldReturnReadOnlyCollection()
     {
         // Arrange
-        List<OrderItem> items = [new(Guid.CreateVersion7(), 1, 10.00m)];
+        List<OrderItem> items = [new(BookId.From(Guid.CreateVersion7()), 1, 10.00m)];
         var order = new Order(BuyerId.From(Guid.CreateVersion7()), null, items);
 
         // Act

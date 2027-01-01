@@ -90,7 +90,11 @@ internal sealed class CreateOrderHandler(
                 decimal? bookPrice = book.PriceSale ?? book.Price;
 
                 orderItems.Add(
-                    new(Guid.Parse(book.Id), item.Quantity, bookPrice.GetValueOrDefault())
+                    new(
+                        BookId.From(Guid.Parse(book.Id)),
+                        item.Quantity,
+                        bookPrice.GetValueOrDefault()
+                    )
                 );
             }
 

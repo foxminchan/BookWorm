@@ -1,6 +1,7 @@
 using BookWorm.Chassis.Exceptions;
 using BookWorm.Rating.Domain.FeedbackAggregator;
 using BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
+using BookWorm.Rating.Domain.ValueObjects;
 using BookWorm.Rating.Features.Moderation.Approve;
 using BookWorm.Rating.Features.Moderation.List;
 using BookWorm.Rating.Features.Moderation.Reject;

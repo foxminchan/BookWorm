@@ -1,6 +1,6 @@
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Data.Specification.Evaluators;
-using BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
+using BookWorm.Rating.Domain.VerifiedPurchaseAggregator.Specifications;
 
 namespace BookWorm.Rating.Infrastructure.Repositories;
 

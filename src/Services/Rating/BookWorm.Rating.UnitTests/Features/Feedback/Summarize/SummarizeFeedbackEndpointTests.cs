@@ -1,4 +1,4 @@
-using BookWorm.Rating.Domain.FeedbackAggregator;
+using BookWorm.Rating.Domain.ValueObjects;
 using BookWorm.Rating.Features.Feedback.Summarize;
 using BookWorm.Rating.Infrastructure.Summarizer.Models;
 using Mediator;

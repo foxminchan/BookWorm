@@ -127,7 +127,7 @@ public sealed class CreateOrderCommandTests
         var expectedOrder = new Order(
             _userId.ToBuyerId(),
             null,
-            [new(Guid.CreateVersion7(), 2, 10.99m)]
+            [new(BookId.From(Guid.CreateVersion7()), 2, 10.99m)]
         );
         typeof(Entity<OrderId>)
             .GetProperty(

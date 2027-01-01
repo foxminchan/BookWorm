@@ -1,6 +1,6 @@
 using BookWorm.Chassis.Data.Repository;
 
-namespace BookWorm.Rating.Domain.FeedbackAggregator;
+namespace BookWorm.Rating.Domain.VerifiedPurchaseAggregator;
 
 public interface IVerifiedPurchaseRepository : IRepository<VerifiedPurchase>
 {

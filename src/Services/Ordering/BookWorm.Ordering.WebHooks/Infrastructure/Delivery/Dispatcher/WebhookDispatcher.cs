@@ -21,7 +21,7 @@ internal sealed class WebhookDispatcher(
     )
     {
         var urlValidation = await urlValidator.ValidateAsync(
-            subscription.TargetUrl,
+            subscription.TargetUrl.Value,
             cancellationToken
         );
 
@@ -41,7 +41,7 @@ internal sealed class WebhookDispatcher(
             subscription.Id.ToString()
         );
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, subscription.TargetUrl);
+        using var request = new HttpRequestMessage(HttpMethod.Post, subscription.TargetUrl.Value);
         request.Content = new StringContent(
             delivery.Payload,
             Encoding.UTF8,

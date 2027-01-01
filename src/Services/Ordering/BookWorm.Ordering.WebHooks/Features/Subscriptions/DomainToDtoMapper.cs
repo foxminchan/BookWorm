@@ -7,9 +7,9 @@ internal static class DomainToDtoMapper
         return new(
             subscription.Id,
             subscription.Name,
-            subscription.TargetUrl,
-            MaskSecret(subscription.SigningSecret),
-            !string.IsNullOrWhiteSpace(subscription.PreviousSigningSecret),
+            subscription.TargetUrl.Value,
+            MaskSecret(subscription.SigningSecret.Value),
+            subscription.PreviousSigningSecret is not null,
             subscription.PreviousSecretExpiresAt,
             subscription.IsActive,
             subscription.EventTypes.ToList(),

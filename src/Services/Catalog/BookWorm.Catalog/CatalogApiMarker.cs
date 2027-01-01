@@ -14,4 +14,5 @@ namespace BookWorm.Catalog;
 [EfCoreConverter<BookId>]
 [EfCoreConverter<CategoryId>]
 [EfCoreConverter<PublisherId>]
+[EfCoreConverter<StockAlertId>]
 public sealed partial class CatalogApiMarker;

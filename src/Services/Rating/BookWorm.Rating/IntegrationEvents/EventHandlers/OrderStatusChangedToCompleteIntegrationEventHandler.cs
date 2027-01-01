@@ -39,7 +39,7 @@ public sealed class OrderStatusChangedToCompleteIntegrationEventHandler(
             }
 
             await repository.AddAsync(
-                new(bookId, userId, @event.OrderId, @event.CreationDate),
+                new(bookId, userId, OrderId.From(@event.OrderId), @event.CreationDate),
                 cancellationToken
             );
             addedCount++;

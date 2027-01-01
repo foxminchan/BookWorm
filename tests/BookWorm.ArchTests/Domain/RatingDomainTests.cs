@@ -1,6 +1,7 @@
 ﻿using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
 using BookWorm.Rating.Domain.FeedbackAggregator;
+using BookWorm.Rating.Domain.VerifiedPurchaseAggregator;
 using BookWorm.SharedKernel.SeedWork;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
@@ -51,7 +52,7 @@ public sealed class RatingDomainTests : ArchUnitBaseTest
             .That()
             .HaveNameEndingWith("Repository")
             .And()
-            .ResideInNamespaceMatching($"{DomainNamespace}.FeedbackAggregator")
+            .ResideInNamespaceMatching($"{DomainNamespace}.*Aggregator")
             .Should()
             .HaveNameStartingWith("I")
             .AndShould()
@@ -87,13 +88,13 @@ public sealed class RatingDomainTests : ArchUnitBaseTest
     {
         Classes()
             .That()
-            .ResideInNamespaceMatching($"{DomainNamespace}.FeedbackAggregator")
+            .ResideInNamespaceMatching($"{DomainNamespace}.*Aggregator")
             .And()
-            .HaveName(nameof(Feedback))
+            .HaveNameMatching($"^({nameof(Feedback)}|{nameof(VerifiedPurchase)})$")
             .Should()
             .ImplementInterface(typeof(IAggregateRoot))
             .Because(
-                "Aggregate root entities like Feedback should implement IAggregateRoot to mark them as the root entity of an aggregate in the domain."
+                "Aggregate root entities should implement IAggregateRoot to mark them as the root entity of an aggregate in the domain."
             )
             .Check(Architecture);
     }
@@ -121,7 +122,7 @@ public sealed class RatingDomainTests : ArchUnitBaseTest
     {
         Classes()
             .That()
-            .ResideInNamespaceMatching($"{DomainNamespace}.FeedbackAggregator.Specifications")
+            .ResideInNamespaceMatching($"{DomainNamespace}.*Aggregator.Specifications")
             .Should()
             .BeSealed()
             .Because(
