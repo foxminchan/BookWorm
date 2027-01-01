@@ -22,7 +22,7 @@ public sealed class InfrastructureLayerTests : ArchUnitBaseTest
             .HaveNameEndingWith(nameof(DbContext))
             .OrShould()
             .HaveNameEndingWith("Context")
-            .Because("DbContext classes should follow the naming convention for clarity.")
+            .Because("DbContext classes should end with 'DbContext' or 'Context'.")
             .Check(Architecture);
     }
 
@@ -75,7 +75,7 @@ public sealed class InfrastructureLayerTests : ArchUnitBaseTest
             .Should()
             .BeSealed()
             .Because(
-                "Repository implementations should be sealed to prevent unintended inheritance and ensure consistent data access patterns."
+                "Repository implementations should be sealed to prevent unintended inheritance."
             )
             .Check(Architecture);
     }
@@ -91,7 +91,7 @@ public sealed class InfrastructureLayerTests : ArchUnitBaseTest
             .Should()
             .NotDependOnAny(Types().That().ResideInNamespaceMatching(FeatureNamespace))
             .Because(
-                "Infrastructure layer should not depend on Features to maintain proper layer separation."
+                "Infrastructure must not depend on Features so persistence stays independent of application slices."
             )
             .Check(Architecture);
     }

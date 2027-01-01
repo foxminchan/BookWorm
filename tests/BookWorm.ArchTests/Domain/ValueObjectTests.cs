@@ -41,11 +41,11 @@ public sealed class ValueObjectTests : ArchUnitBaseTest
             await Assert
                 .That(type.IsValueType)
                 .IsTrue()
-                .Because($"{type.Name} should be a readonly record struct.");
+                .Because($"{type.Name} should be a value type (record struct).");
             await Assert
                 .That(type.IsDefined(typeof(IsReadOnlyAttribute), false))
                 .IsTrue()
-                .Because($"{type.Name} should be declared as a readonly struct.");
+                .Because($"{type.Name} must be readonly to prevent defensive copies.");
         }
     }
 
@@ -61,9 +61,7 @@ public sealed class ValueObjectTests : ArchUnitBaseTest
             .NotHaveNameEndingWith(nameof(Entity))
             .AndShould()
             .NotHaveNameEndingWith("Service")
-            .Because(
-                "Value objects should have names that clearly distinguish them from entities and services"
-            )
+            .Because("Value object names must not end with 'Entity' or 'Service'.")
             .Check(Architecture);
     }
 
@@ -77,9 +75,7 @@ public sealed class ValueObjectTests : ArchUnitBaseTest
             .DoNotHaveName(nameof(IValueObject))
             .Should()
             .NotDependOnAny(Classes().That().AreAssignableTo(typeof(Entity)))
-            .Because(
-                "Value objects should not depend on entities to maintain proper domain boundaries."
-            )
+            .Because("Value objects must not depend on entities.")
             .Check(Architecture);
     }
 }

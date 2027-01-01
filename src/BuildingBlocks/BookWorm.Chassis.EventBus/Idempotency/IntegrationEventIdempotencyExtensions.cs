@@ -111,7 +111,8 @@ public static class IntegrationEventIdempotencyExtensions
                     if (logger is null)
                     {
                         throw new AggregateException(
-                            $"Failed to release idempotency lock for event {eventId} in consumer '{consumerName}' after handler failure.",
+                            $"Failed to release idempotency lock for event {eventId} "
+                                + $"in consumer '{consumerName}' after handler failure.",
                             ex,
                             releaseEx
                         );

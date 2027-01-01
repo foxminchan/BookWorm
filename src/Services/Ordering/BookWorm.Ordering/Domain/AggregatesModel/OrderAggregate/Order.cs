@@ -101,7 +101,9 @@ public sealed class Order() : AuditableEntity<OrderId>, IAggregateRoot, ISoftDel
         if (transitions.Length == 0)
         {
             throw new OrderingDomainException(
-                $"Cannot {actionVerb} order in '{Status}' status; only '{Status.New}' orders can be {(actionVerb == "complete" ? "completed" : "cancelled")}."
+                $"Cannot {actionVerb} order in '{Status}' status; "
+                    + $"only '{Status.New}' orders can be "
+                    + $"{(actionVerb == "complete" ? "completed" : "cancelled")}."
             );
         }
 

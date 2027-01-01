@@ -19,9 +19,7 @@ public sealed class NotificationDomainTests : ArchUnitBaseTest
             .AreNotNested()
             .Should()
             .BeSealed()
-            .Because(
-                "Classes in the domain layer should be sealed to prevent inheritance, ensuring that the domain model remains consistent and predictable."
-            )
+            .Because("Domain classes should be sealed to prevent subclassing.")
             .Check(Architecture);
     }
 

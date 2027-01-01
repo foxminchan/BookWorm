@@ -67,9 +67,7 @@ public sealed class DomainEventTests : ArchUnitBaseTest
             .HaveNameEndingWith("Event")
             .OrShould()
             .HaveNameEndingWith(nameof(DomainEvent))
-            .Because(
-                "Domain events should follow the naming convention to clearly identify their purpose."
-            )
+            .Because("Domain event names must end with 'Event' or 'DomainEvent'.")
             .Check(Architecture);
     }
 
@@ -108,7 +106,7 @@ public sealed class DomainEventTests : ArchUnitBaseTest
             .Should()
             .BeAssignableTo(typeof(DomainEvent))
             .Because(
-                "All domain events should inherit from the base DomainEvent class to ensure consistent behavior."
+                "Domain events must inherit from DomainEvent to carry occurrence metadata and Mediator notification support."
             )
             .Check(Architecture);
     }
@@ -149,7 +147,10 @@ public sealed class DomainEventTests : ArchUnitBaseTest
                     .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
             )
             .Because(
-                $"Domain events should not depend on higher architectural layers like {namespacePattern}."
+                $"""
+                Domain events should not depend on higher architectural layers
+                like {namespacePattern}.
+                """
             )
             .Check(Architecture);
     }

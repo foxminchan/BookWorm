@@ -22,9 +22,7 @@ public sealed class HandlerConventionTests : ArchUnitBaseTest
             .ImplementInterface(typeof(ICommandHandler<,>))
             .Should()
             .BeSealed()
-            .Because(
-                "Command handlers should be sealed to prevent inheritance and ensure single responsibility."
-            )
+            .Because("Command handlers should be sealed to prevent inheritance.")
             .Check(Architecture);
     }
 
@@ -40,9 +38,7 @@ public sealed class HandlerConventionTests : ArchUnitBaseTest
             .ImplementInterface(typeof(IQueryHandler<,>))
             .Should()
             .BeSealed()
-            .Because(
-                "Query handlers should be sealed to prevent inheritance and ensure single responsibility."
-            )
+            .Because("Query handlers should be sealed to prevent inheritance.")
             .Check(Architecture);
     }
 

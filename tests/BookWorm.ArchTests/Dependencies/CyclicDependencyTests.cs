@@ -79,7 +79,10 @@ public sealed class CyclicDependencyTests : ArchUnitBaseTest
 
         rule!
             .Because(
-                $"{serviceName} service should be independent and not directly depend on other services."
+                $"""
+                {serviceName} service should be independent
+                and not directly depend on other services.
+                """
             )
             .Check(Architecture);
     }

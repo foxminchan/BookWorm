@@ -74,7 +74,8 @@ public sealed class UpdateCategoryValidatorTests
         result
             .ShouldHaveValidationErrorFor(x => x.Name)
             .WithErrorMessage(
-                $"The length of 'Name' must be {DataSchemaLength.Medium} characters or fewer. You entered {DataSchemaLength.Medium + 1} characters."
+                $"The length of 'Name' must be {DataSchemaLength.Medium} characters or fewer. "
+                    + $"You entered {DataSchemaLength.Medium + 1} characters."
             );
     }
 }

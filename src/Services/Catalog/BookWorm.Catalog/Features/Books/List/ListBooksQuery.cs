@@ -145,9 +145,14 @@ internal sealed class ListBooksHandler(
             ? string.Empty
             : request.OrderBy.Trim().ToLowerInvariant();
 
+        var categoryIds = FormatGuids(request.CategoryId);
+        var publisherIds = FormatGuids(request.PublisherId);
+        var authorIds = FormatGuids(request.AuthorIds);
+        var formattedSearchIds = FormatGuids(searchIds);
+
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"p={request.PageIndex}|s={request.PageSize}|o={orderBy}|d={request.IsDescending}|min={request.MinPrice}|max={request.MaxPrice}|c={FormatGuids(request.CategoryId)}|pub={FormatGuids(request.PublisherId)}|a={FormatGuids(request.AuthorIds)}|ids={FormatGuids(searchIds)}"
+            $"p={request.PageIndex}|s={request.PageSize}|o={orderBy}|d={request.IsDescending}|min={request.MinPrice}|max={request.MaxPrice}|c={categoryIds}|pub={publisherIds}|a={authorIds}|ids={formattedSearchIds}"
         );
     }
 

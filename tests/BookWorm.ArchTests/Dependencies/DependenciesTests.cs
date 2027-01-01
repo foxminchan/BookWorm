@@ -30,9 +30,7 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .NotHaveNameContaining("Get")
             .AndShould()
             .ImplementInterface(typeof(IBaseCommand))
-            .Because(
-                "Command handlers should not have List or Get methods, as they are responsible for handling commands and not for querying data."
-            )
+            .Because("Commands mutate state; queries read it.")
             .Check(Architecture);
     }
 
@@ -56,9 +54,7 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .HaveNameContaining("Summarize")
             .OrShould()
             .HaveNameContaining("Export")
-            .Because(
-                "Query handlers should contain List, Get, Visualize, Summarize or Export methods, as they are responsible for querying data and not for modifying it."
-            )
+            .Because("Queries read state; commands mutate it.")
             .Check(Architecture);
 
         queryTypes
@@ -81,7 +77,10 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .Should()
             .ImplementInterface(typeof(IEndpoint))
             .Because(
-                $"Endpoints should implement the {nameof(IEndpoint)} interface to ensure they follow the required structure and behavior."
+                $"""
+                Endpoint classes must implement {nameof(IEndpoint)}
+                so route registration discovers them.
+                """
             )
             .Check(Architecture);
     }
@@ -97,7 +96,10 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .Should()
             .ImplementInterface(typeof(IValidator<>))
             .Because(
-                $"Validators should implement the {nameof(IValidator)} interface to ensure they follow the required structure and behavior."
+                $"""
+                Validator classes must implement {nameof(IValidator)}
+                so FluentValidation registers them.
+                """
             )
             .Check(Architecture);
     }
@@ -125,7 +127,10 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .AndShould()
             .ImplementInterface(typeof(IIntegrationEvent))
             .Because(
-                $"Integration events should implement {nameof(IIntegrationEvent)} to ensure they follow the required structure and behavior."
+                $"""
+                Integration events must implement {nameof(IIntegrationEvent)}
+                to satisfy the messaging contract.
+                """
             )
             .Check(Architecture);
     }
@@ -145,7 +150,10 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .AndShould()
             .NotImplementInterface(typeof(ICommand<>))
             .Because(
-                $"Repositories should not implement the IQuery or {nameof(ICommand)} interfaces to ensure they follow the required structure and behavior."
+                $"""
+                Repositories handle persistence,
+                not Mediator requests ({nameof(IQuery<>)} or {nameof(ICommand)}).
+                """
             )
             .Check(Architecture);
     }
@@ -209,7 +217,7 @@ public sealed class DependenciesTests : ArchUnitBaseTest
             .AndShould()
             .ImplementInterface(typeof(IEntityTypeConfiguration<>))
             .Because(
-                "Entity configurations should implement the IEntityTypeConfiguration interface to ensure they follow the required structure and behavior."
+                "Entity configurations must implement IEntityTypeConfiguration<T> so EF Core applies them."
             )
             .Check(Architecture);
     }

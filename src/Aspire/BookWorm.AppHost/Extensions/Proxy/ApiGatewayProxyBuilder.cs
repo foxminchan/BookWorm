@@ -93,7 +93,8 @@ internal sealed class ApiGatewayProxyBuilder
             if (!apps.TryGetValue(route.ZoneName, out var resource))
             {
                 throw new KeyNotFoundException(
-                    $"Microfrontend application '{route.ZoneName}' defined in '{configPath}' was not provided to {nameof(WithMicrofrontends)}."
+                    $"Microfrontend application '{route.ZoneName}' defined in '{configPath}' "
+                        + $"was not provided to {nameof(WithMicrofrontends)}."
                 );
             }
 

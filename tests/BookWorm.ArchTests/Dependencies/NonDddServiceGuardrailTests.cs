@@ -20,7 +20,10 @@ public sealed class NonDddServiceGuardrailTests : ArchUnitBaseTest
             .Should()
             .NotBeAssignableTo(typeof(Entity))
             .Because(
-                $"{serviceName} service does not follow DDD patterns and should not have types extending Entity."
+                $"""
+                {serviceName} service does not follow DDD patterns
+                and should not have types extending Entity.
+                """
             )
             .Check(Architecture);
     }
@@ -40,7 +43,10 @@ public sealed class NonDddServiceGuardrailTests : ArchUnitBaseTest
             .Should()
             .NotImplementInterface(typeof(IValueObject))
             .Because(
-                $"{serviceName} service does not follow DDD patterns and should not have value objects."
+                $"""
+                {serviceName} service does not follow DDD patterns
+                and should not have value objects.
+                """
             )
             .Check(Architecture);
     }
@@ -60,7 +66,10 @@ public sealed class NonDddServiceGuardrailTests : ArchUnitBaseTest
             .Should()
             .NotBeAssignableTo(typeof(DomainEvent))
             .Because(
-                $"{serviceName} service does not follow DDD patterns and should not have domain events."
+                $"""
+                {serviceName} service does not follow DDD patterns
+                and should not have domain events.
+                """
             )
             .Check(Architecture);
     }
@@ -80,7 +89,10 @@ public sealed class NonDddServiceGuardrailTests : ArchUnitBaseTest
             .Should()
             .NotImplementInterface(typeof(IAggregateRoot))
             .Because(
-                $"{serviceName} service does not follow DDD patterns and should not have aggregate roots."
+                $"""
+                {serviceName} service does not follow DDD patterns
+                and should not have aggregate roots.
+                """
             )
             .Check(Architecture);
     }

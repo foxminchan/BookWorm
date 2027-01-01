@@ -158,7 +158,10 @@ internal static class DecisionToolSelectionMiddleware
 
                 var proposition = string.IsNullOrWhiteSpace(tool.Description)
                     ? $"The '{tool.Name}' tool should be available to handle this request."
-                    : $"The '{tool.Name}' tool should be available to handle this request. Tool description: {tool.Description}";
+                    : $"""
+                        The '{tool.Name}' tool should be available to handle this request.
+                        Tool description: {tool.Description}
+                        """;
 
                 candidates.Add(new(tool, proposition));
             }
