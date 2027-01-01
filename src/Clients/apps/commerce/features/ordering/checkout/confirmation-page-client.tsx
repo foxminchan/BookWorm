@@ -24,15 +24,15 @@ export default function ConfirmationPageClient() {
 
   if (isLoading) {
     return (
-      <main className="container mx-auto grow px-4 py-24">
+      <div className="container mx-auto grow px-4 py-24">
         <ConfirmationPageSkeleton />
-      </main>
+      </div>
     );
   }
 
   if (!order) {
     return (
-      <main className="container mx-auto grow px-4 py-24">
+      <div className="container mx-auto grow px-4 py-24">
         <div className="mx-auto max-w-3xl">
           <EmptyState
             icon={AlertCircle}
@@ -42,12 +42,12 @@ export default function ConfirmationPageClient() {
             actionHref="/basket"
           />
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="container mx-auto grow px-4 py-24">
+    <div className="container mx-auto grow px-4 py-24">
       <div className="mx-auto max-w-3xl">
         <ConfirmationHeader orderId={order.id} />
         <OrderDetailsSection
@@ -65,6 +65,6 @@ export default function ConfirmationPageClient() {
         </div>
         <ConfirmationActions orderId={order.id} />
       </div>
-    </main>
+    </div>
   );
 }

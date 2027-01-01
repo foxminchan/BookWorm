@@ -16,9 +16,9 @@ export default function ConfirmationPage() {
   return (
     <Suspense
       fallback={
-        <main className="container mx-auto grow px-4 py-24">
+        <div className="container mx-auto grow px-4 py-24">
           <ConfirmationPageSkeleton />
-        </main>
+        </div>
       }
     >
       <ConfirmationPageClient />
