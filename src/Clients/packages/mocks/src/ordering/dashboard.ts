@@ -35,7 +35,7 @@ function getDashboard(): Dashboard {
           ),
         ),
       )
-        .sort()
+        .toSorted((a, b) => a.localeCompare(b))
         .slice(-7);
   const dailyOrders = dates.map((date) => {
     const daily = orders.filter(

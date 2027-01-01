@@ -384,12 +384,7 @@ public sealed class OrderOrchestrator
             return;
         }
 
-        var pendingStep = (state.StockReserved, state.BasketDeleted) switch
-        {
-            (false, _) => "Stock reservation",
-            (true, false) => "Order placement",
-            _ => "Order completion",
-        };
+        var pendingStep = !state.StockReserved ? "Stock reservation" : "Order placement";
 
         logger.LogWarning(
             "[OrderOrchestrator] {Step} timed out for {OrderId}; retry {Attempt}/{MaxAttempts}",
@@ -406,7 +401,7 @@ public sealed class OrderOrchestrator
                 state.ToReserveStockCommand(context)
             );
         }
-        else if (!state.BasketDeleted)
+        else
         {
             await context.PublishActivityAsync(
                 nameof(PublishPlaceOrderActivity),

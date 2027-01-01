@@ -44,12 +44,17 @@ function startDevServer(appName, port) {
 }
 
 function stopDevServer(child) {
-  if (!child || child.exitCode !== null) {
+  if (child?.exitCode !== null) {
     return;
   }
 
   if (process.platform === "win32") {
-    spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
+    const taskkillPath = path.join(
+      process.env.SystemRoot || "C:\\Windows",
+      "System32",
+      "taskkill.exe",
+    );
+    spawn(taskkillPath, ["/pid", String(child.pid), "/T", "/F"], {
       stdio: "ignore",
     });
   } else {
@@ -254,7 +259,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
+try {
+  await main();
+} catch (error) {
   console.error(error);
   process.exit(1);
-});
+}
