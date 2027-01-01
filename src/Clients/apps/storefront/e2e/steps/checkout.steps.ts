@@ -53,7 +53,7 @@ When(
   },
 );
 
-// Basket page steps — Given conditions
+// Basket page steps: Given conditions
 Given("my basket is empty", async ({ basketPage }) => {
   await basketPage.navigate();
   const itemCount = await basketPage.getItemCount();

@@ -1,8 +1,8 @@
-namespace BookWorm.Rating.Domain.FeedbackAggregator;
+namespace BookWorm.Rating.Domain.VerifiedPurchaseAggregator;
 
 public sealed class VerifiedPurchase() : Entity<VerifiedPurchaseId>, IAggregateRoot
 {
-    public VerifiedPurchase(BookId bookId, UserId userId, Guid orderId, DateTime purchasedAt)
+    public VerifiedPurchase(BookId bookId, UserId userId, OrderId orderId, DateTime purchasedAt)
         : this()
     {
         Id = CreateId(userId, bookId);
@@ -14,7 +14,7 @@ public sealed class VerifiedPurchase() : Entity<VerifiedPurchaseId>, IAggregateR
 
     public BookId BookId { get; private set; }
     public UserId UserId { get; private set; }
-    public Guid OrderId { get; private set; }
+    public OrderId OrderId { get; private set; }
     public DateTime PurchasedAt { get; private set; }
 
     /// <summary>

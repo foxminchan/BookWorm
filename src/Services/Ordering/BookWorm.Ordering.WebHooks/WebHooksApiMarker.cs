@@ -10,4 +10,6 @@ namespace BookWorm.Ordering.WebHooks;
 [OpenApiMarker<WebhookDeliveryId>]
 [EfCoreConverter<WebhookSubscriptionId>]
 [EfCoreConverter<WebhookDeliveryId>]
+[EfCoreConverter<WebhookUrl>]
+[EfCoreConverter<SigningSecret>]
 public sealed partial class WebHooksApiMarker;

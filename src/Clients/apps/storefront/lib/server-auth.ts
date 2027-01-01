@@ -5,6 +5,8 @@ import { auth } from "@/lib/auth";
 /**
  * Resolves the Microsoft Entra ID access token for the current Better Auth session.
  * Better Auth refreshes the token automatically when it has expired.
+ * @param requestHeaders - Incoming request headers containing the session cookie.
+ * @returns The access token string, or `null` when unauthenticated or unavailable.
  */
 export const getAccessToken = async (
   requestHeaders: Headers,

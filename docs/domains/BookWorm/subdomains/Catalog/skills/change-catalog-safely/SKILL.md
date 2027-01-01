@@ -5,7 +5,7 @@ description: Pre-merge workflow, invariants, and gotchas for CatalogAPI and Cata
 
 # Changing Catalog Safely
 
-`Catalog` owns authoritative book metadata, taxonomies (`Author`, `Category`, `Publisher`), pricing, availability, and cover blobs in `catalog-database` (PostgreSQL), plus rebuildable projections in `catalog-cache` (Redis/FusionCache) and `catalog-vector` (Qdrant).
+`Catalog` owns authoritative book metadata, taxonomies (`Author`, `Category`, `Publisher`), pricing, availability, and cover blobs in `catalog-database` (PostgreSQL). It keeps rebuildable projections in `catalog-cache` (Redis/FusionCache) and `catalog-vector` (Qdrant).
 
 ## Gotchas
 

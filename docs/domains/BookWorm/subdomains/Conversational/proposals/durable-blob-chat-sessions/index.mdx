@@ -53,14 +53,14 @@ Save serialized interactive workflow sessions in dedicated object storage owned 
 
 ## Impacted Scope
 
-| Resource                         | Role in Change                                                       |
-| :------------------------------- | :------------------------------------------------------------------- |
-| [[domain\|conversational]]       | Gains resilient multi-turn continuity across container restarts      |
-| [[system\|chat-system]]          | Adds object storage persistence without a relational database        |
-| [[service\|chat-api]]            | Reads and writes serialized session state per conversation turn      |
-| [[container\|chat-session-blob]] | Serves as the sole authoritative store for interactive chat sessions |
-| [[agent\|book-agent]]            | Preserves book discovery context across resumed turns                |
-| [[agent\|qa-agent]]              | Preserves store policy conversation context across resumed turns     |
+| Resource                         | Role in Change                                                   |
+| :------------------------------- | :--------------------------------------------------------------- |
+| [[domain\|conversational]]       | Gains resilient multi-turn continuity across container restarts  |
+| [[system\|chat-system]]          | Adds object storage persistence without a relational database    |
+| [[service\|chat-api]]            | Reads and writes serialized session state per conversation turn  |
+| [[container\|chat-session-blob]] | Is the sole authoritative store for interactive chat sessions    |
+| [[agent\|book-agent]]            | Preserves book discovery context across resumed turns            |
+| [[agent\|qa-agent]]              | Preserves store policy conversation context across resumed turns |
 
 ## Alternatives
 

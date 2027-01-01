@@ -74,30 +74,30 @@ properties:
 
 ## Entity Profile
 
-| Property                   | Value                                                                                    |
-| :------------------------- | :--------------------------------------------------------------------------------------- |
-| **Bounded Context**        | [[domain\|reviews]]                                                                      |
-| **Owner Service**          | [[service\|rating-api]]                                                                  |
-| **DDD Role**               | Aggregate Root                                                                           |
-| **Identifier Strategy**    | UUIDv7 generated at creation                                                             |
-| **Persistence Store**      | Reviews document store (`feedbacks`, partitioned by `bookId`)                            |
-| **Deletion Semantics**     | Hard-delete (explicit admin removal or automated compensation)                           |
-| **Concurrency Control**    | Optimistic concurrency through document ETag                                             |
-| **PII and Classification** | Confidential PII (`firstName`, `lastName`) — screened fail-closed before AI summary runs |
+| Property                   | Value                                                                                   |
+| :------------------------- | :-------------------------------------------------------------------------------------- |
+| **Bounded Context**        | [[domain\|reviews]]                                                                     |
+| **Owner Service**          | [[service\|rating-api]]                                                                 |
+| **DDD Role**               | Aggregate Root                                                                          |
+| **Identifier Strategy**    | UUIDv7 generated at creation                                                            |
+| **Persistence Store**      | Reviews document store (`feedbacks`, partitioned by `bookId`)                           |
+| **Deletion Semantics**     | Hard-delete (explicit admin removal or automated compensation)                          |
+| **Concurrency Control**    | Optimistic concurrency through document ETag                                            |
+| **PII and Classification** | Confidential PII (`firstName`, `lastName`): screened fail-closed before AI summary runs |
 
 ## Attributes and Constraints
 
 <EntityPropertiesTable />
 
-| Attribute               | Business Rule or Constraint                                                                             | Sensitivity or Notes                  |
-| :---------------------- | :------------------------------------------------------------------------------------------------------ | :------------------------------------ |
-| `bookId`                | Required non-empty UUID. It serves as both the cross-context book reference and document partition key. | Cross-context ID reference            |
-| `firstName`, `lastName` | Required at API boundary. Non-empty, max 50 characters each.                                            | PII — redacted in logs and AI prompts |
-| `comment`               | Optional free text, max 1,000 characters.                                                               | Screened for PII during summary runs  |
-| `rating`                | Required integer from `0` through `5`, inclusive.                                                       | Domain invariant                      |
-| `isVerifiedPurchase`    | Set at creation from the local `verifiedPurchases` projection.                                          | Read-only indicator                   |
-| `moderationStatus`      | `Approved` (`0`), `Pending` (`1`), `Flagged` (`2`), or `Rejected` (`3`).                                | Controls storefront visibility        |
-| `moderationReason`      | Optional text explaining why moderation flagged or rejected a review.                                   | Shown in Backoffice moderation queue  |
+| Attribute               | Business Rule or Constraint                                                                      | Sensitivity or Notes                 |
+| :---------------------- | :----------------------------------------------------------------------------------------------- | :----------------------------------- |
+| `bookId`                | Required non-empty UUID. It is both the cross-context book reference and document partition key. | Cross-context ID reference           |
+| `firstName`, `lastName` | Required at API boundary. Non-empty, max 50 characters each.                                     | PII: redacted in logs and AI prompts |
+| `comment`               | Optional free text, max 1,000 characters.                                                        | Screened for PII during summary runs |
+| `rating`                | Required integer from `0` through `5`, inclusive.                                                | Domain invariant                     |
+| `isVerifiedPurchase`    | Set at creation from the local `verifiedPurchases` projection.                                   | Read-only indicator                  |
+| `moderationStatus`      | `Approved` (`0`), `Pending` (`1`), `Flagged` (`2`), or `Rejected` (`3`).                         | Controls storefront visibility       |
+| `moderationReason`      | Optional text explaining why moderation flagged or rejected a review.                            | Shown in Backoffice moderation queue |
 
 ## Domain Invariants and Lifecycle
 

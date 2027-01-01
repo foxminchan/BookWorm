@@ -101,7 +101,8 @@ internal sealed class UpdateBookHandler(
         if (request.ExpectedVersion is { } expectedVersion && book.RowVersion != expectedVersion)
         {
             throw new DbUpdateConcurrencyException(
-                $"Book '{request.Id}' was modified by another request (expected version {expectedVersion}, actual {book.RowVersion})."
+                $"Book '{request.Id}' was modified by another request "
+                    + $"(expected version {expectedVersion}, actual {book.RowVersion})."
             );
         }
     }

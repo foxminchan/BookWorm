@@ -8,7 +8,7 @@
 		"bookId": {
 			"type": "string",
 			"format": "uuid",
-			"description": "The unique identifier of the book to remove."
+			"description": "Book ID to remove."
 		}
 	},
 	"additionalProperties": false

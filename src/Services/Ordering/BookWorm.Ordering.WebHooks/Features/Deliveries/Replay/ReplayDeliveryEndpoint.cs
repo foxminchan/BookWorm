@@ -7,8 +7,7 @@ internal sealed class ReplayDeliveryEndpoint : IEndpoint<Accepted, Guid, ISender
         app.MapPost(
                 DeliveryConstants.ReplayRoute,
                 async (
-                    [Description("The unique identifier of the webhook delivery to replay")]
-                        Guid id,
+                    [Description("Webhook delivery ID to replay")] Guid id,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(id, sender, cancellationToken)

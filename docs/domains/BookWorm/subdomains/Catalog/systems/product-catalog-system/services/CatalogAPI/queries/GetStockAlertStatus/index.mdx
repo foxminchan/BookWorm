@@ -29,7 +29,7 @@ sidebar:
 | **Owner Service**                    | [[service\|catalog-api]]                                                                        |
 | **Protocol and Format**              | HTTP `GET`, `application/json` response                                                         |
 | **Gateway Endpoint**                 | `GET /catalog/api/v1/books/{id}/stock-alert` (service path `/api/v1/books/{id}/stock-alert`)    |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — default Catalog read scope policy (`catalog_read`)                     |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: default Catalog read scope policy (`catalog_read`)                      |
 | **Idempotency and Concurrency**      | Read-only and idempotent                                                                        |
 | **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                      |
@@ -59,9 +59,9 @@ Returns a `StockAlertStatusDto` object indicating whether the user currently has
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Service overview, persistence, and endpoints.
-- [[command|SubscribeStockAlert]] — Subscribe to alerts for an out-of-stock book.
-- [[command|UnsubscribeStockAlert]] — Remove the current user's alert.
+- [[service|catalog-api]]: Service overview, persistence, and endpoints.
+- [[command|SubscribeStockAlert]]: Subscribe to alerts for an out-of-stock book.
+- [[command|UnsubscribeStockAlert]]: Remove the current user's alert.
 
 <NodeGraph />
 

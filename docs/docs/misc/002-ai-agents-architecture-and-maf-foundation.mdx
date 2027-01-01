@@ -13,7 +13,7 @@ badges:
     textColor: blue
 ---
 
-This document explains how BookWorm applies Microsoft Agent Framework (MAF) and an agent harness across [[domain|conversational]] and [[domain|reviews]]. Architects and engineers can use these patterns to govern agent prompts, tools, memory, and multi-step runs.
+BookWorm builds governed AI agents across [[domain|conversational]] and [[domain|reviews]] on Microsoft Agent Framework (MAF) with a bounded agent harness.
 
 ## Architecture Overview
 
@@ -79,8 +79,8 @@ A custom loop evaluator wraps [[agent|book-agent]] with a default ceiling of fiv
     	As described in [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]], dynamic tool
     	filters prune irrelevant catalog tools on each turn.
 
-    	Core harness capabilities—skill loaders, mode controls, todo tools, file-memory tools, and
-    	specialist transfer tools—are marked mandatory so they remain available regardless of optional
+    	Core harness capabilities (skill loaders, mode controls, todo tools, file-memory tools, and
+    	specialist transfer tools) are marked mandatory so they remain available regardless of optional
     	tool scores.
     </Accordion>
 
@@ -101,7 +101,7 @@ A custom loop evaluator wraps [[agent|book-agent]] with a default ceiling of fiv
 ### Friction and Trade-offs
 
 :::warning
-**Client-scoped tools and server loops interact subtly.** If a harness loop ignores unanswered frontend tool calls, the backend retries or loops instead of returning control to the storefront. Loop evaluators must always treat pending client calls as an immediate stop signal.
+**Client-scoped tools and server loops interact subtly.** If a harness loop ignores unanswered frontend tool calls, the backend retries or loops. It does not return control to the storefront. Loop evaluators must always treat pending client calls as an immediate stop signal.
 :::
 
 - **Bounded loops trade completeness for latency control:** An iteration cap of five prevents runaway token spend, though large multi-genre comparisons can summarize partial results.
@@ -136,7 +136,7 @@ A custom loop evaluator wraps [[agent|book-agent]] with a default ceiling of fiv
 	/>
 </Tiles>
 
-- [[adr|adr-001-chat-agent-orchestration-boundary]] — Orchestration boundary and agent separation inside [[system|chat-system]].
-- [[adr|adr-005-govern-agent-tools-per-agent]] — Per-agent tool governance and MCP tool allowlists.
-- [[adr|adr-006-user-scoped-episodic-and-semantic-memory]] — Customer-scoped memory isolation and session state boundaries.
-- [[adr|adr-bw-014-composable-ai-governance]] — System-wide composable AI governance across services.
+- [[adr|adr-001-chat-agent-orchestration-boundary]]: Orchestration boundary and agent separation inside [[system|chat-system]].
+- [[adr|adr-005-govern-agent-tools-per-agent]]: Per-agent tool governance and MCP tool allowlists.
+- [[adr|adr-006-user-scoped-episodic-and-semantic-memory]]: Customer-scoped memory isolation and session state boundaries.
+- [[adr|adr-bw-014-composable-ai-governance]]: System-wide composable AI governance across services.

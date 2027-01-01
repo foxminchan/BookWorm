@@ -6,10 +6,10 @@ badges:
     textColor: amber
 ---
 
-### 2026-11-28 — Base IntegrationEvent Envelope Fields
+### 2026-11-28: Base IntegrationEvent Envelope Fields
 
 - Commit `94a255663` added inherited `id` (UUIDv7) and `creationDate` (ISO 8601 UTC) properties to `properties` and `required` in the `BookUpdatedRatingFailedIntegrationEvent` JSON schema.
 
-### 2026-11-23 — Consumer Idempotency Guard
+### 2026-11-23: Consumer Idempotency Guard
 
 - Commit `9412e794d` added Redis-backed idempotency protection on the `[[service|rating-api]]` compensation consumer.

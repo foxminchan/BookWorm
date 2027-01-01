@@ -7,7 +7,7 @@ internal sealed class DeleteAuthorEndpoint : IEndpoint<NoContent, AuthorId, ISen
         app.MapDelete(
                 AuthorConstants.ItemRoute,
                 async (
-                    [Description("The unique identifier of the author to be deleted")] AuthorId id,
+                    [Description("Author ID to delete")] AuthorId id,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(id, sender, cancellationToken)

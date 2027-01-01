@@ -166,7 +166,7 @@ public sealed class OrderOrchestratorTests
                 180.00m
             )
         );
-        await Task.Yield();
+        await harness.WaitForTimerCountAsync(2);
         harness.CompleteExternalEvent(
             OrderOrchestrationExternalEvents.StockReservationFailed,
             new StockReservationFailedIntegrationEvent(
@@ -210,7 +210,7 @@ public sealed class OrderOrchestratorTests
                 180.00m
             )
         );
-        await Task.Yield();
+        await harness.WaitForTimerCountAsync(2);
         harness.CompleteExternalEvent(
             OrderOrchestrationExternalEvents.StockReserved,
             new StockReservedIntegrationEvent(orderId, basketId, 180.00m)
@@ -252,7 +252,7 @@ public sealed class OrderOrchestratorTests
                 180.00m
             )
         );
-        await Task.Yield();
+        await harness.WaitForTimerCountAsync(2);
         await harness.FireNextTimerAsync(runTask);
 
         var result = await runTask;
@@ -633,10 +633,14 @@ public sealed class OrderOrchestratorTests
 
     private sealed class OrchestratorTestHarness
     {
+        private readonly Lock _activitiesLock = new();
         private readonly SemaphoreSlim _activityCalled = new(0);
         private readonly Dictionary<string, TaskCompletionSource<object>> _externalEvents = [];
         private readonly Dictionary<string, Exception> _failingActivities = [];
+        private readonly SemaphoreSlim _timerCreated = new(0);
+        private readonly Lock _timersLock = new();
         private readonly Queue<TaskCompletionSource> _timers = [];
+        private int _timersCreated;
 
         public OrchestratorTestHarness(OrderOrchestrationInput input)
         {
@@ -665,7 +669,11 @@ public sealed class OrderOrchestratorTests
                 .Returns<TaskName, object?, TaskOptions?>(
                     (name, payload, _) =>
                     {
-                        CalledActivities.Add((name.Name, payload));
+                        lock (_activitiesLock)
+                        {
+                            CalledActivities.Add((name.Name, payload));
+                        }
+
                         _activityCalled.Release();
                         if (_failingActivities.TryGetValue(name.Name, out var ex))
                         {
@@ -710,7 +718,13 @@ public sealed class OrderOrchestratorTests
         {
             var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             ct.Register(() => tcs.TrySetCanceled(ct));
-            _timers.Enqueue(tcs);
+            lock (_timersLock)
+            {
+                _timers.Enqueue(tcs);
+            }
+
+            Interlocked.Increment(ref _timersCreated);
+            _timerCreated.Release();
             return tcs.Task;
         }
 
@@ -730,9 +744,12 @@ public sealed class OrderOrchestratorTests
             var deadline = DateTime.UtcNow.AddSeconds(5);
             while (true)
             {
-                if (CalledActivities.Count >= count)
+                lock (_activitiesLock)
                 {
-                    return;
+                    if (CalledActivities.Count >= count)
+                    {
+                        return;
+                    }
                 }
 
                 var remaining = deadline - DateTime.UtcNow;
@@ -743,20 +760,46 @@ public sealed class OrderOrchestratorTests
             }
         }
 
+        public async Task WaitForTimerCountAsync(int count)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            while (true)
+            {
+                if (Volatile.Read(ref _timersCreated) >= count)
+                {
+                    return;
+                }
+
+                var remaining = deadline - DateTime.UtcNow;
+                if (remaining <= TimeSpan.Zero || !await _timerCreated.WaitAsync(remaining))
+                {
+                    throw new TimeoutException($"Timed out waiting for {count} timers.");
+                }
+            }
+        }
+
         public async Task FireNextTimerAsync(Task? orchestrationTask = null)
         {
             var deadline = DateTime.UtcNow.AddSeconds(5);
 
             while (true)
             {
-                while (_timers.Count > 0 && _timers.Peek().Task.IsCompleted)
+                TaskCompletionSource? nextTimer = null;
+                lock (_timersLock)
                 {
-                    _timers.Dequeue();
+                    while (_timers.Count > 0 && _timers.Peek().Task.IsCompleted)
+                    {
+                        _timers.Dequeue();
+                    }
+
+                    if (_timers.Count > 0)
+                    {
+                        nextTimer = _timers.Dequeue();
+                    }
                 }
 
-                if (_timers.Count > 0)
+                if (nextTimer is not null)
                 {
-                    var nextTimer = _timers.Dequeue();
                     nextTimer.TrySetResult();
                     await Task.Yield();
                     return;

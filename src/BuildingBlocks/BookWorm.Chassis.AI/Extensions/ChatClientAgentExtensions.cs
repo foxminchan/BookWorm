@@ -265,7 +265,8 @@ public static class ChatClientAgentExtensions
                 if (!agentOptions.AllowMcpSkills)
                 {
                     throw new InvalidOperationException(
-                        $"Loading MCP SkillNames into AIContextProviders requires explicit MCP trust opt-in (AllowMcpSkills=true) for agent '{agentName}'."
+                        "Loading MCP SkillNames into AIContextProviders requires explicit MCP trust opt-in "
+                            + $"(AllowMcpSkills=true) for agent '{agentName}'."
                     );
                 }
 

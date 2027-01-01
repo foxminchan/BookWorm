@@ -20,7 +20,7 @@ Every outbound `POST` request carries the raw UTF-8 JSON body and these headers:
 
 | Header              | Purpose                                                                                 |
 | :------------------ | :-------------------------------------------------------------------------------------- |
-| `webhook-id`        | Stable unique delivery event ID — use as your idempotency key                           |
+| `webhook-id`        | Stable unique delivery event ID: use as your idempotency key                            |
 | `webhook-timestamp` | Unix timestamp (seconds) when the request was signed                                    |
 | `webhook-signature` | Space-delimited signatures: `v1,<base64>` (HMAC-SHA256) and/or `v2a,<base64>` (Ed25519) |
 | `x-bookworm-event`  | Event type (`order.placed`, `order.completed`, or `order.cancelled`)                    |
@@ -42,7 +42,7 @@ Always verify signatures against the **exact raw UTF-8 request body bytes** befo
 
 ### C# (`StandardWebhooks.StandardWebhooks` `1.4.2`)
 
-**`v2a` (Ed25519 — recommended)**
+**`v2a` (Ed25519 , recommended)**
 
 ```csharp
 using System.Net;
@@ -66,7 +66,7 @@ var headers = new WebHeaderCollection
 verifier.Verify(rawBodyUtf8, headers);
 ```
 
-**`v1` (HMAC-SHA256 — backward-compatible)**
+**`v1` (HMAC-SHA256 , backward-compatible)**
 
 ```csharp
 using System.Net;
@@ -135,6 +135,6 @@ curl -sS https://<gateway>/ordering-webhooks/api/v1/webhooks/signing-keys
 
 ## Related Documentation
 
-- [[service|order-webhooks]] — Service overview, runtime topology, and signing flow diagrams.
-- [[query|GetSigningKeys]] — Anonymous public signing key discovery endpoint contract.
-- [Engineering Invariants & Quirks](/BookWorm/docs/services/order-webhooks/1.0.0/engineers/invariants-and-quirks) — Detailed retry matrix and common verification traps.
+- [[service|order-webhooks]]: Service overview, runtime topology, and signing flow diagrams.
+- [[query|GetSigningKeys]]: Anonymous public signing key discovery endpoint contract.
+- [Engineering Invariants & Quirks](/BookWorm/docs/services/order-webhooks/1.0.0/engineers/invariants-and-quirks): Detailed retry matrix and common verification traps.

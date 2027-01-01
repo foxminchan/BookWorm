@@ -29,7 +29,7 @@ Catalog Cache is the non-authoritative, read-through cache tier owned by [[servi
 
 | Property                             | Value                                                                               |
 | :----------------------------------- | :---------------------------------------------------------------------------------- |
-| **Bounded Context or Owner**         | Catalog — [[team\|catalog-experience-team]]                                         |
+| **Bounded Context or Owner**         | Catalog: [[team\|catalog-experience-team]]                                          |
 | **Engine or Technology**             | Redis and FusionCache (Azure Managed Redis in cloud, Redis container locally)       |
 | **Store Type**                       | Cache                                                                               |
 | **Primary Writers**                  | [[service\|catalog-api]]                                                            |
@@ -80,8 +80,8 @@ Catalog Cache is the non-authoritative, read-through cache tier owned by [[servi
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Owning service read and write paths and cache eviction handlers.
-- [[container|catalog-database]] — Authoritative PostgreSQL system of record behind this cache.
-- [[container|catalog-blob]] — SAS URL resolution for cached book image URNs.
-- [[adr|adr-004-fusioncache-redis-for-catalog-reads]] — Decision that adopts two-tier FusionCache with Redis backplane.
-- [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.
+- [[service|catalog-api]]: Owning service read and write paths and cache eviction handlers.
+- [[container|catalog-database]]: Authoritative PostgreSQL system of record behind this cache.
+- [[container|catalog-blob]]: SAS URL resolution for cached book image URNs.
+- [[adr|adr-004-fusioncache-redis-for-catalog-reads]]: Decision that adopts two-tier FusionCache with Redis backplane.
+- [[doc|operational/005-backup-restore-and-dr]]: Platform backup, restore, and disaster recovery runbook.

@@ -58,6 +58,15 @@ describe("formatValidationErrors (property-based)", () => {
       }),
     );
   });
+
+  it("should handle prototype property names such as __proto__ safely", () => {
+    const result = formatValidationErrors({
+      issues: [{ path: ["__proto__"], message: "Invalid value" }],
+    });
+    expect(result.status).toBe(400);
+    expect(Object.hasOwn(result.errors, "__proto__")).toBe(true);
+    expect(result.errors["__proto__"]).toEqual(["Invalid value"]);
+  });
 });
 
 describe("buildPaginationLink (property-based)", () => {

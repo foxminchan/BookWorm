@@ -47,7 +47,7 @@ Alternatively, email [nguyenxuannhan407@gmail.com](mailto:nguyenxuannhan407@gmai
 | Resolution or mitigation plan  | Varies by severity (critical: best-effort ASAP)                       |
 | Public disclosure              | After we release a fix, or 90 days from report, whichever comes first |
 
-We will keep you informed at each stage. If you do not receive acknowledgment within 48 hours, please follow up by email.
+We will keep you informed at each stage. If you do not receive acknowledgment within 48 hours, email us again.
 
 ## Security Updates and Announcements
 

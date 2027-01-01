@@ -9,7 +9,7 @@ internal sealed class AddWishlistItemEndpoint : IEndpoint<NoContent, Guid, ISend
         app.MapPut(
                 WishlistConstants.ItemRoute,
                 async (
-                    [Description("The unique identifier of the book to save")] Guid bookId,
+                    [Description("Book ID to save")] Guid bookId,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(bookId, sender, cancellationToken)

@@ -17,10 +17,11 @@ function getSnapshot(): boolean {
 }
 
 /**
- * Subscribes to the browser's online/offline status using `useSyncExternalStore`
- * in an SSR-safe and concurrent-safe manner.
+ * Subscribes to browser online/offline status via `useSyncExternalStore`, safe
+ * for SSR and concurrent rendering.
  *
  * @param serverFallback - Value returned during SSR and hydration (defaults to `true`).
+ * @returns `true` when the browser reports online status; otherwise `false`.
  */
 export function useOnlineStatus(serverFallback = true): boolean {
   const getServerSnapshot = useCallback(() => serverFallback, [serverFallback]);

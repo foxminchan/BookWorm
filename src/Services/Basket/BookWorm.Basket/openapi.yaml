@@ -123,7 +123,7 @@ paths:
       parameters:
         - name: bookId
           in: path
-          description: The unique identifier of the book to save
+          description: Book ID to save
           required: true
           schema:
             type: string
@@ -152,7 +152,7 @@ paths:
       parameters:
         - name: bookId
           in: path
-          description: The unique identifier of the book to remove
+          description: Book ID to remove
           required: true
           schema:
             type: string

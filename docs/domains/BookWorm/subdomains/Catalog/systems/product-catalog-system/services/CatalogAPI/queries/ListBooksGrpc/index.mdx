@@ -14,7 +14,7 @@ sidebar:
   badge: "gRPC"
 ---
 
-`ListBooksGrpc` calls the internal `book.v1.BookGrpcService/ListBooks` gRPC unary RPC on [[service|catalog-api]] to search and list books with full metadata (descriptions, images, prices, stock status, relationships, and rating summaries). [[service|mcp-server]] calls this RPC to power its `search_catalog` tool.
+`ListBooksGrpc` calls `book.v1.BookGrpcService/ListBooks` on [[service|catalog-api]] over gRPC. It lists books with full metadata (descriptions, images, prices, stock status, relationships, and rating summaries). [[service|mcp-server]] calls this RPC to power its `search_catalog` tool.
 
 ## Overview
 
@@ -60,11 +60,11 @@ This RPC uses fixed defaults (`pageIndex = 1`, `pageSize = 20`, `orderBy = "Name
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Service overview, persistence, and gRPC services.
-- [[service|mcp-server]] — Primary caller that exposes the `search_catalog` MCP tool.
-- [[entity|book]] — Book entity model.
-- [[query|ListBooks]] — Public HTTP `QUERY /catalog/api/v1/books` with pagination and rich filters.
-- [[query|GetBookDetailsGrpc]] — Full `BookItem` field schema and single-book lookup.
+- [[service|catalog-api]]: Service overview, persistence, and gRPC services.
+- [[service|mcp-server]]: Primary caller that exposes the `search_catalog` MCP tool.
+- [[entity|book]]: Book entity model.
+- [[query|ListBooks]]: Public HTTP `QUERY /catalog/api/v1/books` with pagination and rich filters.
+- [[query|GetBookDetailsGrpc]]: Full `BookItem` field schema and single-book lookup.
 
 <NodeGraph />
 

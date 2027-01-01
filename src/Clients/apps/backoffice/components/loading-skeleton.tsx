@@ -11,7 +11,12 @@ type SkeletonWrapperProps = Readonly<{
 }> &
   ComponentProps<"div">;
 
-/** Generate stable string keys for static skeleton lists that never reorder. */
+/**
+ * Generates stable string keys for static skeleton lists that never reorder.
+ * @param count - Number of keys to generate.
+ * @param prefix - Prefix prepended to each zero-based index.
+ * @returns Array of keys formatted as `${prefix}-${index}`.
+ */
 function keys(count: number, prefix: string): string[] {
   return Array.from({ length: count }, (_, i) => `${prefix}-${i}`);
 }

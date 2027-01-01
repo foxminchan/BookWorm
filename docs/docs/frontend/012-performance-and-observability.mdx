@@ -25,7 +25,7 @@ The visual below shows how browser clients and frontend server runtimes export O
 ## Architectural principles and rules
 
 - **Core Web Vitals discipline:** Public **Storefront** pages optimize for fast Largest Contentful Paint (LCP). They minimize Cumulative Layout Shift (CLS) with explicit image dimensions and skeleton fallbacks. They also keep Interaction to Next Paint (INP) low through small client hydration islands.
-- **Bundle and dependency isolation:** Engineers scope heavy client dependencies—such as the conversational AI runtime—strictly to **Storefront** so **Commerce** checkout and **Backoffice** bundles remain lean.
+- **Bundle and dependency isolation:** Engineers scope heavy client dependencies (such as the conversational AI runtime) strictly to **Storefront** so **Commerce** checkout and **Backoffice** bundles remain lean.
 - **Two-tier OpenTelemetry instrumentation:** Every frontend server runtime starts the shared OpenTelemetry Node SDK at startup. Browser providers start the Web OpenTelemetry SDK (`WebTracerProvider` + `FetchInstrumentation`) to send W3C `traceparent` headers on cross-origin `fetch` calls to **API Gateway**. Calls to `/api/vitals`, `/api/health`, and `/api/ready` stay excluded.
 - **Web Vitals RUM beacons:** All three surfaces report client Core Web Vitals via `sendBeacon` (with `fetch` `keepalive` fallback) to their Go `/api/vitals` handlers without waking Node.js SSR workers.
 - **Graceful degradation:** Transient network errors, timeouts, and rate limits show non-blocking feedback (offline banners, rate-limit banners, and retry actions). They avoid unhandled white-screen crashes.

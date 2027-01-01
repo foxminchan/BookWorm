@@ -1,6 +1,7 @@
 ﻿using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
 using BookWorm.Rating.Domain.FeedbackAggregator;
+using BookWorm.Rating.Domain.VerifiedPurchaseAggregator;
 using BookWorm.SharedKernel.SeedWork;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
@@ -20,9 +21,7 @@ public sealed class RatingDomainTests : ArchUnitBaseTest
             .AreNotNested()
             .Should()
             .BeSealed()
-            .Because(
-                "Classes in the domain layer should be sealed to prevent inheritance, ensuring that the domain model remains consistent and predictable."
-            )
+            .Because("Domain classes should be sealed to prevent subclassing.")
             .Check(Architecture);
     }
 
@@ -51,14 +50,12 @@ public sealed class RatingDomainTests : ArchUnitBaseTest
             .That()
             .HaveNameEndingWith("Repository")
             .And()
-            .ResideInNamespaceMatching($"{DomainNamespace}.FeedbackAggregator")
+            .ResideInNamespaceMatching($"{DomainNamespace}.*Aggregator")
             .Should()
             .HaveNameStartingWith("I")
             .AndShould()
             .BePublic()
-            .Because(
-                "Repository interfaces should be public and follow the naming convention of starting with 'I' to indicate they are interfaces."
-            )
+            .Because("Repository interfaces should be public and start with 'I'.")
             .Check(Architecture);
     }
 
@@ -87,13 +84,13 @@ public sealed class RatingDomainTests : ArchUnitBaseTest
     {
         Classes()
             .That()
-            .ResideInNamespaceMatching($"{DomainNamespace}.FeedbackAggregator")
+            .ResideInNamespaceMatching($"{DomainNamespace}.*Aggregator")
             .And()
-            .HaveName(nameof(Feedback))
+            .HaveNameMatching($"^({nameof(Feedback)}|{nameof(VerifiedPurchase)})$")
             .Should()
             .ImplementInterface(typeof(IAggregateRoot))
             .Because(
-                "Aggregate root entities like Feedback should implement IAggregateRoot to mark them as the root entity of an aggregate in the domain."
+                "Aggregate roots must implement IAggregateRoot to opt into repository and soft-delete rules."
             )
             .Check(Architecture);
     }
@@ -121,12 +118,10 @@ public sealed class RatingDomainTests : ArchUnitBaseTest
     {
         Classes()
             .That()
-            .ResideInNamespaceMatching($"{DomainNamespace}.FeedbackAggregator.Specifications")
+            .ResideInNamespaceMatching($"{DomainNamespace}.*Aggregator.Specifications")
             .Should()
             .BeSealed()
-            .Because(
-                "Specifications should be sealed to ensure they are instantiated and used correctly without unintended inheritance."
-            )
+            .Because("Specifications should be sealed to prevent unintended inheritance.")
             .Check(Architecture);
     }
 
@@ -152,7 +147,9 @@ public sealed class RatingDomainTests : ArchUnitBaseTest
                     .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
             )
             .Because(
-                $"The domain layer ({DomainNamespace}) should be isolated from application, infrastructure, UI concerns, and specific implementation frameworks not part of core domain logic."
+                $"""
+                The domain layer ({DomainNamespace}) must stay free of application, infrastructure, UI, and framework dependencies.
+                """
             )
             .Check(Architecture);
     }

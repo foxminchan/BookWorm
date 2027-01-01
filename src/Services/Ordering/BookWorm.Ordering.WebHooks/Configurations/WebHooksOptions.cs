@@ -44,7 +44,9 @@ public sealed class WebHooksOptions : IValidatableObject
         if (SigningMode == WebhookSigningMode.Asymmetric && configuredKeys.Length == 0)
         {
             yield return new(
-                $"At least one '{PrivateKeyPrefix}' key must be configured in '{SectionName}:{nameof(AsymmetricSigningKeys)}' when {nameof(SigningMode)} is {nameof(WebhookSigningMode.Asymmetric)}.",
+                $"At least one '{PrivateKeyPrefix}' key must be configured in "
+                    + $"'{SectionName}:{nameof(AsymmetricSigningKeys)}' when "
+                    + $"{nameof(SigningMode)} is {nameof(WebhookSigningMode.Asymmetric)}.",
                 [nameof(AsymmetricSigningKeys)]
             );
         }

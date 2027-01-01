@@ -25,7 +25,11 @@ public sealed class OrderStatusChangedToCompleteEventPublisherTests
         // Arrange
         var mapper = new EventMapper(new() { FullName = FullName, Email = Email });
         var nullContactMapper = new EventMapper(new());
-        var order = new Order(BuyerId.From(_buyerId), null, [new(_bookId, 1, TotalMoney)])
+        var order = new Order(
+            BuyerId.From(_buyerId),
+            null,
+            [new(BookId.From(_bookId), 1, TotalMoney)]
+        )
         {
             Id = OrderId.From(_orderId),
         };

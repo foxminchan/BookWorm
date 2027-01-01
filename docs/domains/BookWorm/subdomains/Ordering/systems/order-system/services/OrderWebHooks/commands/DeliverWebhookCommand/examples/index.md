@@ -4,7 +4,7 @@
 
 ## 1. Enqueue an Outbound Webhook Delivery
 
-Inside **Order WebHooks API**, event fan-out and delivery replay both publish `DeliverWebhookCommand` through the Wolverine transactional outbox so outbound HTTP calls are isolated from Kafka consumption and API request threads.
+Inside **Order WebHooks API**, event fan-out and delivery replay both publish `DeliverWebhookCommand` through the Wolverine transactional outbox. This isolates outbound HTTP calls from Kafka consumption and API request threads.
 
 ### Payload details
 

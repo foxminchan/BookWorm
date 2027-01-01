@@ -40,7 +40,7 @@ badges:
 [[domain|shopping]] is the Core bounded context in BookWorm for pre-purchase customer intent, centered on [[entity|basket]] and [[entity|basket-item]]. Authenticated customers can create, inspect, replace, and clear baskets with sub-millisecond reads. [[service|basket-api]] also enriches basket items with live [[domain|catalog]] metadata at read time and cleans up baskets after [[domain|ordering]] accepts an order. Canonical book details ([[domain|catalog]]), accepted orders ([[domain|ordering]]), post-checkout workflows ([[domain|ordering]]), and external payment settlement are out of scope.
 
 :::warning
-A [[entity|basket]] represents mutable shopping intent—**not** a confirmed order and **not** an inventory reservation. Basket items store only book identifiers and quantities, never copied catalog descriptions or locked order prices.
+A [[entity|basket]] represents mutable shopping intent, **not** a confirmed order and **not** an inventory reservation. Basket items store only book identifiers and quantities, never copied catalog descriptions or locked order prices.
 :::
 
 ## Core Responsibilities & Capabilities
@@ -84,9 +84,9 @@ A [[entity|basket]] represents mutable shopping intent—**not** a confirmed ord
 
 ## Related Governance & Documentation
 
-- [[system|cart-system]] — System boundary, Redis persistence container, and [[service|basket-api]].
-- [[flow|user-checkout]] — End-to-end checkout, basket cleanup, and compensation sequence.
-- [[diagram|checkout-interaction]] — Checkout interaction between Shopping and Ordering.
-- [[adr|adr-bw-004-explicit-http-and-grpc-contracts]] — Explicit HTTP and gRPC service contracts.
-- [[adr|adr-bw-006-service-owned-business-state]] — Isolated basket state ownership.
-- [[doc|arc42/12-glossary]] — Shared shopping and checkout terminology.
+- [[system|cart-system]]: System boundary, Redis persistence container, and [[service|basket-api]].
+- [[flow|user-checkout]]: End-to-end checkout, basket cleanup, and compensation sequence.
+- [[diagram|checkout-interaction]]: Checkout interaction between Shopping and Ordering.
+- [[adr|adr-bw-004-explicit-http-and-grpc-contracts]]: Explicit HTTP and gRPC service contracts.
+- [[adr|adr-bw-006-service-owned-business-state]]: Isolated basket state ownership.
+- [[doc|arc42/12-glossary]]: Shared shopping and checkout terminology.

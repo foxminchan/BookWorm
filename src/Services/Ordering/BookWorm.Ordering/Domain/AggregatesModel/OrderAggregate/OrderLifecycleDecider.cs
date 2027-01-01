@@ -86,7 +86,8 @@ public static class OrderLifecycleDecider
             (OrderLifecycleAction.Cancel, OrderLifecycleStage.Cancelled) => [],
             (OrderLifecycleAction.Complete, OrderLifecycleStage.Cancelled) =>
                 throw new OrderingDomainException(
-                    $"Cannot complete order in '{Status.Cancelled}' status; only '{Status.New}' orders can be completed."
+                    $"Cannot complete order in '{Status.Cancelled}' status; "
+                        + $"only '{Status.New}' orders can be completed."
                 ),
             (OrderLifecycleAction.Cancel, OrderLifecycleStage.Completed) =>
                 throw new OrderingDomainException(

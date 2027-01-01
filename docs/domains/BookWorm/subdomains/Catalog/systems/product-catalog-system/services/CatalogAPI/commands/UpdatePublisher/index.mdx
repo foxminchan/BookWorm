@@ -31,7 +31,7 @@ sidebar:
 | **Owner Service**                    | [[service\|catalog-api]]                                                                                                             |
 | **Protocol and Format**              | HTTP `PUT`, `application/json` request and empty response (`204 No Content`)                                                         |
 | **Gateway Endpoint**                 | `PUT /catalog/api/v1/publishers` (service path `/api/v1/publishers`)                                                                 |
-| **Authentication and Authorization** | Microsoft Entra ID JWT â€” `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                        |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                           |
 | **Idempotency and Concurrency**      | Naturally idempotent for repeated requests with the same `id` and `name`. The endpoint enforces no `request-id` header.              |
 | **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates publisher and book cache |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                           |
@@ -66,10 +66,10 @@ sidebar:
 
 ## Related Documentation
 
-- [[service|catalog-api]] â€” Service overview, routes, and authorization policies.
-- [[entity|publisher]] â€” Publisher entity model.
-- [[command|CreatePublisher]] â€” Create a new publisher record.
-- [[command|DeletePublisher]] â€” Permanently delete a publisher with no active books.
+- [[service|catalog-api]]: Service overview, routes, and authorization policies.
+- [[entity|publisher]]: Publisher entity model.
+- [[command|CreatePublisher]]: Create a new publisher record.
+- [[command|DeletePublisher]]: Permanently delete a publisher with no active books.
 
 <NodeGraph />
 

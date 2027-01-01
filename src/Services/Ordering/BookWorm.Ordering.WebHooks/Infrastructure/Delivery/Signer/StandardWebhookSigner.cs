@@ -97,7 +97,8 @@ internal sealed class StandardWebhookSigner(IOptionsMonitor<WebHooksOptions> opt
         if (mode == WebhookSigningMode.Asymmetric && asymmetricKeys.Signers.Count == 0)
         {
             throw new InvalidOperationException(
-                $"At least one '{WebHooksOptions.PrivateKeyPrefix}' asymmetric signing key is required when SigningMode is Asymmetric."
+                $"At least one '{WebHooksOptions.PrivateKeyPrefix}' asymmetric signing key "
+                    + "is required when SigningMode is Asymmetric."
             );
         }
 

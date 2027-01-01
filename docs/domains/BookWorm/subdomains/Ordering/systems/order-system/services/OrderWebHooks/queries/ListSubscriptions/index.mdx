@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                  | [[service\|order-webhooks]]                                                                                                       |
 | **Protocol or Format**             | HTTP `GET`, `application/json` response with pagination headers                                                                   |
 | **Gateway Endpoint**               | `GET /ordering-webhooks/api/v1/webhooks/subscriptions` (service path `/api/v1/webhooks/subscriptions`)                            |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role with `ordering-webhooks_read` scope                                                         |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `admin` role with `ordering-webhooks_read` scope                                                          |
 | **Idempotency and Concurrency**    | Read-only and naturally idempotent                                                                                                |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
@@ -64,10 +64,10 @@ Returns a JSON array of `WebhookSubscriptionDto` objects along with standard pag
 
 ## Related Documentation
 
-- [[service|order-webhooks]] — Owning service and API boundary.
-- [[query|GetSubscription]] — Get a single webhook subscription.
-- [[command|CreateSubscription]] — Register a new partner webhook subscription.
-- [[query|ListDeliveries]] — View delivery history for a subscription.
+- [[service|order-webhooks]]: Owning service and API boundary.
+- [[query|GetSubscription]]: Get a single webhook subscription.
+- [[command|CreateSubscription]]: Register a new partner webhook subscription.
+- [[query|ListDeliveries]]: View delivery history for a subscription.
 
 <NodeGraph />
 

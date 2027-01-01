@@ -97,7 +97,7 @@ properties:
 
 ## Domain Invariants & Lifecycle
 
-- **Single terminal transition:** Every new order starts in `New`. Only `New` orders can transition to `Completed` or `Cancelled`. [[service|order-api]] rejects repeated identical transitions and cross-transitions (`Completed` ↔ `Cancelled`) — returning `422 Unprocessable Entity` for customer cancel attempts and `404 Not Found` for admin transitions because queries filter by `Status.New`.
+- **Single terminal transition:** Every new order starts in `New`. Only `New` orders can transition to `Completed` or `Cancelled`. [[service|order-api]] rejects repeated identical transitions and cross-transitions (`Completed` ↔ `Cancelled`), returning `422 Unprocessable Entity` for customer cancel attempts and `404 Not Found` for admin transitions because queries filter by `Status.New`.
 - **Price snapshot isolation:** [[service|order-api]] locks line-item prices from [[domain|catalog]] at checkout so future catalog price changes never change accepted orders.
 - **Soft-delete and business status:** If [[service|order-api]] soft-deletes an order (for example, on basket cleanup failure), it hides the order from queries without changing `status`.
 - **Saga separation:** Post-checkout orchestration progress in [[service|order-orchestration]] and email delivery in [[service|notification-api]] never directly change an order's business `status`.

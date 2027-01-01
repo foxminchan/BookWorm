@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                  | [[service\|order-webhooks]]                                                                                                       |
 | **Protocol or Format**             | HTTP `GET`, `application/json` response                                                                                           |
 | **Gateway Endpoint**               | `GET /ordering-webhooks/api/v1/webhooks/subscriptions/{id}` (service path `/api/v1/webhooks/subscriptions/{id}`)                  |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role with `ordering-webhooks_read` scope                                                         |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `admin` role with `ordering-webhooks_read` scope                                                          |
 | **Idempotency and Concurrency**    | Read-only and naturally idempotent                                                                                                |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
@@ -74,10 +74,10 @@ sidebar:
 
 ## Related Documentation
 
-- [[service|order-webhooks]] — Owning service and API boundary.
-- [[query|ListSubscriptions]] — List all subscriptions.
-- [[command|UpdateSubscription]] — Modify subscription URL, events, or active state.
-- [[command|RotateSecret]] — Rotate the signing secret with a grace period.
+- [[service|order-webhooks]]: Owning service and API boundary.
+- [[query|ListSubscriptions]]: List all subscriptions.
+- [[command|UpdateSubscription]]: Modify subscription URL, events, or active state.
+- [[command|RotateSecret]]: Rotate the signing secret with a grace period.
 
 <NodeGraph />
 

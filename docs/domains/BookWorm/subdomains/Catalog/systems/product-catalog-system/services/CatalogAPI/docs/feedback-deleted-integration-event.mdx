@@ -15,8 +15,8 @@ This reference defines how [[service|catalog-api]] consumes [[event|FeedbackDele
 
 | Property                | Value                                                                                                                                                              |
 | :---------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Owner (producer)**    | Reviews bounded context — [[service\|rating-api]]                                                                                                                  |
-| **Consumer**            | Catalog bounded context — [[service\|catalog-api]]                                                                                                                 |
+| **Owner (producer)**    | Reviews bounded context: [[service\|rating-api]]                                                                                                                   |
+| **Consumer**            | Catalog bounded context: [[service\|catalog-api]]                                                                                                                  |
 | **Kafka topic**         | [[channel\|bookworm.&#123;env&#125;.rating.feedback-delete]]                                                                                                       |
 | **Message identity**    | `BookWorm.Contracts.FeedbackDeletedIntegrationEvent`                                                                                                               |
 | **Protocol and format** | Kafka and Confluent Avro (`application/avro`, Schema Registry `{topic}-value`), partitioned by `BookId`                                                            |
@@ -28,9 +28,9 @@ This reference defines how [[service|catalog-api]] consumes [[event|FeedbackDele
 | Name         | Type     | Required | Default   | Constraints | Description                                                                                          |
 | :----------- | :------- | :------- | :-------- | :---------- | :--------------------------------------------------------------------------------------------------- |
 | `id`         | `string` | Yes      | Generated | UUIDv7      | Unique integration event identifier (note: Wolverine deduplicates on `Envelope.Id`, not `@event.Id`) |
-| `bookId`     | `string` | Yes      | —         | Valid UUID  | Target Catalog book identifier to adjust                                                             |
-| `rating`     | `int`    | Yes      | —         | `1` to `5`  | Original star rating of the deleted feedback                                                         |
-| `feedbackId` | `string` | Yes      | —         | Valid UUID  | Identifier of the deleted Cosmos DB feedback record                                                  |
+| `bookId`     | `string` | Yes      | :         | Valid UUID  | Target Catalog book identifier to adjust                                                             |
+| `rating`     | `int`    | Yes      | :         | `1` to `5`  | Original star rating of the deleted feedback                                                         |
+| `feedbackId` | `string` | Yes      | :         | Valid UUID  | Identifier of the deleted Cosmos DB feedback record                                                  |
 
 ## Processing and error behavior
 

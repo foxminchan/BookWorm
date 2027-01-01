@@ -48,7 +48,7 @@ The screenshots below show the customer-facing Storefront and the staff Backoffi
 | **Architecture & Microservices** | Aspire orchestration, DDD & VSA, CQRS, gRPC, WolverineFx + Kafka outbox/inbox, sagas with stock reservation, abandoned-basket reminders, Standard Webhooks (HMAC signing, replay, secret rotation), event sourcing, API versioning, FusionCache, request timeouts & response compression               | [Architecture Overview](https://foxminchan.github.io/BookWorm/docs/custom/arc42/00-c4-overview)                                |
 | **AI & Agent Protocols**         | Microsoft Foundry LLMs and embeddings, Agent Framework orchestration, MCP tooling, A2A protocol, AG-UI & A2UI generative UI, policy-based AI governance                                                                                                                                                | [AI Agents Architecture](https://foxminchan.github.io/BookWorm/docs/custom/misc/002-ai-agents-architecture-and-maf-foundation) |
 | **Security & Platform**          | Microsoft Entra ID (Authorization Code + PKCE, OBO token exchange), Azure Container Apps, OpenTelemetry observability, feature flags                                                                                                                                                                   | [Platform Reference](https://foxminchan.github.io/BookWorm/docs/custom/platform)                                               |
-| **Modern Frontend**              | Bun + Turborepo monorepo, Next.js 16 multi-zones (Storefront with wishlist, back-in-stock alerts, similar-book recommendations & verified purchase badges; Commerce; Backoffice with review moderation & webhook management), WCAG 2.1 AA target ([accessibility statement](.github/ACCESSIBILITY.md)) | [Frontend Reference](https://foxminchan.github.io/BookWorm/docs/custom/frontend)                                               |
+| **Modern Frontend**              | Bun + Turborepo monorepo, Next.js 16 multi-zones (Storefront with wishlist, back-in-stock alerts, similar-book recommendations & verified purchase badges, plus Commerce, and Backoffice with review moderation & webhook management), WCAG 2.1 AA target ([accessibility statement](.github/ACCESSIBILITY.md)) | [Frontend Reference](https://foxminchan.github.io/BookWorm/docs/custom/frontend)                                               |
 | **Quality & Documentation**      | TUnit, ArchUnit, Pact contract tests, Vitest, Playwright BDD, OpenAPI & AsyncAPI, EventCatalog with architecture fitness checks                                                                                                                                                                        | [Testing Matrix](https://foxminchan.github.io/BookWorm/docs/custom/development/008-testing-matrix)                             |
 
 ## Architecture
@@ -66,13 +66,13 @@ The diagram below illustrates BookWorm's high-level system architecture. The API
 
 **Required**
 
-- [mise](https://mise.jdx.dev/) — tool version manager (`mise --version`)
-- [Docker](https://www.docker.com/get-started) — container runtime, running before starting the app (`docker info`)
+- [mise](https://mise.jdx.dev/): tool version manager (`mise --version`)
+- [Docker](https://www.docker.com/get-started): container runtime, running before starting the app (`docker info`)
 
-**Optional** — install with `mise run setup:<tool>`:
+**Optional** (install with `mise run setup:<tool>`):
 
-- `mise run setup:buf` — [Buf CLI](https://docs.buf.build/installation) for gRPC schema & codegen
-- `mise run setup:sonar` — [SonarQube CLI](https://docs.sonarsource.com/sonarqube-cli) for SonarCloud analysis
+- `mise run setup:buf`: [Buf CLI](https://docs.buf.build/installation) for gRPC schema & codegen
+- `mise run setup:sonar`: [SonarQube CLI](https://docs.sonarsource.com/sonarqube-cli) for SonarCloud analysis
 
 > [!NOTE]
 >
@@ -86,7 +86,7 @@ The diagram below illustrates BookWorm's high-level system architecture. The API
 git clone https://github.com/foxminchan/BookWorm.git
 cd BookWorm
 
-# 2. Install pinned tools (.NET SDK, Bun, Go, Aspire CLI — skip if already installed)
+# 2. Install pinned tools (.NET SDK, Bun, Go, Aspire CLI; skip if already installed)
 mise install
 
 # 3. Restore packages and configure Git hooks
@@ -136,7 +136,7 @@ az containerapp show --name "<app-name>" --resource-group "<resource-group>" \
   --query properties.configuration.ingress.fqdn --output tsv
 ```
 
-4. **Clean up resources**
+4. **Delete deployed resources**
 
 To remove all deployed resources and avoid ongoing charges:
 
@@ -156,7 +156,7 @@ For more symptom-first fixes (ports, Entra ID callbacks, user secrets, and Bun e
 
 | Resource                 | Purpose                                                     | Link                                                                                                       |
 | :----------------------- | :---------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| **BookWorm Catalog**     | Interactive architecture portal, schemas, flows, and guides | [foxminchan.github.io/BookWorm](https://foxminchan.github.io/BookWorm/)                                    |
+| **BookWorm Catalog**     | Interactive architecture portal, schemas, flows, and guides | [Catalog Portal](https://foxminchan.github.io/BookWorm/)                                                   |
 | **Catalog Workspace**    | Local setup and authoring workflow for `docs/`              | [Catalog README](docs/README.md)                                                                           |
 | **Local Quickstart**     | Shortest path from clean clone to running app               | [Run BookWorm Locally](https://foxminchan.github.io/BookWorm/docs/custom/development/000-local-quickstart) |
 | **arc42 Architecture**   | System context, building blocks, runtime flows, and ADRs    | [arc42 Overview](https://foxminchan.github.io/BookWorm/docs/custom/arc42)                                  |
@@ -171,4 +171,4 @@ Contributions to both code and documentation are welcome. Read [CONTRIBUTING](./
 
 ## License
 
-MIT — see [LICENSE](LICENSE) for details.
+MIT. See [LICENSE](LICENSE) for details.

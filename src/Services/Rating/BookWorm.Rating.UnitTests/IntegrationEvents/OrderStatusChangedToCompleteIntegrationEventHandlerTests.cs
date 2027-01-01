@@ -1,7 +1,8 @@
 using System.Net;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Contracts;
-using BookWorm.Rating.Domain.FeedbackAggregator;
+using BookWorm.Rating.Domain.ValueObjects;
+using BookWorm.Rating.Domain.VerifiedPurchaseAggregator;
 using BookWorm.Rating.IntegrationEvents.EventHandlers;
 using Microsoft.Azure.Cosmos;
 using Microsoft.EntityFrameworkCore;
@@ -72,7 +73,7 @@ public sealed class OrderStatusChangedToCompleteIntegrationEventHandlerTests
                     It.Is<VerifiedPurchase>(p =>
                         p.BookId == BookId.From(firstBookId)
                         && p.UserId == UserId.From(userId)
-                        && p.OrderId == orderId
+                        && p.OrderId == OrderId.From(orderId)
                     ),
                     It.IsAny<CancellationToken>()
                 ),
@@ -84,7 +85,7 @@ public sealed class OrderStatusChangedToCompleteIntegrationEventHandlerTests
                     It.Is<VerifiedPurchase>(p =>
                         p.BookId == BookId.From(secondBookId)
                         && p.UserId == UserId.From(userId)
-                        && p.OrderId == orderId
+                        && p.OrderId == OrderId.From(orderId)
                     ),
                     It.IsAny<CancellationToken>()
                 ),

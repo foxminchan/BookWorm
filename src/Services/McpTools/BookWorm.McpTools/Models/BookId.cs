@@ -1,7 +1,7 @@
 namespace BookWorm.McpTools.Models;
 
 [ValueObject<Guid>(Conversions.SystemTextJson)]
-public readonly partial record struct BookId
+public readonly partial struct BookId
 {
     private static Validation Validate(Guid value)
     {

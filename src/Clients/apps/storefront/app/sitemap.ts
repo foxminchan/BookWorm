@@ -6,8 +6,8 @@ import categoriesApiClient from "@workspace/api-client/catalog/categories";
 import { env } from "@/env.mjs";
 
 /**
- * Enhanced dynamic sitemap that includes book and category pages.
- * Helps search engines discover all important pages.
+ * Dynamic sitemap covering static, book, and category pages.
+ * @returns Next.js `MetadataRoute.Sitemap` entries; omits dynamic entries if API requests fail at build time.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = env.NEXT_PUBLIC_APP_URL || "https://bookworm.com";
@@ -59,7 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  // Fetch books and categories dynamically (gracefully handle build-time failures)
+  // Fetch books and categories; fall back to static pages if requests fail at build time.
   const [booksResult, categoriesResult] = await Promise.allSettled([
     booksApiClient.list({ pageSize: 100 }),
     categoriesApiClient.list(),

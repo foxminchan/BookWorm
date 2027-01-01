@@ -1,7 +1,7 @@
 using BookWorm.Chassis.Data.Specification;
 using BookWorm.Chassis.Data.Specification.Builders;
 
-namespace BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
+namespace BookWorm.Rating.Domain.VerifiedPurchaseAggregator.Specifications;
 
 internal sealed class VerifiedPurchaseFilterSpec : Specification<VerifiedPurchase>
 {

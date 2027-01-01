@@ -10,10 +10,9 @@ internal sealed class CompleteOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, Orde
                 OrderConstants.CompleteRoute,
                 async (
                     [FromHeader(Name = Http.RequestIdHeader)]
-                    [Description("The idempotency key of the order to be completed")]
+                    [Description("Idempotency key for completing the order")]
                         string key,
-                    [Description("The unique identifier of the order to be completed")]
-                        OrderId orderId,
+                    [Description("Order ID to complete")] OrderId orderId,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(orderId, sender, cancellationToken)
@@ -25,7 +24,7 @@ internal sealed class CompleteOrderEndpoint : IEndpoint<Ok<OrderDetailDto>, Orde
             .WithName(nameof(CompleteOrderEndpoint))
             .WithSummary("Complete Order")
             .WithDescription(
-                "Complete an order with idempotency support; returns 422 Unprocessable Entity if the order cannot be completed"
+                "Complete an order (idempotent via Request-Id header); returns 422 Unprocessable Entity if it cannot be completed"
             )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)

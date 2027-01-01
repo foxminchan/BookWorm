@@ -11,34 +11,56 @@ const basketsMap = new Map<string, CustomerBasket>(
   mockBaskets.map((basket) => [basket.id!, basket]),
 );
 
-function loadFromStorage(): Map<string, CustomerBasket> {
+function loadMapFromStorage<T>(
+  key: string,
+  fallback: Map<string, T>,
+): Map<string, T> {
   if (globalThis.sessionStorage === undefined) {
-    return basketsMap;
+    return fallback;
   }
   try {
-    const raw = globalThis.sessionStorage.getItem(STORAGE_KEY);
+    const raw = globalThis.sessionStorage.getItem(key);
     if (raw !== null) {
-      const entries = JSON.parse(raw) as Array<[string, CustomerBasket]>;
+      const entries = JSON.parse(raw) as Array<[string, T]>;
       return new Map(entries);
     }
   } catch {
-    // Ignore storage errors and fall back to in-memory map
+    return fallback;
   }
-  return basketsMap;
+  return fallback;
 }
 
-function saveToStorage(map: Map<string, CustomerBasket>): void {
+function saveMapToStorage<T>(key: string, map: Map<string, T>): void {
   if (globalThis.sessionStorage === undefined) {
     return;
   }
   try {
     globalThis.sessionStorage.setItem(
-      STORAGE_KEY,
+      key,
       JSON.stringify(Array.from(map.entries())),
     );
   } catch {
-    // Ignore storage errors
+    return;
   }
+}
+
+function clearStorageKey(key: string): void {
+  if (globalThis.sessionStorage === undefined) {
+    return;
+  }
+  try {
+    globalThis.sessionStorage.removeItem(key);
+  } catch {
+    return;
+  }
+}
+
+function loadFromStorage(): Map<string, CustomerBasket> {
+  return loadMapFromStorage(STORAGE_KEY, basketsMap);
+}
+
+function saveToStorage(map: Map<string, CustomerBasket>): void {
+  saveMapToStorage(STORAGE_KEY, map);
 }
 
 export const MOCK_USER_ID = mockBaskets[0]?.id || "";
@@ -81,46 +103,18 @@ export const basketStore = {
         basketsMap.set(basket.id, basket);
       }
     });
-    if (globalThis.sessionStorage !== undefined) {
-      try {
-        globalThis.sessionStorage.removeItem(STORAGE_KEY);
-      } catch {
-        // Ignore storage errors
-      }
-    }
+    clearStorageKey(STORAGE_KEY);
   },
 };
 
 const wishlistsMap = new Map<string, Wishlist>();
 
 function loadWishlistsFromStorage(): Map<string, Wishlist> {
-  if (globalThis.sessionStorage === undefined) {
-    return wishlistsMap;
-  }
-  try {
-    const raw = globalThis.sessionStorage.getItem(WISHLIST_STORAGE_KEY);
-    if (raw !== null) {
-      const entries = JSON.parse(raw) as Array<[string, Wishlist]>;
-      return new Map(entries);
-    }
-  } catch {
-    // Ignore storage errors and fall back to in-memory map
-  }
-  return wishlistsMap;
+  return loadMapFromStorage(WISHLIST_STORAGE_KEY, wishlistsMap);
 }
 
 function saveWishlistsToStorage(map: Map<string, Wishlist>): void {
-  if (globalThis.sessionStorage === undefined) {
-    return;
-  }
-  try {
-    globalThis.sessionStorage.setItem(
-      WISHLIST_STORAGE_KEY,
-      JSON.stringify(Array.from(map.entries())),
-    );
-  } catch {
-    // Ignore storage errors
-  }
+  saveMapToStorage(WISHLIST_STORAGE_KEY, map);
 }
 
 export const wishlistStore = {
@@ -173,12 +167,6 @@ export const wishlistStore = {
 
   reset: () => {
     wishlistsMap.clear();
-    if (globalThis.sessionStorage !== undefined) {
-      try {
-        globalThis.sessionStorage.removeItem(WISHLIST_STORAGE_KEY);
-      } catch {
-        // Ignore storage errors
-      }
-    }
+    clearStorageKey(WISHLIST_STORAGE_KEY);
   },
 };

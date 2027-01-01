@@ -23,7 +23,7 @@ export function getCanonicalUrl(
 }
 
 /**
- * Generates a rich image object with descriptive alt text for accessibility and SEO.
+ * Builds a Schema.org image descriptor with alt text from the item name and authors.
  * @param imageUrl - Image URL, or `null`/`undefined` when absent.
  * @param itemName - Display name of the book or item.
  * @param authors - Optional author list appended to the generated alt text.

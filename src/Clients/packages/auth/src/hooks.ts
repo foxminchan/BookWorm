@@ -75,7 +75,9 @@ export function useAuthLogout({
 }
 
 /**
- * Normalizes a Better Auth `useSession` hook result into a consistent session state.
+ * Normalizes a Better Auth `useSession` result into `{ user, isLoading, isAuthenticated, error }`.
+ * @param useSessionHook - App-specific Better Auth `useSession` hook.
+ * @returns Normalized session state with `user`, `isLoading`, `isAuthenticated`, and `error`.
  */
 export function useUserSession<TUser = unknown, TError = unknown>(
   useSessionHook: () => {

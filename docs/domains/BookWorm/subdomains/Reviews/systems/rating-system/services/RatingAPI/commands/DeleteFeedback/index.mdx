@@ -31,7 +31,7 @@ sidebar:
 | **Owner Service**                    | [[service\|rating-api]]                                                                                                                                                         |
 | **Protocol and Format**              | HTTP `DELETE`, path parameter plus optional `bookId` query parameter, empty response (`204 No Content`)                                                                         |
 | **Gateway Endpoint**                 | `DELETE /rating/api/v1/feedbacks/{id}` (service path `/api/v1/feedbacks/{id}`)                                                                                                  |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `admin` policy (role `admin` and scope `rating_write`)                                                                                                 |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: `admin` policy (role `admin` and scope `rating_write`)                                                                                                  |
 | **Idempotency and Concurrency**      | Not idempotent across retries. Repeat calls return `404 Not Found`. Uses Cosmos DB ETag optimistic concurrency                                                                  |
 | **Rate Limit and Cache**             | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`). Clears feedback list and AI summary caches |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                                                                      |
@@ -58,7 +58,7 @@ An empty response body confirms that [[service|rating-api]] deleted the feedback
 - **Cache invalidation:** [[service|rating-api]] clears cached feedback list entries tagged for `bookId` and the cached AI rating summary for that book.
 
 :::note
-`404 Not Found` responses return `application/json` with `{ "detail": "The requested resource was not found." }` instead of `application/problem+json`, diverging from the OpenAPI metadata.
+`404 Not Found` responses return `application/json` with `{ "title": "Resource not found." }` instead of `application/problem+json`, diverging from the OpenAPI metadata.
 :::
 
 ## Error Responses
@@ -75,11 +75,11 @@ An empty response body confirms that [[service|rating-api]] deleted the feedback
 
 ## Related Documentation
 
-- [[service|rating-api]] — Service overview, Azure Cosmos DB storage, and authorization policies.
-- [[entity|feedback]] — Feedback document model.
-- [[command|CreateFeedback]] — Submit a new book feedback record.
-- [[event|FeedbackDeletedIntegrationEvent]] — Kafka event published on deletion.
-- [[query|ListFeedbacks]] — Get feedback records to locate IDs.
+- [[service|rating-api]]: Service overview, Azure Cosmos DB storage, and authorization policies.
+- [[entity|feedback]]: Feedback document model.
+- [[command|CreateFeedback]]: Submit a new book feedback record.
+- [[event|FeedbackDeletedIntegrationEvent]]: Kafka event published on deletion.
+- [[query|ListFeedbacks]]: Get feedback records to locate IDs.
 
 <NodeGraph />
 

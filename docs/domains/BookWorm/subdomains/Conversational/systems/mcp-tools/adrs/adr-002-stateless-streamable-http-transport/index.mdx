@@ -26,7 +26,7 @@ badges:
 
 ## 1. Context and Problem
 
-BookWorm's shared AI integration server serves multiple independent consumers—such as the Chat and Rating systems—each with its own conversation lifecycles, workflows, and scale patterns. If the shared integration server tracked connection-level session state for every consumer, it would link to each client's workflow lifetime. That link would also complicate route and scale behavior.
+BookWorm's shared AI integration server serves multiple independent consumers (such as Chat and Rating). Each consumer has its own conversation lifecycles, workflows, and scale patterns. If the shared integration server tracked connection-level session state for every consumer, it would link to each client's workflow lifetime. That link would also complicate route and scale behavior.
 
 The team needed a standard network communication approach for authorized consumers. Consumers must get tools, context, or prompts without session or workflow state storage on the integration server.
 

@@ -103,7 +103,7 @@ public sealed class CreateOrderCommandTests
 
         // Assert
         var exception = await act.ShouldThrowAsync<InvalidOperationException>();
-        exception.Message.ShouldBe("Other process is already creating an order");
+        exception.Message.ShouldBe("Another request is already creating an order.");
         _distributedLockerMock.Verify(
             x =>
                 x.ReleaseLockAsync(
@@ -127,7 +127,7 @@ public sealed class CreateOrderCommandTests
         var expectedOrder = new Order(
             _userId.ToBuyerId(),
             null,
-            [new(Guid.CreateVersion7(), 2, 10.99m)]
+            [new(BookId.From(Guid.CreateVersion7()), 2, 10.99m)]
         );
         typeof(Entity<OrderId>)
             .GetProperty(

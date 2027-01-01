@@ -18,7 +18,7 @@ internal sealed class ApproveFeedbackEndpoint
             .WithTags(FeedbackConstants.Tag)
             .WithName(nameof(ApproveFeedbackEndpoint))
             .WithSummary("Approve Feedback")
-            .WithDescription("Approve a flagged or pending review so it is published")
+            .WithDescription("Approve a flagged or pending review and publish it")
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)
             .RequirePerUserRateLimit();

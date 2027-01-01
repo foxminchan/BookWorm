@@ -7,7 +7,7 @@ internal sealed class SubscribeStockAlertEndpoint : IEndpoint<NoContent, BookId,
         app.MapPut(
                 BookConstants.StockAlertRoute,
                 async (
-                    [Description("The unique identifier of the out-of-stock book")] BookId id,
+                    [Description("Out-of-stock book ID")] BookId id,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(id, sender, cancellationToken)

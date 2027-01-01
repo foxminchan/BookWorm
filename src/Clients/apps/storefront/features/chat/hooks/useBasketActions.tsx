@@ -170,8 +170,8 @@ export function useBasketActions() {
     ),
   });
 
-  // Live region for screen reader announcements — rendered as JSX element
-  // to avoid component identity changing and causing remounts on every render.
+  // Render the live region as a JSX element so its component identity stays
+  // stable across renders and avoids remounting.
   const liveRegion = (
     <output aria-live="polite" aria-atomic="true" className="sr-only">
       {announcement}

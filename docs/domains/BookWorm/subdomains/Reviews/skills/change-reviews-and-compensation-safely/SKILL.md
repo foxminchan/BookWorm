@@ -11,7 +11,7 @@ description: Rules, compensation gotchas, and pre-merge checklist for RatingAPI,
 
 - **Never emit `FeedbackDeletedIntegrationEvent` during compensation:** When `CatalogAPI` rejects a missing book via `BookUpdatedRatingFailedIntegrationEvent`, `RatingAPI` must use the revert path to delete the orphaned feedback. Do not emit `FeedbackDeletedIntegrationEvent`, or `CatalogAPI` will receive a spurious decrement.
 - **`DELETE` vs. compensation missing-record behavior:** `DELETE /api/v1/feedbacks/{id}` (admin-only) must return `404 Not Found` for missing IDs (never `204`), whereas compensation delete on an already-absent record completes as a no-op.
-- **Post-commit event publication only:** Publish `FeedbackCreatedIntegrationEvent` and `FeedbackDeletedIntegrationEvent` only after the Cosmos DB write commits—never speculatively before persistence.
+- **Post-commit event publication only:** Publish `FeedbackCreatedIntegrationEvent` and `FeedbackDeletedIntegrationEvent` only after the Cosmos DB write commits, never speculatively before persistence.
 - **AI summaries are non-authoritative:** `RatingAgent` (`GET /api/v1/feedbacks/{id}/summarize` or A2A gRPC from `ChatAPI` with `read` policy / `rating_read` scope) runs behind Presidio PII middleware and never mutates `rating-database` or `catalog-database`.
 
 ## Core Invariants

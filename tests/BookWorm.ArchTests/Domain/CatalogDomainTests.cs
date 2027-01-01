@@ -24,9 +24,7 @@ public sealed class CatalogDomainTests : ArchUnitBaseTest
             .AreNotNested()
             .Should()
             .BeSealed()
-            .Because(
-                "Classes in the domain layer should be sealed to prevent inheritance, ensuring that the domain model remains consistent and predictable."
-            )
+            .Because("Domain classes should be sealed to prevent subclassing.")
             .Check(Architecture);
     }
 
@@ -60,9 +58,7 @@ public sealed class CatalogDomainTests : ArchUnitBaseTest
             .HaveNameStartingWith("I")
             .AndShould()
             .BePublic()
-            .Because(
-                "Repository interfaces should be public and follow the naming convention of starting with 'I' to indicate they are interfaces."
-            )
+            .Because("Repository interfaces should be public and start with 'I'.")
             .Check(Architecture);
     }
 
@@ -103,7 +99,10 @@ public sealed class CatalogDomainTests : ArchUnitBaseTest
                     .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
             )
             .Because(
-                $"The domain layer ({DomainNamespace}) should be isolated from application, infrastructure, UI concerns, and specific implementation frameworks not part of core domain logic. It should primarily depend on itself, .NET base libraries, and approved shared kernels."
+                $"""
+                The domain layer ({DomainNamespace}) must stay free of application, infrastructure, UI, and framework dependencies.
+                It may depend only on itself, .NET base libraries, and approved shared kernels.
+                """
             )
             .Check(Architecture);
     }
@@ -121,7 +120,7 @@ public sealed class CatalogDomainTests : ArchUnitBaseTest
             .Should()
             .ImplementInterface(typeof(IAggregateRoot))
             .Because(
-                "Aggregate root entities should implement IAggregateRoot to mark them as the root entity of an aggregate in the domain."
+                "Aggregate roots must implement IAggregateRoot to opt into repository and soft-delete rules."
             )
             .Check(Architecture);
     }
@@ -154,9 +153,7 @@ public sealed class CatalogDomainTests : ArchUnitBaseTest
             .AreNotAbstract()
             .Should()
             .BeSealed()
-            .Because(
-                "Concrete specifications should be sealed to ensure they are used correctly in the domain layer."
-            )
+            .Because("Concrete specifications should be sealed to prevent subclassing.")
             .Check(Architecture);
     }
 }

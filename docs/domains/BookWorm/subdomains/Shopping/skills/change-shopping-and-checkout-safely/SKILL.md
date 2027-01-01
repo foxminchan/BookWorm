@@ -19,7 +19,7 @@ description: Rules, checkout cleanup gotchas, and pre-merge checklist for Basket
 
 ## Core Invariants
 
-- **Customer-scoped identity:** Derive `basket:{userId}` strictly from the authenticated Entra ID `ClaimsPrincipal` (`customer` role, `basket_read` / `basket_write` scopes)—never from caller-supplied route or body IDs.
+- **Customer-scoped identity:** Derive `basket:{userId}` strictly from the authenticated Entra ID `ClaimsPrincipal` (`customer` role, `basket_read` / `basket_write` scopes), never from caller-supplied route or body IDs.
 - **Full-set replacement:** `UpdateBasket` replaces the entire item collection atomically and requires at least one item.
 
 ## Pre-Merge Checklist

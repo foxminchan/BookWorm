@@ -13,7 +13,13 @@ internal static class DomainToDtoMapper
                 model.CreatedAt,
                 model.TotalPrice,
                 model.Status,
-                [.. model.OrderItems.Select(x => new OrderItemDto(x.BookId, x.Quantity, x.Price))]
+                [
+                    .. model.OrderItems.Select(x => new OrderItemDto(
+                        (Guid)x.BookId,
+                        x.Quantity,
+                        x.Price
+                    )),
+                ]
             );
         }
     }

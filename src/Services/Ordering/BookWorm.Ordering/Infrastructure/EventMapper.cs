@@ -19,7 +19,7 @@ internal sealed class EventMapper(EventUserContext eventUserContext) : IEventMap
                 orderPlacedEvent.Order.TotalPrice,
                 OrderLineItemSerializer.Serialize(
                     orderPlacedEvent.Order.OrderItems.Select(item => new OrderLineItem(
-                        item.BookId,
+                        (Guid)item.BookId,
                         item.Quantity
                     ))
                 )
@@ -40,7 +40,7 @@ internal sealed class EventMapper(EventUserContext eventUserContext) : IEventMap
                 completedEvent.Order.TotalPrice,
                 OrderLineItemSerializer.Serialize(
                     completedEvent.Order.OrderItems.Select(item => new OrderLineItem(
-                        item.BookId,
+                        (Guid)item.BookId,
                         item.Quantity
                     ))
                 )

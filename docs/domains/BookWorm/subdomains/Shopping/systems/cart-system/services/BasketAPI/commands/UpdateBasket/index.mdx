@@ -31,7 +31,7 @@ sidebar:
 | **Owner Service**                  | [[service\|basket-api]]                                                                                                                                           |
 | **Protocol or Format**             | HTTP `PUT`, `application/json` request, empty response (`204 No Content`)                                                                                         |
 | **Gateway Endpoint**               | `PUT /basket/api/v1/baskets` (service path `/api/v1/baskets`)                                                                                                     |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus `basket_write` scope                                                                                                |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `customer` role plus `basket_write` scope                                                                                                 |
 | **Idempotency and Concurrency**    | Naturally idempotent full-list replacement (last write wins)                                                                                                      |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`). Stored in Redis with no TTL. |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                        |
@@ -58,7 +58,7 @@ An empty response body confirms that the service replaced the basket items.
 - **No integration events:** HTTP basket updates do not publish any Kafka integration events.
 
 :::note
-`404 Not Found` responses return `application/json` with `{ "detail": "The requested resource was not found." }` instead of `application/problem+json`, diverging from the OpenAPI metadata.
+`404 Not Found` responses return `application/json` with `{ "title": "Resource not found." }` instead of `application/problem+json`, diverging from the OpenAPI metadata.
 :::
 
 ## Error Responses
@@ -74,11 +74,11 @@ An empty response body confirms that the service replaced the basket items.
 
 ## Related Documentation
 
-- [[service|basket-api]] — Service overview, Redis storage, and authorization policy.
-- [[entity|basket]] — Basket entity model.
-- [[command|CreateBasket]] — Initialize a new basket.
-- [[command|DeleteBasket]] — Delete an active basket.
-- [[query|GetBasket]] — Get the current basket enriched with Catalog data.
+- [[service|basket-api]]: Service overview, Redis storage, and authorization policy.
+- [[entity|basket]]: Basket entity model.
+- [[command|CreateBasket]]: Initialize a new basket.
+- [[command|DeleteBasket]]: Delete an active basket.
+- [[query|GetBasket]]: Get the current basket enriched with Catalog data.
 
 <NodeGraph />
 

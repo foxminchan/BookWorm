@@ -58,7 +58,7 @@ For every item in the checkout, Ordering captures a permanent purchase snapshot 
 
 ### Operational Trade-offs & Risks
 
-- **Pre-checkout dependency on Shopping and Catalog:** Because a complete snapshot is mandatory, temporary unavailability of basket or catalog lookups—or missing book data—blocks new order creation.
+- **Pre-checkout dependency on Shopping and Catalog:** Because a complete snapshot is mandatory, temporary unavailability of basket or catalog lookups (or missing book data) blocks new order creation.
 - **Display names can evolve:** Book names enriched at read time reflect current Catalog names, while prices and quantities stay frozen at checkout. Teams must not expect historical titles to stay frozen if Catalog renames a book.
 - **Snapshot is not payment or fulfillment proof:** An accepted purchase snapshot does not mean payment settled or fulfillment occurred. It also does not mean the order reached a final status.
 

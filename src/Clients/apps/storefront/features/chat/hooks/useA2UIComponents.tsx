@@ -15,20 +15,20 @@ import {
 
 /**
  * Registers controlled generative UI components (`useComponent`) that the
- * backend agent can invoke directly as frontend tools to render rich
- * book-store UI cards inside the chat conversation.
+ * backend agent can invoke directly as frontend tools to render bookstore UI
+ * cards inside the chat conversation.
  *
  * Registered components:
- * - `showBookCard`      — single book detail card
- * - `showBookList`      — compact list of books (search results / recommendations)
- * - `showBasketSummary` — live basket snapshot
+ * - `showBookCard`: single book detail card
+ * - `showBookList`: compact list of books (search results or recommendations)
+ * - `showBasketSummary`: live basket snapshot
  */
 export function useA2UIComponents() {
   useComponent(
     {
       name: "showBookCard",
       description:
-        "Render a rich book detail card in chat showing title, authors, price, rating, availability, and an optional description.",
+        "Render a book detail card in chat showing title, authors, price, rating, availability, and an optional description.",
       parameters: bookCardJsonSchema,
       render: BookCardView,
     },

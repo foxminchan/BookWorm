@@ -40,7 +40,7 @@ export class WebhooksPage extends BasePage {
   }
 
   get secretDialog(): Locator {
-    return this.page.getByRole("dialog");
+    return this.page.getByRole("dialog").filter({ has: this.secretInput });
   }
 
   get secretInput(): Locator {

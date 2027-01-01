@@ -8,6 +8,11 @@ type RootShellProps = Readonly<{
 
 /**
  * Shared HTML document shell for Next.js root layouts.
+ * @param props - Shell props.
+ * @param props.children - Application root content rendered inside `<body>`.
+ * @param props.fontClassName - Optional font variable class applied to `<html>`.
+ * @param props.lang - BCP 47 document language attribute (defaults to `"en"`).
+ * @returns The `<html>` and `<body>` wrapper elements.
  */
 export function RootShell({
   children,

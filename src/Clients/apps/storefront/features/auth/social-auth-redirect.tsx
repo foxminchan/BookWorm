@@ -122,6 +122,12 @@ function QueryRedirectContent(
 
 /**
  * Initiates Microsoft Entra ID OAuth login/registration redirect with a loading fallback.
+ * @param props - Heading text, error context label, and optional `callbackUrl` query reading.
+ * @param props.title - Status heading shown while redirecting.
+ * @param props.description - Status message shown while redirecting.
+ * @param props.errorContext - Label identifying the flow in error messages.
+ * @param props.readCallbackFromQuery - When `true`, reads `callbackUrl` from the URL query string inside a `Suspense` boundary.
+ * @returns The redirect component, wrapped in `Suspense` when reading query params.
  */
 export function SocialAuthRedirect({
   title,

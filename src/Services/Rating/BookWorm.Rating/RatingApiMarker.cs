@@ -11,4 +11,6 @@ namespace BookWorm.Rating;
 [EfCoreConverter<FeedbackId>]
 [EfCoreConverter<BookId>]
 [EfCoreConverter<UserId>]
+[EfCoreConverter<VerifiedPurchaseId>]
+[EfCoreConverter<OrderId>]
 public sealed partial class RatingApiMarker;

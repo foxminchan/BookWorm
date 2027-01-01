@@ -90,7 +90,7 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the publisher to be deleted
+          description: Publisher ID to delete
           required: true
           schema: {}
       responses:
@@ -180,7 +180,7 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the category to be deleted
+          description: Category ID to delete
           required: true
           schema: {}
       responses:
@@ -288,12 +288,12 @@ paths:
       tags:
         - Book
       summary: Get Book
-      description: Get a book by its unique identifier with ETag support
+      description: Get a book by ID with ETag support
       operationId: GetBookEndpoint
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the book to be retrieved
+          description: Book ID
           required: true
           schema: {}
         - name: If-None-Match
@@ -335,7 +335,7 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the book to be deleted
+          description: Book ID to delete
           required: true
           schema: {}
       responses:
@@ -357,7 +357,7 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the book to find similar books for
+          description: Book ID to match
           required: true
           schema: {}
         - name: limit
@@ -392,7 +392,7 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the out-of-stock book
+          description: Out-of-stock book ID
           required: true
           schema: {}
       responses:
@@ -419,7 +419,7 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the book
+          description: Book ID
           required: true
           schema: {}
       responses:
@@ -440,7 +440,7 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the book
+          description: Book ID
           required: true
           schema: {}
       responses:
@@ -632,7 +632,7 @@ paths:
       parameters:
         - name: id
           in: path
-          description: The unique identifier of the author to be deleted
+          description: Author ID to delete
           required: true
           schema: {}
       responses:

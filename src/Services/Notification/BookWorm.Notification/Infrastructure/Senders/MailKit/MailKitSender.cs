@@ -72,7 +72,8 @@ internal sealed class MailKitSender(
         catch (Exception ex)
         {
             throw new NotificationException(
-                $"Failed to send email ({mailMessage.To.Mailboxes.Count()} recipient(s)) with subject {mailMessage.Subject}",
+                $"Failed to send email ({mailMessage.To.Mailboxes.Count()} recipient(s)) "
+                    + $"with subject {mailMessage.Subject}",
                 ex
             );
         }

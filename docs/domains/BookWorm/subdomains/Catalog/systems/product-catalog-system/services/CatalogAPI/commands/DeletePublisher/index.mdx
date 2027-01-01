@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                    | [[service\|catalog-api]]                                                                                                                    |
 | **Protocol and Format**              | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                                                                       |
 | **Gateway Endpoint**                 | `DELETE /catalog/api/v1/publishers/{id}` (service path `/api/v1/publishers/{id}`)                                                           |
-| **Authentication and Authorization** | Microsoft Entra ID JWT â€” `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                               |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: `business_user` policy (role `business_user` or `admin` and scope `catalog_write`)                                  |
 | **Idempotency and Concurrency**      | Not idempotent across retries. A repeat of a completed delete returns `404 Not Found`. The endpoint does not enforce a `request-id` header. |
 | **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. Invalidates publisher and book cache.       |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                                                                  |
@@ -63,10 +63,10 @@ sidebar:
 
 ## Related Documentation
 
-- [[service|catalog-api]] â€” Service overview, routes, and authorization policies.
-- [[entity|publisher]] â€” Publisher entity model.
-- [[command|CreatePublisher]] â€” Create a new publisher record.
-- [[command|UpdatePublisher]] â€” Rename a publisher.
+- [[service|catalog-api]]: Service overview, routes, and authorization policies.
+- [[entity|publisher]]: Publisher entity model.
+- [[command|CreatePublisher]]: Create a new publisher record.
+- [[command|UpdatePublisher]]: Rename a publisher.
 
 <NodeGraph />
 

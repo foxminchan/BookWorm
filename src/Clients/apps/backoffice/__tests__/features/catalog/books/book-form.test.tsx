@@ -111,7 +111,7 @@ describe("BookForm", () => {
 
     expect(screen.getByLabelText(/Book Name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Description/i)).toBeInTheDocument();
-    // Multiple price fields exist (Price and Sale Price), just check one
+    // Both Price and Sale Price share the /Price/i label.
     expect(screen.getAllByLabelText(/Price/i).length).toBeGreaterThan(0);
   });
 
@@ -177,7 +177,7 @@ describe("BookForm", () => {
     // Check for key form elements instead of specific section titles
     expect(screen.getByText("Book Information")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Enter book name")).toBeInTheDocument();
-    // Multiple fields with 0.00 placeholder, just check one exists
+    // Multiple inputs share the 0.00 placeholder.
     const priceInputs = screen.getAllByPlaceholderText("0.00");
     expect(priceInputs.length).toBeGreaterThan(0);
   });

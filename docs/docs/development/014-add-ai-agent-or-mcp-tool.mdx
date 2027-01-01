@@ -15,10 +15,10 @@ badges:
 
 This recipe is the hands-on counterpart to the AI architecture series:
 
-- [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]] — Single-pass routing and dynamic tool selection with `Microsoft-Decision-1`.
-- [[doc|misc/002-ai-agents-architecture-and-maf-foundation]] — Microsoft Agent Framework (MAF) pipeline, harness, and memory.
-- [[doc|misc/003-deterministic-workflows-and-agent-protocols]] — Three-layer deterministic workflow and A2A gRPC delegation.
-- [[doc|misc/004-ag-ui-and-a2ui-generative-interface]] — AG-UI streaming and A2UI generative components.
+- [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]]: Single-pass routing and dynamic tool selection with `Microsoft-Decision-1`.
+- [[doc|misc/002-ai-agents-architecture-and-maf-foundation]]: Microsoft Agent Framework (MAF) pipeline, harness, and memory.
+- [[doc|misc/003-deterministic-workflows-and-agent-protocols]]: Three-layer deterministic workflow and A2A gRPC delegation.
+- [[doc|misc/004-ag-ui-and-a2ui-generative-interface]]: AG-UI streaming and A2UI generative components.
 
 Choose **Part A** to register a new governed MAF agent, or **Part B** to add a read-only tool to [[service|mcp-server]].
 
@@ -39,7 +39,7 @@ Restrict skill loading with an explicit `SkillNames` allowlist (for example `boo
 </Step>
 <Step title="Enforce Entra Agent Identity and governance policies">
 
-Add the agent DID (for example `did:mesh:bookworm:<agent-name>`) to the service governance YAML policy with explicit allow and deny tool rules. In Aspire AppHost, bind the agent Entra Agent Identity via `WithEntraAgentIdentity(...)` for cross-service calls (such as [[service|chat-api]] to [[agent|rating-agent]] over gRPC A2A with Entra ID OBO). Verify the default conflict strategy remains `DenyOverrides` with prompt-injection detection enabled.
+Add the agent DID (for example `did:mesh:bookworm:<agent-name>`) to the service governance YAML policy with explicit allow and deny tool rules. In Aspire AppHost, bind the agent Entra Agent Identity via `WithEntraAgentIdentity(...)` for cross-service calls. One example is [[service|chat-api]] calling [[agent|rating-agent]] over gRPC A2A with Entra ID OBO. Verify the default conflict strategy remains `DenyOverrides` with prompt-injection detection enabled.
 
 </Step>
 <Step title="Connect the agent to the deterministic workflow">
@@ -94,7 +94,7 @@ bun run build
 
 ## Related Documentation
 
-- [[doc|development/015-ai-agent-evaluation-and-safety-testing]] — Evaluate agents, Presidio PII redaction, auth boundaries, and fallbacks.
-- [[doc|misc/002-ai-agents-architecture-and-maf-foundation]] — MAF pipeline, harness, and memory design.
-- [[doc|misc/003-deterministic-workflows-and-agent-protocols]] — Deterministic workflow graph and A2A protocol details.
-- [[doc|platform/004-identity-and-rbac-matrix]] — Entra Agent Identities and RBAC configuration.
+- [[doc|development/015-ai-agent-evaluation-and-safety-testing]]: Evaluate agents, Presidio PII redaction, auth boundaries, and fallbacks.
+- [[doc|misc/002-ai-agents-architecture-and-maf-foundation]]: MAF pipeline, harness, and memory design.
+- [[doc|misc/003-deterministic-workflows-and-agent-protocols]]: Deterministic workflow graph and A2A protocol details.
+- [[doc|platform/004-identity-and-rbac-matrix]]: Entra Agent Identities and RBAC configuration.

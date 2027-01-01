@@ -13,7 +13,7 @@ badges:
     textColor: teal
 ---
 
-This document explains how BookWorm connects the storefront chat assistant to [[service|chat-api]] with the AG-UI protocol and A2UI generative interfaces. Frontend and backend engineers can use these patterns to stream agent responses securely, synchronize client state, and render controlled UI components.
+BookWorm connects the storefront chat assistant to [[service|chat-api]] over the AG-UI protocol and renders controlled A2UI components.
 
 ## Interface Architecture Overview
 
@@ -85,7 +85,7 @@ In addition to declarative A2UI surfaces, the storefront registers controlled fr
 ### What Worked Well
 
 :::note
-**Server-side BFF proxies kept tokens out of browser JavaScript.** Microsoft Entra ID access tokens resolve inside the storefront runtime route so authenticated AG-UI streams run without bearer tokens in browser scripts.
+**Server-side BFF proxies kept tokens out of browser JavaScript.** Microsoft Entra ID access tokens resolve inside the storefront runtime route. Authenticated AG-UI streams therefore run without bearer tokens in browser scripts.
 :::
 
 - **Text-resume normalization prevented stalled HITL turns:** Converting plain-text specialist selections into tool results kept paused disambiguation ports active. Both button clicks and typed customer replies resume the workflow.
@@ -130,7 +130,7 @@ In addition to declarative A2UI surfaces, the storefront registers controlled fr
 	/>
 </Tiles>
 
-- [[adr|adr-003-separate-interactive-and-agent-protocols]] — Separation of customer AG-UI streams from backend A2A gRPC calls.
-- [[adr|adr-001-chat-agent-orchestration-boundary]] — Conversational orchestration boundaries inside [[system|chat-system]].
-- [[doc|arc42/08-crosscutting-concepts/005-ai-governance]] — Cross-cutting guardrails, PII redaction, and deny-by-default tool governance.
-- [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]] — Single-pass routes and dynamic tool selection case study.
+- [[adr|adr-003-separate-interactive-and-agent-protocols]]: Separation of customer AG-UI streams from backend A2A gRPC calls.
+- [[adr|adr-001-chat-agent-orchestration-boundary]]: Conversational orchestration boundaries inside [[system|chat-system]].
+- [[doc|arc42/08-crosscutting-concepts/005-ai-governance]]: Cross-cutting guardrails, PII redaction, and deny-by-default tool governance.
+- [[doc|misc/001-ms-decisions-model-use-case-and-lessons-learned]]: Single-pass routes and dynamic tool selection case study.

@@ -9,6 +9,9 @@ import { useRuntime } from "@generative-a11y/react";
 /**
  * Bridges a CopilotKit v2 AG-UI agent into the generative-a11y runtime
  * for paced screen-reader announcements of streaming text, tool calls, and interrupts.
+ * @param props - Component props.
+ * @param props.agentId - CopilotKit agent identifier to bind to the accessibility runtime.
+ * @returns `null`; registers and disposes the binding via effect.
  */
 export function CopilotKitAccessibility({
   agentId,

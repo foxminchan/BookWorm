@@ -44,7 +44,10 @@ public sealed class CrossDomainDependencyTests : ArchUnitBaseTest
                     .ResideInNamespaceMatching($"{nameof(BookWorm)}\\.{escapedTarget}\\.Domain")
             )
             .Because(
-                $"Domain {sourceDomain} should not depend on domain {targetDomain} to maintain proper bounded context separation."
+                $"""
+                Domain {sourceDomain} must not depend on domain {targetDomain};
+                bounded contexts stay independent.
+                """
             )
             .Check(Architecture);
     }

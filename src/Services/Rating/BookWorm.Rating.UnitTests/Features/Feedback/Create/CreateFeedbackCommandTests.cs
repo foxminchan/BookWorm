@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Security.Claims;
 using BookWorm.Rating.Domain.FeedbackAggregator;
+using BookWorm.Rating.Domain.ValueObjects;
+using BookWorm.Rating.Domain.VerifiedPurchaseAggregator;
 using BookWorm.Rating.Features.Feedback.Create;
 using BookWorm.SharedKernel.SeedWork;
 using FeedbackEntity = BookWorm.Rating.Domain.FeedbackAggregator.Feedback;

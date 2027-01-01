@@ -70,7 +70,10 @@ public sealed class IntegrationEventHandlerTests : ArchUnitBaseTest
             .Should()
             .ImplementInterface(typeof(IIntegrationEvent))
             .Because(
-                $"Integration events should implement {nameof(IIntegrationEvent)} to ensure consistent event structure."
+                $"""
+                Integration events must implement {nameof(IIntegrationEvent)}
+                to satisfy the messaging contract.
+                """
             )
             .Check(Architecture);
     }

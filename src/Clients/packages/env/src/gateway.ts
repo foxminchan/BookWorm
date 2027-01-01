@@ -1,7 +1,10 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import * as v from "valibot";
 
-/** Validates API gateway and HTTP client environment variables. */
+/**
+ * Validates API gateway and HTTP client environment variables.
+ * @returns T3 Env preset for gateway URLs and retry settings.
+ */
 export const gatewayKeys = () =>
   createEnv({
     client: {

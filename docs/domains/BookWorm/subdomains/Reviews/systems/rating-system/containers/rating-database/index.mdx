@@ -27,7 +27,7 @@ Rating Database (`ratingdb`) is the authoritative Azure Cosmos DB system of reco
 
 | Property                | Value                                                                         |
 | :---------------------- | :---------------------------------------------------------------------------- |
-| **Bounded Context**     | Reviews — [[team\|catalog-experience-team]]                                   |
+| **Bounded Context**     | Reviews: [[team\|catalog-experience-team]]                                    |
 | **Engine**              | Azure Cosmos DB (NoSQL API, Cosmos DB Emulator locally)                       |
 | **Store Type**          | Database                                                                      |
 | **Primary Writer**      | [[service\|rating-api]]                                                       |
@@ -41,7 +41,7 @@ Rating Database (`ratingdb`) is the authoritative Azure Cosmos DB system of reco
 | Container             | Owned Entity         | Partition and Primary Key                                      | Purpose and Concurrency                                                                                                                                                                     |
 | :-------------------- | :------------------- | :------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `feedbacks`           | [[entity\|feedback]] | Partition key: `/bookId` (`uuid`), Document key: `id` (`uuid`) | Stores `bookId`, `firstName` (max 50), `lastName` (max 50), optional `comment` (max 1,000), `rating` (`0`–`5`), `createdAt`, and `lastModifiedAt`. Uses `_etag` for optimistic concurrency. |
-| Wolverine persistence | —                    | Envelope ID                                                    | Durable integration message state in `ratingdb` for [[event\|FeedbackCreatedIntegrationEvent]] and [[event\|FeedbackDeletedIntegrationEvent]].                                              |
+| Wolverine persistence | :                    | Envelope ID                                                    | Durable integration message state in `ratingdb` for [[event\|FeedbackCreatedIntegrationEvent]] and [[event\|FeedbackDeletedIntegrationEvent]].                                              |
 
 ## Consistency, Isolation, and Security Guardrails
 
@@ -74,7 +74,7 @@ Rating Database (`ratingdb`) is the authoritative Azure Cosmos DB system of reco
 <MermaidFileLoader file="mermaids/rating-database-diagram-1.mmd" />
 
 <AccordionGroup>
-	<Accordion title="Reference relational DDL (legacy reference only — live store is Cosmos DB)">
+	<Accordion title="Reference relational DDL (legacy reference only; live store is Cosmos DB)">
 		<Schema file="schema.sql" lang="sql" title="Reference SQL DDL" />
 
 </Accordion>
@@ -82,9 +82,9 @@ Rating Database (`ratingdb`) is the authoritative Azure Cosmos DB system of reco
 
 ## Related Documentation
 
-- [[service|rating-api]] — Owner service REST endpoints, Cosmos DB setup, and A2A gRPC server.
-- [[container|rating-cache]] — FusionCache L1 + Redis L2 cache for AI feedback summaries.
-- [[agent|rating-agent]] — Read-only review summary and quality assessment agent.
-- [[container|catalog-database]] — Downstream PostgreSQL store for derived book rating summaries.
-- [[adr|adr-001-postgresql-feedback-system-of-record]] — Decision record for feedback persistence and boundaries.
-- [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.
+- [[service|rating-api]]: Owner service REST endpoints, Cosmos DB setup, and A2A gRPC server.
+- [[container|rating-cache]]: FusionCache L1 + Redis L2 cache for AI feedback summaries.
+- [[agent|rating-agent]]: Read-only review summary and quality assessment agent.
+- [[container|catalog-database]]: Downstream PostgreSQL store for derived book rating summaries.
+- [[adr|adr-001-postgresql-feedback-system-of-record]]: Decision record for feedback persistence and boundaries.
+- [[doc|operational/005-backup-restore-and-dr]]: Platform backup, restore, and disaster recovery runbook.

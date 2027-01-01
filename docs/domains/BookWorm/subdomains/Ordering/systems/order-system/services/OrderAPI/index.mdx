@@ -151,7 +151,7 @@ repository:
 
 ## Service Responsibility & Boundary
 
-Order API is the system of record in [[domain|ordering]] for [[entity|buyer]] profiles, accepted [[entity|order]] aggregates, purchase-time [[entity|order-item]] price snapshots, and Order lifecycle statuses (`New`, `Completed`, `Cancelled`). It serves versioned HTTP endpoints and Server-Sent Events (SSE) backoffice dashboards. During checkout, it queries [[service|basket-api]] and [[service|catalog-api]] over gRPC. It also delegates post-checkout basket cleanup and email coordination to [[service|order-orchestration]] over Kafka.
+Order API is the system of record in [[domain|ordering]] for [[entity|buyer]] profiles and accepted [[entity|order]] aggregates. It also owns purchase-time [[entity|order-item]] price snapshots and Order lifecycle statuses (`New`, `Completed`, `Cancelled`). It serves versioned HTTP endpoints and Server-Sent Events (SSE) backoffice dashboards. During checkout, it queries [[service|basket-api]] and [[service|catalog-api]] over gRPC. It also delegates post-checkout basket cleanup and email coordination to [[service|order-orchestration]] over Kafka.
 
 ## Service Profile
 
@@ -202,9 +202,9 @@ State-changing Order operations require a `Request-Id` idempotency header. Dupli
 
 ## Attached Resources & Related Docs
 
-- [[doc|platform/006-api-and-contracts]] — Consolidated service, HTTP, gRPC, and Kafka directory.
-- [[service|order-orchestration]] — Downstream Finance durable workflow.
-- [[container|order-database]] — PostgreSQL relational, event-store, and outbox storage.
-- [[container|order-cache]] — Redis locks, idempotency, and dashboard cache.
-- [[diagram|order-lifecycle]] — Order status transitions and saga separation.
-- [Order consistency and data ownership](/BookWorm/docs/domains/ordering/1.0.0/engineering/order-consistency-and-data-ownership) — Ordering consistency and ownership boundaries.
+- [[doc|platform/006-api-and-contracts]]: Consolidated service, HTTP, gRPC, and Kafka directory.
+- [[service|order-orchestration]]: Downstream Finance durable workflow.
+- [[container|order-database]]: PostgreSQL relational, event-store, and outbox storage.
+- [[container|order-cache]]: Redis locks, idempotency, and dashboard cache.
+- [[diagram|order-lifecycle]]: Order status transitions and saga separation.
+- [Order consistency and data ownership](/BookWorm/docs/domains/ordering/1.0.0/engineering/order-consistency-and-data-ownership): Ordering consistency and ownership boundaries.

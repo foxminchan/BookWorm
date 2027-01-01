@@ -42,7 +42,7 @@ internal sealed class ConcurrencyExceptionHandler(ILogger<ConcurrencyExceptionHa
 
         await TypedResults
             .Problem(
-                title: "The resource was modified by another request. Please retry with the latest version.",
+                title: "The resource changed concurrently. Refresh and retry.",
                 statusCode: StatusCodes.Status412PreconditionFailed,
                 extensions: [new(nameof(traceId), traceId)]
             )
@@ -57,8 +57,8 @@ public static class ConcurrencyExceptionHandlerExtensions
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Registers the <see cref="ConcurrencyExceptionHandler" /> in the ASP.NET Core exception handling pipeline
-        ///     to map EF Core concurrency conflicts to 412 Precondition Failed responses.
+        ///     Registers <see cref="ConcurrencyExceptionHandler" /> to map EF Core concurrency conflicts to
+        ///     412 Precondition Failed responses.
         /// </summary>
         public void AddConcurrencyExceptionHandler()
         {

@@ -4,6 +4,8 @@ const navigationMock = {};
 
 /**
  * Creates the shared `next/navigation` mock object for Vitest tests.
+ * @param vi - Vitest `vi` helper used to construct spy functions.
+ * @returns Mock implementation of `next/navigation`.
  */
 export function createNextNavigationMock(vi) {
   return Object.assign(navigationMock, {
@@ -36,6 +38,10 @@ export function createNextNavigationMock(vi) {
 
 /**
  * Configures Vercel Microfrontends environment variables for Vitest tests.
+ * @param options - Microfrontend configuration inputs.
+ * @param options.MicrofrontendsServer - Server class from `@vercel/microfrontends/next/server`.
+ * @param options.configPath - Path to the `microfrontends.json` file.
+ * @param options.appName - Application name registered in `microfrontends.json`.
  */
 export function setupMfeTestEnv({ MicrofrontendsServer, configPath, appName }) {
   const mfeServer = MicrofrontendsServer.fromFile({ filePath: configPath });
@@ -60,6 +66,8 @@ const NEXT_IMAGE_PROPS = new Set([
 
 /**
  * Creates a `next/image` mock that strips Next-specific props in Happy DOM.
+ * @param createElement - React `createElement` function injected by the app test setup.
+ * @returns Mock module exporting a plain `<img>` default component.
  */
 export function createNextImageMock(createElement) {
   return {
@@ -82,6 +90,7 @@ export function createNextImageMock(createElement) {
 
 /**
  * Configures deterministic Faker seeding, MSW lifecycle hooks, and gateway env vars.
+ * @param options - Test runner hooks, MSW server, Faker instance, and optional gateway/reset overrides.
  */
 export function setupTestLifecycle({
   faker,

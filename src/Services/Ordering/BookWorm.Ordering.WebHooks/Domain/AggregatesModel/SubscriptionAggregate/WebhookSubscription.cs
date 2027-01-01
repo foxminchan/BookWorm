@@ -25,19 +25,19 @@ public sealed class WebhookSubscription() : AuditableEntity<WebhookSubscriptionI
     {
         Id = WebhookSubscriptionId.From(Guid.CreateVersion7());
         Name = ValidateRequired(name, nameof(name));
-        TargetUrl = ValidateRequired(targetUrl, nameof(targetUrl));
-        SigningSecret = ValidateRequired(signingSecret, nameof(signingSecret));
+        TargetUrl = WebhookUrl.From(targetUrl);
+        SigningSecret = SigningSecret.From(signingSecret);
         IsActive = isActive;
         SetEventTypes(eventTypes);
     }
 
     public string Name { get; private set; } = string.Empty;
 
-    public string TargetUrl { get; private set; } = string.Empty;
+    public WebhookUrl TargetUrl { get; private set; }
 
-    public string SigningSecret { get; private set; } = string.Empty;
+    public SigningSecret SigningSecret { get; private set; }
 
-    public string? PreviousSigningSecret { get; private set; }
+    public SigningSecret? PreviousSigningSecret { get; private set; }
 
     public DateTime? PreviousSecretExpiresAt { get; private set; }
 
@@ -65,7 +65,7 @@ public sealed class WebhookSubscription() : AuditableEntity<WebhookSubscriptionI
     )
     {
         Name = ValidateRequired(name, nameof(name));
-        TargetUrl = ValidateRequired(targetUrl, nameof(targetUrl));
+        TargetUrl = WebhookUrl.From(targetUrl);
         if (!IsActive && isActive)
         {
             ConsecutiveFailureCount = 0;
@@ -119,7 +119,7 @@ public sealed class WebhookSubscription() : AuditableEntity<WebhookSubscriptionI
         RegisterDomainEvent(
             new WebhookSubscriptionAutoDisabledDomainEvent(
                 Id,
-                TargetUrl,
+                TargetUrl.Value,
                 ConsecutiveFailureCount,
                 effectiveReason
             )
@@ -141,7 +141,7 @@ public sealed class WebhookSubscription() : AuditableEntity<WebhookSubscriptionI
         DateTime utcNow
     )
     {
-        var validatedSecret = ValidateRequired(newSigningSecret, nameof(newSigningSecret));
+        var validatedSecret = SigningSecret.From(newSigningSecret);
 
         if (gracePeriod > TimeSpan.Zero)
         {
@@ -166,15 +166,15 @@ public sealed class WebhookSubscription() : AuditableEntity<WebhookSubscriptionI
     public IReadOnlyList<string> GetActiveSigningSecrets(DateTime utcNow)
     {
         if (
-            !string.IsNullOrWhiteSpace(PreviousSigningSecret)
+            PreviousSigningSecret is { } previousSecret
             && PreviousSecretExpiresAt is not null
             && PreviousSecretExpiresAt > utcNow
         )
         {
-            return [SigningSecret, PreviousSigningSecret];
+            return [SigningSecret.Value, previousSecret.Value];
         }
 
-        return [SigningSecret];
+        return [SigningSecret.Value];
     }
 
     /// <summary>

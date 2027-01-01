@@ -38,16 +38,16 @@ badges:
 [[domain|platform]] is BookWorm's Generic bounded context for cross-domain background job schedules and transactional email delivery. Through [[service|scheduler-service]] and [[service|notification-api]], it publishes scheduled operational triggers (such as catalog vector-batch refreshes) and renders and submits order lifecycle emails through [[service|sendgrid-api]]. The domain does not own books, baskets, orders, payments, or reviews. It also does not guarantee inbox placement after SMTP handoff or maintain a relational email-outbox database.
 
 :::warning
-Platform delivery outcomes and scheduled job runs **never** mutate authoritative business state in upstream domains. A successful scheduler trigger proves event publication only—not downstream index completion—and email delivery status never alters an [[entity|order]]'s lifecycle state.
+Platform delivery outcomes and scheduled job runs **never** mutate authoritative business state in upstream domains. A successful scheduler trigger proves event publication only, not downstream index completion, and email delivery status never alters an [[entity|order]]'s lifecycle state.
 :::
 
 ## Core Responsibilities and Capabilities
 
-| Capability                                         | Service or Agent               | Primary Entities                |
-| :------------------------------------------------- | :----------------------------- | :------------------------------ |
-| **Scheduled Job Controls and Operational History** | [[service\|scheduler-service]] | — (Operational schedules only)  |
-| **Transactional Order Email Render and Dedupe**    | [[service\|notification-api]]  | — (Stateless idempotency guard) |
-| **External SMTP Relay Boundary**                   | [[service\|sendgrid-api]]      | — (External delivery provider)  |
+| Capability                                         | Service or Agent               | Primary Entities                   |
+| :------------------------------------------------- | :----------------------------- | :--------------------------------- |
+| **Scheduled Job Controls and Operational History** | [[service\|scheduler-service]] | None (Operational schedules only)  |
+| **Transactional Order Email Render and Dedupe**    | [[service\|notification-api]]  | None (Stateless idempotency guard) |
+| **External SMTP Relay Boundary**                   | [[service\|sendgrid-api]]      | None (External delivery provider)  |
 
 ## Cross-Domain Interactions (Context Map)
 
@@ -78,10 +78,10 @@ Platform delivery outcomes and scheduled job runs **never** mutate authoritative
 
 ## Related Governance and Documentation
 
-- [[system|scheduler-system]] — Scheduled job boundary and [[service|scheduler-service]].
-- [[system|notification-system]] — Stateless email render worker and [[service|notification-api]].
-- [[system|sendgrid]] — External SMTP relay boundary.
-- [[flow|notification-delivery]] — End-to-end order notification delivery workflow.
-- [[flow|product-ingestion]] — Scheduled vector batch trigger to Catalog ingestion.
-- [[adr|adr-bw-005-kafka-integration-backbone]] — Standardized asynchronous message backbone.
-- [[doc|arc42/12-glossary]] — Shared platform and operational terms.
+- [[system|scheduler-system]]: Scheduled job boundary and [[service|scheduler-service]].
+- [[system|notification-system]]: Stateless email render worker and [[service|notification-api]].
+- [[system|sendgrid]]: External SMTP relay boundary.
+- [[flow|notification-delivery]]: End-to-end order notification delivery workflow.
+- [[flow|product-ingestion]]: Scheduled vector batch trigger to Catalog ingestion.
+- [[adr|adr-bw-005-kafka-integration-backbone]]: Standardized asynchronous message backbone.
+- [[doc|arc42/12-glossary]]: Shared platform and operational terms.

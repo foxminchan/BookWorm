@@ -12,7 +12,7 @@ BookWorm has six bounded contexts: four Core (`Catalog`, `Shopping`, `Ordering`,
 Before writing cross-context code, complete this gate:
 
 - [ ] **Identify the authoritative owner:** Check which bounded context owns the state (see matrix below).
-- [ ] **Select the explicit versioned contract:** Use REST (`/api/v1/*`), gRPC (`book.v1`, `basket.v1`), MCP (`/mcp`), A2A gRPC, or Confluent Avro Kafka topics (`BookWorm.Contracts`)—never shared tables or caches.
+- [ ] **Select the explicit versioned contract:** Use REST (`/api/v1/*`), gRPC (`book.v1`, `basket.v1`), MCP (`/mcp`), A2A gRPC, or Confluent Avro Kafka topics (`BookWorm.Contracts`), never shared tables or caches.
 - [ ] **Classify downstream copies as derived:** Ensure every local copy (rating summaries, Qdrant vectors, FusionCache entries, Marten `OrderSummary` views) is disposable and rebuildable.
 
 ## Authoritative Ownership Matrix
@@ -28,7 +28,7 @@ Before writing cross-context code, complete this gate:
 
 ## Gotchas
 
-- **No cross-service store access:** Never query or mutate another service's PostgreSQL, Cosmos DB, or Redis store directly—even for read-only enrichment.
+- **No cross-service store access:** Never query or mutate another service's PostgreSQL, Cosmos DB, or Redis store directly, even for read-only enrichment.
 - **Derived views are never truth:** Never use Qdrant vectors, FusionCache entries, or Catalog's `average_rating` for checkout pricing or authoritative counts.
 - **Operational outcomes != business status:** A Finance saga timeout or SMTP acceptance never proves `Order` completion or customer inbox delivery.
 - **Keep jobs and workers free of domain mutations:** Never embed business-state mutations inside Quartz jobs or Notification workers.

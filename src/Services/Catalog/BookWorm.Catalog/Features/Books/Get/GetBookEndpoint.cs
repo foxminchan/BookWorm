@@ -7,7 +7,7 @@ internal sealed class GetBookEndpoint : IEndpoint<Ok<BookDto>, BookId, ISender>
         app.MapGet(
                 BookConstants.ItemRoute,
                 async (
-                    [Description("The unique identifier of the book to be retrieved")] BookId id,
+                    [Description("Book ID")] BookId id,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(id, sender, cancellationToken)
@@ -17,7 +17,7 @@ internal sealed class GetBookEndpoint : IEndpoint<Ok<BookDto>, BookId, ISender>
             .WithTags(BookConstants.Tag)
             .WithName(nameof(GetBookEndpoint))
             .WithSummary("Get Book")
-            .WithDescription("Get a book by its unique identifier with ETag support")
+            .WithDescription("Get a book by ID with ETag support")
             .MapToApiVersion(ApiVersions.V1)
             .RequirePerUserRateLimit();
     }

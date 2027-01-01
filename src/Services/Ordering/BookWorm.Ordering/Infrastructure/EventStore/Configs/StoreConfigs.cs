@@ -25,12 +25,10 @@ internal static class StoreConfigs
             options.Events.MetadataConfig.HeadersEnabled = true;
         }
 
-        // Let's leverage PostgreSQL table partitioning
+        // Partition archived event streams in PostgreSQL
         options.Events.UseArchivedStreamPartitioning = true;
 
-        // Turn on Otel tracing for connection activity and
-        // also tag events to each span for all the Marten "write"
-        // operations
+        // Track Marten connection activity in OpenTelemetry spans
         options.OpenTelemetry.TrackConnections = TrackLevel.Normal;
 
         configureOptions?.Invoke(options);

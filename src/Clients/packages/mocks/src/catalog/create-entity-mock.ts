@@ -16,6 +16,8 @@ export type CatalogEntity = {
 
 /**
  * Creates an in-memory CRUD store for a catalog entity (`Author`, `Category`, `Publisher`).
+ * @param initialItems - Seed items copied into the store and restored on `reset()`.
+ * @returns Store exposing `list`, `get`, `create`, `update`, `delete`, and `reset`.
  */
 export function createCatalogEntityStore<T extends CatalogEntity>(
   initialItems: readonly T[],
@@ -75,7 +77,14 @@ type CatalogEntityHandlersOptions<
 };
 
 /**
- * Creates standard GET/POST/PUT/DELETE MSW handlers for a catalog entity.
+ * Creates GET/POST/PUT/DELETE MSW handlers for a catalog entity.
+ * @param options - Entity metadata, endpoint paths, backing store, and Valibot schemas.
+ * @param options.entityName - Display name used in 404/error responses.
+ * @param options.endpoints - Root and item endpoint builders.
+ * @param options.store - In-memory store created by {@link createCatalogEntityStore}.
+ * @param options.createSchema - Valibot schema validating `POST` bodies.
+ * @param options.updateSchema - Valibot schema validating `PUT` bodies.
+ * @returns Array of MSW request handlers for the entity.
  */
 export function createCatalogEntityHandlers<
   T extends CatalogEntity,

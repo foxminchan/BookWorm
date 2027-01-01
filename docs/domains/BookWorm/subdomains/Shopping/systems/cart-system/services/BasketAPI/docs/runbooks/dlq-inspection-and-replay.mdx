@@ -7,7 +7,7 @@ version: 1.0.0
 Use this operational runbook to triage [[channel|bookworm.&#123;env&#125;.basket.dead-letter-queue]] for [[service|basket-api]].
 
 :::warning
-**Never replay to [[channel|bookworm.&#123;env&#125;.finance.place-order]]**—[[service|notification-api]] also consumes that topic and would send duplicate order confirmation emails. Replay only to a [[service|basket-api]]-scoped recovery path or check Redis state directly.
+**Never replay to [[channel|bookworm.&#123;env&#125;.finance.place-order]].** [[service|notification-api]] also consumes that topic and would send duplicate order confirmation emails. Replay only to a [[service|basket-api]]-scoped recovery path or check Redis state directly.
 :::
 
 <Steps>

@@ -31,7 +31,7 @@ sidebar:
 | **Owner Service**                  | [[service\|order-api]]                                                                                                                                     |
 | **Protocol or Format**             | HTTP `PATCH`, `application/json` response                                                                                                                  |
 | **Gateway Endpoint**               | `PATCH /ordering/api/v1/orders/{orderId}/complete` (service path `/api/v1/orders/{orderId}/complete`)                                                      |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role plus scopes `ordering_read` and `ordering_write`                                                                     |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `admin` role plus scopes `ordering_read` and `ordering_write`                                                                      |
 | **Idempotency and Concurrency**    | Required `Request-Id` header (Redis-backed 3600s TTL. Returns `409 Conflict` on duplicate). Optimistic concurrency (`412 Precondition Failed` on conflict) |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`)                          |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                 |
@@ -84,11 +84,11 @@ This endpoint accepts no request body.
 
 ## Related Documentation
 
-- [[service|order-api]] — Service architecture, persistence, and endpoints.
-- [[entity|order]] — Order aggregate invariants and lifecycle statuses.
-- [[event|OrderStatusChangedToCompleteIntegrationEvent]] — Kafka event published on completion.
-- [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]] — Kafka topic specification.
-- [[command|CancelOrder]] — Transition a `New` order to `Cancelled`.
+- [[service|order-api]]: Service architecture, persistence, and endpoints.
+- [[entity|order]]: Order aggregate invariants and lifecycle statuses.
+- [[event|OrderStatusChangedToCompleteIntegrationEvent]]: Kafka event published on completion.
+- [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]]: Kafka topic specification.
+- [[command|CancelOrder]]: Transition a `New` order to `Cancelled`.
 
 <NodeGraph />
 

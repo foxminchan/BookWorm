@@ -93,9 +93,9 @@ The runtime behaviors below diverge from idealized contract expectations. Keep t
 
 | Outcome                                                          | Classification | Behavior                                                                        |
 | :--------------------------------------------------------------- | :------------- | :------------------------------------------------------------------------------ |
-| `2xx`                                                            | Success        | Marks delivery `Succeeded` and records `DeliveredAt`; no retry.                 |
-| `5xx`, `408 Request Timeout`, `429 Too Many Requests`            | Retryable      | Marks `Failed` until attempt `4`; retries with `1s`, `5s`, `15s` + full jitter. |
-| `3xx` (redirects are not followed; `AllowAutoRedirect = false`)  | Retryable      | Treated as failure; retries up to `4` attempts then dead-letters.               |
-| Timeouts, socket/network errors, transient DNS resolution errors | Retryable      | Treated as failure; retries up to `4` attempts then dead-letters.               |
-| Other `4xx` (e.g., `400`, `401`, `403`, `404`, `410`, `422`)     | Non-retryable  | Marks `DeadLettered` immediately with `(non-retryable)` suffix; skips retries.  |
-| SSRF-blocked destinations (URL validation or `ConnectCallback`)  | Non-retryable  | Marks `DeadLettered` immediately; skips retries.                                |
+| `2xx`                                                            | Success        | Marks delivery `Succeeded` and records `DeliveredAt`. No retry.                 |
+| `5xx`, `408 Request Timeout`, `429 Too Many Requests`            | Retryable      | Marks `Failed` until attempt `4`. Retries with `1s`, `5s`, `15s` + full jitter. |
+| `3xx` (redirects are not followed, `AllowAutoRedirect = false`)  | Retryable      | Treated as failure. Retries up to `4` attempts then dead-letters.               |
+| Timeouts, socket/network errors, transient DNS resolution errors | Retryable      | Treated as failure. Retries up to `4` attempts then dead-letters.               |
+| Other `4xx` (e.g., `400`, `401`, `403`, `404`, `410`, `422`)     | Non-retryable  | Marks `DeadLettered` immediately with `(non-retryable)` suffix. Skips retries.  |
+| SSRF-blocked destinations (URL validation or `ConnectCallback`)  | Non-retryable  | Marks `DeadLettered` immediately. Skips retries.                                |

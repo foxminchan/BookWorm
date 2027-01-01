@@ -24,9 +24,9 @@ const DEFAULT_MAX_RETRIES =
 const MAX_RETRY_AFTER_MS = 60_000;
 
 /**
- * A function that resolves the current access token, or `null` if unavailable.
- * May be synchronous or asynchronous — the request hook awaits the result.
- * Used by the `beforeRequest` hook to attach `Authorization: Bearer <token>`.
+ * Resolves the current access token, or `null` if unavailable.
+ * May be sync or async; the `beforeRequest` hook awaits it to attach
+ * `Authorization: Bearer <token>`.
  */
 export type AccessTokenProvider = () => Promise<string | null> | string | null;
 
@@ -242,9 +242,10 @@ export default class ApiClient {
   }
 
   /**
-   * Register a provider function that returns the current access token.
-   * The provider may be sync or async — the `beforeRequest` hook awaits the result.
-   * Called on every request to attach the Bearer header.
+   * Registers a sync or async provider function that returns the current access
+   * token. Called on every request by `beforeRequest` to attach the Bearer header.
+   * No-op outside the browser.
+   * @param provider - Callback returning the current access token or `null`.
    */
   public setTokenProvider(provider: AccessTokenProvider): void {
     if (typeof window === "undefined") {

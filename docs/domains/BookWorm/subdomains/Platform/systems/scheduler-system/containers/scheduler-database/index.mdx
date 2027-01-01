@@ -29,7 +29,7 @@ Scheduler Database (`schedulerdb`) is the authoritative PostgreSQL database owne
 
 | Property                | Value                                                                                    |
 | :---------------------- | :--------------------------------------------------------------------------------------- |
-| **Bounded Context**     | Platform — [[team\|platform-engineering-team]]                                           |
+| **Bounded Context**     | Platform: [[team\|platform-engineering-team]]                                            |
 | **Engine**              | PostgreSQL 18 (Azure Database for PostgreSQL Flexible Server)                            |
 | **Store Type**          | Database                                                                                 |
 | **Primary Writer**      | [[service\|scheduler-service]]                                                           |
@@ -42,10 +42,10 @@ Scheduler Database (`schedulerdb`) is the authoritative PostgreSQL database owne
 
 | Table or Schema                                                                                                                                    | Owned Entity | Partition and Primary Key                         | Purpose and Concurrency                                                                                                                                           |
 | :------------------------------------------------------------------------------------------------------------------------------------------------- | :----------- | :------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `qrtz_job_details`, `qrtz_triggers`, `qrtz_cron_triggers`, `qrtz_simple_triggers`, `qrtz_simprop_triggers`, `qrtz_blob_triggers`, `qrtz_calendars` | —            | (`sched_name`, `job_name`, `trigger_name`, group) | Persistent job metadata, cron and simple triggers (`ProcessVectorBatchJob` every 5 minutes UTC and `HeartbeatJob` every 30 seconds), and calendar rules.          |
-| `qrtz_fired_triggers`, `qrtz_scheduler_state`, `qrtz_locks`, `qrtz_paused_trigger_grps`, `qrtz_paused_job_grps`, `qrtz_job_status`                 | —            | (`sched_name`, `lock_name`, `entry_id`)           | Active fire state, cluster instance heartbeats, and row-level distributed locks that prevent split-brain runs.                                                    |
-| `qrtz_execution_history`, `qrtz_misfire_history`                                                                                                   | —            | History entry ID                                  | Bounded run and misfire audit trail (`30 days` or `100,000` entries per scheduler).                                                                               |
-| `wolverine` schema                                                                                                                                 | —            | Envelope ID                                       | Transactional outbox and inbox tables for reliable Kafka publication (such as [[event\|ProcessVectorBatchIntegrationEvent]] on `scheduler.process-vector-batch`). |
+| `qrtz_job_details`, `qrtz_triggers`, `qrtz_cron_triggers`, `qrtz_simple_triggers`, `qrtz_simprop_triggers`, `qrtz_blob_triggers`, `qrtz_calendars` | :            | (`sched_name`, `job_name`, `trigger_name`, group) | Persistent job metadata, cron and simple triggers (`ProcessVectorBatchJob` every 5 minutes UTC and `HeartbeatJob` every 30 seconds), and calendar rules.          |
+| `qrtz_fired_triggers`, `qrtz_scheduler_state`, `qrtz_locks`, `qrtz_paused_trigger_grps`, `qrtz_paused_job_grps`, `qrtz_job_status`                 | :            | (`sched_name`, `lock_name`, `entry_id`)           | Active fire state, cluster instance heartbeats, and row-level distributed locks that prevent split-brain runs.                                                    |
+| `qrtz_execution_history`, `qrtz_misfire_history`                                                                                                   | :            | History entry ID                                  | Bounded run and misfire audit trail (`30 days` or `100,000` entries per scheduler).                                                                               |
+| `wolverine` schema                                                                                                                                 | :            | Envelope ID                                       | Transactional outbox and inbox tables for reliable Kafka publication (such as [[event\|ProcessVectorBatchIntegrationEvent]] on `scheduler.process-vector-batch`). |
 
 ## Consistency, Isolation, and Security Guardrails
 
@@ -87,8 +87,8 @@ Scheduler Database (`schedulerdb`) is the authoritative PostgreSQL database owne
 
 ## Related Documentation
 
-- [[service|scheduler-service]] — Owner service configuration, dashboard authentication, and job orchestration.
-- [[service|catalog-ingestion]] — Downstream consumer of `scheduler.process-vector-batch`.
-- [[doc|platform/005-quartz-schema]] — Complete PostgreSQL table definitions for all Quartz entities.
-- [[adr|adr-001-postgresql-quartz-persistence]] — Decision for PostgreSQL persistence on Quartz.NET.
-- [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.
+- [[service|scheduler-service]]: Owner service configuration, dashboard authentication, and job orchestration.
+- [[service|catalog-ingestion]]: Downstream consumer of `scheduler.process-vector-batch`.
+- [[doc|platform/005-quartz-schema]]: Complete PostgreSQL table definitions for all Quartz entities.
+- [[adr|adr-001-postgresql-quartz-persistence]]: Decision for PostgreSQL persistence on Quartz.NET.
+- [[doc|operational/005-backup-restore-and-dr]]: Platform backup, restore, and disaster recovery runbook.

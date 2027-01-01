@@ -74,10 +74,10 @@ This retrospective ADR documents the timeout behavior actually implemented, incl
 
 ### Contracts & Messaging Notes
 
-| Item                             | Detail                                                                                                                                               |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Scheduled timeout mechanism      | Durable Functions `context.CreateTimer` inside `OrderOrchestrator` — **not** the documented-but-unused `PlaceOrderTimeoutIntegrationEvent` contract. |
-| Reissued command                 | [[command\|PlaceOrderCommand]] (consumed by both Basket and Notification).                                                                           |
-| Saga persistence                 | Retry count (`TimeoutRetryCount`) and saga state persist across process restarts.                                                                    |
-| Basket-success side effect       | Does not cancel open timeouts or complete the saga. Later timeouts can still reissue [[command\|PlaceOrderCommand]].                                 |
-| Explicit basket-failure behavior | Ends the saga immediately and does not use remaining timeout tries.                                                                                  |
+| Item                             | Detail                                                                                                                                              |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scheduled timeout mechanism      | Durable Functions `context.CreateTimer` inside `OrderOrchestrator`, **not** the documented-but-unused `PlaceOrderTimeoutIntegrationEvent` contract. |
+| Reissued command                 | [[command\|PlaceOrderCommand]] (consumed by both Basket and Notification).                                                                          |
+| Saga persistence                 | Retry count (`TimeoutRetryCount`) and saga state persist across process restarts.                                                                   |
+| Basket-success side effect       | Does not cancel open timeouts or complete the saga. Later timeouts can still reissue [[command\|PlaceOrderCommand]].                                |
+| Explicit basket-failure behavior | Ends the saga immediately and does not use remaining timeout tries.                                                                                 |

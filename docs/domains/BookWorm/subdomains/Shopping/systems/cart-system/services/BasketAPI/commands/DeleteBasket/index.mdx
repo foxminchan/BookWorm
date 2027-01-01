@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                  | [[service\|basket-api]]                                                                                                             |
 | **Protocol or Format**             | HTTP `DELETE`, empty request and response (`204 No Content`)                                                                        |
 | **Gateway Endpoint**               | `DELETE /basket/api/v1/baskets` (service path `/api/v1/baskets`)                                                                    |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus `basket_write` scope                                                                  |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `customer` role plus `basket_write` scope                                                                   |
 | **Idempotency and Concurrency**    | Not idempotent across retries. Repeat calls return `404 Not Found`.                                                                 |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                          |
@@ -51,7 +51,7 @@ An empty response body shows that the service deleted the basket.
 - **No integration events:** HTTP deletion does not publish [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]]. [[command|PlaceOrderCommand]] handles post-checkout cleanup separately.
 
 :::note
-`404 Not Found` responses return `application/json` with `{ "detail": "The requested resource was not found." }` instead of `application/problem+json`, diverging from the OpenAPI metadata.
+`404 Not Found` responses return `application/json` with `{ "title": "Resource not found." }` instead of `application/problem+json`, diverging from the OpenAPI metadata.
 :::
 
 ## Error Responses
@@ -66,11 +66,11 @@ An empty response body shows that the service deleted the basket.
 
 ## Related Documentation
 
-- [[service|basket-api]] — Service overview, Redis storage, and authorization policy.
-- [[entity|basket]] — Basket entity model.
-- [[command|CreateBasket]] — Initialize a basket.
-- [[command|UpdateBasket]] — Replace all items in an existing basket.
-- [[query|GetBasket]] — Get the current basket.
+- [[service|basket-api]]: Service overview, Redis storage, and authorization policy.
+- [[entity|basket]]: Basket entity model.
+- [[command|CreateBasket]]: Initialize a basket.
+- [[command|UpdateBasket]]: Replace all items in an existing basket.
+- [[query|GetBasket]]: Get the current basket.
 
 <NodeGraph />
 

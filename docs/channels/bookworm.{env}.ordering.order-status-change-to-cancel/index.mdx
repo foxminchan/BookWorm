@@ -75,12 +75,12 @@ In current payloads, the `basketId` field carries the buyer identifier instead o
 
 ## Related Documentation
 
-- [[channel|bookworm.&#123;env&#125;.finance.cancel-order]] — Downstream notification command topic
-- [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]] — Upstream checkout event topic
-- [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]] — Paired completion event topic
-- [[service|order-api]] — Order status event producer
-- [[service|order-orchestration]] — Finance saga consumer
-- [[service|order-webhooks]] — Outbound webhook fan-out consumer (`order.cancelled`)
-- [[flow|order-lifecycle]] — End-to-end order lifecycle flow
-- [[flow|outbound-webhook-delivery]] — Outbound webhook fan-out and delivery flow
-- [[doc|arc42/08-crosscutting-concepts/002-contracts-and-messaging]] — Messaging standards and idempotency rules
+- [[channel|bookworm.&#123;env&#125;.finance.cancel-order]]: Downstream notification command topic
+- [[channel|bookworm.&#123;env&#125;.ordering.user-checked-out]]: Upstream checkout event topic
+- [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-complete]]: Paired completion event topic
+- [[service|order-api]]: Order status event producer
+- [[service|order-orchestration]]: Finance saga consumer
+- [[service|order-webhooks]]: Outbound webhook fan-out consumer (`order.cancelled`)
+- [[flow|order-lifecycle]]: End-to-end order lifecycle flow
+- [[flow|outbound-webhook-delivery]]: Outbound webhook fan-out and delivery flow
+- [[doc|arc42/08-crosscutting-concepts/002-contracts-and-messaging]]: Messaging standards and idempotency rules

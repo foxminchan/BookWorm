@@ -35,7 +35,7 @@ SendGrid offers a REST v3 HTTP API, but BookWorm does **not** call SendGrid HTTP
 | **BookWorm Consumers**            | [[service\|notification-api]] only                                                                                                                                       |
 | **Runtime Transport**             | SMTP over TLS (port 587)                                                                                                                                                 |
 | **Auth and Credential Boundary**  | Runtime secrets inject the API key (`apikey` username). We recommend a domain-authenticated sender identity for production                                               |
-| **Data and PII Sensitivity**      | High — carries customer email addresses and order notification content. Redact recipient metadata in logs and never log email bodies                                     |
+| **Data and PII Sensitivity**      | High: carries customer email addresses and order notification content. Redact recipient metadata in logs and never log email bodies                                      |
 | **Failure and Fallback Behavior** | Bounded client retries, Kafka listener backoff, and dead-letter route on [[channel\|bookworm.&#123;env&#125;.notification.dead-letter-queue]]. Ingests no delivery hooks |
 
 ## Views and Specifications
@@ -57,7 +57,7 @@ SendGrid offers a REST v3 HTTP API, but BookWorm does **not** call SendGrid HTTP
 
 ## Related Documentation
 
-- [[doc|platform/006-api-and-contracts]] — Consolidated service, HTTP, gRPC, and Kafka directory.
-- [[service|notification-api]] — Consumer Kafka email worker.
-- [[system|sendgrid]] — External SendGrid system boundary.
-- [Platform integration boundaries](/BookWorm/docs/domains/platform/1.0.0/engineering/platform-integration-boundaries) — Platform service and external provider boundaries.
+- [[doc|platform/006-api-and-contracts]]: Consolidated service, HTTP, gRPC, and Kafka directory.
+- [[service|notification-api]]: Consumer Kafka email worker.
+- [[system|sendgrid]]: External SendGrid system boundary.
+- [Platform integration boundaries](/BookWorm/docs/domains/platform/1.0.0/engineering/platform-integration-boundaries): Platform service and external provider boundaries.

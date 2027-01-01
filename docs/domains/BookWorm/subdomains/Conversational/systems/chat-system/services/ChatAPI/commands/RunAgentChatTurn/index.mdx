@@ -33,7 +33,7 @@ sidebar:
 | **Owner Service**                    | [[service\|chat-api]]                                                                                                                |
 | **Protocol and Format**              | HTTP `POST`, `application/json` request, `text/event-stream` (AG-UI SSE) response                                                    |
 | **Gateway Endpoint**                 | `POST /chatting/ag-ui` (service path `/ag-ui`)                                                                                       |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — `customer` role plus `chatting_write` scope                                                                 |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: `customer` role plus `chatting_write` scope                                                                  |
 | **Idempotency and Concurrency**      | Non-idempotent conversational turn keyed by `threadId` and `runId`. Session transcripts save in [[container\|chat-session-blob]]     |
 | **Rate Limit and Cache**             | Global concurrency (`100`), fixed window (`20 req/min`), and per-user token bucket (`10` limit, `5` per `30s`, queue `2`). No cache. |
 | **Contract Version**                 | `1.0.0`                                                                                                                              |
@@ -84,12 +84,12 @@ All specialist agent inputs and outputs pass through fail-closed PII validation 
 
 ## Related Documentation
 
-- [[service|chat-api]] — Service overview, security boundaries, and specialist route rules.
-- [[flow|agent-orchestration]] — End-to-end interactive multi-agent chat flow.
-- [[query|DiscoverAgents]] — Discover registered conversational agents.
-- [[agent|book-agent]] — Catalog discovery and recommendation specialist.
-- [[agent|qa-agent]] — Store-policy and support specialist.
-- [[container|chat-session-blob]] — Durable conversation session storage.
+- [[service|chat-api]]: Service overview, security boundaries, and specialist route rules.
+- [[flow|agent-orchestration]]: End-to-end interactive multi-agent chat flow.
+- [[query|DiscoverAgents]]: Discover registered conversational agents.
+- [[agent|book-agent]]: Catalog discovery and recommendation specialist.
+- [[agent|qa-agent]]: Store-policy and support specialist.
+- [[container|chat-session-blob]]: Durable conversation session storage.
 
 <NodeGraph />
 

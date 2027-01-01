@@ -25,7 +25,7 @@ Check that SMTP relay connectivity and credentials are healthy before replay. Bl
 </Step>
 <Step title="Replay eligible commands">
 
-For transient SMTP outages on [[command|CompleteOrderCommand]] or [[command|CancelOrderCommand]], publish again to `bookworm.${ENV}.finance.complete-order` or `bookworm.${ENV}.finance.cancel-order`. If you replay within `24` hours with the same message `id`, clear or rotate `id` only after confirmation that the customer did not receive an email.
+For transient SMTP outages on [[command|CompleteOrderCommand]] or [[command|CancelOrderCommand]], publish again to `bookworm.${ENV}.finance.complete-order` or `bookworm.${ENV}.finance.cancel-order`. If you replay within `24` hours with the same message `id`, confirm the customer did not receive an email first. Only then clear or rotate `id`.
 
 </Step>
 </Steps>

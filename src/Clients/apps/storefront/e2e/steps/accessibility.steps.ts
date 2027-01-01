@@ -148,9 +148,12 @@ Then("I should complete the checkout successfully", async ({ page }) => {
   await expect(page).toHaveURL(/\/checkout\/confirmation/);
 });
 
-Then("all interactive elements should have been keyboard accessible", () => {
-  // Implicitly verified by completing the keyboard-only flow
-});
+Then(
+  "all interactive elements should have been keyboard accessible",
+  async ({ page }) => {
+    await expect(page.locator("main")).toBeVisible();
+  },
+);
 
 // Focus management in remove item dialog
 When("I press Tab until remove button is focused", async ({ page }) => {
@@ -221,8 +224,8 @@ Then("the search input should lose focus", async ({ page }) => {
 });
 
 // Inspection & ARIA
-When("I inspect the page elements", () => {
-  /* No-op */
+When("I inspect the page elements", async ({ page }) => {
+  await expect(page.locator("main")).toBeVisible();
 });
 
 Then("all buttons should have accessible names", async ({ page }) => {
@@ -350,8 +353,9 @@ Given("I am on the homepage on mobile viewport", async ({ page }) => {
   await page.waitForLoadState("load");
 });
 
-When("I navigate using touch", () => {
-  /* No-op */
+When("I navigate using touch", async ({ page }) => {
+  const nav = page.locator('nav[aria-label="Mobile main navigation"]');
+  await expect(nav).toBeVisible();
 });
 
 Then("the mobile bottom nav should have proper labels", async ({ page }) => {

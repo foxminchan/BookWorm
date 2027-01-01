@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                  | [[service\|basket-api]]                                                                                                                                           |
 | **Protocol or Format**             | HTTP `POST`, `application/json` request and response                                                                                                              |
 | **Gateway Endpoint**               | `POST /basket/api/v1/baskets` (service path `/api/v1/baskets`)                                                                                                    |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus `basket_write` scope                                                                                                |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `customer` role plus `basket_write` scope                                                                                                 |
 | **Idempotency and Concurrency**    | Overwrites any existing basket for the authenticated customer. Enforces no `Request-Id` header.                                                                   |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`). Stored in Redis with no TTL. |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                        |
@@ -71,11 +71,11 @@ sidebar:
 
 ## Related Documentation
 
-- [[service|basket-api]] — Service overview, Redis storage, and authorization policy.
-- [[entity|basket]] — Basket entity model.
-- [[command|UpdateBasket]] — Replace all items in an existing basket.
-- [[command|DeleteBasket]] — Remove the authenticated customer's basket.
-- [[query|GetBasket]] — Get the current basket enriched with Catalog titles and prices.
+- [[service|basket-api]]: Service overview, Redis storage, and authorization policy.
+- [[entity|basket]]: Basket entity model.
+- [[command|UpdateBasket]]: Replace all items in an existing basket.
+- [[command|DeleteBasket]]: Remove the authenticated customer's basket.
+- [[query|GetBasket]]: Get the current basket enriched with Catalog titles and prices.
 
 <NodeGraph />
 

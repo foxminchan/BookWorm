@@ -11,7 +11,7 @@ public sealed class OrderAggregatorTests
     public void GivenValidParameters_WhenCreatingOrderItem_ThenShouldCreateSuccessfully()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const int quantity = 2;
         const decimal price = 29.99m;
 
@@ -28,7 +28,7 @@ public sealed class OrderAggregatorTests
     public void GivenZeroQuantity_WhenCreatingOrderItem_ThenShouldThrowException()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const int quantity = 0;
         const decimal price = 29.99m;
 
@@ -42,7 +42,7 @@ public sealed class OrderAggregatorTests
     public void GivenNegativeQuantity_WhenCreatingOrderItem_ThenShouldThrowException()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const int quantity = -1;
         const decimal price = 29.99m;
 
@@ -56,7 +56,7 @@ public sealed class OrderAggregatorTests
     public void GivenNegativePrice_WhenCreatingOrderItem_ThenShouldThrowException()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const int quantity = 1;
         const decimal price = -0.01m;
 
@@ -70,7 +70,7 @@ public sealed class OrderAggregatorTests
     public void GivenZeroPrice_WhenCreatingOrderItem_ThenShouldCreateSuccessfully()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const int quantity = 1;
         const decimal price = 0m;
 
@@ -127,7 +127,7 @@ public sealed class OrderAggregatorTests
         // Arrange
         var buyerId = BuyerId.From(Guid.CreateVersion7());
         const string note = "Test order";
-        List<OrderItem> orderItems = [new(Guid.CreateVersion7(), 1, 29.99m)];
+        List<OrderItem> orderItems = [new(BookId.From(Guid.CreateVersion7()), 1, 29.99m)];
 
         // Act
         var order = new Order(buyerId, note, orderItems);
@@ -143,7 +143,7 @@ public sealed class OrderAggregatorTests
     public void GivenOrderWithItems_WhenCreating_ThenShouldSetOrderItemNavigationProperties()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const int quantity = 1;
         const decimal price = 29.99m;
 
@@ -185,7 +185,7 @@ public sealed class OrderAggregatorTests
     public void GivenOrderItem_WhenCalculatingTotalPrice_ThenShouldReturnPriceTimesQuantity()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7();
+        var bookId = BookId.From(Guid.CreateVersion7());
         const int quantity = 3;
         const decimal price = 15.50m;
         const decimal expectedTotal = 46.50m;
@@ -205,9 +205,9 @@ public sealed class OrderAggregatorTests
         var buyerId = BuyerId.From(Guid.CreateVersion7());
         List<OrderItem> orderItems =
         [
-            new(Guid.CreateVersion7(), 2, 10.00m), // 20.00
-            new(Guid.CreateVersion7(), 1, 15.50m), // 15.50
-            new(Guid.CreateVersion7(), 3, 8.75m), // 26.25
+            new(BookId.From(Guid.CreateVersion7()), 2, 10.00m), // 20.00
+            new(BookId.From(Guid.CreateVersion7()), 1, 15.50m), // 15.50
+            new(BookId.From(Guid.CreateVersion7()), 3, 8.75m), // 26.25
         ];
         const decimal expectedTotal = 61.75m;
 

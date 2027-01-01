@@ -62,10 +62,12 @@ function makeQueryClient(
 let browserQueryClient: QueryClient | undefined = undefined;
 
 /**
- * Gets or creates a QueryClient instance.
+ * Gets or creates a `QueryClient` instance.
  *
- * Server: Always creates a new query client per request (prevents state sharing).
- * Browser: Reuses a single query client instance across renders.
+ * Server: always creates a new client per request to avoid sharing state.
+ * Browser: reuses a single client instance across renders.
+ * @param queryOptions - Optional default TanStack Query options merged on creation.
+ * @returns The new server or shared browser `QueryClient` instance.
  */
 export function getQueryClient(
   queryOptions?: DefaultOptions["queries"],

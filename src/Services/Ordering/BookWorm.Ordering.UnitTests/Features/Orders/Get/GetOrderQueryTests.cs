@@ -210,10 +210,10 @@ public sealed class GetOrderQueryTests
         var result = await _handler.Handle(new(_id), CancellationToken.None);
 
         // Assert
-        var matchedItem = result.Items.First(i => i.Id == firstItem.BookId);
+        var matchedItem = result.Items.First(i => i.Id == (Guid)firstItem.BookId);
         matchedItem.Name.ShouldBe("Matched Book");
 
-        var unmatchedItems = result.Items.Where(i => i.Id != firstItem.BookId);
+        var unmatchedItems = result.Items.Where(i => i.Id != (Guid)firstItem.BookId);
         foreach (var item in unmatchedItems)
         {
             item.Name.ShouldBeNull();

@@ -83,8 +83,7 @@ public static class GlobalExceptionHandlerExtensions
     extension(IServiceCollection services)
     {
         /// <summary>
-        ///     Registers the global exception handler implementation used to map unhandled exceptions to standardized problem
-        ///     responses.
+        ///     Registers <see cref="GlobalExceptionHandler" /> to map unhandled exceptions to problem responses.
         /// </summary>
         public void AddGlobalExceptionHandler()
         {
@@ -92,11 +91,11 @@ public static class GlobalExceptionHandlerExtensions
         }
 
         /// <summary>
-        ///     Registers the default exception handling pipeline (validation, not-found, domain, optional custom handlers,
-        ///     global fallback, and problem details).
+        ///     Registers the exception handling pipeline: validation, not-found, domain, optional custom handlers,
+        ///     global fallback, and problem details.
         /// </summary>
-        /// <param name="configure">Optional configuration action to register additional exception handlers.</param>
-        /// <returns>The service collection for chaining.</returns>
+        /// <param name="configure">Optional action to register additional exception handlers.</param>
+        /// <returns>The service collection.</returns>
         public IServiceCollection AddDefaultExceptionHandlers(
             Action<IServiceCollection>? configure = null
         )

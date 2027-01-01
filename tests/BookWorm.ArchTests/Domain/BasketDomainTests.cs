@@ -1,7 +1,7 @@
-using System.ComponentModel.DataAnnotations;
 using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
 using BookWorm.Basket.Domain;
+using BookWorm.SharedKernel.SeedWork;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 namespace BookWorm.ArchTests.Domain;
@@ -22,9 +22,7 @@ public sealed class BasketDomainTests : ArchUnitBaseTest
             .AreNotNested()
             .Should()
             .BeSealed()
-            .Because(
-                "Classes in the domain layer should be sealed to prevent inheritance, ensuring that the domain model remains consistent and predictable."
-            )
+            .Because("Domain classes should be sealed to prevent subclassing.")
             .Check(Architecture);
     }
 
@@ -71,9 +69,7 @@ public sealed class BasketDomainTests : ArchUnitBaseTest
             .HaveNameStartingWith("I")
             .AndShould()
             .BePublic()
-            .Because(
-                "Repository interfaces should be public and follow the naming convention of starting with 'I' to indicate they are interfaces."
-            )
+            .Because("Repository interfaces should be public and start with 'I'.")
             .Check(Architecture);
     }
 
@@ -98,17 +94,17 @@ public sealed class BasketDomainTests : ArchUnitBaseTest
     }
 
     [Test]
-    public void GivenBasketItems_WhenAnalyzingInterfaces_ThenShouldImplementIValidatableObject()
+    public void GivenBasketDomain_WhenCheckingAggregateRoots_ThenShouldImplementIAggregateRoot()
     {
         Classes()
             .That()
-            .HaveName(nameof(BasketItem))
-            .And()
             .ResideInNamespaceMatching(DomainNamespace)
+            .And()
+            .HaveNameMatching($"^({nameof(CustomerBasket)}|{nameof(CustomerWishlist)})$")
             .Should()
-            .ImplementInterface(typeof(IValidatableObject))
+            .ImplementInterface(typeof(IAggregateRoot))
             .Because(
-                $"The BasketItem class should implement the {nameof(IValidatableObject)} interface to support validation logic."
+                "Aggregate roots must implement IAggregateRoot to opt into repository and soft-delete rules."
             )
             .Check(Architecture);
     }
@@ -133,7 +129,10 @@ public sealed class BasketDomainTests : ArchUnitBaseTest
                     .DoNotResideInNamespaceMatching("Microsoft.CodeCoverage.*")
             )
             .Because(
-                $"The domain layer ({DomainNamespace}) should be isolated from application, infrastructure, UI concerns, and specific implementation frameworks not part of core domain logic. It should primarily depend on itself, .NET base libraries, and approved shared kernels."
+                $"""
+                The domain layer ({DomainNamespace}) must stay free of application, infrastructure, UI, and framework dependencies.
+                It may depend only on itself, .NET base libraries, and approved shared kernels.
+                """
             )
             .Check(Architecture);
     }

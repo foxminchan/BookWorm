@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                    | [[service\|catalog-api]]                                                                        |
 | **Protocol and Format**              | HTTP `DELETE`, path parameter only, empty response (`204 No Content`)                           |
 | **Gateway Endpoint**                 | `DELETE /catalog/api/v1/books/{id}/stock-alert` (service path `/api/v1/books/{id}/stock-alert`) |
-| **Authentication and Authorization** | Microsoft Entra ID JWT — default Catalog read scope policy (`catalog_read`)                     |
+| **Authentication and Authorization** | Microsoft Entra ID JWT: default Catalog read scope policy (`catalog_read`)                      |
 | **Idempotency and Concurrency**      | Idempotent. Repeating when no alert exists returns `204 No Content`.                            |
 | **Rate Limit and Cache**             | Global concurrency (`100`) and fixed-window (`30 req/min`) limiters plus per-user token bucket. |
 | **Contract Version**                 | `1.0.0` (`ApiVersions.V1`)                                                                      |
@@ -56,9 +56,9 @@ sidebar:
 
 ## Related Documentation
 
-- [[service|catalog-api]] — Service overview, persistence, and endpoints.
-- [[command|SubscribeStockAlert]] — Subscribe to alerts for an out-of-stock book.
-- [[query|GetStockAlertStatus]] — Check whether the current user has an active alert.
+- [[service|catalog-api]]: Service overview, persistence, and endpoints.
+- [[command|SubscribeStockAlert]]: Subscribe to alerts for an out-of-stock book.
+- [[query|GetStockAlertStatus]]: Check whether the current user has an active alert.
 
 <NodeGraph />
 

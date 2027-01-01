@@ -10,6 +10,10 @@ export type DebounceOptions = {
 /**
  * Returns a debounced version of `callback` supporting `leading` and `trailing`
  * invocation modes. Pending timers are cleared on unmount.
+ * @param callback - Function to debounce.
+ * @param delay - Debounce delay in milliseconds.
+ * @param options - Optional `{ leading, trailing }` flags (defaults to `{ leading: false, trailing: true }`).
+ * @returns Debounced wrapper matching `callback`'s parameter list.
  */
 export function useDebounceCallback<T extends (...args: never[]) => unknown>(
   callback: T,

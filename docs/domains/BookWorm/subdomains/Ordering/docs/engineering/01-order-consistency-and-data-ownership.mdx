@@ -31,7 +31,7 @@ _Ordering and Finance Data Ownership and Messaging Boundaries_
 - **Bounded saga retries:** When [[service|order-orchestration]] uses all of its bounded retries (`MaxAttempts: 3` at `30m` timer intervals), it sets its own orchestration state to `Cancelled`. It also sends [[command|CancelOrderCommand]] to [[service|notification-api]].
 
 :::warning
-**Never flush Redis broadly during incidents.** [[container|order-cache]] holds active HTTP idempotency markers (`{userId}:{METHOD}:{PATH}:{Request-Id}`, `3600s` TTL) and buyer creation locks (`order-create:{userId}`, `60s` TTL) next to FusionCache read entries. A broad Redis flush exposes concurrent checkouts to duplicate order creation.
+**Never flush Redis broadly during incidents.** [[container|order-cache]] holds active HTTP idempotency markers (`{userId}:{METHOD}:{PATH}:{Request-Id}`, `3600s` TTL) next to FusionCache read entries. It also holds buyer creation locks (`order-create:{userId}`, `60s` TTL). A broad Redis flush exposes concurrent checkouts to duplicate order creation.
 :::
 
 ## Boundaries & Guarantees
@@ -52,8 +52,8 @@ _Ordering and Finance Data Ownership and Messaging Boundaries_
 
 ## Related Resources
 
-- [[service|order-api]] — Authoritative Ordering REST API and Marten/Wolverine host
-- [[service|order-orchestration]] — Durable Task Scheduler post-checkout saga
-- [[flow|order-lifecycle]], [[flow|user-checkout]] — End-to-end checkout and lifecycle flows
+- [[service|order-api]]: Authoritative Ordering REST API and Marten/Wolverine host
+- [[service|order-orchestration]]: Durable Task Scheduler post-checkout saga
+- [[flow|order-lifecycle]], [[flow|user-checkout]]: End-to-end checkout and lifecycle flows
 - [[adr|adr-001-postgresql-order-system-of-record]], [[adr|adr-002-preserve-checkout-purchase-snapshot]], [[adr|adr-003-separate-order-status-from-finance-saga]], [[adr|adr-004-finance-bounded-scheduled-retries]]
-- [[doc|platform/006-api-and-contracts]] — Consolidated HTTP, gRPC, and Kafka contracts
+- [[doc|platform/006-api-and-contracts]]: Consolidated HTTP, gRPC, and Kafka contracts

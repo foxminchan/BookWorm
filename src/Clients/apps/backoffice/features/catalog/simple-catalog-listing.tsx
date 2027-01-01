@@ -46,6 +46,8 @@ type SimpleCatalogListingProps<
 
 /**
  * Shared listing view for simple named catalog entities (authors, categories, publishers).
+ * @param props - Entity labels, breadcrumbs, query/mutation hooks, and request builders.
+ * @returns The catalog listing page with create, edit, and delete dialogs.
  */
 export function SimpleCatalogListing<
   TItem extends NamedEntity,

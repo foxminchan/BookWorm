@@ -23,7 +23,7 @@ import {
  *
  * Extends CopilotKit's `standardUI` primitives (Card, Column, Row, Text,
  * Button, Badge, etc.) with BookWorm domain components so the backend agent
- * can compose rich A2UI surfaces via `render_a2ui`.
+ * can compose A2UI surfaces via `render_a2ui`.
  */
 export const bookwormCatalog = createGenerativeUI({
   id: BOOKWORM_CATALOG_ID,
@@ -31,7 +31,7 @@ export const bookwormCatalog = createGenerativeUI({
   components: {
     BookCard: {
       description:
-        "Rich book detail card showing title, authors, price, optional sale discount, rating, availability, and short description.",
+        "Book detail card showing title, authors, price, optional sale discount, rating, availability, and short description.",
       props: a2uiBookCardJsonSchema,
       component: withA2UIAccessibility(BookCardView),
     },

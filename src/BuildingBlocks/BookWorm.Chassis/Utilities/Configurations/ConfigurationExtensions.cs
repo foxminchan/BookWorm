@@ -24,8 +24,11 @@ public static class ConfigurationExtensions
 
             if (string.IsNullOrEmpty(connectionString))
             {
+                var missingKey = configuration is IConfigurationSection s
+                    ? $"{s.Path}:{name}"
+                    : name;
                 throw new InvalidOperationException(
-                    $"Configuration missing value for: {(configuration is IConfigurationSection s ? s.Path + ":" + name : name)}"
+                    $"Configuration missing value for: {missingKey}"
                 );
             }
 

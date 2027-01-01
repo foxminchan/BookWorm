@@ -52,7 +52,7 @@ public sealed class DomainEventHandlerTests : ArchUnitBaseTest
                 Types().That().ResideInNamespaceMatching($"{nameof(BookWorm)}.*.Features.*")
             )
             .Because(
-                "Domain event handlers should not depend on Features to maintain proper layer separation."
+                "Domain event handlers must not depend on Features so the domain stays independent of application slices."
             )
             .Check(Architecture);
     }

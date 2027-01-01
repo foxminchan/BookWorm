@@ -1,7 +1,10 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import * as v from "valibot";
 
-/** Validates authentication and Microsoft Entra ID environment variables. */
+/**
+ * Validates authentication and Microsoft Entra ID environment variables.
+ * @returns T3 Env preset for server and client auth keys.
+ */
 export const authKeys = () =>
   createEnv({
     server: {

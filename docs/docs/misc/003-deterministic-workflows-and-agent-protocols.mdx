@@ -13,7 +13,7 @@ badges:
     textColor: teal
 ---
 
-This document explains how BookWorm constrains non-deterministic language models inside a deterministic workflow graph and connects services with the Agent-to-Agent (A2A) protocol. Architects and service developers can use these patterns to keep routes predictable, enforce authorization across service boundaries, and trace every turn.
+BookWorm constrains language models inside a deterministic workflow graph and connects services with the Agent-to-Agent (A2A) protocol so routes stay predictable, authorized, and traceable.
 
 ## Workflow and Protocol Overview
 
@@ -79,7 +79,7 @@ When [[service|chat-api]] resolves [[agent|rating-agent]], an A2A client connect
 ### What Worked Well
 
 :::note
-**Deterministic edges turned routes into testable software.** Moving entry validation, threshold branches, and disambiguation out of prompt instructions removed nondeterministic router failures and enabled fast unit tests over every workflow path.
+**Deterministic edges turned routes into testable software.** Moving entry validation, threshold branches, and disambiguation out of prompts removed nondeterministic router failures. It also enabled fast unit tests on every workflow path.
 :::
 
 - **Typed request ports simplified human-in-the-loop pauses:** A workflow request port suspended execution cleanly at low confidence without custom session flags.
@@ -89,7 +89,7 @@ When [[service|chat-api]] resolves [[agent|rating-agent]], an A2A client connect
 ### Friction and Trade-offs
 
 :::warning
-**Terminal remote agents require strict preconditions before transfer.** Because [[agent|rating-agent]] cannot call back to [[agent|book-agent]] over A2A, a transfer without a resolved book ID causes a dead end. Prompt rules and regression tests must enforce catalog resolution first.
+**Terminal remote agents require strict preconditions before transfer.** [[agent|rating-agent]] cannot call back to [[agent|book-agent]] over A2A. A transfer without a resolved book ID therefore causes a dead end. Prompt rules and regression tests must enforce catalog resolution first.
 :::
 
 - **Tool-result resume turns need special entry rules:** Pure tool-result messages from a resumed request port contain no customer text. Layer 1 skips text rejection on resume turns.
@@ -124,7 +124,7 @@ When [[service|chat-api]] resolves [[agent|rating-agent]], an A2A client connect
 	/>
 </Tiles>
 
-- [[adr|adr-003-separate-interactive-and-agent-protocols]] — Protocol separation between interactive customer chat (AG-UI) and inter-service delegation (A2A).
-- [[adr|adr-004-in-memory-chat-sessions]] — Session storage design for AG-UI workflow conversations in Azure Blob Storage.
-- [[adr|adr-004-read-only-governed-feedback-summarization]] — Read-only review summarization governance inside [[system|rating-system]].
-- [[flow|agent-orchestration]] — Canonical EventCatalog flow for conversational orchestration.
+- [[adr|adr-003-separate-interactive-and-agent-protocols]]: Protocol separation between interactive customer chat (AG-UI) and inter-service delegation (A2A).
+- [[adr|adr-004-in-memory-chat-sessions]]: Session storage design for AG-UI workflow conversations in Azure Blob Storage.
+- [[adr|adr-004-read-only-governed-feedback-summarization]]: Read-only review summarization governance inside [[system|rating-system]].
+- [[flow|agent-orchestration]]: Canonical EventCatalog flow for conversational orchestration.

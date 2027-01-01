@@ -1,3 +1,4 @@
+using System.Globalization;
 using BookWorm.Ordering.WebHooks.Domain.AggregatesModel.SubscriptionAggregate;
 using BookWorm.Ordering.WebHooks.Domain.Events;
 using BookWorm.Ordering.WebHooks.Domain.Exceptions;
@@ -17,7 +18,7 @@ public sealed class WebhookSubscriptionTests
         );
 
         subscription.Name.ShouldBe("Partner ERP");
-        subscription.TargetUrl.ShouldBe("https://partner.example.com/webhooks");
+        subscription.TargetUrl.ShouldBe(WebhookUrl.From("https://partner.example.com/webhooks"));
         subscription.IsActive.ShouldBeTrue();
         subscription.EventTypes.ShouldBe([
             WebhookEventTypes.OrderPlaced,
@@ -66,8 +67,8 @@ public sealed class WebhookSubscriptionTests
 
         subscription.RotateSecret("whsec_new", TimeSpan.FromHours(24), utcNow);
 
-        subscription.SigningSecret.ShouldBe("whsec_new");
-        subscription.PreviousSigningSecret.ShouldBe("whsec_old");
+        subscription.SigningSecret.ShouldBe(SigningSecret.From("whsec_new"));
+        subscription.PreviousSigningSecret.ShouldBe(SigningSecret.From("whsec_old"));
         subscription.PreviousSecretExpiresAt.ShouldBe(utcNow.AddHours(24));
 
         var duringGrace = subscription.GetActiveSigningSecrets(utcNow.AddHours(1));
@@ -90,7 +91,7 @@ public sealed class WebhookSubscriptionTests
 
         subscription.RotateSecret("whsec_new", TimeSpan.Zero, utcNow);
 
-        subscription.SigningSecret.ShouldBe("whsec_new");
+        subscription.SigningSecret.ShouldBe(SigningSecret.From("whsec_new"));
         subscription.PreviousSigningSecret.ShouldBeNull();
         subscription.PreviousSecretExpiresAt.ShouldBeNull();
         subscription.GetActiveSigningSecrets(utcNow).ShouldBe(["whsec_new"]);
@@ -163,7 +164,7 @@ public sealed class WebhookSubscriptionTests
             .DomainEvents.Single()
             .ShouldBeOfType<WebhookSubscriptionAutoDisabledDomainEvent>();
         domainEvent.SubscriptionId.ShouldBe(subscription.Id);
-        domainEvent.TargetUrl.ShouldBe(subscription.TargetUrl);
+        domainEvent.TargetUrl.ShouldBe(subscription.TargetUrl.Value);
         domainEvent.ConsecutiveFailureCount.ShouldBe(2);
         domainEvent.Reason.ShouldBe("HTTP 410 Gone");
     }
@@ -232,5 +233,54 @@ public sealed class WebhookSubscriptionTests
         subscription.IsActive.ShouldBeTrue();
         subscription.ConsecutiveFailureCount.ShouldBe(0);
         subscription.DisabledReason.ShouldBeNull();
+    }
+
+    [Test]
+    public void GivenWhitespacePaddedUrlAndSecret_WhenCreatingOrUpdating_ThenShouldTrimValues()
+    {
+        var subscription = new WebhookSubscription(
+            "Partner ERP",
+            "  https://partner.example.com/webhooks  ",
+            "  whsec_abc123  ",
+            [WebhookEventTypes.OrderPlaced]
+        );
+
+        subscription.TargetUrl.Value.ShouldBe("https://partner.example.com/webhooks");
+        subscription.SigningSecret.Value.ShouldBe("whsec_abc123");
+
+        subscription.Update(
+            "Partner ERP",
+            "  https://partner.example.com/v2  ",
+            [WebhookEventTypes.OrderPlaced],
+            true
+        );
+        subscription.TargetUrl.Value.ShouldBe("https://partner.example.com/v2");
+
+        subscription.RotateSecret("  whsec_rotated  ", TimeSpan.Zero, DateTime.UtcNow);
+        subscription.SigningSecret.Value.ShouldBe("whsec_rotated");
+        subscription.SigningSecret.ToString(CultureInfo.InvariantCulture).ShouldBe("***");
+    }
+
+    [Test]
+    public void GivenBlankUrlOrSecret_WhenCreatingOrMutating_ThenShouldThrowDomainException()
+    {
+        Should.Throw<WebHooksDomainException>(() => WebhookUrl.From("   "));
+        Should.Throw<WebHooksDomainException>(() => SigningSecret.From("   "));
+        Should.Throw<WebHooksDomainException>(() =>
+            new WebhookSubscription(
+                "Partner ERP",
+                "   ",
+                "whsec_abc123",
+                [WebhookEventTypes.OrderPlaced]
+            )
+        );
+        Should.Throw<WebHooksDomainException>(() =>
+            new WebhookSubscription(
+                "Partner ERP",
+                "https://partner.example.com/webhooks",
+                "   ",
+                [WebhookEventTypes.OrderPlaced]
+            )
+        );
     }
 }

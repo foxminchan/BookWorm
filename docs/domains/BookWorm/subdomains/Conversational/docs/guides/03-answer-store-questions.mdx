@@ -16,7 +16,7 @@ BookWorm routes store-policy and customer-support questions to [[agent|qa-agent]
 
 ## Context and motivation
 
-Customers regularly ask conversational questions about shipment speeds, return windows, refund timelines, gift cards, and order cancellations. In a microservices architecture, those topics sit next to sensitive transactional domains—[[service|basket-api]] and [[service|order-api]].
+Customers regularly ask conversational questions about shipment speeds, return windows, refund timelines, gift cards, and order cancellations. In a microservices architecture, those topics sit next to sensitive transactional domains: [[service|basket-api]] and [[service|order-api]].
 
 If a conversational agent blends general policy guidance with live transactional lookups or writes, two failure modes emerge:
 
@@ -45,11 +45,11 @@ The visual below shows how [[agent|qa-agent]] loads policy context from the `sto
 <AccordionGroup>
 <Accordion title="Design trade-offs and alternatives">
 
-| Decision                                                             | Benefits                                                                                       | Costs and limits                                                                    |
-| :------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| **Policy-only skill grounding without live Order or Basket clients** | Eliminates unauthorized account lookups, order mutations, and false confirmations              | Customers who want real-time order track details must use Commerce or human support |
-| **Explicit catalog-tool denial on [[agent\|qa-agent]]**              | Enforces separation of concerns and prevents ungrounded book searches                          | Mixed support-and-book messages incur an extra handoff hop to [[agent\|book-agent]] |
-| **Version-controlled Markdown policy skills**                        | Policy updates go through Git review and deploy deterministically with [[service\|mcp-server]] | Policy changes require a [[service\|mcp-server]] redeploy instead of live CMS edits |
+| Decision                                                             | Benefits                                                                                 | Costs and limits                                                                    |
+| :------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| **Policy-only skill grounding without live Order or Basket clients** | Eliminates unauthorized account lookups, order mutations, and false confirmations        | Customers who want real-time order track details must use Commerce or human support |
+| **Explicit catalog-tool denial on [[agent\|qa-agent]]**              | Enforces separation of concerns and prevents ungrounded book searches                    | Mixed support-and-book messages incur an extra handoff hop to [[agent\|book-agent]] |
+| **Version-controlled Markdown policy skills**                        | Policy updates pass Git review and deploy deterministically with [[service\|mcp-server]] | Policy changes require a [[service\|mcp-server]] redeploy instead of live CMS edits |
 
 **Rejected alternatives:**
 
@@ -61,6 +61,6 @@ The visual below shows how [[agent|qa-agent]] loads policy context from the `sto
 
 ## Related documentation
 
-- [[flow|agent-orchestration]] — How `Microsoft-Decision-1` selects [[agent|qa-agent]] and coordinates handoffs.
-- [[adr|adr-005-govern-agent-tools-per-agent]] — Per-agent tool governance and explicit denials.
-- [[adr|adr-002-fail-closed-pii-middleware]] — Fail-closed PII checks across agent inputs and outputs.
+- [[flow|agent-orchestration]]: How `Microsoft-Decision-1` selects [[agent|qa-agent]] and coordinates handoffs.
+- [[adr|adr-005-govern-agent-tools-per-agent]]: Per-agent tool governance and explicit denials.
+- [[adr|adr-002-fail-closed-pii-middleware]]: Fail-closed PII checks across agent inputs and outputs.

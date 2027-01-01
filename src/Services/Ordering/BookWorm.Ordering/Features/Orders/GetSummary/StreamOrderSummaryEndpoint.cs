@@ -11,7 +11,7 @@ internal sealed class StreamOrderSummaryEndpoint
         app.MapGet(
                 OrderConstants.SummaryStreamRoute,
                 async (
-                    [Description("The unique identifier of the order")] OrderId id,
+                    [Description("Order ID")] OrderId id,
                     [FromServices] IQuerySession querySession
                 ) => await HandleAsync(id, querySession)
             )
@@ -19,7 +19,7 @@ internal sealed class StreamOrderSummaryEndpoint
             .WithName(nameof(StreamOrderSummaryEndpoint))
             .WithSummary("Stream Order Summary View")
             .WithDescription(
-                "Stream the raw JSON of the async-projected OrderSummaryView aggregate directly from PostgreSQL by OrderId with ETag and If-None-Match support"
+                "Stream the projected OrderSummaryView JSON from PostgreSQL by OrderId, supporting ETag and If-None-Match"
             )
             .MapToApiVersion(ApiVersions.V1)
             .RequireAuthorization(Authorization.Policies.Admin)

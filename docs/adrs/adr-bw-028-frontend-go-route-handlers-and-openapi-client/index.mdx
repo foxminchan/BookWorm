@@ -47,7 +47,7 @@ BookWorm's three Next.js 16 applications ([[service|storefront-app]], [[service|
 
 ## Decision and Consequences
 
-**Chosen Option:** Enable Next.js 16 experimental Go route handlers (`nextjs.org/go`) for `/api/health`, `/api/ready`, `/api/csp-report`, `/api/vitals`, and edge request proxies (`proxy.go`), using Go's standard library (`net/http`, `log/slog`, `encoding/json`). Simultaneously standardize frontend REST integration on OpenAPI-generated typed clients (`@hey-api/openapi-ts` over `ky` + Valibot + TanStack Query). The owning .NET services (`BookWorm.Catalog` and `BookWorm.Ordering`) serve CSV exports directly using `CsvHelper` streaming.
+**Chosen Option:** Enable Next.js 16 experimental Go route handlers (`nextjs.org/go`) for `/api/health`, `/api/ready`, `/api/csp-report`, `/api/vitals`, and edge proxies (`proxy.go`). These handlers use Go's standard library (`net/http`, `log/slog`, `encoding/json`). Simultaneously standardize frontend REST integration on OpenAPI-generated typed clients (`@hey-api/openapi-ts` over `ky` + Valibot + TanStack Query). The owning .NET services (`BookWorm.Catalog` and `BookWorm.Ordering`) serve CSV exports directly using `CsvHelper` streaming.
 
 - **Positive:** Probes and Web Vitals beacons run in compiled Go binaries without Node.js worker overhead. REST clients stay aligned with backend OpenAPI specifications. CSV exports enforce RBAC and stream directly from PostgreSQL without BFF duplication.
 - **Negative:** Frontend builds and CI require Go 1.24+ alongside Bun and Turbopack.

@@ -56,7 +56,7 @@ Read-optimized summaries are secondary views derived from the permanent records.
 - **Database availability dependency:** Ordering cannot create or read authoritative buyer and order data if the primary relational database is unavailable or its schema is incompatible.
 - **Cache is still operationally important:** Even though [[container|order-cache]] does not own order data, an outage there disrupts concurrency locks and repeat-request detection.
 - **Non-atomic duplicate detection:** Repeat-request markers are temporary safeguards rather than an exact-once guarantee. A marker can outlive a failed try, and cache loss clears duplicate detection during that expiration window.
-- **Projection freshness discipline:** Consumers and dashboards must remember that derived read summaries can lag behind the authoritative order record.
+- **Projection freshness discipline:** Consumers and dashboards must account for lag between derived read summaries and the authoritative order record.
 
 ## 5. Technical Reference
 

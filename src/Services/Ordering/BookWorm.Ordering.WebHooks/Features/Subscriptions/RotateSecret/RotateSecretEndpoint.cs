@@ -8,7 +8,7 @@ internal sealed class RotateSecretEndpoint
         app.MapPost(
                 SubscriptionConstants.RotateSecretRoute,
                 async (
-                    [Description("The unique identifier of the webhook subscription")] Guid id,
+                    [Description("Webhook subscription ID")] Guid id,
                     RotateSecretRequest? request,
                     ISender sender,
                     CancellationToken cancellationToken

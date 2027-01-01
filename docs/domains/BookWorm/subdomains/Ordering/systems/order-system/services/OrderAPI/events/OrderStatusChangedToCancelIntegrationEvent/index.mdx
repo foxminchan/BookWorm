@@ -63,14 +63,14 @@ The current producer populates `basketId` with the order's `BuyerId`. Downstream
 
 ## Related Documentation
 
-- [[service|order-api]] — Producer service.
-- [[service|order-orchestration]] — Consumer orchestration service.
-- [[service|order-webhooks]] — Consumer webhook service that fans out `order.cancelled` deliveries.
-- [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]] — Kafka channel specification.
-- [[channel|bookworm.&#123;env&#125;.ordering.dead-letter-queue]] — Dead-letter queue for failed Ordering consumers.
-- [[event|OrderStatusChangedToCompleteIntegrationEvent]] — Companion event for `New` to `Completed` transitions.
-- [[event|UserCheckedOutIntegrationEvent]] — Initial order placement event.
-- [[entity|order]] — Ordering aggregate schema and status lifecycle.
+- [[service|order-api]]: Producer service.
+- [[service|order-orchestration]]: Consumer orchestration service.
+- [[service|order-webhooks]]: Consumer webhook service that fans out `order.cancelled` deliveries.
+- [[channel|bookworm.&#123;env&#125;.ordering.order-status-change-to-cancel]]: Kafka channel specification.
+- [[channel|bookworm.&#123;env&#125;.ordering.dead-letter-queue]]: Dead-letter queue for failed Ordering consumers.
+- [[event|OrderStatusChangedToCompleteIntegrationEvent]]: Companion event for `New` to `Completed` transitions.
+- [[event|UserCheckedOutIntegrationEvent]]: Initial order placement event.
+- [[entity|order]]: Ordering aggregate schema and status lifecycle.
 
 <NodeGraph />
 

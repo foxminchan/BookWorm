@@ -6,18 +6,18 @@ badges:
     textColor: blue
 ---
 
-### 2026-12-03 — Entra Agent Identity Isolation
+### 2026-12-03: Entra Agent Identity Isolation
 
 - Adopted dedicated Microsoft Entra Agent Identities with federated identity credentials for OBO token exchange between `[[service|chat-api]]` and `[[service|mcp-server]]` ([[adr|adr-bw-026-entra-agent-identities-isolation]]).
 
-### 2026-11-28 — MCP Agent Skills Support
+### 2026-11-28: MCP Agent Skills Support
 
 - Added `ModelContextProtocol.Extensions.Skills` support in `[[service|mcp-server]]` in commit `3b84985d5`.
 
-### 2026-11-21 — Agent Governance, Route Disambiguation, and Foundry Routes
+### 2026-11-21: Agent Governance, Route Disambiguation, and Foundry Routes
 
 - Added Foundry System 1 decision routes, CopilotKit and AG-UI client context, route disambiguation, and policy validation in `[[service|chat-api]]` across commits `5703a1374`, `b089954af`, `216e40309`, and `59256fdbe`.
 
-### 2026-11-19 — Durable Blob Session Persistence
+### 2026-11-19: Durable Blob Session Persistence
 
 - Migrated `[[service|chat-api]]` AG-UI workflow sessions from transient in-memory storage to `[[container|chat-session-blob]]` (`ag-ui/` prefix) in commit `4cd31e716`. This change replaced [[adr|adr-004-in-memory-chat-sessions]] alongside Conversation domain model updates.

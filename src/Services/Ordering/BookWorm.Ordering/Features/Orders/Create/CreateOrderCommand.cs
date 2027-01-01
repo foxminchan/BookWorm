@@ -44,7 +44,9 @@ internal sealed class CreateOrderHandler(
         {
             if (locker is null)
             {
-                throw new InvalidOperationException("Other process is already creating an order");
+                throw new InvalidOperationException(
+                    "Another request is already creating an order."
+                );
             }
 
             var buyer = await buyerRepository.GetByIdAsync((Guid)userId, cancellationToken);
@@ -88,7 +90,11 @@ internal sealed class CreateOrderHandler(
                 decimal? bookPrice = book.PriceSale ?? book.Price;
 
                 orderItems.Add(
-                    new(Guid.Parse(book.Id), item.Quantity, bookPrice.GetValueOrDefault())
+                    new(
+                        BookId.From(Guid.Parse(book.Id)),
+                        item.Quantity,
+                        bookPrice.GetValueOrDefault()
+                    )
                 );
             }
 

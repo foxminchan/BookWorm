@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                  | [[service\|order-webhooks]]                                                                                                       |
 | **Protocol or Format**             | HTTP `POST`, path parameter only, empty response (`202 Accepted`)                                                                 |
 | **Gateway Endpoint**               | `POST /ordering-webhooks/api/v1/webhooks/deliveries/{id}/replay` (service path `/api/v1/webhooks/deliveries/{id}/replay`)         |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role with `ordering-webhooks_read` and `ordering-webhooks_write` scopes                          |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `admin` role with `ordering-webhooks_read` and `ordering-webhooks_write` scopes                           |
 | **Idempotency and Concurrency**    | Enqueues an asynchronous dispatch. The dispatcher skips already-succeeded deliveries.                                             |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
@@ -66,9 +66,9 @@ Empty body indicating the service accepted the delivery for asynchronous re-disp
 
 ## Related Documentation
 
-- [[service|order-webhooks]] — Owning service, signing headers, and retry behavior.
-- [[command|DeliverWebhookCommand]] — Internal command executed asynchronously after replay.
-- [[query|ListDeliveries]] — Inspect delivery attempts and filter by status.
+- [[service|order-webhooks]]: Owning service, signing headers, and retry behavior.
+- [[command|DeliverWebhookCommand]]: Internal command executed asynchronously after replay.
+- [[query|ListDeliveries]]: Inspect delivery attempts and filter by status.
 
 <NodeGraph />
 

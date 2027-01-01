@@ -112,7 +112,7 @@ Then(
   },
 );
 
-// Button clicks — canonical "I click {string}" step
+// Button clicks: canonical "I click {string}" step
 When("I click {string}", async ({ page }, buttonText: string) => {
   const control = page
     .getByRole("button", { name: buttonText })

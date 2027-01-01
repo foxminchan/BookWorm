@@ -22,8 +22,10 @@ type BookDetailPageProps = {
 };
 
 /**
- * Generates dynamic metadata for book detail pages.
- * Provides rich SEO with Open Graph and Twitter Card support.
+ * Generates Open Graph, Twitter Card, and canonical metadata for book detail pages.
+ * @param props - Route props containing the async `id` param promise.
+ * @param props.params - Route parameters resolving to the book `id`.
+ * @returns Next.js `Metadata` for the book page, or generic fallback metadata if fetching fails.
  */
 export async function generateMetadata({
   params,

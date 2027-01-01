@@ -31,7 +31,7 @@ sidebar:
 | **Owner Service**                  | [[service\|order-webhooks]]                                                                                                                                    |
 | **Protocol or Format**             | HTTP `GET`, `application/json` response with pagination headers                                                                                                |
 | **Gateway Endpoint**               | `GET /ordering-webhooks/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries` (service path `/api/v1/webhooks/subscriptions/{subscriptionId}/deliveries`) |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `admin` role with `ordering-webhooks_read` scope                                                                                      |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `admin` role with `ordering-webhooks_read` scope                                                                                       |
 | **Idempotency and Concurrency**    | Read-only and naturally idempotent                                                                                                                             |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`)                              |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                                                     |
@@ -68,10 +68,10 @@ Returns a JSON array of `WebhookDeliveryDto` records with pagination headers (`X
 
 ## Related Documentation
 
-- [[service|order-webhooks]] — Owning service and retry policy.
-- [[command|ReplayDelivery]] — Re-enqueue a failed or dead-lettered delivery.
-- [[command|DeliverWebhookCommand]] — Internal command that executes delivery attempts.
-- [[query|GetSubscription]] — Inspect the owning subscription.
+- [[service|order-webhooks]]: Owning service and retry policy.
+- [[command|ReplayDelivery]]: Re-enqueue a failed or dead-lettered delivery.
+- [[command|DeliverWebhookCommand]]: Internal command that executes delivery attempts.
+- [[query|GetSubscription]]: Inspect the owning subscription.
 
 <NodeGraph />
 

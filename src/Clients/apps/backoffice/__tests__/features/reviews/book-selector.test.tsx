@@ -65,8 +65,7 @@ describe("BookSelector", () => {
     ).toBeInTheDocument();
   });
 
-  // Note: Radix UI Select dropdown doesn't render in test environment
-  // Skipping tests that require interacting with dropdown options
+  // Radix UI Select dropdown does not render in happy-dom; skip option-interaction tests.
 
   it("has proper label association", () => {
     mockUseBooks.mockReturnValue({

@@ -12,7 +12,7 @@ badges:
 
 ## Trigger, Symptom, and Blast Radius
 
-A customer sends a chat message through Storefront and receives an HTTP error (`401`, `403`, `429`, `5xx`), a stalled stream, an empty reply, or the generic rephrase fallback. The impact stays inside interactive [[service|chat-api]] conversations. Catalog browse, basket, and checkout remain unaffected.
+A customer sends a chat message through Storefront and sees a failure. Symptoms include an HTTP error (`401`, `403`, `429`, `5xx`), a stalled stream, an empty reply, or the generic rephrase fallback. The impact stays inside interactive [[service|chat-api]] conversations. Catalog browse, basket, and checkout remain unaffected.
 
 <Admonition type="danger">
 	Never include raw customer prompts, names, email addresses, or personal data in incident tickets
@@ -97,5 +97,5 @@ Expected trace order:
 
 ## Related documentation
 
-- [[flow|agent-orchestration]] — End-to-end conversational workflow.
-- [[adr|adr-002-fail-closed-pii-middleware]] — Fail-closed PII check behavior.
+- [[flow|agent-orchestration]]: End-to-end conversational workflow.
+- [[adr|adr-002-fail-closed-pii-middleware]]: Fail-closed PII check behavior.

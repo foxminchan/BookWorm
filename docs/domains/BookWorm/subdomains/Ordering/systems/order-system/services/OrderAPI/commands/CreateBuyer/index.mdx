@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                  | [[service\|order-api]]                                                                                                            |
 | **Protocol or Format**             | HTTP `POST`, `application/json` request and response                                                                              |
 | **Gateway Endpoint**               | `POST /ordering/api/v1/buyers` (service path `/api/v1/buyers`)                                                                    |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` or `admin` role plus scopes `ordering_read` and `ordering_write`                              |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `customer` or `admin` role plus scopes `ordering_read` and `ordering_write`                               |
 | **Idempotency and Concurrency**    | Required `Request-Id` header (Redis-backed 3600s TTL. Returns `409 Conflict` on duplicate)                                        |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` burst, `20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                        |
@@ -82,11 +82,11 @@ The endpoint gets the buyer ID directly from the authenticated user's token. So 
 
 ## Related Documentation
 
-- [[service|order-api]] — Service architecture, persistence, and endpoints.
-- [[entity|buyer]] — Buyer aggregate schema and address value object.
-- [[command|UpdateAddress]] — Update the authenticated customer's address.
-- [[command|DeleteBuyer]] — Administrative permanent removal of a buyer profile.
-- [[query|GetBuyer]] — Get a buyer profile.
+- [[service|order-api]]: Service architecture, persistence, and endpoints.
+- [[entity|buyer]]: Buyer aggregate schema and address value object.
+- [[command|UpdateAddress]]: Update the authenticated customer's address.
+- [[command|DeleteBuyer]]: Administrative permanent removal of a buyer profile.
+- [[query|GetBuyer]]: Get a buyer profile.
 
 <NodeGraph />
 

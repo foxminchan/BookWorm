@@ -11,7 +11,7 @@ description: Rules, governance allowlists, routing thresholds, and pre-merge che
 
 - **Tool governance is default-deny:** Adding a tool to an agent prompt or `MCPServer` without updating the governance allowlist blocks it at runtime. `qa-agent` must remain explicitly denied access to Catalog tools.
 - **No SQL database or Kafka:** `ChatAPI` and `MCPServer` never mutate backend domain state. AG-UI transcripts live in `chat-session-blob` (`ag-ui/`), preferences in Foundry memory, and research scratchpads are ephemeral container-local files.
-- **Client-side basket actions only:** `addToBasket`, `viewBasket`, and `showBasketSummary` execute strictly in the Storefront browser client with explicit user confirmation—never as server-side mutations in `ChatAPI`.
+- **Client-side basket actions only:** `addToBasket`, `viewBasket`, and `showBasketSummary` execute strictly in the Storefront browser client with explicit user confirmation, never as server-side mutations in `ChatAPI`.
 - **`Rating` handoff is terminal and requires one UUID:** `book-agent` may hand off to `rating-agent` only after resolving a single book UUID, and `rating-agent` cannot hand back.
 - **Inline sentiment is not a persisted review:** `book-agent` handles emotional book feedback inline and must never imply it saved a Reviews `Feedback` record.
 

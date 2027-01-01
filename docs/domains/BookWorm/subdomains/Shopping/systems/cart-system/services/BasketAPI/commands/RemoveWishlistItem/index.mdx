@@ -30,7 +30,7 @@ sidebar:
 | **Owner Service**                  | [[service\|basket-api]]                                                                                                             |
 | **Protocol or Format**             | HTTP `DELETE`, empty request body and response (`204 No Content`)                                                                   |
 | **Gateway Endpoint**               | `DELETE /basket/api/v1/baskets/wishlist/items/{bookId}` (service path `/api/v1/baskets/wishlist/items/{bookId}`)                    |
-| **Authentication & Authorization** | Microsoft Entra ID JWT — `customer` role plus `basket_write` scope                                                                  |
+| **Authentication & Authorization** | Microsoft Entra ID JWT: `customer` role plus `basket_write` scope                                                                   |
 | **Idempotency and Concurrency**    | Not idempotent across retries. Removing a missing item returns `404 Not Found`.                                                     |
 | **Rate Limit and Caching**         | Global concurrency (`100`), per-IP fixed-window (`30 req/min`), and per-user token bucket (`30` tokens, `+20` per `10s`, queue `5`) |
 | **Contract Version**               | `1.0.0` (`ApiVersions.V1`)                                                                                                          |
@@ -64,9 +64,9 @@ An empty response body confirms that [[service|basket-api]] removed the book fro
 
 ## Related Documentation
 
-- [[service|basket-api]] — Service overview, Redis storage, and authorization policy.
-- [[query|GetWishlist]] — Retrieve the authenticated customer's saved books.
-- [[command|AddWishlistItem]] — Save a book to the wishlist.
+- [[service|basket-api]]: Service overview, Redis storage, and authorization policy.
+- [[query|GetWishlist]]: Retrieve the authenticated customer's saved books.
+- [[command|AddWishlistItem]]: Save a book to the wishlist.
 
 <NodeGraph />
 

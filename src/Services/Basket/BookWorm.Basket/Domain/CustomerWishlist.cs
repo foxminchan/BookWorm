@@ -2,7 +2,7 @@ using BookWorm.SharedKernel.SeedWork;
 
 namespace BookWorm.Basket.Domain;
 
-public sealed class CustomerWishlist() : AuditableEntity<CustomerId>
+public sealed class CustomerWishlist() : AuditableEntity<CustomerId>, IAggregateRoot
 {
     public const int MaxItems = 100;
 

@@ -35,9 +35,9 @@ When customers view their [[entity|basket]], they must see book titles and curre
 
 ## 3. How It Works
 
-The [[system|cart-system]] saves only the customer's chosen book identifiers and positive requested quantities—it never stores quoted prices or reserved inventory. Whenever a customer reads their basket, the cart service collects all unique book identifiers in the cart. It then asks [[domain|catalog]] for their current names, regular prices, and sale prices in one batch lookup.
+The [[system|cart-system]] saves only the customer's chosen book identifiers and positive requested quantities. It never stores quoted prices or reserved inventory. Whenever a customer reads their basket, the cart service collects all unique book identifiers in the cart. It then asks [[domain|catalog]] for their current names, regular prices, and sale prices in one batch lookup.
 
-If the catalog has no record for a book, the cart service does not invent missing details. It also does not silently remove the item from the saved basket. Missing presentation fields simply stay absent. Importantly, the prices shown in the basket are for current presentation only—they are not a price guarantee, inventory reservation, or checkout snapshot.
+If the catalog has no record for a book, the cart service does not invent missing details. It also does not silently remove the item from the saved basket. Missing presentation fields stay absent. The prices shown in the basket are for current presentation only. They are not a price guarantee, inventory reservation, or checkout snapshot.
 
 ## 4. Trade-offs & Lessons Learned
 

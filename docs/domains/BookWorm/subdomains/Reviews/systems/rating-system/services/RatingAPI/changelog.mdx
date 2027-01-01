@@ -9,26 +9,26 @@ badges:
     textColor: amber
 ---
 
-### 2026-12-12 — Confluent Avro and Schema Registry Migration
+### 2026-12-12: Confluent Avro and Schema Registry Migration
 
 - Switched Kafka events from CloudEvents JSON to binary Confluent Avro (`application/avro`), native Kafka headers, and Confluent Schema Registry under `TopicName` subjects ([[adr|adr-bw-027-avro-schema-registry-centralized-contracts]]).
 
-### 2026-12-01 — Strongly Typed UserId and Validation Guards
+### 2026-12-01: Strongly Typed UserId and Validation Guards
 
 - Added strongly typed `UserId` value objects and GUID validation guards for feedback ownership and queries in commit `5422ca1f7`.
 
-### 2026-11-28 — Feedback and Integration Event Schema Alignment
+### 2026-11-28: Feedback and Integration Event Schema Alignment
 
 - Tightened `[[command|CreateFeedback]]` validation rules and added inherited `IntegrationEvent` fields (`id`, `creationDate`) to `[[event|FeedbackCreatedIntegrationEvent]]` and `[[event|FeedbackDeletedIntegrationEvent]]` in commit `94a255663`.
 
-### 2026-11-23 — Compensation Consumer Idempotency
+### 2026-11-23: Compensation Consumer Idempotency
 
 - Added Redis-backed idempotency guards to the `[[event|BookUpdatedRatingFailedIntegrationEvent]]` compensation handler in commit `9412e794d`.
 
-### 2026-11-19 — PostgreSQL to Azure Cosmos DB Migration
+### 2026-11-19: PostgreSQL to Azure Cosmos DB Migration
 
 - Migrated `[[container|rating-database]]` from PostgreSQL to Azure Cosmos DB (`ratingdb` and `feedbacks`, partitioned by `/bookId`) in commit `4cd31e716`. This change replaces [[adr|adr-001-postgresql-feedback-system-of-record]] and aligns with [[adr|adr-bw-019-polyglot-persistence-strategy]].
 
-### 2026-11-01 — Multi-Turn Summary Workflow
+### 2026-11-01: Multi-Turn Summary Workflow
 
 - Added the multi-turn `[[agent|rating-agent]]` feedback summary workflow in commit `01152425a`.

@@ -2,7 +2,7 @@ using BookWorm.SharedKernel.SeedWork;
 
 namespace BookWorm.Basket.Domain;
 
-public sealed class CustomerBasket() : AuditableEntity<CustomerId>
+public sealed class CustomerBasket() : AuditableEntity<CustomerId>, IAggregateRoot
 {
     private readonly List<BasketItem> _basketItems = [];
 

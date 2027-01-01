@@ -18,7 +18,7 @@ export function formatValidationErrors(error: {
   errors: Record<string, string[]>;
   traceId: string;
 } {
-  const errors: Record<string, string[]> = {};
+  const errors = new Map<string, string[]>();
 
   for (const issue of error.issues) {
     const firstSegment = issue.path?.[0];
@@ -35,15 +35,19 @@ export function formatValidationErrors(error: {
         ? String(rawKey)
         : "") || "Unknown";
     const fieldName = field.charAt(0).toUpperCase() + field.slice(1);
-    errors[fieldName] ??= [];
-    errors[fieldName].push(issue.message);
+    const messages = errors.get(fieldName);
+    if (messages) {
+      messages.push(issue.message);
+    } else {
+      errors.set(fieldName, [issue.message]);
+    }
   }
 
   return {
     type: "https://tools.ietf.org/html/rfc9110#section-15.5.1",
     title: "One or more validation errors occurred.",
     status: 400,
-    errors,
+    errors: Object.fromEntries(errors),
     traceId: generateTraceId(),
   };
 }

@@ -1,5 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-using BookWorm.Basket.Domain;
+﻿using BookWorm.Basket.Domain;
 
 namespace BookWorm.Basket.UnitTests.Domain;
 
@@ -32,36 +31,15 @@ public sealed class BasketItemTests
     }
 
     [Test]
-    public void GivenValidQuantity_WhenValidatingBasketItem_ThenNoValidationErrorsShouldBeReturned()
-    {
-        // Arrange
-        var basketItem = new BasketItem("book-1", 3);
-        var validationContext = new ValidationContext(basketItem);
-
-        // Act
-        var validationResults = basketItem.Validate(validationContext).ToList();
-
-        // Assert
-        validationResults.ShouldBeEmpty();
-    }
-
-    [Test]
     [Arguments(0)]
     [Arguments(-5)]
-    public void GivenInvalidQuantity_WhenValidatingBasketItem_ThenValidationErrorShouldBeReturned(
+    public void GivenInvalidQuantity_WhenCreatingBasketItem_ThenShouldThrowBasketDomainException(
         int invalidQuantity
     )
     {
-        // Arrange
-        var basketItem = new BasketItem("book-1", invalidQuantity);
-        var validationContext = new ValidationContext(basketItem);
-
-        // Act
-        var validationResults = basketItem.Validate(validationContext).ToList();
-
-        // Assert
-        validationResults.Count.ShouldBe(1);
-        validationResults[0].ErrorMessage.ShouldBe("Quantity must be greater than zero.");
-        validationResults[0].MemberNames.ShouldContain("Quantity");
+        // Act & Assert
+        Should
+            .Throw<BasketDomainException>(() => new BasketItem("book-1", invalidQuantity))
+            .Message.ShouldBe("Quantity must be greater than zero.");
     }
 }

@@ -31,7 +31,7 @@ _Basket Persistence, Enrichment, and Checkout Cleanup Boundaries_
 - **Explicit missing-basket semantics:** If a caller reads, updates, or deletes an absent `basket:{userId}`, [[service|basket-api]] returns `404 Not Found`. The API never masks missing baskets as empty `200 OK` responses.
 
 :::warning
-**Read-time enrichment must stay pure.** On `GET /api/v1/baskets`, if [[service|catalog-api]] has no record for a stored `BookId`, [[service|basket-api]] must keep the stored [[entity|basket-item]] and omit unavailable presentation fields. Never invent prices or change [[container|basket-database]] on a read.
+**Read-time enrichment must stay pure.** On `GET /api/v1/baskets`, [[service|catalog-api]] may have no record for a stored `BookId`. [[service|basket-api]] must keep the stored [[entity|basket-item]] and omit unavailable presentation fields. Never invent prices or change [[container|basket-database]] on a read.
 :::
 
 ## Boundaries & Guarantees
@@ -69,9 +69,9 @@ _Basket Persistence, Enrichment, and Checkout Cleanup Boundaries_
 
 ## Related Resources
 
-- [[service|basket-api]] — Authoritative Shopping basket service
-- [[command|CreateBasket]], [[command|UpdateBasket]], [[command|DeleteBasket]], [[query|GetBasket]], [[query|GetBasketGrpc]] — Basket commands and queries
-- [[command|PlaceOrderCommand]], [[event|BasketDeletedCompleteIntegrationEvent]], [[event|BasketDeletedFailedIntegrationEvent]] — Checkout cleanup contracts
-- [[flow|user-checkout]] — End-to-end checkout and basket cleanup flow
+- [[service|basket-api]]: Authoritative Shopping basket service
+- [[command|CreateBasket]], [[command|UpdateBasket]], [[command|DeleteBasket]], [[query|GetBasket]], [[query|GetBasketGrpc]]: Basket commands and queries
+- [[command|PlaceOrderCommand]], [[event|BasketDeletedCompleteIntegrationEvent]], [[event|BasketDeletedFailedIntegrationEvent]]: Checkout cleanup contracts
+- [[flow|user-checkout]]: End-to-end checkout and basket cleanup flow
 - [[adr|adr-001-redis-authoritative-basket-store]], [[adr|adr-002-customer-scoped-basket-ownership]], [[adr|adr-003-replace-basket-items-as-a-set]], [[adr|adr-004-catalog-enrichment-at-read-time]], [[adr|adr-005-explicit-checkout-cleanup-outcomes]]
-- [[doc|platform/006-api-and-contracts]] — Consolidated HTTP, gRPC, and Kafka contracts
+- [[doc|platform/006-api-and-contracts]]: Consolidated HTTP, gRPC, and Kafka contracts

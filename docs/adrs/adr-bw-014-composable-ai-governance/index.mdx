@@ -54,7 +54,7 @@ x-scope: "Whole system (Chat API, Rating API, MCP Tools)"
 
 ## Decision and Consequences
 
-**Chosen Option:** Compose shared AI governance—[[service|presidio-api]] PII anonymization, input and output guardrails, and default-deny tool policies—on every enabled AI path across [[system|chat-system]], [[system|rating-system]], and [[system|mcp-tools]].
+**Chosen Option:** Compose shared AI governance on every enabled AI path across [[system|chat-system]], [[system|rating-system]], and [[system|mcp-tools]]. Shared governance includes [[service|presidio-api]] PII anonymization, input and output guardrails, and default-deny tool policies.
 
 - **Positive:** Consistent privacy and safety enforcement without shared tool permissions across agents.
 - **Negative:** Additional middleware hops add measurable latency to AI turns.

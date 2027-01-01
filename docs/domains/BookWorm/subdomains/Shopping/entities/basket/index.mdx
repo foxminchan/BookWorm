@@ -70,7 +70,7 @@ properties:
 - **Post-checkout cleanup:** When [[service|basket-api]] receives [[command|PlaceOrderCommand]] from [[service|order-orchestration]], it deletes the basket idempotently and publishes [[event|BasketDeletedCompleteIntegrationEvent]] or [[event|BasketDeletedFailedIntegrationEvent]].
 
 :::warning
-A basket represents mutable shopping intent—never a confirmed order or an inventory hold. If a basket fails to delete after checkout, [[domain|ordering]] compensates and never lets stale basket state look like an active order.
+A basket represents mutable shopping intent, never a confirmed order or an inventory hold. If a basket fails to delete after checkout, [[domain|ordering]] compensates and never lets stale basket state look like an active order.
 :::
 
 ## Relationships & Associated Operations

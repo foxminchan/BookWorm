@@ -29,7 +29,7 @@ Order Cache and Distributed Locks is the non-authoritative Redis coordination an
 
 | Property                             | Value                                                                       |
 | :----------------------------------- | :-------------------------------------------------------------------------- |
-| **Bounded Context or Owner**         | Ordering — [[team\|commerce-fulfillment-team]]                              |
+| **Bounded Context or Owner**         | Ordering: [[team\|commerce-fulfillment-team]]                               |
 | **Engine or Technology**             | Redis + FusionCache (Azure Managed Redis in cloud. Redis container locally) |
 | **Store Type**                       | Cache                                                                       |
 | **Primary Writer(s)**                | [[service\|order-api]]                                                      |
@@ -81,7 +81,7 @@ Order Cache and Distributed Locks is the non-authoritative Redis coordination an
 
 ## Related Documentation
 
-- [[service|order-api]] — Owning service endpoints, gRPC clients, and order creation flow.
-- [[container|order-database]] — Authoritative PostgreSQL store for buyers, orders, and event streams.
-- [[container|basket-database]] — Sibling workload on the shared Redis resource.
-- [[doc|operational/005-backup-restore-and-dr]] — Platform backup, restore, and disaster recovery runbook.
+- [[service|order-api]]: Owning service endpoints, gRPC clients, and order creation flow.
+- [[container|order-database]]: Authoritative PostgreSQL store for buyers, orders, and event streams.
+- [[container|basket-database]]: Sibling workload on the shared Redis resource.
+- [[doc|operational/005-backup-restore-and-dr]]: Platform backup, restore, and disaster recovery runbook.

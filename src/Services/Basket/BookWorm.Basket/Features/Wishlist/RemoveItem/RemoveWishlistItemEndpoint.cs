@@ -9,7 +9,7 @@ internal sealed class RemoveWishlistItemEndpoint : IEndpoint<NoContent, Guid, IS
         app.MapDelete(
                 WishlistConstants.ItemRoute,
                 async (
-                    [Description("The unique identifier of the book to remove")] Guid bookId,
+                    [Description("Book ID to remove")] Guid bookId,
                     ISender sender,
                     CancellationToken cancellationToken
                 ) => await HandleAsync(bookId, sender, cancellationToken)
