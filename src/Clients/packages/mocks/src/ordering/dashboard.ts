@@ -18,10 +18,26 @@ function getDashboard(): Dashboard {
     const name = book.category?.name ?? "Other";
     categories.set(name, (categories.get(name) ?? 0) + 1);
   }
-  const dailyOrders = Array.from({ length: 7 }, (_, index) => {
+  const recentWindow = Array.from({ length: 7 }, (_, index) => {
     const day = new Date(now);
     day.setUTCDate(day.getUTCDate() - 6 + index);
-    const date = day.toISOString().slice(0, 10);
+    return day.toISOString().slice(0, 10);
+  });
+  const hasRecentOrders = orders.some((order) =>
+    recentWindow.includes(new Date(order.date).toISOString().slice(0, 10)),
+  );
+  const dates = hasRecentOrders
+    ? recentWindow
+    : Array.from(
+        new Set(
+          orders.map((order) =>
+            new Date(order.date).toISOString().slice(0, 10),
+          ),
+        ),
+      )
+        .sort()
+        .slice(-7);
+  const dailyOrders = dates.map((date) => {
     const daily = orders.filter(
       (order) => new Date(order.date).toISOString().slice(0, 10) === date,
     );
