@@ -13,9 +13,9 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup Label="Testing">
-    <PackageReference Include="Bogus" />
+    <PackageReference Include="AutoFixture.AutoMoq" />
+    <PackageReference Include="AutoFixture.TUnit" />
     <PackageReference Include="Grpc.AspNetCore.Server.ClientFactory" />
-    <PackageReference Include="Moq" />
     <PackageReference Include="Shouldly" />
     <PackageReference Include="TUnit" />
     <PackageReference Include="PactNet" />

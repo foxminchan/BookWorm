@@ -7,28 +7,20 @@ using MimeKit;
 
 namespace BookWorm.Notification.UnitTests.Handlers;
 
-public sealed class CompleteOrderCommandHandlerTests
+internal sealed class CompleteOrderCommandHandlerTests
 {
-    private readonly CompleteOrderCommandHandler _handler;
-    private readonly Mock<IRenderer> _rendererMock = new();
-    private readonly Mock<ISender> _senderMock = new();
-
-    public CompleteOrderCommandHandlerTests()
-    {
-        _handler = new(_senderMock.Object, _rendererMock.Object);
-    }
-
     [Test]
-    public async Task GivenValidEmail_WhenHandling_ThenShouldRenderAndSendEmail()
+    [AutoMoqDataSource]
+    internal async Task GivenValidEmail_WhenHandling_ThenShouldRenderAndSendEmail(
+        [Frozen] Mock<IRenderer> rendererMock,
+        [Frozen] Mock<ISender> senderMock,
+        Guid orderId
+    )
     {
-        var command = new CompleteOrderCommand(
-            Guid.CreateVersion7(),
-            "Jane Smith",
-            "jane@example.com",
-            150.00m
-        );
+        var command = new CompleteOrderCommand(orderId, "Jane Smith", "jane@example.com", 150.00m);
+        var handler = new CompleteOrderCommandHandler(senderMock.Object, rendererMock.Object);
 
-        _rendererMock
+        rendererMock
             .Setup(x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -38,9 +30,9 @@ public sealed class CompleteOrderCommandHandlerTests
             )
             .ReturnsAsync("<html>rendered</html>");
 
-        await _handler.Handle(command, CancellationToken.None);
+        await handler.Handle(command, CancellationToken.None);
 
-        _rendererMock.Verify(
+        rendererMock.Verify(
             x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -49,25 +41,29 @@ public sealed class CompleteOrderCommandHandlerTests
                 ),
             Times.Once
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    [Arguments(null)]
-    [Arguments("")]
-    [Arguments("   ")]
-    public async Task GivenNullOrEmptyEmail_WhenHandling_ThenShouldReturnWithoutSending(
-        string? email
+    [AutoMoqArguments((object?)null)]
+    [AutoMoqArguments("")]
+    [AutoMoqArguments("   ")]
+    internal async Task GivenNullOrEmptyEmail_WhenHandling_ThenShouldReturnWithoutSending(
+        string? email,
+        [Frozen] Mock<IRenderer> rendererMock,
+        [Frozen] Mock<ISender> senderMock,
+        Guid orderId
     )
     {
-        var command = new CompleteOrderCommand(Guid.CreateVersion7(), "Jane Smith", email, 150.00m);
+        var command = new CompleteOrderCommand(orderId, "Jane Smith", email, 150.00m);
+        var handler = new CompleteOrderCommandHandler(senderMock.Object, rendererMock.Object);
 
-        await _handler.Handle(command, CancellationToken.None);
+        await handler.Handle(command, CancellationToken.None);
 
-        _rendererMock.Verify(
+        rendererMock.Verify(
             x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -76,23 +72,24 @@ public sealed class CompleteOrderCommandHandlerTests
                 ),
             Times.Never
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
     }
 
     [Test]
-    public async Task GivenDuplicateCommand_WhenHandling_ThenShouldIgnoreWithoutSendingEmail()
+    [AutoMoqDataSource]
+    internal async Task GivenDuplicateCommand_WhenHandling_ThenShouldIgnoreWithoutSendingEmail(
+        [Frozen] Mock<IRenderer> rendererMock,
+        [Frozen] Mock<ISender> senderMock,
+        [Frozen] Mock<IIntegrationEventIdempotencyGuard> guardMock,
+        CompleteOrderCommandHandler handler,
+        Guid orderId
+    )
     {
-        var command = new CompleteOrderCommand(
-            Guid.CreateVersion7(),
-            "Jane Smith",
-            "jane@example.com",
-            150.00m
-        );
+        var command = new CompleteOrderCommand(orderId, "Jane Smith", "jane@example.com", 150.00m);
 
-        var guardMock = new Mock<IIntegrationEventIdempotencyGuard>();
         guardMock
             .Setup(x =>
                 x.TryAcquireAsync(
@@ -104,15 +101,9 @@ public sealed class CompleteOrderCommandHandlerTests
             )
             .ReturnsAsync(false);
 
-        var handler = new CompleteOrderCommandHandler(
-            _senderMock.Object,
-            _rendererMock.Object,
-            guardMock.Object
-        );
-
         await handler.Handle(command, CancellationToken.None);
 
-        _rendererMock.Verify(
+        rendererMock.Verify(
             x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -121,20 +112,25 @@ public sealed class CompleteOrderCommandHandlerTests
                 ),
             Times.Never
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
     }
 
     [Test]
-    public async Task GivenValidCompleteOrderCommand_WhenSmtpClientThrows_ThenShouldPropagateException()
+    [AutoMoqDataSource]
+    internal async Task GivenValidCompleteOrderCommand_WhenSmtpClientThrows_ThenShouldPropagateException(
+        [Frozen] Mock<IRenderer> rendererMock,
+        [Frozen] Mock<ISender> senderMock,
+        Guid orderId
+    )
     {
-        _senderMock
+        senderMock
             .Setup(x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new("Failed to send email"));
 
-        _rendererMock
+        rendererMock
             .Setup(x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -144,18 +140,14 @@ public sealed class CompleteOrderCommandHandlerTests
             )
             .ReturnsAsync("<html>rendered</html>");
 
-        var command = new CompleteOrderCommand(
-            Guid.CreateVersion7(),
-            "Jane Smith",
-            "jane@example.com",
-            150.00m
-        );
+        var command = new CompleteOrderCommand(orderId, "Jane Smith", "jane@example.com", 150.00m);
+        var handler = new CompleteOrderCommandHandler(senderMock.Object, rendererMock.Object);
 
         await Should.ThrowAsync<Exception>(async () =>
-            await _handler.Handle(command, CancellationToken.None)
+            await handler.Handle(command, CancellationToken.None)
         );
 
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Once
         );

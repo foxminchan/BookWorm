@@ -186,8 +186,8 @@
   </ItemGroup>
   <ItemGroup Label="Testing">
     <PackageVersion Include="Allure.TestingPlatform" Version="3.0.0-preview.1" />
-    <PackageVersion Include="Bogus" Version="35.6.5" />
-    <PackageVersion Include="Moq" Version="4.21.0" />
+    <PackageVersion Include="AutoFixture.AutoMoq" Version="5.0.0-rc.1" />
+    <PackageVersion Include="AutoFixture.TUnit" Version="0.1.0-preview0001" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="TngTech.ArchUnitNET.TUnit" Version="0.13.5" />
     <PackageVersion Include="TUnit" Version="1.96.0" />

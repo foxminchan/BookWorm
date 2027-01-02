@@ -1,0 +1,80 @@
+---
+id: adr-bw-030-autofixture-v5-tunit-test-data-generation
+name: "ADR-BW-030: Adopt AutoFixture v5 with AutoFixture.AutoMoq and AutoFixture.TUnit"
+version: 1.0.0
+summary: Replaces Bogus fakers and repetitive manual Mock<T>/SUT wiring with AutoFixture v5, AutoFixture.AutoMoq, and AutoFixture.TUnit while preserving deterministic Pact contracts and TUnit parallel safety.
+status: accepted
+date: 2027-01-02
+owners:
+  - architecture-enabling-team
+appliesTo:
+  - type: domain
+    id: bookworm
+related:
+  - id: adr-bw-016-layered-architecture-verification
+  - id: adr-bw-018-single-source-decision-documentation
+decisionMakers:
+  - architecture-enabling-team
+x-scope: "Whole system"
+badges:
+  - content: Testing
+    backgroundColor: green
+    textColor: green
+  - content: Developer Experience
+    backgroundColor: blue
+    textColor: blue
+---
+
+| Field                  | Value                                                                                                           |
+| :--------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| **Status**             | Accepted                                                                                                        |
+| **Date**               | 2027-01-02                                                                                                      |
+| **Owners**             | [[team\|architecture-enabling-team]]                                                                            |
+| **Affected Resources** | [[domain\|bookworm]]                                                                                            |
+| **Related ADRs**       | [[adr\|adr-bw-016-layered-architecture-verification]], [[adr\|adr-bw-018-single-source-decision-documentation]] |
+
+## Context and Problem Statement
+
+BookWorm's backend test suites previously maintained 19 custom `Bogus` `*Faker.cs` classes and a test-only `Seeder` class inside `BookWorm.Constants`. Those 18 test `.csproj` files also duplicated `<Using>` blocks and repeated manual `Mock<T>`, `[Before(Test)]`, and constructor wiring. As services evolved, constructor parameter changes forced widespread test setup updates and custom reflection hacks to populate entity identifiers.
+
+## Decision Drivers
+
+- **Eliminate Bogus and Faker boilerplate:** Replace hand-maintained `Faker<T>` classes and `Seeder` constants with composable customizations and specimen builders.
+- **Minimal package graph via transitive resolution:** Avoid redundant direct package references when `AutoFixture.AutoMoq` already provides `AutoFixture` and `Moq` transitively.
+- **TUnit parallel safety and .NET 11 compliance:** Ensure every test invocation receives an isolated `IFixture` and builds cleanly with `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`.
+- **Preserve deterministic contracts and harnesses:** Keep Pact contract payloads, boundary assertions, `BookWorm.ArchTests`, and specialized DurableTask / Microsoft Agent Framework harnesses explicit and deterministic.
+
+## Options Considered
+
+| Option                                                                                        | Pros                                                                                                                        | Cons                                                                                   |
+| :-------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
+| **AutoFixture v5 (`AutoFixture.AutoMoq 5.0.0-rc.1` + `AutoFixture.TUnit 0.1.0-preview0001`)** | Declarative `[AutoMoqDataSource]` / `[Frozen]` injection with TUnit, transitive `AutoFixture` + `Moq`, `.NET 8+` targeting. | Uses `rc.1` / `preview0001` pre-release packages until v5 GA.                          |
+| **Keep Bogus + manual `Mock<T>`**                                                             | Zero migration effort.                                                                                                      | Ongoing maintenance of 19+ `Faker<T>` classes and brittle manual constructor wiring.   |
+| **AutoFixture v4 (legacy)**                                                                   | Stable GA release.                                                                                                          | Legacy target frameworks and lacks v5 cleanup (e.g., `NoSpecimen.Instance` singleton). |
+
+## Decision and Consequences
+
+**Chosen Option:** Adopt **AutoFixture v5** (`AutoFixture.AutoMoq 5.0.0-rc.1` and `AutoFixture.TUnit 0.1.0-preview0001`) as the standard test data and auto-mocking foundation across BookWorm's .NET test suites.
+
+- **Package graph (`Directory.Packages.props` & `BookWorm.Testing.csproj`):**
+  - Install `AutoFixture.AutoMoq` (`5.0.0-rc.1`) and `AutoFixture.TUnit` (`0.1.0-preview0001`) in `BookWorm.Testing`.
+  - Omit direct `AutoFixture` and remove `Bogus` (`35.6.5`) and direct `Moq` references/pins so `AutoFixture 5.0.0-rc.1` and `Moq 4.20.72` resolve transitively.
+  - Retain `TUnit` (`1.96.0`) directly because `AutoFixture.TUnit` only pulls `TUnit.Core` (not `TUnit.Assertions`, `TUnit.Engine`, or `Microsoft.Testing.Extensions.*`).
+- **Shared infrastructure (`tests/BookWorm.Testing/AutoFixture/`):**
+  - `GuidV7SpecimenBuilder` generates `Guid.CreateVersion7()` for `Guid` requests.
+  - `VogenSpecimenBuilder` automatically resolves all Vogen `[ValueObject<T>]` strongly-typed IDs via cached `From(T)` reflection.
+  - `BookWormCustomization` composes `AutoMoqCustomization { ConfigureMembers = false }`, replaces `ThrowingRecursionBehavior` with `OmitOnRecursionBehavior`, and registers the shared specimen builders.
+  - `BookWormFixtureFactory`, `[AutoMoqDataSource]`, and `[AutoMoqArguments]` create a fresh `IFixture` per test invocation.
+- **Service customizations & cleanup:**
+  - `BasketCustomization`, `CatalogCustomization`, `OrderingCustomization`, `RatingCustomization`, and `WebHooksCustomization` replace all 19 Bogus `*Faker.cs` classes and `BookWorm.Constants/Other/Seeder.cs`.
+  - `Directory.Build.props` centralizes shared test global `<Using>` directives under `IsTestProject == 'true'`.
+- **Scope boundaries:**
+  - Pact contract payloads, explicit validator/domain boundary values, `BookWorm.ArchTests`, and specialized DurableTask / MAF harnesses remain explicit and deterministic.
+
+### Compliance Criteria
+
+- Always return `NoSpecimen.Instance` in `ISpecimenBuilder` implementations (never obsolete `new NoSpecimen()`).
+- Never share a mutable `IFixture` instance across parallel TUnit tests.
+- Keep `AutoMoqCustomization.ConfigureMembers` set to `false` globally so explicit `ReturnsAsync((T)null!)` and `Times.Never` assertions remain predictable.
+- Mark test classes and methods `internal` when `[AutoMoqDataSource]` or `[AutoMoqArguments]` injects `internal` SUTs or commands.
+- Construct handlers explicitly when mocking concrete types such as `ClaimsPrincipal`.

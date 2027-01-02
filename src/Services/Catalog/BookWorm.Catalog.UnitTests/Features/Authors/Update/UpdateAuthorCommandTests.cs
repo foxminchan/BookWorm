@@ -1,65 +1,59 @@
 using BookWorm.Catalog.Domain.AggregatesModel.AuthorAggregate;
 using BookWorm.Catalog.Features.Authors.Update;
-using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.Exceptions;
 
 namespace BookWorm.Catalog.UnitTests.Features.Authors.Update;
 
-public sealed class UpdateAuthorCommandTests
+internal sealed class UpdateAuthorCommandTests
 {
-    private readonly AuthorFaker _faker;
-    private readonly UpdateAuthorHandler _handler;
-    private readonly Mock<IAuthorRepository> _repositoryMock;
-
-    public UpdateAuthorCommandTests()
-    {
-        _repositoryMock = new();
-        _handler = new(_repositoryMock.Object);
-        _faker = new();
-    }
-
     [Test]
-    public async Task GivenValidCommand_WhenHandlingUpdateAuthor_ThenShouldUpdateAuthorName()
+    [CatalogAutoDataSource]
+    internal async Task GivenValidCommand_WhenHandlingUpdateAuthor_ThenShouldUpdateAuthorName(
+        [Frozen] Mock<IAuthorRepository> repositoryMock,
+        UpdateAuthorHandler handler,
+        Author author
+    )
     {
         // Arrange
-        var author = _faker.Generate()[0];
         var command = new UpdateAuthorCommand(author.Id, "New Author Name");
 
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.GetByIdAsync((Guid)author.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(author);
 
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         // Act
-        await _handler.Handle(command, CancellationToken.None);
+        await handler.Handle(command, CancellationToken.None);
 
         // Assert
         author.Name.ShouldBe("New Author Name");
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenInvalidAuthorId_WhenHandlingUpdateAuthor_ThenShouldThrowNotFoundException()
+    [CatalogAutoDataSource]
+    internal async Task GivenInvalidAuthorId_WhenHandlingUpdateAuthor_ThenShouldThrowNotFoundException(
+        [Frozen] Mock<IAuthorRepository> repositoryMock,
+        UpdateAuthorHandler handler,
+        AuthorId authorId
+    )
     {
         // Arrange
-        var command = new UpdateAuthorCommand(
-            AuthorId.From(Guid.CreateVersion7()),
-            "New Author Name"
-        );
+        var command = new UpdateAuthorCommand(authorId, "New Author Name");
 
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.GetByIdAsync((Guid)command.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Author)null!);
 
         // Act & Assert
         await Should.ThrowAsync<NotFoundException>(async () =>
-            await _handler.Handle(command, CancellationToken.None)
+            await handler.Handle(command, CancellationToken.None)
         );
     }
 }

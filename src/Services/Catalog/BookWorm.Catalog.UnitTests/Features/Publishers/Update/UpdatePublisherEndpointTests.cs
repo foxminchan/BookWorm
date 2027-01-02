@@ -1,6 +1,7 @@
 ﻿using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
 using BookWorm.Catalog.Features.Publishers.Update;
 using BookWorm.Chassis.Exceptions;
+using FluentValidation;
 using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
 

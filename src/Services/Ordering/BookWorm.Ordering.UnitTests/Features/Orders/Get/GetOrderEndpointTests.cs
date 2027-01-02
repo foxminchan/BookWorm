@@ -6,76 +6,57 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace BookWorm.Ordering.UnitTests.Features.Orders.Get;
 
-public sealed class GetOrderEndpointTests
+internal sealed class GetOrderEndpointTests
 {
-    private readonly GetOrderEndpoint _endpoint;
-    private readonly OrderDetailDto _orderDetailDto;
-    private readonly OrderId _orderId;
-    private readonly Mock<ISender> _senderMock;
-
-    public GetOrderEndpointTests()
-    {
-        _senderMock = new();
-        _endpoint = new();
-
-        // Generate test data
-        _orderId = OrderId.From(Guid.CreateVersion7());
-
-        var faker = new Faker();
-        List<OrderItemDto> orderItems =
-        [
-            new(Guid.CreateVersion7(), faker.Random.Int(1, 10), faker.Random.Decimal(10, 100))
-            {
-                Name = faker.Commerce.ProductName(),
-            },
-        ];
-
-        _orderDetailDto = new(
-            _orderId,
-            faker.Date.Recent(),
-            faker.Random.Decimal(50, 500),
-            (Status)faker.Random.Int(0, 2),
-            orderItems
-        );
-    }
-
     [Test]
-    public async Task GivenValidOrderId_WhenHandlingGetOrderRequest_ThenShouldReturnOrderDetail()
+    [OrderingAutoDataSource]
+    internal async Task GivenValidOrderId_WhenHandlingGetOrderRequest_ThenShouldReturnOrderDetail(
+        [Frozen] Mock<ISender> senderMock,
+        GetOrderEndpoint endpoint,
+        OrderId orderId,
+        OrderDetailDto orderDetailDto
+    )
     {
         // Arrange
-        _senderMock
+        senderMock
             .Setup(x =>
-                x.Send(It.Is<GetOrderQuery>(q => q.Id == _orderId), It.IsAny<CancellationToken>())
+                x.Send(It.Is<GetOrderQuery>(q => q.Id == orderId), It.IsAny<CancellationToken>())
             )
-            .ReturnsAsync(_orderDetailDto);
+            .ReturnsAsync(orderDetailDto);
 
         // Act
-        var result = await _endpoint.HandleAsync(_orderId, _senderMock.Object);
+        var result = await endpoint.HandleAsync(orderId, senderMock.Object);
 
         // Assert
         result.ShouldNotBeNull();
         result.ShouldBeOfType<Ok<OrderDetailDto>>();
-        result.Value.ShouldBe(_orderDetailDto);
-        _senderMock.Verify(
-            x => x.Send(It.Is<GetOrderQuery>(q => q.Id == _orderId), It.IsAny<CancellationToken>()),
+        result.Value.ShouldBe(orderDetailDto);
+        senderMock.Verify(
+            x => x.Send(It.Is<GetOrderQuery>(q => q.Id == orderId), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenSender_WhenHandlingGetOrderRequest_ThenShouldSendCorrectQuery()
+    [OrderingAutoDataSource]
+    internal async Task GivenSender_WhenHandlingGetOrderRequest_ThenShouldSendCorrectQuery(
+        [Frozen] Mock<ISender> senderMock,
+        GetOrderEndpoint endpoint,
+        OrderId orderId,
+        OrderDetailDto orderDetailDto
+    )
     {
         // Arrange
-        _senderMock
+        senderMock
             .Setup(x => x.Send(It.IsAny<GetOrderQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_orderDetailDto);
+            .ReturnsAsync(orderDetailDto);
 
         // Act
-        await _endpoint.HandleAsync(_orderId, _senderMock.Object);
+        await endpoint.HandleAsync(orderId, senderMock.Object);
 
         // Assert
-        _senderMock.Verify(
-            x => x.Send(It.Is<GetOrderQuery>(q => q.Id == _orderId), It.IsAny<CancellationToken>()),
+        senderMock.Verify(
+            x => x.Send(It.Is<GetOrderQuery>(q => q.Id == orderId), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }

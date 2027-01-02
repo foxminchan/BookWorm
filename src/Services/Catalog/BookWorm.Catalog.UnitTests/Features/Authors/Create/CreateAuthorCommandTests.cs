@@ -1,48 +1,33 @@
-using System.Reflection;
 using BookWorm.Catalog.Domain.AggregatesModel.AuthorAggregate;
 using BookWorm.Catalog.Features.Authors.Create;
-using BookWorm.SharedKernel.SeedWork;
 
 namespace BookWorm.Catalog.UnitTests.Features.Authors.Create;
 
-public sealed class CreateAuthorCommandTests
+internal sealed class CreateAuthorCommandTests
 {
-    private readonly CreateAuthorCommandFaker _faker;
-    private readonly CreateAuthorHandler _handler;
-    private readonly Mock<IAuthorRepository> _repositoryMock;
-
-    public CreateAuthorCommandTests()
-    {
-        _repositoryMock = new();
-        _handler = new(_repositoryMock.Object);
-        _faker = new();
-    }
-
     [Test]
-    public async Task GivenValidCommand_WhenHandlingCreateAuthor_ThenShouldCallSaveEntitiesAsync()
+    [CatalogAutoDataSource]
+    internal async Task GivenValidCommand_WhenHandlingCreateAuthor_ThenShouldCallSaveEntitiesAsync(
+        [Frozen] Mock<IAuthorRepository> repositoryMock,
+        CreateAuthorHandler handler,
+        CreateAuthorCommand command,
+        Author author
+    )
     {
         // Arrange
-        var command = _faker.Generate();
-        var author = new Author(command.Name);
-        typeof(Entity<AuthorId>)
-            .GetProperty(
-                nameof(Entity<>.Id),
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly
-            )!
-            .SetValue(author, AuthorId.From(Guid.CreateVersion7()));
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.AddAsync(It.IsAny<Author>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(author);
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
         result.ShouldBe(author.Id);
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r =>
                 r.AddAsync(
                     It.Is<Author>(a => a.Name == command.Name),
@@ -50,26 +35,30 @@ public sealed class CreateAuthorCommandTests
                 ),
             Times.Once
         );
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenRepositoryThrowsException_WhenHandlingCreateAuthor_ThenShouldThrowException()
+    [CatalogAutoDataSource]
+    internal async Task GivenRepositoryThrowsException_WhenHandlingCreateAuthor_ThenShouldThrowException(
+        [Frozen] Mock<IAuthorRepository> repositoryMock,
+        CreateAuthorHandler handler,
+        CreateAuthorCommand command
+    )
     {
         // Arrange
-        var command = _faker.Generate();
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.AddAsync(It.IsAny<Author>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new("Repository error"));
 
         // Act & Assert
         await Should.ThrowAsync<Exception>(async () =>
-            await _handler.Handle(command, CancellationToken.None)
+            await handler.Handle(command, CancellationToken.None)
         );
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r =>
                 r.AddAsync(
                     It.Is<Author>(a => a.Name == command.Name),
@@ -77,7 +66,7 @@ public sealed class CreateAuthorCommandTests
                 ),
             Times.Once
         );
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Never
         );

@@ -1,72 +1,69 @@
 using BookWorm.Catalog.Domain.AggregatesModel.AuthorAggregate;
 using BookWorm.Catalog.Domain.Events;
 using BookWorm.Catalog.Features.Authors.Delete;
-using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.Exceptions;
 using Mediator;
 
 namespace BookWorm.Catalog.UnitTests.Features.Authors.Delete;
 
-public sealed class DeleteAuthorCommandTests
+internal sealed class DeleteAuthorCommandTests
 {
-    private readonly AuthorFaker _faker;
-    private readonly DeleteAuthorHandler _handler;
-    private readonly Mock<IAuthorRepository> _repositoryMock;
-
-    public DeleteAuthorCommandTests()
-    {
-        _repositoryMock = new();
-        _handler = new(_repositoryMock.Object);
-        _faker = new();
-    }
-
     [Test]
-    public async Task GivenValidCommand_WhenHandlingDeleteAuthor_ThenShouldCallDeleteAndSaveEntitiesAsync()
+    [CatalogAutoDataSource]
+    internal async Task GivenValidCommand_WhenHandlingDeleteAuthor_ThenShouldCallDeleteAndSaveEntitiesAsync(
+        [Frozen] Mock<IAuthorRepository> repositoryMock,
+        DeleteAuthorHandler handler,
+        Author author
+    )
     {
         // Arrange
-        var author = _faker.Generate()[0];
         var command = new DeleteAuthorCommand(author.Id);
 
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.GetByIdAsync((Guid)author.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(author);
 
-        _repositoryMock.Setup(r => r.Delete(author));
+        repositoryMock.Setup(r => r.Delete(author));
 
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
         result.ShouldBe(Unit.Value);
         author.DomainEvents.ShouldContain(e => e is AuthorDeletedEvent);
-        _repositoryMock.Verify(r => r.Delete(author), Times.Once);
-        _repositoryMock.Verify(
+        repositoryMock.Verify(r => r.Delete(author), Times.Once);
+        repositoryMock.Verify(
             r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenInvalidCommand_WhenHandlingDeleteAuthor_ThenShouldThrowNotFoundException()
+    [CatalogAutoDataSource]
+    internal async Task GivenInvalidCommand_WhenHandlingDeleteAuthor_ThenShouldThrowNotFoundException(
+        [Frozen] Mock<IAuthorRepository> repositoryMock,
+        DeleteAuthorHandler handler,
+        AuthorId authorId
+    )
     {
         // Arrange
-        var command = new DeleteAuthorCommand(AuthorId.From(Guid.CreateVersion7()));
+        var command = new DeleteAuthorCommand(authorId);
 
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.GetByIdAsync((Guid)command.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Author)null!);
 
         // Act
-        var act = async () => await _handler.Handle(command, CancellationToken.None);
+        var act = async () => await handler.Handle(command, CancellationToken.None);
 
         // Assert
         await act.ShouldThrowAsync<NotFoundException>();
-        _repositoryMock.Verify(r => r.Delete(It.IsAny<Author>()), Times.Never);
-        _repositoryMock.Verify(
+        repositoryMock.Verify(r => r.Delete(It.IsAny<Author>()), Times.Never);
+        repositoryMock.Verify(
             r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Never
         );

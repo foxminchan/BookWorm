@@ -5,7 +5,6 @@ using BookWorm.Catalog.Domain.AggregatesModel.StockAlertAggregate;
 using BookWorm.Catalog.Features.Books.Update;
 using BookWorm.Catalog.Infrastructure;
 using BookWorm.Catalog.Infrastructure.Blob;
-using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.Data.Specification;
 using BookWorm.Chassis.Exceptions;
 using BookWorm.Contracts;
@@ -16,20 +15,25 @@ using Wolverine.EntityFrameworkCore;
 
 namespace BookWorm.Catalog.UnitTests.Features.Books.Update;
 
-public sealed class UpdateBookCommandTests
+internal sealed class UpdateBookCommandTests
 {
     [Test]
-    public async Task GivenValidCommand_WhenHandling_ThenShouldUpdateBook()
+    [CatalogAutoDataSource]
+    internal async Task GivenValidCommand_WhenHandling_ThenShouldUpdateBook(
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        UpdateBookHandler handler,
+        Book book,
+        Guid categoryId,
+        Guid publisherId,
+        Guid authorId1,
+        Guid authorId2
+    )
     {
         // Arrange
-        var bookFaker = new BookFaker();
-        var book = bookFaker.Generate(1)[0];
-
-        var repository = new Mock<IBookRepository>();
-        repository
+        repositoryMock
             .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
-        repository
+        repositoryMock
             .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
@@ -40,12 +44,10 @@ public sealed class UpdateBookCommandTests
             Description = "Updated Description",
             Price = 19.99m,
             PriceSale = 9.99m,
-            CategoryId = Guid.CreateVersion7(),
-            PublisherId = Guid.CreateVersion7(),
-            AuthorIds = [Guid.CreateVersion7(), Guid.CreateVersion7()],
+            CategoryId = categoryId,
+            PublisherId = publisherId,
+            AuthorIds = [authorId1, authorId2],
         };
-
-        var handler = new UpdateBookHandler(repository.Object);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -58,18 +60,25 @@ public sealed class UpdateBookCommandTests
         ((Guid)(CategoryId)book.CategoryId!).ShouldBe(command.CategoryId);
         ((Guid)(PublisherId)book.PublisherId!).ShouldBe(command.PublisherId);
         book.BookAuthors.Select(x => (Guid)x.AuthorId).ShouldBe(command.AuthorIds);
-        repository.Verify(
+        repositoryMock.Verify(
             x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenNonExistentBook_WhenHandling_ThenShouldThrowNotFoundException()
+    [CatalogAutoDataSource]
+    internal async Task GivenNonExistentBook_WhenHandling_ThenShouldThrowNotFoundException(
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        UpdateBookHandler handler,
+        Guid bookId,
+        Guid categoryId,
+        Guid publisherId,
+        Guid authorId
+    )
     {
         // Arrange
-        var repository = new Mock<IBookRepository>();
-        repository
+        repositoryMock
             .Setup(x =>
                 x.GetByIdForUpdateAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>())
             )
@@ -77,51 +86,50 @@ public sealed class UpdateBookCommandTests
 
         var command = new UpdateBookCommand
         {
-            Id = Guid.CreateVersion7(),
+            Id = bookId,
             Name = "Test Book",
             Description = "Description",
             Price = 10.99m,
-            CategoryId = Guid.CreateVersion7(),
-            PublisherId = Guid.CreateVersion7(),
-            AuthorIds = [Guid.CreateVersion7()],
+            CategoryId = categoryId,
+            PublisherId = publisherId,
+            AuthorIds = [authorId],
         };
-
-        var handler = new UpdateBookHandler(repository.Object);
 
         // Act & Assert
         await Should.ThrowAsync<NotFoundException>(async () =>
             await handler.Handle(command, CancellationToken.None)
         );
 
-        repository.Verify(
+        repositoryMock.Verify(
             x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Never
         );
     }
 
     [Test]
-    public async Task GivenIsRemoveImageTrue_WhenHandling_ThenShouldSetImageToNull()
+    [CatalogAutoDataSource]
+    internal async Task GivenIsRemoveImageTrue_WhenHandling_ThenShouldSetImageToNull(
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        UpdateBookHandler handler,
+        Book book
+    )
     {
         // Arrange
-        var bookFaker = new BookFaker();
-        var book = bookFaker.Generate(1)[0];
         book.Update(
             book.Name!,
             book.Description,
             book.Price.OriginalPrice,
             book.Price.DiscountPrice,
             "existing-image.jpg",
-            CategoryId.From((Guid)(CategoryId)book.CategoryId!),
-            PublisherId.From((Guid)(PublisherId)book.PublisherId!),
+            (CategoryId)book.CategoryId!,
+            (PublisherId)book.PublisherId!,
             [.. book.BookAuthors.Select(x => x.AuthorId)]
         );
 
-        var repository = new Mock<IBookRepository>();
-        repository
+        repositoryMock
             .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
-
-        repository
+        repositoryMock
             .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
@@ -132,13 +140,11 @@ public sealed class UpdateBookCommandTests
             Description = book.Description!,
             Price = book.Price.OriginalPrice,
             PriceSale = book.Price.DiscountPrice,
-            CategoryId = (Guid)(book.CategoryId ?? CategoryId.From(Guid.CreateVersion7())),
-            PublisherId = (Guid)(book.PublisherId ?? PublisherId.From(Guid.CreateVersion7())),
+            CategoryId = (Guid)(CategoryId)book.CategoryId!,
+            PublisherId = (Guid)(PublisherId)book.PublisherId!,
             AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
             IsRemoveImage = true,
         };
-
-        var handler = new UpdateBookHandler(repository.Object);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -148,28 +154,29 @@ public sealed class UpdateBookCommandTests
     }
 
     [Test]
-    public async Task GivenIsRemoveImageFalseAndNewImage_WhenHandling_ThenShouldUpdateImage()
+    [CatalogAutoDataSource]
+    internal async Task GivenIsRemoveImageFalseAndNewImage_WhenHandling_ThenShouldUpdateImage(
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        UpdateBookHandler handler,
+        Book book
+    )
     {
         // Arrange
-        var bookFaker = new BookFaker();
-        var book = bookFaker.Generate(1)[0];
         book.Update(
             book.Name!,
             book.Description!,
             book.Price.OriginalPrice,
             book.Price.DiscountPrice,
             "existing-image.jpg",
-            CategoryId.From((Guid)(CategoryId)book.CategoryId!),
-            PublisherId.From((Guid)(PublisherId)book.PublisherId!),
+            (CategoryId)book.CategoryId!,
+            (PublisherId)book.PublisherId!,
             [.. book.BookAuthors.Select(x => x.AuthorId)]
         );
 
-        var repository = new Mock<IBookRepository>();
-        repository
+        repositoryMock
             .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
-
-        repository
+        repositoryMock
             .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
@@ -184,9 +191,7 @@ public sealed class UpdateBookCommandTests
             PublisherId = (Guid)(PublisherId)book.PublisherId!,
             AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
             ImageUrn = "new-image.jpg",
-        }; // Simulating a new image upload
-
-        var handler = new UpdateBookHandler(repository.Object);
+        };
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -196,44 +201,43 @@ public sealed class UpdateBookCommandTests
     }
 
     [Test]
-    public async Task GivenIsRemoveImageFalseAndNoNewImage_WhenHandling_ThenShouldKeepExistingImage()
+    [CatalogAutoDataSource]
+    internal async Task GivenIsRemoveImageFalseAndNoNewImage_WhenHandling_ThenShouldKeepExistingImage(
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        UpdateBookHandler handler,
+        Book book
+    )
     {
         // Arrange
-        var bookFaker = new BookFaker();
-        var book = bookFaker.Generate(1)[0];
         book.Update(
             book.Name!,
             book.Description,
             book.Price.OriginalPrice,
             book.Price.DiscountPrice,
             "existing-image.jpg",
-            CategoryId.From((Guid)(CategoryId)book.CategoryId!),
-            PublisherId.From((Guid)(PublisherId)book.PublisherId!),
+            (CategoryId)book.CategoryId!,
+            (PublisherId)book.PublisherId!,
             [.. book.BookAuthors.Select(x => x.AuthorId)]
         );
 
-        var repository = new Mock<IBookRepository>();
-        repository
+        repositoryMock
             .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
-
-        repository
+        repositoryMock
             .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var command = new UpdateBookCommand
         {
             Id = (Guid)book.Id,
-            Name = book.Name ?? string.Empty,
+            Name = book.Name!,
             Description = book.Description!,
             Price = book.Price.OriginalPrice,
             PriceSale = book.Price.DiscountPrice,
-            CategoryId = (Guid)(book.CategoryId ?? CategoryId.From(Guid.CreateVersion7())),
-            PublisherId = (Guid)(book.PublisherId ?? PublisherId.From(Guid.CreateVersion7())),
+            CategoryId = (Guid)(CategoryId)book.CategoryId!,
+            PublisherId = (Guid)(PublisherId)book.PublisherId!,
             AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
         };
-
-        var handler = new UpdateBookHandler(repository.Object);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -243,63 +247,67 @@ public sealed class UpdateBookCommandTests
     }
 
     [Test]
-    public async Task GivenMismatchedExpectedVersion_WhenHandling_ThenShouldThrowDbUpdateConcurrencyException()
+    [CatalogAutoDataSource]
+    internal async Task GivenMismatchedExpectedVersion_WhenHandling_ThenShouldThrowDbUpdateConcurrencyException(
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        UpdateBookHandler handler,
+        Book book
+    )
     {
         // Arrange
-        var book = new BookFaker().Generate(1)[0];
         book.RowVersion = 2;
 
-        var repository = new Mock<IBookRepository>();
-        repository
+        repositoryMock
             .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
 
         var command = new UpdateBookCommand
         {
             Id = (Guid)book.Id,
-            Name = book.Name ?? string.Empty,
+            Name = book.Name!,
             Description = book.Description!,
             Price = book.Price.OriginalPrice,
-            CategoryId = (Guid)(book.CategoryId ?? CategoryId.From(Guid.CreateVersion7())),
-            PublisherId = (Guid)(book.PublisherId ?? PublisherId.From(Guid.CreateVersion7())),
+            CategoryId = (Guid)(CategoryId)book.CategoryId!,
+            PublisherId = (Guid)(PublisherId)book.PublisherId!,
             AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
             ExpectedVersion = 1,
         };
-
-        var handler = new UpdateBookHandler(repository.Object);
 
         // Act & Assert
         await Should.ThrowAsync<DbUpdateConcurrencyException>(async () =>
             await handler.Handle(command, CancellationToken.None)
         );
 
-        repository.Verify(
+        repositoryMock.Verify(
             x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Never
         );
     }
 
     [Test]
-    public async Task GivenIsRemoveImageTrueWithExistingImage_WhenHandling_ThenShouldSetOldImageUrn()
+    [CatalogAutoDataSource]
+    internal async Task GivenIsRemoveImageTrueWithExistingImage_WhenHandling_ThenShouldSetOldImageUrn(
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        UpdateBookHandler handler,
+        Book book
+    )
     {
         // Arrange
-        var book = new BookFaker().Generate(1)[0];
         book.Update(
             book.Name!,
             book.Description,
             book.Price.OriginalPrice,
             book.Price.DiscountPrice,
             "existing-image.jpg",
-            CategoryId.From((Guid)(CategoryId)book.CategoryId!),
-            PublisherId.From((Guid)(PublisherId)book.PublisherId!),
+            (CategoryId)book.CategoryId!,
+            (PublisherId)book.PublisherId!,
             [.. book.BookAuthors.Select(x => x.AuthorId)]
         );
 
-        var repository = new Mock<IBookRepository>();
-        repository
+        repositoryMock
             .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
-        repository
+        repositoryMock
             .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
@@ -315,8 +323,6 @@ public sealed class UpdateBookCommandTests
             IsRemoveImage = true,
         };
 
-        var handler = new UpdateBookHandler(repository.Object);
-
         // Act
         await handler.Handle(command, CancellationToken.None);
 
@@ -326,69 +332,77 @@ public sealed class UpdateBookCommandTests
     }
 
     [Test]
-    public async Task GivenNewImageWhenHandlingFails_WhenHandling_ThenShouldDeleteOrphanedNewImage()
+    [CatalogAutoDataSource]
+    internal async Task GivenNewImageWhenHandlingFails_WhenHandling_ThenShouldDeleteOrphanedNewImage(
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IBlobService> blobServiceMock,
+        Guid bookId,
+        Guid categoryId,
+        Guid publisherId,
+        Guid authorId
+    )
     {
         // Arrange
-        var repository = new Mock<IBookRepository>();
-        repository
+        repositoryMock
             .Setup(x =>
                 x.GetByIdForUpdateAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>())
             )
             .ReturnsAsync((Book?)null);
 
-        var blobService = new Mock<IBlobService>();
         var command = new UpdateBookCommand
         {
-            Id = Guid.CreateVersion7(),
+            Id = bookId,
             Name = "Test Book",
             Description = "Description",
             Price = 10.99m,
-            CategoryId = Guid.CreateVersion7(),
-            PublisherId = Guid.CreateVersion7(),
-            AuthorIds = [Guid.CreateVersion7()],
+            CategoryId = categoryId,
+            PublisherId = publisherId,
+            AuthorIds = [authorId],
             ImageUrn = "orphaned-new-image.jpg",
         };
 
-        var handler = new UpdateBookHandler(repository.Object, blobService.Object);
+        var handler = new UpdateBookHandler(repositoryMock.Object, blobServiceMock.Object);
 
         // Act & Assert
         await Should.ThrowAsync<NotFoundException>(async () =>
             await handler.Handle(command, CancellationToken.None)
         );
 
-        blobService.Verify(
+        blobServiceMock.Verify(
             x => x.DeleteFileAsync("orphaned-new-image.jpg", CancellationToken.None),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenStockQuantityAndLowerPrice_WhenHandling_ThenShouldUpdateStockAndPublishPriceChangedEvent()
+    [CatalogAutoDataSource]
+    internal async Task GivenStockQuantityAndLowerPrice_WhenHandling_ThenShouldUpdateStockAndPublishPriceChangedEvent(
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IMessageBus> messageBusMock,
+        Book book
+    )
     {
         // Arrange
-        var book = new BookFaker().Generate(1)[0];
         book.Update(
             "Clean Architecture",
             "Updated",
             50.00m,
             null,
             null,
-            CategoryId.From((Guid)(CategoryId)book.CategoryId!),
-            PublisherId.From((Guid)(PublisherId)book.PublisherId!),
+            (CategoryId)book.CategoryId!,
+            (PublisherId)book.PublisherId!,
             [.. book.BookAuthors.Select(x => x.AuthorId)]
         );
 
-        var repository = new Mock<IBookRepository>();
-        repository
+        repositoryMock
             .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
-        repository
+        repositoryMock
             .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         BookPriceChangedIntegrationEvent? publishedEvent = null;
-        var messageBus = new Mock<IMessageBus>();
-        messageBus
+        messageBusMock
             .Setup(x =>
                 x.PublishAsync(
                     It.IsAny<BookPriceChangedIntegrationEvent>(),
@@ -413,7 +427,7 @@ public sealed class UpdateBookCommandTests
             AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
         };
 
-        var handler = new UpdateBookHandler(repository.Object, null, messageBus.Object);
+        var handler = new UpdateBookHandler(repositoryMock.Object, null, messageBusMock.Object);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
@@ -429,30 +443,32 @@ public sealed class UpdateBookCommandTests
     }
 
     [Test]
-    public async Task GivenHigherPrice_WhenHandling_ThenShouldNotPublishPriceChangedEvent()
+    [CatalogAutoDataSource]
+    internal async Task GivenHigherPrice_WhenHandling_ThenShouldNotPublishPriceChangedEvent(
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IMessageBus> messageBusMock,
+        Book book
+    )
     {
         // Arrange
-        var book = new BookFaker().Generate(1)[0];
         book.Update(
             "Clean Architecture",
             "Updated",
             30.00m,
             null,
             null,
-            CategoryId.From((Guid)(CategoryId)book.CategoryId!),
-            PublisherId.From((Guid)(PublisherId)book.PublisherId!),
+            (CategoryId)book.CategoryId!,
+            (PublisherId)book.PublisherId!,
             [.. book.BookAuthors.Select(x => x.AuthorId)]
         );
 
-        var repository = new Mock<IBookRepository>();
-        repository
+        repositoryMock
             .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
-        repository
+        repositoryMock
             .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
-        var messageBus = new Mock<IMessageBus>();
         var command = new UpdateBookCommand
         {
             Id = (Guid)book.Id,
@@ -465,13 +481,13 @@ public sealed class UpdateBookCommandTests
             AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
         };
 
-        var handler = new UpdateBookHandler(repository.Object, null, messageBus.Object);
+        var handler = new UpdateBookHandler(repositoryMock.Object, null, messageBusMock.Object);
 
         // Act
         await handler.Handle(command, CancellationToken.None);
 
         // Assert
-        messageBus.Verify(
+        messageBusMock.Verify(
             x =>
                 x.PublishAsync(
                     It.IsAny<BookPriceChangedIntegrationEvent>(),
@@ -482,12 +498,16 @@ public sealed class UpdateBookCommandTests
     }
 
     [Test]
-    public async Task GivenOutOfStockBookRestocked_WhenHandling_ThenShouldPublishRestockedEventsAndMarkAlertsNotified()
+    [CatalogAutoDataSource]
+    internal async Task GivenOutOfStockBookRestocked_WhenHandling_ThenShouldPublishRestockedEventsAndMarkAlertsNotified(
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IStockAlertRepository> alertRepositoryMock,
+        [Frozen] Mock<IMessageBus> messageBusMock,
+        Book book
+    )
     {
         // Arrange
-        var book = new BookFaker().Generate(1)[0];
         book.SetStockQuantity(0);
-
         var alert = new StockAlert(
             book.Id,
             "user-1",
@@ -496,24 +516,21 @@ public sealed class UpdateBookCommandTests
             DateTime.UtcNow.AddDays(-1)
         );
 
-        var repository = new Mock<IBookRepository>();
-        repository
+        repositoryMock
             .Setup(x => x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>()))
             .ReturnsAsync(book);
-        repository
+        repositoryMock
             .Setup(x => x.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
-        var alertRepository = new Mock<IStockAlertRepository>();
-        alertRepository
+        alertRepositoryMock
             .Setup(x =>
                 x.ListAsync(It.IsAny<ISpecification<StockAlert>>(), It.IsAny<CancellationToken>())
             )
             .ReturnsAsync([alert]);
 
         BookRestockedIntegrationEvent? publishedEvent = null;
-        var messageBus = new Mock<IMessageBus>();
-        messageBus
+        messageBusMock
             .Setup(x =>
                 x.PublishAsync(
                     It.IsAny<BookRestockedIntegrationEvent>(),
@@ -538,10 +555,10 @@ public sealed class UpdateBookCommandTests
         };
 
         var handler = new UpdateBookHandler(
-            repository.Object,
+            repositoryMock.Object,
             null,
-            messageBus.Object,
-            alertRepository.Object
+            messageBusMock.Object,
+            alertRepositoryMock.Object
         );
 
         // Act
@@ -558,38 +575,44 @@ public sealed class UpdateBookCommandTests
     }
 
     [Test]
-    public async Task GivenNewImage_WhenHandlingAndCleanupFail_ThenShouldLogErrorAndRethrowOriginal()
+    [CatalogAutoDataSource]
+    internal async Task GivenNewImage_WhenHandlingAndCleanupFail_ThenShouldLogErrorAndRethrowOriginal(
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IBlobService> blobServiceMock,
+        [Frozen] Mock<ILogger<UpdateBookHandler>> loggerMock,
+        Guid bookId,
+        Guid categoryId,
+        Guid publisherId,
+        Guid authorId
+    )
     {
         // Arrange
-        var repository = new Mock<IBookRepository>();
-        repository
+        repositoryMock
             .Setup(x =>
                 x.GetByIdForUpdateAsync(It.IsAny<Guid>(), true, It.IsAny<CancellationToken>())
             )
             .ReturnsAsync((Book?)null);
 
-        var blobService = new Mock<IBlobService>();
-        blobService
+        blobServiceMock
             .Setup(x => x.DeleteFileAsync("orphaned-new-image.jpg", CancellationToken.None))
             .ThrowsAsync(new IOException("Blob cleanup error"));
 
-        var logger = new Mock<ILogger<UpdateBookHandler>>();
         var command = new UpdateBookCommand
         {
-            Id = Guid.CreateVersion7(),
+            Id = bookId,
             Name = "Test Book",
             Description = "Description",
             Price = 10.99m,
-            CategoryId = Guid.CreateVersion7(),
-            PublisherId = Guid.CreateVersion7(),
-            AuthorIds = [Guid.CreateVersion7()],
+            CategoryId = categoryId,
+            PublisherId = publisherId,
+            AuthorIds = [authorId],
             ImageUrn = "orphaned-new-image.jpg",
         };
 
         var handler = new UpdateBookHandler(
-            repository.Object,
-            blobService.Object,
-            logger: logger.Object
+            repositoryMock.Object,
+            blobServiceMock.Object,
+            logger: loggerMock.Object
         );
 
         // Act & Assert
@@ -597,7 +620,7 @@ public sealed class UpdateBookCommandTests
             await handler.Handle(command, CancellationToken.None)
         );
 
-        logger.Verify(
+        loggerMock.Verify(
             x =>
                 x.Log(
                     LogLevel.Error,
@@ -611,26 +634,28 @@ public sealed class UpdateBookCommandTests
     }
 
     [Test]
-    public async Task GivenOutboxAndDbContextUnitOfWork_WhenHandling_ThenShouldEnrollAndFlushViaOutbox()
+    [CatalogAutoDataSource]
+    internal async Task GivenOutboxAndDbContextUnitOfWork_WhenHandling_ThenShouldEnrollAndFlushViaOutbox(
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IDbContextOutbox> outboxMock,
+        Book book
+    )
     {
         // Arrange
-        var book = new BookFaker().Generate(1)[0];
         var dbContext = new CatalogDbContext(
             new DbContextOptionsBuilder<CatalogDbContext>().Options
         );
 
         try
         {
-            var repository = new Mock<IBookRepository>();
-            repository
+            repositoryMock
                 .Setup(x =>
                     x.GetByIdForUpdateAsync((Guid)book.Id, true, It.IsAny<CancellationToken>())
                 )
                 .ReturnsAsync(book);
-            repository.SetupGet(x => x.UnitOfWork).Returns(dbContext);
+            repositoryMock.SetupGet(x => x.UnitOfWork).Returns(dbContext);
 
-            var outbox = new Mock<IDbContextOutbox>();
-            outbox
+            outboxMock
                 .Setup(x => x.SaveChangesAndFlushMessagesAsync(It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);
 
@@ -645,14 +670,14 @@ public sealed class UpdateBookCommandTests
                 AuthorIds = [.. book.BookAuthors.Select(x => (Guid)x.AuthorId)],
             };
 
-            var handler = new UpdateBookHandler(repository.Object, outbox: outbox.Object);
+            var handler = new UpdateBookHandler(repositoryMock.Object, outbox: outboxMock.Object);
 
             // Act
             await handler.Handle(command, CancellationToken.None);
 
             // Assert
-            outbox.Verify(x => x.Enroll(dbContext), Times.Once);
-            outbox.Verify(
+            outboxMock.Verify(x => x.Enroll(dbContext), Times.Once);
+            outboxMock.Verify(
                 x => x.SaveChangesAndFlushMessagesAsync(It.IsAny<CancellationToken>()),
                 Times.Once
             );

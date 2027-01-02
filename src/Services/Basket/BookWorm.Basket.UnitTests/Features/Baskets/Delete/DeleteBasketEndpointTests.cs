@@ -4,31 +4,25 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace BookWorm.Basket.UnitTests.Features.Baskets.Delete;
 
-public sealed class DeleteBasketEndpointTests
+internal sealed class DeleteBasketEndpointTests
 {
-    private DeleteBasketEndpoint _endpoint = null!;
-    private Mock<ISender> _senderMock = null!;
-
-    [Before(Test)]
-    public void Setup()
-    {
-        _endpoint = new();
-        _senderMock = new();
-    }
-
     [Test]
-    public async Task GivenValidRequest_WhenHandlingDeleteBasket_ThenShouldSendDeleteBasketCommand()
+    [BasketAutoDataSource]
+    internal async Task GivenValidRequest_WhenHandlingDeleteBasket_ThenShouldSendDeleteBasketCommand(
+        [Frozen] Mock<ISender> senderMock,
+        DeleteBasketEndpoint endpoint
+    )
     {
         // Arrange
-        _senderMock
+        senderMock
             .Setup(x => x.Send(It.IsAny<DeleteBasketCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Unit.Value);
 
         // Act
-        var result = await _endpoint.HandleAsync(_senderMock.Object);
+        var result = await endpoint.HandleAsync(senderMock.Object);
 
         // Assert
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.Send(It.IsAny<DeleteBasketCommand>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
@@ -36,16 +30,20 @@ public sealed class DeleteBasketEndpointTests
     }
 
     [Test]
-    public async Task GivenException_WhenHandlingDeleteBasket_ThenShouldPropagateException()
+    [BasketAutoDataSource]
+    internal async Task GivenException_WhenHandlingDeleteBasket_ThenShouldPropagateException(
+        [Frozen] Mock<ISender> senderMock,
+        DeleteBasketEndpoint endpoint
+    )
     {
         // Arrange
         var expectedException = new InvalidOperationException("Test exception");
-        _senderMock
+        senderMock
             .Setup(x => x.Send(It.IsAny<DeleteBasketCommand>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(expectedException);
 
         // Act
-        var act = async () => await _endpoint.HandleAsync(_senderMock.Object);
+        var act = async () => await endpoint.HandleAsync(senderMock.Object);
 
         // Assert
         var exception = await act.ShouldThrowAsync<InvalidOperationException>();

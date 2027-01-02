@@ -2,7 +2,6 @@
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate.Specifications;
 using BookWorm.Ordering.Features.Orders.Complete;
-using BookWorm.Ordering.UnitTests.Fakers;
 
 namespace BookWorm.Ordering.UnitTests.Features.Orders.Complete;
 
@@ -18,8 +17,7 @@ public sealed class CompleteOrderCommandTests
         _orderRepositoryMock = new();
         _handler = new(_orderRepositoryMock.Object);
 
-        // Create a test order using the OrderFaker
-        _order = new OrderFaker().Generate(1)[0];
+        _order = BookWormFixtureFactory.Create(new OrderingCustomization()).Create<Order>();
         _orderId = (Guid)_order.Id;
     }
 

@@ -3,40 +3,33 @@ using BookWorm.Catalog.Features.Categories.Create;
 
 namespace BookWorm.Catalog.UnitTests.Features.Categories.Create;
 
-public sealed class CreateCategoryCommandTests
+internal sealed class CreateCategoryCommandTests
 {
-    private readonly CreateCategoryCommandFaker _faker;
-    private readonly CreateCategoryHandler _handler;
-    private readonly Mock<ICategoryRepository> _repositoryMock;
-
-    public CreateCategoryCommandTests()
-    {
-        _repositoryMock = new();
-        _handler = new(_repositoryMock.Object);
-        _faker = new();
-    }
-
     [Test]
-    public async Task GivenValidCommand_WhenHandlingCreateCategory_ThenShouldCallSaveEntitiesAsync()
+    [CatalogAutoDataSource]
+    internal async Task GivenValidCommand_WhenHandlingCreateCategory_ThenShouldCallSaveEntitiesAsync(
+        [Frozen] Mock<ICategoryRepository> repositoryMock,
+        CreateCategoryHandler handler,
+        CreateCategoryCommand command,
+        CategoryId categoryId
+    )
     {
         // Arrange
-        var command = _faker.Generate();
-        var categoryId = CategoryId.From(Guid.CreateVersion7());
         var category = new Category(command.Name) { Id = categoryId };
 
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.AddAsync(It.IsAny<Category>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(category);
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
         result.ShouldBe((Guid)categoryId);
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r =>
                 r.AddAsync(
                     It.Is<Category>(c => c.Name == command.Name),
@@ -44,24 +37,28 @@ public sealed class CreateCategoryCommandTests
                 ),
             Times.Once
         );
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenRepositoryThrowsException_WhenHandlingCreateCategory_ThenShouldThrowException()
+    [CatalogAutoDataSource]
+    internal async Task GivenRepositoryThrowsException_WhenHandlingCreateCategory_ThenShouldThrowException(
+        [Frozen] Mock<ICategoryRepository> repositoryMock,
+        CreateCategoryHandler handler,
+        CreateCategoryCommand command
+    )
     {
         // Arrange
-        var command = _faker.Generate();
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.AddAsync(It.IsAny<Category>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new("Database error"));
 
         // Act & Assert
         await Should.ThrowAsync<Exception>(async () =>
-            await _handler.Handle(command, CancellationToken.None)
+            await handler.Handle(command, CancellationToken.None)
         );
     }
 }

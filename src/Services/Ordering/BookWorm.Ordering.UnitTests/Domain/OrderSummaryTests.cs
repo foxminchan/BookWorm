@@ -1,18 +1,17 @@
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Domain.Events;
 using BookWorm.Ordering.Infrastructure.EventStore.Projections;
-using BookWorm.Ordering.UnitTests.Fakers;
 using BookWorm.SharedKernel.SeedWork;
 
 namespace BookWorm.Ordering.UnitTests.Domain;
 
-public sealed class OrderSummaryTests
+internal sealed class OrderSummaryTests
 {
     [Test]
-    public void GivenOrderPlacedEvent_WhenCreatingOrderSummary_ThenStatusShouldBeNew()
+    [OrderingAutoDataSource]
+    internal void GivenOrderPlacedEvent_WhenCreatingOrderSummary_ThenStatusShouldBeNew(Order order)
     {
         // Arrange
-        var order = new OrderFaker().Generate()[0];
         var orderPlacedEvent = new OrderPlacedEvent(order);
 
         // Act
@@ -25,10 +24,12 @@ public sealed class OrderSummaryTests
     }
 
     [Test]
-    public void GivenOrderCancelledEvent_WhenApplyingToOrderSummary_ThenStatusShouldBeCancelled()
+    [OrderingAutoDataSource]
+    internal void GivenOrderCancelledEvent_WhenApplyingToOrderSummary_ThenStatusShouldBeCancelled(
+        Order order
+    )
     {
         // Arrange
-        var order = new OrderFaker().Generate()[0];
         var summary = OrderSummary.Create(new(order));
         var cancelledEvent = new OrderCancelledEvent(order);
 
@@ -42,10 +43,12 @@ public sealed class OrderSummaryTests
     }
 
     [Test]
-    public void GivenOrderCompletedEvent_WhenApplyingToOrderSummary_ThenStatusShouldBeCompleted()
+    [OrderingAutoDataSource]
+    internal void GivenOrderCompletedEvent_WhenApplyingToOrderSummary_ThenStatusShouldBeCompleted(
+        Order order
+    )
     {
         // Arrange
-        var order = new OrderFaker().Generate()[0];
         var summary = OrderSummary.Create(new(order));
         var completedEvent = new OrderCompletedEvent(order);
 
@@ -59,10 +62,12 @@ public sealed class OrderSummaryTests
     }
 
     [Test]
-    public void GivenEventStream_WhenEvolvingOrderSummary_ThenShouldTransitionThroughStates()
+    [OrderingAutoDataSource]
+    internal void GivenEventStream_WhenEvolvingOrderSummary_ThenShouldTransitionThroughStates(
+        Order order
+    )
     {
         // Arrange
-        var order = new OrderFaker().Generate()[0];
         DomainEvent[] events = [new OrderPlacedEvent(order), new OrderCompletedEvent(order)];
 
         // Act

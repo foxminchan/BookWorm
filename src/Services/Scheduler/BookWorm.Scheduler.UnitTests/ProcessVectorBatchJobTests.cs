@@ -6,18 +6,16 @@ using Wolverine;
 
 namespace BookWorm.Scheduler.UnitTests;
 
-public sealed class ProcessVectorBatchJobTests
+internal sealed class ProcessVectorBatchJobTests
 {
     [Test]
-    public async Task GivenValidDependencies_WhenExecutingJob_ThenShouldPublishExactlyOneEvent()
+    [AutoMoqDataSource]
+    internal async Task GivenValidDependencies_WhenExecutingJob_ThenShouldPublishExactlyOneEvent(
+        [Frozen] Mock<IMessageBus> busMock,
+        IJobExecutionContext context,
+        ProcessVectorBatchJob job
+    )
     {
-        var busMock = new Mock<IMessageBus>();
-        var logger = Mock.Of<ILogger<ProcessVectorBatchJob>>();
-        var job = new ProcessVectorBatchJob(busMock.Object, logger);
-        var context = Mock.Of<IJobExecutionContext>(c =>
-            c.CancellationToken == CancellationToken.None
-        );
-
         await job.Execute(context);
 
         busMock.Verify(
@@ -31,15 +29,13 @@ public sealed class ProcessVectorBatchJobTests
     }
 
     [Test]
-    public async Task GivenPublishThrows_WhenExecutingJob_ThenShouldWrapInJobExecutionException()
+    [AutoMoqDataSource]
+    internal async Task GivenPublishThrows_WhenExecutingJob_ThenShouldWrapInJobExecutionException(
+        [Frozen] Mock<IMessageBus> busMock,
+        IJobExecutionContext context,
+        ProcessVectorBatchJob job
+    )
     {
-        var busMock = new Mock<IMessageBus>();
-        var logger = Mock.Of<ILogger<ProcessVectorBatchJob>>();
-        var job = new ProcessVectorBatchJob(busMock.Object, logger);
-        var context = Mock.Of<IJobExecutionContext>(c =>
-            c.CancellationToken == CancellationToken.None
-        );
-
         busMock
             .Setup(x =>
                 x.PublishAsync(
@@ -58,35 +54,34 @@ public sealed class ProcessVectorBatchJobTests
     }
 
     [Test]
-    public async Task GivenCancellation_WhenExecutingJob_ThenShouldNotPublishEvent()
+    [AutoMoqDataSource]
+    internal async Task GivenCancellation_WhenExecutingJob_ThenShouldNotPublishEvent(
+        [Frozen] Mock<IMessageBus> busMock,
+        IJobExecutionContext context,
+        ProcessVectorBatchJob job
+    )
     {
-        var busMock = new Mock<IMessageBus>();
-        var job = new ProcessVectorBatchJob(
-            busMock.Object,
-            Mock.Of<ILogger<ProcessVectorBatchJob>>()
-        );
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
 
         await Should.ThrowAsync<OperationCanceledException>(() =>
-            job.Execute(Mock.Of<IJobExecutionContext>(), cancellation.Token).AsTask()
+            job.Execute(context, cancellation.Token).AsTask()
         );
         busMock.VerifyNoOtherCalls();
     }
 
     [Test]
-    public async Task GivenDebugLoggingEnabled_WhenExecutingJob_ThenShouldLogDebugMessage()
+    [AutoMoqDataSource]
+    internal async Task GivenDebugLoggingEnabled_WhenExecutingJob_ThenShouldLogDebugMessage(
+        [Frozen] Mock<ILogger<ProcessVectorBatchJob>> loggerMock,
+        [Frozen] Mock<IJobExecutionContext> contextMock,
+        ProcessVectorBatchJob job
+    )
     {
-        var busMock = new Mock<IMessageBus>();
-        var loggerMock = new Mock<ILogger<ProcessVectorBatchJob>>();
         loggerMock.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(true);
+        contextMock.Setup(x => x.FireInstanceId).Returns("fire-456");
 
-        var job = new ProcessVectorBatchJob(busMock.Object, loggerMock.Object);
-        var context = Mock.Of<IJobExecutionContext>(c =>
-            c.CancellationToken == CancellationToken.None && c.FireInstanceId == "fire-456"
-        );
-
-        await job.Execute(context);
+        await job.Execute(contextMock.Object);
 
         loggerMock.Verify(
             x =>

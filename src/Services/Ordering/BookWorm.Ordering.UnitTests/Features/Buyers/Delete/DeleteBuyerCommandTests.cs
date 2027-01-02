@@ -3,7 +3,6 @@ using BookWorm.Chassis.Exceptions;
 using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Features.Buyers.Delete;
-using BookWorm.Ordering.UnitTests.Fakers;
 using Mediator;
 
 namespace BookWorm.Ordering.UnitTests.Features.Buyers.Delete;
@@ -17,7 +16,7 @@ public sealed class DeleteBuyerCommandTests
 
     public DeleteBuyerCommandTests()
     {
-        var buyer = new BuyerFaker().Generate()[0];
+        var buyer = BookWormFixtureFactory.Create(new OrderingCustomization()).Create<Buyer>();
         _buyerId = buyer.Id;
 
         _repositoryMock = new();

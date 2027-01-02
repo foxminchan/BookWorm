@@ -5,49 +5,46 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace BookWorm.Basket.UnitTests.Features.Baskets.Update;
 
-public sealed class UpdateBasketEndpointTests
+internal sealed class UpdateBasketEndpointTests
 {
-    private UpdateBasketEndpoint _endpoint = null!;
-    private Mock<ISender> _senderMock = null!;
-
-    [Before(Test)]
-    public void Setup()
-    {
-        _endpoint = new();
-        _senderMock = new();
-    }
-
     [Test]
-    public async Task GivenValidCommand_WhenHandlingRequest_ThenShouldCallSenderAndReturnNoContent()
+    [BasketAutoDataSource]
+    internal async Task GivenValidCommand_WhenHandlingRequest_ThenShouldCallSenderAndReturnNoContent(
+        [Frozen] Mock<ISender> senderMock,
+        UpdateBasketEndpoint endpoint,
+        UpdateBasketCommand command
+    )
     {
         // Arrange
-        var command = new UpdateBasketCommand([new("item1", 1), new("item2", 2)]);
-
-        _senderMock
+        senderMock
             .Setup(s => s.Send(command, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Unit.Value);
 
         // Act
-        var result = await _endpoint.HandleAsync(command, _senderMock.Object);
+        var result = await endpoint.HandleAsync(command, senderMock.Object);
 
         // Assert
         result.ShouldBeOfType<NoContent>();
-        _senderMock.Verify(s => s.Send(command, It.IsAny<CancellationToken>()), Times.Once);
+        senderMock.Verify(s => s.Send(command, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Test]
-    public async Task GivenSenderThrowsException_WhenHandlingRequest_ThenShouldPropagateException()
+    [BasketAutoDataSource]
+    internal async Task GivenSenderThrowsException_WhenHandlingRequest_ThenShouldPropagateException(
+        [Frozen] Mock<ISender> senderMock,
+        UpdateBasketEndpoint endpoint
+    )
     {
         // Arrange
         var command = new UpdateBasketCommand([]);
         var expectedException = new InvalidOperationException("Test exception");
 
-        _senderMock
+        senderMock
             .Setup(s => s.Send(command, It.IsAny<CancellationToken>()))
             .ThrowsAsync(expectedException);
 
         // Act
-        var act = async () => await _endpoint.HandleAsync(command, _senderMock.Object);
+        var act = async () => await endpoint.HandleAsync(command, senderMock.Object);
 
         // Assert
         var exception = await act.ShouldThrowAsync<InvalidOperationException>();
@@ -55,21 +52,25 @@ public sealed class UpdateBasketEndpointTests
     }
 
     [Test]
-    public async Task GivenEmptyItemsList_WhenHandlingRequest_ThenShouldCallSenderWithCorrectCommand()
+    [BasketAutoDataSource]
+    internal async Task GivenEmptyItemsList_WhenHandlingRequest_ThenShouldCallSenderWithCorrectCommand(
+        [Frozen] Mock<ISender> senderMock,
+        UpdateBasketEndpoint endpoint
+    )
     {
         // Arrange
         List<BasketItemRequest> items = [];
         var command = new UpdateBasketCommand(items);
 
-        _senderMock
+        senderMock
             .Setup(s => s.Send(It.IsAny<UpdateBasketCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Unit.Value);
 
         // Act
-        await _endpoint.HandleAsync(command, _senderMock.Object);
+        await endpoint.HandleAsync(command, senderMock.Object);
 
         // Assert
-        _senderMock.Verify(
+        senderMock.Verify(
             s =>
                 s.Send(
                     It.Is<UpdateBasketCommand>(c => c.Items == items),

@@ -27,5 +27,10 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(IsTestProject)' == 'true'">
     <PackageReference Include="Allure.TestingPlatform" />
+    <Using Include="AutoFixture" />
+    <Using Include="AutoFixture.TUnit" />
+    <Using Include="BookWorm.Testing.AutoFixture" />
+    <Using Include="Moq" />
+    <Using Include="Shouldly" />
   </ItemGroup>
 </Project>

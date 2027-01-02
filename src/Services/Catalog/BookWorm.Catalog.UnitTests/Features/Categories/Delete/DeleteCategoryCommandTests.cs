@@ -1,25 +1,22 @@
-﻿using System.Reflection;
-using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
+﻿using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Catalog.Domain.Events;
 using BookWorm.Catalog.Features.Categories.Delete;
-using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Exceptions;
-using BookWorm.SharedKernel.SeedWork;
 using Mediator;
 
 namespace BookWorm.Catalog.UnitTests.Features.Categories.Delete;
 
 public sealed class DeleteCategoryCommandTests
 {
-    private readonly CategoryFaker _categoryFaker;
+    private readonly IFixture _fixture;
     private readonly DeleteCategoryHandler _handler;
     private readonly Mock<ICategoryRepository> _repositoryMock;
     private readonly Mock<IUnitOfWork> _unitOfWorkMock;
 
     public DeleteCategoryCommandTests()
     {
-        _categoryFaker = new();
+        _fixture = BookWormFixtureFactory.Create(new CatalogCustomization());
         _repositoryMock = new();
         _unitOfWorkMock = new();
         _repositoryMock.Setup(x => x.UnitOfWork).Returns(_unitOfWorkMock.Object);
@@ -30,7 +27,7 @@ public sealed class DeleteCategoryCommandTests
     public async Task GivenValidCategoryId_WhenHandlingDeleteCategory_ThenShouldCallDeleteAndSaveEntitiesAsync()
     {
         // Arrange
-        var category = _categoryFaker.Generate(1)[0];
+        var category = _fixture.Create<Category>();
         var command = new DeleteCategoryCommand((Guid)category.Id);
 
         _repositoryMock
@@ -143,7 +140,7 @@ public sealed class DeleteCategoryCommandTests
     public async Task GivenSaveEntitiesAsyncThrowsException_WhenHandlingDeleteCategory_ThenShouldPropagateException()
     {
         // Arrange
-        var category = _categoryFaker.Generate(1)[0];
+        var category = _fixture.Create<Category>();
         var command = new DeleteCategoryCommand((Guid)category.Id);
         var expectedException = new InvalidOperationException("Database save failed");
 
@@ -172,7 +169,7 @@ public sealed class DeleteCategoryCommandTests
     public async Task GivenCancellationToken_WhenHandlingDeleteCategory_ThenShouldPassCancellationTokenToRepository()
     {
         // Arrange
-        var category = _categoryFaker.Generate(1)[0];
+        var category = _fixture.Create<Category>();
         var command = new DeleteCategoryCommand((Guid)category.Id);
         using var cancellationTokenSource = new CancellationTokenSource();
         var cancellationToken = cancellationTokenSource.Token;
@@ -227,13 +224,10 @@ public sealed class DeleteCategoryCommandTests
     {
         // Arrange
         const string expectedCategoryName = "Technology Books";
-        var category = new Category(expectedCategoryName);
-        typeof(Entity<CategoryId>)
-            .GetProperty(
-                nameof(Entity<CategoryId>.Id),
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly
-            )!
-            .SetValue(category, CategoryId.From(Guid.CreateVersion7()));
+        var category = new Category(expectedCategoryName)
+        {
+            Id = CategoryId.From(Guid.CreateVersion7()),
+        };
         var command = new DeleteCategoryCommand((Guid)category.Id);
 
         _repositoryMock
@@ -261,7 +255,7 @@ public sealed class DeleteCategoryCommandTests
     public async Task GivenMultipleConcurrentRequests_WhenHandlingDeleteCategory_ThenShouldHandleEachRequestIndependently()
     {
         // Arrange
-        var categories = _categoryFaker.Generate(3);
+        var categories = _fixture.CreateMany<Category>(3).ToArray();
         var commands = categories.Select(c => new DeleteCategoryCommand((Guid)c.Id)).ToArray();
 
         foreach (var category in categories)

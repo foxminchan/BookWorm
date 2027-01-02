@@ -12,7 +12,7 @@ public sealed class CreateBuyerCommandTests
 {
     private readonly Mock<IBuyerRepository> _buyerRepositoryMock;
     private readonly Mock<ClaimsPrincipal> _claimsPrincipalMock;
-    private readonly CreateBuyerCommandFaker _faker;
+    private readonly IFixture _fixture;
     private readonly CreateBuyerHandler _handler;
     private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly string _userName;
@@ -24,7 +24,7 @@ public sealed class CreateBuyerCommandTests
 
         _buyerRepositoryMock = new();
         _claimsPrincipalMock = new();
-        _faker = new();
+        _fixture = BookWormFixtureFactory.Create(new OrderingCustomization());
         _unitOfWorkMock = new();
 
         // Setup claims principal
@@ -45,7 +45,7 @@ public sealed class CreateBuyerCommandTests
     public async Task GivenValidCommand_WhenHandlingCreateBuyer_ThenShouldCreateBuyerAndReturnId()
     {
         // Arrange
-        var command = _faker.Generate();
+        var command = _fixture.Create<CreateBuyerCommand>();
         var buyerId = Guid.CreateVersion7();
         Buyer? buyerEntity = null;
 
@@ -86,7 +86,7 @@ public sealed class CreateBuyerCommandTests
     public async Task GivenInvalidUserId_WhenHandlingCreateBuyer_ThenShouldThrowArgumentException()
     {
         // Arrange
-        var command = _faker.Generate();
+        var command = _fixture.Create<CreateBuyerCommand>();
         _claimsPrincipalMock
             .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
             .Returns(new Claim(ClaimTypes.NameIdentifier, "invalid-guid"));
@@ -107,7 +107,7 @@ public sealed class CreateBuyerCommandTests
     public async Task GivenMissingUserId_WhenHandlingCreateBuyer_ThenThrowUnauthorizedAccessException()
     {
         // Arrange
-        var command = _faker.Generate();
+        var command = _fixture.Create<CreateBuyerCommand>();
         _claimsPrincipalMock
             .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
             .Returns((Claim?)null!);
@@ -128,7 +128,7 @@ public sealed class CreateBuyerCommandTests
     public async Task GivenMissingName_WhenHandlingCreateBuyer_ThenShouldCreateBuyerWithAnonymousName()
     {
         // Arrange
-        var command = _faker.Generate();
+        var command = _fixture.Create<CreateBuyerCommand>();
         _claimsPrincipalMock.Setup(x => x.FindFirst(ClaimConstants.Name)).Returns((Claim?)null!);
 
         Buyer? buyerEntity = null;
@@ -149,7 +149,7 @@ public sealed class CreateBuyerCommandTests
     public async Task GivenExistingBuyer_WhenHandlingCreateBuyer_ThenShouldThrowInvalidOperationException()
     {
         // Arrange
-        var command = _faker.Generate();
+        var command = _fixture.Create<CreateBuyerCommand>();
         var userId = Guid.Parse(
             _claimsPrincipalMock.Object.FindFirst(ClaimTypes.NameIdentifier)!.Value
         );

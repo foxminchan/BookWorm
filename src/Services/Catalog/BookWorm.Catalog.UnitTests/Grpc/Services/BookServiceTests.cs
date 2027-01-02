@@ -307,7 +307,7 @@ public sealed class BookServiceTests : IDisposable
                     LogLevel.Debug,
                     It.IsAny<EventId>(),
                     It.Is<It.IsAnyType>(
-                        (o, t) => o!.ToString()!.Contains($"Getting book summary for {bookId}")
+                        (o, t) => o.ToString()!.Contains($"Getting book summary for {bookId}")
                     ),
                     It.IsAny<Exception>(),
                     It.IsAny<Func<It.IsAnyType, Exception?, string>>()
@@ -363,7 +363,7 @@ public sealed class BookServiceTests : IDisposable
                     LogLevel.Debug,
                     It.IsAny<EventId>(),
                     It.Is<It.IsAnyType>(
-                        (o, t) => o!.ToString()!.Contains("Getting book summaries for 2 book(s)")
+                        (o, t) => o.ToString()!.Contains("Getting book summaries for 2 book(s)")
                     ),
                     It.IsAny<Exception>(),
                     It.IsAny<Func<It.IsAnyType, Exception?, string>>()

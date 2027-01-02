@@ -9,38 +9,38 @@ using FeedbackEntity = BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate.
 
 namespace BookWorm.Rating.UnitTests.Features.Feedback.Create;
 
-public sealed class CreateFeedbackCommandTests
+internal sealed class CreateFeedbackCommandTests
 {
-    private readonly Mock<ClaimsPrincipal> _claimsPrincipalMock;
-    private readonly CreateFeedbackCommandFaker _faker;
-    private readonly CreateFeedbackHandler _handler;
-    private readonly Mock<IFeedbackRepository> _repositoryMock;
-    private readonly UserId _userId;
-    private readonly Mock<IVerifiedPurchaseRepository> _verifiedPurchaseRepositoryMock;
-
-    public CreateFeedbackCommandTests()
+    private static CreateFeedbackHandler CreateHandler(
+        Mock<IFeedbackRepository> repositoryMock,
+        Mock<IVerifiedPurchaseRepository> verifiedPurchaseRepositoryMock,
+        Mock<ClaimsPrincipal> claimsPrincipalMock,
+        UserId? userId
+    )
     {
-        _userId = UserId.From(Guid.CreateVersion7());
-        _repositoryMock = new();
-        _verifiedPurchaseRepositoryMock = new();
-        _claimsPrincipalMock = new();
-        _claimsPrincipalMock
-            .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
-            .Returns(new Claim(ClaimTypes.NameIdentifier, _userId.ToString()));
-
-        _handler = new(
-            _repositoryMock.Object,
-            _verifiedPurchaseRepositoryMock.Object,
-            _claimsPrincipalMock.Object
-        );
-        _faker = new();
-
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
+
+        claimsPrincipalMock
+            .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
+            .Returns(
+                userId is not null
+                    ? new Claim(ClaimTypes.NameIdentifier, userId.Value.ToString())
+                    : null
+            );
+
+        return new(
+            repositoryMock.Object,
+            verifiedPurchaseRepositoryMock.Object,
+            claimsPrincipalMock.Object
+        );
     }
 
-    private FeedbackEntity CreateFeedbackFromCommand(CreateFeedbackCommand command)
+    private static FeedbackEntity CreateFeedbackFromCommand(
+        CreateFeedbackCommand command,
+        UserId userId
+    )
     {
         return new(
             BookId.From(command.BookId),
@@ -48,22 +48,30 @@ public sealed class CreateFeedbackCommandTests
             command.LastName,
             command.Comment,
             command.Rating,
-            _userId
+            userId
         );
     }
 
     [Test]
-    public async Task GivenValidCommand_WhenHandlingCreateFeedback_ThenShouldAddToRepositoryAndSaveChanges()
+    [RatingAutoDataSource]
+    internal async Task GivenValidCommand_WhenHandlingCreateFeedback_ThenShouldAddToRepositoryAndSaveChanges(
+        [Frozen] Mock<IFeedbackRepository> repositoryMock,
+        [Frozen] Mock<IVerifiedPurchaseRepository> verifiedPurchaseRepositoryMock,
+        Mock<ClaimsPrincipal> claimsPrincipalMock,
+        CreateFeedbackCommand command,
+        UserId userId,
+        Guid expectedId
+    )
     {
         // Arrange
-        var command = _faker.Generate();
+        var handler = CreateHandler(
+            repositoryMock,
+            verifiedPurchaseRepositoryMock,
+            claimsPrincipalMock,
+            userId
+        );
+        var feedbackWithId = CreateFeedbackFromCommand(command, userId);
 
-        var feedbackWithId = CreateFeedbackFromCommand(command);
-
-        // Set a known ID for verification
-        var expectedId = Guid.CreateVersion7();
-
-        // Use reflection to set the ID since it's likely not directly settable
         typeof(Entity<FeedbackId>)
             .GetProperty(
                 nameof(Entity<>.Id),
@@ -71,21 +79,21 @@ public sealed class CreateFeedbackCommandTests
             )!
             .SetValue(feedbackWithId, FeedbackId.From(expectedId));
 
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.AddAsync(It.IsAny<FeedbackEntity>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(feedbackWithId);
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
         result.ShouldBe(FeedbackId.From(expectedId));
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r =>
                 r.AddAsync(
                     It.Is<FeedbackEntity>(f =>
                         f.BookId == command.BookId
-                        && f.UserId == _userId
+                        && f.UserId == userId
                         && f.FirstName == command.FirstName
                         && f.LastName == command.LastName
                         && f.Comment == command.Comment
@@ -95,21 +103,32 @@ public sealed class CreateFeedbackCommandTests
                 ),
             Times.Once
         );
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenValidCommand_WhenHandlingCreateFeedback_ThenShouldReturnCorrectId()
+    [RatingAutoDataSource]
+    internal async Task GivenValidCommand_WhenHandlingCreateFeedback_ThenShouldReturnCorrectId(
+        [Frozen] Mock<IFeedbackRepository> repositoryMock,
+        [Frozen] Mock<IVerifiedPurchaseRepository> verifiedPurchaseRepositoryMock,
+        Mock<ClaimsPrincipal> claimsPrincipalMock,
+        CreateFeedbackCommand command,
+        UserId userId,
+        Guid expectedId
+    )
     {
         // Arrange
-        var command = _faker.Generate();
-        var expectedId = Guid.CreateVersion7();
-        var feedback = CreateFeedbackFromCommand(command);
+        var handler = CreateHandler(
+            repositoryMock,
+            verifiedPurchaseRepositoryMock,
+            claimsPrincipalMock,
+            userId
+        );
+        var feedback = CreateFeedbackFromCommand(command, userId);
 
-        // Use reflection to set the ID since it's likely not directly settable
         typeof(Entity<FeedbackId>)
             .GetProperty(
                 nameof(Entity<>.Id),
@@ -117,101 +136,133 @@ public sealed class CreateFeedbackCommandTests
             )!
             .SetValue(feedback, FeedbackId.From(expectedId));
 
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.AddAsync(It.IsAny<FeedbackEntity>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(feedback);
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
         result.ShouldBe(FeedbackId.From(expectedId));
 
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r => r.AddAsync(It.IsAny<FeedbackEntity>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenValidCommand_WhenHandlingCreateFeedback_ThenShouldCreateCorrectFeedbackEntity()
+    [RatingAutoDataSource]
+    internal async Task GivenValidCommand_WhenHandlingCreateFeedback_ThenShouldCreateCorrectFeedbackEntity(
+        [Frozen] Mock<IFeedbackRepository> repositoryMock,
+        [Frozen] Mock<IVerifiedPurchaseRepository> verifiedPurchaseRepositoryMock,
+        Mock<ClaimsPrincipal> claimsPrincipalMock,
+        CreateFeedbackCommand command,
+        UserId userId
+    )
     {
         // Arrange
-        var command = _faker.Generate();
+        var handler = CreateHandler(
+            repositoryMock,
+            verifiedPurchaseRepositoryMock,
+            claimsPrincipalMock,
+            userId
+        );
         FeedbackEntity? capturedFeedback = null;
 
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.AddAsync(It.IsAny<FeedbackEntity>(), It.IsAny<CancellationToken>()))
             .Callback<FeedbackEntity, CancellationToken>((f, _) => capturedFeedback = f)
-            .ReturnsAsync(CreateFeedbackFromCommand(command));
+            .ReturnsAsync(CreateFeedbackFromCommand(command, userId));
 
         // Act
-        await _handler.Handle(command, CancellationToken.None);
+        await handler.Handle(command, CancellationToken.None);
 
         // Assert
         capturedFeedback.ShouldNotBeNull();
         capturedFeedback.BookId.ShouldBe(BookId.From(command.BookId));
-        capturedFeedback.UserId.ShouldBe(_userId);
+        capturedFeedback.UserId.ShouldBe(userId);
         capturedFeedback.FirstName.ShouldBe(command.FirstName);
         capturedFeedback.LastName.ShouldBe(command.LastName);
         capturedFeedback.Comment.ShouldBe(command.Comment);
         capturedFeedback.Rating.ShouldBe(command.Rating);
 
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             x => x.AddAsync(It.IsAny<FeedbackEntity>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r => r.UnitOfWork.SaveEntitiesAsync(It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenUnauthenticatedUser_WhenHandlingCreateFeedback_ThenShouldThrowUnauthorizedAccessException()
+    [RatingAutoDataSource]
+    internal async Task GivenUnauthenticatedUser_WhenHandlingCreateFeedback_ThenShouldThrowUnauthorizedAccessException(
+        [Frozen] Mock<IFeedbackRepository> repositoryMock,
+        [Frozen] Mock<IVerifiedPurchaseRepository> verifiedPurchaseRepositoryMock,
+        Mock<ClaimsPrincipal> claimsPrincipalMock,
+        CreateFeedbackCommand command
+    )
     {
         // Arrange
-        _claimsPrincipalMock
-            .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
-            .Returns((Claim?)null!);
-        var command = _faker.Generate();
+        var handler = CreateHandler(
+            repositoryMock,
+            verifiedPurchaseRepositoryMock,
+            claimsPrincipalMock,
+            null
+        );
 
         // Act
-        var act = async () => await _handler.Handle(command, CancellationToken.None);
+        var act = async () => await handler.Handle(command, CancellationToken.None);
 
         // Assert
         var exception = await act.ShouldThrowAsync<UnauthorizedAccessException>();
         exception.Message.ShouldBe("User is not authenticated.");
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r => r.AddAsync(It.IsAny<FeedbackEntity>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
     }
 
     [Test]
-    public async Task GivenVerifiedPurchase_WhenHandlingCreateFeedback_ThenShouldMarkFeedbackAsVerified()
+    [RatingAutoDataSource]
+    internal async Task GivenVerifiedPurchase_WhenHandlingCreateFeedback_ThenShouldMarkFeedbackAsVerified(
+        [Frozen] Mock<IFeedbackRepository> repositoryMock,
+        [Frozen] Mock<IVerifiedPurchaseRepository> verifiedPurchaseRepositoryMock,
+        Mock<ClaimsPrincipal> claimsPrincipalMock,
+        CreateFeedbackCommand command,
+        UserId userId
+    )
     {
         // Arrange
-        var command = _faker.Generate();
+        var handler = CreateHandler(
+            repositoryMock,
+            verifiedPurchaseRepositoryMock,
+            claimsPrincipalMock,
+            userId
+        );
         FeedbackEntity? capturedFeedback = null;
 
-        _verifiedPurchaseRepositoryMock
+        verifiedPurchaseRepositoryMock
             .Setup(r =>
-                r.ExistsAsync(BookId.From(command.BookId), _userId, It.IsAny<CancellationToken>())
+                r.ExistsAsync(BookId.From(command.BookId), userId, It.IsAny<CancellationToken>())
             )
             .ReturnsAsync(true);
 
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.AddAsync(It.IsAny<FeedbackEntity>(), It.IsAny<CancellationToken>()))
             .Callback<FeedbackEntity, CancellationToken>((f, _) => capturedFeedback = f)
-            .ReturnsAsync(CreateFeedbackFromCommand(command));
+            .ReturnsAsync(CreateFeedbackFromCommand(command, userId));
 
         // Act
-        await _handler.Handle(command, CancellationToken.None);
+        await handler.Handle(command, CancellationToken.None);
 
         // Assert
         capturedFeedback.ShouldNotBeNull();
@@ -219,25 +270,37 @@ public sealed class CreateFeedbackCommandTests
     }
 
     [Test]
-    public async Task GivenNoVerifiedPurchase_WhenHandlingCreateFeedback_ThenShouldMarkFeedbackAsUnverified()
+    [RatingAutoDataSource]
+    internal async Task GivenNoVerifiedPurchase_WhenHandlingCreateFeedback_ThenShouldMarkFeedbackAsUnverified(
+        [Frozen] Mock<IFeedbackRepository> repositoryMock,
+        [Frozen] Mock<IVerifiedPurchaseRepository> verifiedPurchaseRepositoryMock,
+        Mock<ClaimsPrincipal> claimsPrincipalMock,
+        CreateFeedbackCommand command,
+        UserId userId
+    )
     {
         // Arrange
-        var command = _faker.Generate();
+        var handler = CreateHandler(
+            repositoryMock,
+            verifiedPurchaseRepositoryMock,
+            claimsPrincipalMock,
+            userId
+        );
         FeedbackEntity? capturedFeedback = null;
 
-        _verifiedPurchaseRepositoryMock
+        verifiedPurchaseRepositoryMock
             .Setup(r =>
-                r.ExistsAsync(BookId.From(command.BookId), _userId, It.IsAny<CancellationToken>())
+                r.ExistsAsync(BookId.From(command.BookId), userId, It.IsAny<CancellationToken>())
             )
             .ReturnsAsync(false);
 
-        _repositoryMock
+        repositoryMock
             .Setup(r => r.AddAsync(It.IsAny<FeedbackEntity>(), It.IsAny<CancellationToken>()))
             .Callback<FeedbackEntity, CancellationToken>((f, _) => capturedFeedback = f)
-            .ReturnsAsync(CreateFeedbackFromCommand(command));
+            .ReturnsAsync(CreateFeedbackFromCommand(command, userId));
 
         // Act
-        await _handler.Handle(command, CancellationToken.None);
+        await handler.Handle(command, CancellationToken.None);
 
         // Assert
         capturedFeedback.ShouldNotBeNull();

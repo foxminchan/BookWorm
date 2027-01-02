@@ -3,39 +3,27 @@ using BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
 using BookWorm.Basket.Domain.Exceptions;
 using BookWorm.Basket.Domain.ValueObjects;
 using BookWorm.Basket.Features.Baskets.Create;
-using BookWorm.Basket.UnitTests.Fakers;
 
 namespace BookWorm.Basket.UnitTests.Features.Baskets.Create;
 
-public sealed class CreateBasketCommandTests
+internal sealed class CreateBasketCommandTests
 {
-    private CreateBasketCommandFaker _faker = null!;
-    private CreateBasketHandler _handler = null!;
-    private Mock<IBasketRepository> _mockBasketRepository = null!;
-    private string _userId = null!;
-
-    [Before(Test)]
-    public void Setup()
-    {
-        _mockBasketRepository = new();
-        var mockClaimsPrincipal = new Mock<ClaimsPrincipal>();
-        _userId = "user-123";
-        _faker = new();
-
-        mockClaimsPrincipal
-            .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
-            .Returns(new Claim(ClaimTypes.NameIdentifier, _userId));
-
-        _handler = new(_mockBasketRepository.Object, mockClaimsPrincipal.Object);
-    }
-
     [Test]
-    public async Task GivenValidCommand_WhenRepositoryReturnsNull_ThenShouldThrowException()
+    [BasketAutoDataSource]
+    internal async Task GivenValidCommand_WhenRepositoryReturnsNull_ThenShouldThrowException(
+        [Frozen] Mock<IBasketRepository> repositoryMock,
+        Mock<ClaimsPrincipal> claimsPrincipalMock,
+        CreateBasketCommand command,
+        string userId
+    )
     {
         // Arrange
-        var command = _faker.Generate();
+        claimsPrincipalMock
+            .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
+            .Returns(new Claim(ClaimTypes.NameIdentifier, userId));
+        var handler = new CreateBasketHandler(repositoryMock.Object, claimsPrincipalMock.Object);
 
-        _mockBasketRepository
+        repositoryMock
             .Setup(x =>
                 x.CreateOrUpdateBasketAsync(
                     It.IsAny<CustomerBasket>(),
@@ -46,14 +34,14 @@ public sealed class CreateBasketCommandTests
 
         // Act & Assert
         var exception = await Should.ThrowAsync<BasketCreatedException>(async () =>
-            await _handler.Handle(command, CancellationToken.None)
+            await handler.Handle(command, CancellationToken.None)
         );
         exception.Message.ShouldBe("Failed to create the basket.");
-        _mockBasketRepository.Verify(
+        repositoryMock.Verify(
             x =>
                 x.CreateOrUpdateBasketAsync(
                     It.Is<CustomerBasket>(b =>
-                        b.Id == CustomerId.From(_userId) && b.Items.Count == command.Items.Count
+                        b.Id == CustomerId.From(userId) && b.Items.Count == command.Items.Count
                     ),
                     It.IsAny<CancellationToken>()
                 ),
@@ -62,28 +50,25 @@ public sealed class CreateBasketCommandTests
     }
 
     [Test]
-    public async Task GivenValidCommand_WhenUserIdIsEmpty_ThenShouldThrowNotFoundException()
+    [BasketAutoDataSource]
+    internal async Task GivenValidCommand_WhenUserIdIsEmpty_ThenShouldThrowNotFoundException(
+        [Frozen] Mock<IBasketRepository> repositoryMock,
+        Mock<ClaimsPrincipal> claimsPrincipalMock,
+        CreateBasketCommand command
+    )
     {
         // Arrange
-        var command = _faker.Generate();
-        var mockEmptyClaimsPrincipal = new Mock<ClaimsPrincipal>();
-
-        // Return null when looking for the claim
-        mockEmptyClaimsPrincipal
+        claimsPrincipalMock
             .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
             .Returns((Claim?)null);
-
-        var handler = new CreateBasketHandler(
-            _mockBasketRepository.Object,
-            mockEmptyClaimsPrincipal.Object
-        );
+        var handler = new CreateBasketHandler(repositoryMock.Object, claimsPrincipalMock.Object);
 
         // Act & Assert
         var exception = await Should.ThrowAsync<UnauthorizedAccessException>(async () =>
             await handler.Handle(command, CancellationToken.None)
         );
         exception.Message.ShouldBe("User is not authenticated.");
-        _mockBasketRepository.Verify(
+        repositoryMock.Verify(
             x =>
                 x.CreateOrUpdateBasketAsync(
                     It.IsAny<CustomerBasket>(),
@@ -94,13 +79,22 @@ public sealed class CreateBasketCommandTests
     }
 
     [Test]
-    public async Task GivenValidCommand_WhenValidRequest_ThenShouldReturnBasketId()
+    [BasketAutoDataSource]
+    internal async Task GivenValidCommand_WhenValidRequest_ThenShouldReturnBasketId(
+        [Frozen] Mock<IBasketRepository> repositoryMock,
+        Mock<ClaimsPrincipal> claimsPrincipalMock,
+        CreateBasketCommand command,
+        CustomerBasket basket,
+        string userId
+    )
     {
         // Arrange
-        var command = _faker.Generate();
-        var basket = new CustomerBasketFaker().Generate(1)[0];
+        claimsPrincipalMock
+            .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
+            .Returns(new Claim(ClaimTypes.NameIdentifier, userId));
+        var handler = new CreateBasketHandler(repositoryMock.Object, claimsPrincipalMock.Object);
 
-        _mockBasketRepository
+        repositoryMock
             .Setup(x =>
                 x.CreateOrUpdateBasketAsync(
                     It.IsAny<CustomerBasket>(),
@@ -110,15 +104,15 @@ public sealed class CreateBasketCommandTests
             .ReturnsAsync(basket);
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(command, CancellationToken.None);
 
         // Assert
         result.ShouldBe(basket.Id);
-        _mockBasketRepository.Verify(
+        repositoryMock.Verify(
             x =>
                 x.CreateOrUpdateBasketAsync(
                     It.Is<CustomerBasket>(b =>
-                        b.Id == CustomerId.From(_userId) && b.Items.Count == command.Items.Count
+                        b.Id == CustomerId.From(userId) && b.Items.Count == command.Items.Count
                     ),
                     It.IsAny<CancellationToken>()
                 ),

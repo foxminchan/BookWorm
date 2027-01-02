@@ -4,7 +4,6 @@ using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
 using BookWorm.Catalog.Features.Books;
 using BookWorm.Catalog.Features.Books.Get;
-using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.Data.Mapper;
 using BookWorm.Chassis.Exceptions;
 using ZiggyCreatures.Caching.Fusion;
@@ -37,8 +36,7 @@ public sealed class GetBookQueryTests : IDisposable
     public async Task GivenValidId_WhenGetBookQueryHandled_ThenShouldReturnBookDto()
     {
         // Arrange
-        var bookFaker = new BookFaker();
-        var book = bookFaker.Generate(1)[0];
+        var book = BookWormFixtureFactory.Create(new CatalogCustomization()).Create<Book>();
         var expectedBookDto = new BookDto(
             book.Id,
             book.Name,
@@ -87,7 +85,7 @@ public sealed class GetBookQueryTests : IDisposable
     public async Task GivenCachedBook_WhenGetBookQueryHandledTwice_ThenShouldNotHitRepositoryAgain()
     {
         // Arrange
-        var book = new BookFaker().Generate(1)[0];
+        var book = BookWormFixtureFactory.Create(new CatalogCustomization()).Create<Book>();
         var expectedBookDto = new BookDto(
             book.Id,
             book.Name,

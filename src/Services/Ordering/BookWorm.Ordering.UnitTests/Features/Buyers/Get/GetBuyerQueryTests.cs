@@ -3,7 +3,6 @@ using BookWorm.Chassis.Exceptions;
 using BookWorm.Constants.Core;
 using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
 using BookWorm.Ordering.Features.Buyers.Get;
-using BookWorm.Ordering.UnitTests.Fakers;
 
 namespace BookWorm.Ordering.UnitTests.Features.Buyers.Get;
 
@@ -11,7 +10,11 @@ public sealed class GetBuyerQueryTests
 {
     private readonly Mock<IBuyerRepository> _buyerRepositoryMock = new();
     private readonly Guid _otherBuyerId = Guid.CreateVersion7();
-    private readonly Buyer _testBuyer = new BuyerFaker().Generate()[0];
+
+    private readonly Buyer _testBuyer = BookWormFixtureFactory
+        .Create(new OrderingCustomization())
+        .Create<Buyer>();
+
     private readonly Guid _testBuyerId = Guid.CreateVersion7();
 
     [Test]

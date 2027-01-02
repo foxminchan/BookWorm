@@ -7,7 +7,6 @@ using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate.Specifications;
 using BookWorm.Ordering.Features.Orders.Get;
 using BookWorm.Ordering.Grpc.Services.Book;
-using BookWorm.Ordering.UnitTests.Fakers;
 
 namespace BookWorm.Ordering.UnitTests.Features.Orders.Get;
 
@@ -30,8 +29,9 @@ public sealed class GetOrderQueryTests
         _id = OrderId.From(Guid.CreateVersion7());
         _buyerId = Guid.CreateVersion7();
 
-        // Create a sample order using the faker and apply our specific IDs for testing
-        var templateOrder = new OrderFaker().Generate()[0];
+        var templateOrder = BookWormFixtureFactory
+            .Create(new OrderingCustomization())
+            .Create<Order>();
         _order = new(BuyerId.From(_buyerId), templateOrder.Note, [.. templateOrder.OrderItems])
         {
             Id = _id,
