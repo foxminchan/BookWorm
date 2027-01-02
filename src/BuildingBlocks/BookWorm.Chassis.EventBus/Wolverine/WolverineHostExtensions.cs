@@ -1,7 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
 using Avro;
-using BookWorm.Chassis.EventBus.Reflection;
 using BookWorm.Constants.Aspire;
 using BookWorm.Contracts;
 using Dekaf.SchemaRegistry;
@@ -13,7 +12,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using Wolverine;
-using Wolverine.Attributes;
 using Wolverine.Configuration;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.ErrorHandling;
@@ -181,6 +179,9 @@ public static class WolverineHostExtensions
                 .AutoProvision()
                 .DeadLetterQueueTopicName(
                     KafkaTopicRouter.CreateDeadLetterTopicName(applicationName, environmentName)
+                )
+                .ConfigureListeners(listener =>
+                    listener.EnableNativeDeadLetterQueue().DisableConsumerGroupIdStamping()
                 );
 
             opts.Policies.PropagateGroupIdToPartitionKey();
@@ -212,12 +213,12 @@ public static class WolverineHostExtensions
                     }
                 )
             );
+
+            opts.PublishOwnedIntegrationEvents(environment);
+            opts.RouteWith(new KafkaIntegrationEventListenerConvention(environment));
         }
 
-        internal void ConfigureIntegrationEventTopicsIn(
-            IHostEnvironment environment,
-            params Assembly[] assemblies
-        )
+        private void PublishOwnedIntegrationEvents(IHostEnvironment environment)
         {
             var currentServiceName = KafkaTopicRouter.GetServiceName(environment.ApplicationName);
             var contractTypes = typeof(IContractsMarker)
@@ -229,40 +230,25 @@ public static class WolverineHostExtensions
 
             foreach (var messageType in contractTypes)
             {
-                var identity = messageType.GetCustomAttribute<MessageIdentityAttribute>();
-                var messageIdentity = identity?.Alias ?? messageType.FullName ?? messageType.Name;
                 var owner = messageType.GetCustomAttribute<IntegrationMessageOwnerAttribute>();
-                var topic = KafkaTopicRouter.CreateTopicName(
-                    messageType,
-                    environment.ApplicationName,
-                    environment.EnvironmentName
-                );
-
-                opts.RegisterMessageType(messageType, messageIdentity);
-
                 if (
-                    owner is not null
-                    && string.Equals(
+                    owner is null
+                    || !string.Equals(
                         owner.ServiceName.ToKebabCase(),
                         currentServiceName,
                         StringComparison.OrdinalIgnoreCase
                     )
                 )
                 {
-                    opts.PublishMessage(messageType).ToKafkaTopic(topic);
+                    continue;
                 }
-            }
 
-            foreach (var messageType in assemblies.GetHandledIntegrationEventTypes())
-            {
                 var topic = KafkaTopicRouter.CreateTopicName(
                     messageType,
                     environment.ApplicationName,
                     environment.EnvironmentName
                 );
-                // Route any message that exhausts its retry policy to the transport-level
-                // native dead letter queue topic configured in `UseKafkaWithSchemaRegistry`.
-                opts.ListenToKafkaTopic(topic).EnableNativeDeadLetterQueue();
+                opts.PublishMessage(messageType).ToKafkaTopic(topic);
             }
         }
     }

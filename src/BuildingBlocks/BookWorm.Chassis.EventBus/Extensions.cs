@@ -24,12 +24,9 @@ public static class Extensions
         /// </param>
         public void AddEventBus<TAssemblyMarker>(Action<WolverineOptions>? configure = null)
         {
-            var assembly = typeof(TAssemblyMarker).Assembly;
-
             builder.UseEventFramework(opts =>
             {
-                opts.Discovery.IncludeAssembly(assembly);
-                opts.ConfigureIntegrationEventTopicsIn(builder.Environment, assembly);
+                opts.Discovery.IncludeAssembly(typeof(TAssemblyMarker).Assembly);
                 configure?.Invoke(opts);
             });
         }
