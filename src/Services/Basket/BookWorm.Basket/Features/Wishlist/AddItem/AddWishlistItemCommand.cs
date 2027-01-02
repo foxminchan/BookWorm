@@ -18,16 +18,17 @@ internal sealed class AddWishlistItemHandler(
     )
     {
         var userId = claimsPrincipal.GetRequiredUserId();
-        var bookId = request.BookId.ToString();
+        var bookId = BookId.From(request.BookId);
+        var bookIdString = request.BookId.ToString("D");
 
-        var existing = await repository.GetWishlistAsync(userId);
+        var existing = await repository.GetWishlistAsync(userId, cancellationToken);
 
         if (existing?.Contains(bookId) == true)
         {
             return Unit.Value;
         }
 
-        await EnsureBookExistsAsync(bookId, cancellationToken);
+        await EnsureBookExistsAsync(bookIdString, cancellationToken);
 
         var fullName = claimsPrincipal[ClaimConstants.Name];
         var email = claimsPrincipal[ClaimTypes.Email];

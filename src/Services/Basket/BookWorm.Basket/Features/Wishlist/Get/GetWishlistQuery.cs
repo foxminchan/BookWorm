@@ -14,7 +14,7 @@ internal sealed class GetWishlistHandler(
     {
         var userId = claimsPrincipal.GetRequiredUserId();
 
-        var wishlist = await repository.GetWishlistAsync(userId);
+        var wishlist = await repository.GetWishlistAsync(userId, cancellationToken);
 
         return wishlist.ToWishlistDto();
     }

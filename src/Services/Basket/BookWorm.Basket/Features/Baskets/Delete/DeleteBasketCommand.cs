@@ -14,7 +14,7 @@ internal sealed class DeleteBasketHandler(
     {
         var userId = claimsPrincipal.GetRequiredUserId();
 
-        if (!await repository.DeleteBasketAsync(userId))
+        if (!await repository.DeleteBasketAsync(userId, cancellationToken))
         {
             throw NotFoundException.For<CustomerBasket>(userId);
         }

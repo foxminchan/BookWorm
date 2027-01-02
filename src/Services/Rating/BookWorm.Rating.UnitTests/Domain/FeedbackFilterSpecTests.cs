@@ -1,5 +1,5 @@
-using BookWorm.Rating.Domain.FeedbackAggregator;
-using BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
+using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
+using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate.Specifications;
 
 namespace BookWorm.Rating.UnitTests.Domain;
 

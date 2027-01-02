@@ -16,7 +16,7 @@ internal sealed class GetBasketHandler(
     {
         var userId = claimsPrincipal.GetRequiredUserId();
 
-        var basket = await repository.GetBasketAsync(userId);
+        var basket = await repository.GetBasketAsync(userId, cancellationToken);
 
         Guard.Against.NotFound(basket, userId);
 

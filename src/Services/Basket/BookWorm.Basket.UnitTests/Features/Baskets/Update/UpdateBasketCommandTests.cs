@@ -1,5 +1,6 @@
 using System.Security.Claims;
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
+using BookWorm.Basket.Domain.Exceptions;
 using BookWorm.Basket.Features.Baskets.Update;
 using BookWorm.Basket.UnitTests.Fakers;
 using BookWorm.Chassis.Exceptions;
@@ -34,9 +35,11 @@ public sealed class UpdateBasketCommandTests
         // Arrange
         var command = new UpdateBasketCommandFaker().Generate();
 
-        _repositoryMock.Setup(x => x.GetBasketAsync(_userId)).ReturnsAsync(_customerBasket);
         _repositoryMock
-            .Setup(x => x.CreateOrUpdateBasketAsync(_customerBasket))
+            .Setup(x => x.GetBasketAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_customerBasket);
+        _repositoryMock
+            .Setup(x => x.CreateOrUpdateBasketAsync(_customerBasket, It.IsAny<CancellationToken>()))
             .ReturnsAsync(_customerBasket);
 
         // Act
@@ -44,7 +47,10 @@ public sealed class UpdateBasketCommandTests
 
         // Assert
         result.ShouldBe(Unit.Value);
-        _repositoryMock.Verify(x => x.CreateOrUpdateBasketAsync(_customerBasket), Times.Once);
+        _repositoryMock.Verify(
+            x => x.CreateOrUpdateBasketAsync(_customerBasket, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Test]
@@ -53,9 +59,11 @@ public sealed class UpdateBasketCommandTests
         // Arrange
         var command = new UpdateBasketCommandFaker().Generate();
 
-        _repositoryMock.Setup(x => x.GetBasketAsync(_userId)).ReturnsAsync(_customerBasket);
         _repositoryMock
-            .Setup(x => x.CreateOrUpdateBasketAsync(_customerBasket))
+            .Setup(x => x.GetBasketAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_customerBasket);
+        _repositoryMock
+            .Setup(x => x.CreateOrUpdateBasketAsync(_customerBasket, It.IsAny<CancellationToken>()))
             .ReturnsAsync((CustomerBasket?)null);
 
         // Act & Assert
@@ -76,7 +84,11 @@ public sealed class UpdateBasketCommandTests
         );
         exception.Message.ShouldBe($"CustomerBasket with id {_userId} not found.");
         _repositoryMock.Verify(
-            x => x.CreateOrUpdateBasketAsync(It.IsAny<CustomerBasket>()),
+            x =>
+                x.CreateOrUpdateBasketAsync(
+                    It.IsAny<CustomerBasket>(),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Never
         );
     }
@@ -102,7 +114,11 @@ public sealed class UpdateBasketCommandTests
         );
         exception.Message.ShouldBe("User is not authenticated.");
         _repositoryMock.Verify(
-            x => x.CreateOrUpdateBasketAsync(It.IsAny<CustomerBasket>()),
+            x =>
+                x.CreateOrUpdateBasketAsync(
+                    It.IsAny<CustomerBasket>(),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Never
         );
     }

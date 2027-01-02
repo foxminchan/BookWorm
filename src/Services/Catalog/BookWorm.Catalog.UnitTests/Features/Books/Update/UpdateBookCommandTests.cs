@@ -1,6 +1,7 @@
 using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
+using BookWorm.Catalog.Domain.AggregatesModel.StockAlertAggregate;
 using BookWorm.Catalog.Features.Books.Update;
 using BookWorm.Catalog.Infrastructure;
 using BookWorm.Catalog.Infrastructure.Blob;

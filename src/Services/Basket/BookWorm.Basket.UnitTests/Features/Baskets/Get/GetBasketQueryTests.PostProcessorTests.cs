@@ -1,4 +1,4 @@
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.ValueObjects;
 using BookWorm.Basket.Features.Baskets;
 using BookWorm.Basket.Features.Baskets.Get;
 using BookWorm.Basket.Grpc.Services.Book;

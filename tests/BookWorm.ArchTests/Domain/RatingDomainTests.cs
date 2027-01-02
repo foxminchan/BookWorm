@@ -1,7 +1,7 @@
-﻿using ArchUnitNET.TUnit;
+using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
-using BookWorm.Rating.Domain.FeedbackAggregator;
-using BookWorm.Rating.Domain.VerifiedPurchaseAggregator;
+using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
+using BookWorm.Rating.Domain.AggregatesModel.VerifiedPurchaseAggregate;
 using BookWorm.SharedKernel.SeedWork;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
@@ -50,7 +50,7 @@ public sealed class RatingDomainTests : ArchUnitBaseTest
             .That()
             .HaveNameEndingWith("Repository")
             .And()
-            .ResideInNamespaceMatching($"{DomainNamespace}.*Aggregator")
+            .ResideInNamespaceMatching($"{DomainNamespace}.AggregatesModel.*Aggregate")
             .Should()
             .HaveNameStartingWith("I")
             .AndShould()
@@ -84,7 +84,7 @@ public sealed class RatingDomainTests : ArchUnitBaseTest
     {
         Classes()
             .That()
-            .ResideInNamespaceMatching($"{DomainNamespace}.*Aggregator")
+            .ResideInNamespaceMatching($"{DomainNamespace}.AggregatesModel.*Aggregate")
             .And()
             .HaveNameMatching($"^({nameof(Feedback)}|{nameof(VerifiedPurchase)})$")
             .Should()
@@ -118,7 +118,9 @@ public sealed class RatingDomainTests : ArchUnitBaseTest
     {
         Classes()
             .That()
-            .ResideInNamespaceMatching($"{DomainNamespace}.*Aggregator.Specifications")
+            .ResideInNamespaceMatching(
+                $"{DomainNamespace}.AggregatesModel.*Aggregate.Specifications"
+            )
             .Should()
             .BeSealed()
             .Because("Specifications should be sealed to prevent unintended inheritance.")

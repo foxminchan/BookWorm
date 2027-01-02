@@ -42,7 +42,10 @@ public sealed class PlaceOrderCommandHandler(
 
         try
         {
-            var basketDeleted = await repository.DeleteBasketAsync(command.BasketId.ToString());
+            var basketDeleted = await repository.DeleteBasketAsync(
+                command.BasketId.ToString(),
+                cancellationToken
+            );
 
             if (basketDeleted)
             {

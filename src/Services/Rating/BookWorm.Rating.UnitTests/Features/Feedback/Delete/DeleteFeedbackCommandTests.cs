@@ -1,9 +1,9 @@
 using BookWorm.Chassis.Exceptions;
-using BookWorm.Rating.Domain.FeedbackAggregator;
+using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
 using BookWorm.Rating.Features.Feedback.Delete;
 using BookWorm.Rating.UnitTests.Fakers;
 using Mediator;
-using FeedbackEntity = BookWorm.Rating.Domain.FeedbackAggregator.Feedback;
+using FeedbackEntity = BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate.Feedback;
 
 namespace BookWorm.Rating.UnitTests.Features.Feedback.Delete;
 

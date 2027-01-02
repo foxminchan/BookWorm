@@ -1,5 +1,5 @@
 using BookWorm.Constants.Other;
-using BookWorm.Rating.Domain.FeedbackAggregator;
+using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
 using BookWorm.Rating.Domain.ValueObjects;
 
 namespace BookWorm.Rating.UnitTests.Fakers;

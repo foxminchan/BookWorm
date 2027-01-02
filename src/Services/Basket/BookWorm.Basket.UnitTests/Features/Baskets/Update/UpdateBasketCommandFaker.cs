@@ -10,7 +10,7 @@ internal sealed class UpdateBasketCommandFaker : Faker<UpdateBasketCommand>
         CustomInstantiator(f =>
             new([
                 .. f.Make(f.Random.Int(1, 10), () =>
-                    new BasketItemRequest(f.Commerce.ProductName(), f.Random.Int(1, 10))
+                    new BasketItemRequest(f.Random.Guid().ToString("D"), f.Random.Int(1, 10))
                 ),
             ])
         );

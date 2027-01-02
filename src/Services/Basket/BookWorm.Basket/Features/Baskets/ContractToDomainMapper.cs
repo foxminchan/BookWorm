@@ -9,7 +9,9 @@ internal static class ContractToDomainMapper
             return
             [
                 .. items.Select(item => new BasketItem(
-                    Guid.TryParse(item.Id, out var parsedId) ? parsedId.ToString("D") : item.Id,
+                    Guid.TryParse(item.Id, out var parsedId)
+                        ? BookId.From(parsedId)
+                        : throw new BasketDomainException("Item ID must be a valid GUID."),
                     item.Quantity
                 )),
             ];

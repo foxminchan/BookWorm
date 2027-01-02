@@ -1,7 +1,7 @@
-using BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
+using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate.Specifications;
 using BookWorm.SharedKernel.Results;
 using ZiggyCreatures.Caching.Fusion;
-using FeedbackEntity = BookWorm.Rating.Domain.FeedbackAggregator.Feedback;
+using FeedbackEntity = BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate.Feedback;
 
 namespace BookWorm.Rating.Features.Feedback.List;
 

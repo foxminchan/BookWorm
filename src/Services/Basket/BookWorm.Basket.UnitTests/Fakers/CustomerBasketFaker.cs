@@ -1,4 +1,4 @@
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
 using BookWorm.Constants.Other;
 
 namespace BookWorm.Basket.UnitTests.Fakers;

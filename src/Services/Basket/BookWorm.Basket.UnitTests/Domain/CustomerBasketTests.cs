@@ -1,15 +1,22 @@
-﻿using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
+using BookWorm.Basket.Domain.Exceptions;
+using BookWorm.Basket.Domain.ValueObjects;
 
 namespace BookWorm.Basket.UnitTests.Domain;
 
 public sealed class CustomerBasketTests
 {
+    private static readonly BookId _book1 = BookId.From(Guid.CreateVersion7());
+    private static readonly BookId _book2 = BookId.From(Guid.CreateVersion7());
+    private static readonly BookId _book3 = BookId.From(Guid.CreateVersion7());
+    private static readonly BookId _book4 = BookId.From(Guid.CreateVersion7());
+
     [Test]
     public void GivenIdAndItems_WhenCreatingCustomerBasket_ThenPropertiesShouldBeSet()
     {
         // Arrange
         const string id = "B";
-        List<BasketItem> items = [new("book-1", 2), new("book-2", 1)];
+        List<BasketItem> items = [new(_book1, 2), new(_book2, 1)];
 
         // Act
         var basket = new CustomerBasket(id, items);
@@ -17,8 +24,8 @@ public sealed class CustomerBasketTests
         // Assert
         basket.Id.ShouldBe(CustomerId.From(id));
         basket.Items.Count.ShouldBe(2);
-        basket.Items.ShouldContain(i => i.Id == "book-1" && i.Quantity == 2);
-        basket.Items.ShouldContain(i => i.Id == "book-2" && i.Quantity == 1);
+        basket.Items.ShouldContain(i => i.Id == _book1 && i.Quantity == 2);
+        basket.Items.ShouldContain(i => i.Id == _book2 && i.Quantity == 1);
     }
 
     [Test]
@@ -36,18 +43,18 @@ public sealed class CustomerBasketTests
     public void GivenNewItems_WhenUpdatingBasket_ThenItemsShouldBeReplaced()
     {
         // Arrange
-        var basket = new CustomerBasket(Guid.CreateVersion7().ToString(), [new("book-1", 2)]);
+        var basket = new CustomerBasket(Guid.CreateVersion7().ToString(), [new(_book1, 2)]);
 
-        List<BasketItem> newItems = [new("book-3", 1), new("book-4", 3)];
+        List<BasketItem> newItems = [new(_book3, 1), new(_book4, 3)];
 
         // Act
         basket.Update(newItems);
 
         // Assert
         basket.Items.Count.ShouldBe(2);
-        basket.Items.ShouldContain(i => i.Id == "book-3" && i.Quantity == 1);
-        basket.Items.ShouldContain(i => i.Id == "book-4" && i.Quantity == 3);
-        basket.Items.ShouldNotContain(i => i.Id == "book-1");
+        basket.Items.ShouldContain(i => i.Id == _book3 && i.Quantity == 1);
+        basket.Items.ShouldContain(i => i.Id == _book4 && i.Quantity == 3);
+        basket.Items.ShouldNotContain(i => i.Id == _book1);
     }
 
     [Test]
@@ -56,7 +63,7 @@ public sealed class CustomerBasketTests
         // Arrange
         var basket = new CustomerBasket(
             Guid.CreateVersion7().ToString(),
-            [new("book-1", 2), new("book-2", 1)]
+            [new(_book1, 2), new(_book2, 1)]
         );
 
         // Act
@@ -70,9 +77,9 @@ public sealed class CustomerBasketTests
     public void GivenItems_WhenUpdatingBasket_ThenShouldReturnSameInstance()
     {
         // Arrange
-        var basket = new CustomerBasket(Guid.CreateVersion7().ToString(), [new("book-1", 2)]);
+        var basket = new CustomerBasket(Guid.CreateVersion7().ToString(), [new(_book1, 2)]);
 
-        List<BasketItem> newItems = [new("book-3", 1)];
+        List<BasketItem> newItems = [new(_book3, 1)];
 
         // Act
         var result = basket.Update(newItems);
@@ -86,7 +93,7 @@ public sealed class CustomerBasketTests
     {
         // Arrange
         const string? id = null;
-        List<BasketItem> items = [new("book-1", 2), new("book-2", 1)];
+        List<BasketItem> items = [new(_book1, 2), new(_book2, 1)];
 
         // Act & Assert
         Should
@@ -111,7 +118,7 @@ public sealed class CustomerBasketTests
     {
         // Arrange
         var id = Guid.CreateVersion7().ToString();
-        List<BasketItem> items = [new("book-1", 2), new("book-2", 1)];
+        List<BasketItem> items = [new(_book1, 2), new(_book2, 1)];
 
         // Act
         var basket = CustomerBasket.Rehydrate(id, items);
@@ -119,8 +126,8 @@ public sealed class CustomerBasketTests
         // Assert
         basket.Id.ShouldBe(CustomerId.From(id));
         basket.Items.Count.ShouldBe(2);
-        basket.Items.ShouldContain(i => i.Id == "book-1" && i.Quantity == 2);
-        basket.Items.ShouldContain(i => i.Id == "book-2" && i.Quantity == 1);
+        basket.Items.ShouldContain(i => i.Id == _book1 && i.Quantity == 2);
+        basket.Items.ShouldContain(i => i.Id == _book2 && i.Quantity == 1);
     }
 
     [Test]
@@ -144,7 +151,7 @@ public sealed class CustomerBasketTests
         var id = Guid.CreateVersion7().ToString();
         var basket = CustomerBasket.Rehydrate(
             id,
-            [new("book-1", 1)],
+            [new(_book1, 1)],
             "Old Name",
             "old@example.com",
             DateTime.UtcNow.AddDays(-2),
@@ -152,7 +159,7 @@ public sealed class CustomerBasketTests
         );
 
         // Act
-        basket.Update([new("book-2", 2)], "Jane Doe", "jane@example.com");
+        basket.Update([new(_book2, 2)], "Jane Doe", "jane@example.com");
 
         // Assert
         basket.FullName.ShouldBe("Jane Doe");
@@ -165,7 +172,7 @@ public sealed class CustomerBasketTests
     public void GivenTimestamp_WhenMarkingReminderSent_ThenShouldSetRemindedAtUtc()
     {
         // Arrange
-        var basket = new CustomerBasket(Guid.CreateVersion7().ToString(), [new("book-1", 1)]);
+        var basket = new CustomerBasket(Guid.CreateVersion7().ToString(), [new(_book1, 1)]);
         var remindedAt = DateTime.UtcNow;
 
         // Act

@@ -1,4 +1,4 @@
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.ValueObjects;
 using BookWorm.Basket.Features.Baskets.Create;
 using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;

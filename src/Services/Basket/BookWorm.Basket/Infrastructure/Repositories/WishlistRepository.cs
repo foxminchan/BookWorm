@@ -1,46 +1,49 @@
-using System.Text.Json;
+using BookWorm.Basket.Infrastructure.Serialization;
 using StackExchange.Redis;
 
 namespace BookWorm.Basket.Infrastructure.Repositories;
 
 internal sealed class WishlistRepository(IConnectionMultiplexer redis) : IWishlistRepository
 {
+    private static readonly RedisKey _wishlistKeyPrefix = "wishlist:"u8.ToArray();
+    private static readonly RedisKey _bookIndexKeyPrefix = "wishlist:book:"u8.ToArray();
+
     public async Task<CustomerWishlist?> GetWishlistAsync(
-        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id
+        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id,
+        CancellationToken cancellationToken = default
     )
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var database = redis.GetDatabase();
         var data = await database.StringGetAsync(GetWishlistKey(id));
 
         return RehydrateWishlist(data);
     }
 
-    public async Task<bool> SaveWishlistAsync(CustomerWishlist wishlist)
+    public async Task<bool> SaveWishlistAsync(
+        CustomerWishlist wishlist,
+        CancellationToken cancellationToken = default
+    )
     {
-        var database = redis.GetDatabase();
-        var userId = (string)wishlist.Id;
-        var snapshot = new CustomerWishlistSnapshot(
-            userId,
-            [.. wishlist.Items.Select(i => new WishlistItemSnapshot(i.BookId, i.AddedAt))],
-            wishlist.FullName,
-            wishlist.Email
-        );
+        cancellationToken.ThrowIfCancellationRequested();
 
-        var json = JsonSerializer.SerializeToUtf8Bytes(
-            snapshot,
-            WishlistSerializationContext.Default.CustomerWishlistSnapshot
-        );
+        var database = redis.GetDatabase();
+        var snapshot = WishlistSnapshotSerializer.ToSnapshot(wishlist);
+        var userId = snapshot.Id;
+
+        var json = WishlistSnapshotSerializer.Serialize(snapshot);
 
         // Wishlists are long-lived customer preferences, so no TTL is applied.
         var previousData = await database.StringSetAndGetAsync(GetWishlistKey(userId), json);
         var existing = RehydrateWishlist(previousData);
 
         var previousBookIds = existing
-            ?.Items.Select(i => NormalizeBookId(i.BookId))
+            ?.Items.Select(i => NormalizeBookId(i.Id.Value.ToString("D")))
             .ToHashSet(StringComparer.Ordinal)
             ?? [];
         var currentBookIds = wishlist
-            .Items.Select(i => NormalizeBookId(i.BookId))
+            .Items.Select(i => NormalizeBookId(i.Id.Value.ToString("D")))
             .ToHashSet(StringComparer.Ordinal);
 
         var addedBookIds = currentBookIds.Except(previousBookIds).ToArray();
@@ -92,24 +95,16 @@ internal sealed class WishlistRepository(IConnectionMultiplexer redis) : IWishli
                 return true;
             }
 
-            var userId = (string)updated.Id;
-            var snapshot = new CustomerWishlistSnapshot(
-                userId,
-                [.. updated.Items.Select(i => new WishlistItemSnapshot(i.BookId, i.AddedAt))],
-                updated.FullName,
-                updated.Email
-            );
-            var json = JsonSerializer.SerializeToUtf8Bytes(
-                snapshot,
-                WishlistSerializationContext.Default.CustomerWishlistSnapshot
-            );
+            var snapshot = WishlistSnapshotSerializer.ToSnapshot(updated);
+            var userId = snapshot.Id;
+            var json = WishlistSnapshotSerializer.Serialize(snapshot);
 
             var previousBookIds = existing
-                ?.Items.Select(i => NormalizeBookId(i.BookId))
+                ?.Items.Select(i => NormalizeBookId(i.Id.Value.ToString("D")))
                 .ToHashSet(StringComparer.Ordinal)
                 ?? [];
             var currentBookIds = updated
-                .Items.Select(i => NormalizeBookId(i.BookId))
+                .Items.Select(i => NormalizeBookId(i.Id.Value.ToString("D")))
                 .ToHashSet(StringComparer.Ordinal);
 
             var addedBookIds = currentBookIds.Except(previousBookIds).ToArray();
@@ -179,10 +174,14 @@ internal sealed class WishlistRepository(IConnectionMultiplexer redis) : IWishli
         var wishlists = new List<CustomerWishlist>();
         var staleMembers = new List<RedisValue>();
 
+        var parsedBookId = Guid.TryParse(bookId, out var bookGuid)
+            ? BookId.From(bookGuid)
+            : (BookId?)null;
+
         for (var i = 0; i < userIds.Length; i++)
         {
             var wishlist = RehydrateWishlist(values[i]);
-            if (wishlist is null || !wishlist.Contains(bookId))
+            if (wishlist is null || parsedBookId is null || !wishlist.Contains(parsedBookId.Value))
             {
                 staleMembers.Add(userIds[i]);
                 continue;
@@ -201,24 +200,9 @@ internal sealed class WishlistRepository(IConnectionMultiplexer redis) : IWishli
 
     private static CustomerWishlist? RehydrateWishlist(RedisValue data)
     {
-        if (data.IsNullOrEmpty || (byte[]?)data is not { } bytes)
-        {
-            return null;
-        }
-
-        var snapshot = JsonSerializer.Deserialize(
-            bytes,
-            WishlistSerializationContext.Default.CustomerWishlistSnapshot
-        );
-
-        return snapshot is null
+        return data.IsNullOrEmpty || (byte[]?)data is not { } bytes
             ? null
-            : CustomerWishlist.Rehydrate(
-                snapshot.Id,
-                [.. snapshot.Items.Select(i => new WishlistItem(i.BookId, i.AddedAt))],
-                snapshot.FullName,
-                snapshot.Email
-            );
+            : WishlistSnapshotSerializer.Rehydrate(bytes);
     }
 
     private static string NormalizeBookId(string bookId)
@@ -228,27 +212,11 @@ internal sealed class WishlistRepository(IConnectionMultiplexer redis) : IWishli
 
     private static RedisKey GetWishlistKey(string userId)
     {
-        return $"wishlist:{userId}";
+        return _wishlistKeyPrefix.Append(userId);
     }
 
     private static RedisKey GetBookIndexKey(string normalizedBookId)
     {
-        return $"wishlist:book:{normalizedBookId}";
+        return _bookIndexKeyPrefix.Append(normalizedBookId);
     }
-
-    internal sealed record WishlistItemSnapshot(string BookId, DateTime AddedAt);
-
-    internal sealed record CustomerWishlistSnapshot(
-        string Id,
-        IReadOnlyList<WishlistItemSnapshot> Items,
-        string? FullName = null,
-        string? Email = null
-    );
 }
-
-[JsonSerializable(typeof(WishlistRepository.CustomerWishlistSnapshot))]
-[JsonSourceGenerationOptions(
-    PropertyNameCaseInsensitive = true,
-    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase
-)]
-internal sealed partial class WishlistSerializationContext : JsonSerializerContext;

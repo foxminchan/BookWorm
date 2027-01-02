@@ -1,4 +1,4 @@
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
 using BookWorm.Basket.IntegrationEvents.EventHandlers;
 using BookWorm.Contracts;
 using BookWorm.Testing.Pact;
@@ -34,7 +34,9 @@ public sealed class BasketDeletedEventPublisherTests
         var handler = new PlaceOrderCommandHandler(_repositoryMock.Object);
 
         _repositoryMock
-            .SetupSequence(x => x.DeleteBasketAsync(_basketId.ToString()))
+            .SetupSequence(x =>
+                x.DeleteBasketAsync(_basketId.ToString(), It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync(true)
             .ReturnsAsync(false);
 
@@ -71,6 +73,9 @@ public sealed class BasketDeletedEventPublisherTests
             }
         );
 
-        _repositoryMock.Verify(x => x.DeleteBasketAsync(_basketId.ToString()), Times.Exactly(2));
+        _repositoryMock.Verify(
+            x => x.DeleteBasketAsync(_basketId.ToString(), It.IsAny<CancellationToken>()),
+            Times.Exactly(2)
+        );
     }
 }

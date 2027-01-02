@@ -1,7 +1,7 @@
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Contracts;
+using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
 using BookWorm.Rating.Domain.Events;
-using BookWorm.Rating.Domain.FeedbackAggregator;
 using BookWorm.Rating.Domain.ValueObjects;
 using BookWorm.Rating.IntegrationEvents.EventHandlers;
 

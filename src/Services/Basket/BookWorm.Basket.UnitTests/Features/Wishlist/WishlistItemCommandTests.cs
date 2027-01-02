@@ -1,5 +1,7 @@
 using System.Security.Claims;
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.AggregatesModel.WishlistAggregate;
+using BookWorm.Basket.Domain.Exceptions;
+using BookWorm.Basket.Domain.ValueObjects;
 using BookWorm.Basket.Features.Wishlist.AddItem;
 using BookWorm.Basket.Features.Wishlist.RemoveItem;
 using BookWorm.Basket.Grpc.Services.Book;
@@ -75,7 +77,7 @@ public sealed class WishlistItemCommandTests
         // Arrange
         CustomerWishlist? mutated = null;
         _repositoryMock
-            .Setup(x => x.GetWishlistAsync(_userId))
+            .Setup(x => x.GetWishlistAsync(_userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((CustomerWishlist?)null);
         _bookServiceMock
             .Setup(x => x.GetBookByIdAsync(_bookId.ToString(), It.IsAny<CancellationToken>()))
@@ -107,7 +109,7 @@ public sealed class WishlistItemCommandTests
         mutated.ShouldNotBeNull();
         ((string)mutated.Id).ShouldBe(_userId);
         mutated.Items.Count.ShouldBe(1);
-        mutated.Items.First().BookId.ShouldBe(_bookId.ToString());
+        mutated.Items.First().Id.ShouldBe(BookId.From(_bookId));
         mutated.Items.First().AddedAt.ShouldBe(_now.UtcDateTime);
     }
 
@@ -116,9 +118,9 @@ public sealed class WishlistItemCommandTests
     {
         // Arrange
         _repositoryMock
-            .Setup(x => x.GetWishlistAsync(_userId))
+            .Setup(x => x.GetWishlistAsync(_userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(
-                CustomerWishlist.Rehydrate(_userId, [new(_bookId.ToString(), _now.UtcDateTime)])
+                CustomerWishlist.Rehydrate(_userId, [new(BookId.From(_bookId), _now.UtcDateTime)])
             );
 
         // Act
@@ -146,7 +148,7 @@ public sealed class WishlistItemCommandTests
     {
         // Arrange
         _repositoryMock
-            .Setup(x => x.GetWishlistAsync(_userId))
+            .Setup(x => x.GetWishlistAsync(_userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((CustomerWishlist?)null);
         _bookServiceMock
             .Setup(x => x.GetBookByIdAsync(_bookId.ToString(), It.IsAny<CancellationToken>()))
@@ -173,7 +175,7 @@ public sealed class WishlistItemCommandTests
     {
         // Arrange
         _repositoryMock
-            .Setup(x => x.GetWishlistAsync(_userId))
+            .Setup(x => x.GetWishlistAsync(_userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((CustomerWishlist?)null);
         _bookServiceMock
             .Setup(x => x.GetBookByIdAsync(_bookId.ToString(), It.IsAny<CancellationToken>()))
@@ -201,7 +203,7 @@ public sealed class WishlistItemCommandTests
         // Arrange
         var initial = CustomerWishlist.Rehydrate(
             _userId,
-            [new(_bookId.ToString(), _now.UtcDateTime)]
+            [new(BookId.From(_bookId), _now.UtcDateTime)]
         );
         SetupUpdateWishlist(initial, false);
         var handler = new RemoveWishlistItemHandler(
@@ -220,7 +222,7 @@ public sealed class WishlistItemCommandTests
     {
         // Arrange
         _repositoryMock
-            .Setup(x => x.GetWishlistAsync(_userId))
+            .Setup(x => x.GetWishlistAsync(_userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((CustomerWishlist?)null);
         _bookServiceMock
             .Setup(x => x.GetBookByIdAsync(_bookId.ToString(), It.IsAny<CancellationToken>()))
@@ -239,7 +241,7 @@ public sealed class WishlistItemCommandTests
         // Arrange
         var initial = CustomerWishlist.Rehydrate(
             _userId,
-            [new(_bookId.ToString(), _now.UtcDateTime)]
+            [new(BookId.From(_bookId), _now.UtcDateTime)]
         );
         CustomerWishlist? mutated = null;
         _repositoryMock

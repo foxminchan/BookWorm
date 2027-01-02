@@ -1,12 +1,12 @@
-using BookWorm.Rating.Domain.FeedbackAggregator;
-using BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
+using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
+using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate.Specifications;
 using BookWorm.Rating.Features;
 using BookWorm.Rating.Features.Feedback.List;
 using BookWorm.Rating.UnitTests.Fakers;
 using ZiggyCreatures.Caching.Fusion;
 using ZiggyCreatures.Caching.Fusion.Serialization;
 using ZiggyCreatures.Caching.Fusion.Serialization.SystemTextJson;
-using FeedbackEntity = BookWorm.Rating.Domain.FeedbackAggregator.Feedback;
+using FeedbackEntity = BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate.Feedback;
 
 namespace BookWorm.Rating.UnitTests.Features.Feedback.List;
 

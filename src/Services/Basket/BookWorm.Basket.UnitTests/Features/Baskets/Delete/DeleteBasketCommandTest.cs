@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
 using BookWorm.Basket.Features.Baskets.Delete;
 using BookWorm.Chassis.Exceptions;
 using Mediator;
@@ -70,14 +70,19 @@ public sealed class DeleteBasketCommandTest
         // Arrange
         var command = new DeleteBasketCommand();
 
-        _repositoryMock.Setup(x => x.DeleteBasketAsync(_userId)).ReturnsAsync(true);
+        _repositoryMock
+            .Setup(x => x.DeleteBasketAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
 
         // Assert
         result.ShouldBe(Unit.Value);
-        _repositoryMock.Verify(x => x.DeleteBasketAsync(_userId), Times.Once);
+        _repositoryMock.Verify(
+            x => x.DeleteBasketAsync(_userId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Test]
@@ -86,14 +91,19 @@ public sealed class DeleteBasketCommandTest
         // Arrange
         var command = new DeleteBasketCommand();
 
-        _repositoryMock.Setup(x => x.DeleteBasketAsync(_userId)).ReturnsAsync(false);
+        _repositoryMock
+            .Setup(x => x.DeleteBasketAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
 
         // Act & Assert
         var exception = await Should.ThrowAsync<NotFoundException>(async () =>
             await _handler.Handle(command, CancellationToken.None)
         );
         exception.Message.ShouldBe($"CustomerBasket with id {_userId} not found.");
-        _repositoryMock.Verify(x => x.DeleteBasketAsync(_userId), Times.Once);
+        _repositoryMock.Verify(
+            x => x.DeleteBasketAsync(_userId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Test]
@@ -111,7 +121,10 @@ public sealed class DeleteBasketCommandTest
             await _handler.Handle(command, CancellationToken.None)
         );
         exception.Message.ShouldBe("User is not authenticated.");
-        _repositoryMock.Verify(x => x.DeleteBasketAsync(It.IsAny<string>()), Times.Never);
+        _repositoryMock.Verify(
+            x => x.DeleteBasketAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
     }
 
     [Test]

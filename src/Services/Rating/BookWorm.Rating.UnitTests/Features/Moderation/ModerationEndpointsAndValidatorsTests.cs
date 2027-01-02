@@ -1,5 +1,5 @@
 using BookWorm.Constants.Core;
-using BookWorm.Rating.Domain.FeedbackAggregator;
+using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
 using BookWorm.Rating.Features;
 using BookWorm.Rating.Features.Moderation.Approve;
 using BookWorm.Rating.Features.Moderation.List;
