@@ -20,15 +20,14 @@ const VIEWPORT = { width: 1920, height: 1200 };
 const COLOR_SCHEME = process.env.SCREENSHOT_THEME === "dark" ? "dark" : "light";
 
 function startDevServer(appName, port) {
-  const isWindows = process.platform === "win32";
   const child = spawn(
-    isWindows ? "bun.exe" : "bun",
+    "bun",
     ["run", "--cwd", `apps/${appName}`, "dev", "--", "--port", String(port)],
     {
       cwd: clientsDir,
       stdio: ["ignore", "pipe", "pipe"],
       env: { ...process.env },
-      detached: !isWindows,
+      detached: true,
     },
   );
 
@@ -44,26 +43,15 @@ function startDevServer(appName, port) {
 }
 
 function stopDevServer(child) {
-  if (child?.exitCode !== null) {
+  if (!child?.pid || child.exitCode !== null) {
     return;
   }
 
-  if (process.platform === "win32") {
-    const taskkillPath = path.join(
-      process.env.SystemRoot || "C:\\Windows",
-      "System32",
-      "taskkill.exe",
-    );
-    spawn(taskkillPath, ["/pid", String(child.pid), "/T", "/F"], {
-      stdio: "ignore",
-    });
-  } else {
-    try {
-      process.kill(-child.pid, "SIGTERM");
-    } catch (error) {
-      if (error?.code !== "ESRCH") {
-        child.kill("SIGTERM");
-      }
+  try {
+    process.kill(-child.pid, "SIGTERM");
+  } catch (error) {
+    if (error?.code !== "ESRCH") {
+      child.kill("SIGTERM");
     }
   }
 }

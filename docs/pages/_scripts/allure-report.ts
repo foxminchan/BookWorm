@@ -1,3 +1,10 @@
+import {
+	getCatalogTheme,
+	getSameOriginFrameContext,
+	observeCatalogTheme,
+	persistTheme,
+} from "./report-theme";
+
 function showFallback(loading: HTMLElement | null, fallback: HTMLElement | null) {
 	loading?.classList.add("hidden");
 	if (fallback) {
@@ -10,38 +17,6 @@ function normalizeReportPath(pathname: string) {
 	return pathname.replace(/\/index\.html$/i, "").replace(/\/+$/, "");
 }
 
-function getCatalogTheme(): "light" | "dark" {
-	const attr = document.documentElement.getAttribute("data-theme");
-	if (attr === "light" || attr === "dark") return attr;
-	return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
-function persistTheme(theme: "light" | "dark"): boolean {
-	try {
-		// Allure 3 reads localStorage["theme"] ("light" | "dark" | "auto") on startup
-		localStorage.setItem("theme", theme);
-		return true;
-	} catch {
-		return false;
-	}
-}
-
-function getSameOriginFrameContext(frame: HTMLIFrameElement): {
-	win: Window;
-	doc: Document;
-} | null {
-	try {
-		const win = frame.contentWindow;
-		const doc = frame.contentDocument;
-		if (!win || !doc) return null;
-		// Access location.href to verify same-origin before returning
-		void win.location.href;
-		return { win, doc };
-	} catch {
-		return null;
-	}
-}
-
 function resolveSameOriginUrl(rawUrl: string, baseUri: string): URL | null {
 	try {
 		const resolved = new URL(rawUrl, baseUri);
@@ -52,25 +27,11 @@ function resolveSameOriginUrl(rawUrl: string, baseUri: string): URL | null {
 }
 
 function syncAllureTheme(frame: HTMLIFrameElement, theme = getCatalogTheme()) {
-	persistTheme(theme);
+	// Allure 3 reads localStorage["theme"] ("light" | "dark" | "auto") on startup
+	persistTheme("theme", theme);
 
 	const context = getSameOriginFrameContext(frame);
 	context?.doc.documentElement?.setAttribute("data-theme", theme);
-}
-
-function observeCatalogTheme(frame: HTMLIFrameElement) {
-	const observer = new MutationObserver(() => {
-		if (!frame.isConnected) {
-			observer.disconnect();
-			return;
-		}
-		syncAllureTheme(frame);
-	});
-
-	observer.observe(document.documentElement, {
-		attributes: true,
-		attributeFilter: ["data-theme"],
-	});
 }
 
 function keepNavigationInsideIframe(
@@ -159,7 +120,7 @@ export function initAllureReport() {
 	frame.dataset.initialized = "true";
 
 	keepNavigationInsideIframe(frame, url, backButton, standaloneLink);
-	observeCatalogTheme(frame);
+	observeCatalogTheme(frame, () => syncAllureTheme(frame));
 	syncAllureTheme(frame);
 
 	fetch(url)
