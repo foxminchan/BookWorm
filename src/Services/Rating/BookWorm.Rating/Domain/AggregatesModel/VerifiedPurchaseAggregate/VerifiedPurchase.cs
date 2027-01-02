@@ -1,4 +1,4 @@
-namespace BookWorm.Rating.Domain.VerifiedPurchaseAggregator;
+namespace BookWorm.Rating.Domain.AggregatesModel.VerifiedPurchaseAggregate;
 
 public sealed class VerifiedPurchase() : Entity<VerifiedPurchaseId>, IAggregateRoot
 {

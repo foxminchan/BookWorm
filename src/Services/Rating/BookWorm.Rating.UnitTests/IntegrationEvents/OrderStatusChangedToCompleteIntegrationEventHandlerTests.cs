@@ -1,8 +1,8 @@
 using System.Net;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Contracts;
+using BookWorm.Rating.Domain.AggregatesModel.VerifiedPurchaseAggregate;
 using BookWorm.Rating.Domain.ValueObjects;
-using BookWorm.Rating.Domain.VerifiedPurchaseAggregator;
 using BookWorm.Rating.IntegrationEvents.EventHandlers;
 using Microsoft.Azure.Cosmos;
 using Microsoft.EntityFrameworkCore;

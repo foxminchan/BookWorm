@@ -29,8 +29,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile
-      Include="..\..\Catalog\BookWorm.Catalog\Domain\Values\DecimalValue.cs"
-      Link="Domain\DecimalValue.cs"
+      Include="..\..\Catalog\BookWorm.Catalog\Grpc\Services\DecimalValue.cs"
+      Link="Grpc\Services\DecimalValue.cs"
     />
   </ItemGroup>
   <ItemGroup>

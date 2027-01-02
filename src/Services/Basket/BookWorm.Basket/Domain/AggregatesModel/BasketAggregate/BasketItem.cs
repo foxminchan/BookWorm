@@ -1,6 +1,6 @@
-﻿using BookWorm.SharedKernel.SeedWork;
+using BookWorm.SharedKernel.SeedWork;
 
-namespace BookWorm.Basket.Domain.BasketAggregator;
+namespace BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
 
 public sealed class BasketItem() : Entity<BookId>
 {

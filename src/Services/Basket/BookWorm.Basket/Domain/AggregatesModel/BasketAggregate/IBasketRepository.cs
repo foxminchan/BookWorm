@@ -1,4 +1,4 @@
-﻿namespace BookWorm.Basket.Domain.BasketAggregator;
+namespace BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
 
 public interface IBasketRepository
 {

@@ -1,4 +1,4 @@
-namespace BookWorm.Basket.Domain.WishlistAggregator;
+namespace BookWorm.Basket.Domain.AggregatesModel.WishlistAggregate;
 
 public interface IWishlistRepository
 {

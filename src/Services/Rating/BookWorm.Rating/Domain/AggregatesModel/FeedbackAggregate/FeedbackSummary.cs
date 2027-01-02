@@ -1,4 +1,4 @@
-﻿namespace BookWorm.Rating.Domain.FeedbackAggregator;
+namespace BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
 
 public sealed record FeedbackSummary(
     Guid Id,

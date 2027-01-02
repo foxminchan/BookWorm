@@ -1,4 +1,4 @@
-using BookWorm.Rating.Domain.FeedbackAggregator;
+using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
 using BookWorm.Rating.Features.Feedback.Create;
 using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;

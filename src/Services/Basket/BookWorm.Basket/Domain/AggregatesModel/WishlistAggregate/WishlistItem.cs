@@ -1,6 +1,6 @@
 using BookWorm.SharedKernel.SeedWork;
 
-namespace BookWorm.Basket.Domain.WishlistAggregator;
+namespace BookWorm.Basket.Domain.AggregatesModel.WishlistAggregate;
 
 public sealed class WishlistItem() : Entity<BookId>
 {

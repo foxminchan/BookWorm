@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using BookWorm.Basket.Domain.BasketAggregator;
+using BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
 using BookWorm.Basket.Features.Baskets.Delete;
 using BookWorm.Chassis.Exceptions;
 using Mediator;

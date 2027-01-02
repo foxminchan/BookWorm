@@ -1,5 +1,5 @@
-﻿using System.Security.Claims;
-using BookWorm.Basket.Domain.BasketAggregator;
+using System.Security.Claims;
+using BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
 using BookWorm.Basket.Domain.ValueObjects;
 using BookWorm.Basket.Grpc.Services.Basket;
 using BookWorm.Testing.Grpc;

@@ -1,6 +1,6 @@
-﻿using BookWorm.Chassis.Data.Specification.Builders;
+using BookWorm.Chassis.Data.Specification.Builders;
 
-namespace BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
+namespace BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate.Specifications;
 
 internal static class FeedbackSpecExpression
 {

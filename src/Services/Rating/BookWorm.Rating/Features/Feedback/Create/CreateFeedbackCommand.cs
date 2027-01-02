@@ -42,7 +42,7 @@ internal sealed class CreateFeedbackHandler(
                 userId,
                 isVerifiedPurchase
             )
-            : Domain.FeedbackAggregator.Feedback.CreatePending(
+            : Domain.AggregatesModel.FeedbackAggregate.Feedback.CreatePending(
                 bookId,
                 request.FirstName,
                 request.LastName,

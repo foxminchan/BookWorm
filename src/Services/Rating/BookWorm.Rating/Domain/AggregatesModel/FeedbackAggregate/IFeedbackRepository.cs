@@ -1,7 +1,7 @@
-﻿using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Data.Specification;
 
-namespace BookWorm.Rating.Domain.FeedbackAggregator;
+namespace BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
 
 public readonly record struct FeedbackRatingStats(long Count, double AverageRating);
 

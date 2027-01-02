@@ -1,6 +1,6 @@
+using BookWorm.Basket.Domain.AggregatesModel.WishlistAggregate;
 using BookWorm.Basket.Domain.Exceptions;
 using BookWorm.Basket.Domain.ValueObjects;
-using BookWorm.Basket.Domain.WishlistAggregator;
 using BookWorm.Chassis.Exceptions;
 
 namespace BookWorm.Basket.UnitTests.Domain;

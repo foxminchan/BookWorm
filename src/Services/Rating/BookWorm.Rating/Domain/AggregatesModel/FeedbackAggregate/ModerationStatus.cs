@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace BookWorm.Rating.Domain.FeedbackAggregator;
+namespace BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
 
 [JsonConverter(typeof(JsonStringEnumConverter<ModerationStatus>))]
 public enum ModerationStatus : byte

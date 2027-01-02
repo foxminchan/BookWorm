@@ -1,7 +1,7 @@
 using System.Security.Claims;
+using BookWorm.Basket.Domain.AggregatesModel.WishlistAggregate;
 using BookWorm.Basket.Domain.Exceptions;
 using BookWorm.Basket.Domain.ValueObjects;
-using BookWorm.Basket.Domain.WishlistAggregator;
 using BookWorm.Basket.Features.Wishlist.AddItem;
 using BookWorm.Basket.Features.Wishlist.RemoveItem;
 using BookWorm.Basket.Grpc.Services.Book;

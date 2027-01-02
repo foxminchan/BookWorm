@@ -1,4 +1,4 @@
-using FeedbackEntity = BookWorm.Rating.Domain.FeedbackAggregator.Feedback;
+using FeedbackEntity = BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate.Feedback;
 
 namespace BookWorm.Rating.Features;
 

@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using BookWorm.Basket.Domain.BasketAggregator;
+using BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
 using BookWorm.Basket.Domain.Exceptions;
 using BookWorm.Basket.Features.Baskets.Update;
 using BookWorm.Basket.UnitTests.Fakers;

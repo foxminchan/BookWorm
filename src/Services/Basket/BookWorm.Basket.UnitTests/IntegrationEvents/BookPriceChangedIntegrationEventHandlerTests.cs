@@ -1,5 +1,5 @@
+using BookWorm.Basket.Domain.AggregatesModel.WishlistAggregate;
 using BookWorm.Basket.Domain.ValueObjects;
-using BookWorm.Basket.Domain.WishlistAggregator;
 using BookWorm.Basket.IntegrationEvents.EventHandlers;
 using BookWorm.Contracts;
 using Microsoft.Extensions.Logging;

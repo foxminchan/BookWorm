@@ -1,5 +1,5 @@
 using BookWorm.Basket.Configurations;
-using BookWorm.Basket.Domain.BasketAggregator;
+using BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
 using BookWorm.Basket.Domain.ValueObjects;
 using BookWorm.Basket.IntegrationEvents.EventHandlers;
 using BookWorm.Chassis.EventBus.Idempotency;

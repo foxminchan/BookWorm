@@ -1,4 +1,4 @@
-using BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
+using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate.Specifications;
 
 namespace BookWorm.Rating.Infrastructure.Moderation;
 

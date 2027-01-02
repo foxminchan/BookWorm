@@ -1,7 +1,7 @@
-﻿using BookWorm.Rating.Domain.Events;
+using BookWorm.Rating.Domain.Events;
 using BookWorm.Rating.Domain.Exceptions;
 
-namespace BookWorm.Rating.Domain.FeedbackAggregator;
+namespace BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
 
 public sealed class Feedback() : AuditableEntity<FeedbackId>, IAggregateRoot
 {

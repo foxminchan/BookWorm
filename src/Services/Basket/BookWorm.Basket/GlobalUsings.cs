@@ -1,10 +1,10 @@
 global using System.Diagnostics.CodeAnalysis;
 global using System.Security.Claims;
 global using System.Text.Json.Serialization;
-global using BookWorm.Basket.Domain.BasketAggregator;
+global using BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
+global using BookWorm.Basket.Domain.AggregatesModel.WishlistAggregate;
 global using BookWorm.Basket.Domain.Exceptions;
 global using BookWorm.Basket.Domain.ValueObjects;
-global using BookWorm.Basket.Domain.WishlistAggregator;
 global using BookWorm.Basket.Extensions;
 global using BookWorm.Basket.Grpc;
 global using BookWorm.Basket.Grpc.Services.Book;

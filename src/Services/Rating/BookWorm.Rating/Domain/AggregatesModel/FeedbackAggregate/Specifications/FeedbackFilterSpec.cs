@@ -1,7 +1,7 @@
 using BookWorm.Chassis.Data.Specification;
 using BookWorm.Chassis.Data.Specification.Builders;
 
-namespace BookWorm.Rating.Domain.FeedbackAggregator.Specifications;
+namespace BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate.Specifications;
 
 internal sealed class FeedbackFilterSpec : Specification<Feedback>
 {

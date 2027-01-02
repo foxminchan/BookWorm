@@ -1,7 +1,7 @@
 using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
-using BookWorm.Basket.Domain.BasketAggregator;
-using BookWorm.Basket.Domain.WishlistAggregator;
+using BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
+using BookWorm.Basket.Domain.AggregatesModel.WishlistAggregate;
 using BookWorm.SharedKernel.SeedWork;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
@@ -99,7 +99,7 @@ public sealed class BasketDomainTests : ArchUnitBaseTest
     {
         Classes()
             .That()
-            .ResideInNamespaceMatching($"{DomainNamespace}.*Aggregator")
+            .ResideInNamespaceMatching($"{DomainNamespace}.AggregatesModel.*Aggregate")
             .And()
             .HaveNameMatching($"^({nameof(CustomerBasket)}|{nameof(CustomerWishlist)})$")
             .Should()
