@@ -1,4 +1,5 @@
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.ValueObjects;
+using BookWorm.Basket.Domain.WishlistAggregator;
 using BookWorm.Basket.IntegrationEvents.EventHandlers;
 using BookWorm.Contracts;
 using Microsoft.Extensions.Logging;
@@ -18,13 +19,13 @@ public sealed class BookPriceChangedIntegrationEventHandlerTests
         var bookId = Guid.CreateVersion7();
         var withEmail = CustomerWishlist.Rehydrate(
             Guid.CreateVersion7().ToString(),
-            [new(bookId.ToString(), DateTime.UtcNow)],
+            [new(BookId.From(bookId), DateTime.UtcNow)],
             "Alice Smith",
             "alice@example.com"
         );
         var withoutEmail = CustomerWishlist.Rehydrate(
             Guid.CreateVersion7().ToString(),
-            [new(bookId.ToString(), DateTime.UtcNow)],
+            [new(BookId.From(bookId), DateTime.UtcNow)],
             "No Email User"
         );
 

@@ -1,4 +1,6 @@
-﻿using BookWorm.Basket.Domain;
+﻿using BookWorm.Basket.Domain.BasketAggregator;
+using BookWorm.Basket.Domain.Exceptions;
+using BookWorm.Basket.Domain.ValueObjects;
 
 namespace BookWorm.Basket.UnitTests.Domain;
 
@@ -8,7 +10,7 @@ public sealed class BasketItemTests
     public void GivenIdAndQuantity_WhenCreatingBasketItem_ThenPropertiesShouldBeSet()
     {
         // Arrange
-        const string id = "book-123";
+        var id = BookId.From(Guid.CreateVersion7());
         const int quantity = 5;
 
         // Act
@@ -26,7 +28,7 @@ public sealed class BasketItemTests
         var basketItem = new BasketItem();
 
         // Assert
-        basketItem.Id.ShouldBeNull();
+        basketItem.Id.IsInitialized().ShouldBeFalse();
         basketItem.Quantity.ShouldBe(0);
     }
 
@@ -37,9 +39,12 @@ public sealed class BasketItemTests
         int invalidQuantity
     )
     {
+        // Arrange
+        var id = BookId.From(Guid.CreateVersion7());
+
         // Act & Assert
         Should
-            .Throw<BasketDomainException>(() => new BasketItem("book-1", invalidQuantity))
+            .Throw<BasketDomainException>(() => new BasketItem(id, invalidQuantity))
             .Message.ShouldBe("Quantity must be greater than zero.");
     }
 }

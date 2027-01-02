@@ -1,5 +1,6 @@
 using BookWorm.Basket.Configurations;
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.BasketAggregator;
+using BookWorm.Basket.Domain.ValueObjects;
 using BookWorm.Basket.IntegrationEvents.EventHandlers;
 using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
@@ -26,7 +27,10 @@ public sealed class CheckAbandonedBasketsIntegrationEventHandlerTests
         var lastActivity = DateTime.UtcNow.AddHours(-30);
         var basket = CustomerBasket.Rehydrate(
             customerId.ToString(),
-            [new("book-1", 2), new("book-2", 1)],
+            [
+                new(BookId.From(Guid.CreateVersion7()), 2),
+                new(BookId.From(Guid.CreateVersion7()), 1),
+            ],
             "Jane Doe",
             "jane@example.com",
             lastActivity
@@ -91,7 +95,7 @@ public sealed class CheckAbandonedBasketsIntegrationEventHandlerTests
         var customerId = Guid.CreateVersion7();
         var basket = CustomerBasket.Rehydrate(
             customerId.ToString(),
-            [new("book-1", 1)],
+            [new(BookId.From(Guid.CreateVersion7()), 1)],
             "Jane Doe",
             null,
             DateTime.UtcNow.AddHours(-30)
@@ -138,7 +142,7 @@ public sealed class CheckAbandonedBasketsIntegrationEventHandlerTests
         // Arrange
         var basket = CustomerBasket.Rehydrate(
             "not-a-guid",
-            [new("book-1", 1)],
+            [new(BookId.From(Guid.CreateVersion7()), 1)],
             "Jane Doe",
             "jane@example.com",
             DateTime.UtcNow.AddHours(-30)

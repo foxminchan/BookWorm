@@ -1,6 +1,7 @@
 using ArchUnitNET.TUnit;
 using BookWorm.ArchTests.Abstractions;
 using BookWorm.Chassis.Data.Repository;
+using BookWorm.Chassis.Exceptions;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 namespace BookWorm.ArchTests.Domain;
@@ -56,6 +57,24 @@ public sealed class DomainConventionTests : ArchUnitBaseTest
             .AndShould()
             .BeAssignableTo(typeof(Exception))
             .Because("Domain exceptions should be sealed and derive from System.Exception.")
+            .Check(Architecture);
+    }
+
+    [Test]
+    public void GivenDomainExceptionNamedClasses_WhenCheckingInheritance_ThenShouldExtendDomainException()
+    {
+        Classes()
+            .That()
+            .HaveNameEndingWith(nameof(DomainException))
+            .And()
+            .DoNotHaveName(nameof(DomainException))
+            .And()
+            .ResideInNamespaceMatching($"{nameof(BookWorm)}")
+            .Should()
+            .BeAssignableTo(typeof(DomainException))
+            .Because(
+                "All *DomainException types must extend DomainException so DomainExceptionHandler maps them to HTTP 422 Problem Details."
+            )
             .Check(Architecture);
     }
 

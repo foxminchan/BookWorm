@@ -1,5 +1,6 @@
 using System.Security.Claims;
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.ValueObjects;
+using BookWorm.Basket.Domain.WishlistAggregator;
 using BookWorm.Basket.Features.Wishlist;
 using BookWorm.Basket.Features.Wishlist.Get;
 using BookWorm.Basket.Grpc.Services.Book;
@@ -33,7 +34,7 @@ public sealed class GetWishlistTests
     {
         // Arrange
         _repositoryMock
-            .Setup(x => x.GetWishlistAsync(_userId))
+            .Setup(x => x.GetWishlistAsync(_userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((CustomerWishlist?)null);
         var handler = new GetWishlistHandler(_repositoryMock.Object, _claimsPrincipalMock.Object);
 
@@ -48,14 +49,14 @@ public sealed class GetWishlistTests
     public async Task GivenWishlistWithItems_WhenHandlingQuery_ThenShouldReturnNewestFirst()
     {
         // Arrange
-        var older = Guid.CreateVersion7().ToString();
-        var newer = Guid.CreateVersion7().ToString();
+        var older = Guid.CreateVersion7();
+        var newer = Guid.CreateVersion7();
         _repositoryMock
-            .Setup(x => x.GetWishlistAsync(_userId))
+            .Setup(x => x.GetWishlistAsync(_userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(
                 CustomerWishlist.Rehydrate(
                     _userId,
-                    [new(older, _now), new(newer, _now.AddHours(1))]
+                    [new(BookId.From(older), _now), new(BookId.From(newer), _now.AddHours(1))]
                 )
             );
         var handler = new GetWishlistHandler(_repositoryMock.Object, _claimsPrincipalMock.Object);
@@ -64,7 +65,7 @@ public sealed class GetWishlistTests
         var result = await handler.Handle(new(), CancellationToken.None);
 
         // Assert
-        result.Items.Select(i => i.Id).ShouldBe([newer, older]);
+        result.Items.Select(i => i.Id).ShouldBe([newer.ToString("D"), older.ToString("D")]);
     }
 
     [Test]
@@ -80,7 +81,10 @@ public sealed class GetWishlistTests
         await Should.ThrowAsync<UnauthorizedAccessException>(async () =>
             await handler.Handle(new(), CancellationToken.None)
         );
-        _repositoryMock.Verify(x => x.GetWishlistAsync(It.IsAny<string>()), Times.Never);
+        _repositoryMock.Verify(
+            x => x.GetWishlistAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
     }
 
     [Test]

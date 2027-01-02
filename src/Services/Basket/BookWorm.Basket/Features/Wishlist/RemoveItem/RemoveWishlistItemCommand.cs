@@ -13,7 +13,7 @@ internal sealed class RemoveWishlistItemHandler(
     )
     {
         var userId = claimsPrincipal.GetRequiredUserId();
-        var bookId = request.BookId.ToString();
+        var bookId = BookId.From(request.BookId);
 
         var state = new RemovalState();
 
@@ -35,15 +35,12 @@ internal sealed class RemoveWishlistItemHandler(
 
         if (!state.Removed)
         {
-            throw NotFoundException.For<WishlistItem>(bookId);
+            throw NotFoundException.For<WishlistItem>(request.BookId.ToString("D"));
         }
 
-        if (!saved)
-        {
-            throw new BasketCreatedException("Failed to save the wishlist.");
-        }
-
-        return Unit.Value;
+        return !saved
+            ? throw new BasketCreatedException("Failed to save the wishlist.")
+            : Unit.Value;
     }
 
     private sealed class RemovalState

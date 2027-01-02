@@ -1,4 +1,4 @@
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.BasketAggregator;
 using BookWorm.Basket.IntegrationEvents.EventHandlers;
 using BookWorm.Chassis.EventBus.Idempotency;
 using BookWorm.Contracts;
@@ -32,7 +32,9 @@ public sealed class PlaceOrderCommandHandlerTests
             totalMoney
         );
 
-        _repositoryMock.Setup(x => x.DeleteBasketAsync(basketId.ToString())).ReturnsAsync(true);
+        _repositoryMock
+            .Setup(x => x.DeleteBasketAsync(basketId.ToString(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
@@ -55,7 +57,9 @@ public sealed class PlaceOrderCommandHandlerTests
 
         var command = new PlaceOrderCommand(basketId, "John Doe", email, orderId, totalMoney);
 
-        _repositoryMock.Setup(x => x.DeleteBasketAsync(basketId.ToString())).ReturnsAsync(false);
+        _repositoryMock
+            .Setup(x => x.DeleteBasketAsync(basketId.ToString(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
 
         // Act
         var result = await _handler.Handle(command, CancellationToken.None);
@@ -106,7 +110,10 @@ public sealed class PlaceOrderCommandHandlerTests
         publishedEvent.OrderId.ShouldBe(orderId);
         publishedEvent.BasketId.ShouldBe(basketId);
         publishedEvent.TotalMoney.ShouldBe(totalMoney);
-        _repositoryMock.Verify(x => x.DeleteBasketAsync(It.IsAny<string>()), Times.Never);
+        _repositoryMock.Verify(
+            x => x.DeleteBasketAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
     }
 
     [Test]
@@ -136,7 +143,7 @@ public sealed class PlaceOrderCommandHandlerTests
             .ReturnsAsync(true);
 
         _repositoryMock
-            .Setup(x => x.DeleteBasketAsync(basketId.ToString()))
+            .Setup(x => x.DeleteBasketAsync(basketId.ToString(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Redis failure"));
 
         var handler = new PlaceOrderCommandHandler(_repositoryMock.Object, guardMock.Object);
@@ -167,7 +174,7 @@ public sealed class PlaceOrderCommandHandlerTests
         );
 
         _repositoryMock
-            .Setup(x => x.DeleteBasketAsync(basketId.ToString()))
+            .Setup(x => x.DeleteBasketAsync(basketId.ToString(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Redis failure"));
 
         // Act
@@ -200,7 +207,9 @@ public sealed class PlaceOrderCommandHandlerTests
             )
             .ReturnsAsync(true);
 
-        _repositoryMock.Setup(x => x.DeleteBasketAsync(basketId.ToString())).ReturnsAsync(false);
+        _repositoryMock
+            .Setup(x => x.DeleteBasketAsync(basketId.ToString(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
 
         var handler = new PlaceOrderCommandHandler(_repositoryMock.Object, guardMock.Object);
 
@@ -300,7 +309,7 @@ public sealed class PlaceOrderCommandHandlerTests
             .ThrowsAsync(new TimeoutException("Lock release failed"));
 
         _repositoryMock
-            .Setup(x => x.DeleteBasketAsync(basketId.ToString()))
+            .Setup(x => x.DeleteBasketAsync(basketId.ToString(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Redis failure"));
 
         var loggerMock = new Mock<ILogger<PlaceOrderCommandHandler>>();
@@ -356,7 +365,9 @@ public sealed class PlaceOrderCommandHandlerTests
             )
             .ThrowsAsync(new TimeoutException("Lock release failed"));
 
-        _repositoryMock.Setup(x => x.DeleteBasketAsync(basketId.ToString())).ReturnsAsync(false);
+        _repositoryMock
+            .Setup(x => x.DeleteBasketAsync(basketId.ToString(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
 
         var loggerMock = new Mock<ILogger<PlaceOrderCommandHandler>>();
         var handler = new PlaceOrderCommandHandler(

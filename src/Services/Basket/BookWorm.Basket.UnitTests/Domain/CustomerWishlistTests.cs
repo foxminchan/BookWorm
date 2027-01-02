@@ -1,4 +1,6 @@
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.Exceptions;
+using BookWorm.Basket.Domain.ValueObjects;
+using BookWorm.Basket.Domain.WishlistAggregator;
 using BookWorm.Chassis.Exceptions;
 
 namespace BookWorm.Basket.UnitTests.Domain;
@@ -33,7 +35,7 @@ public sealed class CustomerWishlistTests
     {
         // Arrange
         var wishlist = new CustomerWishlist(Guid.CreateVersion7().ToString());
-        var bookId = Guid.CreateVersion7().ToString();
+        var bookId = BookId.From(Guid.CreateVersion7());
 
         // Act
         var added = wishlist.AddItem(bookId, _now);
@@ -41,7 +43,9 @@ public sealed class CustomerWishlistTests
         // Assert
         added.ShouldBeTrue();
         wishlist.Items.Count.ShouldBe(1);
-        wishlist.Items.First().ShouldBe(new(bookId, _now));
+        var item = wishlist.Items.First();
+        item.Id.ShouldBe(bookId);
+        item.AddedAt.ShouldBe(_now);
     }
 
     [Test]
@@ -49,11 +53,11 @@ public sealed class CustomerWishlistTests
     {
         // Arrange
         var wishlist = new CustomerWishlist(Guid.CreateVersion7().ToString());
-        var bookId = Guid.CreateVersion7().ToString();
+        var bookId = BookId.From(Guid.CreateVersion7());
         wishlist.AddItem(bookId, _now);
 
         // Act
-        var added = wishlist.AddItem(bookId.ToUpperInvariant(), _now.AddDays(1));
+        var added = wishlist.AddItem(bookId, _now.AddDays(1));
 
         // Assert
         added.ShouldBeFalse();
@@ -68,7 +72,7 @@ public sealed class CustomerWishlistTests
         var wishlist = new CustomerWishlist(Guid.CreateVersion7().ToString());
 
         // Act & Assert
-        Should.Throw<BasketDomainException>(() => wishlist.AddItem(" ", _now));
+        Should.Throw<BasketDomainException>(() => wishlist.AddItem(BookId.From(Guid.Empty), _now));
     }
 
     [Test]
@@ -77,13 +81,13 @@ public sealed class CustomerWishlistTests
         // Arrange
         var items = Enumerable
             .Range(0, CustomerWishlist.MaxItems)
-            .Select(_ => new WishlistItem(Guid.CreateVersion7().ToString(), _now))
+            .Select(_ => new WishlistItem(BookId.From(Guid.CreateVersion7()), _now))
             .ToList();
         var wishlist = CustomerWishlist.Rehydrate(Guid.CreateVersion7().ToString(), items);
 
         // Act & Assert
         var exception = Should.Throw<BasketDomainException>(() =>
-            wishlist.AddItem(Guid.CreateVersion7().ToString(), _now)
+            wishlist.AddItem(BookId.From(Guid.CreateVersion7()), _now)
         );
         exception.ShouldBeAssignableTo<DomainException>();
         wishlist.Items.Count.ShouldBe(CustomerWishlist.MaxItems);
@@ -93,7 +97,7 @@ public sealed class CustomerWishlistTests
     public void GivenSavedBook_WhenRemovingItem_ThenShouldRemoveAndReturnTrue()
     {
         // Arrange
-        var bookId = Guid.CreateVersion7().ToString();
+        var bookId = BookId.From(Guid.CreateVersion7());
         var wishlist = CustomerWishlist.Rehydrate(
             Guid.CreateVersion7().ToString(),
             [new(bookId, _now)]
@@ -114,11 +118,11 @@ public sealed class CustomerWishlistTests
         // Arrange
         var wishlist = CustomerWishlist.Rehydrate(
             Guid.CreateVersion7().ToString(),
-            [new(Guid.CreateVersion7().ToString(), _now)]
+            [new(BookId.From(Guid.CreateVersion7()), _now)]
         );
 
         // Act
-        var removed = wishlist.RemoveItem(Guid.CreateVersion7().ToString());
+        var removed = wishlist.RemoveItem(BookId.From(Guid.CreateVersion7()));
 
         // Assert
         removed.ShouldBeFalse();

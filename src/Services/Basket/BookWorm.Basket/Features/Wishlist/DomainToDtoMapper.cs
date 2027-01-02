@@ -11,7 +11,7 @@ internal static class DomainToDtoMapper
                 : new([
                     .. model
                         .Items.OrderByDescending(i => i.AddedAt)
-                        .Select(i => new WishlistItemDto(i.BookId, i.AddedAt)),
+                        .Select(i => new WishlistItemDto(i.Id.Value.ToString("D"), i.AddedAt)),
                 ]);
         }
     }

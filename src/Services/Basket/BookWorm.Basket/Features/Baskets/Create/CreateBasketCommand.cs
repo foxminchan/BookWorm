@@ -21,7 +21,7 @@ internal sealed class CreateBasketHandler(
 
         var basket = new CustomerBasket(userId, request.Items.ToBasketItem(), fullName, email);
 
-        var result = await repository.CreateOrUpdateBasketAsync(basket);
+        var result = await repository.CreateOrUpdateBasketAsync(basket, cancellationToken);
 
         return result?.Id ?? throw new BasketCreatedException("Failed to create the basket.");
     }

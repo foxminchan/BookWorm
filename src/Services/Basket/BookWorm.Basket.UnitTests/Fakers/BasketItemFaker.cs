@@ -1,4 +1,5 @@
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.BasketAggregator;
+using BookWorm.Basket.Domain.ValueObjects;
 using BookWorm.Constants.Other;
 
 namespace BookWorm.Basket.UnitTests.Fakers;
@@ -8,7 +9,7 @@ internal sealed class BasketItemFaker : Faker<BasketItem>
     public BasketItemFaker()
     {
         UseSeed(Seeder.DefaultSeed);
-        CustomInstantiator(f => new(f.Commerce.ProductName(), f.Random.Int(1, 10)));
+        CustomInstantiator(f => new(BookId.From(f.Random.Guid()), f.Random.Int(1, 10)));
     }
 
     public BasketItem[] Generate()

@@ -1,5 +1,7 @@
 using System.Security.Claims;
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.BasketAggregator;
+using BookWorm.Basket.Domain.Exceptions;
+using BookWorm.Basket.Domain.ValueObjects;
 using BookWorm.Basket.Features.Baskets.Create;
 using BookWorm.Basket.UnitTests.Fakers;
 
@@ -34,7 +36,12 @@ public sealed class CreateBasketCommandTests
         var command = _faker.Generate();
 
         _mockBasketRepository
-            .Setup(x => x.CreateOrUpdateBasketAsync(It.IsAny<CustomerBasket>()))
+            .Setup(x =>
+                x.CreateOrUpdateBasketAsync(
+                    It.IsAny<CustomerBasket>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
             .ReturnsAsync((CustomerBasket)null!);
 
         // Act & Assert
@@ -47,7 +54,8 @@ public sealed class CreateBasketCommandTests
                 x.CreateOrUpdateBasketAsync(
                     It.Is<CustomerBasket>(b =>
                         b.Id == CustomerId.From(_userId) && b.Items.Count == command.Items.Count
-                    )
+                    ),
+                    It.IsAny<CancellationToken>()
                 ),
             Times.Once
         );
@@ -76,7 +84,11 @@ public sealed class CreateBasketCommandTests
         );
         exception.Message.ShouldBe("User is not authenticated.");
         _mockBasketRepository.Verify(
-            x => x.CreateOrUpdateBasketAsync(It.IsAny<CustomerBasket>()),
+            x =>
+                x.CreateOrUpdateBasketAsync(
+                    It.IsAny<CustomerBasket>(),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Never
         );
     }
@@ -89,7 +101,12 @@ public sealed class CreateBasketCommandTests
         var basket = new CustomerBasketFaker().Generate(1)[0];
 
         _mockBasketRepository
-            .Setup(x => x.CreateOrUpdateBasketAsync(It.IsAny<CustomerBasket>()))
+            .Setup(x =>
+                x.CreateOrUpdateBasketAsync(
+                    It.IsAny<CustomerBasket>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
             .ReturnsAsync(basket);
 
         // Act
@@ -102,7 +119,8 @@ public sealed class CreateBasketCommandTests
                 x.CreateOrUpdateBasketAsync(
                     It.Is<CustomerBasket>(b =>
                         b.Id == CustomerId.From(_userId) && b.Items.Count == command.Items.Count
-                    )
+                    ),
+                    It.IsAny<CancellationToken>()
                 ),
             Times.Once
         );

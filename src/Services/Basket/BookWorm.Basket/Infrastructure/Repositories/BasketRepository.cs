@@ -1,45 +1,43 @@
-using System.Text.Json;
-using BookWorm.Chassis.Logging;
+using BookWorm.Basket.Infrastructure.Serialization;
 using StackExchange.Redis;
 
 namespace BookWorm.Basket.Infrastructure.Repositories;
 
-internal sealed partial class BasketRepository(
+internal sealed class BasketRepository(
     ILogger<BasketRepository> logger,
     IConnectionMultiplexer redis
 ) : IBasketRepository
 {
     private const string ActivityIndexKey = "basket:activity";
+    private static readonly RedisKey _basketKeyPrefix = "basket:"u8.ToArray();
     private static readonly TimeSpan _basketTtl = TimeSpan.FromDays(30);
 
     public async Task<CustomerBasket?> GetBasketAsync(
-        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id
+        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id,
+        CancellationToken cancellationToken = default
     )
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var database = redis.GetDatabase();
         var data = await database.StringGetAsync(GetBasketKey(id));
 
         return RehydrateBasket(data);
     }
 
-    public async Task<CustomerBasket?> CreateOrUpdateBasketAsync(CustomerBasket basket)
+    public async Task<CustomerBasket?> CreateOrUpdateBasketAsync(
+        CustomerBasket basket,
+        CancellationToken cancellationToken = default
+    )
     {
-        var database = redis.GetDatabase();
-        var lastActivityAtUtc = basket.LastActivityAtUtc ?? DateTime.UtcNow;
-        var basketId = (string)basket.Id;
-        var snapshot = new CustomerBasketSnapshot(
-            basketId,
-            [.. basket.Items.Select(i => new BasketItemSnapshot(i.Id!, i.Quantity))],
-            basket.FullName,
-            basket.Email,
-            lastActivityAtUtc,
-            basket.RemindedAtUtc
-        );
+        cancellationToken.ThrowIfCancellationRequested();
 
-        var json = JsonSerializer.SerializeToUtf8Bytes(
-            snapshot,
-            BasketSerializationContext.Default.CustomerBasketSnapshot
-        );
+        var database = redis.GetDatabase();
+        var snapshot = BasketSnapshotSerializer.ToSnapshot(basket);
+        var basketId = snapshot.Id;
+        var lastActivityAtUtc = snapshot.LastActivityAtUtc!.Value;
+
+        var json = BasketSnapshotSerializer.Serialize(snapshot);
 
         var batch = database.CreateBatch();
         var setTask = batch.StringSetAsync(GetBasketKey(basketId), json, _basketTtl);
@@ -62,14 +60,21 @@ internal sealed partial class BasketRepository(
             return basket;
         }
 
-        LogUpdateBasketFailed(logger, basketId, basket.Items.Count);
+        logger.LogError(
+            "Failed to update basket for user {UserId} with {ItemCount} item(s)",
+            basketId,
+            basket.Items.Count
+        );
         return null;
     }
 
     public async Task<bool> DeleteBasketAsync(
-        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id
+        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id,
+        CancellationToken cancellationToken = default
     )
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var database = redis.GetDatabase();
         var batch = database.CreateBatch();
         var removeIndexTask = batch.SortedSetRemoveAsync(ActivityIndexKey, id);
@@ -163,19 +168,8 @@ internal sealed partial class BasketRepository(
 
             basket.MarkReminderSent(remindedAtUtc);
 
-            var lastActivityAtUtc = basket.LastActivityAtUtc ?? DateTime.UtcNow;
-            var snapshot = new CustomerBasketSnapshot(
-                (string)basket.Id,
-                [.. basket.Items.Select(i => new BasketItemSnapshot(i.Id!, i.Quantity))],
-                basket.FullName,
-                basket.Email,
-                lastActivityAtUtc,
-                basket.RemindedAtUtc
-            );
-            var updatedJson = JsonSerializer.SerializeToUtf8Bytes(
-                snapshot,
-                BasketSerializationContext.Default.CustomerBasketSnapshot
-            );
+            var snapshot = BasketSnapshotSerializer.ToSnapshot(basket);
+            var updatedJson = BasketSnapshotSerializer.Serialize(snapshot);
 
             var tran = database.CreateTransaction();
             tran.AddCondition(Condition.StringEqual(key, existingData));
@@ -195,60 +189,15 @@ internal sealed partial class BasketRepository(
         );
     }
 
-    [LoggerMessage(
-        Level = LogLevel.Error,
-        Message = "Failed to update basket for user {UserId} with {ItemCount} item(s)"
-    )]
-    private static partial void LogUpdateBasketFailed(
-        ILogger logger,
-        [PIIData] string userId,
-        int itemCount
-    );
-
     private static CustomerBasket? RehydrateBasket(RedisValue data)
     {
-        if (data.IsNullOrEmpty || (byte[]?)data is not { } bytes)
-        {
-            return null;
-        }
-
-        var snapshot = JsonSerializer.Deserialize(
-            bytes,
-            BasketSerializationContext.Default.CustomerBasketSnapshot
-        );
-
-        return snapshot is null
+        return data.IsNullOrEmpty || (byte[]?)data is not { } bytes
             ? null
-            : CustomerBasket.Rehydrate(
-                snapshot.Id,
-                [.. snapshot.Items.Select(i => new BasketItem(i.Id, i.Quantity))],
-                snapshot.FullName,
-                snapshot.Email,
-                snapshot.LastActivityAtUtc,
-                snapshot.RemindedAtUtc
-            );
+            : BasketSnapshotSerializer.Rehydrate(bytes);
     }
 
     private static RedisKey GetBasketKey(string userId)
     {
-        return $"basket:{userId}";
+        return _basketKeyPrefix.Append(userId);
     }
-
-    internal sealed record BasketItemSnapshot(string Id, int Quantity);
-
-    internal sealed record CustomerBasketSnapshot(
-        string Id,
-        IReadOnlyList<BasketItemSnapshot> Items,
-        string? FullName = null,
-        string? Email = null,
-        DateTime? LastActivityAtUtc = null,
-        DateTime? RemindedAtUtc = null
-    );
 }
-
-[JsonSerializable(typeof(BasketRepository.CustomerBasketSnapshot))]
-[JsonSourceGenerationOptions(
-    PropertyNameCaseInsensitive = true,
-    PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase
-)]
-internal sealed partial class BasketSerializationContext : JsonSerializerContext;

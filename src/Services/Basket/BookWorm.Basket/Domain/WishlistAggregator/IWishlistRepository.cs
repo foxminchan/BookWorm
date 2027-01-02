@@ -1,4 +1,4 @@
-namespace BookWorm.Basket.Domain;
+namespace BookWorm.Basket.Domain.WishlistAggregator;
 
 public interface IWishlistRepository
 {
@@ -6,17 +6,23 @@ public interface IWishlistRepository
     ///     Retrieves a customer wishlist by customer identifier.
     /// </summary>
     /// <param name="id">The customer identifier formatted as a GUID string.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>The <see cref="CustomerWishlist" /> if found; otherwise, <see langword="null" />.</returns>
     Task<CustomerWishlist?> GetWishlistAsync(
-        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id
+        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string id,
+        CancellationToken cancellationToken = default
     );
 
     /// <summary>
     ///     Creates or updates a customer wishlist in storage.
     /// </summary>
     /// <param name="wishlist">The wishlist to persist.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns><see langword="true" /> if the wishlist was saved; otherwise, <see langword="false" />.</returns>
-    Task<bool> SaveWishlistAsync(CustomerWishlist wishlist);
+    Task<bool> SaveWishlistAsync(
+        CustomerWishlist wishlist,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     ///     Atomically reads, mutates, and persists a customer wishlist using optimistic concurrency.

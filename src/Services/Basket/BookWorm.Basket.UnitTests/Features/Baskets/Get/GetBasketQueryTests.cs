@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.BasketAggregator;
 using BookWorm.Basket.Features.Baskets;
 using BookWorm.Basket.Features.Baskets.Get;
 using BookWorm.Basket.UnitTests.Fakers;
@@ -46,7 +46,9 @@ public sealed class GetBasketQueryTests
         // Arrange
         var query = new GetBasketQuery();
 
-        _repositoryMock.Setup(r => r.GetBasketAsync(_userId)).ReturnsAsync(_basket);
+        _repositoryMock
+            .Setup(r => r.GetBasketAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_basket);
 
         // Act
         var result = await _handler.Handle(query, CancellationToken.None);
@@ -63,7 +65,10 @@ public sealed class GetBasketQueryTests
             result.Items[i].Quantity.ShouldBe(basketItemsArray[i].Quantity);
         }
 
-        _repositoryMock.Verify(r => r.GetBasketAsync(_userId), Times.Once);
+        _repositoryMock.Verify(
+            r => r.GetBasketAsync(_userId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Test]
@@ -83,7 +88,10 @@ public sealed class GetBasketQueryTests
 
         // Assert
         exception.Message.ShouldBe("User is not authenticated.");
-        _repositoryMock.Verify(r => r.GetBasketAsync(It.IsAny<string>()), Times.Never);
+        _repositoryMock.Verify(
+            r => r.GetBasketAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
     }
 
     [Test]
@@ -92,7 +100,9 @@ public sealed class GetBasketQueryTests
         // Arrange
         var query = new GetBasketQuery();
 
-        _repositoryMock.Setup(r => r.GetBasketAsync(_userId)).ReturnsAsync((CustomerBasket?)null);
+        _repositoryMock
+            .Setup(r => r.GetBasketAsync(_userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((CustomerBasket?)null);
 
         // Act
         var exception = await Should.ThrowAsync<NotFoundException>(async () =>
@@ -101,7 +111,10 @@ public sealed class GetBasketQueryTests
 
         // Assert
         exception.Message.ShouldBe($"CustomerBasket with id {_userId} not found.");
-        _repositoryMock.Verify(r => r.GetBasketAsync(_userId), Times.Once);
+        _repositoryMock.Verify(
+            r => r.GetBasketAsync(_userId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Test]

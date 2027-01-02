@@ -1,4 +1,4 @@
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.BasketAggregator;
 using BookWorm.Basket.IntegrationEvents.EventHandlers;
 using BookWorm.Contracts;
 
@@ -25,7 +25,9 @@ public sealed class PlaceOrderConsumerTests
     public async Task GivenValidPlaceOrderCommand_WhenHandling_ThenShouldDeleteBasket()
     {
         // Arrange
-        _repositoryMock.Setup(x => x.DeleteBasketAsync(_basketId.ToString())).ReturnsAsync(true);
+        _repositoryMock
+            .Setup(x => x.DeleteBasketAsync(_basketId.ToString(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
 
         var command = new PlaceOrderCommand(_basketId, "Test User", Email, _orderId, TotalMoney)
         {
@@ -43,6 +45,9 @@ public sealed class PlaceOrderConsumerTests
         );
 
         // Assert
-        _repositoryMock.Verify(x => x.DeleteBasketAsync(_basketId.ToString()), Times.Once);
+        _repositoryMock.Verify(
+            x => x.DeleteBasketAsync(_basketId.ToString(), It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 }

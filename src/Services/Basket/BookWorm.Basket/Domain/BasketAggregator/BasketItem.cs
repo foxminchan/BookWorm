@@ -1,8 +1,10 @@
-﻿namespace BookWorm.Basket.Domain;
+﻿using BookWorm.SharedKernel.SeedWork;
 
-public sealed class BasketItem()
+namespace BookWorm.Basket.Domain.BasketAggregator;
+
+public sealed class BasketItem() : Entity<BookId>
 {
-    public BasketItem([StringSyntax(StringSyntaxAttribute.GuidFormat)] string id, int quantity)
+    public BasketItem(BookId id, int quantity)
         : this()
     {
         Id = id;
@@ -11,9 +13,6 @@ public sealed class BasketItem()
                 ? quantity
                 : throw new BasketDomainException("Quantity must be greater than zero.");
     }
-
-    [DisallowNull]
-    public string? Id { get; private set; }
 
     public int Quantity { get; }
 }

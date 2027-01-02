@@ -17,7 +17,7 @@ internal sealed class UpdateBasketHandler(
     {
         var userId = claimsPrincipal.GetRequiredUserId();
 
-        var basket = await repository.GetBasketAsync(userId);
+        var basket = await repository.GetBasketAsync(userId, cancellationToken);
 
         Guard.Against.NotFound(basket, userId);
 
@@ -26,7 +26,7 @@ internal sealed class UpdateBasketHandler(
 
         basket.Update(request.Items.ToBasketItem(), fullName, email);
 
-        var result = await repository.CreateOrUpdateBasketAsync(basket);
+        var result = await repository.CreateOrUpdateBasketAsync(basket, cancellationToken);
 
         return result is null
             ? throw new BasketCreatedException("Failed to update the basket.")

@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
-using BookWorm.Basket.Domain;
+using BookWorm.Basket.Domain.BasketAggregator;
+using BookWorm.Basket.Domain.ValueObjects;
 using BookWorm.Basket.Grpc.Services.Basket;
 using BookWorm.Testing.Grpc;
 using Google.Protobuf.WellKnownTypes;
@@ -29,7 +30,10 @@ public sealed class BasketServiceTests
         var request = new Empty();
         var basket = new CustomerBasket(
             Guid.CreateVersion7().ToString(),
-            [new(Guid.CreateVersion7().ToString(), 10), new(Guid.CreateVersion7().ToString(), 20)]
+            [
+                new(BookId.From(Guid.CreateVersion7()), 10),
+                new(BookId.From(Guid.CreateVersion7()), 20),
+            ]
         );
 
         var context = TestServerCallContext.Create();
@@ -40,7 +44,7 @@ public sealed class BasketServiceTests
         context.SetUserState("__HttpContext", httpContext);
 
         _basketRepositoryMock
-            .Setup(repo => repo.GetBasketAsync(It.IsAny<string>()))
+            .Setup(repo => repo.GetBasketAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(basket);
 
         // Act
@@ -53,11 +57,14 @@ public sealed class BasketServiceTests
         var basketItemsList = basket.Items.ToList();
         for (var i = 0; i < basket.Items.Count; i++)
         {
-            response.Items[i].Id.ShouldBe(basketItemsList[i].Id);
+            response.Items[i].Id.ShouldBe(basketItemsList[i].Id.Value.ToString("D"));
             response.Items[i].Quantity.ShouldBe(basketItemsList[i].Quantity);
         }
 
-        _basketRepositoryMock.Verify(repo => repo.GetBasketAsync(It.IsAny<string>()), Times.Once);
+        _basketRepositoryMock.Verify(
+            repo => repo.GetBasketAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Test]
@@ -75,7 +82,10 @@ public sealed class BasketServiceTests
 
         exception.StatusCode.ShouldBe(StatusCode.Unauthenticated);
         exception.Status.Detail.ShouldBe("User is not authenticated.");
-        _basketRepositoryMock.Verify(repo => repo.GetBasketAsync(It.IsAny<string>()), Times.Never);
+        _basketRepositoryMock.Verify(
+            repo => repo.GetBasketAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
     }
 
     [Test]
@@ -98,7 +108,10 @@ public sealed class BasketServiceTests
 
         exception.StatusCode.ShouldBe(StatusCode.Unauthenticated);
         exception.Status.Detail.ShouldBe("User is not authenticated.");
-        _basketRepositoryMock.Verify(repo => repo.GetBasketAsync(It.IsAny<string>()), Times.Never);
+        _basketRepositoryMock.Verify(
+            repo => repo.GetBasketAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
     }
 
     [Test]
@@ -107,7 +120,7 @@ public sealed class BasketServiceTests
         // Arrange
         var request = new Empty();
         var userId = Guid.CreateVersion7().ToString();
-        var basket = new CustomerBasket(userId, [new(Guid.CreateVersion7().ToString(), 10)]);
+        var basket = new CustomerBasket(userId, [new(BookId.From(Guid.CreateVersion7()), 10)]);
 
         var context = TestServerCallContext.Create();
         var httpContext = new DefaultHttpContext
@@ -122,7 +135,9 @@ public sealed class BasketServiceTests
 
         var basketService = new BasketService(_basketRepositoryMock.Object, loggerMock.Object);
 
-        _basketRepositoryMock.Setup(repo => repo.GetBasketAsync(userId)).ReturnsAsync(basket);
+        _basketRepositoryMock
+            .Setup(repo => repo.GetBasketAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(basket);
 
         // Act
         var response = await basketService.GetBasket(request, context);
@@ -151,7 +166,7 @@ public sealed class BasketServiceTests
         // Arrange
         var request = new Empty();
         var userId = Guid.CreateVersion7().ToString();
-        var basket = new CustomerBasket(userId, [new(Guid.CreateVersion7().ToString(), 10)]);
+        var basket = new CustomerBasket(userId, [new(BookId.From(Guid.CreateVersion7()), 10)]);
 
         var context = TestServerCallContext.Create();
         var httpContext = new DefaultHttpContext
@@ -166,7 +181,9 @@ public sealed class BasketServiceTests
 
         var basketService = new BasketService(_basketRepositoryMock.Object, loggerMock.Object);
 
-        _basketRepositoryMock.Setup(repo => repo.GetBasketAsync(userId)).ReturnsAsync(basket);
+        _basketRepositoryMock
+            .Setup(repo => repo.GetBasketAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(basket);
 
         // Act
         var response = await basketService.GetBasket(request, context);
@@ -204,7 +221,7 @@ public sealed class BasketServiceTests
         context.SetUserState("__HttpContext", httpContext);
 
         _basketRepositoryMock
-            .Setup(repo => repo.GetBasketAsync(userId))
+            .Setup(repo => repo.GetBasketAsync(userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((CustomerBasket?)null);
 
         // Act
@@ -213,7 +230,10 @@ public sealed class BasketServiceTests
         // Assert
         response.ShouldNotBeNull();
         response.Items.Count.ShouldBe(0);
-        _basketRepositoryMock.Verify(repo => repo.GetBasketAsync(userId), Times.Once);
+        _basketRepositoryMock.Verify(
+            repo => repo.GetBasketAsync(userId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Test]

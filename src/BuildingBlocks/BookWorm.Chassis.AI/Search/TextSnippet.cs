@@ -20,7 +20,7 @@ public sealed class TextSnippet
 
     [VectorStoreData(StorageName = "context")]
     [JsonPropertyName("context")]
-    public string? Context { get; set; }
+    public string? Context { get; init; }
 
     [VectorStoreVector(
         VectorDimensions,

@@ -1,6 +1,6 @@
 using BookWorm.SharedKernel.SeedWork;
 
-namespace BookWorm.Basket.Domain;
+namespace BookWorm.Basket.Domain.WishlistAggregator;
 
 public sealed class CustomerWishlist() : AuditableEntity<CustomerId>, IAggregateRoot
 {
@@ -64,16 +64,13 @@ public sealed class CustomerWishlist() : AuditableEntity<CustomerId>, IAggregate
     /// <summary>
     ///     Adds a book to the wishlist. Adding a book that is already saved has no effect.
     /// </summary>
-    /// <param name="bookId">The book identifier formatted as a GUID string.</param>
+    /// <param name="bookId">The book identifier.</param>
     /// <param name="addedAt">The UTC time the book was saved.</param>
     /// <returns><see langword="true" /> if the book was added; <see langword="false" /> if it was already saved.</returns>
     /// <exception cref="BasketDomainException">The wishlist already contains <see cref="MaxItems" /> books.</exception>
-    public bool AddItem(
-        [StringSyntax(StringSyntaxAttribute.GuidFormat)] string bookId,
-        DateTime addedAt
-    )
+    public bool AddItem(BookId bookId, DateTime addedAt)
     {
-        if (string.IsNullOrWhiteSpace(bookId))
+        if (!bookId.IsInitialized() || bookId.Value == Guid.Empty)
         {
             throw new BasketDomainException("Book ID cannot be empty.");
         }
@@ -95,24 +92,20 @@ public sealed class CustomerWishlist() : AuditableEntity<CustomerId>, IAggregate
     /// <summary>
     ///     Removes a book from the wishlist.
     /// </summary>
-    /// <param name="bookId">The book identifier formatted as a GUID string.</param>
+    /// <param name="bookId">The book identifier.</param>
     /// <returns><see langword="true" /> if the book was removed; otherwise, <see langword="false" />.</returns>
-    public bool RemoveItem([StringSyntax(StringSyntaxAttribute.GuidFormat)] string bookId)
+    public bool RemoveItem(BookId bookId)
     {
-        return _items.RemoveAll(i =>
-                string.Equals(i.BookId, bookId, StringComparison.OrdinalIgnoreCase)
-            ) > 0;
+        return _items.RemoveAll(i => i.Id == bookId) > 0;
     }
 
-    public bool Contains([StringSyntax(StringSyntaxAttribute.GuidFormat)] string bookId)
+    /// <summary>
+    ///     Determines whether the wishlist contains the specified book.
+    /// </summary>
+    /// <param name="bookId">The book identifier.</param>
+    /// <returns><see langword="true" /> if the book is in the wishlist; otherwise, <see langword="false" />.</returns>
+    public bool Contains(BookId bookId)
     {
-        return _items.Exists(i =>
-            string.Equals(i.BookId, bookId, StringComparison.OrdinalIgnoreCase)
-        );
+        return _items.Exists(i => i.Id == bookId);
     }
 }
-
-public sealed record WishlistItem(
-    [StringSyntax(StringSyntaxAttribute.GuidFormat)] string BookId,
-    DateTime AddedAt
-);

@@ -31,7 +31,7 @@ internal sealed partial class BasketService(
 
         LogGetBasketById(logger, context.Method, userId);
 
-        var data = await repository.GetBasketAsync(userId);
+        var data = await repository.GetBasketAsync(userId, context.CancellationToken);
 
         return data is not null ? MapToBasketResponse(data) : new();
     }
@@ -55,7 +55,11 @@ internal sealed partial class BasketService(
             Id = (string)basket.Id,
             Items =
             {
-                basket.Items.Select(item => new Item { Id = item.Id, Quantity = item.Quantity }),
+                basket.Items.Select(item => new Item
+                {
+                    Id = item.Id.Value.ToString("D"),
+                    Quantity = item.Quantity,
+                }),
             },
         };
     }

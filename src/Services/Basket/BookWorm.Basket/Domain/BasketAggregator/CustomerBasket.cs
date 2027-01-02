@@ -1,6 +1,6 @@
 using BookWorm.SharedKernel.SeedWork;
 
-namespace BookWorm.Basket.Domain;
+namespace BookWorm.Basket.Domain.BasketAggregator;
 
 public sealed class CustomerBasket() : AuditableEntity<CustomerId>, IAggregateRoot
 {
