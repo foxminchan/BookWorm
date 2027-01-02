@@ -1,4 +1,4 @@
-namespace BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
+namespace BookWorm.Catalog.Domain.AggregatesModel.StockAlertAggregate;
 
 public sealed class StockAlert() : Entity<StockAlertId>, IAggregateRoot
 {

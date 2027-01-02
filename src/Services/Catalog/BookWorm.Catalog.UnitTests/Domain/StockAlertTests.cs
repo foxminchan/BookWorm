@@ -1,4 +1,5 @@
 using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
+using BookWorm.Catalog.Domain.AggregatesModel.StockAlertAggregate;
 using BookWorm.Catalog.Domain.Exceptions;
 
 namespace BookWorm.Catalog.UnitTests.Domain;

@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate.Specifications;
+using BookWorm.Catalog.Domain.AggregatesModel.StockAlertAggregate.Specifications;
 using BookWorm.Chassis.Security.Extensions;
 
 namespace BookWorm.Catalog.Features.Books.StockAlerts.GetStatus;

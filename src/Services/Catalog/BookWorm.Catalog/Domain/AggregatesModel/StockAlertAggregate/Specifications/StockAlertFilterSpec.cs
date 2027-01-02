@@ -1,7 +1,7 @@
 using BookWorm.Chassis.Data.Specification;
 using BookWorm.Chassis.Data.Specification.Builders;
 
-namespace BookWorm.Catalog.Domain.AggregatesModel.BookAggregate.Specifications;
+namespace BookWorm.Catalog.Domain.AggregatesModel.StockAlertAggregate.Specifications;
 
 internal sealed class StockAlertFilterSpec : Specification<StockAlert>
 {

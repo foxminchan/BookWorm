@@ -1,7 +1,7 @@
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Chassis.Data.Specification;
 
-namespace BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
+namespace BookWorm.Catalog.Domain.AggregatesModel.StockAlertAggregate;
 
 public interface IStockAlertRepository : IRepository<StockAlert>
 {

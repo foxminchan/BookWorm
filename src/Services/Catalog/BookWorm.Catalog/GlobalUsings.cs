@@ -6,6 +6,7 @@ global using BookWorm.Catalog.Domain.AggregatesModel.AuthorAggregate;
 global using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 global using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate;
 global using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
+global using BookWorm.Catalog.Domain.AggregatesModel.StockAlertAggregate;
 global using BookWorm.Catalog.Domain.Exceptions;
 global using BookWorm.Catalog.Infrastructure;
 global using BookWorm.Catalog.Infrastructure.Blob;
