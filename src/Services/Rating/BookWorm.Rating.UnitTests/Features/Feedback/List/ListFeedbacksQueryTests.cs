@@ -2,7 +2,6 @@ using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
 using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate.Specifications;
 using BookWorm.Rating.Features;
 using BookWorm.Rating.Features.Feedback.List;
-using BookWorm.Rating.UnitTests.Fakers;
 using ZiggyCreatures.Caching.Fusion;
 using ZiggyCreatures.Caching.Fusion.Serialization;
 using ZiggyCreatures.Caching.Fusion.Serialization.SystemTextJson;
@@ -25,7 +24,12 @@ public sealed class ListFeedbacksQueryTests : IDisposable
         _cache = new(new FusionCacheOptions());
         _handler = new(_repositoryMock.Object, _cache);
         _bookId = Guid.CreateVersion7();
-        _feedbacks = new FeedbackFaker().Generate();
+        _feedbacks =
+        [
+            .. BookWormFixtureFactory
+                .Create(new RatingCustomization())
+                .CreateMany<FeedbackEntity>(20),
+        ];
         _feedbackDtos =
         [
             .. _feedbacks.Select(f => new FeedbackSummary(
@@ -113,7 +117,10 @@ public sealed class ListFeedbacksQueryTests : IDisposable
         const int totalPages = 3;
         var query = new ListFeedbacksQuery(_bookId, pageIndex, pageSize, orderBy, isDescending);
 
-        var feedbacks = new FeedbackFaker().Generate(pageSize);
+        var feedbacks = BookWormFixtureFactory
+            .Create(new RatingCustomization())
+            .CreateMany<FeedbackEntity>(pageSize)
+            .ToList();
 
         _repositoryMock
             .Setup(x =>

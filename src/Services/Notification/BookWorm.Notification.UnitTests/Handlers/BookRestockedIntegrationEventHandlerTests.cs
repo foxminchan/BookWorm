@@ -7,29 +7,29 @@ using MimeKit;
 
 namespace BookWorm.Notification.UnitTests.Handlers;
 
-public sealed class BookRestockedIntegrationEventHandlerTests
+internal sealed class BookRestockedIntegrationEventHandlerTests
 {
-    private readonly BookRestockedIntegrationEventHandler _handler;
-    private readonly Mock<IRenderer> _rendererMock = new();
-    private readonly Mock<ISender> _senderMock = new();
-
-    public BookRestockedIntegrationEventHandlerTests()
-    {
-        _handler = new(_senderMock.Object, _rendererMock.Object);
-    }
-
     [Test]
-    public async Task GivenValidEmail_WhenHandling_ThenShouldRenderAndSendEmail()
+    [AutoMoqDataSource]
+    internal async Task GivenValidEmail_WhenHandling_ThenShouldRenderAndSendEmail(
+        [Frozen] Mock<IRenderer> rendererMock,
+        [Frozen] Mock<ISender> senderMock,
+        Guid bookId
+    )
     {
         var @event = new BookRestockedIntegrationEvent(
-            Guid.CreateVersion7(),
+            bookId,
             "Clean Architecture",
             10,
             "Alice Smith",
             "alice@example.com"
         );
+        var handler = new BookRestockedIntegrationEventHandler(
+            senderMock.Object,
+            rendererMock.Object
+        );
 
-        _rendererMock
+        rendererMock
             .Setup(x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -39,9 +39,9 @@ public sealed class BookRestockedIntegrationEventHandlerTests
             )
             .ReturnsAsync("<html>back in stock</html>");
 
-        await _handler.Handle(@event, CancellationToken.None);
+        await handler.Handle(@event, CancellationToken.None);
 
-        _rendererMock.Verify(
+        rendererMock.Verify(
             x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -50,31 +50,38 @@ public sealed class BookRestockedIntegrationEventHandlerTests
                 ),
             Times.Once
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    [Arguments(null)]
-    [Arguments("")]
-    [Arguments("   ")]
-    public async Task GivenNullOrEmptyEmail_WhenHandling_ThenShouldReturnWithoutSending(
-        string? email
+    [AutoMoqArguments((object?)null)]
+    [AutoMoqArguments("")]
+    [AutoMoqArguments("   ")]
+    internal async Task GivenNullOrEmptyEmail_WhenHandling_ThenShouldReturnWithoutSending(
+        string? email,
+        [Frozen] Mock<IRenderer> rendererMock,
+        [Frozen] Mock<ISender> senderMock,
+        Guid bookId
     )
     {
         var @event = new BookRestockedIntegrationEvent(
-            Guid.CreateVersion7(),
+            bookId,
             "Clean Architecture",
             10,
             "Alice Smith",
             email
         );
+        var handler = new BookRestockedIntegrationEventHandler(
+            senderMock.Object,
+            rendererMock.Object
+        );
 
-        await _handler.Handle(@event, CancellationToken.None);
+        await handler.Handle(@event, CancellationToken.None);
 
-        _rendererMock.Verify(
+        rendererMock.Verify(
             x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -83,24 +90,30 @@ public sealed class BookRestockedIntegrationEventHandlerTests
                 ),
             Times.Never
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
     }
 
     [Test]
-    public async Task GivenDuplicateEvent_WhenHandling_ThenShouldIgnoreWithoutSendingEmail()
+    [AutoMoqDataSource]
+    internal async Task GivenDuplicateEvent_WhenHandling_ThenShouldIgnoreWithoutSendingEmail(
+        [Frozen] Mock<IRenderer> rendererMock,
+        [Frozen] Mock<ISender> senderMock,
+        [Frozen] Mock<IIntegrationEventIdempotencyGuard> guardMock,
+        BookRestockedIntegrationEventHandler handler,
+        Guid bookId
+    )
     {
         var @event = new BookRestockedIntegrationEvent(
-            Guid.CreateVersion7(),
+            bookId,
             "Clean Architecture",
             10,
             "Alice Smith",
             "alice@example.com"
         );
 
-        var guardMock = new Mock<IIntegrationEventIdempotencyGuard>();
         guardMock
             .Setup(x =>
                 x.TryAcquireAsync(
@@ -112,15 +125,9 @@ public sealed class BookRestockedIntegrationEventHandlerTests
             )
             .ReturnsAsync(false);
 
-        var handler = new BookRestockedIntegrationEventHandler(
-            _senderMock.Object,
-            _rendererMock.Object,
-            guardMock.Object
-        );
-
         await handler.Handle(@event, CancellationToken.None);
 
-        _rendererMock.Verify(
+        rendererMock.Verify(
             x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -129,7 +136,7 @@ public sealed class BookRestockedIntegrationEventHandlerTests
                 ),
             Times.Never
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Never
         );

@@ -32,8 +32,7 @@ public sealed class WebhookSubscriptionAutoDisabledDomainEventHandlerTests
                     It.IsAny<EventId>(),
                     It.Is<It.IsAnyType>(
                         (v, _) =>
-                            v != null
-                            && v.ToString()!.Contains(subscriptionId.ToString())
+                            v.ToString()!.Contains(subscriptionId.ToString())
                             && v.ToString()!.Contains("https://example.com/webhook")
                             && v.ToString()!.Contains("10")
                             && v.ToString()!.Contains("Exceeded max consecutive terminal failures")

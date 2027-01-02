@@ -2,7 +2,6 @@ using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate.Specifications;
 using BookWorm.Catalog.Features.Books;
 using BookWorm.Catalog.Features.Books.Similar;
-using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.AI.Search;
 using BookWorm.Chassis.Data.Mapper;
 using BookWorm.Chassis.Exceptions;
@@ -28,7 +27,7 @@ public sealed class GetSimilarBooksQueryTests
         _cache = new(new FusionCacheOptions());
         _handler = new(_mockSearch.Object, _mockRepository.Object, _cache, _mockMapper.Object);
 
-        _books = new BookFaker().Generate(5);
+        _books = [.. BookWormFixtureFactory.Create(new CatalogCustomization()).CreateMany<Book>(5)];
     }
 
     [After(Test)]

@@ -8,63 +8,63 @@ using Microsoft.Extensions.Options;
 
 namespace BookWorm.Ordering.WebHooks.UnitTests.Features.Subscriptions.RotateSecret;
 
-public sealed class RotateSecretCommandTests
+internal sealed class RotateSecretCommandTests
 {
-    private readonly RotateSecretHandler _handler;
-    private readonly Mock<IOptionsMonitor<WebHooksOptions>> _optionsMock = new();
-    private readonly Mock<IWebhookSubscriptionRepository> _repositoryMock = new();
-    private readonly Mock<IWebhookSecretGenerator> _secretGeneratorMock = new();
-    private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
-
-    public RotateSecretCommandTests()
-    {
-        _unitOfWorkMock
-            .Setup(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
-        _repositoryMock.SetupGet(x => x.UnitOfWork).Returns(_unitOfWorkMock.Object);
-        _optionsMock
-            .Setup(x => x.CurrentValue)
-            .Returns(new WebHooksOptions { DefaultRotationGracePeriodHours = 24 });
-
-        _handler = new(
-            _repositoryMock.Object,
-            _secretGeneratorMock.Object,
-            TimeProvider.System,
-            _optionsMock.Object
-        );
-    }
-
     [Test]
-    public async Task GivenMissingSubscription_WhenRotatingSecret_ThenShouldThrowNotFoundException()
+    [WebHooksAutoDataSource]
+    internal async Task GivenMissingSubscription_WhenRotatingSecret_ThenShouldThrowNotFoundException(
+        [Frozen] Mock<IWebhookSubscriptionRepository> repositoryMock,
+        [Frozen] Mock<IOptionsMonitor<WebHooksOptions>> optionsMock,
+        RotateSecretHandler handler,
+        Guid subscriptionId
+    )
     {
         // Arrange
-        var command = new RotateSecretCommand(Guid.CreateVersion7(), 12);
+        optionsMock
+            .Setup(x => x.CurrentValue)
+            .Returns(new WebHooksOptions { DefaultRotationGracePeriodHours = 24 });
+        var command = new RotateSecretCommand(subscriptionId, 12);
 
         // Act & Assert
         await Should.ThrowAsync<NotFoundException>(async () =>
-            await _handler.Handle(command, CancellationToken.None)
+            await handler.Handle(command, CancellationToken.None)
         );
     }
 
     [Test]
-    public async Task GivenNullGracePeriod_WhenRotatingSecret_ThenShouldUseDefaultFromOptions()
+    [WebHooksAutoDataSource]
+    internal async Task GivenNullGracePeriod_WhenRotatingSecret_ThenShouldUseDefaultFromOptions(
+        [Frozen] Mock<IWebhookSubscriptionRepository> repositoryMock,
+        [Frozen] Mock<IWebhookSecretGenerator> secretGeneratorMock,
+        [Frozen] Mock<IOptionsMonitor<WebHooksOptions>> optionsMock,
+        [Frozen] Mock<IUnitOfWork> unitOfWorkMock,
+        WebhookSubscription subscription
+    )
     {
         // Arrange
-        var subscription = new WebhookSubscription(
-            "Partner ERP",
-            "https://partner.example.com/hook",
-            "whsec_oldsecret1234",
-            [WebhookEventTypes.OrderPlaced]
-        );
-        _repositoryMock
+        unitOfWorkMock
+            .Setup(x => x.SaveEntitiesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        repositoryMock.SetupGet(x => x.UnitOfWork).Returns(unitOfWorkMock.Object);
+        optionsMock
+            .Setup(x => x.CurrentValue)
+            .Returns(new WebHooksOptions { DefaultRotationGracePeriodHours = 24 });
+        repositoryMock
             .Setup(x =>
                 x.GetByIdForUpdateAsync((Guid)subscription.Id, It.IsAny<CancellationToken>())
             )
             .ReturnsAsync(subscription);
-        _secretGeneratorMock.Setup(x => x.Generate()).Returns("whsec_newsecret5678");
+        secretGeneratorMock.Setup(x => x.Generate()).Returns("whsec_newsecret5678");
+
+        var handler = new RotateSecretHandler(
+            repositoryMock.Object,
+            secretGeneratorMock.Object,
+            TimeProvider.System,
+            optionsMock.Object
+        );
 
         // Act
-        var response = await _handler.Handle(new((Guid)subscription.Id), CancellationToken.None);
+        var response = await handler.Handle(new((Guid)subscription.Id), CancellationToken.None);
 
         // Assert
         response.SigningSecret.ShouldBe("whsec_newsecret5678");

@@ -7,30 +7,30 @@ using MimeKit;
 
 namespace BookWorm.Notification.UnitTests.Handlers;
 
-public sealed class BasketAbandonedIntegrationEventHandlerTests
+internal sealed class BasketAbandonedIntegrationEventHandlerTests
 {
-    private readonly BasketAbandonedIntegrationEventHandler _handler;
-    private readonly Mock<IRenderer> _rendererMock = new();
-    private readonly Mock<ISender> _senderMock = new();
-
-    public BasketAbandonedIntegrationEventHandlerTests()
-    {
-        _handler = new(_senderMock.Object, _rendererMock.Object);
-    }
-
     [Test]
-    public async Task GivenValidEmail_WhenHandling_ThenShouldRenderAndSendEmail()
+    [AutoMoqDataSource]
+    internal async Task GivenValidEmail_WhenHandling_ThenShouldRenderAndSendEmail(
+        [Frozen] Mock<IRenderer> rendererMock,
+        [Frozen] Mock<ISender> senderMock,
+        Guid basketId
+    )
     {
         var @event = new BasketAbandonedIntegrationEvent(
-            Guid.CreateVersion7(),
+            basketId,
             "Alice Smith",
             "alice@example.com",
             2,
             3,
             DateTime.UtcNow.AddHours(-25)
         );
+        var handler = new BasketAbandonedIntegrationEventHandler(
+            senderMock.Object,
+            rendererMock.Object
+        );
 
-        _rendererMock
+        rendererMock
             .Setup(x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -40,9 +40,9 @@ public sealed class BasketAbandonedIntegrationEventHandlerTests
             )
             .ReturnsAsync("<html>reminder</html>");
 
-        await _handler.Handle(@event, CancellationToken.None);
+        await handler.Handle(@event, CancellationToken.None);
 
-        _rendererMock.Verify(
+        rendererMock.Verify(
             x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -51,32 +51,39 @@ public sealed class BasketAbandonedIntegrationEventHandlerTests
                 ),
             Times.Once
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    [Arguments(null)]
-    [Arguments("")]
-    [Arguments("   ")]
-    public async Task GivenNullOrEmptyEmail_WhenHandling_ThenShouldReturnWithoutSending(
-        string? email
+    [AutoMoqArguments((object?)null)]
+    [AutoMoqArguments("")]
+    [AutoMoqArguments("   ")]
+    internal async Task GivenNullOrEmptyEmail_WhenHandling_ThenShouldReturnWithoutSending(
+        string? email,
+        [Frozen] Mock<IRenderer> rendererMock,
+        [Frozen] Mock<ISender> senderMock,
+        Guid basketId
     )
     {
         var @event = new BasketAbandonedIntegrationEvent(
-            Guid.CreateVersion7(),
+            basketId,
             "Alice Smith",
             email,
             1,
             1,
             DateTime.UtcNow.AddHours(-25)
         );
+        var handler = new BasketAbandonedIntegrationEventHandler(
+            senderMock.Object,
+            rendererMock.Object
+        );
 
-        await _handler.Handle(@event, CancellationToken.None);
+        await handler.Handle(@event, CancellationToken.None);
 
-        _rendererMock.Verify(
+        rendererMock.Verify(
             x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -85,17 +92,24 @@ public sealed class BasketAbandonedIntegrationEventHandlerTests
                 ),
             Times.Never
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
     }
 
     [Test]
-    public async Task GivenDuplicateEvent_WhenHandling_ThenShouldIgnoreWithoutSendingEmail()
+    [AutoMoqDataSource]
+    internal async Task GivenDuplicateEvent_WhenHandling_ThenShouldIgnoreWithoutSendingEmail(
+        [Frozen] Mock<IRenderer> rendererMock,
+        [Frozen] Mock<ISender> senderMock,
+        [Frozen] Mock<IIntegrationEventIdempotencyGuard> guardMock,
+        BasketAbandonedIntegrationEventHandler handler,
+        Guid basketId
+    )
     {
         var @event = new BasketAbandonedIntegrationEvent(
-            Guid.CreateVersion7(),
+            basketId,
             "Alice Smith",
             "alice@example.com",
             2,
@@ -103,7 +117,6 @@ public sealed class BasketAbandonedIntegrationEventHandlerTests
             DateTime.UtcNow.AddHours(-25)
         );
 
-        var guardMock = new Mock<IIntegrationEventIdempotencyGuard>();
         guardMock
             .Setup(x =>
                 x.TryAcquireAsync(
@@ -115,15 +128,9 @@ public sealed class BasketAbandonedIntegrationEventHandlerTests
             )
             .ReturnsAsync(false);
 
-        var handler = new BasketAbandonedIntegrationEventHandler(
-            _senderMock.Object,
-            _rendererMock.Object,
-            guardMock.Object
-        );
-
         await handler.Handle(@event, CancellationToken.None);
 
-        _rendererMock.Verify(
+        rendererMock.Verify(
             x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -132,7 +139,7 @@ public sealed class BasketAbandonedIntegrationEventHandlerTests
                 ),
             Times.Never
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Never
         );

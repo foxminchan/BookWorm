@@ -2,7 +2,6 @@
 using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate.Specifications;
 using BookWorm.Catalog.Features.Books;
 using BookWorm.Catalog.Features.Books.List;
-using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.AI.Search;
 using BookWorm.Chassis.Data.Mapper;
 using ZiggyCreatures.Caching.Fusion;
@@ -10,39 +9,16 @@ using ZiggyCreatures.Caching.Fusion.Serialization.SystemTextJson;
 
 namespace BookWorm.Catalog.UnitTests.Features.Books.List;
 
-public sealed class ListBooksQueryTests
+internal sealed class ListBooksQueryTests
 {
     private const int MaxResults = 20;
     private static readonly string[] _defaultKeyword = [nameof(Book)];
-    private BookDto[] _bookDtos = null!;
-    private List<Book> _books = null!;
-    private FusionCache _cache = null!;
-    private ListBooksHandler _handler = null!;
-    private Mock<ISearch> _mockHybridSearch = null!;
-    private Mock<IAsyncMapper<CachedBook, BookDto>> _mockMapper = null!;
-    private Mock<IBookRepository> _mockRepository = null!;
 
-    [Before(Test)]
-    public void Setup()
+    private static BookDto[] ToDtos(IReadOnlyList<Book> books)
     {
-        _mockHybridSearch = new();
-        _mockRepository = new();
-        _mockMapper = new();
-        _cache = new(new FusionCacheOptions());
-        _handler = new(
-            _mockHybridSearch.Object,
-            _mockRepository.Object,
-            _cache,
-            _mockMapper.Object
-        );
-
-        // Generate test data
-        var bookFaker = new BookFaker();
-        _books = bookFaker.Generate(10);
-
-        _bookDtos =
+        return
         [
-            .. _books.Select(b => new BookDto(
+            .. books.Select(b => new BookDto(
                 b.Id,
                 b.Name,
                 b.Description,
@@ -50,45 +26,49 @@ public sealed class ListBooksQueryTests
                 b.Price.OriginalPrice,
                 b.Price.DiscountPrice,
                 b.Status,
-                null, // Category
-                null, // Publisher
-                [], // Authors
+                null,
+                null,
+                [],
                 b.AverageRating,
                 b.TotalReviews
             )),
         ];
-
-        // Setup mapper mock
-        _mockMapper
-            .Setup(m =>
-                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(_bookDtos);
-    }
-
-    [After(Test)]
-    public void Teardown()
-    {
-        _cache.Dispose();
     }
 
     [Test]
-    public async Task GivenNoFilters_WhenHandlingListBooksQuery_ThenShouldReturnAllBooks()
+    [CatalogAutoDataSource]
+    internal async Task GivenNoFilters_WhenHandlingListBooksQuery_ThenShouldReturnAllBooks(
+        [Frozen] Mock<ISearch> hybridSearchMock,
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IAsyncMapper<CachedBook, BookDto>> mapperMock,
+        Book[] books
+    )
     {
         // Arrange
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var handler = new ListBooksHandler(
+            hybridSearchMock.Object,
+            repositoryMock.Object,
+            cache,
+            mapperMock.Object
+        );
         var query = new ListBooksQuery();
         const long expectedTotalItems = 10L;
 
-        _mockRepository
+        repositoryMock
             .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_books);
-
-        _mockRepository
+            .ReturnsAsync(books);
+        repositoryMock
             .Setup(r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(expectedTotalItems);
+        mapperMock
+            .Setup(m =>
+                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(ToDtos(books));
 
         // Act
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // Assert
         result.ShouldNotBeNull();
@@ -97,7 +77,7 @@ public sealed class ListBooksQueryTests
         result.TotalItems.ShouldBe(expectedTotalItems);
         result.TotalPages.ShouldBe((long)Math.Ceiling(expectedTotalItems / (double)query.PageSize));
 
-        _mockHybridSearch.Verify(
+        hybridSearchMock.Verify(
             s =>
                 s.SearchAsync(
                     It.IsAny<string>(),
@@ -110,18 +90,33 @@ public sealed class ListBooksQueryTests
     }
 
     [Test]
-    public async Task GivenSearchTerm_WhenHandlingListBooksQuery_ThenShouldUseSemanticSearch()
+    [CatalogAutoDataSource]
+    internal async Task GivenSearchTerm_WhenHandlingListBooksQuery_ThenShouldUseSemanticSearch(
+        [Frozen] Mock<ISearch> hybridSearchMock,
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IAsyncMapper<CachedBook, BookDto>> mapperMock,
+        Book[] books,
+        Guid snippetId1,
+        Guid snippetId2
+    )
     {
         // Arrange
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var handler = new ListBooksHandler(
+            hybridSearchMock.Object,
+            repositoryMock.Object,
+            cache,
+            mapperMock.Object
+        );
         const string searchTerm = "fantasy novel";
         var query = new ListBooksQuery(Search: searchTerm);
         List<TextSnippet> hybridSearchRecords =
         [
-            new() { Id = Guid.CreateVersion7(), Content = "Book 1" },
-            new() { Id = Guid.CreateVersion7(), Content = "Book 2" },
+            new() { Id = snippetId1, Content = "Book 1" },
+            new() { Id = snippetId2, Content = "Book 2" },
         ];
 
-        _mockHybridSearch
+        hybridSearchMock
             .Setup(s =>
                 s.SearchAsync(
                     searchTerm,
@@ -131,22 +126,24 @@ public sealed class ListBooksQueryTests
                 )
             )
             .ReturnsAsync(hybridSearchRecords);
-
-        _mockRepository
+        repositoryMock
             .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_books);
-
-        _mockRepository
+            .ReturnsAsync(books);
+        repositoryMock
             .Setup(r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(10L);
+        mapperMock
+            .Setup(m =>
+                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(ToDtos(books));
 
         // Act
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // Assert
         result.ShouldNotBeNull();
-
-        _mockHybridSearch.Verify(
+        hybridSearchMock.Verify(
             s =>
                 s.SearchAsync(
                     searchTerm,
@@ -156,134 +153,215 @@ public sealed class ListBooksQueryTests
                 ),
             Times.Once
         );
-
-        // Verify filter spec was created with the IDs from semantic search
-        _mockRepository.Verify(
+        repositoryMock.Verify(
             r => r.ListAsync(It.Is<BookFilterSpec>(spec => true), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenPriceFilters_WhenHandlingListBooksQuery_ThenShouldFilterByPrice()
+    [CatalogAutoDataSource]
+    internal async Task GivenPriceFilters_WhenHandlingListBooksQuery_ThenShouldFilterByPrice(
+        [Frozen] Mock<ISearch> hybridSearchMock,
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IAsyncMapper<CachedBook, BookDto>> mapperMock,
+        Book[] books
+    )
     {
         // Arrange
-        const decimal minPrice = 100m;
-        const decimal maxPrice = 500m;
-        var query = new ListBooksQuery(MinPrice: minPrice, MaxPrice: maxPrice);
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var handler = new ListBooksHandler(
+            hybridSearchMock.Object,
+            repositoryMock.Object,
+            cache,
+            mapperMock.Object
+        );
+        var query = new ListBooksQuery(MinPrice: 100m, MaxPrice: 500m);
 
-        _mockRepository
+        repositoryMock
             .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_books);
-
-        _mockRepository
+            .ReturnsAsync(books);
+        repositoryMock
             .Setup(r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(10L);
+        mapperMock
+            .Setup(m =>
+                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(ToDtos(books));
 
         // Act
-        await _handler.Handle(query, CancellationToken.None);
+        await handler.Handle(query, CancellationToken.None);
 
         // Assert
-        _mockRepository.Verify(
+        repositoryMock.Verify(
             r => r.ListAsync(It.Is<BookFilterSpec>(spec => true), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenCategoryFilter_WhenHandlingListBooksQuery_ThenShouldFilterByCategory()
+    [CatalogAutoDataSource]
+    internal async Task GivenCategoryFilter_WhenHandlingListBooksQuery_ThenShouldFilterByCategory(
+        [Frozen] Mock<ISearch> hybridSearchMock,
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IAsyncMapper<CachedBook, BookDto>> mapperMock,
+        Book[] books,
+        Guid[] categoryIds
+    )
     {
         // Arrange
-        var categoryIds = new[] { Guid.CreateVersion7(), Guid.CreateVersion7() };
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var handler = new ListBooksHandler(
+            hybridSearchMock.Object,
+            repositoryMock.Object,
+            cache,
+            mapperMock.Object
+        );
         var query = new ListBooksQuery(CategoryId: categoryIds);
 
-        _mockRepository
+        repositoryMock
             .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_books);
-
-        _mockRepository
+            .ReturnsAsync(books);
+        repositoryMock
             .Setup(r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(10L);
+        mapperMock
+            .Setup(m =>
+                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(ToDtos(books));
 
         // Act
-        await _handler.Handle(query, CancellationToken.None);
+        await handler.Handle(query, CancellationToken.None);
 
         // Assert
-        _mockRepository.Verify(
+        repositoryMock.Verify(
             r => r.ListAsync(It.Is<BookFilterSpec>(spec => true), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenPublisherFilter_WhenHandlingListBooksQuery_ThenShouldFilterByPublisher()
+    [CatalogAutoDataSource]
+    internal async Task GivenPublisherFilter_WhenHandlingListBooksQuery_ThenShouldFilterByPublisher(
+        [Frozen] Mock<ISearch> hybridSearchMock,
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IAsyncMapper<CachedBook, BookDto>> mapperMock,
+        Book[] books,
+        Guid[] publisherIds
+    )
     {
         // Arrange
-        var publisherIds = new[] { Guid.CreateVersion7(), Guid.CreateVersion7() };
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var handler = new ListBooksHandler(
+            hybridSearchMock.Object,
+            repositoryMock.Object,
+            cache,
+            mapperMock.Object
+        );
         var query = new ListBooksQuery(PublisherId: publisherIds);
 
-        _mockRepository
+        repositoryMock
             .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_books);
-
-        _mockRepository
+            .ReturnsAsync(books);
+        repositoryMock
             .Setup(r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(10L);
+        mapperMock
+            .Setup(m =>
+                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(ToDtos(books));
 
         // Act
-        await _handler.Handle(query, CancellationToken.None);
+        await handler.Handle(query, CancellationToken.None);
 
         // Assert
-        _mockRepository.Verify(
+        repositoryMock.Verify(
             r => r.ListAsync(It.Is<BookFilterSpec>(spec => true), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenAuthorFilter_WhenHandlingListBooksQuery_ThenShouldFilterByAuthor()
+    [CatalogAutoDataSource]
+    internal async Task GivenAuthorFilter_WhenHandlingListBooksQuery_ThenShouldFilterByAuthor(
+        [Frozen] Mock<ISearch> hybridSearchMock,
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IAsyncMapper<CachedBook, BookDto>> mapperMock,
+        Book[] books,
+        Guid[] authorIds
+    )
     {
         // Arrange
-        var authorIds = new[] { Guid.CreateVersion7(), Guid.CreateVersion7() };
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var handler = new ListBooksHandler(
+            hybridSearchMock.Object,
+            repositoryMock.Object,
+            cache,
+            mapperMock.Object
+        );
         var query = new ListBooksQuery(AuthorIds: authorIds);
 
-        _mockRepository
+        repositoryMock
             .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_books);
-
-        _mockRepository
+            .ReturnsAsync(books);
+        repositoryMock
             .Setup(r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(10L);
+        mapperMock
+            .Setup(m =>
+                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(ToDtos(books));
 
         // Act
-        await _handler.Handle(query, CancellationToken.None);
+        await handler.Handle(query, CancellationToken.None);
 
         // Assert
-        _mockRepository.Verify(
+        repositoryMock.Verify(
             r => r.ListAsync(It.Is<BookFilterSpec>(spec => true), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenCustomPagination_WhenHandlingListBooksQuery_ThenShouldReturnCorrectPage()
+    [CatalogAutoDataSource]
+    internal async Task GivenCustomPagination_WhenHandlingListBooksQuery_ThenShouldReturnCorrectPage(
+        [Frozen] Mock<ISearch> hybridSearchMock,
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IAsyncMapper<CachedBook, BookDto>> mapperMock,
+        Book[] books
+    )
     {
         // Arrange
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var handler = new ListBooksHandler(
+            hybridSearchMock.Object,
+            repositoryMock.Object,
+            cache,
+            mapperMock.Object
+        );
         const int pageIndex = 2;
         const int pageSize = 5;
         var query = new ListBooksQuery(pageIndex, pageSize);
         const long totalItems = 15L;
 
-        _mockRepository
+        repositoryMock
             .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([.. _books.Take(pageSize)]);
-
-        _mockRepository
+            .ReturnsAsync([.. books.Take(pageSize)]);
+        repositoryMock
             .Setup(r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(totalItems);
+        mapperMock
+            .Setup(m =>
+                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(ToDtos(books));
 
         // Act
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // Assert
         result.ShouldNotBeNull();
@@ -292,7 +370,7 @@ public sealed class ListBooksQueryTests
         result.TotalItems.ShouldBe(totalItems);
         result.TotalPages.ShouldBe((long)Math.Ceiling(totalItems / (double)pageSize));
 
-        _mockRepository.Verify(
+        repositoryMock.Verify(
             r => r.ListAsync(It.Is<BookFilterSpec>(spec => true), It.IsAny<CancellationToken>()),
             Times.Once
         );
@@ -313,49 +391,76 @@ public sealed class ListBooksQueryTests
     )
     {
         // Arrange
+        var books = BookWormFixtureFactory
+            .Create(new CatalogCustomization())
+            .CreateMany<Book>(5)
+            .ToArray();
+        var repositoryMock = new Mock<IBookRepository>();
+        var mapperMock = new Mock<IAsyncMapper<CachedBook, BookDto>>();
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var handler = new ListBooksHandler(
+            Mock.Of<ISearch>(),
+            repositoryMock.Object,
+            cache,
+            mapperMock.Object
+        );
         var query = new ListBooksQuery(OrderBy: orderBy, IsDescending: isDescending);
 
-        _mockRepository
+        repositoryMock
             .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_books);
-
-        _mockRepository
+            .ReturnsAsync(books);
+        repositoryMock
             .Setup(r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(10L);
+        mapperMock
+            .Setup(m =>
+                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(ToDtos(books));
 
         // Act
-        await _handler.Handle(query, CancellationToken.None);
+        await handler.Handle(query, CancellationToken.None);
 
         // Assert
-        _mockRepository.Verify(
+        repositoryMock.Verify(
             r => r.ListAsync(It.Is<BookFilterSpec>(spec => true), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenEmptyRepository_WhenHandlingListBooksQuery_ThenShouldReturnEmptyResult()
+    [CatalogAutoDataSource]
+    internal async Task GivenEmptyRepository_WhenHandlingListBooksQuery_ThenShouldReturnEmptyResult(
+        [Frozen] Mock<ISearch> hybridSearchMock,
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IAsyncMapper<CachedBook, BookDto>> mapperMock
+    )
     {
         // Arrange
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var handler = new ListBooksHandler(
+            hybridSearchMock.Object,
+            repositoryMock.Object,
+            cache,
+            mapperMock.Object
+        );
         var query = new ListBooksQuery();
         const long totalItems = 0L;
 
-        _mockRepository
+        repositoryMock
             .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
-
-        _mockRepository
+        repositoryMock
             .Setup(r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(totalItems);
-
-        _mockMapper
+        mapperMock
             .Setup(m =>
                 m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
             )
             .ReturnsAsync([]);
 
         // Act
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // Assert
         result.ShouldNotBeNull();
@@ -365,13 +470,25 @@ public sealed class ListBooksQueryTests
     }
 
     [Test]
-    public async Task GivenSearchTermWithNoMatches_WhenHandlingListBooksQuery_ThenShouldReturnEmptyPagedResult()
+    [CatalogAutoDataSource]
+    internal async Task GivenSearchTermWithNoMatches_WhenHandlingListBooksQuery_ThenShouldReturnEmptyPagedResult(
+        [Frozen] Mock<ISearch> hybridSearchMock,
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IAsyncMapper<CachedBook, BookDto>> mapperMock
+    )
     {
         // Arrange
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var handler = new ListBooksHandler(
+            hybridSearchMock.Object,
+            repositoryMock.Object,
+            cache,
+            mapperMock.Object
+        );
         const string searchTerm = "nonexistent";
         var query = new ListBooksQuery(Search: searchTerm);
 
-        _mockHybridSearch
+        hybridSearchMock
             .Setup(s =>
                 s.SearchAsync(
                     searchTerm,
@@ -383,7 +500,7 @@ public sealed class ListBooksQueryTests
             .ReturnsAsync([]);
 
         // Act
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // Assert
         result.ShouldNotBeNull();
@@ -391,50 +508,81 @@ public sealed class ListBooksQueryTests
         result.PageIndex.ShouldBe(query.PageIndex);
         result.PageSize.ShouldBe(query.PageSize);
         result.TotalItems.ShouldBe(0);
-        _mockRepository.Verify(
+        repositoryMock.Verify(
             r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
     }
 
     [Test]
-    public async Task GivenRepeatedBrowseQuery_WhenHandlingListBooksQuery_ThenShouldReturnFromCache()
+    [CatalogAutoDataSource]
+    internal async Task GivenRepeatedBrowseQuery_WhenHandlingListBooksQuery_ThenShouldReturnFromCache(
+        [Frozen] Mock<ISearch> hybridSearchMock,
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IAsyncMapper<CachedBook, BookDto>> mapperMock,
+        Book[] books
+    )
     {
         // Arrange
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var handler = new ListBooksHandler(
+            hybridSearchMock.Object,
+            repositoryMock.Object,
+            cache,
+            mapperMock.Object
+        );
         var query = new ListBooksQuery();
-        _mockRepository
+
+        repositoryMock
             .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_books);
-        _mockRepository
+            .ReturnsAsync(books);
+        repositoryMock
             .Setup(r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(10L);
+        mapperMock
+            .Setup(m =>
+                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(ToDtos(books));
 
         // Act
-        var first = await _handler.Handle(query, CancellationToken.None);
-        var second = await _handler.Handle(query, CancellationToken.None);
+        var first = await handler.Handle(query, CancellationToken.None);
+        var second = await handler.Handle(query, CancellationToken.None);
 
         // Assert
         first.TotalItems.ShouldBe(10L);
         second.TotalItems.ShouldBe(10L);
-        _mockRepository.Verify(
+        repositoryMock.Verify(
             r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
-        _mockRepository.Verify(
+        repositoryMock.Verify(
             r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenRepeatedNormalizedSearchQuery_WhenHandlingListBooksQuery_ThenShouldReuseSearchAndPageCache()
+    [CatalogAutoDataSource]
+    internal async Task GivenRepeatedNormalizedSearchQuery_WhenHandlingListBooksQuery_ThenShouldReuseSearchAndPageCache(
+        [Frozen] Mock<ISearch> hybridSearchMock,
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IAsyncMapper<CachedBook, BookDto>> mapperMock,
+        Book book,
+        Guid snippetId
+    )
     {
         // Arrange
-        List<TextSnippet> records =
-        [
-            new() { Id = Guid.CreateVersion7(), Content = "Fantasy Book" },
-        ];
-        _mockHybridSearch
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var handler = new ListBooksHandler(
+            hybridSearchMock.Object,
+            repositoryMock.Object,
+            cache,
+            mapperMock.Object
+        );
+        List<TextSnippet> records = [new() { Id = snippetId, Content = "Fantasy Book" }];
+
+        hybridSearchMock
             .Setup(s =>
                 s.SearchAsync(
                     It.IsAny<string>(),
@@ -444,16 +592,21 @@ public sealed class ListBooksQueryTests
                 )
             )
             .ReturnsAsync(records);
-        _mockRepository
+        repositoryMock
             .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([_books[0]]);
+            .ReturnsAsync([book]);
+        mapperMock
+            .Setup(m =>
+                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(ToDtos([book]));
 
         // Act
-        await _handler.Handle(new(Search: "  Fantasy Novel  "), CancellationToken.None);
-        await _handler.Handle(new(Search: "fantasy novel"), CancellationToken.None);
+        await handler.Handle(new(Search: "  Fantasy Novel  "), CancellationToken.None);
+        await handler.Handle(new(Search: "fantasy novel"), CancellationToken.None);
 
         // Assert
-        _mockHybridSearch.Verify(
+        hybridSearchMock.Verify(
             s =>
                 s.SearchAsync(
                     It.IsAny<string>(),
@@ -463,17 +616,20 @@ public sealed class ListBooksQueryTests
                 ),
             Times.Once
         );
-        _mockRepository.Verify(
+        repositoryMock.Verify(
             r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenCachedBookPage_WhenSerializedWithFusionCacheSerializer_ThenShouldRoundTripCleanly()
+    [CatalogAutoDataSource]
+    internal async Task GivenCachedBookPage_WhenSerializedWithFusionCacheSerializer_ThenShouldRoundTripCleanly(
+        Book book
+    )
     {
         // Arrange
-        var page = new CachedBookPage([CachedBook.FromBook(_books[0])], 42);
+        var page = new CachedBookPage([CachedBook.FromBook(book)], 42);
         var serializer = new FusionCacheSystemTextJsonSerializer();
 
         // Act
@@ -484,19 +640,33 @@ public sealed class ListBooksQueryTests
         deserialized.ShouldNotBeNull();
         deserialized.TotalItems.ShouldBe(42);
         deserialized.Items.Count.ShouldBe(1);
-        deserialized.Items[0].Id.ShouldBe(_books[0].Id);
-        deserialized.Items[0].Name.ShouldBe(_books[0].Name);
+        deserialized.Items[0].Id.ShouldBe(book.Id);
+        deserialized.Items[0].Name.ShouldBe(book.Name);
     }
 
     [Test]
-    public async Task GivenSearchTermWithSecondPage_WhenHandlingListBooksQuery_ThenShouldRequestExpandedTopK()
+    [CatalogAutoDataSource]
+    internal async Task GivenSearchTermWithSecondPage_WhenHandlingListBooksQuery_ThenShouldRequestExpandedTopK(
+        [Frozen] Mock<ISearch> hybridSearchMock,
+        [Frozen] Mock<IBookRepository> repositoryMock,
+        [Frozen] Mock<IAsyncMapper<CachedBook, BookDto>> mapperMock,
+        Book[] books,
+        Guid snippetId
+    )
     {
         // Arrange
+        using var cache = new FusionCache(new FusionCacheOptions());
+        var handler = new ListBooksHandler(
+            hybridSearchMock.Object,
+            repositoryMock.Object,
+            cache,
+            mapperMock.Object
+        );
         const string searchTerm = "clean architecture";
         var query = new ListBooksQuery(2, Search: searchTerm);
         const int expectedTopK = 40;
 
-        _mockHybridSearch
+        hybridSearchMock
             .Setup(s =>
                 s.SearchAsync(
                     searchTerm,
@@ -505,21 +675,24 @@ public sealed class ListBooksQueryTests
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync([new() { Id = Guid.CreateVersion7(), Content = "Book 1" }]);
-
-        _mockRepository
+            .ReturnsAsync([new() { Id = snippetId, Content = "Book 1" }]);
+        repositoryMock
             .Setup(r => r.ListAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_books);
-
-        _mockRepository
+            .ReturnsAsync(books);
+        repositoryMock
             .Setup(r => r.CountAsync(It.IsAny<BookFilterSpec>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(25L);
+        mapperMock
+            .Setup(m =>
+                m.MapAsync(It.IsAny<IReadOnlyList<CachedBook>>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(ToDtos(books));
 
         // Act
-        await _handler.Handle(query, CancellationToken.None);
+        await handler.Handle(query, CancellationToken.None);
 
         // Assert
-        _mockHybridSearch.Verify(
+        hybridSearchMock.Verify(
             s =>
                 s.SearchAsync(
                     searchTerm,

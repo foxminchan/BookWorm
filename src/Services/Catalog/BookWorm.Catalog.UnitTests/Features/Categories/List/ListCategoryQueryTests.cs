@@ -2,7 +2,6 @@
 using BookWorm.Catalog.Domain.AggregatesModel.CategoryAggregate.Specifications;
 using BookWorm.Catalog.Features.Categories;
 using BookWorm.Catalog.Features.Categories.List;
-using BookWorm.Catalog.UnitTests.Fakers;
 using Mediator;
 using ZiggyCreatures.Caching.Fusion;
 
@@ -11,7 +10,7 @@ namespace BookWorm.Catalog.UnitTests.Features.Categories.List;
 public sealed class ListCategoryQueryTests : IDisposable
 {
     private readonly FusionCache _cache;
-    private readonly CategoryFaker _faker;
+    private readonly IFixture _fixture;
     private readonly ListCategoriesHandler _handler;
     private readonly Mock<ICategoryRepository> _repositoryMock;
 
@@ -20,7 +19,7 @@ public sealed class ListCategoryQueryTests : IDisposable
         _repositoryMock = new();
         _cache = new(new FusionCacheOptions());
         _handler = new(_repositoryMock.Object, _cache);
-        _faker = new();
+        _fixture = BookWormFixtureFactory.Create(new CatalogCustomization());
     }
 
     public void Dispose()
@@ -44,7 +43,7 @@ public sealed class ListCategoryQueryTests : IDisposable
     public async Task GivenValidQuery_WhenHandlingListCategories_ThenShouldReturnCategoryDtos()
     {
         // Arrange
-        var categories = _faker.Generate();
+        var categories = _fixture.CreateMany<Category>(5).ToArray();
         _repositoryMock
             .Setup(repo =>
                 repo.ListAsync(It.IsAny<CategoryFilterSpec>(), It.IsAny<CancellationToken>())
@@ -159,7 +158,7 @@ public sealed class ListCategoryQueryTests : IDisposable
     public async Task GivenCachedCategories_WhenHandlingListCategoriesTwice_ThenShouldReturnFromCache()
     {
         // Arrange
-        var categories = _faker.Generate();
+        var categories = _fixture.CreateMany<Category>(5).ToArray();
         _repositoryMock
             .Setup(repo =>
                 repo.ListAsync(It.IsAny<CategoryFilterSpec>(), It.IsAny<CancellationToken>())

@@ -6,18 +6,16 @@ using Wolverine;
 
 namespace BookWorm.Scheduler.UnitTests;
 
-public sealed class CheckAbandonedBasketsJobTests
+internal sealed class CheckAbandonedBasketsJobTests
 {
     [Test]
-    public async Task GivenValidDependencies_WhenExecutingJob_ThenShouldPublishExactlyOneEvent()
+    [AutoMoqDataSource]
+    internal async Task GivenValidDependencies_WhenExecutingJob_ThenShouldPublishExactlyOneEvent(
+        [Frozen] Mock<IMessageBus> busMock,
+        IJobExecutionContext context,
+        CheckAbandonedBasketsJob job
+    )
     {
-        var busMock = new Mock<IMessageBus>();
-        var logger = Mock.Of<ILogger<CheckAbandonedBasketsJob>>();
-        var job = new CheckAbandonedBasketsJob(busMock.Object, logger);
-        var context = Mock.Of<IJobExecutionContext>(c =>
-            c.CancellationToken == CancellationToken.None
-        );
-
         await job.Execute(context);
 
         busMock.Verify(
@@ -31,15 +29,13 @@ public sealed class CheckAbandonedBasketsJobTests
     }
 
     [Test]
-    public async Task GivenPublishThrows_WhenExecutingJob_ThenShouldWrapInJobExecutionException()
+    [AutoMoqDataSource]
+    internal async Task GivenPublishThrows_WhenExecutingJob_ThenShouldWrapInJobExecutionException(
+        [Frozen] Mock<IMessageBus> busMock,
+        IJobExecutionContext context,
+        CheckAbandonedBasketsJob job
+    )
     {
-        var busMock = new Mock<IMessageBus>();
-        var logger = Mock.Of<ILogger<CheckAbandonedBasketsJob>>();
-        var job = new CheckAbandonedBasketsJob(busMock.Object, logger);
-        var context = Mock.Of<IJobExecutionContext>(c =>
-            c.CancellationToken == CancellationToken.None
-        );
-
         busMock
             .Setup(x =>
                 x.PublishAsync(
@@ -58,35 +54,34 @@ public sealed class CheckAbandonedBasketsJobTests
     }
 
     [Test]
-    public async Task GivenCancellation_WhenExecutingJob_ThenShouldNotPublishEvent()
+    [AutoMoqDataSource]
+    internal async Task GivenCancellation_WhenExecutingJob_ThenShouldNotPublishEvent(
+        [Frozen] Mock<IMessageBus> busMock,
+        IJobExecutionContext context,
+        CheckAbandonedBasketsJob job
+    )
     {
-        var busMock = new Mock<IMessageBus>();
-        var job = new CheckAbandonedBasketsJob(
-            busMock.Object,
-            Mock.Of<ILogger<CheckAbandonedBasketsJob>>()
-        );
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
 
         await Should.ThrowAsync<OperationCanceledException>(() =>
-            job.Execute(Mock.Of<IJobExecutionContext>(), cancellation.Token).AsTask()
+            job.Execute(context, cancellation.Token).AsTask()
         );
         busMock.VerifyNoOtherCalls();
     }
 
     [Test]
-    public async Task GivenDebugLoggingEnabled_WhenExecutingJob_ThenShouldLogDebugMessage()
+    [AutoMoqDataSource]
+    internal async Task GivenDebugLoggingEnabled_WhenExecutingJob_ThenShouldLogDebugMessage(
+        [Frozen] Mock<ILogger<CheckAbandonedBasketsJob>> loggerMock,
+        [Frozen] Mock<IJobExecutionContext> contextMock,
+        CheckAbandonedBasketsJob job
+    )
     {
-        var busMock = new Mock<IMessageBus>();
-        var loggerMock = new Mock<ILogger<CheckAbandonedBasketsJob>>();
         loggerMock.Setup(x => x.IsEnabled(LogLevel.Debug)).Returns(true);
+        contextMock.Setup(x => x.FireInstanceId).Returns("fire-123");
 
-        var job = new CheckAbandonedBasketsJob(busMock.Object, loggerMock.Object);
-        var context = Mock.Of<IJobExecutionContext>(c =>
-            c.CancellationToken == CancellationToken.None && c.FireInstanceId == "fire-123"
-        );
-
-        await job.Execute(context);
+        await job.Execute(contextMock.Object);
 
         loggerMock.Verify(
             x =>

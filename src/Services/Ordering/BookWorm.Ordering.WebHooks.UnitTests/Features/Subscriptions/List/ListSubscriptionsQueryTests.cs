@@ -4,18 +4,14 @@ using BookWorm.Ordering.WebHooks.Features.Subscriptions.List;
 
 namespace BookWorm.Ordering.WebHooks.UnitTests.Features.Subscriptions.List;
 
-public sealed class ListSubscriptionsQueryTests
+internal sealed class ListSubscriptionsQueryTests
 {
-    private readonly ListSubscriptionsQueryHandler _handler;
-    private readonly Mock<IWebhookSubscriptionRepository> _repositoryMock = new();
-
-    public ListSubscriptionsQueryTests()
-    {
-        _handler = new(_repositoryMock.Object);
-    }
-
     [Test]
-    public async Task GivenSubscriptions_WhenListing_ThenShouldReturnPagedDtos()
+    [WebHooksAutoDataSource]
+    internal async Task GivenSubscriptions_WhenListing_ThenShouldReturnPagedDtos(
+        [Frozen] Mock<IWebhookSubscriptionRepository> repositoryMock,
+        ListSubscriptionsQueryHandler handler
+    )
     {
         // Arrange
         var subscription = new WebhookSubscription(
@@ -26,7 +22,7 @@ public sealed class ListSubscriptionsQueryTests
         );
         var query = new ListSubscriptionsQuery(1, 10);
 
-        _repositoryMock
+        repositoryMock
             .Setup(x =>
                 x.ListAsync(
                     It.IsAny<ISpecification<WebhookSubscription>>(),
@@ -34,10 +30,10 @@ public sealed class ListSubscriptionsQueryTests
                 )
             )
             .ReturnsAsync([subscription]);
-        _repositoryMock.Setup(x => x.CountAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+        repositoryMock.Setup(x => x.CountAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
         // Act
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // Assert
         result.Count.ShouldBe(1);
@@ -46,7 +42,7 @@ public sealed class ListSubscriptionsQueryTests
         result.PageSize.ShouldBe(10);
         result.TotalItems.ShouldBe(1);
 
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             x =>
                 x.ListAsync(
                     It.IsAny<ISpecification<WebhookSubscription>>(),
@@ -54,6 +50,6 @@ public sealed class ListSubscriptionsQueryTests
                 ),
             Times.Once
         );
-        _repositoryMock.Verify(x => x.CountAsync(It.IsAny<CancellationToken>()), Times.Once);
+        repositoryMock.Verify(x => x.CountAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 }

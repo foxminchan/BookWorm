@@ -3,7 +3,6 @@ using BookWorm.Constants.Core;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate.Specifications;
 using BookWorm.Ordering.Features.Orders.List;
-using BookWorm.Ordering.UnitTests.Fakers;
 
 namespace BookWorm.Ordering.UnitTests.Features.Orders.List;
 
@@ -17,7 +16,10 @@ public sealed class ListOrdersQueryTests
     public ListOrdersQueryTests()
     {
         var userId = Guid.CreateVersion7();
-        _orders = new OrderFaker().Generate();
+        _orders =
+        [
+            .. BookWormFixtureFactory.Create(new OrderingCustomization()).CreateMany<Order>(20),
+        ];
         _orderDtos =
         [
             .. _orders.Select(o => new OrderListSummary(o.Id, o.CreatedAt, o.TotalPrice, o.Status)),

@@ -2,34 +2,13 @@ using System.Security.Claims;
 using BookWorm.Basket.Domain.AggregatesModel.BasketAggregate;
 using BookWorm.Basket.Features.Baskets;
 using BookWorm.Basket.Features.Baskets.Get;
-using BookWorm.Basket.UnitTests.Fakers;
 using BookWorm.Chassis.Exceptions;
 using Mediator;
 
 namespace BookWorm.Basket.UnitTests.Features.Baskets.Get;
 
-public sealed class GetBasketQueryTests
+internal sealed class GetBasketQueryTests
 {
-    private CustomerBasket _basket = null!;
-    private Mock<ClaimsPrincipal> _claimsPrincipalMock = null!;
-    private GetBasketHandler _handler = null!;
-    private Mock<IBasketRepository> _repositoryMock = null!;
-    private string _userId = null!;
-
-    [Before(Test)]
-    public void Setup()
-    {
-        _userId = Guid.CreateVersion7().ToString();
-        _basket = new CustomerBasketFaker().Generate()[0];
-        _claimsPrincipalMock = new();
-        _repositoryMock = new();
-
-        var claim = new Claim(ClaimTypes.NameIdentifier, _userId);
-        _claimsPrincipalMock.Setup(x => x.FindFirst(ClaimTypes.NameIdentifier)).Returns(claim);
-
-        _handler = new(_repositoryMock.Object, _claimsPrincipalMock.Object);
-    }
-
     [Test]
     public void GivenGetBasketQuery_WhenCreating_ThenShouldBeOfCorrectType()
     {
@@ -41,78 +20,103 @@ public sealed class GetBasketQueryTests
     }
 
     [Test]
-    public async Task GivenValidUserId_WhenHandling_ThenShouldReturnBasket()
+    [BasketAutoDataSource]
+    internal async Task GivenValidUserId_WhenHandling_ThenShouldReturnBasket(
+        [Frozen] Mock<IBasketRepository> repositoryMock,
+        Mock<ClaimsPrincipal> claimsPrincipalMock,
+        CustomerBasket basket
+    )
     {
         // Arrange
+        var userId = Guid.CreateVersion7().ToString();
+        claimsPrincipalMock
+            .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
+            .Returns(new Claim(ClaimTypes.NameIdentifier, userId));
+        var handler = new GetBasketHandler(repositoryMock.Object, claimsPrincipalMock.Object);
+
         var query = new GetBasketQuery();
 
-        _repositoryMock
-            .Setup(r => r.GetBasketAsync(_userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(_basket);
+        repositoryMock
+            .Setup(r => r.GetBasketAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(basket);
 
         // Act
-        var result = await _handler.Handle(query, CancellationToken.None);
+        var result = await handler.Handle(query, CancellationToken.None);
 
         // Assert
         result.ShouldNotBeNull();
-        result.Id.ShouldBe(_basket.Id);
-        result.Items.Count.ShouldBe(_basket.Items.Count);
+        result.Id.ShouldBe(basket.Id);
+        result.Items.Count.ShouldBe(basket.Items.Count);
 
-        // Verify quantities are preserved by matching items
-        var basketItemsArray = _basket.Items.ToArray();
+        var basketItemsArray = basket.Items.ToArray();
         for (var i = 0; i < result.Items.Count; i++)
         {
             result.Items[i].Quantity.ShouldBe(basketItemsArray[i].Quantity);
         }
 
-        _repositoryMock.Verify(
-            r => r.GetBasketAsync(_userId, It.IsAny<CancellationToken>()),
+        repositoryMock.Verify(
+            r => r.GetBasketAsync(userId, It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    public async Task GivenMissingUserId_WhenHandling_ThenShouldThrowNotFoundException()
+    [BasketAutoDataSource]
+    internal async Task GivenMissingUserId_WhenHandling_ThenShouldThrowNotFoundException(
+        [Frozen] Mock<IBasketRepository> repositoryMock,
+        Mock<ClaimsPrincipal> claimsPrincipalMock
+    )
     {
         // Arrange
         var query = new GetBasketQuery();
 
-        _claimsPrincipalMock
+        claimsPrincipalMock
             .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
             .Returns((Claim?)null);
+        var handler = new GetBasketHandler(repositoryMock.Object, claimsPrincipalMock.Object);
 
         // Act
         var exception = await Should.ThrowAsync<UnauthorizedAccessException>(async () =>
-            await _handler.Handle(query, CancellationToken.None)
+            await handler.Handle(query, CancellationToken.None)
         );
 
         // Assert
         exception.Message.ShouldBe("User is not authenticated.");
-        _repositoryMock.Verify(
+        repositoryMock.Verify(
             r => r.GetBasketAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
     }
 
     [Test]
-    public async Task GivenNonExistentBasket_WhenHandling_ThenShouldThrowNotFoundException()
+    [BasketAutoDataSource]
+    internal async Task GivenNonExistentBasket_WhenHandling_ThenShouldThrowNotFoundException(
+        [Frozen] Mock<IBasketRepository> repositoryMock,
+        Mock<ClaimsPrincipal> claimsPrincipalMock
+    )
     {
         // Arrange
+        var userId = Guid.CreateVersion7().ToString();
+        claimsPrincipalMock
+            .Setup(x => x.FindFirst(ClaimTypes.NameIdentifier))
+            .Returns(new Claim(ClaimTypes.NameIdentifier, userId));
+        var handler = new GetBasketHandler(repositoryMock.Object, claimsPrincipalMock.Object);
+
         var query = new GetBasketQuery();
 
-        _repositoryMock
-            .Setup(r => r.GetBasketAsync(_userId, It.IsAny<CancellationToken>()))
+        repositoryMock
+            .Setup(r => r.GetBasketAsync(userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((CustomerBasket?)null);
 
         // Act
         var exception = await Should.ThrowAsync<NotFoundException>(async () =>
-            await _handler.Handle(query, CancellationToken.None)
+            await handler.Handle(query, CancellationToken.None)
         );
 
         // Assert
-        exception.Message.ShouldBe($"CustomerBasket with id {_userId} not found.");
-        _repositoryMock.Verify(
-            r => r.GetBasketAsync(_userId, It.IsAny<CancellationToken>()),
+        exception.Message.ShouldBe($"CustomerBasket with id {userId} not found.");
+        repositoryMock.Verify(
+            r => r.GetBasketAsync(userId, It.IsAny<CancellationToken>()),
             Times.Once
         );
     }

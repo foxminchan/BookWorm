@@ -1,11 +1,10 @@
 using BookWorm.Rating.Domain.AggregatesModel.FeedbackAggregate;
 using BookWorm.Rating.Domain.ValueObjects;
 using BookWorm.Rating.Features;
-using BookWorm.Rating.UnitTests.Fakers;
 
 namespace BookWorm.Rating.UnitTests.Domain;
 
-public sealed class DomainToDtoMapperTests
+internal sealed class DomainToDtoMapperTests
 {
     [Test]
     public void GivenSingleFeedback_WhenMappingToDtos_ThenShouldMapAllProperties()
@@ -33,11 +32,11 @@ public sealed class DomainToDtoMapperTests
     }
 
     [Test]
-    public void GivenMultipleFeedbacks_WhenMappingToDtos_ThenShouldMapAllItems()
+    [RatingAutoDataSource]
+    internal void GivenMultipleFeedbacks_WhenMappingToDtos_ThenShouldMapAllItems(
+        Feedback[] feedbacks
+    )
     {
-        // Arrange
-        var feedbacks = new FeedbackFaker().Generate();
-
         // Act
         var result = feedbacks.ToFeedbackDtos();
 

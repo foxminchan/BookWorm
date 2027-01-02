@@ -4,12 +4,12 @@ using BookWorm.Constants.Core;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate.Specifications;
 using BookWorm.Ordering.Features.Orders.Cancel;
-using BookWorm.Ordering.UnitTests.Fakers;
 
 namespace BookWorm.Ordering.UnitTests.Features.Orders.Cancel;
 
 public sealed class CancelOrderCommandTests
 {
+    private readonly IFixture _fixture;
     private readonly CancelOrderHandler _handler;
     private readonly Order _order;
     private readonly Guid _orderId;
@@ -17,6 +17,7 @@ public sealed class CancelOrderCommandTests
 
     public CancelOrderCommandTests()
     {
+        _fixture = BookWormFixtureFactory.Create(new OrderingCustomization());
         _orderRepositoryMock = new();
         Mock<ClaimsPrincipal> claimsPrincipalMock = new();
 
@@ -29,8 +30,7 @@ public sealed class CancelOrderCommandTests
 
         _handler = new(_orderRepositoryMock.Object, claimsPrincipalMock.Object);
 
-        // Create a test order using the OrderFaker
-        _order = new OrderFaker().Generate(1)[0];
+        _order = _fixture.Create<Order>();
         _orderId = (Guid)_order.Id;
     }
 
@@ -87,7 +87,7 @@ public sealed class CancelOrderCommandTests
     public async Task GivenAlreadyCancelledOrder_WhenCancellingOrder_ThenShouldThrowNotFoundException()
     {
         // Arrange
-        var cancelledOrder = new OrderFaker().Generate(1)[0];
+        var cancelledOrder = _fixture.Create<Order>();
         typeof(Order).GetProperty(nameof(Order.Status))?.SetValue(cancelledOrder, Status.Cancelled);
 
         var command = new CancelOrderCommand((Guid)cancelledOrder.Id);
@@ -115,7 +115,7 @@ public sealed class CancelOrderCommandTests
     public async Task GivenCompletedOrder_WhenCancellingOrder_ThenShouldThrowNotFoundException()
     {
         // Arrange
-        var completedOrder = new OrderFaker().Generate(1)[0];
+        var completedOrder = _fixture.Create<Order>();
         typeof(Order).GetProperty(nameof(Order.Status))?.SetValue(completedOrder, Status.Completed);
 
         var command = new CancelOrderCommand((Guid)completedOrder.Id);

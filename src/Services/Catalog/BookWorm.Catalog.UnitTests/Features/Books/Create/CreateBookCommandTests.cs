@@ -15,7 +15,9 @@ public sealed class CreateBookCommandTests
     public async Task GivenValidCommand_WhenHandling_ThenShouldCreateBookCorrectly()
     {
         // Arrange
-        var command = new CreateBookCommandFaker().Generate();
+        var command = BookWormFixtureFactory
+            .Create(new CatalogCustomization())
+            .Create<CreateBookCommand>();
         command.ImageName = "test-image.jpg"; // Set image name as if pre-processor ran
 
         var bookId = Guid.CreateVersion7();
@@ -74,7 +76,9 @@ public sealed class CreateBookCommandTests
     public async Task GivenValidCommand_WhenHandling_ThenShouldCreateBookWithCorrectAuthors()
     {
         // Arrange
-        var command = new CreateBookCommandFaker().Generate();
+        var command = BookWormFixtureFactory
+            .Create(new CatalogCustomization())
+            .Create<CreateBookCommand>();
         Book? capturedBook = null;
 
         var mockRepo = new Mock<IBookRepository>();
@@ -117,7 +121,9 @@ public sealed class CreateBookCommandTests
     public async Task GivenCommandWithImage_WhenRepositoryThrows_ThenShouldDeleteImageAndRethrow()
     {
         // Arrange
-        var command = new CreateBookCommandFaker().Generate();
+        var command = BookWormFixtureFactory
+            .Create(new CatalogCustomization())
+            .Create<CreateBookCommand>();
         command.ImageName = "orphaned-image.jpg";
 
         var mockRepo = new Mock<IBookRepository>();
@@ -147,7 +153,9 @@ public sealed class CreateBookCommandTests
     public async Task GivenCommandWithoutImage_WhenRepositoryThrows_ThenShouldNotDeleteImageAndRethrow()
     {
         // Arrange
-        var command = new CreateBookCommandFaker().Generate();
+        var command = BookWormFixtureFactory
+            .Create(new CatalogCustomization())
+            .Create<CreateBookCommand>();
         command.ImageName = null;
 
         var mockRepo = new Mock<IBookRepository>();
@@ -173,7 +181,9 @@ public sealed class CreateBookCommandTests
     public async Task GivenCommandWithImageAndNoBlobService_WhenRepositoryThrows_ThenShouldRethrow()
     {
         // Arrange
-        var command = new CreateBookCommandFaker().Generate();
+        var command = BookWormFixtureFactory
+            .Create(new CatalogCustomization())
+            .Create<CreateBookCommand>();
         command.ImageName = "orphaned-image.jpg";
 
         var mockRepo = new Mock<IBookRepository>();
@@ -194,7 +204,9 @@ public sealed class CreateBookCommandTests
     public async Task GivenCommandWithImage_WhenRepositoryAndCleanupThrow_ThenShouldLogErrorAndRethrowOriginal()
     {
         // Arrange
-        var command = new CreateBookCommandFaker().Generate();
+        var command = BookWormFixtureFactory
+            .Create(new CatalogCustomization())
+            .Create<CreateBookCommand>();
         command.ImageName = "orphaned-image.jpg";
 
         var mockRepo = new Mock<IBookRepository>();

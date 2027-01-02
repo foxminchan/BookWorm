@@ -5,7 +5,6 @@ using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate.Specifications;
 using BookWorm.Ordering.Domain.Events;
 using BookWorm.Ordering.Features.Orders.GetHistory;
-using BookWorm.Ordering.UnitTests.Fakers;
 using JasperFx.Events;
 using Marten;
 using ZiggyCreatures.Caching.Fusion;
@@ -36,7 +35,7 @@ public sealed class GetOrderHistoryQueryTests : IDisposable
     {
         // Arrange
         var handler = CreateHandler(CreateAdminPrincipal());
-        var order = new OrderFaker().Generate()[0];
+        var order = BookWormFixtureFactory.Create(new OrderingCustomization()).Create<Order>();
         var placedEvent = CreateMockEvent(1, 1, "order_placed", new OrderPlacedEvent(order));
         var completedEvent = CreateMockEvent(
             2,
@@ -86,7 +85,7 @@ public sealed class GetOrderHistoryQueryTests : IDisposable
     {
         // Arrange
         var handler = CreateHandler(CreateAdminPrincipal());
-        var order = new OrderFaker().Generate()[0];
+        var order = BookWormFixtureFactory.Create(new OrderingCustomization()).Create<Order>();
         var cancelledEvent = CreateMockEvent(
             1,
             1,
@@ -118,7 +117,7 @@ public sealed class GetOrderHistoryQueryTests : IDisposable
         // Arrange
         var buyerId = Guid.CreateVersion7();
         var handler = CreateHandler(CreateBuyerPrincipal(buyerId));
-        var order = new OrderFaker().Generate()[0];
+        var order = BookWormFixtureFactory.Create(new OrderingCustomization()).Create<Order>();
         var placedEvent = CreateMockEvent(1, 1, "order_placed", new OrderPlacedEvent(order));
 
         _orderRepositoryMock
@@ -150,7 +149,7 @@ public sealed class GetOrderHistoryQueryTests : IDisposable
     {
         // Arrange
         var handler = CreateHandler(CreateAdminPrincipal());
-        var order = new OrderFaker().Generate()[0];
+        var order = BookWormFixtureFactory.Create(new OrderingCustomization()).Create<Order>();
         var placedEvent = CreateMockEvent(1, 1, "order_placed", new OrderPlacedEvent(order));
         var completedEvent = CreateMockEvent(
             2,
@@ -183,7 +182,7 @@ public sealed class GetOrderHistoryQueryTests : IDisposable
     {
         // Arrange
         var handler = CreateHandler(CreateAdminPrincipal());
-        var order = new OrderFaker().Generate()[0];
+        var order = BookWormFixtureFactory.Create(new OrderingCustomization()).Create<Order>();
         var placedEvent = CreateMockEvent(1, 1, "order_placed", new OrderPlacedEvent(order));
 
         _eventsMock

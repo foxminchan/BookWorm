@@ -1,7 +1,6 @@
 ﻿using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate;
 using BookWorm.Catalog.Domain.Events;
 using BookWorm.Catalog.Features.Publishers.Delete;
-using BookWorm.Catalog.UnitTests.Fakers;
 using BookWorm.Chassis.Exceptions;
 using Mediator;
 
@@ -9,7 +8,7 @@ namespace BookWorm.Catalog.UnitTests.Features.Publishers.Delete;
 
 public sealed class DeletePublisherCommandTests
 {
-    private readonly PublisherFaker _faker;
+    private readonly IFixture _fixture;
     private readonly DeletePublisherHandler _handler;
     private readonly Mock<IPublisherRepository> _repositoryMock;
 
@@ -17,14 +16,14 @@ public sealed class DeletePublisherCommandTests
     {
         _repositoryMock = new();
         _handler = new(_repositoryMock.Object);
-        _faker = new();
+        _fixture = BookWormFixtureFactory.Create(new CatalogCustomization());
     }
 
     [Test]
     public async Task GivenExistingPublisher_WhenHandlingDeletePublisherCommand_ThenShouldDeletePublisherAndSaveChanges()
     {
         // Arrange
-        var publisher = _faker.Generate(1)[0];
+        var publisher = _fixture.Create<Publisher>();
         var publisherId = (Guid)publisher.Id;
         var command = new DeletePublisherCommand(publisherId);
 
@@ -86,7 +85,7 @@ public sealed class DeletePublisherCommandTests
     public async Task GivenValidCommand_WhenHandlingDeletePublisher_ThenShouldCallRepositoryWithCorrectParameters()
     {
         // Arrange
-        var publisher = _faker.Generate(1)[0];
+        var publisher = _fixture.Create<Publisher>();
         var publisherId = (Guid)publisher.Id;
         var command = new DeletePublisherCommand(publisherId);
         var cancellationToken = CancellationToken.None;
@@ -142,7 +141,7 @@ public sealed class DeletePublisherCommandTests
     public async Task GivenSaveEntitiesThrowsException_WhenHandlingDeletePublisher_ThenShouldPropagateException()
     {
         // Arrange
-        var publisher = _faker.Generate(1)[0];
+        var publisher = _fixture.Create<Publisher>();
         var publisherId = (Guid)publisher.Id;
         var command = new DeletePublisherCommand(publisherId);
         var expectedException = new InvalidOperationException("Failed to save changes");
@@ -222,7 +221,7 @@ public sealed class DeletePublisherCommandTests
     public async Task GivenCancellationRequested_WhenHandlingDeletePublisher_ThenShouldRespectCancellation()
     {
         // Arrange
-        var publisher = _faker.Generate(1)[0];
+        var publisher = _fixture.Create<Publisher>();
         var publisherId = (Guid)publisher.Id;
         var command = new DeletePublisherCommand(publisherId);
         var cancellationTokenSource = new CancellationTokenSource();

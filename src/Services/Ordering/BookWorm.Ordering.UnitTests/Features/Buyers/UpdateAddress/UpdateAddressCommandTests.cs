@@ -2,7 +2,6 @@
 using BookWorm.Chassis.Exceptions;
 using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
 using BookWorm.Ordering.Features.Buyers.UpdateAddress;
-using BookWorm.Ordering.UnitTests.Fakers;
 
 namespace BookWorm.Ordering.UnitTests.Features.Buyers.UpdateAddress;
 
@@ -18,7 +17,7 @@ public sealed class UpdateAddressCommandTests
     public UpdateAddressCommandTests()
     {
         _userId = Guid.CreateVersion7();
-        _buyer = new BuyerFaker().Generate(1)[0];
+        _buyer = BookWormFixtureFactory.Create(new OrderingCustomization()).Create<Buyer>();
 
         _buyerRepositoryMock = new();
         _claimsPrincipalMock = new();

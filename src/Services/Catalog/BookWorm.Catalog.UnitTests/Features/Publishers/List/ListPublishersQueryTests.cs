@@ -2,7 +2,6 @@
 using BookWorm.Catalog.Domain.AggregatesModel.PublisherAggregate.Specifications;
 using BookWorm.Catalog.Features.Publishers;
 using BookWorm.Catalog.Features.Publishers.List;
-using BookWorm.Catalog.UnitTests.Fakers;
 using Mediator;
 using ZiggyCreatures.Caching.Fusion;
 
@@ -11,7 +10,7 @@ namespace BookWorm.Catalog.UnitTests.Features.Publishers.List;
 public sealed class ListPublishersQueryTests : IDisposable
 {
     private readonly FusionCache _cache;
-    private readonly PublisherFaker _faker;
+    private readonly IFixture _fixture;
     private readonly ListPublishersHandler _handler;
     private readonly Mock<IPublisherRepository> _repositoryMock;
 
@@ -20,7 +19,7 @@ public sealed class ListPublishersQueryTests : IDisposable
         _repositoryMock = new();
         _cache = new(new FusionCacheOptions());
         _handler = new(_repositoryMock.Object, _cache);
-        _faker = new();
+        _fixture = BookWormFixtureFactory.Create(new CatalogCustomization());
     }
 
     public void Dispose()
@@ -44,7 +43,7 @@ public sealed class ListPublishersQueryTests : IDisposable
     public async Task GivenValidQuery_WhenHandlingListPublishersQuery_ThenShouldReturnPublisherDtos()
     {
         // Arrange
-        var publishers = _faker.Generate();
+        var publishers = _fixture.CreateMany<Publisher>(5).ToArray();
         _repositoryMock
             .Setup(repo =>
                 repo.ListAsync(It.IsAny<PublisherFilterSpec>(), It.IsAny<CancellationToken>())
@@ -175,7 +174,7 @@ public sealed class ListPublishersQueryTests : IDisposable
     public async Task GivenCachedPublishers_WhenHandlingListPublishersTwice_ThenShouldReturnFromCache()
     {
         // Arrange
-        var publishers = _faker.Generate();
+        var publishers = _fixture.CreateMany<Publisher>(5).ToArray();
         _repositoryMock
             .Setup(repo =>
                 repo.ListAsync(It.IsAny<PublisherFilterSpec>(), It.IsAny<CancellationToken>())

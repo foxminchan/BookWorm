@@ -1,6 +1,6 @@
 ﻿using BookWorm.Catalog.Domain.AggregatesModel.BookAggregate;
 using BookWorm.Catalog.IntegrationEvents.EventHandlers;
-using BookWorm.Catalog.UnitTests.Fakers;
+using BookWorm.Catalog.UnitTests;
 using BookWorm.Chassis.Data.Repository;
 using BookWorm.Contracts;
 
@@ -20,7 +20,7 @@ public sealed class FeedbackDeletedConsumerTests
     [Before(Test)]
     public void SetUp()
     {
-        _book = new BookFaker().Generate(1)[0];
+        _book = BookWormFixtureFactory.Create(new CatalogCustomization()).Create<Book>();
 
         _unitOfWorkMock = new();
         _unitOfWorkMock

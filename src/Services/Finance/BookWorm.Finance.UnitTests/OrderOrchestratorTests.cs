@@ -638,8 +638,8 @@ public sealed class OrderOrchestratorTests
         private readonly Dictionary<string, TaskCompletionSource<object>> _externalEvents = [];
         private readonly Dictionary<string, Exception> _failingActivities = [];
         private readonly SemaphoreSlim _timerCreated = new(0);
-        private readonly Lock _timersLock = new();
         private readonly Queue<TaskCompletionSource> _timers = [];
+        private readonly Lock _timersLock = new();
         private int _timersCreated;
 
         public OrchestratorTestHarness(OrderOrchestrationInput input)

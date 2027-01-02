@@ -6,29 +6,30 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace BookWorm.Catalog.UnitTests.Features.Categories.Delete;
 
-public sealed class DeleteCategoryEndpointTests
+internal sealed class DeleteCategoryEndpointTests
 {
-    private readonly DeleteCategoryEndpoint _endpoint = new();
-    private readonly Mock<ISender> _senderMock = new();
-    private readonly CategoryId _validCategoryId = CategoryId.From(Guid.CreateVersion7());
-
     [Test]
-    public async Task GivenValidCategoryId_WhenHandlingDeleteCategory_ThenShouldCallSenderAndReturnNoContent()
+    [CatalogAutoDataSource]
+    internal async Task GivenValidCategoryId_WhenHandlingDeleteCategory_ThenShouldCallSenderAndReturnNoContent(
+        [Frozen] Mock<ISender> senderMock,
+        DeleteCategoryEndpoint endpoint,
+        CategoryId validCategoryId
+    )
     {
         // Arrange
-        _senderMock
+        senderMock
             .Setup(s => s.Send(It.IsAny<DeleteCategoryCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Unit.Value);
 
         // Act
-        var result = await _endpoint.HandleAsync(_validCategoryId, _senderMock.Object);
+        var result = await endpoint.HandleAsync(validCategoryId, senderMock.Object);
 
         // Assert
         result.ShouldBeOfType<NoContent>();
-        _senderMock.Verify(
+        senderMock.Verify(
             s =>
                 s.Send(
-                    It.Is<DeleteCategoryCommand>(c => c.Id == _validCategoryId),
+                    It.Is<DeleteCategoryCommand>(c => c.Id == validCategoryId),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once
@@ -36,29 +37,34 @@ public sealed class DeleteCategoryEndpointTests
     }
 
     [Test]
-    public async Task GivenValidCategoryIdWithCancellationToken_WhenHandlingDeleteCategory_ThenShouldPassCancellationTokenToSender()
+    [CatalogAutoDataSource]
+    internal async Task GivenValidCategoryIdWithCancellationToken_WhenHandlingDeleteCategory_ThenShouldPassCancellationTokenToSender(
+        [Frozen] Mock<ISender> senderMock,
+        DeleteCategoryEndpoint endpoint,
+        CategoryId validCategoryId
+    )
     {
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
         var cancellationToken = cancellationTokenSource.Token;
 
-        _senderMock
+        senderMock
             .Setup(s => s.Send(It.IsAny<DeleteCategoryCommand>(), cancellationToken))
             .ReturnsAsync(Unit.Value);
 
         // Act
-        var result = await _endpoint.HandleAsync(
-            _validCategoryId,
-            _senderMock.Object,
+        var result = await endpoint.HandleAsync(
+            validCategoryId,
+            senderMock.Object,
             cancellationToken
         );
 
         // Assert
         result.ShouldBeOfType<NoContent>();
-        _senderMock.Verify(
+        senderMock.Verify(
             s =>
                 s.Send(
-                    It.Is<DeleteCategoryCommand>(c => c.Id == _validCategoryId),
+                    It.Is<DeleteCategoryCommand>(c => c.Id == validCategoryId),
                     cancellationToken
                 ),
             Times.Once
@@ -66,20 +72,24 @@ public sealed class DeleteCategoryEndpointTests
     }
 
     [Test]
-    public async Task GivenEmptyGuidCategoryId_WhenHandlingDeleteCategory_ThenShouldSendCommandWithEmptyGuid()
+    [CatalogAutoDataSource]
+    internal async Task GivenEmptyGuidCategoryId_WhenHandlingDeleteCategory_ThenShouldSendCommandWithEmptyGuid(
+        [Frozen] Mock<ISender> senderMock,
+        DeleteCategoryEndpoint endpoint
+    )
     {
         // Arrange
         var emptyGuid = CategoryId.From(Guid.Empty);
-        _senderMock
+        senderMock
             .Setup(s => s.Send(It.IsAny<DeleteCategoryCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Unit.Value);
 
         // Act
-        var result = await _endpoint.HandleAsync(emptyGuid, _senderMock.Object);
+        var result = await endpoint.HandleAsync(emptyGuid, senderMock.Object);
 
         // Assert
         result.ShouldBeOfType<NoContent>();
-        _senderMock.Verify(
+        senderMock.Verify(
             s =>
                 s.Send(
                     It.Is<DeleteCategoryCommand>(c => c.Id == emptyGuid),
@@ -90,24 +100,29 @@ public sealed class DeleteCategoryEndpointTests
     }
 
     [Test]
-    public async Task GivenSenderThrowsException_WhenHandlingDeleteCategory_ThenShouldPropagateException()
+    [CatalogAutoDataSource]
+    internal async Task GivenSenderThrowsException_WhenHandlingDeleteCategory_ThenShouldPropagateException(
+        [Frozen] Mock<ISender> senderMock,
+        DeleteCategoryEndpoint endpoint,
+        CategoryId validCategoryId
+    )
     {
         // Arrange
         var expectedException = new InvalidOperationException("Category deletion failed");
-        _senderMock
+        senderMock
             .Setup(s => s.Send(It.IsAny<DeleteCategoryCommand>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(expectedException);
 
         // Act & Assert
         var exception = await Should.ThrowAsync<InvalidOperationException>(async () =>
-            await _endpoint.HandleAsync(_validCategoryId, _senderMock.Object)
+            await endpoint.HandleAsync(validCategoryId, senderMock.Object)
         );
 
         exception.Message.ShouldBe("Category deletion failed");
-        _senderMock.Verify(
+        senderMock.Verify(
             s =>
                 s.Send(
-                    It.Is<DeleteCategoryCommand>(c => c.Id == _validCategoryId),
+                    It.Is<DeleteCategoryCommand>(c => c.Id == validCategoryId),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once
@@ -115,28 +130,31 @@ public sealed class DeleteCategoryEndpointTests
     }
 
     [Test]
-    public async Task GivenMultipleSequentialRequests_WhenHandlingDeleteCategory_ThenShouldHandleEachRequestIndependently()
+    [CatalogAutoDataSource]
+    internal async Task GivenMultipleSequentialRequests_WhenHandlingDeleteCategory_ThenShouldHandleEachRequestIndependently(
+        [Frozen] Mock<ISender> senderMock,
+        DeleteCategoryEndpoint endpoint,
+        CategoryId categoryId1,
+        CategoryId categoryId2,
+        CategoryId categoryId3
+    )
     {
         // Arrange
-        var categoryId1 = CategoryId.From(Guid.CreateVersion7());
-        var categoryId2 = CategoryId.From(Guid.CreateVersion7());
-        var categoryId3 = CategoryId.From(Guid.CreateVersion7());
-
-        _senderMock
+        senderMock
             .Setup(s => s.Send(It.IsAny<DeleteCategoryCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Unit.Value);
 
         // Act
-        var result1 = await _endpoint.HandleAsync(categoryId1, _senderMock.Object);
-        var result2 = await _endpoint.HandleAsync(categoryId2, _senderMock.Object);
-        var result3 = await _endpoint.HandleAsync(categoryId3, _senderMock.Object);
+        var result1 = await endpoint.HandleAsync(categoryId1, senderMock.Object);
+        var result2 = await endpoint.HandleAsync(categoryId2, senderMock.Object);
+        var result3 = await endpoint.HandleAsync(categoryId3, senderMock.Object);
 
         // Assert
         result1.ShouldBeOfType<NoContent>();
         result2.ShouldBeOfType<NoContent>();
         result3.ShouldBeOfType<NoContent>();
 
-        _senderMock.Verify(
+        senderMock.Verify(
             s =>
                 s.Send(
                     It.Is<DeleteCategoryCommand>(c => c.Id == categoryId1),
@@ -144,7 +162,7 @@ public sealed class DeleteCategoryEndpointTests
                 ),
             Times.Once
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             s =>
                 s.Send(
                     It.Is<DeleteCategoryCommand>(c => c.Id == categoryId2),
@@ -152,7 +170,7 @@ public sealed class DeleteCategoryEndpointTests
                 ),
             Times.Once
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             s =>
                 s.Send(
                     It.Is<DeleteCategoryCommand>(c => c.Id == categoryId3),
@@ -163,22 +181,20 @@ public sealed class DeleteCategoryEndpointTests
     }
 
     [Test]
-    public async Task GivenMultipleConcurrentRequests_WhenHandlingDeleteCategory_ThenShouldHandleEachRequestConcurrently()
+    [CatalogAutoDataSource]
+    internal async Task GivenMultipleConcurrentRequests_WhenHandlingDeleteCategory_ThenShouldHandleEachRequestConcurrently(
+        [Frozen] Mock<ISender> senderMock,
+        DeleteCategoryEndpoint endpoint,
+        CategoryId[] categoryIds
+    )
     {
         // Arrange
-        var categoryIds = new[]
-        {
-            CategoryId.From(Guid.CreateVersion7()),
-            CategoryId.From(Guid.CreateVersion7()),
-            CategoryId.From(Guid.CreateVersion7()),
-        };
-
-        _senderMock
+        senderMock
             .Setup(s => s.Send(It.IsAny<DeleteCategoryCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Unit.Value);
 
         // Act
-        var tasks = categoryIds.Select(id => _endpoint.HandleAsync(id, _senderMock.Object));
+        var tasks = categoryIds.Select(id => endpoint.HandleAsync(id, senderMock.Object));
         var results = await Task.WhenAll(tasks);
 
         // Assert
@@ -189,7 +205,7 @@ public sealed class DeleteCategoryEndpointTests
 
         foreach (var categoryId in categoryIds)
         {
-            _senderMock.Verify(
+            senderMock.Verify(
                 s =>
                     s.Send(
                         It.Is<DeleteCategoryCommand>(c => c.Id == categoryId),
@@ -199,30 +215,35 @@ public sealed class DeleteCategoryEndpointTests
             );
         }
 
-        _senderMock.Verify(
+        senderMock.Verify(
             s => s.Send(It.IsAny<DeleteCategoryCommand>(), It.IsAny<CancellationToken>()),
-            Times.Exactly(3)
+            Times.Exactly(categoryIds.Length)
         );
     }
 
     [Test]
-    public async Task GivenAlreadyCancelledToken_WhenHandlingDeleteCategory_ThenShouldThrowOperationCanceledException()
+    [CatalogAutoDataSource]
+    internal async Task GivenAlreadyCancelledToken_WhenHandlingDeleteCategory_ThenShouldThrowOperationCanceledException(
+        [Frozen] Mock<ISender> senderMock,
+        DeleteCategoryEndpoint endpoint,
+        CategoryId validCategoryId
+    )
     {
         // Arrange
         var cancelledToken = new CancellationToken(true);
-        _senderMock
+        senderMock
             .Setup(s => s.Send(It.IsAny<DeleteCategoryCommand>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new OperationCanceledException());
 
         // Act & Assert
         await Should.ThrowAsync<OperationCanceledException>(async () =>
-            await _endpoint.HandleAsync(_validCategoryId, _senderMock.Object, cancelledToken)
+            await endpoint.HandleAsync(validCategoryId, senderMock.Object, cancelledToken)
         );
 
-        _senderMock.Verify(
+        senderMock.Verify(
             s =>
                 s.Send(
-                    It.Is<DeleteCategoryCommand>(c => c.Id == _validCategoryId),
+                    It.Is<DeleteCategoryCommand>(c => c.Id == validCategoryId),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once
@@ -230,11 +251,16 @@ public sealed class DeleteCategoryEndpointTests
     }
 
     [Test]
-    public async Task GivenValidRequest_WhenHandlingDeleteCategory_ThenShouldCreateCorrectCommandObject()
+    [CatalogAutoDataSource]
+    internal async Task GivenValidRequest_WhenHandlingDeleteCategory_ThenShouldCreateCorrectCommandObject(
+        [Frozen] Mock<ISender> senderMock,
+        DeleteCategoryEndpoint endpoint,
+        CategoryId validCategoryId
+    )
     {
         // Arrange
         DeleteCategoryCommand? capturedCommand = null;
-        _senderMock
+        senderMock
             .Setup(s => s.Send(It.IsAny<DeleteCategoryCommand>(), It.IsAny<CancellationToken>()))
             .Callback<object, CancellationToken>(
                 (command, _) => capturedCommand = command as DeleteCategoryCommand
@@ -242,11 +268,11 @@ public sealed class DeleteCategoryEndpointTests
             .ReturnsAsync(Unit.Value);
 
         // Act
-        await _endpoint.HandleAsync(_validCategoryId, _senderMock.Object);
+        await endpoint.HandleAsync(validCategoryId, senderMock.Object);
 
         // Assert
         capturedCommand.ShouldNotBeNull();
-        capturedCommand.Id.ShouldBe((Guid)_validCategoryId);
+        capturedCommand.Id.ShouldBe((Guid)validCategoryId);
     }
 
     [Test]
@@ -260,22 +286,28 @@ public sealed class DeleteCategoryEndpointTests
     }
 
     [Test]
-    public void GivenCategoryId_WhenCreatingDeleteCategoryCommand_ThenPropertiesShouldBeCorrectlyInitialized()
+    [CatalogAutoDataSource]
+    internal void GivenCategoryId_WhenCreatingDeleteCategoryCommand_ThenPropertiesShouldBeCorrectlyInitialized(
+        CategoryId validCategoryId
+    )
     {
         // Arrange & Act
-        var command = new DeleteCategoryCommand((Guid)_validCategoryId);
+        var command = new DeleteCategoryCommand((Guid)validCategoryId);
 
         // Assert
-        command.Id.ShouldBe((Guid)_validCategoryId);
+        command.Id.ShouldBe((Guid)validCategoryId);
         command.ShouldBeAssignableTo<ICommand>();
     }
 
     [Test]
-    public void GivenTwoDeleteCategoryCommandsWithSameId_WhenComparing_ThenShouldBeEqual()
+    [CatalogAutoDataSource]
+    internal void GivenTwoDeleteCategoryCommandsWithSameId_WhenComparing_ThenShouldBeEqual(
+        CategoryId validCategoryId
+    )
     {
         // Arrange
-        var command1 = new DeleteCategoryCommand((Guid)_validCategoryId);
-        var command2 = new DeleteCategoryCommand((Guid)_validCategoryId);
+        var command1 = new DeleteCategoryCommand((Guid)validCategoryId);
+        var command2 = new DeleteCategoryCommand((Guid)validCategoryId);
 
         // Act & Assert
         command1.ShouldBe(command2);
@@ -283,11 +315,13 @@ public sealed class DeleteCategoryEndpointTests
     }
 
     [Test]
-    public void GivenTwoDeleteCategoryCommandsWithDifferentIds_WhenComparing_ThenShouldNotBeEqual()
+    [CatalogAutoDataSource]
+    internal void GivenTwoDeleteCategoryCommandsWithDifferentIds_WhenComparing_ThenShouldNotBeEqual(
+        Guid categoryId1,
+        Guid categoryId2
+    )
     {
         // Arrange
-        var categoryId1 = Guid.CreateVersion7();
-        var categoryId2 = Guid.CreateVersion7();
         var command1 = new DeleteCategoryCommand(categoryId1);
         var command2 = new DeleteCategoryCommand(categoryId2);
 
@@ -316,20 +350,24 @@ public sealed class DeleteCategoryEndpointTests
     }
 
     [Test]
-    public async Task GivenSpecificGuidVersion_WhenHandlingDeleteCategory_ThenShouldHandleCorrectly()
+    [CatalogAutoDataSource]
+    internal async Task GivenSpecificGuidVersion_WhenHandlingDeleteCategory_ThenShouldHandleCorrectly(
+        [Frozen] Mock<ISender> senderMock,
+        DeleteCategoryEndpoint endpoint,
+        CategoryId version7Guid
+    )
     {
         // Arrange
-        var version7Guid = CategoryId.From(Guid.CreateVersion7());
-        _senderMock
+        senderMock
             .Setup(s => s.Send(It.IsAny<DeleteCategoryCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Unit.Value);
 
         // Act
-        var result = await _endpoint.HandleAsync(version7Guid, _senderMock.Object);
+        var result = await endpoint.HandleAsync(version7Guid, senderMock.Object);
 
         // Assert
         result.ShouldBeOfType<NoContent>();
-        _senderMock.Verify(
+        senderMock.Verify(
             s =>
                 s.Send(
                     It.Is<DeleteCategoryCommand>(c => c.Id == version7Guid),

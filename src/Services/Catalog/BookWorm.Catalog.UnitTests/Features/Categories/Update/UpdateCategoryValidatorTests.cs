@@ -7,17 +7,17 @@ namespace BookWorm.Catalog.UnitTests.Features.Categories.Update;
 
 public sealed class UpdateCategoryValidatorTests
 {
-    private readonly Faker _faker = new();
     private readonly UpdateCategoryValidator _validator = new();
 
     [Test]
-    public void GivenValidCommand_WhenValidating_ThenShouldNotHaveValidationErrors()
+    [CatalogAutoDataSource]
+    public void GivenValidCommand_WhenValidating_ThenShouldNotHaveValidationErrors(
+        CategoryId categoryId,
+        string name
+    )
     {
         // Arrange
-        var command = new UpdateCategoryCommand(
-            CategoryId.From(Guid.CreateVersion7()),
-            _faker.Commerce.Categories(1)[0]
-        );
+        var command = new UpdateCategoryCommand(categoryId, name);
 
         // Act
         var result = _validator.TestValidate(command);
@@ -27,13 +27,11 @@ public sealed class UpdateCategoryValidatorTests
     }
 
     [Test]
-    public void GivenEmptyId_WhenValidating_ThenShouldHaveValidationError()
+    [CatalogAutoDataSource]
+    public void GivenEmptyId_WhenValidating_ThenShouldHaveValidationError(string name)
     {
         // Arrange
-        var command = new UpdateCategoryCommand(
-            CategoryId.From(Guid.Empty),
-            _faker.Commerce.Categories(1)[0]
-        );
+        var command = new UpdateCategoryCommand(CategoryId.From(Guid.Empty), name);
 
         // Act
         var result = _validator.TestValidate(command);

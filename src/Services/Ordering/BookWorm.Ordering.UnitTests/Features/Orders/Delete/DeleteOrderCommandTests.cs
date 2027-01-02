@@ -1,7 +1,6 @@
 ﻿using BookWorm.Chassis.Exceptions;
 using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Features.Orders.Delete;
-using BookWorm.Ordering.UnitTests.Fakers;
 using Mediator;
 
 namespace BookWorm.Ordering.UnitTests.Features.Orders.Delete;
@@ -14,7 +13,7 @@ public sealed class DeleteOrderCommandTests
 
     public DeleteOrderCommandTests()
     {
-        var order = new OrderFaker().Generate()[0];
+        var order = BookWormFixtureFactory.Create(new OrderingCustomization()).Create<Order>();
         _orderId = order.Id;
 
         _repositoryMock = new();

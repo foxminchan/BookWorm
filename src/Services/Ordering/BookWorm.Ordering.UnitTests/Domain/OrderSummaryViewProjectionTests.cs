@@ -1,14 +1,11 @@
 ﻿using BookWorm.Ordering.Domain.AggregatesModel.OrderAggregate;
 using BookWorm.Ordering.Domain.Events;
 using BookWorm.Ordering.Infrastructure.EventStore.Projections;
-using BookWorm.Ordering.UnitTests.Fakers;
 
 namespace BookWorm.Ordering.UnitTests.Domain;
 
-public sealed class OrderSummaryViewProjectionTests
+internal sealed class OrderSummaryViewProjectionTests
 {
-    private readonly OrderFaker _orderFaker = new();
-
     [Test]
     public void GivenConstructor_WhenInstantiated_ThenShouldInitializeProjectionOptions()
     {
@@ -18,11 +15,13 @@ public sealed class OrderSummaryViewProjectionTests
     }
 
     [Test]
-    public void GivenOrderPlacedEvent_WhenApplied_ThenShouldUpdateStatusToNewAndSetTotalPrice()
+    [OrderingAutoDataSource]
+    internal void GivenOrderPlacedEvent_WhenApplied_ThenShouldUpdateStatusToNewAndSetTotalPrice(
+        Order order
+    )
     {
         // Arrange
         var info = new OrderSummaryView();
-        var order = _orderFaker.Generate()[0];
         var orderPlacedEvent = new OrderPlacedEvent(order);
 
         // Act
@@ -35,11 +34,13 @@ public sealed class OrderSummaryViewProjectionTests
     }
 
     [Test]
-    public void GivenOrderCancelledEvent_WhenApplied_ThenShouldUpdateStatusToCancelledAndSetTotalPrice()
+    [OrderingAutoDataSource]
+    internal void GivenOrderCancelledEvent_WhenApplied_ThenShouldUpdateStatusToCancelledAndSetTotalPrice(
+        Order order
+    )
     {
         // Arrange
         var info = new OrderSummaryView();
-        var order = _orderFaker.Generate()[0];
         var @event = new OrderCancelledEvent(order);
 
         // Act
@@ -51,11 +52,13 @@ public sealed class OrderSummaryViewProjectionTests
     }
 
     [Test]
-    public void GivenOrderCompletedEvent_WhenApplied_ThenShouldUpdateStatusToCompletedAndSetTotalPrice()
+    [OrderingAutoDataSource]
+    internal void GivenOrderCompletedEvent_WhenApplied_ThenShouldUpdateStatusToCompletedAndSetTotalPrice(
+        Order order
+    )
     {
         // Arrange
         var info = new OrderSummaryView();
-        var order = _orderFaker.Generate()[0];
         var @event = new OrderCompletedEvent(order);
 
         // Act
@@ -67,7 +70,10 @@ public sealed class OrderSummaryViewProjectionTests
     }
 
     [Test]
-    public void GivenExistingOrderSummary_WhenApplyingOrderPlacedEvent_ThenShouldUpdateExistingInfo()
+    [OrderingAutoDataSource]
+    internal void GivenExistingOrderSummary_WhenApplyingOrderPlacedEvent_ThenShouldUpdateExistingInfo(
+        Order order
+    )
     {
         // Arrange
         var info = new OrderSummaryView
@@ -76,7 +82,6 @@ public sealed class OrderSummaryViewProjectionTests
             Status = Status.Completed,
             TotalPrice = 999.99m,
         };
-        var order = _orderFaker.Generate()[0];
         var orderPlacedEvent = new OrderPlacedEvent(order);
 
         // Act
@@ -90,7 +95,10 @@ public sealed class OrderSummaryViewProjectionTests
     }
 
     [Test]
-    public void GivenExistingOrderSummary_WhenApplyingOrderCancelledEvent_ThenShouldUpdateExistingInfo()
+    [OrderingAutoDataSource]
+    internal void GivenExistingOrderSummary_WhenApplyingOrderCancelledEvent_ThenShouldUpdateExistingInfo(
+        Order order
+    )
     {
         // Arrange
         var info = new OrderSummaryView
@@ -99,7 +107,6 @@ public sealed class OrderSummaryViewProjectionTests
             Status = Status.New,
             TotalPrice = 999.99m,
         };
-        var order = _orderFaker.Generate()[0];
         var @event = new OrderCancelledEvent(order);
 
         // Act
@@ -112,7 +119,10 @@ public sealed class OrderSummaryViewProjectionTests
     }
 
     [Test]
-    public void GivenExistingOrderSummary_WhenApplyingOrderCompletedEvent_ThenShouldUpdateExistingInfo()
+    [OrderingAutoDataSource]
+    internal void GivenExistingOrderSummary_WhenApplyingOrderCompletedEvent_ThenShouldUpdateExistingInfo(
+        Order order
+    )
     {
         // Arrange
         var info = new OrderSummaryView
@@ -121,7 +131,6 @@ public sealed class OrderSummaryViewProjectionTests
             Status = Status.New,
             TotalPrice = 999.99m,
         };
-        var order = _orderFaker.Generate()[0];
         var @event = new OrderCompletedEvent(order);
 
         // Act

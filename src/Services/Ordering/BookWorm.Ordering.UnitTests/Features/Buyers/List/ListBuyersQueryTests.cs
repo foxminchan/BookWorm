@@ -2,7 +2,6 @@
 using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate;
 using BookWorm.Ordering.Domain.AggregatesModel.BuyerAggregate.Specifications;
 using BookWorm.Ordering.Features.Buyers.List;
-using BookWorm.Ordering.UnitTests.Fakers;
 
 namespace BookWorm.Ordering.UnitTests.Features.Buyers.List;
 
@@ -14,7 +13,10 @@ public sealed class ListBuyersQueryTests
 
     public ListBuyersQueryTests()
     {
-        _buyers = new BuyerFaker().Generate();
+        _buyers =
+        [
+            .. BookWormFixtureFactory.Create(new OrderingCustomization()).CreateMany<Buyer>(20),
+        ];
         _buyerRepositoryMock = new();
         _handler = new(_buyerRepositoryMock.Object);
     }

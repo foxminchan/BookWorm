@@ -7,29 +7,27 @@ using MimeKit;
 
 namespace BookWorm.Notification.UnitTests.Handlers;
 
-public sealed class PlaceOrderCommandHandlerTests
+internal sealed class PlaceOrderCommandHandlerTests
 {
-    private readonly PlaceOrderCommandHandler _handler;
-    private readonly Mock<IRenderer> _rendererMock = new();
-    private readonly Mock<ISender> _senderMock = new();
-
-    public PlaceOrderCommandHandlerTests()
-    {
-        _handler = new(_senderMock.Object, _rendererMock.Object);
-    }
-
     [Test]
-    public async Task GivenValidEmail_WhenHandling_ThenShouldRenderAndSendEmail()
+    [AutoMoqDataSource]
+    internal async Task GivenValidEmail_WhenHandling_ThenShouldRenderAndSendEmail(
+        [Frozen] Mock<IRenderer> rendererMock,
+        [Frozen] Mock<ISender> senderMock,
+        Guid basketId,
+        Guid orderId
+    )
     {
         var command = new PlaceOrderCommand(
-            Guid.CreateVersion7(),
+            basketId,
             "Bob Wilson",
             "bob@example.com",
-            Guid.CreateVersion7(),
+            orderId,
             200.00m
         );
+        var handler = new PlaceOrderCommandHandler(senderMock.Object, rendererMock.Object);
 
-        _rendererMock
+        rendererMock
             .Setup(x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -39,9 +37,9 @@ public sealed class PlaceOrderCommandHandlerTests
             )
             .ReturnsAsync("<html>rendered</html>");
 
-        await _handler.Handle(command, CancellationToken.None);
+        await handler.Handle(command, CancellationToken.None);
 
-        _rendererMock.Verify(
+        rendererMock.Verify(
             x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -50,31 +48,30 @@ public sealed class PlaceOrderCommandHandlerTests
                 ),
             Times.Once
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Once
         );
     }
 
     [Test]
-    [Arguments(null)]
-    [Arguments("")]
-    [Arguments("   ")]
-    public async Task GivenNullOrEmptyEmail_WhenHandling_ThenShouldReturnWithoutSending(
-        string? email
+    [AutoMoqArguments((object?)null)]
+    [AutoMoqArguments("")]
+    [AutoMoqArguments("   ")]
+    internal async Task GivenNullOrEmptyEmail_WhenHandling_ThenShouldReturnWithoutSending(
+        string? email,
+        [Frozen] Mock<IRenderer> rendererMock,
+        [Frozen] Mock<ISender> senderMock,
+        Guid basketId,
+        Guid orderId
     )
     {
-        var command = new PlaceOrderCommand(
-            Guid.CreateVersion7(),
-            "Bob Wilson",
-            email,
-            Guid.CreateVersion7(),
-            200.00m
-        );
+        var command = new PlaceOrderCommand(basketId, "Bob Wilson", email, orderId, 200.00m);
+        var handler = new PlaceOrderCommandHandler(senderMock.Object, rendererMock.Object);
 
-        await _handler.Handle(command, CancellationToken.None);
+        await handler.Handle(command, CancellationToken.None);
 
-        _rendererMock.Verify(
+        rendererMock.Verify(
             x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -83,24 +80,31 @@ public sealed class PlaceOrderCommandHandlerTests
                 ),
             Times.Never
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
     }
 
     [Test]
-    public async Task GivenDuplicateCommand_WhenHandling_ThenShouldIgnoreWithoutSendingEmail()
+    [AutoMoqDataSource]
+    internal async Task GivenDuplicateCommand_WhenHandling_ThenShouldIgnoreWithoutSendingEmail(
+        [Frozen] Mock<IRenderer> rendererMock,
+        [Frozen] Mock<ISender> senderMock,
+        [Frozen] Mock<IIntegrationEventIdempotencyGuard> guardMock,
+        PlaceOrderCommandHandler handler,
+        Guid basketId,
+        Guid orderId
+    )
     {
         var command = new PlaceOrderCommand(
-            Guid.CreateVersion7(),
+            basketId,
             "Bob Wilson",
             "bob@example.com",
-            Guid.CreateVersion7(),
+            orderId,
             200.00m
         );
 
-        var guardMock = new Mock<IIntegrationEventIdempotencyGuard>();
         guardMock
             .Setup(x =>
                 x.TryAcquireAsync(
@@ -112,15 +116,9 @@ public sealed class PlaceOrderCommandHandlerTests
             )
             .ReturnsAsync(false);
 
-        var handler = new PlaceOrderCommandHandler(
-            _senderMock.Object,
-            _rendererMock.Object,
-            guardMock.Object
-        );
-
         await handler.Handle(command, CancellationToken.None);
 
-        _rendererMock.Verify(
+        rendererMock.Verify(
             x =>
                 x.RenderAsync(
                     It.IsAny<object>(),
@@ -129,7 +127,7 @@ public sealed class PlaceOrderCommandHandlerTests
                 ),
             Times.Never
         );
-        _senderMock.Verify(
+        senderMock.Verify(
             x => x.SendAsync(It.IsAny<MimeMessage>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
