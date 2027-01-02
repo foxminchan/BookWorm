@@ -8,6 +8,7 @@ using Microsoft.DurableTask;
 using Microsoft.DurableTask.Client;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Wolverine.Kafka;
 using Wolverine.Runtime.Serialization;
 
 namespace BookWorm.Finance.UnitTests;
@@ -320,7 +321,7 @@ public sealed class OrderEventsTriggerTests
         where T : class, IIntegrationEvent
     {
         var bytes = await ((IAsyncMessageSerializer)_serializer).WriteAsync(
-            new(payload) { TopicName = topic, Destination = new($"kafka://topic/{topic}") }
+            new(payload) { TopicName = topic, Destination = KafkaEndpointUri.Topic(topic) }
         );
         return new() { Topic = topic, Value = bytes };
     }

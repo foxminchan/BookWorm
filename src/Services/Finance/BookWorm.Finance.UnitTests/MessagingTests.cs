@@ -3,7 +3,6 @@ using System.Security.Claims;
 using BookWorm.Chassis.EventBus;
 using BookWorm.Chassis.EventBus.Dispatcher;
 using BookWorm.Chassis.EventBus.Kafka;
-using BookWorm.Chassis.EventBus.Reflection;
 using BookWorm.Chassis.EventBus.Wolverine;
 using BookWorm.Contracts;
 using BookWorm.SharedKernel.SeedWork;
@@ -12,7 +11,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Wolverine;
-using Wolverine.Attributes;
+using Wolverine.Kafka;
+using Wolverine.Kafka.Internals;
+using Wolverine.Runtime;
 using Wolverine.Runtime.Serialization;
 
 namespace BookWorm.Finance.UnitTests;
@@ -45,7 +46,7 @@ public sealed class MessagingTests
         );
 
         var bytes = await ((IAsyncMessageSerializer)serializer).WriteAsync(
-            new(@event) { TopicName = topic, Destination = new($"kafka://topic/{topic}") }
+            new(@event) { TopicName = topic, Destination = KafkaEndpointUri.Topic(topic) }
         );
 
         bytes.Length.ShouldBeGreaterThan(5);
@@ -80,7 +81,7 @@ public sealed class MessagingTests
         var @event = new BasketDeletedFailedIntegrationEvent(orderId, basketId, null, 10.00m);
 
         var bytes = await ((IAsyncMessageSerializer)serializer).WriteAsync(
-            new(@event) { TopicName = topic, Destination = new($"kafka://topic/{topic}") }
+            new(@event) { TopicName = topic, Destination = KafkaEndpointUri.Topic(topic) }
         );
         var parsed = await deserializer.DeserializeAsync<BasketDeletedFailedIntegrationEvent>(
             bytes,
@@ -244,15 +245,82 @@ public sealed class MessagingTests
     }
 
     [Test]
-    public void GivenAssemblies_WhenScanningHandledIntegrationEvents_ThenShouldDiscoverAttributeAndConventionHandlers()
+    public void GivenNoIntegrationEvents_WhenDiscoveringListeners_ThenShouldRegisterNoKafkaListeners()
     {
-        var handledTypes = new[] { typeof(MessagingTests).Assembly }
-            .GetHandledIntegrationEventTypes()
-            .ToArray();
+        var env = CreateHostEnvironment();
+        var convention = new KafkaIntegrationEventListenerConvention(env);
+        var options = new WolverineOptions();
+        var runtimeMock = new Mock<IWolverineRuntime>();
+        runtimeMock.Setup(x => x.Options).Returns(options);
 
-        handledTypes.ShouldContain(typeof(UserCheckedOutIntegrationEvent));
-        handledTypes.ShouldContain(typeof(BasketDeletedCompleteIntegrationEvent));
-        handledTypes.ShouldContain(typeof(BasketDeletedFailedIntegrationEvent));
+        convention.DiscoverListeners(runtimeMock.Object, [typeof(TestDomainEvent)]);
+
+        var transport = options.Transports.GetOrCreate<KafkaTransport>();
+        transport.Endpoints().ShouldBeEmpty();
+        convention
+            .DiscoverSenders(typeof(UserCheckedOutIntegrationEvent), runtimeMock.Object)
+            .ShouldBeEmpty();
+    }
+
+    [Test]
+    public void GivenSingleIntegrationEvent_WhenDiscoveringListeners_ThenShouldRegisterSingleKafkaTopicListener()
+    {
+        var env = CreateHostEnvironment();
+        var convention = new KafkaIntegrationEventListenerConvention(env);
+        var options = new WolverineOptions();
+        var runtimeMock = new Mock<IWolverineRuntime>();
+        runtimeMock.Setup(x => x.Options).Returns(options);
+
+        convention.DiscoverListeners(
+            runtimeMock.Object,
+            [typeof(UserCheckedOutIntegrationEvent), typeof(UserCheckedOutIntegrationEvent)]
+        );
+
+        var transport = options.Transports.GetOrCreate<KafkaTransport>();
+        var endpoints = transport.Endpoints().ToArray();
+        endpoints.Length.ShouldBe(1);
+        endpoints[0].ShouldBeOfType<KafkaTopic>();
+        var topic = (KafkaTopic)endpoints[0];
+        topic.IsListener.ShouldBeTrue();
+        topic.TopicName.ShouldBe("bookworm.development.ordering.user-checked-out");
+    }
+
+    [Test]
+    public void GivenMultipleIntegrationEvents_WhenDiscoveringListeners_ThenShouldRegisterKafkaTopicGroupListener()
+    {
+        var env = CreateHostEnvironment();
+        var convention = new KafkaIntegrationEventListenerConvention(env);
+        var options = new WolverineOptions();
+        var runtimeMock = new Mock<IWolverineRuntime>();
+        runtimeMock.Setup(x => x.Options).Returns(options);
+
+        convention.DiscoverListeners(
+            runtimeMock.Object,
+            [
+                typeof(UserCheckedOutIntegrationEvent),
+                typeof(BasketDeletedCompleteIntegrationEvent),
+                typeof(BasketDeletedFailedIntegrationEvent),
+            ]
+        );
+
+        var transport = options.Transports.GetOrCreate<KafkaTransport>();
+        var groups = transport.Endpoints().OfType<KafkaTopicGroup>().ToArray();
+        groups.Length.ShouldBe(1);
+        groups[0].IsListener.ShouldBeTrue();
+        groups[0]
+            .TopicNames.ShouldBe([
+                "bookworm.development.ordering.user-checked-out",
+                "bookworm.development.basket.delete-complete",
+                "bookworm.development.basket.delete-failed",
+            ]);
+    }
+
+    private static IHostEnvironment CreateHostEnvironment()
+    {
+        var env = new Mock<IHostEnvironment>();
+        env.Setup(e => e.ApplicationName).Returns("BookWorm.Finance");
+        env.Setup(e => e.EnvironmentName).Returns("Development");
+        return env.Object;
     }
 
     [Test]
@@ -277,34 +345,6 @@ public sealed class MessagingTests
     }
 
     private sealed class TestDomainEvent : DomainEvent;
-
-    public sealed class AttributeIntegrationConsumer
-    {
-        [WolverineHandler]
-        public static void Process(UserCheckedOutIntegrationEvent @event)
-        {
-            ArgumentNullException.ThrowIfNull(@event);
-        }
-    }
-
-    public sealed class ConventionIntegrationHandler
-    {
-        public static Task Handle()
-        {
-            return Task.CompletedTask;
-        }
-
-        public static Task HandleAsync(BasketDeletedCompleteIntegrationEvent @event)
-        {
-            ArgumentNullException.ThrowIfNull(@event);
-            return Task.CompletedTask;
-        }
-
-        public static void Consume(BasketDeletedFailedIntegrationEvent @event)
-        {
-            ArgumentNullException.ThrowIfNull(@event);
-        }
-    }
 
     internal sealed class InMemorySchemaRegistryClient : ISchemaRegistryClient
     {
